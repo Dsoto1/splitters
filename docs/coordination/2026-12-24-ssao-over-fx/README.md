@@ -31,6 +31,6 @@ That breaks "the brightest moment must not get brighter". So: **smoke and lastin
 
 ## Not looked at
 
-Two players on High, vehicle smoke (`wip/fix-seat-smoke`), poison clouds, glass and water (they keep today's shading unless marked), WebGPU (it has no corner shading).
+(Two players on High: the shading is switched off there, so nothing shows through. Built since for the smokes: `../2026-12-24-smoke-hides/`.) Vehicle smoke (`wip/fix-seat-smoke`), poison clouds, glass and water (they keep today's shading unless marked), WebGPU (it has no corner shading).
 
 `ao.mjs` makes the pictures and the cost from any finished build, by patching the served files; no branch exists.

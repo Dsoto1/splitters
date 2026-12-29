@@ -209,7 +209,8 @@ function watchtower(): Box[] {
     ...[[-3.8, -3.8, 3.8, -3.6], [-3.8, 3.6, 3.8, 3.8], [-3.8, -3.6, -3.6, 3.6], [3.6, -3.6, 3.8, 3.6]].map(([x0, z0, x1, z1]) => paint(b(x0!, 7.0, z0!, x1!, 8.1, z1!), WHITE)),
     ...flatRoof(-4, -4, 4, 4, 9.6),
     trim(-0.6, 9.2, -3.95, 0.6, 9.6, -3.7, STEEL, '#e8e0b0'),
-    ...[-1, 1].map((s) => ({ ...trim(-3.5, 1.0, s * 3.5 - 0.05, 3.5, 6.0, s * 3.5 + 0.05, STEEL), roll: s * 0.7 })),
+    // X-braces between the legs on the north and south sides, above head height (visual).
+    ...[-1, 1].flatMap((s) => [-1, 1].map((d) => steel(tilted(0, 4.8, s * 3.6, [Math.hypot(7.2, 3.2), 0.14, 0.1], { roll: d * Math.atan2(3.2, 7.2), kind: 'trim' })))),
   ];
 }
 

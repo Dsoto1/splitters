@@ -1,0 +1,11 @@
+core.ctf|1,2|diamond_park maple_court riot_junction serene_city st_johns underdrain
+core.koth|1,2|diamond_park halcyon_station hollowmere_manor maple_court neon_spire riot_junction serene_city shingle_point st_johns underdrain
+core.bomb|1,2|diamond_park riot_junction serene_city shingle_point
+core.hostage|1,2|glasswork_office serene_city
+core.elim|1,2|diamond_park glasswork_office st_johns
+core.tdm|1,2|diamond_park glasswork_office halcyon_station hollowmere_manor maple_court mercy_ward neon_spire riot_junction serene_city shingle_point st_johns underdrain
+core.deathmatch|1,2|test_coverage dead_reel diamond_park glasswork_office halcyon_station hollowmere_manor maple_court mercy_ward neon_spire riot_junction serene_city st_johns underdrain
+core.koth|3,4,5,6,7,8|neon_spire riot_junction maple_court
+core.tdm|3,4,5,6,7,8|neon_spire riot_junction maple_court
+core.deathmatch|3,4,5,6,7,8|neon_spire riot_junction maple_court
+core.ctf|3,4,5,6,7,8|riot_junction maple_court

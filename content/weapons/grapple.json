@@ -20,7 +20,6 @@
     "held": { "medium": "guns/grapple.medium.glb", "high": "guns/grapple.high.glb" },
     "spent": { "model": "guns/grapple_fired.glb", "held": { "medium": "guns/grapple_fired.medium.glb", "high": "guns/grapple_fired.high.glb" } },
     "hookModel": "guns/grapple_hook.glb",
-    "fallback": "weapons/flare_gun.glb",
     "viewOffset": [0.2, -0.2, 0.46],
     "tracer": "#d8d2c0",
     "hold": { "style": "long", "grip": [0, -0.04, -0.17], "support": [0, 0.0, 0.12], "shoulder": [0, 0.01, -0.31] },

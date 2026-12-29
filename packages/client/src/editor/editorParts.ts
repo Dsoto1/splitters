@@ -2,6 +2,7 @@ import {
   getItem,
   DEFAULT_GROUND_THEME,
   coreMaterials,
+  doorWidth,
   type GroundThemeDefinition,
   edgeSegments,
   getProp,
@@ -9,6 +10,7 @@ import {
   newMapDocument,
   newTerrain,
   SET_PIECE_MATERIAL_ROLES,
+  SET_PIECE_ROLES,
   type BotHintKind,
   type BuildPart,
   type BuildingEdgeStyle,
@@ -68,7 +70,7 @@ export function fitTopBar(top: HTMLElement): void {
 
 
 
-export type Tool = { kind: 'select' } | { kind: 'erase' } | { kind: 'npc'; key: string } | { kind: 'tile'; tile: string; /** A tile the Build tool covers, placed as a building of parts (editor/presets.ts). */ preset?: boolean } | { kind: 'setpiece'; piece: string } | { kind: 'spawn' } | { kind: 'pickup'; item: string } | { kind: 'scenario'; key: ScenarioPaletteKey } | { kind: 'paint' } | { kind: 'style'; /** (MapMaker 3.2) the style a click puts on ('' the map theme's). */ style: string } | { kind: 'edge'; style: EdgeStyle } | { kind: 'prop'; model: string } | { kind: 'terrain' } | { kind: 'mount'; model: MountModel } | { kind: 'path' } | { kind: 'route' } | { kind: 'measure' } | { kind: 'note' } | { kind: 'bothint'; hint: BotHintKind } | { kind: 'envbrush' } | BuildToolState;
+export type Tool = { kind: 'select' } | { kind: 'erase' } | { kind: 'npc'; key: string } | { kind: 'tile'; tile: string; /** A tile the Build tool covers, placed as a building of parts (editor/presets.ts). */ preset?: boolean } | { kind: 'setpiece'; piece: string } | { kind: 'spawn' } | { kind: 'pickup'; item: string } | { kind: 'scenario'; key: ScenarioPaletteKey } | { kind: 'paint' } | { kind: 'style'; /** (MapMaker 3.2) the style a click puts on ('' the map theme's). */ style: string } | { kind: 'edge'; style: EdgeStyle } | { kind: 'prop'; model: string } | { kind: 'propgroup'; /** A prop group's id, or `map.<group id>` for one on this map (propGroupTools.ts). */ id: string } | { kind: 'terrain' } | { kind: 'mount'; model: MountModel } | { kind: 'path' } | { kind: 'route' } | { kind: 'measure' } | { kind: 'dressroom' } | { kind: 'breakwalls' } | { kind: 'note' } | { kind: 'bothint'; hint: BotHintKind } | { kind: 'envbrush' } | BuildToolState;
 
 /** The Build tool (MapMaker phase 1, docs/MAPMAKER_BUILD_TOOL.md): the part in hand, the opening style and stair kind it puts down. */
 export type BuildToolState = { kind: 'build'; part: BuildPart; style: BuildingEdgeStyle; stair: BuildingStair['kind']; /** (v63) the Post part's look. */ post?: PostLook; /** (v75) the Deck part's height (m over the level's floor). */ deck?: number; /** (v76) the Seats part's aisle. */ seats?: SeatKind };
@@ -92,8 +94,8 @@ export function smallIconKind(e: Pick<MapEntity, 'kind'>): 'spawn' | 'pickup' | 
 /** The kinds of entity a set piece is made of (setPieceFromSelection takes these). */
 export const PIECE_PART_KINDS: ReadonlySet<string> = new Set(['block', 'prop', 'door', 'ladder', 'light']);
 
-/** A set piece's role, in the inspector's overrides. */
-export const ROLE_LABELS: Record<SetPieceRole, string> = { stone: 'Stone', trim: 'Trim', floor: 'Floor', paving: 'Paving', roof: 'Roof', wood: 'Wood', metal: 'Metal', facade: 'Facade', door: 'Doors', glass: 'Glass' };
+/** Whether a role's value is a material (and tint), not a facade, a door style or a kind of glass. */
+export const isMaterialRole = (role: SetPieceRole): boolean => role === 'frames' || (SET_PIECE_MATERIAL_ROLES as readonly string[]).includes(role);
 
 /** The roles a piece's parts take from its look (the inspector offers an override for each). */
 export function rolesUsed(def: SetPieceDefinition): SetPieceRole[] {
@@ -109,9 +111,10 @@ export function rolesUsed(def: SetPieceDefinition): SetPieceRole[] {
     } else if (part.kind === 'block') {
       ref(part.material);
       ref(part.glass);
+      if (part.doorways?.length) used.add('frames');
     } else if (part.kind === 'door') ref(part.style);
   }
-  const order: readonly SetPieceRole[] = [...SET_PIECE_MATERIAL_ROLES, 'facade', 'door', 'glass'];
+  const order: readonly SetPieceRole[] = SET_PIECE_ROLES;
   return order.filter((r) => used.has(r));
 }
 
@@ -223,7 +226,7 @@ export const SCENARIO_ICONS: Record<ScenarioPaletteKey, string> = {
 };
 
 /** Tools that put something new into the map (the toolbar's Place button lights up for them). */
-export const PLACING: ReadonlySet<Tool['kind']> = new Set(['tile', 'setpiece', 'spawn', 'pickup', 'scenario', 'prop', 'mount', 'npc']);
+export const PLACING: ReadonlySet<Tool['kind']> = new Set(['tile', 'setpiece', 'spawn', 'pickup', 'scenario', 'prop', 'propgroup', 'mount', 'npc']);
 
 /** A tool's palette key, as its card's `data-tool` (`tile:core.room`, `prop:prop.barrel`, `spawn`…). */
 export function toolKey(tool: Tool): string {
@@ -240,6 +243,8 @@ export function toolKey(tool: Tool): string {
       return `edge:${tool.style}`;
     case 'prop':
       return `prop:${tool.model}`;
+    case 'propgroup':
+      return `propgroup:${tool.id}`;
     case 'mount':
       return `mount:${tool.model}`;
     case 'npc':
@@ -291,7 +296,7 @@ export function npcIcon(key: string): string {
 export function pickRadius(e: MapEntity): number {
   switch (e.kind) {
     case 'door':
-      return 1.6;
+      return doorWidth(e) / 2 + 0.1;
     case 'zone':
       return Math.max(0.9, Math.min(e.size[0], e.size[2]) / 2);
     case 'trap':
@@ -348,18 +353,6 @@ export const FLY_SPEED = 18;
 export const LOOK_SENSITIVITY = 0.004;
 
 export const snap = (v: number, step: number) => Math.round(v / step) * step;
-
-/** Rooms you can dress: enclosed room, hall and building tiles (not open yards, streets or model buildings). */
-export function dressable(def: { open?: boolean; model?: unknown; category: string } | undefined): boolean {
-  return !!def && !def.open && !def.model && (def.category === 'Rooms' || def.category === 'Large' || def.category === 'Buildings');
-}
-
-/** Prefix of the IDs of the props a room storey is dressed with (short and stable, from the placement's ID). */
-export function dressTag(placementId: string, level: number): string {
-  let h = 2166136261;
-  for (const ch of `${placementId}:${level}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  return `dr_${(h >>> 0).toString(36)}`;
-}
 
 /** Front-view thumbnail of an edge style, drawn from the same wall pieces the map builds. */
 export function edgeIcon(style: EdgeStyle): string {

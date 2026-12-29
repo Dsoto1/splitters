@@ -55,4 +55,4 @@ What it can't do is find a hidden start when none is free. At the match start 32
 
 One question covers most of it: may the group of five be spread out, `spawn_2935` first (2 m from `2911`), and may the four that hang 0.8 to 1.2 m be set down on the ground? The hall's `spawn_2903` can go with it. Smaller rosters fill fewer starts and will show less of this; only 32 bots were played.
 
-Bots only. Scripts: `scripts/start-pairs.mts`, `start-deaths.mts`, `start-table.mjs`.
+Bots only. Scripts, on `claude/cool-allen-ckicpb` beside this page: `scripts/start-pairs.mts`, `start-deaths.mts`, `start-table.mjs`.

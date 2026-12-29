@@ -7,8 +7,8 @@
  *   colours picked to stay as far apart as they can (teamColours.ts, TEAM_SAFE_COLOURS; their gaps are checked by
  *   simulation in colourVision.test.ts, colourSim.ts). A map's or host's own team colours give way to them.
  * Whatever the setting, every team also has its symbol beside its colour (teamSymbols.ts).
- * Saved in this browser (`tiletrigger.colourVision`; Options → Accessibility writes the key itself, so none of this is
- * in the menu's first load); signed in, also on the account (the profile's `prefs`, game/prefSync.ts). The game
+ * Saved in this browser (`tiletrigger.colourVision`; written by this file alone, Options → Accessibility included, since
+ * the match reads the value kept here: test/settingWriters.test.ts); signed in, also on the account (the profile's `prefs`, game/prefSync.ts). The game
  * reads it as a match starts (the HUD, minimap, kill feed, scoreboard, flags,
  * vehicles and forts take teamColours.ts's colours).
  */
@@ -37,7 +37,7 @@ export function colourVision(): ColourVision {
   return (current ??= loadColourVision());
 }
 
-/** Keep a setting in this browser (Options writes the same key itself). */
+/** Keep a setting in this browser: the next match has it. */
 export function saveColourVision(v: ColourVision): void {
   current = v;
   try {

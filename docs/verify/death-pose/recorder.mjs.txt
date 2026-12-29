@@ -1,0 +1,109 @@
+// DEATH-POSE: every body's end, recorded; the game unchanged. node rec.mjs <map> <mode> <bots> <quality> <seats> <ms per frame> <seconds of play> [tag]
+// The page's clock is made (each frame moves it by <ms per frame>); the drawing calls are not carried out unless SHOTS=1.
+import { spawn } from 'node:child_process'; import { writeFileSync, mkdirSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises'; import { chromium } from 'playwright';
+const [MAP, GM, BOTS, Q, SEATS, TAG = ''] = process.argv.slice(2);
+const HERE = '/tmp/claude-0/s/819811973769/scratchpad/death';
+const PORT = String(4700 + Math.floor(Math.random() * 90));
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: true });
+process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 240 && !(await fetch(`http://127.0.0.1:${PORT}`).then((r) => r.ok, () => false)); i++) await sleep(250);
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], executablePath: process.env.CHROMIUM });
+const ctx = await browser.newContext({ viewport: { width: 640, height: 360 } });
+await ctx.addInitScript((q) => { window.__poseCheck = true; localStorage.setItem('tiletrigger.graphics', q); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.sim', 'main'); localStorage.setItem('tiletrigger.frameCap', '0'); }, Q);
+const page = await ctx.newPage(); page.setDefaultTimeout(0);
+page.on('pageerror', (e) => console.log(`page error: ${e.message}`)); page.on('console', (m) => { if (/^rec:/.test(m.text())) console.log(m.text()); });
+const t0 = Date.now();
+await page.goto(`http://127.0.0.1:${PORT}/?offline=${MAP}&gamemode=${GM}&bots=${BOTS}&test=1&seed=${process.env.SEED ?? 1}&god=1${SEATS === '2' ? '&seats=2' : ''}`);
+await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing', null, { timeout: 600000, polling: 1000 });
+await page.waitForFunction(() => !!window.__cs.view.prewarmed, null, { timeout: 600000, polling: 500 }).catch(() => {});
+console.log(`loaded in ${Math.round((Date.now() - t0) / 1000)} s`);
+await page.evaluate(() => {
+  const v = window.__cs.view, sc = v.scene; const R = (window.__R = { recs: [], by: new Map(), frame: 0, waits: [], noanim: 0 });
+  const V = (p) => ({ x: p.x, y: p.y, z: p.z });
+  const joints = (a) => a?.anim?.ch?.joints;
+  const pos = (j) => { j.computeWorldMatrix(true); return V(j.getAbsolutePosition()); };
+  const above = (p) => { const h = v.raycastLevel({ x: p.x, y: p.y + 0.15, z: p.z }, { x: 0, y: -1, z: 0 }, 30); return h ? +(h.dist - 0.15).toFixed(2) : 99; };
+  const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }), len = (a) => Math.hypot(a.x, a.y, a.z) || 1e-9, dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+  const ang = (a, b) => (Math.acos(Math.max(-1, Math.min(1, dot(a, b) / len(a) / len(b)))) * 180) / Math.PI;
+  const NAMES = ['pelvis', 'neck_01', 'Head', 'hand_l', 'hand_r', 'lowerarm_l', 'lowerarm_r', 'foot_l', 'foot_r', 'calf_l', 'calf_r'];
+  R.shape = (a) => {
+    const J = joints(a); if (!J) return null; const p = {}; for (const n of [...NAMES, 'upperarm_l', 'upperarm_r', 'thigh_l', 'thigh_r']) if (J.get(n)) p[n] = pos(J.get(n));
+    const h = {}; for (const n of NAMES) if (p[n]) h[n] = above(p[n]);
+    const spine = sub(p.neck_01, p.pelvis), tilt = Math.round(90 - ang(spine, { x: 0, y: 1, z: 0 }));
+    const arm = ['l', 'r'].map((s) => ({ out: Math.round(ang(sub(p['hand_' + s], p['upperarm_' + s]), spine)), elbow: Math.round(ang(sub(p['lowerarm_' + s], p['upperarm_' + s]), sub(p['hand_' + s], p['lowerarm_' + s]))) }));
+    const spread = Math.round(ang(sub(p.hand_l, p.upperarm_l), sub(p.hand_r, p.upperarm_r)));
+    return { h, low: Math.min(...Object.values(h)), tilt, arm, spread, at: V(p.pelvis) };
+  };
+  // The skin as drawn against the joints as they stand: the worst joint, metres, over every skeleton of the body.
+  R.drawn = (a) => {
+    const seen = new Set(); let worst = 0, name = '', stale = 0, total = 0;
+    for (const m0 of a.anim.ch.meshes) for (const m of [m0, ...(m0.getLODLevels?.().map((l) => l.mesh).filter(Boolean) ?? [])]) { const sk = m.skeleton; if (!sk || seen.has(sk)) continue; seen.add(sk); total++;
+      const M = sk.needInitialSkinMatrix ? m._bonesTransformMatrices : sk._transformMatrices; if (!M) continue; let w = 0, wn = ''; const W = m.computeWorldMatrix(true).m;
+      for (const b of sk.bones) { const t = b.getTransformNode?.(); if (!t || !NAMES.includes(t.name.replace(/^.*[.:]/, '')) && ![...joints(a).values()].includes(t)) continue; const i = b._index ?? sk.bones.indexOf(b); if (i < 0) continue; const o = i * 16;
+        const q = b.getAbsoluteInverseBindMatrix().clone().invert().getTranslation(); const x = q.x * M[o] + q.y * M[o + 4] + q.z * M[o + 8] + M[o + 12], y = q.x * M[o + 1] + q.y * M[o + 5] + q.z * M[o + 9] + M[o + 13], z = q.x * M[o + 2] + q.y * M[o + 6] + q.z * M[o + 10] + M[o + 14];
+        const wx = x * W[0] + y * W[4] + z * W[8] + W[12], wy = x * W[1] + y * W[5] + z * W[9] + W[13], wz = x * W[2] + y * W[6] + z * W[10] + W[14]; const p = t.getAbsolutePosition(); const d = Math.hypot(wx - p.x, wy - p.y, wz - p.z); if (d > w) { w = d; wn = t.name; } }
+      if (w > 0.05) stale++; if (w > worst) { worst = w; name = wn; } }
+    let bind = null; try { bind = a.anim.drawnBindPose(); } catch {}
+    return { worst: +worst.toFixed(2), name, stale, total, bind };
+  };
+  const eye = (p) => { const c = [v.camera, ...(v.seats ?? []).map((s) => s.camera)].filter(Boolean).map((x) => x.globalPosition); return Math.min(...c.map((q) => Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z))); };
+  // One hook in each kind's own freeze: who asked, and the state it was in.
+  const hook = (proto) => { if (Object.hasOwn(proto, '__rec')) return; proto.__rec = true; const was = proto.freeze; proto.freeze = function (...x) {
+    if (!this.frozen && this.parts) { const s = new Error().stack; const P = this.parts, sp = (p) => len(p.body.linvel()); const w = this.world, t = P[0]?.body.translation();
+      this.__end = { asked: /dropTier/.test(s) ? 'room' : /rewake/.test(s) ? 'rewake' : /dispose/.test(s) ? 'dispose' : /settle|update/.test(s) ? 'own' : 'other', age: +((w.steps - this.born) / 60).toFixed(2), sleeping: P.every((p) => p.body.isSleeping()), rested: this.restSince >= 0 && (w.steps - this.restSince) / 60 >= 0.35, torso: +sp(P[0]).toFixed(2), fastest: +Math.max(...P.map(sp)).toFixed(2), settled: this.settled, under: t ? +(w.raycast({ x: t.x, y: t.y, z: t.z }, { x: 0, y: -1, z: 0 }, 60)?.dist ?? 99).toFixed(2) : null }; }
+    return was.apply(this, x); }; };
+  const known = new WeakMap(); window.__known = known;
+  R.look = () => { R.frame++;
+    for (const [slot, a] of v.avatars) { if (a.alive === false && !a.ragdoll) { a.__w = (a.__w ?? 0) + 1; if (a.__w === 1) R.waits.push(a.__wr = { slot, anim: !!a.anim, kind: a.anim?.constructor === undefined ? null : !!a.anim?.freezePose, n: 0, wasAlive: a.wasAlive, frame: R.frame }); a.__wr.n = a.__w; a.__wr.animNow = !!a.anim; } else a.__w = 0; }
+    for (const c of v.corpses) { const a = c.a, g = a.ragdoll; let r = known.get(c);
+      if (!r) { known.set(c, (r = { id: R.recs.length, slot: c.slot, look: JSON.parse(a.specKey).look ?? null, hasDeath: !!a.anim?.ch?.clips?.get('death'), born: R.frame, tiers: [], ends: [], views: [], dist: +eye(V(a.root.position)).toFixed(1), seen: null, pool: !!a.fromPool, sinceSpawn: Math.round(performance.now() - (a.spawnedAt ?? 0)) })); R.recs.push(r); r.ref = c; }
+      if (g) hook(Object.getPrototypeOf(g));
+      if (g && g !== r.g) { if (r.g?.__end) r.ends.push(r.g.__end); r.g = g; r.tiers.push(g.tier); r.done = false; }
+      if (g?.frozen && !r.done) { r.done = true; r.frozeAt = R.frame; if (g.__end) r.end = g.__end; r.shape = R.shape(a); r.drawn = R.drawn(a); r.dist1 = +eye(r.shape?.at ?? V(a.root.position)).toFixed(1); }
+      r.hidden = !a.root.isEnabled(); }
+  };
+});
+
+// PARTS: "ms:seconds:kind" each with its own bodies; kind play, crowd (40 brought round you and blown up at once), away (the page behind for 6 s right after deaths).
+const PARTS = (process.env.PARTS ?? '16.67:30:play,60:30:play,150:40:play,16.67:9:crowd,60:12:crowd,16.67:9:away').split(',').map((x) => { const [dt, secs, kind] = x.split(':'); return { dt: +dt, secs: +secs, kind }; });
+await page.evaluate(async (shots) => {
+  const R = window.__R, v = window.__cs.view, gl = v.scene.getEngine()._gl;
+  if (!shots) for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) gl[f] = () => {};
+  let now = performance.now(); const d0 = Date.now() - now; performance.now = () => now; Date.now = () => Math.round(d0 + now);
+  let queue = []; window.requestAnimationFrame = (f) => (queue.push(f), queue.length); window.cancelAnimationFrame = () => {};
+  await new Promise((r) => setTimeout(r, 300));
+  R.step = async (dt) => { now += dt; const q = queue; queue = []; for (const fn of q) fn(now); R.look(); await new Promise((r) => setTimeout(r, 0)); };
+}, !!process.env.SHOTS);
+await page.evaluate(() => { const R = window.__R; R.lay = { n: 0, ms: 0, worst: 0 }; const real = performance.timeOrigin; void real; });
+const all = [];
+for (const P of PARTS) {
+  const out = await page.evaluate(async ({ dt, secs, kind }) => {
+    const R = window.__R, v = window.__cs.view, m = window.__match, me0 = () => m.slots[window.__cs.slot];
+    R.recs = []; R.waits = []; R.forced = 0; v.clearCorpses(); const before = { ...v.ragdollTiers }; const frames = Math.round((secs * 1000) / dt); let visit = null, last = -9, blown = false, away = false, most = 0; const y0 = window.__cs.input.yaw;
+    const foes = () => m.combatants().filter((c) => c !== me0() && c.bot && c.alive && !c.mount);
+    const boom = (p) => { m.pendingEvents.push({ e: 'explode', s: -1, p: [p.x, p.y + 0.5, p.z], r: 6 }); m.splash({ x: p.x, y: p.y + 0.5, z: p.z }, 6, 500, 400, null, 'core.rockets', 1, 12); };
+    for (let f = 0; f < frames; f++) {
+      const t = (f * dt) / 1000, me = me0(), every = (s, at = 0) => f % Math.max(1, Math.round((s * 1000) / dt)) === Math.round((at * 1000) / dt);
+      if (kind === 'play') {
+        const part = Math.floor(t / 5) % 3;
+        if (!visit) { const to = foes().map((c) => ({ c, d: Math.hypot(c.move.pos.x - me.move.pos.x, c.move.pos.z - me.move.pos.z) })).sort((a, b) => a.d - b.d)[2]; if (to && every(0.2)) R.aim = Math.atan2(to.c.move.pos.x - me.move.pos.x, to.c.move.pos.z - me.move.pos.z); window.__cs.input.yaw = (R.aim ?? y0) + (part === 1 ? Math.PI : 0); window.__autoInput = { forward: part === 2 ? 1 : 0 }; }
+        if (every(0.33)) { const live = foes().filter((c) => v.avatars.get(c.slot)?.wasAlive), c = live[(f * 7919) % Math.max(1, live.length)]; if (c) { m.kill(c, null, 'core.rifle'); R.forced++; } }
+        if (every(6, 3)) { const c = foes().sort((a, b) => Math.hypot(a.move.pos.x - me.move.pos.x, a.move.pos.z - me.move.pos.z) - Math.hypot(b.move.pos.x - me.move.pos.x, b.move.pos.z - me.move.pos.z))[0]; if (c) boom(c.move.pos); }
+      } else {
+        const N = 44; window.__autoInput = { forward: 0 }; window.__cs.input.yaw = y0;
+        if (t < 2.5) { const L = foes().slice(0, N); L.forEach((c, i) => { const ring = 1 + Math.floor(i / 11), a = (i / 11) * Math.PI * 2; c.health = 100; c.move = { ...c.move, pos: { x: me.move.pos.x + Math.sin(y0) * 12 + Math.cos(a) * ring * 1.4, y: me.move.pos.y + 0.05, z: me.move.pos.z + Math.cos(y0) * 12 + Math.sin(a) * ring * 1.4 }, vx: 0, vz: 0, velY: 0 }; }); }
+        else if (!blown) { blown = true; R.crowd = foes().length; const L = foes().slice(0, N); boom({ x: me.move.pos.x + Math.sin(y0) * 12, y: me.move.pos.y, z: me.move.pos.z + Math.cos(y0) * 12 }); for (const c of L) if (c.alive) m.kill(c, null, 'core.rockets'); for (const c of L) c.respawnTick = m.tick + 60 * 120; }
+        if (kind === 'away' && blown && !away && t > 2.9) { away = true; await R.step(6000); }
+      }
+      if (kind === 'play' || t > 7) { if (!visit && (t - last > 0.4)) { const r = R.recs.find((r) => r.done && !r.views.length && v.corpses.includes(r.ref) && r.shape); if (r) { visit = { r, until: t + Math.max(0.12, (dt * 3) / 1000), from: { ...me.move.pos } }; const p = r.shape.at; me.move = { ...me.move, pos: { x: p.x, y: p.y + 0.3, z: p.z - 2.5 }, vx: 0, vz: 0, velY: 0 }; window.__autoInput = { forward: 0 }; } last = t; }
+        if (visit) { window.__cs.input.yaw = 0; if (t > visit.until) { const a = visit.r.ref.a; if (v.corpses.includes(visit.r.ref)) visit.r.views.push({ shape: R.shape(a), drawn: R.drawn(a), hidden: !a.root.isEnabled() }); me.move = { ...me.move, pos: visit.from, vx: 0, vz: 0, velY: 0 }; visit = null; } } }
+      await R.step(dt); most = Math.max(most, v.ragdollStats().awakeBodies);
+    }
+    for (const c of m.combatants()) if (!c.alive) c.respawnTick = m.tick; await R.step(16.67); await R.step(16.67);
+    return { kind, dt, recs: R.recs.map(({ ref, g, ...r }) => r), waits: R.waits, forced: R.forced, most, crowd: R.crowd, fighters: m.combatants().length, deaths: Object.fromEntries(Object.entries(v.ragdollTiers).map(([k, n]) => [k, n - before[k]])), poseReports: Object.keys(localStorage).filter((k) => /pose/i.test(k)).map((k) => localStorage.getItem(k)) };
+  }, P);
+  all.push(out); console.log(`${P.kind} ${P.dt} ms: ${out.recs.length} bodies, most awake ${out.most}, at ${Math.round((Date.now() - t0) / 1000)} s`);
+  writeFileSync(`${HERE}/${MAP}-${Q}-x${SEATS}-${BOTS}${TAG}.json`, JSON.stringify(all));
+}
+await browser.close(); process.exit(0);

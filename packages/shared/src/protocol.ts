@@ -68,12 +68,12 @@ export type ClientMessage =
    * `op`: the optic this player picked for each gun that may carry more than one (weapon ID → optic kind, only those
    * not the gun's default; sim/opticChoice.ts, docs/MULTIPLAYER_PROTOCOL.md section 27). Older hosts ignore it.
    */
-  | { t: 'hello'; protocol: number; name: string; look?: string; admin?: string; pk?: string; ticket?: string; party?: string; rx?: number; op?: Record<string, string>; /** Your emblem (content/emblems.ts) and title (content/titles.ts): Phase 2 of player profiles; older hosts ignore them. */ em?: string; tt?: string; /** The newest map format this build reads (MV01): a host refuses a guest that can't read its map before it takes a place (mapFormatRefusal). Older hosts ignore it. */ mf?: number; /** Host handoff: what this client reads in a checkpoint (net/handoff.ts CHECKPOINT_READS), so the host prefers a successor that keeps it all. Older hosts ignore it. */ hv?: number }
+  | { t: 'hello'; protocol: number; name: string; look?: string; admin?: string; pk?: string; ticket?: string; party?: string; rx?: number; op?: Record<string, string>; /** What of the picks has no room in `op`: the shared reader (net/clientMessages.ts) joins it to that; older hosts ignore it. */ op2?: Record<string, string>; /** Your emblem (content/emblems.ts) and title (content/titles.ts): Phase 2 of player profiles; older hosts ignore them. */ em?: string; tt?: string; /** The newest map format this build reads (MV01): a host refuses a guest that can't read its map before it takes a place (mapFormatRefusal). Older hosts ignore it. */ mf?: number; /** Host handoff: what this client reads in a checkpoint (net/handoff.ts CHECKPOINT_READS), so the host prefers a successor that keeps it all. Older hosts ignore it. */ hv?: number }
   /**
    * The player changed their optic choices mid-match (pause menu → Settings → Optic): the whole list, as `hello`'s
    * `op` (empty: every gun its default). The host keeps it and sends the roster again. Older hosts ignore it.
    */
-  | { t: 'optics'; op: Record<string, string> }
+  | { t: 'optics'; op: Record<string, string>; op2?: Record<string, string> }
   /** Between matches: this player's vote for the next map (index into the open vote's options; sim/mapVote.ts). Older hosts ignore it. */
   | { t: 'vote'; i: number }
   | { t: 'input'; inputs: PlayerInput[] }
@@ -379,6 +379,8 @@ export interface PrivateState {
   fl?: [number, number, number];
   /** Jetpack fuel units (see JET); absent without a jetpack. */
   jp?: number;
+  /** Air used up under water, in ticks (sim/liquids.ts stepBreath); absent with your lungs full. Older clients ignore it. */
+  br?: number;
   /** Carrying a glider (canopies open as gliders). */
   gl?: 1;
   /** Your body's own movement (size class and character stats): [speed, jump, stamina] ×1000, when any is not 1000. */
@@ -387,6 +389,10 @@ export interface PrivateState {
   uv?: number;
   /** Seconds your minimap stays jammed by an enemy Counter-UAV. */
   jm?: number;
+  /** An enemy's EMP has your minimap, hit markers and ammo count: the tick they come back. Older clients ignore it. */
+  eu?: number;
+  /** The vehicle or turret you sit in is off, stopped by an EMP: the last tick it stands still, to predict it by. Older clients ignore it. */
+  eo?: number;
   /** Seconds until the respawn key works again (an enemy hit you: RESPAWN_KEY_CALM_SECONDS), while it doesn't. Older clients ignore it. */
   rw?: number;
   /** Your kill streak (kills since you last died), when above zero. */
@@ -435,7 +441,7 @@ export const FX_PHANTOM = 2048;
 /**
  * A turret, sentry or vehicle: [map entity index, x, y, z, yaw, aim yaw, aim
  * pitch, health %, state bits (MOUNT_FLAG_ALIVE, MOUNT_FLAG_WRECK,
- * MOUNT_FLAG_BURNING, an arc sentry's MOUNT_FLAG_CHARGING and MOUNT_FLAG_ARC; 0 = gone), ...occupant slot per seat (-1 = empty),
+ * MOUNT_FLAG_BURNING, an arc sentry's MOUNT_FLAG_CHARGING and MOUNT_FLAG_ARC, MOUNT_FLAG_OFF: stopped by an EMP; 0 = gone), ...occupant slot per seat (-1 = empty),
  * then, for a mount with MountDef.resupply (the Supply Buggy), its resupplies left]. A
  * sentry a player built (Classes) has index BUILT_MOUNT_BASE + their slot.
  */
@@ -485,6 +491,17 @@ export type GameEvent =
    * it broke and lifted no one. Clients draw its pulse and the floaters' glow (older clients ignore it).
    */
   | { e: 'float'; s: number; p: Tuple3; t: number[]; n: number; h: number; pop?: 1 }
+  /**
+   * An EMP burst at `p`, `r` m wide (Match.pulse): the mounts (`m`, their index) and the mines (`n`, their id) it caught.
+   * It doesn't name the players caught: that would show the shooter's side where they are (older clients ignore it).
+   */
+  | { e: 'emp'; s: number; p: Tuple3; r: number; m: number[]; n: number[] }
+  /**
+   * A Rewind Mine at `p` was stepped on (Match.sendBack): `t`, each one sent back 3 s, from where to where; `none`: those
+   * on it who had no free place to go back to, for whom nothing changed. `pop`: shot, it broke and sent no one back.
+   * Clients draw its trail and cue, and cut to the new place (older clients ignore it).
+   */
+  | { e: 'rewind'; s: number; p: Tuple3; t: [slot: number, from: Tuple3, to: Tuple3][]; none?: number[]; pop?: 1 }
   /** A bullet that was in flight landed: on a player (`hit`), a surface, or nowhere (`gone`, out of range). */
   // (`s` -1: its shooter has left the match since firing it; the round lands for nobody. docs/GAME_MODES.md, "A round in flight is its shooter's".)
   | { e: 'impact'; s: number; w: string; from: Tuple3; to: Tuple3; hit: number | null; z?: number; ar?: 1; pn?: Tuple3[]; gone?: 1; /** A person's round: the input that fired it. */ q?: number }
@@ -494,7 +511,7 @@ export type GameEvent =
    * Drawn as its impact (the Blaster X-42's energy splash and scorch, a nail's sparks, an arrow's splinters) with the
    * weapon's Impact sound.
    */
-  // (`s` -1 on `land`, `bounce`, `float`, `knock` and a projectile's `explode`: its shooter has left the match or changed team since; it lands for nobody. docs/GAME_MODES.md, "A round in flight is its shooter's".)
+  // (`s` -1 on `land`, `bounce`, `float`, `rewind`, `knock` and a projectile's `explode`: its shooter has left the match or changed team since; it lands for nobody. docs/GAME_MODES.md, "A round in flight is its shooter's".)
   | { e: 'land'; s: number; w: string; v: number; from: Tuple3; to: Tuple3; hit: number | null; b?: 1 }
   /** A thrown or launched projectile knocked on a surface at `p` and bounced on (not a disc), `n` m/s into it (sound pass 2: its bounce sound by surface). */
   | { e: 'bounce'; s: number; w: string; p: Tuple3; n: number }
@@ -567,6 +584,8 @@ export type GameEvent =
   | { e: 'flag'; a: FlagAction; team: string; s: number | null }
   /** King of the Hill: the hill moved to entity `i`, or `team` took it (null: nobody holds it, or it is contested). */
   | { e: 'hill'; a: 'move' | 'hold'; i: number; team: string | null }
+  /** Last Man Standing: the player in slot `s` won round `round` (null: nobody), on its clock (`why`) or as the last alive; or it started. */
+  | { e: 'last'; a: 'win' | 'start'; round: number; s: number | null; why?: 'time' }
   /** Elimination: `team` won round `round` (null: a draw), or round `round` started. */
   | { e: 'elim'; a: 'win' | 'start'; round: number; team: string | null; /** The round was decided by its clock running out (absent from older hosts). */ why?: 'time' }
   /** Bomb and Hostage Rescue: the sides swapped at half, before round `round`; `team` attacks (rescues) from now on. */
@@ -641,8 +660,9 @@ export type GameEvent =
  */
 export interface ScenarioSnapshot {
   /** Entity states as [entity index, a, b]. door: open 0..100, locked; button: enabled, lit; destructible: health %, 0;
-   *  zone: enabled, players inside; trap: flags (TRAP_* bits), 0. */
-  es?: [number, number, number][];
+   *  zone: enabled, players inside; trap: flags (TRAP_* bits), 0.
+   *  A door that opens away from people has a fourth number, -1, while it stands to its -z side (older pages read three). */
+  es?: [number, number, number, number?][];
   /** Every objective's state (index into OBJECTIVE_STATES), when any changed. */
   ob?: number[];
   /** Visible running timers as [timer index, seconds left], when the list changed. */
@@ -685,6 +705,8 @@ export interface RosterEntry {
   team: string | null;
   /** A signed-in player whose name is their username (checked by the host: account ticket). Other people are guests. */
   acct?: 1;
+  /** An idle person a bot plays for (`bot` is true, `name` says "(away)"), still connected: their own name. Absent: nobody is away here, their link is gone, or an older host. */
+  aw?: string;
   /** A spectator by choice: not in the match (no body, no team, no score in the snapshot); their slot is kept for them. */
   sp?: 1;
   /** The party this person came with (net/party.ts): people sharing it are marked as your party on the scoreboard. */
@@ -759,6 +781,8 @@ export interface ModeSnapshot {
   ft?: number[];
   /** The hill: [entity index, holder team index (-1 nobody, -2 contested), seconds until it moves]. */
   hl?: [number, number, number];
+  /** Last Man Standing: [round, seconds until the next round starts (0 while in play), players still in the round]. */
+  lm?: [number, number, number];
   /** Elimination: [round, seconds until the next round starts (0 while in play), ...players alive per team]. */
   el?: number[];
   /**
@@ -869,6 +893,8 @@ export type ServerMessage =
       ts?: 1;
       /** The host relays text chat (ClientMessage chat → ServerMessage chat); absent from older hosts: no chat box. */
       ch?: 1;
+      /** The host knows the third-person camera's left shoulder (BUTTON_SHOULDER_LEFT); absent from older hosts: the page stays on the right. */
+      sh?: 1;
     }
   | { t: 'reject'; reason: string }
   /**

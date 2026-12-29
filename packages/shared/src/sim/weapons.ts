@@ -2,6 +2,7 @@ import { add, dot, scale, type Vec3, hypot } from '../math.ts';
 import { PLAYER, type Stance } from './constants.ts';
 import { lastHit, rayBody, type HitBody, type LookHitbox, type ShieldShape } from './hitbox.ts';
 import type { AccuracySpec, AkimboSpec, BallisticSpec, FalloffSpec, HandlingSpec, KickSpec, ReloadSpec, WeaponFamily } from './gunplay.ts';
+import type { EmpSpec } from './emp.ts';
 import { THROWABLES, THROWABLE_DEFS } from '../content/equipment.generated.ts';
 
 export type WeaponKind = 'hitscan' | 'projectile' | 'melee';
@@ -30,13 +31,15 @@ export const AMMO_LABELS: Record<AmmoType, string> = {
  * lands); `blasterBolt` the Blaster X-42's round (an orange energy streak with a round head, unlit like the beams, steady: no flicker under Reduce flashing);
  * `stinger` the Hornet's homing dart (yellow and black); `slime` the Heart Taser's healing slime (its model); `voltBolt`
  * the Stormvolt Blaster's lightning bolt (the Blaster X-42's bolt, retinted electric cyan); `inverter` the Gravity
- * Inverter (its own model, the amber stasis cube, glowing steady once armed); `foam` the Barrier Foam Cannon's glob.
+ * Inverter (its own model, the amber stasis cube, glowing steady once armed); `foam` the Barrier Foam Cannon's glob;
+ * `pulse` and `pulseWide` the EMP Pulse Disruptor's orb, little and well charged.
  */
 export const PROJECTILE_VISUALS = [
   'grenade', 'rocket', 'plasma', 'orb', 'frag', 'mine',
   'bubble', 'goo', 'oil', 'flame', 'disc', 'nail', 'flare', 'swarm', 'vortex', 'shard', 'sticky', 'molotov', 'gas', 'bolt',
   'holy', 'banana', 'sheep', 'bomblet', 'bomb', 'sandbag', 'spear', 'dynamite', 'vortexNade', 'smoke', 'flareShot',
-  'ammoBox', 'arrow', 'blasterBolt', 'stinger', 'slime', 'frost', 'voltBolt', 'inverter', 'foam',
+  'ammoBox', 'arrow', 'blasterBolt', 'stinger', 'slime', 'frost', 'voltBolt', 'inverter', 'foam', 'rewind',
+  'pulse', 'pulseWide',
 ] as const;
 export type ProjectileVisual = (typeof PROJECTILE_VISUALS)[number];
 
@@ -61,7 +64,7 @@ export type RoundImpactLook = (typeof ROUND_IMPACT_LOOKS)[number];
  */
 export const STREAM_VISUALS: ReadonlySet<ProjectileVisual> = new Set([
   'goo', 'bubble', 'plasma', 'oil', 'blasterBolt', 'voltBolt',
-  'arrow', 'nail', 'stinger', 'shard', 'vortex', 'slime', 'rocket', 'grenade', 'disc', 'flare', 'swarm', 'orb', 'frost', 'spear', 'foam',
+  'arrow', 'nail', 'stinger', 'shard', 'vortex', 'slime', 'rocket', 'grenade', 'disc', 'flare', 'swarm', 'orb', 'frost', 'spear', 'foam', 'pulse', 'pulseWide',
 ]);
 
 /**
@@ -211,11 +214,21 @@ export interface ProjectileSpec {
    */
   mine?: { armSeconds: number; triggerRadius: number };
   /**
-   * A Gravity Inverter (with `mine`): instead of going off, it lifts whoever steps on it, the one who laid it too, for
-   * `seconds`, up to `height` m (MoveEnv `float`): no jump or sprint, guns still fire; then they drop.
+   * A Gravity Inverter (with `mine`): an enemy stepping on it lifts everybody in the square of `across` m round it, its
+   * layer and their side too, on its level and the ones above and below, through walls and floors (Match.lift), for
+   * `seconds`, up to `height` m (MoveEnv `float`): no jump or sprint, guns still fire; then they drop. At most `each` of one player's lie at once, `side` of a team's and `match` in all
+   * (Match.setLimit: at a limit the throw is refused and kept).
    */
-  float?: { seconds: number; height: number };
-  /** A planted mine a round or a thrown thing can hit: one hit pops it (a mine that goes off goes off; a float mine just breaks). */
+  float?: { seconds: number; height: number; across: number; each: number; side: number; match: number };
+  /**
+   * A Rewind Mine (with `mine`): instead of going off, it sends whoever steps on it, the one who laid it too, back to
+   * where they were `seconds` ago with the health of then (Match.rewind; the memory is REWIND_SECONDS long). `each`: how
+   * many one player may have down; one more takes up their oldest.
+   */
+  rewind?: { seconds: number; each: number };
+  /** An EMP (sim/emp.ts, Match.pulse): where it bursts, vehicles and turrets stop, mines switch off, an enemy's display goes. */
+  emp?: EmpSpec;
+  /** A planted mine a round or a thrown thing can hit: one hit pops it (a mine that goes off goes off; a float or rewind mine just breaks). */
   shootable?: boolean;
   /** Direct-hit damage to the player it strikes, on top of the splash. */
   impactDamage?: number;
@@ -617,8 +630,9 @@ export interface WeaponDefinition {
   /**
    * Charge on release (the Hyper Lumen Rifle X): holding the trigger charges for up to `maxTicks`; letting go fires,
    * its damage scaled from `minScale` (a tap) to 1 (a full charge) by how long it was held (chargeScale).
+   * `reach` (the EMP Pulse Disruptor): a full charge's burst reaches this far (m), a tap's its `projectile.emp.radius` (chargedEmp).
    */
-  charge?: { maxTicks: number; minScale: number };
+  charge?: { maxTicks: number; minScale: number; reach?: number };
   /**
    * A cone of force instead of a round (the Repulsion Cannon): everyone within `range` m and `angle` degrees (the cone's
    * full width) in sight is thrown `push` m/s away and `lift` m/s up, full at 2 m, a third at `range` (Match.coneBlast).
@@ -754,7 +768,10 @@ export interface ThrowableView {
   fallback?: string;
   /** The deployed cover wall's model (sandbags: sized to the cover's box). */
   cover?: string;
-  /** A skinned, animated model (the sheep): drawn this many metres tall, centred, whatever size its download is in. */
+  /**
+   * A skinned, animated model (the sheep): drawn this many metres tall in its clip's first moment, centred, whatever size
+   * its download is in (the sheep: 0.69 to 0.76 through its trot). For the eye only: its hits and blast are `projectile`'s.
+   */
   fit?: number;
   /** Shown in your hands only (the Airstrike Flare: the flare gun you line the shot up with); in flight and where it lies the projectile keeps its own look. */
   handOnly?: boolean;
@@ -928,6 +945,15 @@ export function hitZone(feet: Vec3, y: number, height: number = PLAYER.height): 
 export function chargeScale(charge: { maxTicks: number; minScale: number }, held: number): number {
   const f = Math.min(1, Math.max(0, held) / charge.maxTicks);
   return charge.minScale + (1 - charge.minScale) * f;
+}
+
+/** A charged EMP's round after `held` ticks of charge: how far its burst reaches, and with it the orb's look (`charge.reach`). */
+export function chargedEmp(def: Pick<WeaponDefinition, 'charge' | 'projectile'>, held: number): ProjectileSpec {
+  const p = def.projectile!;
+  const reach = def.charge?.reach;
+  if (!p.emp || reach === undefined) return p;
+  const f = Math.min(1, Math.max(0, held) / def.charge!.maxTicks);
+  return { ...p, visual: f >= 0.5 ? 'pulseWide' : p.visual, emp: { ...p.emp, radius: p.emp.radius + (reach - p.emp.radius) * f } };
 }
 
 export function zoneMultiplier(zone: HitZone, headshot: number = HEAD_MULTIPLIER): number {

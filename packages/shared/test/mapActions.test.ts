@@ -7,7 +7,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { applyBrush, buildMapGeometry, coreCatalog, ENTITY_ROWS, GROUND_MATERIALS, isCoveredTile, LEGACY_PACK_PROPS, loadMap, MapActions, MapPath, newMapDocument, newTerrain, pathGeometry, presetTiles, terrainHeightAt, type MapDocument, type MapStep, type TerrainData } from '../src/index.ts';
+import { applyBrush, buildMapGeometry, builtInSetPieces, placePropGroupCommand, propGroupFromSelection, SetPieceDefinition, cellGround, coreCatalog, ENTITY_ROWS, GROUND_MATERIALS, isCoveredTile, LEGACY_PACK_PROPS, LEGACY_PACK_TILES, loadMap, MapActions, MapPath, newMapDocument, newTerrain, pathGeometry, presetTiles, terrainHeightAt, type MapDocument, type MapStep, type TerrainData } from '../src/index.ts';
+import { vehicleGuides } from '../src/bots/guides.ts';
 import { stepChanges, type StepChanges } from './stepChanges.ts';
 
 const FIX = join(__dirname, 'fixtures/steps');
@@ -219,6 +220,23 @@ describe('MapActions', () => {
     expect(() => m.step({ op: 'raise' })).toThrow('the step needs `points`');
   });
 
+  it('changes the Ground theme as Map settings does: the unpainted ground follows, or keeps its look as paint', () => {
+    const m = onGround();
+    m.step({ op: 'groundpaint', ground: 'core.pbr_forest', points: [[0, 0]], radius: 4 });
+    const grounds = () => m.doc.terrain!.materials.map((_, i) => cellGround(m.doc.terrain!, i));
+    const before = grounds();
+    expect(m.step({ op: 'groundtheme', value: 'ground.lawn' })).toBe('Ground theme ground.lawn');
+    expect(grounds()).toEqual(before.map((g) => (g === 'core.pbr_grass' ? 'core.mown_lawn' : g)));
+    const lawn = grounds();
+    m.step({ op: 'groundtheme', value: 'ground.desert', keep: true });
+    expect([m.doc.terrain!.groundTheme, grounds()]).toEqual(['ground.desert', lawn]);
+    expect(m.history.slice(-2)).toEqual(['Change Ground theme', 'Change Ground theme']);
+    expect(() => m.step({ op: 'groundtheme', value: 'ground.golf' })).toThrow('no Ground theme "ground.golf" (ground.meadow, ');
+    const bare = new MapActions(blank());
+    bare.doc.terrain = null;
+    expect(() => bare.step({ op: 'groundtheme', value: 'ground.lawn' })).toThrow('the map has no terrain');
+  });
+
   it('finds a set piece by its piece and anchor cell, a thing by its model near a point', () => {
     const m = new MapActions(blank());
     const id = m.placeSetPiece('setpiece.chapel_aisle', 3, 4, 0);
@@ -251,6 +269,15 @@ describe('MapActions', () => {
     expect(had.doc.entities.find((e) => e.id === 'oven')).toMatchObject({ model: 'prop.hm_oven', position: [62, 0, 61], scale: 1.5 });
   });
 
+  it('nor a tile drawn with a model of theirs; the streets of ours go down as before', () => {
+    const m = new MapActions(blank());
+    for (const id of LEGACY_PACK_TILES) expect(() => m.placeTile(id, 8, 8), id).toThrow(/old asset pack/);
+    expect(() => m.step({ op: 'tile', tile: 'city.street', x: 8, y: 8 })).toThrow('City Street (city.street) comes from an old asset pack we no longer build with: take a piece of ours (maps that have one keep it)');
+    expect(m.history).toEqual([]);
+    m.step({ op: 'tile', tile: 'core.street', x: 8, y: 8 });
+    expect(m.doc.classicStructure.tiles.map((t) => t.tile)).toEqual(['core.room', 'core.street']);
+  });
+
   it('sets an option as the inspector does: the first choice is the default, left unset', () => {
     const m = new MapActions(blank());
     const id = m.placeSetPiece('setpiece.chapel_aisle', 10, 10, 0);
@@ -278,6 +305,167 @@ describe('MapActions', () => {
     m.step({ op: 'preset', tile: 'core.corner', x: 4, y: -6 });
     expect(m.doc.classicStructure.tiles.length).toBe(before);
     expect(m.doc.setPieces!.length).toBe(2);
+  });
+
+  describe('a building’s card: its name, its style and materials, its height, how the ground meets it', () => {
+    const find = { piece: 'local.building_1', at: [10, 10, 0] as const };
+    /** A blank map with ground and one room of two by two bays on it: the building `find` names. */
+    const built = (): MapActions => {
+      const m = onGround();
+      m.step({ op: 'room', rect: [21, 21, 22, 22] });
+      return m;
+    };
+    const card = (doc: MapDocument) => {
+      const def = doc.setPieceDefs!.find((d) => d.id === find.piece)!;
+      const p = doc.setPieces!.find((q) => q.piece === find.piece)!;
+      return { name: def.displayName, building: def.building, height: p.z * 4 + (p.lift ?? 0), seat: p.seat, ground: p.ground };
+    };
+    const inLists = (file: string) => JSON.parse(readFileSync(join(FIX, file), 'utf8')) as { steps: MapStep[]; expect: ReturnType<typeof card>; cases: { name: string; steps?: MapStep[]; step: MapStep; refusal: string }[] };
+
+    it('a clean list: each step does it, and the map saved and opened again holds the same', () => {
+      const { steps, expect: want } = inLists('building-card.json');
+      const m = onGround();
+      m.runSteps(steps);
+      expect(card(m.doc)).toMatchObject(want);
+      const now = new Date(1);
+      const saved = m.exportJson(now);
+      const again = open(saved);
+      expect(card(again)).toEqual(card(m.doc));
+      expect(JSON.parse(new MapActions(again).exportJson(now))).toEqual(JSON.parse(saved));
+    });
+
+    it('snapped, it sits on the ground under it and goes with it; at a height of its own it stays', () => {
+      const m = onGround(newTerrain(64, 2, [84, 84]));
+      // (Two bays by two, 80 to 88 either way, on the foot of a hill.)
+      m.step({ op: 'raise', points: [[84, 100]], radius: 26, hold: 700, strength: 0.6 });
+      m.step({ op: 'room', rect: [21, 21, 22, 22] });
+      const ground = () => [[80, 80], [88, 80], [80, 88], [88, 88]].map(([x, z]) => terrainHeightAt(m.doc.terrain!, x!, z!)!);
+      const mean = () => ground().reduce((a, b) => a + b) / 4;
+      const height = () => card(m.doc).height;
+      expect(height()).toBe(0);
+      m.step({ op: 'seat', find, at: 'average' });
+      expect(Math.abs(height() - mean())).toBeLessThan(0.03);
+      m.step({ op: 'seat', find, at: 'lowest' });
+      expect(Math.abs(height() - Math.min(...ground()))).toBeLessThan(0.03);
+      expect(mean() - height()).toBeGreaterThan(0.4);
+      // The hill grows: the building rises with its ground.
+      const was = height();
+      m.step({ op: 'raise', points: [[84, 84]], radius: 20, hold: 700, strength: 0.6 });
+      expect(height()).toBeGreaterThan(was + 1);
+      expect(Math.abs(height() - Math.min(...ground()))).toBeLessThan(0.03);
+      m.step({ op: 'seat', find, at: 'free' });
+      const own = height();
+      m.step({ op: 'raise', points: [[84, 84]], radius: 20, hold: 700, strength: 0.6 });
+      expect(height()).toBe(own);
+    });
+
+    it('`unique` cuts one linked copy loose: the steps after it change that one alone; the only copy has nothing to be cut from', () => {
+      const m = onGround();
+      m.step({ op: 'room', rect: [21, 21, 22, 22] });
+      const only = JSON.stringify(m.doc);
+      expect(() => m.step({ op: 'unique', find })).toThrow(/^Can't make unique: it is the only copy of /);
+      expect(JSON.stringify(m.doc)).toBe(only);
+      const p = m.doc.setPieces!.find((q) => q.piece === find.piece)!;
+      const two = new MapActions({ ...m.doc, setPieces: [...m.doc.setPieces!, { ...p, id: 'secondcopy', x: p.x + 6 }] });
+      const name = two.doc.setPieceDefs!.find((d) => d.id === find.piece)!.displayName;
+      expect(two.step({ op: 'unique', id: 'secondcopy' })).toBe(`secondcopy: ${name} 2 (${two.doc.setPieces!.find((q) => q.id === 'secondcopy')!.piece})`);
+      const was = two.doc.setPieceDefs!.find((d) => d.id === find.piece);
+      two.step({ op: 'dress', id: 'secondcopy', dress: { style: 'gothic' } });
+      expect(two.doc.setPieceDefs!.find((d) => d.id === find.piece)).toBe(was);
+      expect(two.doc.setPieceDefs!.find((d) => d.displayName === `${name} 2`)!.building!.style).toBe('gothic');
+      expect(() => two.step({ op: 'unique', find: { model: 'prop.none', near: [0, 0] } })).toThrow();
+    });
+
+    it('`propgroup` puts a prop group down as its card does, `group` and `ungroup` keep things together and let them go', () => {
+      const group = SetPieceDefinition.parse({
+        id: 'setpiece.test_row',
+        displayName: 'Sink row',
+        family: 'groups',
+        category: 'Washroom',
+        footprint: { cells: [[0, 0]], levels: [0, 0] },
+        parts: [-0.6, 0.6].map((x) => ({ kind: 'prop', model: 'kit.cabinet.sink_mirror', position: [x, 0, 0], yaw: 0 })),
+      });
+      const library = { ...builtInSetPieces(), pieces: new Map([...builtInSetPieces().pieces, [group.id, group]]) };
+      const m = new MapActions(newMapDocument('Room', new Date(0)), { library });
+      expect(m.step({ op: 'propgroup', piece: group.id, at: [1, 3.2] })).toMatch(/^placed Sink row \(2 things\) at 1, 0, 3\.\d+ against the north wall$/);
+      const [row] = m.doc.groups!;
+      expect(row).toMatchObject({ name: 'Sink row' });
+      expect(row!.members).toHaveLength(2);
+      expect(m.history).toEqual(['Place Sink row']);
+      expect(m.step({ op: 'propgroup', piece: group.id, at: [3, -3], turns: 1 })).toMatch(/in the south-east corner$/);
+      expect(m.step({ op: 'propgroup', piece: group.id, at: [-2.11, -3.2], free: true })).toBe('placed Sink row (2 things) at -2.11, 0, -3.2');
+      expect(() => m.step({ op: 'propgroup', piece: 'setpiece.nobody', at: [0, 0] })).toThrow('no prop group setpiece.nobody');
+      expect(() => m.step({ op: 'propgroup', piece: 'setpiece.dorm_bay', at: [0, 0] })).toThrow(/Dorm Bay is a set piece/);
+      expect(() => m.step({ op: 'propgroup', piece: group.id })).toThrow('needs `at`');
+      expect(() => m.step({ op: 'piece', piece: group.id, x: 5, y: 5, rot: 0 })).toThrow(/Sink row is a prop group/);
+
+      expect(m.step({ op: 'ungroup', id: row!.members[1]! })).toBe('1 group let go');
+      expect(m.doc.groups).toHaveLength(2);
+      expect(m.doc.entities.some((e) => e.id === row!.members[1])).toBe(true);
+      expect(m.step({ op: 'group', ids: [...row!.members], name: 'By the window' })).toBe('grouped 2 as By the window');
+      expect(m.doc.groups!.at(-1)).toMatchObject({ name: 'By the window', members: row!.members });
+      expect(() => m.step({ op: 'group', ids: [row!.members[0]!, 'nobody'] })).toThrow('nothing to group: nobody');
+      expect(() => m.step({ op: 'ungroup', id: m.doc.entities.find((e) => e.kind === 'spawn')!.id })).toThrow(/nothing selected is in a group/);
+    });
+
+    it('a prop group brings no piece of the old asset packs back', () => {
+      const old = LEGACY_PACK_PROPS[0]!;
+      const parts = [0, 1].map((x) => ({ kind: 'prop' as const, model: old, position: [x, 0, 0] as [number, number, number], yaw: 0 }));
+      const def = SetPieceDefinition.parse({ id: 'local.old_things', displayName: 'Old things', family: 'groups', category: 'x', footprint: { cells: [[0, 0]], levels: [0, 0] }, parts });
+      expect(placePropGroupCommand(newMapDocument('Room', new Date(0)), def, { position: [0, 0, 0], yaw: 0 })).toEqual({ error: expect.stringMatching(/old asset pack/) });
+      const doc = newMapDocument('Room', new Date(0));
+      const with2 = { ...doc, entities: [...doc.entities, ...['old1', 'old2'].map((id, x) => ({ id, kind: 'prop' as const, model: old, position: [x, 0, 0] as [number, number, number], yaw: 0, scale: 1, solid: true, tint: null }))] };
+      expect(propGroupFromSelection(with2, { tiles: [], entities: ['old1', 'old2'] }, { displayName: 'Old things' })).toEqual({ error: expect.stringMatching(/old asset pack/) });
+    });
+
+    it('`repeat` makes a wall’s opening again along it, and copies what is named one way: as many as fit, and what is in the way', () => {
+      const m = onGround();
+      m.step({ op: 'room', rect: [22, 21, 27, 22] });
+      m.step({ op: 'opening', edge: [22, 21, 'S'], style: 'window' });
+      m.step({ op: 'opening', edge: [24, 21, 'S'], style: 'door' });
+      expect(m.step({ op: 'repeat', edge: [22, 21, 'S'], how: 'every' })).toBe('4 more, 1 kept');
+      expect(m.step({ op: 'repeat', edge: [22, 21, 'S'], how: 'opposite' })).toBe('5 more');
+      expect(Object.values(m.doc.setPieceDefs![0]!.building!.storeys[0]!.edges!).filter((e) => e === 'window')).toHaveLength(10);
+      expect(() => m.step({ op: 'repeat', edge: [22, 21, 'S'], how: 'every' })).toThrow("Can't repeat: no bay of this wall is free for it");
+      expect(() => m.step({ op: 'repeat', edge: [22, 21, 'S'], how: 'above' })).toThrow("Can't repeat: no storey above has plain wall for it");
+      expect(() => m.step({ op: 'repeat', edge: [22, 21, 'S'], how: 'below' })).toThrow('repeat has no "below" (every, second, opposite, above)');
+      expect(() => m.step({ op: 'repeat', edge: [22, 21, 'S'] })).toThrow('needs `how`');
+
+      const house = m.doc.setPieces![0]!;
+      expect(m.step({ op: 'repeat', id: house.id, side: 'E', times: 2 })).toBe('2 more to the east');
+      expect(m.doc.setPieces!.map((p) => [p.piece, p.x - house.x])).toEqual([0, 3, 6].map((x) => [house.piece, x]));
+      m.step({ op: 'delete', id: m.doc.setPieces![1]!.id });
+      expect(m.step({ op: 'repeat', find: { piece: house.piece, at: [house.x, house.y] }, side: 'E', times: 5 })).toMatch(/^1 more to the east, then no room: its footprint overlaps /);
+      expect(() => m.step({ op: 'repeat', id: house.id, side: 'E', times: 1 })).toThrow(/^Can't repeat: there is no room for one more: /);
+      expect(() => m.step({ op: 'repeat', id: house.id, side: 'up', times: 1 })).toThrow('repeat goes N, E, S or W, not "up"');
+      expect(() => m.step({ op: 'repeat', id: 'nobody', side: 'E', times: 1 })).toThrow('nothing to repeat: nobody');
+      expect(() => m.step({ op: 'repeat', id: house.id, side: 'E' })).toThrow('needs `times`');
+    });
+
+    it('`seat` gives a piece without a tile a height too, and says why it can\'t snap one or lift one with rooms', () => {
+      const m = onGround();
+      const put = (piece: string, x: number) => {
+        m.step({ op: 'piece', piece, x, y: 3, z: 0 });
+        return { piece, at: [x, 3, 0] as const };
+      };
+      const porch = put('setpiece.porch', 3);
+      const bay = put('setpiece.dorm_bay', 6);
+      expect(m.step({ op: 'seat', find: porch, at: 'free', y: -1.1 })).toContain('free at -1.1 m');
+      const before = JSON.stringify(m.doc);
+      expect(() => m.step({ op: 'seat', find: { piece: 'setpiece.porch', at: [3, 3, -1] }, at: 'average' })).toThrow('Only a building snaps to the ground: give it a height');
+      expect(() => m.step({ op: 'seat', find: bay, at: 'free', y: 1 })).toThrow('Not a building');
+      expect(JSON.stringify(m.doc)).toBe(before);
+    });
+
+    for (const c of inLists('building-card-refused.json').cases) {
+      it(`refused, the map untouched: ${c.name}`, () => {
+        const m = built();
+        for (const s of c.steps ?? []) m.step(s);
+        const before = JSON.stringify(m.doc);
+        expect(() => m.step(c.step)).toThrow(c.refusal);
+        expect(JSON.stringify(m.doc)).toBe(before);
+      });
+    }
   });
 
   it('sets map properties picked by their field (Ambience, Indoors)', () => {
@@ -429,7 +617,7 @@ describe('MapActions: a surface, a light, a block, a path, the hour', () => {
     it('refuses the other cards, a row the thing has not, and a value that is no choice', () => {
       const m = new MapActions(blank());
       expect(() => m.step({ op: 'place', pick: 'scenario:light:sun', x: 0, z: 0 })).toThrow('unknown object light:sun');
-      expect(() => m.step({ op: 'place', pick: 'scenario:door', x: 0, z: 0 })).toThrow(/no headless placing/);
+      expect(() => m.step({ op: 'place', pick: 'scenario:door:oak', x: 0, z: 0 })).toThrow(/no headless placing/);
       expect(() => m.step({ op: 'place', pick: 'scenario:light:bulb', x: 0 })).toThrow('the step needs `z`');
       expect(() => m.step({ op: 'level' })).toThrow('the step needs `value`');
       const id = m.placeObject('light:bulb', 10, 10);
@@ -454,6 +642,100 @@ describe('MapActions: a surface, a light, a block, a path, the hour', () => {
     const PATH = { id: 'path_a', points: [[0, 0, 0], [20, 0, 0], [40, 0, 0]], uses: ['road'], style: 'brick', width: 3 };
     const withPath = (over: object = {}): MapActions => new MapActions({ ...blank(), paths: [MapPath.parse({ ...PATH, ...over }), MapPath.parse({ ...PATH, id: 'path_b', style: 'dirt', points: [[0, 0, 30], [40, 0, 30]] })] });
     const points = (m: MapActions, id = 'path_a') => m.doc.paths!.find((p) => p.id === id)!.points;
+
+    it('draws a new path through points, each on the ground as shown', () => {
+      const m = new MapActions({ ...withPath().doc, terrain: newTerrain(128, 2) });
+      m.step({ op: 'raise', points: [[-30, 20]], radius: 8, hold: 1500 });
+      const before = m.shownGround()!;
+      const said = m.step({ op: 'path', style: 'cobble', width: 2, points: [[-30, 0], [-30, 20], [-20, 34.5]] });
+      const p = m.doc.paths!.at(-1)!;
+      expect(m.doc.paths!.slice(0, 2)).toEqual(withPath().doc.paths);
+      expect(p).toEqual({ id: expect.stringMatching(/^path_\w{10}$/), points: [[-30, 0, 0], [-30, expect.any(Number), 20], [-20, expect.any(Number), 34.5]], closed: false, uses: ['road'], width: 2, style: 'cobble', lay: true });
+      expect(p.points[1]![1]).toBeCloseTo(terrainHeightAt(before, -30, 20)!, 1);
+      expect(p.points[1]![1]).toBeGreaterThan(0.5);
+      expect(said).toBe(`${p.id}: cobble, 2 m wide, ${Math.round(pathGeometry(p).length * 100) / 100} m long, its start open, its end open`);
+      // (As the tool's clicks: the first two make it, each one after is a step of its own.)
+      expect(m.history).toEqual(['Terrain raise', 'Draw path', 'Add path point']);
+      // A later step finds it by its style and place, and the pane's own width goes without saying.
+      expect(m.step({ op: 'pathlength', find: { path: 'cobble', near: [-30, 10] }, length: 12 })).toContain(p.id);
+      m.step({ op: 'path', style: 'dirt', points: [[-50, 0], [-50, 9]] });
+      expect(m.doc.paths!.at(-1)).toMatchObject({ width: 3, style: 'dirt', points: [[-50, 0, 0], [-50, 0, 9]] });
+    });
+
+    it("`closed: true` joins a new path's ends as the pane's Join ends does: a round of soil under a tree", () => {
+      const m = withPath();
+      const ring = [[10, 60], [11.3, 60.9], [10.8, 62.5], [9.2, 62.5], [8.7, 60.9]] as [number, number][];
+      const said = m.step({ op: 'path', style: 'dirt', width: 2.4, lay: false, closed: true, points: ring });
+      const p = m.doc.paths!.at(-1)!;
+      expect(p).toMatchObject({ closed: true, style: 'dirt', width: 2.4, lay: false });
+      expect(p.points.map(([x, , z]) => [x, z])).toEqual(ring);
+      expect(pathGeometry(p).length).toBeGreaterThan(8); // (once round, not four fifths of it)
+      expect(said).toBe(`${p.id}: dirt, 2.4 m wide, ${Math.round(pathGeometry(p).length * 100) / 100} m round, its ends joined`);
+      expect(m.history.at(-1)).toBe('Join path ends');
+      const doc = m.doc;
+      expect(() => m.step({ op: 'path', style: 'dirt', closed: true, points: [[0, 80], [9, 80]] })).toThrow('a loop needs 3 points or more');
+      expect(() => m.step({ op: 'path', style: 'dirt', closed: 'yes', points: ring })).toThrow("a path's closed is true or false, not yes");
+      expect(m.doc).toBe(doc);
+    });
+
+    it("draws each kind the Paths pane offers (`kind`): a route is the vehicles' guide line, not drawn and not laid; without one it is a road", () => {
+      const m = withPath();
+      const said = m.step({ op: 'path', kind: 'route', points: [[-30, 10], [-20, 14], [-5, 10]] });
+      const route = m.doc.paths!.at(-1)!;
+      expect(route).toEqual({ id: expect.stringMatching(/^route_\w{10}$/), points: [[-30, 0, 10], [-20, 0, 14], [-5, 0, 10]], closed: false, uses: ['route'], width: 3, style: 'dirt', lay: false });
+      expect(said).toBe(`${route.id}: route, 3 m wide, ${Math.round(pathGeometry(route).length * 100) / 100} m long, its start open, its end open`);
+      expect(vehicleGuides(m.doc.paths).map((g) => g.half)).toEqual([0]); // (path_a and path_b are walks of 3 m: too narrow for a car to follow)
+      m.step({ op: 'path', kind: 'race', points: [[0, 60], [60, 60], [60, 100]] });
+      const track = m.doc.paths!.at(-1)!;
+      expect(track).toMatchObject({ uses: ['road', 'race'], closed: true, width: 12, style: 'asphalt', lay: true });
+      m.step({ op: 'path', kind: 'river', width: 4, points: [[-60, -60], [-60, -90]] });
+      expect(m.doc.paths!.at(-1)).toMatchObject({ uses: ['river'], width: 4, style: 'gravel' });
+      const doc = m.doc;
+      expect(() => m.step({ op: 'path', kind: 'race', points: [[0, 0], [9, 0]] })).toThrow(`the map has its track already (${track.id}): the Paths tool opens that one`);
+      expect(() => m.step({ op: 'path', kind: 'canal', points: [[0, 0], [9, 0]] })).toThrow('no kind of path canal (road, race, route, river)');
+      expect(m.doc).toBe(doc);
+      m.step({ op: 'path', kind: 'road', points: [[-50, 0], [-50, 9]] });
+      expect(m.doc.paths!.at(-1)).toMatchObject({ uses: ['road'], style: 'dirt', width: 3, lay: true });
+    });
+
+    it('draws a path without laying it into the ground (`lay: false`, the pane\'s box unticked): the ground stays as it is', () => {
+      const m = new MapActions({ ...withPath().doc, terrain: newTerrain(128, 2) });
+      m.step({ op: 'raise', points: [[-30, 20]], radius: 8, hold: 1500 });
+      const before = m.shownGround()!;
+      const points = [[-42, 20], [-30, 20], [-18, 20]];
+      m.step({ op: 'path', style: 'dirt', width: 1.5, points, lay: false });
+      expect(m.doc.paths!.at(-1)).toMatchObject({ uses: ['road'], style: 'dirt', width: 1.5, lay: false });
+      expect(m.history).toEqual(['Terrain raise', 'Draw path', 'Add path point', 'Lay path on top']);
+      expect(m.shownGround()!.heights).toEqual(before.heights);
+      // Laid, the same path takes the top off the mound it crosses.
+      m.step({ op: 'path', style: 'dirt', width: 1.5, points: points.map(([x, z]) => [x!, z! + 0.1]) });
+      expect(terrainHeightAt(m.shownGround()!, -30, 20)!).toBeLessThan(terrainHeightAt(before, -30, 20)! - 0.05);
+      expect(() => m.step({ op: 'path', style: 'dirt', points: [[-50, 0], [-50, 9]], lay: 'no' })).toThrow("a path's lay is true or false, not no");
+    });
+
+    it('draws a path to another one: its end stays where it is told, and the answer names the one it is joined to', () => {
+      const m = withPath();
+      // (40 cm short of the edge of path_b, 3 m wide, and 20 cm over it: both are drawn joined. A metre and a half off is a gap.)
+      expect(m.step({ op: 'path', style: 'gravel', width: 2, points: [[10, 14], [10, 28.1]] })).toMatch(/its start open, its end joined to path_b$/);
+      expect(m.step({ op: 'path', style: 'gravel', width: 2, points: [[20, 28.7], [20, 1.4]] })).toMatch(/its start joined to path_b, its end joined to path_a$/);
+      expect(m.step({ op: 'path', style: 'gravel', width: 2, points: [[30, 14], [30, 27]] })).toMatch(/its start open, its end open$/);
+      expect(m.doc.paths!.slice(2).map((p) => p.points)).toEqual([[[10, 0, 14], [10, 0, 28.1]], [[20, 0, 28.7], [20, 0, 1.4]], [[30, 0, 14], [30, 0, 27]]]);
+    });
+
+    it('refuses a path that no clicks draw, and leaves the map as it was', () => {
+      const m = withPath();
+      const doc = m.doc;
+      const path = (o: object) => () => m.step({ op: 'path', style: 'brick', points: [[0, 50], [10, 50]], ...o });
+      expect(path({ points: [[0, 50]] })).toThrow('a path needs 2 points or more');
+      expect(path({ points: [[0, 50], [10, 50], [10.5, 50.5]] })).toThrow('the path has a point at 10.5, 50.5 already (its point 1): a click there takes hold of that one');
+      expect(path({ style: 'marble' })).toThrow(/^no path style marble \(asphalt, .*, brick\)$/);
+      expect(path({ width: 31 })).toThrow('a path is 0.5 to 30 m wide');
+      expect(path({ width: 'wide' })).toThrow('a path is 0.5 to 30 m wide');
+      expect(path({ points: undefined })).toThrow('the step needs `points`');
+      expect(path({ style: undefined })).toThrow('the step needs `style`');
+      expect(m.doc).toBe(doc);
+      expect(m.history).toEqual([]);
+    });
 
     it('bends a path at a point, by its number, its end or the place it is at', () => {
       const m = withPath();
@@ -503,6 +785,14 @@ describe('MapActions: a surface, a light, a block, a path, the hour', () => {
       expect(m.step({ op: 'pathlength', id: 'path_a', length: 25 })).toMatch(/^path_a: 25(\.0\d)? m long$/);
       expect(pathGeometry(m.doc.paths![0]!).length).toBeCloseTo(25, 1);
       expect(() => m.step({ op: 'pathlength', id: 'path_a', length: 1 })).toThrow(/at least 2 m/);
+      // One-way and back, as the pane's tick; only on or off, and only of a path.
+      const way = () => (m.doc.paths ?? []).find((p) => p.id === 'path_a')?.oneWay;
+      expect(m.step({ op: 'pathoneway', id: 'path_a', on: true })).toBe('path_a: one-way');
+      expect(way()).toBe(true);
+      expect(m.step({ op: 'pathoneway', id: 'path_a', on: false })).toBe('path_a: two-way');
+      expect(way()).toBeUndefined();
+      expect(() => m.step({ op: 'pathoneway', id: 'path_a' })).toThrow(/on: true or on: false/);
+      expect(() => m.step({ op: 'pathoneway', id: 'no_such_path', on: true })).toThrow(/no_such_path/);
       expect(() => m.step({ op: 'pathmove', id: 'path_a', point: 7, to: [0, 0] })).toThrow(/has no point 7/);
       expect(() => m.step({ op: 'pathmove', id: 'path_a', to: [0, 0] })).toThrow('the step needs `point`');
       expect(() => m.step({ op: 'pathmove', id: 'nope', point: 0, to: [0, 0] })).toThrow('no path nope');
@@ -528,5 +818,96 @@ describe('tile presets', () => {
     expect(ids).not.toContain('core.room');
     expect(ids).not.toContain('core.platform');
     expect(isCoveredTile(coreCatalog.get('core.yard'))).toBe(false);
+  });
+});
+
+describe('MapActions: bot hints (the Bot hints tool, Y)', () => {
+  /** Flat ground with a room of two storeys on it: a floor at 0 m, another at 4 m over it. */
+  const m0 = (): MapActions => {
+    const m = new MapActions({ ...newMapDocument('Steps', new Date(0)), terrain: newTerrain(64, 2) });
+    m.step({ op: 'room', rect: [2, 2, 3, 3] });
+    m.step({ op: 'room', rect: [2, 2, 3, 3], level: 1 });
+    return m;
+  };
+  const hints = (m: MapActions) => (m.doc.botHints ?? []).map(({ id: _id, ...h }) => h);
+
+  it('a hint lands on the floor clicked, with the facing, radius and side its inspector takes; saved and opened it is the same', () => {
+    const m = m0();
+    const before = structuredClone(m.doc);
+    m.runSteps([
+      { op: 'hint', kind: 'sniper', at: [10, 4.05, 10], facing: 30, team: 'tide', what: 'over the yard' },
+      { op: 'hint', kind: 'camp', at: [10, 0.2, 10], facing: 180, radius: 2.5 },
+      { op: 'hint', kind: 'staging', at: [-20, 0, -20] },
+    ]);
+    expect(hints(m)).toEqual([
+      { kind: 'sniper', position: [10, 4, 10], yaw: 0.524, radius: 1.5, team: 'tide' },
+      { kind: 'camp', position: [10, 0, 10], yaw: 3.142, radius: 2.5 },
+      { kind: 'staging', position: [-20, 0, -20], yaw: 0, radius: 6 },
+    ]);
+    // (Nothing else in the map changes: advice for bots, no thing, no tile, no block.)
+    const { botHints: _gone, ...rest } = m.doc;
+    expect(rest).toEqual(before);
+    const saved = m.exportJson(new Date(1));
+    expect(open(saved).botHints).toEqual(m.doc.botHints);
+  });
+
+  it('a jump link has its landing in `to`; `gone` takes away the hint of that kind nearest the point', () => {
+    const m = m0();
+    const before = structuredClone(m.doc);
+    m.runSteps([
+      { op: 'hint', kind: 'jump', at: [-20, 0, 0], to: [-17, 0, 0] },
+      { op: 'hint', kind: 'sniper', at: [10, 4, 10] },
+      { op: 'hint', kind: 'sniper', at: [10, 0, 10] },
+      { op: 'hint', kind: 'sniper', at: [10.5, 4, 10], gone: true },
+    ]);
+    expect(hints(m)).toEqual([
+      { kind: 'jump', position: [-20, 0, 0], radius: 1, to: [-17, 0, 0] },
+      { kind: 'sniper', position: [10, 0, 10], yaw: 0, radius: 1.5 },
+    ]);
+    m.step({ op: 'hint', kind: 'sniper', at: [10, 0, 10], gone: true });
+    m.step({ op: 'hint', kind: 'jump', at: [-20, 0, 0], gone: true });
+    // (The last one gone, the map holds no list at all: the same file as before.)
+    expect(m.doc).toEqual(before);
+  });
+
+  const refused: [string, MapStep, string][] = [
+    ['no kind', { op: 'hint', at: [0, 0, 0] }, '`kind`'],
+    ['a kind there isn\'t', { op: 'hint', kind: 'nest', at: [0, 0, 0] }, 'no bot hint "nest" (choke, sniper, camp, staging, jump)'],
+    ['no place', { op: 'hint', kind: 'sniper' }, '`at`'],
+    ['a place without its height', { op: 'hint', kind: 'sniper', at: [10, 10] }, 'three numbers'],
+    ['a place that is no number', { op: 'hint', kind: 'sniper', at: [10, '4', 10] }, 'three numbers'],
+    ['in the air between two floors', { op: 'hint', kind: 'sniper', at: [10, 2, 10] }, 'nothing to stand on at 10, 2, 10'],
+    ['a side the map hasn\'t got', { op: 'hint', kind: 'sniper', at: [10, 4, 10], team: 'red' }, 'no team "red" on this map (embers, tide)'],
+    ['a facing in words', { op: 'hint', kind: 'sniper', at: [10, 4, 10], facing: 'north' }, '`facing` takes degrees'],
+    ['a jump link with a facing', { op: 'hint', kind: 'jump', at: [0, 0, 0], to: [3, 0, 0], facing: 90 }, 'has no facing'],
+    ['a jump link without its landing', { op: 'hint', kind: 'jump', at: [0, 0, 0] }, '`to`'],
+    ['a landing for a sniper spot', { op: 'hint', kind: 'sniper', at: [10, 4, 10], to: [0, 0, 0] }, 'jump link\'s landing'],
+    ['a radius out of bounds', { op: 'hint', kind: 'sniper', at: [10, 4, 10], radius: 0 }, 'Can\'t place a sniper spot'],
+    ['taking away one that isn\'t there', { op: 'hint', kind: 'sniper', at: [10, 4, 10], gone: true }, 'no bot hint "sniper" within 1 m of 10, 4, 10'],
+    ['`gone` with another word', { op: 'hint', kind: 'sniper', at: [10, 4, 10], gone: 'yes' }, '`gone` is true or left out'],
+  ];
+  for (const [name, step, refusal] of refused) {
+    it(`refused, the map untouched: ${name}`, () => {
+      const m = m0();
+      const before = JSON.stringify(m.doc);
+      expect(() => m.step(step)).toThrow(refusal);
+      expect(JSON.stringify(m.doc)).toBe(before);
+    });
+  }
+
+  it('breakwalls: every wall of a set piece or a tile breakable, and solid again', () => {
+    const maker = new MapActions(open(readFileSync(join(__dirname, '../../../maps/test_coverage.json'), 'utf8')));
+    const bay = { piece: 'setpiece.classroom_bay', at: [-1, -51, 0] as const };
+    const now = () => maker.doc.setPieces!.find((p) => p.piece === bay.piece && p.x === -1)!.breakWalls;
+    expect(maker.step({ op: 'breakwalls', find: bay, health: 400, shots: true })).toContain('walls breakable');
+    expect(now()).toEqual({ health: 400, shots: true });
+    expect(maker.step({ op: 'breakwalls', find: bay, off: true })).toContain('walls solid');
+    expect(now()).toBeUndefined();
+    maker.step({ op: 'breakwalls', find: bay, sides: ['0,0,0:S'] });
+    expect(now()).toEqual({ sides: ['0,0,0:S'] });
+    const tile = maker.doc.classicStructure.tiles[0]!.id;
+    maker.step({ op: 'breakwalls', id: tile });
+    expect(maker.doc.classicStructure.tiles[0]!.breakWalls).toEqual({});
+    expect(() => maker.step({ op: 'breakwalls', id: maker.doc.entities[0]!.id })).toThrow('tiles and set pieces');
   });
 });

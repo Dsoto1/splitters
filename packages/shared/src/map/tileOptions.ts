@@ -81,6 +81,10 @@ export interface EdgeArch {
   key?: number;
   depth?: number;
   keyDepth?: number;
+  /** Two arcs that meet in a point at the crown, half the stones on each, and a keystone over it. */
+  pointed?: boolean;
+  /** A ring without joints. */
+  closed?: boolean;
 }
 /**
  * Trim on a side's inner face: a baseboard, a cornice (levels 3 m or more), a door frame (when the level is 0.2 m

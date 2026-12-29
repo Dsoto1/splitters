@@ -1,7 +1,7 @@
 // Change-based selection (e2e/flowMap.mjs) and shard balancing (e2e/shards.mjs).
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CHARACTER_FLOWS, COLOURVISION_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAPS_OF_CODE, MAP_FLOWS, MAP_PARTS, MAX_NAMED_MAPS, mapPartOf, selectForPaths, unitJobs, unitTestPaths } from '../../../e2e/flowMap.mjs';
+import { CHARACTER_FLOWS, COLOURVISION_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAPS_OF_CODE, MAP_FLOWS, MAP_PARTS, MAX_NAMED_MAPS, mapPartOf, selectForPaths, unitJobs, unitTestPaths, VEHICLE_FLOWS } from '../../../e2e/flowMap.mjs';
 import { assignShards, durationOf, loadTimings, planShards, shardCount, withNamedMaps, MAX_SHARDS, PER_MAP_S, TARGET_SHARD_S, UNKNOWN_FLOW_S } from '../../../e2e/shards.mjs';
 import { mergeTimings } from '../timings.mjs';
 
@@ -66,7 +66,7 @@ describe('change-based selection', () => {
   it('the match renderer runs every flow that plays a match, and the client unit tests', () => {
     const s = sel('packages/client/src/game/view.ts');
     expect(s.full).toBe(false);
-    expect(s.flows).toEqual(NO_TOUR.filter((f) => !['editorux', 'editorpieces', 'editortools', 'editorenv', 'editorbuild', 'editorstructure', 'editorfree', 'editorlevels', 'editorposts', 'editorshell', 'editoradapt', 'editorwalls', 'editorfights', 'editordress', 'hostpage', 'webgpu'].includes(f)));
+    expect(s.flows).toEqual(NO_TOUR.filter((f) => !['editorux', 'editorpanels', 'editorpieces', 'editortools', 'editorground', 'editorenv', 'editorbuild', 'editorstructure', 'editorfree', 'editorlevels', 'editorposts', 'editorshell', 'editoradapt', 'editorwalls', 'editorfights', 'editordress', 'hostpage', 'webgpu'].includes(f)));
     expect(s.unit).toEqual(['client']);
     expect(s.perf).toBe(true);
   });
@@ -78,8 +78,8 @@ describe('change-based selection', () => {
     ['content/props.json', ['editor', 'scenery', 'setpieces', 'visual'], ['client', 'shared']],
     ['content/props/kenney-survival-kit.json', ['editor', 'scenery', 'setpieces', 'visual'], ['client', 'shared']],
     ['content/props.lock.json', ['editor', 'scenery', 'setpieces', 'visual'], ['client', 'shared']],
-    ['content/guns.json', ['arsenal', 'vehicles', ...CHARACTER_FLOWS], ['shared']],
-    ['content/vfx.json', ['physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', 'flashing10', 'flashing11', 'flashing12', 'flashing13', 'flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4', 'flashingSplit5'], ['client']],
+    ['content/guns.json', ['arsenal', ...VEHICLE_FLOWS, ...CHARACTER_FLOWS], ['shared']],
+    ['content/vfx.json', ['physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', 'flashing10', 'flashing11', 'flashing12', 'flashing13', 'flashing14', 'flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4', 'flashingSplit5', 'flashingSplit6', 'flashingSplit7'], ['client']],
     ['content/gear.json', ['firstperson', ...CHARACTER_FLOWS, 'visual'], ['shared']],
     ['content/sounds.json', ['offline'], ['client']],
   ])('a content manifest (%s) runs the flows that look at it', (p, flows, unit) => {
@@ -119,6 +119,28 @@ describe('change-based selection', () => {
       expect(s.full).toBe(false);
       expect(s.flows).toEqual(expect.arrayContaining(['arsenal', 'vehicles', 'offline', ...CHARACTER_FLOWS]));
     });
+    it('a painting of the characters runs the flows that go through their portraits and the menu\'s baseline, with the provenance list it comes with', () => {
+      const flows = ['offline', 'mobile', 'mobilemenus', 'unlocks', 'firstperson', 'visual'];
+      const art = ['content/character-art.json', 'content/character-art.lock.json', 'packages/client/public/art/characters/core.flamingo.webp', 'packages/client/public/art/characters/core.flamingo.tile.webp', 'packages/client/src/frontend/design/homeArt.generated.ts', 'packages/client/src/frontend/design/characterArt.generated.ts', 'tools/content/character-art.mjs', 'assets-src/astra-paintings/License.txt'];
+      for (const p of art) expect(sel(p), p).toMatchObject({ full: false, flows: FLOWS.filter((f) => flows.includes(f)), unit: ['client', 'content'] });
+      const whole = selectForPaths([...art, 'content/provenance.json', 'docs/ASSET_SOURCES.md'], mapIds);
+      expect(whole).toMatchObject({ full: false, flows: FLOWS.filter((f) => flows.includes(f)), unit: ['client', 'content'], reasons: [] });
+      // The list hides nothing else that changed, and other pictures there aren't theirs.
+      expect(selectForPaths([...art, 'content/provenance.json', 'packages/client/public/props/crate.glb'], mapIds).full).toBe(true);
+      expect(sel('packages/client/public/art/title.webp').full).toBe(true);
+      expect(sel('assets-src/lamps/lamp.blend').full).toBe(true);
+      expect(sel('tools/content/build.mjs').full).toBe(true);
+      // Their own test alone: no flow.
+      expect(sel('tools/content/test/character-art.test.mjs')).toMatchObject({ full: false, flows: [], unit: ['content'] });
+    });
+    it('a map\'s pictures run the flows that show them; with its map, the flows that open it too', () => {
+      const flows = ['offline', 'story', 'setupscreens', 'unlocks'];
+      const pictures = ['cards/step_temple.webp', 'shots/step_temple.jpg', 'story/step_temple.webp'].map((f) => `packages/client/public/maps/${f}`);
+      for (const p of pictures) expect(sel(p), p).toMatchObject({ full: false, flows: FLOWS.filter((f) => flows.includes(f)), unit: ['client', 'content'] });
+      const whole = selectForPaths([...pictures, 'maps/step_temple.json'], mapIds);
+      expect(whole.full).toBe(false);
+      expect(whole.flows).toEqual(expect.arrayContaining([...sel('maps/step_temple.json').flows, ...flows]));
+    });
     it('other files under the client\'s public folder keep running everything', () => {
       for (const p of ['packages/client/public/models/guns/rifle.glb', 'packages/client/public/props/crate.glb', 'packages/client/public/auth-config.js']) expect(sel(p).full, p).toBe(true);
     });
@@ -144,7 +166,7 @@ describe('change-based selection', () => {
       expect(s.flows, p).toContain('flashing');
     }
     const own = sel('packages/client/src/game/reduceFlashing.ts', 'packages/client/src/game/steadyArcs.ts', 'packages/client/src/game/hurtVignette.ts');
-    expect(own).toMatchObject({ full: false, flows: ['offline', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'visual', 'flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', 'flashing10', 'flashing11', 'flashing12', 'flashing13', 'flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4', 'flashingSplit5'], unit: ['client'] });
+    expect(own).toMatchObject({ full: false, flows: ['offline', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'visual', 'flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', 'flashing10', 'flashing11', 'flashing12', 'flashing13', 'flashing14', 'flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4', 'flashingSplit5', 'flashingSplit6', 'flashingSplit7'], unit: ['client'] });
   });
 
   it('what roads and walks are drawn with runs the flows that show them, not everything', () => {
@@ -157,7 +179,7 @@ describe('change-based selection', () => {
   it('MapMaker code runs the editor flows and client unit tests only', () => {
     const s = sel('packages/client/src/editor/palette.ts');
     expect(s.full).toBe(false);
-    expect(s.flows).toEqual(expect.arrayContaining(['editor', 'editorux', 'editorpieces', 'editortools', 'editorenv', 'editorbuild', 'scenery', 'coverage', 'visual']));
+    expect(s.flows).toEqual(expect.arrayContaining(['editor', 'editorux', 'editorpanels', 'editorpieces', 'editortools', 'editorground', 'editorenv', 'editorbuild', 'scenery', 'coverage', 'visual']));
     expect(s.flows).not.toContain('online');
     expect(s.flows.some((f) => MAP_FLOWS.includes(f))).toBe(false);
     expect(s.unit).toEqual(['client']);
@@ -166,7 +188,7 @@ describe('change-based selection', () => {
 
   it('server code runs the online flows and server unit tests', () => {
     const s = sel('packages/server/src/lobby.ts');
-    expect(s.flows).toEqual(['online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage']);
+    expect(s.flows).toEqual(['online', 'hostgame', 'hostcontrols', 'hostfriend', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage']);
     expect(s.unit).toEqual(['host', 'server']);
   });
 
@@ -185,6 +207,8 @@ describe('change-based selection', () => {
     expect(s.flows).toEqual(['traffic', 'maps']);
     expect(s.maps).toEqual(['apex_ring']);
     expect(s.unit).toBe('all');
+    // (Story's flow plays its first mission and reads its first sector on the menu: a map that loses its place there shows in that flow only.)
+    for (const id of ['jungle_steps', 'vinefall_sanctum', 'step_temple']) expect(sel(`maps/${id}.json`)).toMatchObject({ full: false, flows: ['maps', 'story'], maps: [id] });
     const own = sel('maps/m3_vault.json');
     expect(own.flows).toEqual(['vault']);
     expect(own.maps).toEqual([]);
@@ -259,14 +283,14 @@ describe('change-based selection', () => {
     it('letting go of an ended match (effectScrub.ts) runs the flows that count ended matches, and those that play on after one', () => {
       const s = sel('packages/client/src/effectScrub.ts');
       expect(s).toMatchObject({ full: false, unit: ['client'], maps: [] });
-      expect(s.flows).toEqual(expect.arrayContaining(['sceneretention', 'setupscreens', 'editortools', 'editor', 'practicerange', 'hostcontrols', 'party']));
-      expect(s.flows.length).toBe(10);
+      expect(s.flows).toEqual(expect.arrayContaining(['sceneretention', 'setupscreens', 'editortools', 'editor', 'practicerange', 'hostcontrols', 'hostfriend', 'party']));
+      expect(s.flows.length).toBe(11);
     });
   });
 
   it('combines rules: the union of flows, units widened to all by a full change', () => {
     const s = sel('packages/server/src/lobby.ts', 'packages/client/src/tools/characterViewer.ts');
-    expect(s.flows).toEqual([...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage']);
+    expect(s.flows).toEqual([...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'hostfriend', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage']);
     expect(s.unit).toEqual(['client', 'host', 'server']);
     expect(sel('packages/server/src/lobby.ts', 'packages/shared/src/protocol.ts').unit).toBe('all');
   });
@@ -275,14 +299,17 @@ describe('change-based selection', () => {
     // Every scene's full list of moments, pinned: a moment added to the flicker check is added here too (docs/LOOK.md,
     // "The flicker check"). Each is in exactly one flow of FLASHING_PARTS for its scene.
     const ALL = {
-      night: ['alarm', 'arc', 'areas', 'barrels', 'binbunfx', 'blast', 'blood', 'bolts', 'chemburst', 'cookoff', 'farblast', 'fence', 'fight', 'fireball', 'fixtures', 'foam', 'glint', 'goostream', 'jackpot', 'loot', 'lumen', 'muzzle', 'nailseen', 'oilfire', 'pair', 'pairtp', 'portal09', 'rain', 'rankup', 'shotlight', 'snow', 'status', 'stormown', 'stormvolt'],
-      day: ['clouds', 'cloudsun', 'dusk', 'eyeout', 'frozen', 'hitkick', 'inside', 'lootlight', 'lowhealth', 'powerups', 'scope', 'shelffade', 'shelves', 'tunnel'],
+      night: ['alarm', 'arc', 'areas', 'barrels', 'binbunfx', 'blast', 'blood', 'bolts', 'chemburst', 'cookoff', 'emp', 'farblast', 'fence', 'fight', 'fireball', 'firefall', 'fixtures', 'foam', 'glint', 'goostream', 'jackpot', 'loot', 'lumen', 'mountseen', 'muzzle', 'nailseen', 'oilfire', 'pair', 'pairtp', 'portal09', 'rain', 'rankup', 'shotlight', 'snow', 'status', 'stormown', 'stormvolt'],
+      day: ['clouds', 'cloudsun', 'dusk', 'eyeout', 'frozen', 'hitkick', 'inside', 'lootlight', 'lowhealth', 'powerups', 'rewind', 'scope', 'shelffade', 'shelves', 'tunnel'],
       dayNoUbo: ['clouds', 'cloudsun', 'inverter', 'noticed', 'repulsion'],
       dayHigh: ['water'],
       fall: ['waterfall'],
-      splitNight: ['arc', 'blast', 'fight', 'muzzle', 'nailsplit'],
+      splitNight: ['arc', 'blast', 'empsplit', 'fight', 'mountsplit', 'muzzle', 'nailsplit', 'rewindsplit'],
       splitDay: ['lowhealth', 'turns'],
       quadNight: ['blast', 'muzzle'],
+      couch: ['couchjoin', 'couchjoin2', 'couchleave'],
+      cover: ['loadfade', 'pausefade'],
+      marks: ['hitmarks', 'hitsplit'],
     };
     const runner = readFileSync(new URL('../../../e2e/run.mjs', import.meta.url), 'utf8');
     const at = runner.indexOf('const FLASHING_PARTS = {');
@@ -315,7 +342,7 @@ describe('change-based selection', () => {
     for (const f of FLOWS.filter((f) => !MAP_FLOWS.includes(f) && !CHARACTER_FLOWS.includes(f) && !FLASHING_FLOWS.includes(f) && !COLOURVISION_FLOWS.includes(f))) expect(runner).toMatch(new RegExp(`\\b${f}: \\w+Flow\\b`));
     // (The flicker check's flows: one entry each in FLASHING_PARTS, their moments by scene.)
     expect(runner).toMatch(/FLASHING_FLOWS\.map\(\(name\) => \[name, flashingFlow\(name\)\]\)/);
-    for (const f of FLASHING_FLOWS) expect(runner).toMatch(new RegExp(`\\n  ${f}: \\{ (night|day|dayNoUbo|dayHigh|fall|splitNight|splitDay|quadNight): \\[`));
+    for (const f of FLASHING_FLOWS) expect(runner).toMatch(new RegExp(`\\n  ${f}: \\{ (night|day|dayNoUbo|dayHigh|fall|splitNight|splitDay|quadNight|couch|cover): \\[`));
     expect(runner).toMatch(/CHARACTER_FLOWS\.map\(\(name, part\) => \[name, \(b\) => charactersFlow\(b, part\)\]\)/);
     expect(new Set(FLOWS).size).toBe(FLOWS.length);
     expect(named.filter((n) => FLOWS.includes(n)).length).toBeGreaterThan(20);

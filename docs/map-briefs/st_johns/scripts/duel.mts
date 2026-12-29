@@ -1,0 +1,16 @@
+// duel.mts <tree> <label=map>…: who sees and who can hit whom between DeVarne's lookout and the places round it. For four places on the lookout (behind
+// either battlement, in the middle arch, at the top of the steps), standing and crouched, against somebody standing at every free place of a 1 m grid on the
+// roofs near it and of a 2 m grid on the ground within 90 m. "Hit" = a clear line from one's eye to the other's head, chest or hip.
+import { readFileSync } from 'node:fs'; const [tree, ...files] = process.argv.slice(2) as string[]; const S: any = await import(`${tree}/packages/shared/src/index.ts`); await S.initPhysics();
+const EYE = { up: 1.6, down: 1.02 }, BODY = { up: [1.55, 1.2, 0.8], down: [0.95, 0.65, 0.4] };
+const SPOTS: [string, number, number][] = [['north battlement', 39.0, -45.6], ['south battlement', 39.0, -50.4], ['middle arch', 37.0, -48], ['top of the steps', 39.2, -48]];
+for (const f of files) { const [label, file] = f.split('='); const map = S.loadMap(readFileSync(file!, 'utf8')).map; const W = new S.PhysicsWorld([...S.buildMapGeometry(map), ...S.propBoxes(map, true), ...S.blockBoxes(map, true)], S.mapTerrainMesh(map), S.environmentShapes(map));
+  const down = (x: number, z: number, from = 30) => { const t = W.raycastWorld({ x, y: from, z }, { x: 0, y: -1, z: 0 }, from + 20); return t === null ? null : from - t; };
+  const free = (x: number, y: number, z: number) => [[0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]].every(([a, b]) => W.lineOfSight({ x, y: y + 0.9, z }, { x: x + a!, y: y + 0.9, z: z + b! }));
+  const them: any[] = []; for (let x = 36.5; x <= 51.5; x++) for (let z = -90.5; z <= -20; z++) { const y = down(x, z); if (y === null || y < 11.9 || y > 12.1 || !free(x, y, z)) continue; them.push({ x, y, z, side: z > -44.4 ? 'roof north' : z < -51.6 ? 'roof south' : 'roof in front' }); }
+  const roof = them.length; for (let x = -52; x <= 128; x += 2) for (let z = -138; z <= 42; z += 2) { if (Math.hypot(x - 38, z + 48) > 90) continue; const y = down(x, z); if (y === null || y > 1.8 && !(y > 3 && y < 20) || (x > 35 && x < 53 && z > -91 && z < -19)) continue; if (!free(x, y, z)) continue; them.push({ x, y, z, side: y > 3 ? 'other roofs' : x < 35 ? 'ground west' : 'ground east' }); }
+  console.log(`\n## ${label}: ${roof} places on this roof, ${them.length - roof} elsewhere`);
+  const clear = (a: any, b: any, ea: number, body: number[]) => body.some((h) => W.lineOfSight({ x: a.x, y: a.y + ea, z: a.z }, { x: b.x, y: b.y + h, z: b.z }));
+  for (const [name, x, z] of SPOTS) { const y = down(x, z, 14.2)!; for (const st of ['up', 'down'] as const) { const n: any = {}; for (const t of them) { const c = (n[t.side] ??= [0, 0, 0, 0, 0]); c[0]++; const a = clear({ x, y, z }, t, EYE[st], BODY.up), b = clear(t, { x, y, z }, EYE.up, BODY[st]); if (a && b) c[1]++; else if (a) c[2]++; else if (b) c[3]++; }
+    const sum = (k: string[]) => k.reduce((q: number[], s) => q.map((v, i) => v + (n[s]?.[i] ?? 0)), [0, 0, 0, 0]); const R = sum(['roof north', 'roof in front', 'roof south']), E = sum(['other roofs', 'ground east', 'ground west']); const show = (c: number[]) => `${c[1]} / ${c[2]} / ${c[3]} of ${c[0]}`; console.log(`| ${name}, ${st === 'up' ? 'standing' : 'crouched'} | ${show(n['roof north'])} | ${show(n['roof in front'])} | ${show(n['roof south'])} | ${show(E)} |`); } } }
+process.exit(0);

@@ -38,7 +38,7 @@ export interface BarTool {
 const ALL: readonly Ws[] = ['build', 'props', 'entities', 'logic', 'environment'];
 /** The tabs that edit what's placed (the selection's Rotate and Delete). */
 const EDITING: readonly Ws[] = ['build', 'props', 'entities', 'logic', 'environment'];
-const PLACING_KINDS: readonly Tool['kind'][] = ['tile', 'setpiece', 'spawn', 'pickup', 'scenario', 'prop', 'mount', 'npc'];
+const PLACING_KINDS: readonly Tool['kind'][] = ['tile', 'setpiece', 'spawn', 'pickup', 'scenario', 'prop', 'propgroup', 'mount', 'npc'];
 
 export const BAR_TOOLS: readonly BarTool[] = [
   { id: 'ed-tb-select', label: 'Select', icon: 'select', key: 'V', title: 'Select, move and edit things', tabs: ALL, group: 'Tools', lights: ['select'], run: (a) => a.setTool({ kind: 'select' }) },
@@ -66,6 +66,8 @@ export const BAR_TOOLS: readonly BarTool[] = [
   { id: 'ed-tb-history', label: 'Undo history…', icon: 'rotate', title: 'The last 20 steps by name: undo back to before any of them (also: right-click Undo)', tabs: [], group: 'Map tools', run: (a) => a.topBar.openHistory() },
   { id: 'ed-tb-plan', label: 'Plan', icon: 'plan', key: 'K', title: 'Plan view: the level being edited from straight above, with spawns, objectives and pickups (also View and the level strip)', tabs: [], group: 'Views and checks', run: (a) => a.plan.toggle() },
   { id: 'ed-maptest', label: 'Bot test', icon: 'maptest', title: 'Bot test: a bot match in the background with heatmaps of where bots went, got stuck and died, and how exposed each spawn is (also View → Bot test)', tabs: [], group: 'Views and checks', run: (a) => a.mapTest.show(!a.mapTest.isShown) },
+  { id: 'ed-tb-dress-room', label: 'Dress a room…', icon: 'place', title: 'Furnish one room: click it, or drag a rectangle on any floor (a building’s room, a kit piece’s, half a hall), then Dress room on its card', tabs: [], group: 'Map tools', lights: ['dressroom'], run: (a) => a.setTool({ kind: 'dressroom' }) },
+  { id: 'ed-tb-break-walls', label: 'Choose breakable walls…', icon: 'place', title: 'Click single walls of rooms and set pieces: a blast opens the ones marked orange (also on a piece’s card, Breakable walls)', tabs: [], group: 'Map tools', lights: ['breakwalls'], run: (a) => a.setTool({ kind: 'breakwalls' }) },
   { id: 'ed-tb-dress-all', label: 'Dress all bare rooms', icon: 'place', title: 'Furnish every room with no props in it, as a room type guessed from its size and the theme (undo takes it back)', tabs: [], group: 'Map tools', run: (a) => a.inspector.dressAllRooms() },
   { id: 'ed-tb-settle-all', label: 'Settle all props on ground', icon: 'terrain', title: 'Bed every prop standing on the terrain into the slope under it; props on floors and blocks stay put', tabs: [], group: 'Map tools', run: (a) => a.edits.settleProps() },
   { id: 'ed-tb-keys', label: 'Keys', icon: 'keys', key: '?', title: 'Every key MapMaker binds', tabs: ALL, group: 'Help', run: (a) => a.keyOverlay.open() },

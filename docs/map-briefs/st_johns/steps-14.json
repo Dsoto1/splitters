@@ -1,5 +1,5 @@
 {
-  "$comment": "St. John's step 14 (the skyway, the clock tower and the stair door; owner's answers 2026-11-27, PLAN_STEP14_SKYWAY.md, layout A): the ordered MapMaker steps, as a driver replays them on the map (Import; the Outliner's search and a click on the row; Delete; the Set pieces tab with R and a click on the cell; the set piece inspector's Options and its Parts checkboxes; Export). Ids are the map's as it stood on main when the step was built. `coverage`: the steps on the coverage map (maps/test_coverage.json), if its unit test asks for the new piece or option.",
+  "$comment": "St. Jasper's step 14 (the skyway, the clock tower and the stair door; owner's answers 2026-11-27, PLAN_STEP14_SKYWAY.md, layout A): the ordered MapMaker steps, as a driver replays them on the map (Import; the Outliner's search and a click on the row; Delete; the Set pieces tab with R and a click on the cell; the set piece inspector's Options and its Parts checkboxes; Export). Ids are the map's as it stood on main when the step was built. `coverage`: the steps on the coverage map (maps/test_coverage.json), if its unit test asks for the new piece or option.",
   "steps": [
     {
       "op": "delete",
@@ -15,7 +15,7 @@
       "options": {
         "east": "open"
       },
-      "what": "the Clock Tower, forward, anchored at (2, -9) and turned half round: the tower over the line between (2, -9) and (2, -10), its court door 4 m nearer the walk, the back hall in the south half of (2, -10) at 4 and 8 m meeting the bathroom hall (the Dorm Bay End at (2, -11)) and Welles's hall; its first floor open west onto the skyway"
+      "what": "the Clock Tower, forward, anchored at (2, -9) and turned half round: the tower over the line between (2, -9) and (2, -10), its court door 4 m nearer the walk, the back hall in the south half of (2, -10) at 4 and 8 m meeting the bathroom hall (the Dorm Bay End at (2, -11)) and Wexcombe's hall; its first floor open west onto the skyway"
     },
     {
       "op": "option",

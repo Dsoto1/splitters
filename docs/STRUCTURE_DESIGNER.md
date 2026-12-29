@@ -89,8 +89,10 @@ the mode tabs. It opens:
 - **The inspector** shows what Save takes: name, roof, plinth, stairs, style, Materials. Where a copy stands, its ground,
   mirror and turn, and its breakable walls belong to that copy and are set on the map; their rows aren't shown here
   (2026-12-22: they were, and what one set in them was lost).
-- **Undo.** The designer has its own undo history while it is open; **Save** is one undo step on the map
-  ("Gatehouse changed: 3 copies"), so Ctrl+Z on the map takes a whole save back.
+- **Undo.** The designer has its own undo history while it is open, with a name typed in the inspector as a step of its
+  own (the name is no part of the scratch map: `EditHistory.execute`'s `beside`); **Save** is one undo step on the map
+  ("Gatehouse changed: 3 copies"), so Ctrl+Z on the map takes a whole save back. My structures keeps the saved version
+  (it is every map's), and the Undo says so; Update to rev N or a Redo brings it back to the map.
 
 ## 3. Save, name and thumbnail
 
@@ -108,10 +110,11 @@ the mode tabs. It opens:
   structure turned there.) A plinth given there, or taken away, raises or lowers every copy by it, as the building card
   on the map does, so the ground outside stays where it is; so does Update to a newer version. (Until 2026-12-23 the
   copies kept their floor and the plinth went into the ground. A copy saved so before is raised with its Height.)
-- **What its copies hold of their own** ("Keep current look", maps from before v69) is the structure's own once it is
-  opened from that map: paint and parts left out held by part number, and the style and Materials that all of them hold
-  alike. The designer shows it as they look on the map, it stays with its parts through every change there, and Save takes
-  it off the copies (docs/MAPMAKER_DRESS.md, "Old data"). Where copies differ, each keeps its own through a Save, except
+- **What all its copies hold alike of their own** ("Keep current look", the same change on every copy) is the structure's own
+  once it is opened from that map: walls and openings, paint, parts left out, style and Materials. The designer shows it as
+  they look on the map, it stays with its parts through every change there, and Save takes it off the copies
+  (docs/MAPMAKER_DRESS.md, "Old data"; docs/MAPMAKER_BLOCKS.md 1.5). Where copies differ, each keeps its own through a Save
+  (on the same walls, also when the origin moves), except
   what was changed in the designer: a style or Materials chosen there show on every copy. Before 2026-12-22 the numbers
   stayed on the copies and pointed at other parts after a Save, the designer showed the map theme's look, and a style or
   paint given there did not show on the map.
@@ -144,6 +147,8 @@ placement choices while placing and for a selected copy (the same controls chang
   - **Lowest**: the lowest corner. Nothing hangs; the uphill side is in the earth, as a basement's would be.
   A Snap copy **follows the terrain**: when the terrain under it is edited (Flatten, the brushes, Fit ground), MapMaker
   re-seats it in the same undo step. The height is stored as a number (`lift`, section 7), so play never works it out.
+  What stands in the building, lies on its roof or hangs on its walls goes up or down with it (27 December 2026;
+  `mapThingsRaised`, as onto a plinth), here and under Free.
 - **Free** sets the datum's height directly: a number field and a slider (0.25 m steps, Shift for 0.05 m), PgUp/PgDn
   for 4 m. It stays at that height whatever the terrain does. Parts below the terrain sink into it; parts above it
   stand on the plinth or float (phase 2's supports fill under them; until then the issues list says "hangs 2.1 m").
@@ -189,8 +194,8 @@ Both edit the structure itself, so both change **every linked copy**; they diffe
   bigger: storeys, basements, the inside.
 
 Today (phase 1) editing a building whose definition another copy shares gives that copy its own `local.building_N`;
-1.5 replaces that with linked edits. Making one copy different is phase 4 (Make unique, Only this copy), shown in the
-inspector as disabled buttons until then.
+1.5 replaces that with linked edits. Making one copy different is phase 4 (Make unique, Only this copy: built since,
+docs/MAPMAKER_BLOCKS.md 1.5 and 1.6).
 
 ## 6. Linked copies, and how a copy shows it's linked
 
@@ -212,7 +217,30 @@ inspector as disabled buttons until then.
   - After an edit or a Save, the changed copies' outlines stay lit for about 1.5 s and fade: a steady outline, no
     flash, under Reduce flashing as without it (CLAUDE.md, "Accessibility").
   - The outliner groups the copies under the structure's name; the library card says "3 on this map · rev 3".
-- **A change to one copy only** is phase 4 (section 10). Until then the inspector says so in one line.
+- **Make unique** (landing 2 of docs/MAPMAKER_BLOCKS.md; `structures.ts` `makeUniqueCommand`), on the card of a copy that
+  has others: this copy gets a structure of its own, and from then on a change to it changes nothing else. By itself it
+  changes nothing one sees or runs into, on no copy and no neighbour.
+  - **It is named after the old one,** the next number free on the map and in your library: Hall bay 2,
+    `local.hall_bay_2`; from Hall bay 2 it counts on to 3.
+  - **What the copy held of its own is the structure's:** its walls and openings, style, Materials, paint and left-out parts. The
+    copy keeps its
+    id, place, turn, mirror, seat, ground, height, options, breakable walls and group, and its place in the map's order (so a
+    wall it shares with a neighbour is drawn by the same one of the two). One thing stays with the copy: where folding in a
+    left-out part or a floor painted in part would give a ladder or an unnamed door behind it another number, that paint and
+    those parts stay with it, as they are.
+    On a building saved by older rules and not edited since, all of it stays with the copy: such a building is drawn as it
+    was until its next edit.
+  - **It is rev 1,** as after a structure's first Save. It must have a rev: that is what makes a building a placed copy, so a
+    room drawn beside it still doesn't join it. And your library has no structure of that name, so no Update is offered.
+  - The other copies and their structure aren't touched. Where one is left alone it is what the last copy of a structure has
+    always been: one drawn on the map and never saved takes in a room drawn beside it again.
+  - **Refused** when the map holds 64 set pieces of its own already. The only copy of a structure has a line there instead of
+    the button. A mirrored or turned copy is cut loose like any other and stays mirrored or turned. While a copy is edited in
+    place the edit goes on, on its own structure. The designer has no such button: its scratch map holds the structure
+    itself, not a copy of it.
+  - Steps for a list: `{ "op": "unique", "id": "<the copy>" }` (docs/MAPMAKER_BUILD_TOOL.md).
+- **A change to one copy that stays linked** (Only this copy): built (map format v80; docs/MAPMAKER_BLOCKS.md 1.5 and 1.6). The
+  first change to a linked copy asks: all copies, only this copy, or Make unique.
 
 ## 7. Map data (format v61)
 
@@ -253,8 +281,14 @@ meets a copy, and props inside a building. So **one bump, v61**, all optional fi
 - **`seat`** is for MapMaker only (re-seating when the terrain changes; the inspector's choice). Free: `{ "mode": "free" }`.
 - **`ground`** feeds the ground as played (section 8). Absent is "none", so every v60 map plays as it did.
 - **`things`** are `PropEntity` / `LightEntity` without ids, as set-piece parts already are (`SetPiecePart`), their
-  `position` in the structure's frame (metres from its origin, y from the datum); expansion appends them to the derived parts (ids `sp_<copy>_<n>` as now). The
+  `position` in the structure's frame (metres from its origin, y from the datum); expansion appends them to the derived parts. The
   shipped `SetPiecePart` kinds already include props and lights, so the parts-only reader needs nothing new.
+  **Their names (map format v80, 27 Dec 2026):** each goes by a number of its own, its place in the list unless it has a
+  `ref`. In play it is `sp_<copy>_t<number>`, left out of a copy or the structure it is `0:thing:<number>`. Until v80
+  both counted the parts before it, so a rule that switched a lamp off switched off another one, or none, once a wall
+  of the building came or went. The designer keeps the numbers through a Save, and a new thing never takes one that
+  was used (`lastThing`). Old maps are translated as they open: logic and left-out things mean what they meant
+  (`migrate.ts` thingNamesV80; `thingNames.test.ts` on a save of v79).
 - **No new top level, no per-map code.** `migrate.ts` gets the identity step 60 → 61 (old maps have none of these).
   The build's branch claims v61 in HANDOFF (lane B keeps v61 free today; this spec takes no number).
 - **Limits** stay the schema's: 64 `setPieceDefs` a map, 1024 parts a definition (the designer warns at 900),
@@ -302,10 +336,9 @@ The phase 1 gates stay and cover the designer and placing (`pnpm perf:mapmaker`,
 
 ## 10. What phase 4 still adds
 
-- **Per-copy changes:** an opening, a style or material, a prop on one copy only, kept with the copy as overrides on its
-  placement (v60's `overrides` gains `edges` and `things`), with the change-all-or-only-this prompt once per edit and a
-  dot plus Reset on what differs.
-- **Make unique** (cuts a copy loose to its own `local.*` id) and **Explode** (a copy back into loose parts).
+- **Per-copy changes:** built (docs/MAPMAKER_BLOCKS.md 1.5 and 1.6): walls and openings, a style, Materials, paint, a part left
+  out. A prop on one copy is a thing on the map, as before.
+- **Make unique**: built, section 6. **Explode** (a copy back into loose parts).
 - **Per-copy styles** (with phase 3's styles), repeat rules (the chapel's matching sides), MapMaker prop groups and
   room fit-outs, the linked-copies badge on the palette card, a structure inside a structure.
 
@@ -471,19 +504,20 @@ the map's file, test and mode controls hide (only Build and Props stay).
 - The mode tabs narrow to Build and Props (Terrain, Logic and the rest belong to a map).
 - Test structure starts you outside the first door with no bot option.
 - Update to rev N replaces the definition; anchors don't move (a copy of a structure that grew west or south since is
-  updated where it stands, so it can shift by the growth; Save on the same map moves them). What the copies hold by
-  part number moves to the new version, by address.
+  updated where it stands, so it can shift by the growth; Save on the same map moves them). What the copies hold of
+  their own stays on its parts, by address.
 - Double-click on a copy is still the bay inspector (part A).
 - ~~The scratch map's spawn shows a validation warning in the designer's panel (harmless).~~ Fixed in fix batch 2026-12-07
   (the experience review): in the designer the map's Validation panel and problems pill hide (the designer's own issues
   are in its panel), the Outliner lists the structure's things without the scratch spawn (`designerOutline`), and the
   map's Logic panel closes as the designer opens and stays shut there.
 - A basement level is named "Basement" (one basement level), not "Basement 1".
-- Back to map draws the whole map again in place of the scratch one (the view keeps no meshes of the map while
-  designing): on St. Jasper's that is a map's full redraw, 0.8 s of work on the perf box. The gate (section 9, "Save … redrawn") is timed on
-  the map as the Save's own step (undone and done again: every copy re-expanded, the ground worked out again near
-  them, redrawn); Back to map's time is reported (`design_back_ms`). Keeping the map's meshes parked while designing
-  would make Back to map a small redraw: a follow-up (QUEUE).
+- Back to map draws the map again in place of the scratch one, from what the view had worked out for it before
+  (`EditorView.park` and `unpark`): the hidden faces are worked out again only where a Save changed something, and the
+  map's things, kept hidden while designing, come back as they were. On St. Jasper's that is 0.7 s of work; before,
+  when everything was made anew, 2.4 s (software browser, 25 December 2026). The gate (section 9, "Save … redrawn") is
+  timed on the map as the Save's own step (undone and done again: every copy re-expanded, the ground worked out again
+  near them, redrawn); Back to map's time is reported (`design_back_ms`).
 
 **The lead's review of part A (2026-12-05), folded in here:** basements always sink, whatever the copy's ground (Leave
 and baked copies kept a ground sheet across the basement, and a bot moving coarsely in a big match was stood up on it:
@@ -705,7 +739,9 @@ its four bays inside); not along a straight wall or at an inside corner. Its cor
 look grows from it (square 0.1 m, timber 0.06 m, a pillar's plinth and capital 0.2 m round a 0.08 m shaft, quoins:
 stones long along one wall then the other, the wall's own stone between). **The walls stop at the post** (no two faces
 on one plane), and a post never stands past the piece's outline (what collides stays inside the footprint): on the
-outline it is flush with the outside, standing out from the walls inside. A post over full walls under a slab stops at
+outline it is flush with the outside, standing out from the walls inside. The same with no wall at it: over the bays the
+building has there, so those along an open side stand in one line with the ones at its ends (POST-OUTSIDE; a house saved
+before 2026-12-25 keeps the ones that stood half outside until its next edit). A post over full walls under a slab stops at
 the slab; with nothing over it, it stands 0.14 m over the wall (never over the piece's top level); over half walls or
 railings, 0.14 m over their cap. A round column needs room all round: on the outline, where it has none, it is drawn
 square. Openings keep clear of posts as of a wall across. Posts are capped at 320 parts a building (a look of many

@@ -88,11 +88,14 @@ export class FakeElement {
 
 /** Install the stand-in `document` (with `#ed-logic`) and `Option`; returns the panel's root. */
 export function installFakeDom(rootId = 'ed-logic'): FakeElement {
-  const root = new FakeElement('div');
+  const root = Object.assign(new FakeElement('div'), { querySelectorAll: () => [] });
   vi.stubGlobal('document', {
     getElementById: (id: string) => (id === rootId ? root : null),
     createElement: (tag: string) => new FakeElement(tag),
+    activeElement: null,
   });
+  // (Nothing has the focus here: what a field is, is only asked.)
+  for (const name of ['HTMLElement', 'HTMLInputElement', 'HTMLTextAreaElement']) vi.stubGlobal(name, class {});
   vi.stubGlobal(
     'Option',
     class extends FakeElement {

@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { MapDocument, MapEntity } from '@tiletrigger/shared';
-import { GlassVisuals } from '../src/game/glassVisuals.ts';
+import type { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
+import { GlassVisuals, glassMaterial } from '../src/game/glassVisuals.ts';
 import { makeMap } from '../../shared/test/helpers.ts';
 
 const engines: NullEngine[] = [];
@@ -53,6 +54,29 @@ describe('glass visuals', () => {
     expect(g.counts.panes).toBe(1);
   });
 
+  it('is nearly clear in its middle, so one sees who stands behind it, and keeps its rim; bulletproof glass still turns white as it cracks', () => {
+    const s = scene();
+    const made: Uint8Array[] = [];
+    const real = NullEngine.prototype.createRawTexture;
+    const spy = vi.spyOn(NullEngine.prototype, 'createRawTexture').mockImplementation(function (this: NullEngine, ...a: Parameters<typeof real>) {
+      made.push(a[0] as Uint8Array);
+      return real.apply(this, a);
+    });
+    const m = glassMaterial(s);
+    spy.mockRestore();
+    expect((m.diffuseTexture as RawTexture).name).toBe('glassEdgeTex');
+    const at = (x: number, y: number) => (made[0]![(y * 64 + x) * 4 + 3]! / 255) * m.alpha;
+    expect(at(32, 32)).toBeGreaterThan(0.05);
+    expect(at(32, 32)).toBeLessThan(0.06);
+    expect(at(0, 32)).toBeGreaterThan(0.26);
+    const g = new GlassVisuals(s);
+    const map = glassMap();
+    g.build(map);
+    const b2 = map.entities.findIndex((e) => e.id === 'b2');
+    g.apply(new Map([[b2, [1, 0]]]));
+    expect(instance(g, b2).alpha * at(32, 32)).toBeGreaterThan(0.3);
+  });
+
   it('cracks where a round stops on a pane, frosts bulletproof glass, and forgets both when the pane is whole again', () => {
     const s = scene();
     const g = new GlassVisuals(s);
@@ -72,6 +96,25 @@ describe('glass visuals', () => {
     g.apply(new Map([[window, [100, 0]]]));
     expect(instance(g, window).alpha).toBeCloseTo(1);
     expect(g.counts.cracks).toBe(0);
+  });
+
+  it("the sheet of cracks is off while there is none: Babylon would draw the sheet itself, a crack in the air at the map's middle", () => {
+    const s = scene();
+    const g = new GlassVisuals(s);
+    const map = glassMap();
+    g.build(map);
+    const end = g.warmDraw();
+    const sheet = s.getMeshByName('glass_cracks') as Mesh;
+    expect([sheet.thinInstanceCount, sheet.isVisible]).toEqual([1, true]);
+    end();
+    expect([sheet.thinInstanceCount, sheet.isVisible]).toEqual([0, false]);
+    g.strike({ x: 0, y: 1.6, z: 0.3 }, { x: 3.72, y: 1.6, z: 0.3 });
+    expect([sheet.thinInstanceCount, sheet.isVisible]).toEqual([1, true]);
+    // The pane whole again: no crack left.
+    const window = map.entities.length;
+    g.apply(new Map([[window, [40, 0]]]));
+    g.apply(new Map([[window, [100, 0]]]));
+    expect([sheet.thinInstanceCount, sheet.isVisible]).toEqual([0, false]);
   });
 
   it('drops broken panes out of their instances', () => {

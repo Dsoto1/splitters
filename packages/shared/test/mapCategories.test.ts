@@ -14,17 +14,26 @@ import {
   loadMap,
   mapTabOf,
   migrateMapDocument,
+  type MapDocument,
 } from '../src/index.ts';
+import { OWNER_SLOTS } from './ownerSlots.ts';
 
 const MAPS = new URL('../../../maps/', import.meta.url);
 const read = (id: string) => JSON.parse(readFileSync(new URL(`${id}.json`, MAPS), 'utf8'));
 const ids = readdirSync(MAPS).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
 const steps = JSON.parse(readFileSync(new URL('../../../docs/map-briefs/categories/steps.json', import.meta.url), 'utf8')) as { maps: Record<string, string> };
-/** A map as the game opens it (a v50 file comes up to v51: its tags become one category). */
-const opened = (id: string) => {
+/**
+ * What a map says of itself as the game opens it (a v50 file comes up to v51: its tags become one category). Each map
+ * is opened once: opening them all takes seconds, and two tests here ask every one.
+ */
+const kept = new Map<string, MapDocument['metadata']>();
+const opened = (id: string): MapDocument['metadata'] => {
+  const had = kept.get(id);
+  if (had) return had;
   const r = loadMap(readFileSync(new URL(`${id}.json`, MAPS), 'utf8'), undefined, { forEditing: true, openWithErrors: true });
   if (!r.ok) throw new Error(`${id} does not open`);
-  return r.map;
+  kept.set(id, r.map.metadata);
+  return r.map.metadata;
 };
 
 // Map format v51 (owner, 2026-11-24, QUEUE "Match Setup: one tab per map").
@@ -119,14 +128,16 @@ describe("map categories: the maps' own (docs/map-briefs/categories/steps.json)"
     expect(ids.filter((id) => !(id in steps.maps))).toEqual([]);
     for (const [id, c] of Object.entries(steps.maps)) expect(isMapCategoryId(c), id).toBe(true);
   });
+  // (A map the owner is replacing is listed; under which tab is the owner's pick.)
   it('each map opens in the step list\'s category', () => {
-    const wrong = ids.filter((id) => (opened(id).metadata.category ?? 'modern') !== steps.maps[id]);
+    const wrong = ids.filter((id) => !OWNER_SLOTS.has(id) && (opened(id).category ?? 'modern') !== steps.maps[id]);
     expect(wrong).toEqual([]);
   });
-  it("Match Setup's listed maps split Weird 11, Future & Space 4, Historic 16, Modern 36 (the lead's count, 2026-11-24)", () => {
-    const listed = ids.filter((id) => isListedMap({ key: id }) && !opened(id).metadata.testOnly);
-    const n = categoryCounts(listed.map((id) => ({ category: opened(id).metadata.category })));
-    expect(Object.fromEntries(n)).toEqual({ modern: 36, historic: 16, future: 4, weird: 11, custom: 0 });
+  it("Match Setup's listed maps split Weird 11, Future & Space 4, Historic 13, Modern 36 (the lead's count, 2026-11-24, less the three the owner is replacing)", () => {
+    const listed = ids.filter((id) => isListedMap({ key: id }) && !opened(id).testOnly);
+    expect([...OWNER_SLOTS].filter((id) => !listed.includes(id))).toEqual([]);
+    const n = categoryCounts(listed.filter((id) => !OWNER_SLOTS.has(id)).map((id) => ({ category: opened(id).category })));
+    expect(Object.fromEntries(n)).toEqual({ modern: 36, historic: 13, future: 4, weird: 11, custom: 0 });
   });
 });
 

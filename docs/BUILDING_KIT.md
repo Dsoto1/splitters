@@ -104,7 +104,9 @@ is still there; this says where each one is now.
 - **The issues list**: "1 spawn point" (not "1 spawn points"), and **one-click fixes** beside click-to-locate where a
   problem has one obvious answer (`editor/issueFixes.ts`): Add N spawns spread out (on clear floors and walkable
   ground, furthest from each other and those there, facing the middle), Add a health pickup (where the spawns' middle
-  is), Settle them on the ground (floating props). Each one undo step.
+  is), Settle them on the ground (floating props), Set its foot on the floor (a ladder that hangs more than 0.75 m over
+  what is in front of it, too high to walk onto; in deep water a swimmer's feet count; `map/ladderFeet.ts`), Put a step
+  there (a door nobody can walk in at, its cellar drawing the lawn down along the wall: "Doorway sills" below). Each one undo step.
 - **Undo history**: right-click Undo (or ⋯ → Undo history…, or Ctrl+K) lists the last 20 steps by name, newest first;
   a click undoes back to before that step (Redo brings them back). It takes no room on the top bar.
 - **Top bar**: the theme chips keep a short name (Theme, Ground) where the long one goes (on wide windows; the top bar tightens before anything is cut), and
@@ -140,7 +142,7 @@ is still there; this says where each one is now.
   point with one more point, shorter ends where the path was that far along; shared `editor/pathEdit.ts`) and **Add
   points at the end / at the start**.
 - **What an edit costs on a big map** (owner, 2026-11-11: selecting and editing lagged). After an edit MapMaker
-  clips again only the level boxes near what changed (`map/facesUpdate.ts`; a full pass on St. John's 2,500 blocks
+  clips again only the level boxes near what changed (`map/facesUpdate.ts`; a full pass on St. Jasper's 2,500 blocks
   took a third of a second), in the whole map's frames for turned boxes (`faceFrames`), so the faces come out exactly
   as a full pass cuts them, rebuilds only the level meshes the edit touched (cut by style and 48 m ground square),
   puts an entity's marker again only when it or what it stands on changed, and runs the map's own checks and the
@@ -410,14 +412,34 @@ beside one side in a single-cell tile's Walls rows; **Health** (300 unless set; 
 **Shots break it too** (off: explosives only: grenades, rockets, barrels). The map keeps it as a tile's (or a set piece
 placement's) `breakWalls: { sides?, health?, shots? }`.
 
+**Single walls** (owner, 2026-11-29; NEXT-FORMAT 1): **Choose walls…** on the same card, or **More → Choose breakable
+walls…**: a click or a tap on a wall marks that wall alone, another takes the mark off; a window or doorway counts as its
+wall, right-click only takes off, Esc ends it, each click is one undo step. The status line names the wall and says why
+one stays solid; the card and the line count the marked walls against the 64 a map plays. A copy of a set piece keeps
+them as `sides` in the piece's **own** frame ("0,0,0:S" before its turn and mirroring), so they are the same walls
+however the copy stands and whichever part an option puts there; other copies are left alone. In a step list:
+`breakwalls` with `sides`. Code: `editor/breakWallEdit.ts` (`toggleBreakWallCommand`), client `breakWallTool.ts`.
+
 **The mark** (owner, 2026-11-26; `editor/breakWallMarks.ts`): in MapMaker's 3D view every breakable wall's faces carry a
 faint orange tint, thin diagonal orange hatching and a steady dashed outline round the whole wall (both faces; a
-doorway or window in it stays clear; an arch's thin slices are only inside the outline), drawn with the level's depth. View → **Breakable walls** switches it off and on (on each visit); it hides
+doorway or window in it stays clear; an arch's thin slices are only inside the outline), drawn with the level's depth. On a wall whose
+facade breaks with it the outer mark is on the facade, clear of its plinth and string course. View → **Breakable walls** switches it off and on (on each visit); it hides
 with the Tiles layer and in the map's picture, and play, Test and the menu's map views never draw it. Nothing blinks.
 
-- A wall between two pieces is one wall: it breaks (both faces) if either side is marked. A piece with a facade and a
-  see-through side (bars, fences) never breaks; a validator warning says so. At most 64 sections a map play
-  (`MAX_BREAK_WALLS`); walls past it stay solid, with a warning.
+- A wall between two pieces is one wall: it breaks (both faces) if either side is marked. A see-through side (bars,
+  fences) never breaks. At most 64 sections a map play (`MAX_BREAK_WALLS`); walls past it stay solid, with a warning.
+- **A facade goes with its wall** (owner, 2026-11-29; docs/design/2026-12-28-break-fronts.md) if it is built of boxes
+  (`packFacadeBoxes`: stone, concrete, timber, clapboard, adobe…): its boxes on that side carry the wall's section and
+  `front`. The wall's own hole is cut through all of it (`sim/breakWalls.ts` `frontRemains`), with teeth and rubble in
+  the outermost cladding; what is deep enough to stop you (a plinth, a buttress) is cut alike for bodies and rounds. A
+  short piece stays whole beside the hole (a buttress) and goes whole in it; a window's frame and dressing go with it.
+  What stands over the roof line, fills a corner or lies on the ground (a boardwalk) stays with the level.
+- A wall behind a facade **drawn from models** (`MODEL_FACADES`: brick, storefront, plaster, hull, glass, neon) stays
+  solid for now; the validator's warning names the facade. Its piece's other walls break.
+- Only the sides of tiles break. A set piece or structure whose walls are blocks or models can be ticked too, and then
+  nothing breaks: the validator says so (`breakwall.none`).
+- Walls with a facade stand after all the others in the list of sections, so the others keep the numbers a page and a
+  host of an older build know them by; past the 64 the ones with a facade are left out first.
 - Host-authoritative, like every breakable: a wall's section is a scenario body after the window panes
   (`wallSectionIndex`), replicated as its health. Broken, it leaves a ragged hole through the wall at its foot (about
   2.75 m high, the wall left 0.45-0.95 m at each end, the part over the hole in a 4 m wall, teeth round it: all
@@ -498,17 +520,34 @@ Pieces made for MAP 21 and the Sandfall Colosseum (docs/SET_PIECES_PLAN.md, "As 
   a portal, a Dead End or another piece goes there. Validation names each such end (`tunnel.mouth_buried`: "closed
   with a plain face for now"). No shipped map has one; open ground pieces with a bore (the Arena Corner's gate) are
   never capped.
-- **Doorway sills (`map/doorSills.ts`, 2026-12-16; feasibility review item 5).** A building's door on its ground
-  storey whose laid ground outside (the structure pads in, then the paths laid; a drawn path's own lift is shown in
-  the message but not tested), stands more than 5 cm over the way in (the sill, or the foot of a plinth's porch steps), or
-  lies more than a step (0.3 m) under it, is a warning (`structure.door_sill`, naming the building, how far and the
-  path when one is the cause), with a one-click **Fit ground to it** (the existing Fit ground, one undo step). Doors
-  between two rooms, and doors onto another piece or tiles, aren't read. The usual cause (the doorway diagnostic of
-  2026-12-16): a laid path's ground is its own height, an average along 24 m of it, laid after the pad, so a path up
-  or down a slope meets a Fit building's sill 10-16 cm off; a lone path on flat ground stands 1 cm under the sill, an
-  overlap 2 cm over, planks 7 cm over, which is why the lift isn't tested. A 15 cm lip onto a building's base reads as meant, so only a drop past a step
-  is flagged. Shipped maps: Iron Coast (a casemate's doors over a bank, the Cliff Casemate's and a cliff stair's buried
-  1 m) and The Spillway (the Power Core Hall's door 75 cm over the road).
+- **Doorway sills (`map/doorSills.ts`, 2026-12-16; feasibility review item 5; the step up, 2026-12-27).** Two things about
+  a building's door on its ground floor are a warning (`structure.door_sill`, naming the building, how far and the path
+  when one is the cause). Doors between two rooms, and doors onto another piece or tiles, aren't read. Its ground floor
+  is the storey it stands on the ground with by the ground as made (`editor/groundFloor.ts`, which Fit ground, Settle
+  and the Plinth go by too): on a hill the floor drawn there, on an upper level; over a cellar the storey above it,
+  whichever was drawn first; none on posts over open ground.
+  1. **Earth over the sill**: the laid ground outside (the structure pads in, then the paths laid; a drawn path's own lift
+     is shown in the message but not tested) stands more than 5 cm over the way in (the sill, or the foot of a plinth's
+     porch steps). The usual cause (the doorway diagnostic of 2026-12-16): a laid path's ground is its own height, an
+     average along 24 m of it, laid after the pad, so a path up or down a slope meets a Fit building's sill 10-16 cm off; a
+     lone path on flat ground stands 1 cm under the sill, an overlap 2 cm over, planks 7 cm over, which is why the lift
+     isn't tested. One click: **Fit ground to it** (the existing Fit ground, one undo step).
+  2. **A step up that lets nobody in**: from what one stands on right before the door, the ground *as played* or steps
+     built there, to its floor is more than 41 cm. A body gets up 41 cm at a door without a jump and is stopped at 42
+     (measured in the game's simulation; `doorSills.test.ts` holds the two together). It was the laid ground 0.8 m out, more
+     than 30 cm under: that named a door on a bank that people and bots walk in at, and was silent where a **cellar's**
+     walls draw the lawn along the house down by some 40 cm (settle.ts `terrainUnderFloors` takes their tops for floors;
+     points every 2 m or more). There Fit ground can't help, so the button is **Put a step there**: a block 3 m wide and 1 m
+     deep before each such door, its top 20 cm under the floor, which people and bots walk up (more than 60 cm down one step
+     is too few: it says to add steps, and offers no button). An opening with no door in it, and a door upstairs that opens
+     on to a hill (the walls of the storey below draw the hill down in the same way), are named for this too, only where the
+     floors draw the ground down. Something tilted (a ramp) or a landing before the door isn't judged. Tried on 378 shapes of
+     ground before a door: it says of each what the game does.
+
+  Shipped maps, five doors: Iron Coast (a casemate's door over a bank, 1.04 m; the Cliff Casemate's and a cliff stair's three
+  buried 1 m) and The Spillway (the Power Core Hall's, 59 cm over the road). Walked at in the simulation, every door of their
+  set pieces and buildings that has ground before it, 28: nobody gets in at the two with a step up, and at all the others one
+  does.
 - **A tunnel joins a building on any level (`map/geometry.ts` `tunnelJoins`, `tunnelEndsFace`).** A passage's end
   that meets a building (a Build tool building or hand-laid solid blocks) with a way through on the passage's centre
   line (a floor at the passage's own height within 0.3 m, and nothing solid from 0.35 to 1.85 m over it, 0.8 m wide)
@@ -580,7 +619,8 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
   Pack picks that pack's look. A placed piece keeps its look.
 - **Selecting:** a click on any part of a placed piece selects the whole placement (its footprint outlined). It
   moves (drag, arrows, Shift+PgUp/PgDn), turns (R), mirrors (M), duplicates (Ctrl+D) and deletes (Del) as one, each one
-  undo step. The **inspector** shows the piece and its family, its **Look**, **Mirror**, X / Y / Level and turn, its
+  undo step. The **inspector** shows the piece and its family, its **Look**, **Mirror**, X / Y / Level and turn (and a
+  **Height** in metres for a piece without a tile, a porch or a bandstand: it rises whole), its
   **ports**, and the **overrides**: a role's material (Stone, Trim, Floor, Paving, Roof, Wood, Metal; the facade, the
   doors' style, the glass) for this placement only, and its **parts**, each with a tick: untick one to leave it out.
 - **Looks of your own (painting Phase 5, format v47).** The inspector's **Look** is grouped: the map theme's, **This
@@ -610,6 +650,11 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
     take the role instead, so every copy wears its style's material for it, and a change of style restyles them. A
     tint is part of the material (the same material tinted is another line); a block that takes a role leaves its tint
     to the role. Paint on one part of one copy (Paint, "This surface only") still wins over the role on that copy.
+  - **Props in it** lists each kind of prop the piece is made of with its number. Choose what to put in its place, how
+    large and turned how, and **Replace in every copy**: each of them (or only the ticked ones) becomes the other prop
+    where it stands. **Replace all** on a prop's own card does the same for the props that stand on the map by
+    themselves; it doesn't reach into set pieces. Both have the size **Fit inside**: nowhere larger than the old prop,
+    so ways and cover stay as they were (`replacePiecePropsCommand`; the rules of both: `operations.ts` `propSwap`).
   - **Option from ticked parts**: name it (Ornament if left empty) and **Make option**: the ticked parts go under a new
     option of the piece, **On** by default, so every copy keeps its look and each copy's **Options** row can switch the
     group **Off** (removable ornament: one switch per copy instead of a tick per part). The option's name in the file
@@ -659,7 +704,7 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
   right-click menu). Name it; the dialog says what it holds (tiles, blocks, props, doors, ladders and lights; set
   pieces count as their parts; spawns and the like are left out), its size, ports, whether it mirrors, and whether its
   materials matched a look (then they become roles and the piece re-themes). It goes into **My set pieces**, kept in
-  this browser next to your maps (`cs.setpieces`, at most 64). Placed in a map, the map carries its definition
+  this browser next to your maps (`cs.setpieces`, at most 128 with your prop groups). Placed in a map, the map carries its definition
   (`setPieceDefs`), so the map plays anywhere.
 - **Your library:** pick one of your pieces to **Export…** it (a `.setpiece.json` file, with the styles of your own it
   wears) or **Delete** it; **Import…** (under My set pieces) adds pieces from a file, checked first (a piece naming a
@@ -667,6 +712,12 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
   uploaded.
 - **The owner** also sees **Export for content/setpieces/**: the piece as a family file (its id `setpiece.<name>`) to
   add to `content/setpieces/` and ship, the way official maps are files (docs/CONTENT_PIPELINE.md, "Set pieces").
+- **Prop groups** (Dress → Props): a few props put down with one click, as ordinary props in a named group: a sink row, a
+  dorm corner, an office desk. Point at a wall and the group turns its back to it and stands against it; in a corner it
+  touches both walls. R turns it, Ctrl frees it, right-click takes a group away. Make your own: select two things or more
+  (props, blocks, doors, ladders, lights), **Save as prop group…** in the inspector; the dialog shows it from above with
+  the side that goes to the wall. **My prop groups** keeps it in this browser, with Export and Import as set pieces have;
+  **Prop groups on this map** lists the groups you gave a name. docs/MAPMAKER_BLOCKS.md, section 2.3.
 - **Replace all with a set piece…** (every tile's inspector; set pieces part 6): pick a piece, and every placement of
   that tile in the map becomes it at the same cell, level and turn, selected, one undo step. A piece bigger than the
   tile must fit where it lands (MapMaker says what's in the way).
@@ -947,7 +998,7 @@ one undo step. Selected pieces get the same from **Build up** in the selection m
   (Ways up)"; View ▾ → Walkable shows it cut off in orange. No map format number: it places ordinary tiles.
 
 Tested in `test/buildUp.test.ts` (the owner's room in every turn, sides as built, one undo step, a Long Room, a
-neighbour's choice, a High wall, the refusals, ways up) and the `editortools` e2e flow (the owner's case on Level 1,
+neighbour's choice, a High wall, the refusals, ways up) and the `editorground` e2e flow (the owner's case on Level 1,
 then a window and a wall on the new storey).
 
 ## City kit (Quaternius Downtown City MegaKit, 4/3 scale)
@@ -957,11 +1008,15 @@ its 2 m bays fit an 8 m cell side (`tools/content/prepare-city.mjs` builds
 `packages/client/public/city/` from the download; the kit itself stays out
 of the repo).
 
-- **Buildings** (*Buildings* palette): Brownstone (2 × 2 cells), Midrise
+**MapMaker doesn't offer its buildings and streets any more** (2026-12-25; it is one of the two old packs:
+docs/CONTENT_PIPELINE.md, "Who made it"). A map keeps the ones it has; for a new road take our Street and Intersection,
+for a building rooms with a facade, until we have city buildings of our own.
+
+- **Buildings**: Brownstone (2 × 2 cells), Midrise
   (2 × 2) and Office Block (3 × 3). Each is a solid block the height of the
   model (stand on the roof); its street face is local north. Nothing builds a
   wall against one.
-- **Streets** (*Open* palette): City Street (1 cell along the road, 2 across)
+- **Streets**: City Street (1 cell along the road, 2 across)
   and City Crossroads (4 × 4). Open ground with open edges: streets join each
   other, courtyards and plazas without walls. The kerbs are flattened to a
   few centimetres, so the whole tile is walked at floor height.
@@ -1002,7 +1057,7 @@ Temple sheet folded in. One registry (`STYLE_PACKS`, in pack-number order). A St
 Pack is a themed selection of the kit: the **Style Pack** picker under the
 MapMaker palette's search box narrows the tiles, props, gameplay pieces
 (Entities → Scenario), vehicles and pickups to one pack (headings left empty
-hide), shows its blurb, facades and demo map, gives its gameplay pieces
+hide), shows its blurb, facades and demo map (two lines, the rest behind More), gives its gameplay pieces
 tooltips saying what they are for in that pack, and **Use theme** sets the
 pack's theme. Packs only group content: everything in a pack mixes with
 anything else, and *All pieces* shows the lot. Box-built pack tiles are
@@ -1045,14 +1100,13 @@ Materials: Weathered Planks, Weathered Siding, Adobe, Dusty Road (ambientCG).
 | Tiles (15 new) | Saloon (2 × 2, two storeys: porch and false front, a double-height bar room, stairs to a gallery and rooms over the street), Bank (barred teller counter, a thick-walled vault with a 3 m doorway for a vault door), Jail (office, three barred cells off a corridor), General Store, Chapel (1 × 2: pews, dais, bell tower), Livery Stable (2 × 2: stalls, hay loft up the stairs), Rail Station (ticket office, covered platform), Water Tower (three storeys tall), Mine Entrance and Mine Tunnel (timbered, with cart rails), Main Street, Boardwalk Street, Rail Line, Rail Crossing, Corral (2 × 2) |
 | Facades | Frontier false front (siding; a plank front over the street door, stepped up in the middle, with an awning and boardwalk), Adobe (vigas under a rounded parapet) |
 | Props (56) | Mine Cart, Ore Cart, Dynamite Crate, Dynamite Bundle, Mine Timber Frame, Buffer Stop, Rail, Hitching Post, Water Trough, Wagon Wheel, Wanted Board, Outhouse, Tumbleweed, Covered Wagon, Wind Pump; plus barrels, crates, straw, a timber stack, a bucket, a hand cart, a headstone, tables and chairs, gold bars, and the *Mines & Caves* pieces |
-| Gameplay | **Saloon Doors** and **Vault Door** (door variants: louvred half-doors swinging on both posts; a round steel door swinging on one hinge, locked), **Steam Train** (on the maps that have one, off the palette until we have a train of our own: a locomotive and two flatbeds riding chassis blocks on a mover; ride the flatbed, and get out of its way: movers set to 4 m/s or more run over whoever they sweep into), **Mine Cart** (a cart on a block you can stand on, rolling along its rails and back), **Breakable Planks** (a breakable block in weathered planks), **Dynamite** (a throwable: 3 s fuse, 6 m blast; pick it up as an item), dynamite crates and bundles that go up when shot; board barricades, crates |
+| Gameplay | **Saloon Doors** and **Vault Door** (door variants: louvred half-doors swinging on both posts; a round steel door swinging on one hinge, locked), **Steam Train** (our own locomotive and two flat wagons, on the palette again since 28 December 2026: they ride hidden blocks on a mover; ride a wagon, the footplate or the cab roof, and get out of its way: movers set to 4 m/s or more run over whoever they sweep into), **Mine Cart** (a cart on a block you can stand on, rolling along its rails and back), **Breakable Planks** (a breakable block in weathered planks), **Dynamite** (a throwable: 3 s fuse, 6 m blast; pick it up as an item), dynamite crates and bundles that go up when shot; board barricades, crates |
 
 Props can ride movers (`MoverEntity.props`, map format v20, optional): they
 are drawn following the mover and never collide (the validator makes them
 non-solid; the mover's blocks are what you stand on and bump into). The
-Mine Cart palette entry places the blocks, the model and the mover in one
-step (the Steam Train did too; it is off the palette since 2026-12-23, until
-we have a train of our own); the mover inspector lists nearby props under
+Mine Cart and Steam Train palette entries place the blocks, the models and the
+mover in one step; the mover inspector lists nearby props under
 *Props riding along*. Doors take a *Look* (`DoorEntity.style`: sliding, blast,
 saloon or vault); the look never changes how a door opens, locks or blocks.
 
@@ -1077,6 +1131,35 @@ doorway*); a door already placed is fitted with its inspector's *Fit the wall
 to this door*. A doorway cut in blocks is framed on both faces; a tile's
 outside wall keeps the Doorway framed inside only, as on every shipped map (the
 Arched doorway's voussoirs dress both faces).
+
+**Room doors** (28 Dec 2026, DOOR-NARROW; format v81; `DoorEntity.size: "room"`,
+`sim/scenarioDefs.ts` `ROOM_DOOR`). A door has two sizes: 3 × 3 m, and 2 × 2.6 m for the *Room doorway*
+(`door_room`). Two that fit two openings, no free width: a leaf fills its frame. Every look takes both
+but the Arched door. One put into a Room doorway takes its size by itself; elsewhere the door's card has
+*Size*, and the wall is cut to it. New look: *Painted door* (`painted`, a framed house door with a knob
+and a letter plate: one leaf at the room size, two at the full one). In a drawn building the Room doorway is offered
+among the openings (it wasn't before: only step lists could put one in), and stays an opening without a door, as it always was, until its wall's card hangs one (`{ style: "door_room", door: { kind } }`).
+All of it works as every door does: what opens it, its lock, logic, its sound, the way it keeps clear.
+- *Clearance, measured* (`test/roomDoor.test.ts`): small, standard and large bodies walk through both ways, straight
+  and at 45 degrees; it doesn't shut on somebody in it, at the posts either; bots of all three sizes find their way through.
+- *Many doors:* the bots' routes tell the first 14 openings of a map apart (`OPENING_BITS`). A locked door past
+  those they take for an open way; its card says so. Doors that open by themselves are fine.
+- *Not for a 1.5 m opening:* bots can't pass one.
+
+**Doors made of parts** (28 Dec 2026, MODULAR-DOORS; format v82; the plan and the numbers:
+docs/design/2026-12-28-modular-doors.md). Five kinds beside the older ones, each with a doorway of its own: *Dorm door* and
+*Utility door* (Room doorway), *Oak entrance* and *Gym door* (Doorway, two leaves), *Chapel door* (Arched doorway).
+On a door's card they stand first, as pictures; the wall is cut to fit. Under *Parts*: finish, handle, hinges, what
+the hardware is of, threshold, how it moves (swings, slides, goes up), which way it opens, which side it hangs on, and
+a number of up to 4 letters and figures. Another kind in its place keeps the number.
+- *What it is:* `DoorEntity.style` and `parts`, on a building's door and a set piece's as well. `map/doorMakes.ts` says
+  what each kind comes with; only what differs is saved.
+- *How it moves:* `sim/scenarioDefs.ts` `doorMotion` gives each leaf's hinge or track, travel, seconds and side;
+  `leafBox` its body. Picture (`game/madeDoorVisuals.ts`), shots and movement all go by it. The older kinds are in the
+  same table as they were: two leaves sliding into the wall, whatever they look like.
+- *What it is drawn of:* leaves and hardware of the kit (`kit.door.leaf_*`, `kit.hardware.*`), one draw a kind for the
+  whole map; one mesh for all number plates; the lining and the threshold are trim of the wall (`map/doorTrim.ts`).
+- *Step lists:* `door` takes `parts`.
 Breakable props are rule targets for *Object destroyed* (a dynamite crate by
 the vault door can blow it open).
 
@@ -1098,14 +1181,14 @@ vault (or work the combination) to open it.
 | Pack | Theme | Room options | Own tiles | Own props | Demo map |
 |---|---|---|---|---|---|
 | 04 Orbital Station (clean sci-fi) | `core.orbital`: grated floors, white Station Panels, white panel cover, Glow Trim | Facade **Station hull (viewports)**, roof | Hangar Bay, Reactor Hall (kit tiles); the research base's eight (`map/packTilesOrbital.ts`, below) | 8 (category *Orbital Station*; 25 before 2026-12-23) | Halcyon Station |
-| 07 Neon Megacity (futuristic city) | `core.neon_megacity`: Wet Asphalt, dark concrete, glass, Neon Tube trim | Facades **Glass tower** and **Neon block**, roof | Glass Tower, Spire Tower, Stepped Tower, Twin-Block Tower, Corner Shop Block, Apartment Block | 8 (category *Neon Megacity*; 23 before 2026-12-23) | Neon Spire |
+| 07 Neon Megacity (futuristic city) | `core.neon_megacity`: Wet Asphalt, dark concrete, glass, Neon Tube trim | Facades **Glass tower** and **Neon block**, roof | None (its four towers, Corner Shop Block and Apartment Block were an old pack's: not offered since 2026-12-25, maps keep theirs) | 8 (category *Neon Megacity*; 23 before 2026-12-23) | Neon Spire |
 
 Orbital Station also lists white wall sections (plain, with a window, a
 doorway, a pillar), a control console and cabinet, a heavy machine, a
 satellite dish, a sci-fi crate, a bed, a seat and a strip light already in the
 game, and the core corridors, atrium, stairwell and catwalks; Neon Megacity
 lists a street lamp, a sign, a barrier, a dumpster and a sci-fi crate, and the
-city streets and crossroads, courtyards, platforms, bridges and terraces.
+core street and intersection, courtyards, platforms, bridges and terraces.
 
 **Orbital Station pieces.** *Hangar Bay* (3 × 3 cells, two storeys): a
 landing pad under a gantry along the back wall, stairs up the west side;
@@ -1186,7 +1269,7 @@ CONTENT_PIPELINE.md and ASSET_SOURCES.md).
 
 | Pack | Themes | Facades (box-built) | Own tiles | Own props | Demo map |
 |---|---|---|---|---|---|
-| 05 Gothic Estate (Victorian horror) | **Gothic Estate** (`core.gothic_estate`: old floorboards, Damask Wallpaper, walnut, dark panels, brass); Gothic Manor, Castle Keep | **Gothic stone** (buttresses, string course, hood moulds, battlements and pinnacles), **Victorian brick** (stone plinth, quoins, sills and lintels, bracketed cornice); also **Collegiate stone** (Gothic stone's dressing in grey lannonstone and dressed limestone: the set pieces' Collegiate Gothic for St. John's) | 8 | 19 (category *Gothic Estate*) | Ravenscroft Hall |
+| 05 Gothic Estate (Victorian horror) | **Gothic Estate** (`core.gothic_estate`: old floorboards, Damask Wallpaper, walnut, dark panels, brass); Gothic Manor, Castle Keep | **Gothic stone** (buttresses, string course, hood moulds, battlements and pinnacles), **Victorian brick** (stone plinth, quoins, sills and lintels, bracketed cornice); also **Collegiate stone** (Gothic stone's dressing in grey lannonstone and dressed limestone: the set pieces' Collegiate Gothic for St. Jasper's) | 8 | 19 (category *Gothic Estate*) | Ravenscroft Hall |
 | 06 Jungle Ruins (lost civilisation) | **Jungle Temple** (`core.jungle_temple`: mossy cobbles, mossy castle stone, layered rock), **Ancient Temple** (`core.ancient_temple`, from the refresh); Jungle Ruins, Forest Camp | **Temple stone** (stepped base, glyph frieze, stepped merlons), **Overgrown rock** (moss at foot and top, vines hanging down, never across openings) | 12 + 20 (refresh) | 17 + 26 (refresh; category *Jungle Ruins*) | Vinefall Sanctum (was Verdant Ziggurat; see *06 Jungle Ruins refresh* below) |
 | 08 Suburban Chaos (everyday modern) | **Suburban** (`core.suburban`: oak boards, white plaster, painted clapboard, white trim); Walled Garden, Downtown | **Clapboard siding** (corner boards, brick plinth, shutters, sills and lintels, fascia), **Suburban brick** (the same trim on brick) | 8 | 20 (category *Suburban Chaos*) | Cedar Lane |
 
@@ -1649,7 +1732,7 @@ barrier, fence, crates and barrels, gas, the generator, crusher, flames and shoc
 
 Tileset 11, from the owner's universal tileset guide (`docs/map-briefs/urban/`; owner, 2026-11-13: "the guide is
 applied to what we have"). **A list, not a kit**: it has no tiles of its own and copies nothing. It names pieces
-the game already has (the eight Suburban tiles, the five city buildings and streets, the Neon shop and block, the
+the game already has (the eight Suburban tiles, the
 seven Industrial tiles, the core house, shop, gas station, street, intersection, warehouse and plaza, rooms, stairs,
 the ramp and the platforms; street lights, signs, benches, bins, dumpsters, barriers, cones, fences, the hydrant,
 vending machines, rooftop units, parked cars, metro and gas station props, shop fittings), and those
@@ -1690,6 +1773,7 @@ is closed to players, and to shots as the glass kind says. Kit families, each wi
 | `kit.fence.chainlink` Chain-link Fence | 3 x 2.4 x 0.08 | galvanised, green, rusty | posts, rails, an upright bar every 0.25 m |
 | `kit.fence.chainlink_gate` Chain-link Gate (shut, a still prop) | 3 x 2.4 x 0.08 | galvanised, green, rusty | posts, leaf frames, bars |
 | `kit.fence.site_panel` Site Fence Panel | 3.4 x 2 x 0.6 | galvanised, green, rusty | two block feet, frame, bars |
+| `kit.fence.tennis_court` Tennis Court Fence and Net (a whole court, one piece) | 16.6 x 3.05 x 29.3 | green | posts, an upright bar every 0.25 m, open gate leaves, the net's band; the rails are drawn only |
 
 The mailbox and the newspaper box are plain paint: no postal service's or publisher's name, sign or livery. Nothing
 glows or blinks. **No curb drop wedge** (plan C8): a vehicle moves on the same controller as a player (autostep 0.3 m)
@@ -1814,18 +1898,21 @@ small and exact.
   inspector's **Ground** section and the selection menu (right-click) have both; a path has them in the Paths pane.
   **Fit ground** changes the ground as made (the stored heights) and leaves the build where it is: under its footprint
   and one terrain cell round it the ground goes to the build's base (its lowest bottom; only the parts within a metre
-  of that count, so a roof or an upper floor brings nothing up), and from there it is eased back into the ground about
-  over **Blend** metres (6 by default, 0 to 40; where the ground is far above or below, the bank runs further, two
-  metres out for every metre of height, so it can be walked). It raises and lowers. A thin floor slab (1 m or less)
+  of that count, so a roof or an upper floor brings nothing up; a building's cellar is in the ground, not on it, so with
+  one it goes by its ground floor all the same, whichever of the two was drawn first; a house drawn on a hill, on an
+  upper level, goes by the floor that stands on the hill, not by the posts that run down inside it), and from there it
+  is eased back into the ground about over **Blend** metres (6 by default, 0 to 40; where the ground is far above or
+  below, the bank runs further, two metres out for every metre of height, so it can be walked). It raises and lowers. A thin floor slab (1 m or less)
   is the one exception (owner, 2026-11-13): a **foundation** slab, with a wall, block, tile or set piece part standing
   on its top (its bottom between the slab's bottom and 0.15 m over its top, rising at least 0.25 m over it, its middle
   over the slab; selected or not; props do not count), has the ground brought flush with its top; a **lone platform**,
   with nothing built on it, stands on the ground with its underside. Props standing on the ground Fit moved (within
   0.25 m of it, or sunk up to 1.5 m, and not held up by a floor, block or another prop) are re-bedded on it by the
   settle rule, each on the lowest ground under it, in the same undo step; the ground is not repainted. For a path
-  the ground goes to the path's line across its width (props beside it re-bedded the same way). **Settle onto the ground** is
-  the reverse and leaves the ground alone: blocks and props move straight down or up until their base is on the lowest
-  ground under them (as Settle on ground beds a prop); a selection with tiles or set pieces moves by whole levels to
+  the ground goes to the path's line across its width (props beside it re-bedded the same way). **Settle onto the ground**
+  (of several things: *Settle as one onto the ground*) is the reverse and leaves the ground alone: blocks and props move
+  straight down or up until their base is on the lowest ground under them (as Settle all props on ground beds a prop);
+  a selection with tiles or set pieces moves by whole levels to
   the level nearest the ground; a path's points each go to the ground's height there. One undo step each. What a floor
   or a tunnel does to the ground as played is still worked out from these heights, never stored.
 - **MapMaker, Terrain → Change grid…** (format v32; `editor/changeGrid.ts`).
@@ -1872,7 +1959,7 @@ small and exact.
   **Trace image** lays a picture (a plan, a map render; north up) over the
   ground at the edges typed in, see-through, drawn over everything, to build
   on. Neither file is kept in the map, and players never bring files in
-  (CLAUDE.md, content rules). St. John's was made this way
+  (CLAUDE.md, content rules). St. Jasper's was made this way
   (docs/references/ST_JOHNS.md).
 - **Rockfall Canyon** (`maps/canyon.json`, built by
   `pnpm --filter @tiletrigger/server build-canyon`) is the worked example: a
@@ -2074,6 +2161,11 @@ delete what they like; dressing again or re-rolling replaces them. The map
 panel's **Dress all bare rooms** dresses every room with no props in it as a
 type guessed from its size and the theme.
 
+`readRoom(map, rects, y)` (map/roomRead.ts) reads any other room the same way
+from what is built round it: a building's (`builtRoomAt`), a kit piece's, a
+rectangle drawn on a floor. In MapMaker that is Dress → Props → **Dress a
+room…** and the bay card in Tile View (docs/MAPMAKER_BLOCKS.md 3.3).
+
 **Hills and a volcano** (Environment → Sky → Scenery, any map): dry hills round the map and a lone volcano far to the
 north (`client/src/backdrop.ts` `volcano`): a cone scored with gullies, a steady ember glow on its crater floor (an
 unlit colour, no light) and a still plume of see-through smoke puffs leaning east. Nothing moves or flickers, so it is
@@ -2121,6 +2213,8 @@ template automatically.
   back; Esc clears it. Nothing measured goes in the map.
 - **Props drop onto what's under the pointer**: a tabletop, a roof, a ledge, the ground. The see-through preview shows
   where. Against a wall, the prop stands at its foot. Ctrl (or Shift) places it off the grid.
+- **Stand against walls** (above the props; off until ticked): a prop held at a wall turns its back to it and stands flat
+  against it, in a corner against both walls. R turns it from there by quarters, Ctrl frees it.
 - **Randomise** (above the props in Dress → Props, Ground → Cover and Game → Vehicles; off by default): each prop you
   place gets a random turn, size and variant within the ranges you pick, the preview showing the next one.
 - **Turning by mouse.** With Select, drag the yellow ring round the selection's gizmo: it turns by the selected
@@ -2185,7 +2279,9 @@ template automatically.
 
 - **Groups (Ctrl+G).** Select things (box-select, Shift+click) and group them: a click on any of them then picks the
   lot (Alt-click picks one), so it moves, turns, flips (M), duplicates (a group again) and deletes as one. Name it in
-  the inspector; Ctrl+Shift+G (or Ungroup) takes the group away and leaves the things. Groups stay in their map: to
+  the inspector; Ctrl+Shift+G (or Ungroup) takes the group away and leaves the things. Groups grouped again lie in the
+  new group: a click picks the outermost, the Outliner lists them one under the other and picks any of them, Ungroup opens
+  one level, and Lies in on the card puts a group into another or takes it out. Groups stay in their map: to
   reuse a build in other maps, save it as a set piece.
 - **Copy and paste (Ctrl+C, Ctrl+V).** The copy is kept in this browser; paste puts it where the pointer is (its
   middle cell on the cell under the pointer) on the level you are editing, with new ids, in this map or another. The

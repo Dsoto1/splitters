@@ -3,7 +3,7 @@
  * "Performance round 2"): `?perfoff=shadowcache,levelmerge,meshsel,animlod2` turns those savings off for the page
  * (round 3 adds `propbatch` and `fogprepass`; round 4 `animlod4`, the animation bands by size on screen and the smoothing
  * between evaluations, back to round 2's by distance, and `animlinger`, loops kept a moment at weight 0 instead of stopped;
- * St. John's step 2 adds `indoorshadow`, props under a roof kept out of the sun's shadow pass: shared map/indoors.ts;
+ * St. Jasper's step 2 adds `indoorshadow`, props under a roof kept out of the sun's shadow pass: shared map/indoors.ts;
  * `bodyspread`: a going character put away over the next frames, View.retireAvatar; `glcache`: redundant uniform and
  * draw-buffer calls sent anyway, src/glStateCache.ts; the destructible environment's next step adds `breakbatch`,
  * breakable props in the prop batches while intact, propBatches.ts; MapMaker's Test start adds `navhandoff`, the
@@ -31,7 +31,9 @@
  * sorted once and tested again only when the camera moves (atmosphere.ts); `casterbounds`, the cascades' casters' box
  * kept for the still casters (shadowBounds.ts); `fxlight`, the effects' sun and sky colours set on their materials only
  * when they change (godotVfx.ts update); fewer prop draws, docs/PERF_PROPS_2026-11-23.md, adds `propatlas`, a prop's materials of one atlas kind drawn as one material shared by its pack (content/models.ts, tools/content/prop-atlas.mjs), and `propmerge`, still props merged into one mesh per material and square (game/propBatches.ts, game/propMerge.ts).
- * MapMaker at rest, docs/PERF_EDITOR_IDLE_2026-11-24.md, adds `editoridle`: MapMaker drawn every frame with what is in view worked out every frame, instead of only when something changes, a few frames a second at rest with the active meshes frozen (editor/renderGate.ts).
+ * MapMaker at rest, docs/PERF_EDITOR_IDLE_2026-11-24.md, adds `editoridle`: MapMaker drawn every frame with what is in view worked out every frame, instead of only when something changes, a few frames a second at rest with the active meshes frozen (editor/renderGate.ts); docs/perf/2026-12-24-test-start.md adds
+ * `editorpace`: MapMaker's pictures asked for as often as the page can, however far behind the graphics card is, instead of
+ * waiting for a slow card to finish the last one (the same file).
  * The ranges alone (main.ts playRange, docs/PERF_96.md "The lean range") add `rangelean`: the Practice range and Test my loadout played as any match (a navmesh built, the bot tick, the countdown, every gun and effect warmed before the start).
  * One-tap Play (docs/LOADING.md, "One-tap Play") adds `playpreload`: the menu's idle preload of the next match (its map, a match worker with its navmesh built, its weapon files), main.ts prefetchPlay.
  * MapMaker phase 0 (docs/perf/2026-11-29-mapmaker-stjasper.md) adds `navend`: a big map's navigation check ends its worker
@@ -92,6 +94,8 @@
  *   instead of only those the cascade can show (atmosphere.ts castsInSeat).
  * `seatdepth`: there, still scenery goes into every cascade whose square it touches, also where its shadow can only land nearer
  *   than the picture reads that cascade (shadowCasters.ts stillReach).
+ * `seatcache`: there, each further seat's map draws its still casters anew every frame instead of keeping them in a copy of its own
+ *   (shadowCache.ts), and the forest round the map casts into it as it is drawn (docs/perf/2026-12-28-seat-kept).
  * `bodycull`: every camera draws every body, instead of leaving out the bodies outside its own view (meshSelection.ts BodyCull).
  * Split screen's view budget (docs/SPLIT_SCREEN.md, "What each view gives up") adds `viewbudget`: every view drawn at one
  * view's budget instead of the table's (viewBudget.ts), to measure what the table saves; and `splitscale`: three or four
@@ -100,10 +104,91 @@
  * as one batch, instead of the ones near a player only (pickupBatch.ts).
  * The trees outside a map in split screen (docs/perf/2026-12-23-seat-shadows) add `scatterseats`: their levels of detail by the
  * nearest player, instead of by the first (environment/envScatter.ts).
+ * Furniture that can break drawn with its square's other props (docs/PERF_PROPS_2026-11-23.md, "What can break too") adds
+ * `breakmerge`: in batches of its own, or a draw for every model file, instead of merged while it stands (propBatches.ts).
+ * The forest round a map (docs/perf/2026-12-22-forest-shadows) adds `forestshadows`: on High the first view's map takes its
+ * trees as they are drawn, as the further views' do, instead of light static ones the still-shadow cache keeps (borderVisuals.ts); `beltshadows` the same for the scenery past
+ * the border (backdrop.ts; docs/perf/2026-12-28-stj-frames).
+ * While a match loads each mesh is asked for the shader play draws it with (docs/perf/2026-12-25-shaders-late): `askdrawn`,
+ * off, for the one it would have as it stands, as Babylon asks, and a second one for a material's large meshes
+ * (askedAsDrawn.ts, ../indexSize.ts).
+ * Our own furniture in one material on Low (docs/PERF_PROPS_2026-11-23.md, "Our own furniture in one material") adds `kitone`: a square's
+ * furniture a mesh for each of its surfaces instead of one mesh for all of them (kitOne.ts); `kitgrain` the same on Medium and High, where
+ * the surfaces' grain comes along (docs/perf/2026-12-28-stj-frames).
+ * Squares about the map's middle (docs/verify/2026-12-24-stj-capacity/middle-squares.md) add `middlesquares`: trees and walls
+ * batched by a grid through the world's 0, which cuts every map there, instead of by as few squares as they need (squares.ts).
+ * Far trees in their hill's haze (docs/LOOK.md) adds `landhaze`: off, trees, bushes, rocks and grass take the haze as every
+ * other model does, paler than the land behind them (environment/envMaterials.ts EnvLandHazePlugin).
+ * The land outside without rows (docs/LOOK.md, "The land outside") adds `outsidemix`: off, it keeps its ground's own picture,
+ * repeated every few metres (outsideGround.ts).
+ * Side passes that ask each copy (docs/perf/2026-12-26-coi01-draws) adds `sidecopies`: the sun's shafts and the water's depth map
+ * draw every batch whose bounds reach the sun's line or the water's box, also where none of its copies does (sideCopies.ts).
+ * The sea outside like the map's own water (docs/LOOK.md, "The sea outside") adds `seasky`: off, it reflects no sky and lies 2 cm
+ * under that water, in colours of its own, as on Low (borderCoast.ts).
+ * `lightsquares`: a kind of prop, tree, plant or fixed piece there is little of is cut by squares like any other, instead of drawn
+ * whole (lightSquares.ts).
+ * `wholepaths`: a kind of path there is little of is cut by squares like the others (pathMeshes.ts).
+ * `onewood`: the forest round the map and the trees past it are drawn apart from the map's own, by squares
+ * (environment/environmentVisuals.ts).
+ * `bodywalls`: a camera draws the players one wall of the level hides whole, too (game/oneWall.ts).
+ * `corpsecull`: every camera draws every fallen body on the map, in view or not (game/fallenBodies.ts); `sheepbounds`: and every sheep grenade, thrown or a pickup.
+ * `flagparts`: a flag and its stand are a draw for each of their six parts (game/partColors.ts).
+ * `shotshadows`: rockets and grenades cast a shadow wherever they are, not near you alone (game/shadowFlags.ts castAsShot).
+ * `frontshadows`: the fronts of a map's buildings (window frames, cornices) cast into the shadow map anew in every picture, instead
+ * of with the level (cityVisuals.ts).
+ * What lies about, and windows (docs/perf/2026-12-28-lying-about) add `pickuplod`: a pickup far off drawn at its model's full detail, as
+ * one beside you, instead of as its lighter model (pickupBatch.ts); `pickupview`: every pickup on the map drawn in every view, whichever way it
+ * looks, and in its side passes; and `barshadows`: a map's sash bars drawn into every shadow map in
+ * every picture, instead of kept with the still casters, by squares (glassVisuals.ts).
+ * Plants as light as the ground they stand on (docs/LOOK.md, "The light on trees") adds `plantlight`: off, trees and grass take
+ * a third of the light a wall does, as the engine gives it to physical materials (environment/envMaterials.ts PLANT_LIGHT).
+ * The kept shadows' redraws (docs/perf/2026-12-28-shadow-redraws) add `proxyjoin`: the merged shadow squares by winding and one set
+ * for every burst of meshes that came in while the map loaded, so a square was drawn several times over.
+ * `shadowadd`: a thing that came to rest (a door, a dropped gun) had each square it lies in drawn anew with everything that
+ * stands there; the kept depth takes it in alone now, as it is drawn on top.
+ * High's corner shading (docs/perf/2026-12-28-ao-half) adds `aohalf`: denoised at the picture's full size, instead of at half size and
+ * laid over by depth (halfShading.ts).
+ * The sun's shafts (docs/perf/2026-12-28-shafts) add `shaftreach`: 64 reads for every pixel of every picture, also where none can find
+ * light, instead of only where the sun's disc is within reach (shaftReach.ts).
+ * Long pictures outside the drawing (docs/perf/2026-12-28-stj-peaks) add `skinbounds`: off, every copy of a thrown animal's model
+ * (the Exploding Sheep) reads and skins all its vertices twice for its bounds, as before (content/pointCache.ts measureSkinned).
  * (Skeletons worked out once a frame is opt-in: `?skinonce=1`, animLod.ts skinOnceOn.)
+ * The heat haze's pass put on and taken off without every material asked again adds `quietpass` (quietPass.ts).
+ * `markmovers`: scorches and blood are laid on vehicles, rounds in flight and flying chunks too (splatPlace.ts noMarks).
+ * `markindex`: the list of what a mark could lie on is made again whole within the next mark, not over the frames before (splatDecals.ts remake).
+ * A gun's pictures decoded beside the page in play add `picbeside`: off, Chrome decodes them on the page as they are uploaded (lateUploads.ts).
  * Players never set it; everything is on by default.
+ * `sharpread`: off, a character's whole file is read into the page for every sharp map taken out of it.
+ * What lasts (docs/perf/2026-12-28-stj-lasting) adds `bodyspare`: off, a full body pool drops its longest-kept body, a look's only one too (game/bodyPool.ts) and
+ * the pool is 32 on a computer too;
+ * `copybounds`: off, every copy of a still model is measured point by point (content/pointCache.ts withSourceBounds), and
+ * `shotshapes`: off, every shot's shapes are computed anew (game/arsenalVisuals.ts keptShape).
+ * What a fight throws away (docs/perf/2026-12-28-stj-garbage) adds `spentshots`: off, every shot's body is built anew (game/spentShots.ts), and
+ * `onecapsule`: off, the capsule standing in for a body has a shape of its own each time (game/bodyCapsule.ts), and
+ * `sheepwalk`: off, a sheep's walk is started anew each time it walks on (game/arsenalVisuals.ts).
+ * `owncapsule`: off, your own capsule in the page's collision world is switched off, and moving it costs every update dear (sim/physics.ts).
+ * `parkedmounts`: off, a vehicle or turret that hasn't moved is put in its place again with every message (mountState.ts).
+ * `clipshelf`: off, a clip done with is stopped and made anew at its next start (characterAnimator.ts, `shelf`);
+ * `f3pace`: off, the performance display (F3) is worked out and written again with every picture (perfOverlay.ts).
+ * `hudtext`: off, a changed distance or number on the HUD puts a new text node in (domWrites.ts setText).
+ * `embershader`: off, a burning patch's glow is painted by the processor and sent to the card again and again (emberGlow.ts).
+ * `fxonebuffer`: off, each part of an effect sends its pieces' matrices, colours and extras in three buffers (godotVfx.ts PiecePool).
+ * `fxlive`: off, every effect material ever made gets its time, sun and eye in every picture, drawn with or not (godotVfx.ts settle).
+ * `fxreuse`: off, an explosion's meshes and buffers are made anew at every burst (godotVfx.ts PiecePool).
+ * `patchspread`: off, every burning patch a blast leaves is laid in the picture it goes off in (blastMarks.ts).
+ * `sparebodies`: off, a chunk of debris no longer needed is taken out of the page's physics and a ragdoll's parts are switched off
+ * (shared sim/effectsPhysics.ts); `worldwalk`: off, that world's lists are gone through whole every ten seconds.
+ * `farchunks`: off, a small chunk of debris far off has a body in the page's physics like any other (farChunks.ts).
+ * `markboxes`: off, a mark asks every mesh near it for its box, and lists carried things, tracers and sparks too (splatSurfaces.ts FixedBoxes).
+ * `copycells`: off, a mark goes through every copy of the batches near it (splatSurfaces.ts CopyCells).
+ * `hudwidth`: off, the canvas's width on the page is read again for every marker (view.ts pageWidth).
+ * `hudsign`: off, the maps' signs are written with the canvas's own text in every picture (signStamps.ts).
+ * `markspread`: a spreading mark has its shader settings gone through again in every picture (splatDecals.ts putUvs).
+ * `cleanstart`: off, the browser's big clean-up isn't asked for behind the loading screen (cleanStart.ts).
+ * `barrelgive`: off, a loose barrel is a wall to the player pushing it until the next message moves it (barrelGive.ts).
+ * `posecap`: off, every character due in a picture is posed in it, however many there are (animLod.ts PoseTurns).
  */
-export type PerfSwitch = 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth';
+export type PerfSwitch = 'markone' | 'markmovers' | 'markindex' | 'bodyspare' | 'copybounds' | 'shotshapes' | 'picbeside' | 'shotshadows' | 'flagparts' | 'sheepbounds' | 'corpsecull' | 'seasky' | 'handframes' | 'gllean' | 'markrest' | 'gradeonce' | 'skinbounds' | 'sharpread' | 'bodywalls' | 'shaftreach' | 'aohalf' | 'shadowadd' | 'proxyjoin' | 'pickupview' | 'barshadows' | 'pickuplod' | 'frontshadows' | 'onewood' | 'wholepaths' | 'kitgrain' | 'beltshadows' | 'lightsquares' | 'sidecopies' | 'outsidemix' | 'landhaze' | 'middlesquares' | 'veildraws' | 'kitone' | 'askdrawn' | 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge' | 'forestshadows' | 'plantlight' | 'quietpass' | 'markbox' | 'gridsahead' | 'handsahead' | 'scorchlater' | 'firelights' | 'markcut' | 'spentshots' | 'onecapsule' | 'sheepwalk' | 'parkedmounts' | 'f3pace' | 'hudtext' | 'hudwidth' | 'seatcache' | 'markspread' | 'owncapsule' | 'fxreuse' | 'fxlive' | 'fxonebuffer' | 'patchspread' | 'sparebodies' | 'worldwalk' | 'hudsign' | 'farchunks' | 'torsoahead' | 'clipshelf' | 'markboxes' | 'copycells' | 'barrelgive' | 'embershader' | 'cleanstart' | 'posecap';
 
 let off: Set<string> | null = null;
 

@@ -25,8 +25,15 @@ through either.
   inwards, so where a ledge, sill or frieze meets a wall the two faces parted in the shadow map and a thin line of sun
   came into the room behind. 2 cm strips, in the shadow map only, carry both faces on inside each other. Known limits: a
   few faint dots of sun remain on St. Jasper's stairs, and breakable walls (`breakWallVisuals.ts`, built apart) get no
-  strips. `?perfoff=sunskirts` turns them off.
+  strips. `?perfoff=sunskirts` turns them off. They are found anew at every match's start, so the search is written for
+  speed (docs/perf/2026-12-24-sun-strips.md).
 - **Ambient occlusion** (high, WebGL2): radius 1.3 m (was 1.6), strength 1.15 (was 0.9).
+  It is worked out from the solid scene and laid over the finished picture as the last step, so it needs telling what
+  hides things: a smoke's material is marked `hidesShading` (`game/shadingVeil.ts`, SMOKE-SEE-THROUGH), which takes the
+  smoke's cover out of the picture's alpha, and the last step shades by that alpha. Marked today: the smoke grenade's
+  cloud, the toxic cloud, vehicles', wrecks' and flares' smoke. A new smoke or gas that hides a fighter has to be marked
+  too. Fires and blasts are not: unshaded they get brighter (BLAST-DARK). Checked by the `highshading`
+  flow (e2e/smokeHides.mjs) and client/test/shadingVeil.test.ts.
 
 Cost: none on low and medium. The grade is Babylon's image-processing step, which every material (or,
 on high, the post-process) already runs; colour curves add a few instructions to it. Shadow bias and
@@ -97,6 +104,41 @@ content/skies.json. Then review a city, an industrial, an interior and a snow ma
 above (the screenshots in the HANDOFF entry of 2026-11-04 were made that way) and regenerate the visual
 baselines (`pnpm e2e:baselines`).
 
+## What a colour shows as (St. Jasper's looks, 2026-12-27)
+
+A surface of the level is drawn as `min(1, light × tint + lift × tint) × its picture`, channel by channel, and the grade
+comes after. What a value ends up as on the screen (worked out from the shader and the grade, then checked against
+pictures: the same on Low, Medium and High):
+
+| Light × colour | .1 | .2 | .3 | .4 | .5 | .6 | .7 | .8 | .9 | 1 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| On the screen, of 255 | 7 | 23 | 45 | 74 | 106 | 136 | 162 | 183 | 199 | 211 |
+
+Four rules come of it, for whoever chooses a finish or its tint:
+
+- **Dark goes black.** Half the light on a picture of a middle tone lands near 45. A north wall in dark stone, a dark floor
+  under a roof or a dark board is nearly black however good its picture is. Look at the finish where it will stand.
+- **A tint only darkens.** A picture that is too dark needs a lighter one, or `gain` (content/textures.json, `adjust`).
+- **In strong light a mild tint does nothing.** Light × tint is cut off at 1 before the picture comes in, so where the light
+  is 1.5 (a floor in the sun or under lamps) a tint of .74 looks exactly like none. And the light isn't the same on every
+  setting: the chapel's floor gets 2.2 on Low, which draws no shadow of the roof, 1.5 on Medium and 1.6 on High, so a tint
+  dark enough for the first was dark brown on the others. Give such a surface a picture no brighter than it should look at full light, and
+  it is right on all of them (Worn Flagstones, `core.worn_flagstones`: Tiles143 with `gain` .74, .815, .9). Judge it in a
+  picture, never by its swatch.
+- **`shadeLift`** (content/materials.json, 0 to 0.5) adds that share of the tint to the light, so a finish still reads in
+  shade; in the sun it is cut off with the rest and changes little. Two finishes that belong together take the same lift, or
+  the one without it sinks into the other in shade: a wall and the stones round its openings (`dressing`,
+  docs/CONTENT_PIPELINE.md, "Materials and themes").
+
+### The lawn
+
+`core.mown_lawn` (Mown Lawn; ambientCG's Grass005) is a cut lawn at noon: in the sun it shows as 68, 91, 33, where
+`core.pbr_grass` (Grass004), a dark wild meadow, shows as 37, 57, 21. Its picture is taken with `gain` .96, .917, 1.18, which
+takes some yellow out. The Ground theme **Lawn** has it as its base and offers it first; Structure themes with gardens and
+campuses suit it.
+Plants stand on it as on any grass (behaviour kind `grass`), and the land past the border goes on in it when it is the
+ground most of the map's edge shows, also under a backdrop of the map's own (`groundPastBorder`, shared map/backdrop.ts).
+
 ## No flicker: coplanar faces (`visibleFaces`, packages/shared/src/map/faces.ts)
 
 Texture flicker on map geometry was z-fighting: two faces in the same plane (a floor slab's edge and the wall
@@ -112,6 +154,15 @@ random amount fought at any range. Now a build-time pass works out the faces to 
   (style pack pieces, painted blocks) over a themed one; then the later box. A box wholly inside another draws nothing.
 - Faces of differently turned boxes that still share a plane (the tops of two blocks at different yaws, curved-wall
   joints) are cut as convex polygons by the same priority.
+- A curve made of straight pieces (a bent road's deck, a round wall, an arch, a roof's ridge) has the end of each piece
+  hidden just under the next one's surface. The level's depth bias (below) sets a surface seen flat back by up to a
+  pixel's depth, further than such an end that looks at the viewer, which then came through as a line one pixel wide
+  (`clipInOthers`, December 2026). So a face with an edge that runs for 10 cm or more at most 2 cm under the surface of a
+  box turned another way, and goes down from there, is cut where it enters that box; a face hidden whole, by several
+  boxes together as well, isn't drawn. What else of a face is hidden stays: it shows nowhere, and to cut it all away would
+  cost a big map a fifth more triangles. In twelve pictures of each of 90 maps 48,300 such pixels were left before and
+  10,400 now, with 3.9 % fewer triangles. What is left, where it was looked at, is really there: gaps and grooves of a few
+  millimetres between blocks, and the ends of a vault's strips over its joints.
 - A cut face still reaches 0.5 mm under the face that won (the seam), so no pixel cracks open along the joins; the
   sliver is far below a pixel past arm's length.
 - Where a surface goes on past an edge, in another piece of the same face or in the wall piece beside it, the shorter of
@@ -120,6 +171,11 @@ random amount fought at any range. Now a build-time pass works out the faces to 
   dark line flashing as you walk past (December 2026). A graphics card rounds to 1/256 of a pixel, which the lap covers
   (simulated at 1080p from 3 to 120 m: a gap in up to 17 % of frames before, in none after); software rendering rounds 16
   times more coarsely, so a picture taken with it can still show a few dark pixels past 8 m.
+- Two boxes at most 1.5 mm apart touch (`overHairs`). A block stands on whole millimetres, so two blocks of a turned wall
+  that are meant to stand side by side miss each other by up to 1.4 mm. Both ends were drawn, and the level's depth bias
+  brought them through the wall's face: a dark line at every joint of St. Jasper's hall (December 2026). Such ends are
+  hidden like any two back to back, and a strip of the surface beside them, as wide as the hair and 0.4 mm more on either
+  side, goes on over it, so nobody sees through. A joint somebody meant (2 mm and more) stays open.
 
 Rendering only: physics, navigation and the server never see it (the collider list of every map is unchanged).
 `packages/shared/test/zfight.test.ts` audits every map in maps/ (coplanar overlaps left: none) and samples that
@@ -172,6 +228,12 @@ depth bias is chosen for what else lies near:
   high that comes and goes as you walk, in a quarter of the views along St. Jasper's walks.
 - **Units -2, 8 less a rank, 3 less for each thing painted on it** (lines and kerbs, then the start line): from high above
   (MapMaker) a step of the depth buffer is thicker than the ribbon's height, and only they keep the order.
+- **How large a paving is drawn:** as the material is on walls and floors, but bricks and setts are half as large on a path
+  (`size` in `PATH_LOOKS`, `pavingRepeat`), about as small as real ones: bricks 27 to 34 cm by 7.5, setts about 17 by 13.5.
+- **Where two run into one another** (map/pathJoins.ts; docs/design/2026-12-24-path-junctions) both are drawn at one
+  height. The one that ends comes to the other's edge 1.5 cm under it (1.2 cm more for each path that comes in over it at
+  the same place) and runs on for 20 cm, 3 cm under it: no two of them ever lie at the same height at the same place.
+  Only paths that lie over one another anywhere else still have a rank each.
 
 - **In a match nothing of it lies under a floor** (underFloors.ts, `FloorsOverWalks`). Where the top of a solid lies at
   most 20 cm over a walk or road, the ribbon is cut along that solid's sides, and where it comes out through its top; the
@@ -225,6 +287,11 @@ to full detail at a sprint (`prop-fade-walk-fade.png`; with `E2E_FLASH_QUERY=&pe
 - **Glass** writes no depth (glassVisuals.ts `glassMaterial`). Panes are drawn in 32 m chunks sorted by distance; with
   depth writes, a nearer chunk drawn first hid the panes behind it until the order flipped as you moved (windows seen
   through windows popping). Now every pane blends in any order (one tint: the same colour either way).
+- **Clear in the middle** (owner, 2026-12-28; docs/verify/2026-12-28-clear-glass). A pane covers about 5 % of what is
+  behind it in its middle (10 % before) and about 30 % at its rim, as before, so its edge still shows there is glass. It
+  mirrors less sky, straight on (3 % instead of 6) and at a slant (half instead of nearly three quarters). What must be
+  seen stays: the rim, cracks, wired and bulletproof glass, which turns as white as before the more it is cracked.
+  Three numbers in `glassVisuals.ts` (`GLASS_MIDDLE`, `GLASS_RIM`, `FROST`); no drawing more, no texture more.
 - **Texture shimmer on phones** (`levelMipBias`, levelMerge.ts). A phone draws at 0.75 px per CSS pixel on a 2.5-3x
   screen, so each drawn pixel is shown 3-4 screen pixels wide; a speckled floor (terrazzo, gravel, carpet) whose
   specks are about a drawn pixel twinkles as you turn, mipmaps or not. The merged level's colour and normal lookups
@@ -241,6 +308,24 @@ sky: a bright upright line two pixels wide (dark among the stars of space), stro
 (and the stars of space) have that filter at 1 (`backdrop.ts`), which also covers the water, as it reads the same picture.
 Any new sky picture needs the same. Test: `packages/client/test/skySeam.test.ts`.
 
+### The sky's shape
+
+The sky's picture and the clouds' layer stand round the camera itself (`infiniteDistance`), so a corner of theirs can lie
+exactly beside the picture, where its distance in the picture is nought. A software renderer (SwiftShader: our browser
+tests, our pictures, a computer without a graphics card) draws a triangle wrongly that runs from such a corner into the
+picture. On the 1,800 m box the sky was on, that happened at every look exactly along a diagonal: flat pieces of sky lay
+over the ground, the houses and the hills, on 34 to 44 % of the picture (St. Jasper's, 24 December 2026). The clouds were
+a fan of 64 triangles whose middle lies straight overhead, which is exactly beside the picture at every level look: the
+clouds were gone, or a streaky ring was left of them. A turn of 0.004 radians and both were right again.
+
+So nothing that goes with the camera may have wide triangles: the sky is round, a corner every 10 degrees (`SKY_RADIUS`,
+as far out as the box's corners were, so it hides nothing the box showed), and the clouds' disc has rings (`DISC_RINGS`,
+about 10 degrees apart too). A corner exactly beside the picture lies 90 degrees from its middle and the widest picture (a
+32:9 screen, at full speed in a vehicle) reaches 74, so a triangle under 15 degrees never has a part in both. The pictures
+are the same otherwise: the sky's is looked up by direction, the clouds' runs on evenly across the rings. Seen on software
+renderers only; nobody has looked at an exact diagonal on a real graphics card. Test:
+`packages/client/test/skyShapes.test.ts` (every sky, two blended ones, the clouds, and nothing else goes with the camera).
+
 ### Where the map's ground ends
 
 The land outside (`backdrop.ts`, `buildGround`) starts on the points of the map's own terrain edge, at their heights, so
@@ -248,19 +333,70 @@ both bend in the same places. It used to take a height every 4 m from the neares
 a dip it stood above the map's edge, and the sky showed under it as a thin bright line in the grass (over 10 cm on 24 of
 49 maps). Where walls or bounds reach up to 12 m past the terrain (`EDGE_STRIP`), a level strip fills what lies between;
 farther than that (the coverage map, 364 m) the land starts at the area's edge as before. The far plain and scenery keep
-their old heights; trees and blocks close by stand on the ground as drawn. Only the edge
+their old heights. Only the edge
 itself has every point; the land past it goes on from one about every 4 m, as before. It is one mesh with about 3 % more
 triangles (all 49 maps together). Water outside lies flat under every floor, so it needs none of this and is as it was.
 A coast side (Iron Coast's east and west) draws its own shore (`borderCoast.ts`), which starts on the same points in the
-same way (it stood up to 2.7 m over the map's edge before; about 2 % more triangles), and the forest's dark band behind the
-trees (`border_canopy`) comes down to the ground over its last 40 m where that forest ends at the shore. Test:
+same way (it stood up to 2.7 m over the map's edge before; about 2 % more triangles). Test:
 `packages/client/test/coastEdge.test.ts`.
+
+What stands out there (trees, rocks, props, city blocks: `buildBelt`) stands on the ground as it is drawn (`drawnAt`: on the
+triangle of its mesh under the place), its foot in it all round (`seat`): for a prop and a block its four corners (a block's
+walls reach down, its roof stays as high), for a rock the places below which its outline turns in by more than 45 degrees
+(`rockFoot`). Until 2026-12-24 it stood by its middle on the curve the ground's points lie on, up to 3 m off between two of
+them: on slopes two rocks in three showed their round undersides, and half of Cinder Foundry's blocks had more than a metre
+of daylight under a corner (7 m the worst). Same things, places and sizes, no more to draw, about 2 ms more as a map
+loads. Nothing leans with the slope: a flat slab on a steep one is a ledge sticking out of it. So on a hillside (8 degrees
+and more) a prop's long side goes along the hill, within 14 degrees either way (`turnOn`); lying up and down it, its upper
+end would be deep in the ground. Of 5,843 props on the 26 shipped maps that have any, 1,366 are turned so; none stands more
+than half its height in the ground (30 would, a tank wagon up to its frame), 20 more than a third (136). Test:
+`packages/client/test/beltGround.test.ts`.
+
+There are at most 900 of these things times the look's own thickness (`BELTS`, `density`). Round a border too long for that
+(from about 240 m a side) every stretch keeps the same share of its groups of one to three. Until 2026-12-25 they were set
+going round from one corner until the number ran out, and the last side stayed bare, on eight shipped maps: St. Jasper's had
+8 things in the west and 456 in the south (252 to 336 a side now), Flavius Rule 1 and 143. Where the number suffices,
+nothing moved, and the far scenery stands as it did on every map. Test: `beltGround.test.ts`, "past a long border".
+
+A forest border stands on that land as it is drawn too (`BackdropVisuals.landAt`); over the map's own ground, and where
+no land is drawn, it keeps to the ground at the line, and a coast side's forest to the coast's own land. Until
+2026-12-25 it stood at the height of the map's edge however the land went on: up to 5 m in the air (Apex Ring,
+Backwoods, Norman Shores), and on all seven maps with a forest on land 27 to 70 of 100 things were more than 2 m deep in
+a hillside. The same trees in the same places; the back rows now show whole, up the hills. A dark band 9 to 15 m high
+stood among the rows until then, against daylight. The trees close the view without it, and on a slope it showed between
+their crowns as black patches: it is gone. Only on sand, where palms stand on bare trunks and pale land would show
+between them, a low one stays under the crowns (3 to 7 m, `SHADE` in `borderVisuals.ts`; no shipped map has such a
+wood). Beside a shore nothing stands in the water (27 things fewer at Norman Shores). Test:
+`packages/client/test/borderForest.test.ts`.
+
+Where all else outside is water (`ground: water`: Iron Coast's north, Shingle Point's) the land outside is one flat sheet at
+sea level, and until 2026-12-27 such a forest stood over it in the air, 20 m up and more. It has land of its own there now
+(`woodland` in `borderVisuals.ts`, one mesh): from the edge at its height to behind the last row, then down under the
+water. The far `forest` scenery, a ring of trees all round the map, leaves out those that would stand in the sea past a
+`water` side (`seaPast` in `backdrop.ts`; Norman Shores' south); the others stand where they stood. Test: the same file.
 
 In MapMaker the land outside is drawn again when a stroke, an undo or a road has changed the edge (its heights or the
 ground it carries on with), once, as the stroke ends: 7 to 22 ms; any other edit leaves it alone. The sky and the far
 scenery stay. Test: `packages/client/test/backdropEdge.test.ts`.
 The border (cliffs, forest, skyline, fence, shore) is drawn again too, only when the ground on or past a line that has one
-changed (`edgeKey` in `borderVisuals.ts`), or the map's own water at a shore (`seaKey`). Test: `packages/client/test/borderSculpt.test.ts`.
+changed (`edgeKey` in `borderVisuals.ts`), or the map's own water at a shore (`seaKey`), and a forest when the land outside
+takes another shape (`landShape`: a stroke on another side can do that). Test: `packages/client/test/borderSculpt.test.ts`.
+
+### The sea outside
+
+Past a `water` or `coast` side the sea runs on to the horizon (`border_sea`, `border_coast_sea`). On Medium and High it is
+made to look like the map's own water that carries on into it (`SeaSkyPlugin` in `borderCoast.ts`; `?perfoff=seasky` for
+before): it reflects the backdrop's sky as that water does, in waves that lean 0.1 towards the eye, takes that water's
+tint, light and finish near the eye (to 200 m, passing into the engine's own by 900 m) and its haze (150 to 500 m), and
+has no light shallows where that water is deep already. On High it is also cut round that water (`seaAroundWater`): the two
+lay 2 cm apart, so the map's water took the other for a shore and foamed all over. On Medium it lies where it lay: cut there,
+a picture took 3 to 14 % longer along Iron Coast's line. So on Medium a line can show, in some directions, where the waves
+stop (a rounding error over triangles kilometres long puts the sea on top of that water). On Low its sea is unchanged.
+
+Known limits: it reflects the sky only, not hills or trees that stand behind it, so before a dark far shore it is a lighter
+sheet (Norman Shores); and a faint straight edge can stay where the two waters meet (Iron Coast, Shingle Point, Norman
+Shores). Tests: `packages/client/test/seaAroundWater.test.ts`, `borderSculpt.test.ts`. Measured, with pictures:
+docs/coordination/2026-12-26-sea-meets-sea.
 
 ### Lamps' tiles: no dark band at the view's edge
 
@@ -326,6 +462,13 @@ Owner, 2026-11-29 ("play a long match at St. Jasper's and it go through entire d
   `underCover`; indoor ones stay on), eased over 6 s. The ambience bed turns to the night's crickets after 20:30 and back
   before 05:30 (`cricketsAt`, as map/ambience.ts reads a fixed time): the session makes the hour's bed, the old one
   fading out as the new fades in.
+- **Lamps' glass** (CAMPUS-LAMPS, 2026-12-27; `content/lampPanes.ts`). The glass of our own street lamps (`kit.lamp.post`,
+  `post_double`, `lantern_post`) shines from dusk to dawn by the same switch, eased over the same 6 s and steady between;
+  by day it is plain pale glass. Where the time stands still it is lit under a night, dusk or space sky, as the
+  backdrop's windows are, in MapMaker too. It is a glow of the material alone: it lights nothing round it (that is the
+  light entity a map maker stands in the lantern), it adds no lamp, and it stays on a phone on Low, where the map's lamps
+  are dropped. How a piece gets such glass: docs/CONTENT_PIPELINE.md, "Glass that shines at night". It comes on with the
+  outdoor lamps, so it is no new kind of bright moment (the flicker check's `dusk`). Unit test: client/test/lampPanes.test.ts.
 - **Night sight.** A character that sees in the dark (`seesInDark` in its manifest, the Character Manager's "Sees in the
   dark": By its type, Yes, No; by type robots, aliens and cats; Vex Scrapjaw is set Yes) sees the night lifted as it
   comes: the world grade's exposure up to x1.8 (x2.1 with Reduce flashing off) and a cool green-blue cast, following the
@@ -374,7 +517,10 @@ soft shadows sliding by (`shared/map/clouds.ts`: the noise, drift, cover and sha
   35 % of the sky's (owner, 2026-12-07: "make cloud shadows darker"; it was 80 % of the sun's and none of the sky's,
   which left the shade faint): a clear sun-and-shade pattern, the sunlit ground as before, the shade keeping 65 % of
   the sky's light so it never goes near black (overcast: an even, softer light, near what a shadow gets).
-  Materials need no per-frame values, so frozen materials keep working.
+  Materials need no per-frame values, so frozen materials keep working. The picture is read without sharpening
+  (`anisotropicFilteringLevel` 1): the materials look it up at `fract(…)`, and where it repeats (x = 0 and z = 0, then
+  every 700 m) sharpened reading averaged the whole sky into a dark dotted line across every floor
+  (`packages/client/test/cloudShadeSeam.test.ts`).
 - **Speed and size**: 1 m/s still, up to 5 m/s in a gale (`cloudSpeed`); one repeat of the noise is 700 m (clouds and gaps of some 20-175 m, so a 200 m map sees both); a shadow's edge is tens of metres wide.
 - **The sun moving** (fix of 2026-12-10; owner, on a Mac: "the sun shining through clouds is causing it to look like it
   flickers", worst on St. Jasper's walls, "still kinda showing when moon was out"): the shade picture is the layer as
@@ -524,7 +670,7 @@ vehicle's exhaust ripples: what is behind it bends a few pixels, the ripples ris
 
 ## Splats (oil, goo, blood and scorch wrapped over what they land on; game/splatDecals.ts)
 
-Owner, 2026-12-05 (picture: an oil slick and a purple splat on a road at St. John's, only their edges showing on the
+Owner, 2026-12-05 (picture: an oil slick and a purple splat on a road at St. Jasper's, only their edges showing on the
 grass beside it): "ground splats become wrapped splats, with a better look". Before, a splat was a flat disc (blood's
 thin instances in bloodVisuals.ts, the hazards' discs in arsenalVisuals.ts) laid at the physics ground's height: roads
 and paths are drawn a few centimetres over the terrain (their ribbons, `pathDrawLevels`), so a splat on a road lay under
@@ -539,7 +685,7 @@ it, and on a slope or over a kerb a disc floated or cut in.
   fade away (`receives`, splatPlace.ts), or **what moves or is carried** (fix batch 2026-12-08: a splat stays where it
   landed, so one on a held gun, the first-person head's shadow ball or a spinning pickup hung in the air once it moved
   on): a node marked `keepSplatsOff` (`NO_SPLAT` in its metadata: every player's body root, the first-person view and
-  arms, pickups and drops, rounds in flight, zipline trolleys, creatures) keeps splats off all under it, as do the
+  arms, pickups and drops, rounds in flight, vehicles and turrets, ammo boxes, zipline trolleys, creatures) keeps splats off all under it, as do the
   pickups' thin-instance batch and any mesh drawn into no colour (a shadow-only stand-in). A decal takes only triangles facing within ~73° of its surface, so a pool
   doesn't smear down a wall it touches; a splash beside a wall leaves a **second decal on the wall**: rays out level from
   just above the pool (the splash's own way first) find the nearest wall within reach, and a drip (the stretched
@@ -548,8 +694,11 @@ it, and on a slope or over a kerb a disc floated or cut in.
   offset is one step past its receiver's own (`BIAS`), so it draws over a road as a road draws over the ground.
 - **Built once.** On landing: the triangles near it are gathered (a big mesh, a terrain or a merged level, keeps a grid
   of its triangles by 4 m cell in its own space, made once, ahead in idle moments after loading), and the decal is
-  clipped from those few hundred triangles, not the whole mesh. After that a splat changes only its material's numbers
-  (and its texture coordinates while it spreads in). Cost: docs/perf/2026-12-05-wrapped-splats.md.
+  clipped from those few hundred triangles, not the whole mesh. Of a merged batch near it only the copies under the
+  splat are placed (`copiesNear`), and of their triangles only those that face its way. While the match loads one scorch
+  is laid on the ground under you and taken away (`rehearse`), so the first blast of a fight finds all of this ready.
+  After that a splat changes only its material's numbers (and its texture coordinates while it spreads in). Cost:
+  docs/perf/2026-12-05-wrapped-splats.md.
 - **Cap.** 48 lying at once (content/vfx.json `map.splats.cap`); past that the oldest fades out (a hazard's patch last).
   A spray's small specks are skipped when a frame already built three, or one of its kind lies right there.
 - **The look** (shared data, content/vfx.json `map.splats`; shapes drawn in code, splatShapes.ts): four irregular
@@ -566,8 +715,9 @@ it, and on a slope or over a kerb a disc floated or cut in.
   flash), the highlight is a modest one (a flat wet patch's normals all alike would otherwise catch the sun all at once,
   as a white sheet), and the fades are slow. No new kind of bright moment, so no new flicker-check moment.
 - **Pictures**, before (the discs) and after, close and from 10 m: oil, goo and blood on a grass slope and a paved floor
-  (St. John's), on a road beside a kerb and against a wall corner (Crossroads). Unit tests: client/test/splats.test.ts
-  (surface picking, the wall's second decal, the cap, the life, the shapes and the shared data).
+  (St. Jasper's), on a road beside a kerb and against a wall corner (Crossroads). Unit tests: client/test/splats.test.ts
+  (surface picking, the wall's second decal, the cap, the life, the shapes and the shared data) and splatsSearch.test.ts
+  (what a mark looks at, and that it costs nothing for what isn't under it).
 
 ## Burning patches (lit oil, a molotov's fire; game/patchFire.ts, game/fireSpread.ts)
 
@@ -709,7 +859,8 @@ effect (content/vfx.json `map.lasting`, lastingFx.ts), started once and moved, t
   the jet licks the floor, 3.2 m out along the nozzle.
 
 Reduce flashing: the fireball is held still (`steady`: its core alone, no particles) and dimmer; the rings are held
-still and dimmer; a stream's trail is dimmer. The flicker check has a moment for the fireball (`fireball`, flashing3).
+still and dimmer; a stream's trail is dimmer. The flicker check has a moment for the fireball (`fireball`, flashing11)
+and one for fire falling from a burst high in the air, drawn as the same ball (`firefall`, flashing3).
 
 Performance: one trail per shooter (not per puff), a fireball only on rounds in flight (flares and molotovs, a few at
 a time), one ring per zone or trap and one jet per trap; all lasting places, so Low draws 4 loops, Medium 10, High 16, nearest first, and
@@ -1013,11 +1164,42 @@ colour, not only glow with bloom.
   client/test/glowLights.test.ts (which pieces, colour and strength, strips and pools, merging, roofs, every official
   map's pieces, the cap and room, nearest first, eased in and out, steady, day and night).
 
+## The land outside (backdrop.ts, outsideGround.ts)
+
+The land past the border is one ground picture laid every 3 to 5 m. Snow, dirt, moss and rock have light and dark patches in
+their pictures, so open land showed them in rows. For those the picture is mixed once while the map loads: laid 4 by 4 into a
+1024 picture (2048 on High, where the smaller one is softer than the ground at your feet by the border), 80 shifted copies strewn over it (a fixed seed and whole numbers: the same everywhere), the bumps with the
+same shifts. It then repeats four times as far apart, for one read a pixel and the shader it had.
+
+- **Which grounds:** told by the picture, not by a list. Its 8 by 8 copy on the graphics card is read back; brightness swinging by
+  4.5 of 255 or more there (`UNEVEN`) is uneven. Grass, gravel and sand have 0.4 to 1.5, dirt 5, moss 6, mossy rock 7, snow 20.
+  Only ground that lies as it fell (`looseGround`): strewing pieces over paving, tiles or planks would break their pattern.
+- **When:** the scene counts as loading until it is done, so the loading screen waits. A picture that hasn't come after 15 s
+  leaves the land as it was. MapMaker keeps the one mix through every stroke at the map's edge, until the ground changes.
+- **Not the map's own ground:** it keeps its picture and its material; the land outside has a material of its own (`backdrop_land`).
+  It is drawn right behind the shared one: solid things are drawn in the order their materials were made, and drawn last the land
+  came over hills and sky already painted behind it (12 % of a frame on Low).
+- **Crisp from close by:** a copy's edge is ragged and narrow. With a wide soft one two copies lay half see-through over each other
+  and a seventh of the contrast was gone.
+- **After a lost graphics context** the land shows the ground's own picture and is mixed again: the page keeps no copy of the
+  mixed ones (8 MB, 34 on High).
+- `?perfoff=outsidemix`: the ground's own picture, as before.
+
 ## Foliage: light through leaves, grass that fades and bends (environment/envMaterials.ts, environment/grassBend.ts; Look pass 1)
 
 Owner, 2026-12-09: the last two Look pass 1 items (docs/TECH_ROADMAP.md, Foliage 1-3). All three are in the environment's
 own materials (the map's placed plants and the ground's grass share them), GLSL and WebGPU's WGSL, and on every
-machine only (nothing in the sim). Each has a `?perfoff=` switch for measuring: `leaflight`, `grassfade`, `grassbend`.
+machine only (nothing in the sim). Each has a `?perfoff=` switch for measuring: `plantlight`, `leaflight`, `grassfade`, `grassbend`.
+
+### The light on trees
+Trees, bushes and grass are physical materials (Babylon's PBR), and the engine divides the light on those by pi: the
+sun's, the sky's, every lamp's. Walls and ground are plain ones and take it whole, up to their own colour. So plants had
+about a third of the light of the lawn they stood on, and stood near black in the shade. `PLANT_LIGHT` (2) gives bark,
+leaves, grass and the far stand-ins twice as much (`directIntensity`) with their sheen as it was (`specularIntensity`
+halved). It is one number for every sky and setting because it is a share of the map's own light: at night a bush stays
+as dark as the ground beside it. At 2.4 crowns outshine the lawn. Not `environmentIntensity`: that is the sky's
+reflection alone, and Low has none. No draw, light or pass more. `?perfoff=plantlight` turns it off. Rocks keep their own
+gain (`ROCK_GAIN`); people are physical too and are not part of this.
 
 ### Light through leaves
 Leaves, grass and the far stand-ins of trees glow softly when the sun is behind them (`EnvBackLightPlugin`). The glow is
@@ -1031,6 +1213,23 @@ night maps barely), added to its lighting:
   normal, so fluttering leaves don't change it: a steady glow, capped (`BACK_LIGHT`: at most 0.5 of the sun's colour
   added to a pixel). With Reduce flashing on it is weaker and capped lower (0.7 gain, 0.32 cap), and switching the
   setting ramps between the two over a second. No new bright moment for the flicker check: nothing in it changes in time.
+
+### Far trees in their hill's haze
+The engine mixes the haze two ways: into land, walls and floors (its plain material) as display values, and into every
+model (its physical material) in linear light, with the share first put to the power 2.2. On something dark that is seven
+times as much at 300 m, so far trees stood pale blue-grey on a green hill. Trees, bushes, rocks and grass now take the
+haze as the land does (`EnvLandHazePlugin`: mixed as square roots, within 5 of 255 of the land on every shipped map).
+- **What takes part:** everything drawn with the environment's materials: the trees, bushes, rocks and logs placed on a map
+  (`env.*`), the ground's plants, the wood and rocks round a map, near and far looks and the flat far stand-ins alike, so
+  a tree changing its level of detail keeps its colour.
+- **What doesn't:** people, vehicles, houses, crates and every other model, plants from the prop packs among them (hedges,
+  potted plants, the giant fern, the cactus); they keep the engine's mixing.
+- **Smoke, water:** the land's mixing holds up to a haze of 0.022 (a map's own, mist and weather together stay under it), eases
+  out, and is gone from 0.06 (`LAND_HAZE`). Inside smoke (0.42) and under water (0.09) trees are drawn as before, so
+  nobody is seen further there.
+- **Cost:** no draw, picture or shader program more. `?perfoff=landhaze` turns it off for measuring. `test/landHaze.test.ts`
+  runs the engine's own haze lines in both shader languages and fails if an update of the engine moves them.
+- Pictures and numbers: docs/coordination/2026-12-25-far-trees-pale (the cause and the choice; the owner's yes, 2026-12-25).
 
 ### Grass that fades
 The ground's plants (`foliage.ts`: grass, flowers, ferns, bushes, pebbles, eelgrass) fade out one by one toward the edge
@@ -1090,9 +1289,42 @@ apart in the browser (each part of High's post-process turned off in turn), thre
 
 Water is unchanged (its own path). Tests: client/test/lavaHigh.test.ts.
 
+## Effects on High (game/godotVfx.ts, game/frameFit.ts; owner, 2026-12-24)
+
+The effects' shader writes finished display colours: right on Low and Medium, where nothing follows. High tone maps the
+whole frame afterwards, which paled them: fire turned cream, glows whitish.
+
+- **The way back.** On High the shader writes the colour that comes out of that step as the one it wants shown. The exact
+  way back (`writtenFor`) cost 60 % of a frame with fire all over the view on a machine without a graphics card, a table
+  read instead nearly as much. The shader works out a sum of 18 terms fitted to it (`wayBack`), and only where
+  something is to be seen, for most of a flame's rectangle is empty: about 4 % of that same moment. The fit runs while
+  the map loads, and again only when the level or the sky's grade has changed.
+- **Nothing gets brighter.** What is written is never brighter than it was. A colour High can't show that bright is made
+  darker as a whole, so its hue stays. A fire's pale core is aimed at paler, in its own hue: High shows that brighter.
+- **What warns doesn't get fainter.** Added light and layers one sees through are as bright as they were.
+- **Smoke is dark grey, not black,** on every level (`SMOKE_LIFT`): a floor, so what is brighter already stays.
+
+Pictures, costs and who can be seen: docs/coordination/2026-12-23-effects-by-level/. New effects need nothing of their
+own; a shader that writes display colours itself and doesn't go through this player does (see "Lava and acid on High").
+
 ## Water on High in split screen (game/waterVisuals.ts `setCameras`; WS01, 2026-12-20)
 
 On High with one view, still water reflects the scene (a mirror) and reads its depth from a depth map of the scene. Both were drawn once a frame from Player 1's eye, so with two or more views the other players' water reflected Player 1's view and read Player 1's depth (turning white where Player 1 looked away). With two or more views the water now uses the depth baked under it and reflects only the sky, as on Medium, and the mirror and the water's depth map are not drawn; one view is as before. Tests: client/test/splitWater.test.ts, the e2e flow `splitwater` (pictures: docs/perf/2026-12-20-split-water-fix/).
+
+**Behind walls (`game/waterSight.ts`; 2026-12-25).** The mirror draws a good part of the scene a second time. It was
+drawn whenever still water within reach stood in the camera's frame, walls or not: on St. Jasper's from most of the
+campus, for a pool inside a closed building. Now a few lines of sight a frame, from the eye and from where it may be in
+a moment, are asked against the collision world, to points all over the water, closer together towards its far and near
+rim, where it shows first (of a sea, one sheet under the whole map, mostly to where no ground stands over it); while
+none gets through, the mirror isn't drawn. Only what is drawn whole and stays stops them: the level's walls, floors and
+blocks, and its ground (`drawnWorld`). The map's unseen edge, bars, fences, railings, glass, doors, breakable walls,
+props, trees and rocks never do, open or shut, so nothing that opens or breaks can show water without its mirror. The
+mirror goes out half a second after the last line of sight did, is there again before the water comes into view, and
+where that is too sudden (a slit no line had met) the reflection eases in over a fifth of a second. While hidden the
+water reflects the dark, not the sky: a hairline gap between two floor pieces over a pool would show it as a bright dot. Its programs are
+still built as the map loads. MapMaker and two or more views are as they were. Test: `client/test/waterSight.test.ts`.
+Whether the mirror keeps up with people walking, over any map's water: `tools/perf/waterWalks.ts` (after a change to the
+rule, hold its counts against the ones it was built with).
 
 ## Reduce flashing (seizure safety)
 
@@ -1134,7 +1366,7 @@ What flickered, and what the setting does to each:
 | A level-up on the post-match screen (`progressScreen.ts`, after the match only) | the panel's edge warms to gold, a 22 px glow at 0.28, eased in once over 0.9 s | over 1.6 s, the glow 14 px at 0.16 |
 | An unlock's card on the post-match screen (`progressScreen.ts`, after the match only) | each eases in (opacity and a 6 px rise) over 0.6 s, one after another; a steady gold edge | over 1.2 s each, 0.6 s apart |
 | A scope's surround and shadow (`scopeFeel.ts`; the Sniper Rifle, Railgun, Marksman and Battle Rifle) | the black round the glass comes in at once with the zoom and fades out over 0.1 s; the shadow at the glass's edge slides up to half the glass's radius with a turn or a kick, at 0.94 darkness | it fades out over 0.22 s; the shadow moves at most 0.3 of the radius, at 0.6 darkness, through a quarter-second filter (hard turns left and right barely move it). Its moment: `scope` |
-| Power-ups on a body (`powerupGlow.ts`: Overdrive's gold, Phantom's shimmer) | Overdrive's glow swells and settles at 0.8 Hz between 0.5 and 0.8 of its colour (in twentieths, never a jump); Phantom drifts ±4 % round 12 % seen at 0.6 Hz; no colour cycling | Overdrive held at 0.65, Phantom held at 12 %. Its moment: `powerups` |
+| Power-ups on a body (`powerupGlow.ts`: Overdrive's gold, Phantom's shimmer) | On a person and on a fighter in a creature's skin alike: a creature's glow is laid over its own shine, its eyes, by `content/creatureGlow.ts`, on materials of its own (creatures without a gun share theirs and take none). Overdrive's glow swells and settles at 0.8 Hz between 0.5 and 0.8 of its colour (in twentieths, never a jump); Phantom drifts ±4 % round 12 % seen at 0.6 Hz; no colour cycling. As the body falls a power-up's colour and the spawn shield's blue go out, and a see-through one (Phantom, a cloaked Shade) turns solid (`GameView.asMade`) | Overdrive held at 0.65, Phantom held at 12 %. Its moment: `powerups` |
 | Cloud shadows (`cloudLayer.ts`, `cloudShadows.ts`; map format v64) | soft-edged shadows (95 % of the sun's light, 35 % of the sky's) sliding at 1-5 m/s: a point changes by under a fifth of the sun's light a second | edges nearly twice as wide, 65 %: under a tenth a second. Its moment: `clouds` |
 | The sniper glint (`scopeGlint.ts`: a sniper scope aimed your way, seen from 18 m) | a small soft point at 0.85, up over 0.15 s; steady, under the bloom threshold | 0.5, up over half a second. Its moment: `glint` |
 | Eye adaptation (`eyeAdaptation.ts`: stepping out of a dark room, a dark room opening up) | the exposure eases toward the view's brightness over about a second (0.9 s to light, 1.1 s to dark, at most 2 stops a second), a room lifted up to ×1.45, so the daylight is bright for a moment after a dark room | slower (1.8 s / 2.4 s, at most 1 stop a second), lifted at most ×1.25, and never above the lift of what is in view: daylight is never shown brighter than normal, from the first frame out. Its moment: `eyeout` |
@@ -1148,7 +1380,8 @@ Sound captions (docs/AUDIO.md, "Sound captions") are steady text on a dark backi
 ### The flicker check (e2e flows `flashing` to `flashing5`, `e2e/flicker.mjs`)
 
 `E2E_ONLY=flashing,flashing2,flashing3,flashing4,flashing5 node e2e/run.mjs` (`E2E_FLASH_MOMENTS=arc,blast` records just
-those moments, in their flows). The check is five flows, each some 5 min on CI (a moment is 35-100 s drawn in software),
+those moments, in their flows; a flow with none of them, or a name the check doesn't have, fails instead of passing with
+nothing measured). The check is five flows, each some 5 min on CI (a moment is 35-100 s drawn in software),
 so a retry fits in a shard; `FLASHING_PARTS` in `e2e/run.mjs` lists each flow's moments by scene, and each flow makes
 the scenes its moments need:
 
@@ -1164,13 +1397,32 @@ the scenes its moments need:
 | `flashing8` | | waterfall, in a scene of its own on High (`fall`, FLASHING_FALL: a map with a terrain has no other ground; standing in the river 8 m below a fall 6 m high and 10 m wide, looking up its white face: the streaks running down it, the churn at its foot) |
 | `flashing9` | farblast, stormvolt, lumen | |
 | `flashing10` | status, bolts, barrels, oilfire | |
-| `flashing11` | shotlight, nailseen (two bots 3 m off with Nailguns, then Stormvolt bursts), fireball, binbunfx, foam (three Barrier Foam walls set and shot to pieces 2.3 m off) | dusk |
+| `flashing11` | shotlight, nailseen (two bots 3 m off with Nailguns, then Stormvolt bursts), fireball, binbunfx, foam (three Barrier Foam walls set and shot to pieces 2.3 m off), mountseen (a bot at a Heavy MG Turret, its barrel ending 2.5 m in front of you) | dusk; and hitmarks (`marks`: hit markers of every kind, 15 a second with kills between them, the whole page as seen) |
 | `flashing12` | chemburst, cookoff, pairtp | |
 | `flashing13` | | lowhealth, frozen, shelffade, eyeout |
+| `flashing14` | emp (an EMP charged at your own muzzle and fired in a dark room, three bursts in two seconds round and before you, halos over a turret and two mines, your own display out for a second) | rewind (Rewind Mines: a bot 3 m ahead sent back, then you 5 m back with the violet edge, one that finds no place, one shot). Measured 2026-12-25: 0 transitions a second, on and off; with the edge made a strong red over the whole view it fails (a red flash). One made white over the whole view does not fail here (one trip is one flash): the unit test `rewindLook.test.ts` keeps the tint weak; and `loadfade` (`cover`, loadingFadeScene): the loading screen's fade into the view of a white wall in the sun, the whole page as seen, held to the limits and to lines A and B with the setting on; and `pausefade` (`cover`, pauseFade): the pause menu opened and closed over the same wall, held to the same and to no frame with a third of the change beside the menu (a cut has all of it) |
 | `flashingSplit` | blast, muzzle, in two views | |
 | `flashingSplit2` | arc, fight, in two views | |
 | `flashingSplit3` | | lowhealth, turns, in two views |
-| `flashingSplit5` | nailsplit, in two views (the first player's Nailgun, seen by the second from 3 m) | |
+| `flashingSplit5` | nailsplit, in two views (the first player's Nailgun, seen by the second from 3 m), mountsplit (the first player at a Heavy MG Turret, the second in front of its barrel), rewindsplit (both players sent back twice each by Rewind Mines, in turn, out of the dark into a lit room) | |
+| `flashingSplit6` | | a second player sits down in a running match, leaves, and sits down again, on High on Iron Compound (`couch`, couchFlickerScene): every frame from the press on, over the whole screen and in each half, held to the limits and to lines A and B whatever the setting; and no frame may be blank |
+| `flashingSplit7` | empsplit, in two views (both players charge an EMP and fire it, two bursts between them, their displays out in turn); hitsplit (`marks`: the hit markers in rapid fire on both players' crosshairs) | |
+
+With the setting on, no single brightening or darkening within 0.25 s may take half of a player's own view by 0.4 of
+relative luminance or more with its bright end at 0.7 or brighter (A, a white-out), or 80 % of it by 0.25 or more (B, a
+wide fade), however rarely it comes (`WHITE_LIMITS`, `e2e/flicker.mjs`). With it off the same is only logged
+(`FLICKER-WHITE` lines).
+
+**The loading screen into the first view.** With the setting on it fades out in 0.8 s (0.35 s off), on a curve no quarter
+second of which holds half the change (`ease-out`; style.css `html.calm #loading-screen.ls-out`, `LOADING_FADE_MS`): in
+0.35 s, out of near black into Mercy Ward's white corridor on Low, it took 80 % of the view 0.32 brighter, over line B.
+**The pause menu.** With the setting on its dimming comes over 0.4 s and goes over 0.5 s, on a layer of its own (style.css
+`#pause-dim`; no script: it follows `#pause`). The menu is there from the first frame and the player is back in play from
+the first frame after it, HUD at full strength. Cut, as with the setting off, it changed 80 % of Mercy Ward's white
+corridor (Low) by 0.26 to 0.30 opening and 0.32 closing, over line B; now by 0.14 and 0.18.
+**Respawns and rounds that start** cut straight to the new view and need no easing: every start of the 67 public maps was
+counted against that map's dark views (2,096 starts, High and Low, 2026-12-26) and none crosses line A or B in play; Mercy
+Ward on Low comes closest, 0.24 of B's 0.25 (docs/coordination/2026-12-26-flicker-starts).
 
 A moment must show it happened: some of the picture (0.3 %) changes between two frames with the setting off. A moment
 slow by design (`slow: true`: cloud shadows, which change a point by under a fifth of the sun's light a second) counts
@@ -1262,9 +1514,8 @@ Default, **Red-green** (deuteranopia, protanopia) or **Tritanopia** (blue-yellow
 teams, in team order, colours chosen for that colour vision, in place of the map's or host's (Grand Marquee's red and
 yellow, an outpost's red and green). The match reads it as it starts (`visionTeams` where session.ts makes the
 match's teams, and the vehicles' team paint in mountState.ts), so the HUD, minimap, kill feed, scoreboard, flags,
-hills, forts and vehicles all take the same colours. Saved in this browser (`tiletrigger.colourVision`; Options writes
-the key itself, so the menu's first load carries none of this code); signed in, also on the account (the profile's
-`prefs`, as Sound captions: Options saves it there, and `game/prefSync.ts` brings this browser in step as a match
+hills, forts and vehicles all take the same colours. Saved in this browser (`tiletrigger.colourVision`; Options saves
+it through `game/colourVision.ts`, so the next match has it); signed in, also on the account (the profile's `prefs`, as Sound captions: Options saves it there, and `game/prefSync.ts` brings this browser in step as a match
 starts). Changes apply from the next match.
 
 | Setting | Team 1 | Team 2 | Teams 3-8 |
@@ -1284,6 +1535,17 @@ for tritanopia, the DaltonLens sRGB matrices; CIEDE2000), in `packages/client/te
 
 About 2 is just noticeable; past 20 two colours read apart at a glance. With four teams the closest pair is still past
 20 under the setting's own simulation; with eight, past 12, and the symbols carry the rest.
+
+**Team colours on the HUD** (SCORE-INK, 2026-12-27; `game/teamInk.ts`): a host may type any team colour, and a dark one
+left the score's digits near-black on it and the team's mark dark on dark. Two rules, by WCAG contrast. On a team's
+colour (the score's plate, a minimap square) the ink is the HUD's dark one where it stands at 4.5 : 1, else white, else
+(the few middling colours neither reaches) black. In a team's colour (names, symbols, the flag, hill and round lines,
+markers, the strip for three and four, the scoreboard, the kill cam, the result) the HUD writes in that colour where it
+stands at 3 : 1 on the HUD's dark ground, else in a lighter shade of it, mixed with white to 4.5 : 1 (some marks stand over the world with no panel behind; the one under the score's plate then has its name's shadow too). `Hud.setTeams`
+and `ModeHud` make the shades once, so a new line takes `team.color` and is right; `team.plate` is the colour picked, for
+plates and for what stands in the world (flags, outlines, bodies). A colour that could be read already is not touched:
+of the palette only Crimson's digits change (dark ink stood at 4.1 on it, white at 4.6). Held over every colour Match
+Setup offers, the shipped maps' teams and a grid through all others by `packages/client/test/teamInk.test.ts`.
 
 **Team emblems** (owner, 2026-12-14; Custom match teams part 2): a team playing as one of the 22 team
 identities (shared `content/teamIdentities.ts`: the owner's 20, then Grove `#00a569` GRV and Coral `#ffa5b4` CRL, added

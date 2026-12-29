@@ -39,6 +39,14 @@ describe('the menu scene and the portraits', () => {
   });
 });
 
+describe('the painted characters', () => {
+  it('the menu starts with what Home needs of them; where each shows on the Characters page comes with that page', () => {
+    for (const path of ['main.ts', 'frontend/frontEnd.ts', 'frontend/design/home.ts', 'frontend/design/parts.ts']) expect(src(path), path).not.toMatch(/^import\s[^;]*characterArt\.generated/m);
+    expect(staticNames(src('frontend/frontEnd.ts'), './design/homeArt.generated.ts')).toEqual(['HOME_ART']);
+    expect(staticNames(src('frontend/design/collection.ts'), './characterArt.generated.ts')).toEqual(['CHARACTER_ART']);
+  });
+});
+
 describe('the environment BRDF table', () => {
   it('is a file of its own, not base64 in the menu chunk (content/brdf.ts)', () => {
     const code = src('content/brdf.ts');
@@ -77,10 +85,10 @@ describe('the vehicle table', () => {
     expect(code).toContain("import('@tiletrigger/shared/mountTable')");
   });
 
-  it('the fallbacks loaded on demand are each mount model and the one it replaced', async () => {
+  it('the stand-ins loaded on demand: each vehicle model a hull made from its box, each tire a plain one', async () => {
     const { mountModelFallbacks } = await import('../src/content/models.ts');
     const { MOUNT_DEFS } = await import('@tiletrigger/shared');
-    const want = Object.fromEntries(Object.values(MOUNT_DEFS).flatMap((d) => (d.fallback ? [[d.model, d.fallback]] : [])));
+    const want = Object.fromEntries(Object.values(MOUNT_DEFS).filter((d) => d.model.startsWith('vehicles/')).flatMap((d) => [[d.model, `procedural/hull/${d.id}`], ...(d.wheels ? [[d.wheels.model, 'procedural/tire']] : [])]));
     expect(await mountModelFallbacks()).toEqual(want);
   });
 });

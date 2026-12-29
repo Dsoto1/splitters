@@ -1,4 +1,4 @@
-// The mess hall's pieces (docs/map-briefs/st_johns, step 7d: Welles's refectory as the owner drew and described it,
+// The mess hall's pieces (docs/map-briefs/st_johns, step 7d: Wexcombe's refectory as the owner drew and described it,
 // OWNER_NOTES_2026-11-21): a timber beam ceiling bay, an arcade of stone piers with small round arches, long mess
 // tables with their chairs, a serving line, a drink station, a lectern, a bell on a stand, a chandelier with a pale
 // bowl, a row of hanging flags, a fireplace with a picture over it, a panelled wall bay with a tall window, and a
@@ -703,7 +703,7 @@ export function panelWindowMesh(seed, size, g, look, level) {
   face(m, -0.02, y0 + s, 0.02, y1 - s, gz + 0.004, bars);
   for (let i = 1; i < tr; i++) {
     const y = y0 + s + ((y1 - y0 - 2 * s) * i) / tr;
-    face(m, -ww / 2, y - 0.015, ww / 2, y + 0.015, gz + 0.004, bars);
+    for (const q of [-1, 1]) face(m, q < 0 ? -ww / 2 : 0.02, y - 0.015, q < 0 ? -0.02 : ww / 2, y + 0.015, gz + 0.004, bars); // (Up to the mullion.)
   }
   return m;
 }

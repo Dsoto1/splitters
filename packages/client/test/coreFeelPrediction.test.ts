@@ -80,6 +80,24 @@ describe('movement feel is predicted without corrections (no new wire fields)', 
       s.match.destroy();
     });
 
+    it(`a ladder whose foot is 0.6 m over the ground: up it from the ground, down to the ground and off along its wall, at ${Math.round((latencyTicks * 2000) / 60)} ms round trip`, () => {
+      const s = setup([
+        { id: 'wall', kind: 'block', position: [16, 0, 14.5], size: [12, 6, 1], yaw: 0, material: null, tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8 } as MapEntity,
+        { id: 'ladder', kind: 'ladder', position: [16, 0.6, 14], yaw: Math.PI, height: 4, width: 0.9 } as MapEntity,
+      ]);
+      let top = 0;
+      let after = 0;
+      play(s, latencyTicks, 510, (t) => (t < 270 ? { forward: 1, buttons: 0 } : t < 420 ? { forward: -1, buttons: 0 } : { forward: 1, buttons: 0, yaw: Math.PI / 2 }), (t) => {
+        top = Math.max(top, s.me.move.pos.y);
+        if (t >= 430) after = Math.max(after, s.me.move.pos.y);
+      });
+      expect(top).toBeGreaterThan(2.5);
+      expect(after).toBeLessThan(0.1);
+      expect(s.me.move.pos.x).toBeGreaterThan(19);
+      expect(s.local.corrections).toBe(0);
+      s.match.destroy();
+    });
+
     it(`M6: a mantle with jump held, a jump in the grace off its far edge and taps just before landing, at ${Math.round((latencyTicks * 2000) / 60)} ms round trip`, () => {
       // A 1.6 m ledge across the way, 4 m deep (z 11 to 15).
       const s = setup([{ id: 'ledge', kind: 'block', position: [16, 0, 13], size: [8, 1.6, 4], yaw: 0, material: null, tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8 } as MapEntity]);

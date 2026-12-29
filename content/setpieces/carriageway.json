@@ -11,7 +11,7 @@
       "footprint": { "cells": [[0, 0]], "levels": [0, 1] },
       "mirror": "free",
       "roles": { "glass": "breakable" },
-      "options": [{ "name": "east", "label": "East side", "choices": [{ "value": "door", "label": "Door", "blurb": "A door into the building on the east side, as first built." }, { "value": "wall", "label": "Wall", "blurb": "A stone wall instead, where the east side's neighbour has no way in (St. John's clock tower)." }, { "value": "open", "label": "Open", "blurb": "The ground floor walled, the room over the arch open east: the first floor runs on into the building beside it (St. John's skyway into the Clock Tower, forward's back hall)." }] }],
+      "options": [{ "name": "east", "label": "East side", "choices": [{ "value": "door", "label": "Door", "blurb": "A door into the building on the east side, as first built." }, { "value": "wall", "label": "Wall", "blurb": "A stone wall instead, where the east side's neighbour has no way in (St. Jasper's clock tower)." }, { "value": "open", "label": "Open", "blurb": "The ground floor walled, the room over the arch open east: the first floor runs on into the building beside it (St. Jasper's skyway into the Clock Tower, forward's back hall)." }] }],
       "ports": [
         { "side": "N", "cell": [0, 0], "level": 0, "kind": "opening" },
         { "side": "S", "cell": [0, 0], "level": 0, "kind": "opening" },

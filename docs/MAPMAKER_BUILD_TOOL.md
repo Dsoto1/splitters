@@ -50,6 +50,10 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
    crosses on its way down to the level's floor (`hover.wallPointUnderPointer`: followed in plan from the walls' height,
    so furniture in front and a window's hole don't send it to the ground behind); with no wall on the way it is the
    ground point as before (a bay edge on open ground). Walls are named from the building's own bay (`ownEdge`).
+   **One on a bay corner is one opening from either half** (27 Dec 2026, `openingEdge`): it is stored on one of its two bay
+   sides, and Erase, Wall, No wall and another opening on the other showed nothing until then, but stayed stored under it.
+   **Erase on an opening puts the wall back, in a wall inside a building too** (27 Dec 2026; until then an inner wall went with
+   it, since a wall inside is a stored choice): a second Erase takes the wall.
 7. **Corners adapt.** An L or T where walls meet gets the right corner piece (square, posts, columns, chamfered, rounded:
    the corners option, per building), never two wall ends overlapping. An opening never sits in a corner: it moves to
    the nearest place it fits and says so.
@@ -109,9 +113,13 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
    first one's own, else the highest of the others' (`mergeCommand`). So does a room, a floor or a preset drawn
    against one (the preset's loose blocks stand on the raised floor), a structure pasted beside another in the
    Structure Designer, and every linked copy when one is edited in place. Paint on the base and the steps stays, the
-   base's by place, as a roof's (docs/MAPMAKER_DRESS.md). Props and lights of the map's own stay at their height, as
-   when you set the Plinth. (Until 2026-12-22 only the first one's plinth stayed, without a word.) Not with a
-   basement: digging one under a plinth, a
+   base's by place, as a roof's (docs/MAPMAKER_DRESS.md). What of the map's own stands in them goes up with their
+   floors, as when you set the Plinth (`mapThingsRaised`); what stands on the ground beside them stays. (Until
+   2026-12-22 only the first one's plinth stayed, without a word.) A house drawn on a hill, on an upper level, counts
+   its storeys from Ground, so there is no ground storey for a base and steps to go under: as it gets a plinth, or is
+   joined to one that has one, it is counted from the level it stands on (`countFromHill`: where the level under its
+   lowest floor lies in the earth), and the posts inside the hill go. (Until 2026-12-27 it went up with nothing under
+   it.) Not with a basement: digging one under a plinth, a
    plinth over one, and whatever would join a building on a plinth with one that has a basement (whichever was drawn
    first; on the map and in the Structure Designer) are refused with the reason: set its Plinth to None first. (Until
    2026-12-22 the two joined: the building then refused every step, or its plinth went without a word. One joined so
@@ -302,6 +310,10 @@ tool: hover card, green ghost of the building as it will be, red marks where ref
   wall between) that have a wall or opening round them; its parapet runs round the roofed bays' outline, not where
   the storey above goes on. The footprint's levels reach the parapet's level (the set-piece check passes); the cells
   a building claims on the map are its bays' own (`setPieceFootprint`: moved half a cell, a bay is in one cell).
+  **Two buildings may share a cell, never a bay** (28 Dec 2026, HALF-CELL-FLUSH; `setPieceBays`, `clearByBays` in
+  `map/setPieces.ts`): a building half a cell off stands flush with its neighbour on every side, one wall between the two.
+  Against tiles and kit pieces a building still holds its whole cells. A map with two buildings in one cell is refused by
+  every build before map format 81 ("set pieces overlap"). Tests: `packages/shared/test/halfCellFlush.test.ts`.
 - **Roofs and stairs drawn in phase 1:** flat with a parapet, or None (the Building inspector's choice); the other
   roof kinds are stored and drawn flat until phase 2. Straight stairs (16 treads of 0.25 m, from the inside face of
   the back wall over two bays) and ladders (against the bay's first walled side, N E S W; R turns either); L, U,
@@ -320,7 +332,7 @@ tool: hover card, green ghost of the building as it will be, red marks where ref
   card and on a click: "the Gatehouse is mirrored, and no Build tool works on a mirrored building: select it and press M
   to turn it back, or Open in designer" (`mirroredWords`). **Edit in place** says the same and doesn't open, and ends
   when its copy is turned over; the bay inspector says it in place of the sides. A Room or Floor beside or on top of one
-  is a building of its own, "next to Gatehouse (mirrored), not joined: …", where its 8 m cells are free, and refused with
+  is a building of its own, "next to Gatehouse (mirrored), not joined: …", where its bays are free, and refused with
   the same words where they aren't; in the Structure Designer, where all is one structure, nothing goes up beside it.
   Roof, Plinth, style and paint work as on any building. (Until 2026-12-22 most tools blamed its footprint, "pick a free
   spot, or move the Building", and Erase found no building; a wall, window or post pointed at from outside was built
@@ -398,11 +410,12 @@ few runs (`bench_ms=` on the `MAPMAKER_TIMES` line).
 (median of 5; setMap 490 → 37). A set piece's breakable walls 367 → ~105 ms; a one-bay room 675 → ~230 ms; a 1 m
 move 883 → ~510 ms (the plants regrow when a piece's outline moves: phase 1 left that as it was). Test ready **5.5 s →
 ~3.5–3.9 s** (match ready on a busy machine; the check's navmesh taken: 0.7 s of it):
-- The game view's drawn faces (a whole `visibleFaces` pass, 2.3 s of the start on the page) come from the navigation
-  check's worker, which works them out for the map as played after its navmesh (`packFaces`, sent as one buffer).
-  Test hands them over (`handPackedFaces`) and the game view takes them when its box list is the same
-  (`boxesPrint`), clipping again only what play draws apart (breakable walls): 0.2 s. Otherwise the editor's own
-  faces (when it shows every level), else a full pass.
+- The game view's level (a whole `visibleFaces` pass, 2.3 s of the start on the page) comes from the navigation check's
+  worker, which draws it for the map as played after its navmesh. Until 24 December it sent the faces; now it sends the
+  finished vertices of every level mesh and the strips that keep the sun out (`levelDrawing.ts`, no engine in it:
+  docs/perf/2026-12-24-test-start.md). Test hands them over (`handLevel`) and the game view takes them when they are of
+  the same drawn boxes, paint and ground (`levelPrint`). Otherwise the editor's own faces (when it shows every level),
+  else a full pass.
 - Test makes the map as played with `mapAsPlayed`, not `loadMap` (the checks validated it, and the match validates it
   as it loads), without its release block, whose check hashed the whole map twice once edited: 0.6 s → 0.2 s.
 
@@ -441,6 +454,27 @@ an inside wall and the outline corner). Each of those blocks is 5 cm along at le
 (2026-12-22: a door whose frame only just ran into the walls across left plain blocks of 6 mm, and the map could be
 neither drawn nor opened again; they are widened, not left out, or the frame would be drawn over the crossing wall).
 Tests in `building.test.ts`. No map format change.
+**The same from every side** (28 Dec 2026, CORNER-DOOR): only a wall cut back by another wall counted, so a door in a
+corner bay moved off the corner on the west and east sides and stood in the bay's middle on the north and south, its
+frame in the corner's post. A wall cut back by a post counts now too (`cut` in `editor/building.ts`): a door by a corner
+stands equally far from it on all four sides. Windows and Room doorways have room and stay in the middle. A building saved
+before keeps its doors where they are until its next edit (`RulesAge` 1; the older ages moved up by one). None of the
+structures on our maps or in the library has such a door. Tests: `packages/shared/test/cornerDoor.test.ts`.
+
+**Windows where an inner wall meets them** (WINDOW-ON-A-WALL, 2026-12-25). Twin windows and Twin sash windows span a bay
+corner, one window for the bay on each side; an inner wall that meets them there stands between the two, where there are
+1.6 m and 2.8 m of wall. The rule above moved them off that wall all the same: they had no room there, and each was cut
+to half a window without its frame. They stay where they are now, whichever of wall and windows is drawn first, and the
+inner wall ends at the face of theirs (`between` in `editor/building.ts`). Classroom windows (0.4 m between the two in the
+middle) and a Shopfront leave no room for a wall: the Opening, the Wall, the wall's card and a join of two buildings
+refuse to put one in their middle, "An inner wall would cut the Shopfront in two here: Twin windows leave room for it
+between them" (`windowsRefusal`). Arches over two bays are as they were: moved off the wall, their ring cut at its face.
+
+A building saved before is drawn as it was until its next edit, a cut pair too (`deriveStored` finds by which day's rules
+its parts were made: `RulesAge`). That edit makes the pair whole. The cut wall was two parts or three, each with a paint of
+its own: the whole one takes what the half with the windows wore, else another part's, and stays left out only where all
+of it was (`pairsKept` in `editor/buildTool.ts`). Classroom windows and a Shopfront cut before stay cut, and the building
+can still be edited. Tests in `pairOfWindows.test.ts`. No map format change.
 
 ## 10. Phase 1 step 3: MapMaker's actions without the browser, tile presets, the bay inspector, the tour (`wip/mapmaker-1c`, 2026-12-04)
 
@@ -454,14 +488,15 @@ switches (`placementWithOption`, `placementWithPart` in `editor/setPieceEdit.ts`
 
     node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map in> <map out | -> <steps.json> [more…]
 
-(`SEED=<n>` for repeatable ids; a step MapMaker would refuse stops the run with its reason and writes nothing.) Smythe's
+(`SEED=<n>` for repeatable ids; a step MapMaker would refuse stops the run with its reason and writes nothing.) Aldergrove's
 south front runs in 60 ms; the browser replay (`tools/maps/replay-steps.mjs`, kept to check a list against the real
 MapMaker) took minutes.
 
 Step ops (the lists in `docs/map-briefs/<map>/steps-*.json`): `piece` / `place` (a set piece: `turns` R presses, the
 cell, then X / Y / Level, facing, options; `pick: "prop:…"` a prop dropped at a point, never one of the two old asset
 packs: docs/CONTENT_PIPELINE.md, "Who made it"), `option` / `options`,
-`hide` / `show` (parts), `role`, `delpiece` / `spdelete`, `spmove`, `delete`, `move`, `prop`, `flatten`, the Terrain
+`hide` / `show` (parts), `breakwalls` (every wall of a tile or set piece breakable, or only its `sides`, in its own frame: `["0,0,0:S"]`; `health`, `shots` optional; `off: true`
+solid again; not in the browser replay), `role`, `delpiece` / `spdelete`, `spmove`, `delete`, `move`, `prop`, `flatten`, the Terrain
 tab's other brushes (`raise`, `lower`, `smooth`, `roughen`, `groundpaint` with `ground`: a ground material's id or
 `"base"`, `plants` with `level`: 0 to 4 or its name; each pressed, held and let go at every one of `points`, with
 `radius`, `hold` in ms, `strength` and `falloff` as the tab's sliders: docs/MAPMAKER_TERRAIN.md, T1), `ramp`
@@ -471,9 +506,13 @@ the terrain's auto-paint rules, each `ground` with optional `slope`, `height` ra
 `repaint: false` to set them without repainting) and `repaint` (docs/MAPMAKER_TERRAIN.md, T3), `lake` (`at`: its
 point, `level`: the water's height, `liquid` optional: docs/MAPMAKER_TERRAIN.md, T4), `river` (`points`: [x, z] from
 upstream down, `width`, `depth`, `liquid` optional: docs/MAPMAKER_TERRAIN.md, T5), `tile`,
-`preset`, `pathstyle`, `select` (`ed-ambience`, `ed-ambience-indoor`), `theme`, `level`, and the Build tool's `room` /
-`floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `door` (`edge`, `kind`, `opens`: near / press / locked / a button's id,
-`startOpen`; MapMaker 2c, docs/MAPMAKER_SHELL.md), `stair` (`bay`, `kind`, `dir`), `erase`,
+`preset`, `pathstyle`, `select` (`ed-ambience`, `ed-ambience-indoor`), `theme`, `groundtheme` (`value`: a Ground theme's
+id; `keep: true` for "Keep current look"), `level`, and the Build tool's `room` /
+`floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `door` (`edge`, `kind`, in a `door_room` one of room size, `opens`: near / press / locked / a button's id,
+`startOpen`, `parts` of a door made of parts; MapMaker 2c, docs/MAPMAKER_SHELL.md; a door of its own, in a cell's side, a
+free block or a set piece's doorway: `place` with `pick` `scenario:door`, `pos`, `facing` and `door` {`kind`, `size`: room, `parts`, `opens`: near / press / locked, `startOpen`}, later `set` with `door`), `stair` (`bay`, `kind`, `dir`), `erase` (`target`). With `"only": true` a
+`wall`, an `opening` or an `erase` of one (`{"kind": "edge", …}`) is for the linked copy whose bay it names and no other
+(docs/MAPMAKER_BLOCKS.md 1.5). Then
 `roof`; `note` does nothing. A step finds its target by what and where: `find` {piece, at: [x, y, z]} for a
 set piece by its anchor cell, {model | kind, near: [x, z], r} for the thing nearest a point, {path: a style or
 `"any"`, near: [x, z], r} for the path passing nearest a point; `findAll` for a list.
@@ -484,35 +523,91 @@ A surface, a light, a block, a path and the hour (the campus's request 18, `wip/
   counts), `surface` (`floor`, `walls`, `solids`, `underside`, `trim`, `roof`, `metal`; a block part needs none),
   `material` (null takes the paint off), `tint` (`#rrggbb`, optional) and `scope`: `"part"` (This surface only) or
   `"piece"` (its role across the piece), which must be said. On a tile or a free block `scope` is MapMaker's Apply to
-  (`surface`, the default, `sameType`, `level`, `all`). Instead of a target it takes a click: `from` (the eye) and `at`
+  (`surface`, the default, `sameType`, `level`, `all`). On any of them `"finish"` changes the finish that surface shows
+  for the new one wherever the map shows it (Every surface with this finish). Instead of a target it takes a click: `from` (the eye) and `at`
   (the point on the surface); the step stops when something else stands on that line. `probe` with the same `from` and
   `at` paints nothing and answers what the click meets, written as a target a list can use
   (`{"id":"setpiece_…","part":11,"surface":"walls"}`). It refuses what the tool refuses: a ground on a wall, glass, a prop.
-- `place` with `pick: "scenario:light:<kind>"` or `"scenario:block:<kind>"` puts down that palette card (its
+- `place` with `pick: "scenario:light:<kind>"`, `"scenario:block:<kind>"` or `"scenario:mover:<kind>"` puts down that palette card (its
   `data-tool`), at `x`, `z` (to the half metre) on the level being edited; `pos` [x, height, z], `facing`, `fields` and
-  `selects` follow as in its inspector. The other cards (doors, movers, traps…) have rules of their own and are refused.
+  `selects` follow as in its inspector. A mover (Steam Train, Mine Cart…) is laid out along its `facing`. The other cards (doors, traps…) have rules of their own and are refused.
 - `set` types into a thing's inspector rows without moving it: `fields` for a block's `Width (X)`, `Thickness`,
   `Depth (Z)`, `Pitch`, `Roll`, a light's `Brightness`, `Reach (m)`, `Area radius (m)`, `Blinks per s`, `Colour`, a
   prop's `Scale` (a label may be shortened to its start); `selects` for a block's `Material` (an id or name, `""` the
   theme's floor paint, `"@solids"` its cover paint), a light's `Fixture` and `Area`, a prop's `Variant`. Values are held
   to the rows' ranges as typing them is (the rows are data both read: `editor/entityRows.ts`).
+- `path` draws a new road, street or walk: `style` (`asphalt`, `concrete`, `cobble`, `flagstone`, `gravel`, `dirt`, `sand`,
+  `planks` or `brick`), `width` in metres (3 if not said) and `points` ([x, z], two or more, in order), as the Paths tool's
+  clicks draw it: the first two make the path, each one after adds a point at its end, on the ground as shown by then. The
+  answer gives its id, its length and which paths its ends are joined to (`open`: none). `kind` is the pane's "New path is a":
+  `road` (if not said), `race` (the track, one a map), `route` (a guide line for bots at the wheel and NPCs, never drawn) or
+  `river`; with a kind `style` may be left out (its own). `lay: false` unticks the pane's "Lay into the ground": it is drawn
+  on the ground as that is, nothing levelled under it or beside it (a trodden way that ends at a thing standing there).
+  Refused: a point within a metre of
+  an earlier one of its own (a click there takes hold of that one). Later steps find it by its style and place (`find`).
 - `pathmove` (`point`: a number from 0, `"first"`, `"last"`, or `near`: [x, z]; `to`: [x, z]), `pathadd` (`at`: [x, z], in
   the stretch it lies by, or `end`: `"start"` / `"end"` to lengthen the path to there), `pathdelete` (`point` or
-  `near`; the path goes with its last two) and `pathlength` (`length` in metres): the Paths tool's drag, Shift-click,
-  Delete and Length, the points landing on the ground as shown (`editor/pathEdit.ts`, which the tool calls too).
+  `near`; the path goes with its last two) and `pathlength` (`length` in metres), `pathoneway` (`on` true or false: the pane's One-way, driving bots follow it in the direction of its points only): the Paths tool's drag, Shift-click,
+  Delete and Length, the points landing on the ground as shown (`editor/pathEdit.ts`, which the tool calls too). A point goes
+  exactly where it is told, as with Alt held: an end by another path isn't put on that one's edge, but is drawn joined to
+  it all the same within its reach (docs/MAPMAKER_TERRAIN.md, "Roads and paths that meet are joined").
 - `time`: `hour` (0 to 24, kept to quarter hours; null: the sky's own) and `cycle` (minutes a day, `"off"`, null).
 
 These share the editor's code (the paint, path and row functions moved out of the client's tools), and both ways were
 compared: the campus session played four held St. Jasper's lists, 68 steps, by mouse and keyboard in MapMaker and got
 the same maps, but for one Flatten's soft rim (up to 2 cm: `docs/map-briefs/st_johns/EVIDENCE_2026-12-22.md`, "The same
 lists in the browser"). `tools/maps/replay-steps.mjs` knows these steps too; it paints by a click (`from`, `at`), as a
-hand does, so a `paint` or `probe` whose target is named by its part stays headless. In `?test=1` new things get their
+hand does, so a `paint` or `probe` whose target is named by its part stays headless, and so does a `path` whose first two
+points lie by a point of another path (a click there takes hold of that one). In `?test=1` new things get their
 ids from a fixed row: on a map already edited that way, open it with another `&seed=` (`SEED=<n>` for either tool).
 
 `pathadd` refuses a spot within a metre of one of the path's own points, as a click there takes hold of that point. Beside
 another path's point it adds one, and so does Shift-click in MapMaker (until 2026-12-22 that click picked the other path).
 
-**Same map as the browser.** `packages/shared/test/mapActions.test.ts` runs nine St. John's and coverage-map lists,
+A building's card (the St. Jasper's session's four step kinds, `wip/tools-batch`, 2026-12-24), on a building named by `id` or
+`find`:
+
+- `rename`: its `name`, 60 letters at most.
+- `dress`: what it wears, in `dress`; what is left out stays as it is. `style` (a style's id, null for the map theme's),
+  `storeys` (a storey's number: a style, null for the building's), `roles` (a role: `{"material", "tint"}`, a facade, door or
+  glass kind, or null), and by the name of its parts (`0:wall:v0,0`: storey, kind, place) `paint`
+  (`[{"at": […], "style": {…}}]`) and `hide` (`[{"at": […], "hidden": true}]`). A word, style, role, material or part there
+  isn't is refused: a list is typed by hand, and a map in a material the game hasn't got doesn't open again.
+- `seat` and `ground`: the card's Placing and Ground. `at` is `"average"` or `"lowest"` (snapped to the ground under it, which
+  it follows from then on) or `"free"` (at `y` metres, or where it stands); `ground` is `"fit"`, `"cut"` or `"none"`. A
+  shipped piece without a tile (a porch, a bandstand, a corner tower) takes `"free"`, the Height (m) on its card; one with
+  rooms or stairs has neither: its tiles would stay behind.
+
+- `unique`: Make unique on a linked copy, named by `id` or `find` (where several copies of one piece stand, `at` says which):
+  it gets a structure of its own, and the steps after it for that copy change it alone (docs/STRUCTURE_DESIGNER.md 6). The only
+  copy of a structure, and a map with 64 set pieces of its own, are refused.
+- `repeat` (docs/MAPMAKER_BLOCKS.md 1.2): a wall's opening again, or things so many times one way. With `edge` ([x, y, side],
+  and `level`) and `how`: `every` or `second` (each free bay of its wall, or every second one counted from it), `opposite`
+  (straight across, those like it along the wall too) or `above` (the storeys above). With `id`, `find`, `ids` or `findAll`,
+  `side` (N, E, S, W) and `times` (1 to 24): that many copies, each touching the one before it. It says how many went in, and
+  what stopped it when the room ran out.
+- `propgroup` (docs/MAPMAKER_BLOCKS.md 2): a prop group's card clicked at `at` ([x, z]), looking straight down. `piece` names
+  the group. By a wall its back goes to it, in a corner its side to the other wall; `turns` is R, a quarter each; `"free":
+  true` is Ctrl: no wall, no grid. It says how many things went in, where, and at which wall.
+- `dressroom` (docs/MAPMAKER_BLOCKS.md 3.3): Dress a room…. The room at `at` ([x, z]), or a rectangle drawn on the floor in `rect`
+  ([west, south, east, north]), on `level`; furnished `as` one of the room types (`office`, `bedroom`, …), with `density` (`sparse`,
+  `normal`, `full`) and `roll` (Re-roll counts up from 0). `"clear": true` takes away what it put there. A rectangle that is no room
+  is refused with the card's reason.
+- `group` and `ungroup`: Ctrl+G on what `id`, `find`, `ids` or `findAll` name, with a `name` if you like, and Ctrl+Shift+G
+  on anything in a group. What is in a group already goes into the new one with its group, whole; `ungroup` opens one level
+  (docs/MAPMAKER_BLOCKS.md 3.4).
+
+They run what the card runs. Both ways were compared on 24 December: seventeen changes by the card's own controls in
+MapMaker and by steps headless, the same building to the last field after each; saved, a fresh page, opened: the same map;
+and a map with painted and left-out parts written headless came back the same from Save and Open.
+
+Bot hints (the St. Jasper's session, 2026-12-25): `hint` is the Bot hints tool (Y). `kind` (`choke`, `sniper`, `camp`,
+`staging`, `jump`), `at` ([x, height, z]: a floor, a thing's top or the ground within 30 cm of that height), and as its
+inspector takes them `facing` (degrees, 0 is +z), `radius` (left out: the kind's own) and `team` (a side's id; left out:
+every side's); a jump link's landing in `to`. With `"gone": true` the hint of that kind within a metre of `at` goes.
+Advice for bots only (docs/BOTS.md, "Bot hints (map data)"): nothing solid, nothing drawn, no prop.
+
+**Same map as the browser.** `packages/shared/test/mapActions.test.ts` runs nine St. Jasper's and coverage-map lists,
 each on the map as it was before the commit that applied it through the browser, and compares what changed with what
 that commit changed (fixtures written by `tools/maps/step-fixtures.ts`: the base map brotli'd, the changes without
 ids). Set pieces, tiles and map fields match exactly; things too, except under a Flatten: the browser's held brush
@@ -872,7 +967,8 @@ same way; Save runs the format's check too.
 | Decks and steps on a storey | 256 bays | Too many decks and steps: a storey has at most 256 bays of them |
 | Floor holes on a storey | 256 bays | Too many floor holes: a storey has at most 256 |
 
-Checks: `packages/shared/test/longBuildings.test.ts`.
+Checks: `packages/shared/test/longBuildings.test.ts`. One more refusal isn't about what a map holds: an inner wall in the
+middle of Classroom windows or a Shopfront ("Windows where an inner wall meets them", above).
 
 **Drawn on an upper level.** A room (or any other part) on an upper level is carried by what lies under its bays, from
 Ground up to it (`builtUnder` in `editor/buildTool.ts`; the building it joins doesn't count):

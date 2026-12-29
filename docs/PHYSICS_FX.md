@@ -21,20 +21,29 @@ Every death is physical, cheaply. A body gets one of three tiers
 | Tier | When | What |
 |---|---|---|
 | Full | within 10 m, or in view within 35 m | ten capsules (torso, head, upper and lower arms, thighs, shins) joined at the neck, shoulders, elbows, hips and knees |
-| Cheap | in view, further away | three bodies (pelvis, chest, head); the arms and legs hang in the death's limp pose |
-| Laid down | out of view | no simulation: the body lies on the ground under where it died, along the hit, in the death's final pose |
+| Cheap | in view, further away | three bodies (pelvis, chest, head); the arms and legs hang in the death's limp pose, and go down on the floor under them as the body settles (`Ragdoll.layLimbs`) |
+| Laid down | out of view | no simulation: the body lies on the ground under where it died, along the hit, in the death's final pose; on a slope up to 40° it lies along it (`View.lieAlong`), and where a wall or a crate stands in its way it lies to the first free side (`View.turnFree`: behind, left, right, ahead; one short ray each, once a death) |
 
 - **Budget**: at most 300 ragdoll bodies awake at once (a full ragdoll is 10, a
-  cheap one 3). Past it, the farthest ragdoll still moving drops a tier (full
-  to cheap with the same motion, cheap to frozen) before a new death is
-  lowered; nothing falls back to the canned death animation.
+  cheap one 3). Past it, one already lying on the ground stops where it
+  lies; else the farthest ragdoll still moving drops a tier (full to cheap with
+  the same motion, cheap to laid down on the ground under it, never one that
+  has only just begun to fall) before a new death is lowered; nothing falls back to the canned death animation.
+- **Out of view in a crowd** a fighter is switched off and asleep; a death switches its body on again, so it lies there
+  when you turn round.
 - **Pool**: ragdoll bodies are parked in the effects world and reused (a
   dozen standard bodies are made with the map), so a blast that kills ten
   allocates nothing.
-- **Settle and freeze**: after the first tumble (0.9 s) the bodies are damped
-  harder; once they rest, or after 4 s (cheap: 2.5 s), the bodies go back to
-  the pool and the pose stays as it is: the skeleton and its joints stop
-  updating, so a body on the ground costs nothing per frame.
+- **Settle and freeze**: after the first tumble (0.6 s) the bodies are damped
+  harder; once they rest, or after 3 s (cheap: 2 s) as soon as they are slow,
+  the bodies go back to the pool and the pose stays as it is: the skeleton and
+  its joints stop updating, so a body on the ground costs nothing per frame.
+- **Nobody stays sitting** (DEATH-SITS): a body that isn't lying and whose trunk
+  still turns is tipping over, and doesn't rest. A full body's back is one stiff
+  piece, so one that comes down on its seat or its knees could balance there for
+  good: once its neck has kept its place for 0.25 s it slumps over to the side
+  with more room, at 2 rad/s at least until it lies, unless a wall, a stair or a
+  bank bears it (`Ragdoll.slumpOver`).
 - **Joint limits** (`ragdollJoints.ts`): every joint is limited like a body's:
   knees and elbows are hinges that fold one way only (never past straight),
   hips swing forward far and back a little, shoulders cover the arm's
@@ -132,6 +141,10 @@ Unlike everything above, these are **in the match**: the host moves them and eve
   placement (`physical: false` in the map; absent means on). Nothing else moves yet (crates may follow).
 - **At rest** a barrel is a fixed cylinder in the host's Rapier world (group `LOOSE`: shots, bots' shots and players
   walking hit it; sight lines, wheels and drops don't), so a map full of them costs nothing until one moves.
+- **Pushing one online:** the page reckons its own player's push itself, ahead of the host, with the host's rule
+  (`walkPush`), along the ground and round walls; every snapshot starts it again from the barrel's row
+  (`packages/client/src/game/barrelGive.ts`; test `packages/client/test/barrelGive.test.ts`; `?perfoff=barrelgive`). It
+  is drawn where that reckoning has it (`BarrelLead`). Tipping, rolling and everybody else's pushes stay the host's.
 - **Woken** by a player walking into it (it's pushed at about his speed, never faster than 7.5 m/s), a vehicle driving
   into it (kicked ahead with a lift, "thrown" above 6 m/s), a blast it's in reach of (thrown up and out, 14 m/s at
   the centre down to 4 at the edge), a bullet (a small nudge at the hit, with spin from the lever arm), or something it stood on
@@ -169,11 +182,19 @@ Props no longer float on hillsides:
 - The **Scatter** brush beds every plant and rock the same way.
 - **Rocks, logs, stumps and plants lean** with the slope (up to 25°). Trees,
   buildings, crates and furniture stay upright.
-- **Settle on ground** (inspector, with props selected) and **Settle all props
-  on ground** (Map properties) fix older maps in one undo step. Props standing
-  on floors (a set piece's too), blocks or other props stay put.
+- **Settle on what's under it** (inspector and right-click menu, with props
+  selected; of several: *Settle each prop …*) and **Settle all props on ground**
+  (the tool bar's More menu) fix older maps in one undo step. Props standing
+  on floors (a set piece's too), blocks or other props stay put; one floating
+  over such a thing comes down onto it, not onto the ground below. By hand a
+  picked prop comes down onto its floor from any storey, however little it is
+  over it (from 5 cm), with what stands on it if that is picked too; several
+  from up to 3 m, one alone from any height (`settlePicked`).
 - The validator warns about props floating more than 20 cm over the terrain
-  (`prop.floating`), and map scripts settle props when they save.
+  (`prop.floating`), and map scripts settle props when they save. What hangs
+  doesn't float (`hangsThere`): a banner, board or lamp with its back or face at
+  a wall, a window between its jambs, a lamp under a ceiling. Settle all leaves
+  those; with one selected, Settle on what's under it takes it down.
 
 (`packages/shared/src/map/settle.ts`)
 

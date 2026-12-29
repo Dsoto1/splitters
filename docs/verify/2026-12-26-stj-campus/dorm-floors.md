@@ -84,4 +84,4 @@ The two hall starts are 23 m apart. The old wall stood between them; now they se
 
 Bots, not people; no pictures and no browser run here. The number of long stays on one square metre in the building is the same on both maps (83 before, 82 after).
 
-Scripts: `scripts/dorm-matches.mts` (matches), `dorm-table.mjs` (table), `see.mts` (sight along the hall), `way.mts` (bots' way), and `walkers.mts` of the map's folder with `places-dorm-floors.json`.
+Scripts, on `claude/cool-allen-ckicpb` beside this page: `scripts/dorm-matches.mts` (matches), `dorm-table.mjs` (table), `see.mts` (sight along the hall), `way.mts` (bots' way), and `walkers.mts` of the map's folder with `places-dorm-floors.json`.

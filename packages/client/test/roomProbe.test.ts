@@ -1,19 +1,22 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { EffectsWorld, buildMapGeometry, environmentShapes, initPhysics, loadMap, mapTerrainMesh, type Vec3 } from '@tiletrigger/shared';
-import { ListenerRoom, RoomCache, probeRoom, roomSizeOf } from '../src/audio/roomEcho.ts';
+import { EffectsWorld, buildMapGeometry, environmentShapes, initPhysics, loadMap, mapLiquids, mapTerrainMesh, type Vec3 } from '@tiletrigger/shared';
+import { ListenerRoom, RoomCache, probeRoom, roomSizeOf, type RoomLook } from '../src/audio/roomEcho.ts';
+import { roomLook, surfaceMap } from '../src/game/fxMap.ts';
 
 /** The room probe (audio/roomEcho.ts probeRoom, game/view.ts roomShape) on St. Jasper's as played. */
 let world: EffectsWorld;
+let look: RoomLook;
 beforeAll(async () => {
   await initPhysics();
   const r = loadMap(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8'));
   if (!r.ok) throw new Error("St. Jasper's failed to load");
   world = new EffectsWorld(buildMapGeometry(r.map), mapTerrainMesh(r.map), environmentShapes(r.map));
+  look = roomLook(surfaceMap(r.map), mapLiquids(r.map.entities, r.map.terrain));
 });
 const cast = (from: Vec3, dir: Vec3, max: number) => world.raycast(from, dir, max);
 const room = (x: number, y: number, z: number) => {
-  const shape = probeRoom(cast, { x, y, z });
+  const shape = probeRoom(cast, { x, y, z }, look);
   return shape ? roomSizeOf(shape) : null;
 };
 
@@ -24,6 +27,17 @@ describe("St. Jasper's rooms (Interiors sound like interiors)", () => {
     expect(room(44, 1.6, -60)).toBe('small'); // the admin bay's offices
     expect(room(52, 1.6, 28)).toBe('small'); // a dormitory bay
     expect(room(36, 1.6, -84)).toBe('large'); // the refectory, ground floor: long and wide
+  });
+
+  it("the chapel rings as one, from its middle to its side aisles and up on the deck; so does the pool hall round its water", () => {
+    for (const [x, y, z] of [[-10, 2.4, 56], [-10, 2.4, 68], [-10, 2.4, 44], [-26, 7.5, 56], [-26, 7.5, 66]] as const) expect(room(x, y, z), `chapel ${x}, ${y}, ${z}`).toBe('nave');
+    for (const [x, y, z] of [[172, 2.6, 20], [165.5, 2.4, 20]] as const) expect(room(x, y, z), `pool ${x}, ${y}, ${z}`).toBe('pool');
+    // The gym next door and the refectory are halls, not chapels; beside the pool hall's outer wall you are outdoors.
+    expect(room(136, 2, 12)).toBe('large');
+    // Without the map's own word on walls and water (a probe that can't say) both are the halls they were.
+    const plain = (x: number, y: number, z: number) => roomSizeOf(probeRoom(cast, { x, y, z })!);
+    expect(plain(-10, 2.4, 56)).toBe('large');
+    expect(plain(172, 2.6, 20)).toBe('large');
   });
 
   it('walking in from the quad: the indoor level climbs to 1 over about a second; a burst of shots from one room costs one probe', () => {

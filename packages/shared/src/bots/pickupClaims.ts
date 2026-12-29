@@ -11,6 +11,8 @@ import { TICK_RATE } from '../sim/constants.ts';
 
 /** A claim lapses this long (ticks) after its bot last renewed it. */
 export const CLAIM_TICKS = TICK_RATE * 3;
+/** A Rewind Mine a bot is about to lay is its side's this long (ticks): until it lies there and is on everybody's list. */
+export const LAY_TICKS = Math.round(TICK_RATE * 2.5);
 /** Teammates going for one pickup at most (the first takes it; the second is there if the first falls). */
 export const CLAIMS_PER_PICKUP = 2;
 
@@ -59,6 +61,20 @@ export class PickupClaims {
     }
     if (!list.length) this.by.delete(id);
     return n;
+  }
+
+  /** Places where bots of this side are about to lay a Rewind Mine (a plan of up to 1 s, then its flight). */
+  private laying: { x: number; y: number; z: number; slot: number; until: number }[] = [];
+
+  /** Bot `slot` is about to lay a mine at `at`. */
+  layMine(at: { x: number; y: number; z: number }, slot: number, tick: number): void {
+    this.laying = this.laying.filter((l) => l.until > tick && l.slot !== slot);
+    this.laying.push({ x: at.x, y: at.y, z: at.z, slot, until: tick + LAY_TICKS });
+  }
+
+  /** Is a teammate of `slot` about to lay one within `r` m of `at`? */
+  mineNear(at: { x: number; y: number; z: number }, r: number, slot: number, tick: number): boolean {
+    return this.laying.some((l) => l.slot !== slot && l.until > tick && Math.abs(l.y - at.y) < 2 && Math.hypot(l.x - at.x, l.z - at.z) < r);
   }
 
   /** Every live claim (debug view, tests): pickup id to the slots going for it. */

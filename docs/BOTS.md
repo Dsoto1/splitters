@@ -24,6 +24,9 @@ a cheap score:
 - used in the last 3 s: up to −20, fading (enough to break ties, not to send anyone nearer an enemy);
 - fresh deaths: each player an enemy downed within 12 m in the last 10 s costs up to 18 (less with distance and
   age; at most twice that however many fell there): whoever killed them may still be watching;
+- an armed mine that would go off under whoever starts there (anybody's Rewind Mine; a Gravity Inverter or a Proximity Mine of a side
+  they fight): −35, once however many cover it, as much as one enemy who sees the place. Never a ban: with every point
+  covered the choice is what it would be without mines (`spawnMines.test.ts`);
 - team modes on shared spawns: +6 for each living teammate out of a fight (not hurt for 4 s) within 25 m, up to
   three; and each side keeps its end of the map (`SpawnSides`: a running average of where each
   side spawned): up to ±8 for being nearer your own side's end than an enemy side's, so the sides don't swap ends
@@ -146,12 +149,54 @@ and a route over it goes by the ledge: hop the rail (`overRail`), stand on it to
 route asked for from the ledge itself starts there (`fromLedge`). Before, bots walked at the rail under the ceiling and
 hopped on the spot. A bot held on any ladder's rungs by the edge of the floor above for a third of a second pushes itself
 off the wall with a press of jump (`underSlab`).
+**A ladder from behind (2026-12-26, LADDER-FROM-BEHIND; docs/bots/2026-12-26-ladder-from-behind.md).** A route's corner
+counts as reached within 0.45 m from any side, and a ladder's foot in the route is the nearest place on the navmesh, up to a
+metre off the rungs. So a ladder's foot counts only from in front of the rungs and within their width (`beforeRungs`; the
+map's ladders come with the view, `BotWorldView.ladders`). Until then a bot within 1 m of it heads for the middle of the
+rungs, 0.55 m out, and turns to them as it goes. Before, one that came from behind was sent for the top at once, walked back
+in under the ledge and hung there.
 On a ladder's rungs, or at its end with the ladder as the leg ahead (`onSteepLeg`), a bot looks straight the way the
 ladder goes: no glances, pre-aims, corner checks or room clearing (2026-12-11). A ladder takes a body from the ground
 only when it walks in facing it (`LADDER_FACING`, within 60°: docs/GUNPLAY_SPEC.md, "Ladders"), and on the rungs a look
 away climbs back down: a bot checking corners at the foot of Iron Maw's pit ladder turned a full circle on its first
 rungs, and with the facing rule got on and off three times. Now it is climbing 1.4 s sooner than before the rule.
 A ladder in reach wins over swimming (movement.ts `stepMovement`, 2026-12-12): before, chest-deep water took the ladder away, so a pool's ladder (St. Jasper's: water 1.4 m deep, its deck 1.5 m up, one ladder out) could not be climbed from the water and bots routed to it stayed there for good; `botPoolLadder.test.ts` drops a bot in that pool and has it on the deck within 30 s (about 16 s). The facing rule above holds in deep water as at the ladder's foot (2026-12-21): a swimmer by a ladder, past it or away from it swims as if it weren't there. Measured on the maps with ladders in deep water: Saltmarsh Harbor's bots, which never got up its dock ladders from the bay, are out in 2 s.
+
+**On the rungs (2026-12-26, LADDER-HANG).** A bot on a ladder goes on along its route wherever it looks: up when its next corner is nearer the ladder's top than
+its foot, down otherwise, or when it looks well away from the rungs (nobody climbs up like that). Its keys were turned by its look before: in a fight, or with the
+foot straight under it, they came out sideways or not at all, and it hung there (52 seconds of a three-minute match on Saltmarsh Harbor's ladder, 42 in Express
+Lobby; none now). The forward or back key is pressed just enough to climb with (the pace is the same), and the other key holds the body in the middle of the rungs
+(`rungKeys`): a key pressed fully while it looks aside slid it out of their width, and it fell the rest. With no route planned yet it goes by its goal's height.
+`botLadderHang.test.ts`.
+
+**On a lift (2026-12-26).** A ride's ends lie beside the shaft, as far off the platform's middle as the lift's link reaches (`LIFT_ENDS`). Neon Spire's three
+landings lie 2.60 m off, a hair past what `liftWait` looked for, so its bots stepped on, walked off the other side and stood under the landing: 3 rides up in two
+three-minute King of the Hill matches, 61 since. Between its two ends a bot keeps the route it has (`midRide`) when its goal moves on: planned from there, a new
+one began at the landing over or under it, and it stepped off in mid-air. `botPerches.test.ts`, "a lift whose landing lies off its platform".
+
+**A lift that is somewhere else (2026-12-27).** A bot at a landing whose platform is away stands back until it is there, 6 s at most (`LIFT_PATIENCE`), then it
+looks for another way for 20 s. Nothing held it any more once it had passed the landing's own corner, though: its next corner was the ride's far end, and it walked on
+into the open shaft. And one whose way only led *past* a lift waited for it as well. `liftWait` now asks for the route's next corner off the landing and acts only
+where that is the ride's far end. King of the Hill on Express Lobby (six lifts, the hills up on the mezzanines, the one map with fall damage), four three-minute
+matches: falls of over 3 m into a shaft 95 → 14, kills 398 → 413, the hills' seconds 361 → 370; waiting takes as long as before (24 and
+26 % of the time alive). Twice the patience was tried and left out: 7 falls, but the hills' seconds down to 336. `botPerches.test.ts`, "a lift that is somewhere else".
+(Corrected 2026-12-29: this said "health lost in them 844 → 426". Counted again on both revisions, four seeds with 16 bots: falls of over 3 m anywhere 153 → 56, about
+nine in ten under a canopy, and the health the match books as lost in a fall is 0 on both. All health lost between leaving the floor and landing comes to 2,125 → 660, so the
+old figure was most likely bots shot on their way down; its own script wasn't kept. `docs/bots/2026-12-29-lift-falls/lift.mts`.)
+Both lift rules together, five maps in nine rows (two seeds, three minutes each): falls into a shaft 118 → 30, kills 1,841 → 1,812; and a fast lift, which used to run
+over whoever jumped in it or stood beside it, killed nobody any more (20 of 778 deaths before, 0 of 717 after).
+
+**A lift's platform is all of its floor (2026-12-29).** The lift rules took a mover's first block for the platform. Express Lobby's six cabs name their door sill
+first (0.6 m wide, at the cab's edge), so a bot on the landing up to 1.1 m before the cab counted as standing in it, and held still while cab after cab left: 26.6 stands
+of 10 s and more a match at its lifts, up to 201 s. The platform is now the first block with every other one level with it to within 0.3 m (`platformOf`,
+sim/scenario.ts); 1.9 such stands since. The lift's links are as they were. `botPerches.test.ts`; numbers in docs/bots/2026-12-29-jam-lobby/.
+
+**A rail before a ladder's head (2026-12-26).** Ten of Express Lobby's twelve ladders and all six of Norman Shores' have something hop-high between their head and
+the floor, so nobody walks onto them from above. A bot that goes down by one hops over it as soon as it holds it up (`railAtHead`: something in the way at 0.5 m,
+nothing at 1.3 m) and steers in the air for 0.55 m before the rungs, where they take hold of a body by themselves. The first three ticks it holds the forward key
+just under what makes a jump a mantle: a mantle's push over the rail carried it 3 m out, past them. Before, it ran against the rail until it counted as stuck, and
+the hop that followed ended on the rungs 50 times in 135 (one three-minute match on Express Lobby); now 37 in 38. `botPerches.test.ts`, "a ladder behind a
+balustrade".
 
 **High ground (December 2026; docs/bots/2026-12-11-review.md, "Fix 6").** Region picks value reachable upper floors
 and roofs (a region's height over the ground round about, `height.ts`: 3 m and up) by the bot's taste for it
@@ -262,6 +307,68 @@ to the spot gives up at once; each give-up on the same mount leaves it alone twi
 (`climbAssist`) and settle back to their height after, so a bot pilot no longer wedges one. `bot-report` prints
 "boarding: tries, failed, given up on, back to one given up on" per match; `test/vehicleWedge.test.ts`.
 
+**Round a place too narrow for the vehicle** (2026-12-26). The way a driver gets is the navmesh's shortest, a person's; where
+its vehicle doesn't fit (`FitCheck`), it stayed out of it, or got out short of the place, with a road round it open: at St.
+Jasper's, across the school, before a gap 3 m wide between an oak and the obstacle course. Now the check says where there was no
+room (`FitCheck.shut`), and the driver, boarding or just in, asks for the way that keeps off that place (`roundNarrow`:
+`NavWorld.findPathClear`), up to five times (`NARROW_TRIES`) and never for one longer than one and a half times the straight line
+(`DRIVE_DETOUR`). At the wheel its route is looked for anew without the slow search between closed places; none found, it keeps
+to the one it has. The ways of that slow search are pulled tight from both ends now (`wayBetween`): over wide open ground their
+corners were the middles of far edges, 140 m where 104 do. On that drive the Troop Buggy arrives after 9.4 s and the Speeder after
+7 s (both got out after 1 s). `test/vehicleRound.test.ts`.
+
+**What still stopped a driver** (2026-12-27; `test/driverWays.test.ts`, each case red before). Every kind of vehicle on every map, sent
+from its stand to places 55 m away and more: 179 of 454 drives arrived. In the others the bot got out before a post, a flower
+bed or a house and walked, or went in circles. The causes, and what holds now:
+- **The thing in the way, not the place it was noticed from.** The check named the middle of the footprint that had no room, up
+  to a hull's length short of the post, and the way round kept off that. Now the box is halved till the thing itself is found
+  (`blockedAt`); ways keep off it by the vehicle's half width and a metre, and by more each time it is the same thing again
+  (`keepOff`). A driver remembers the last twelve (`NARROW_KEPT`), and at a look on its way tries two ways round (`NARROW_TRIES_ON`).
+- **Its own hull** isn't in its way (`withoutOwn`): the check runs over some ticks, while the vehicle drives on into the first
+  metres it looks at.
+- **The shorter of two searches** (`findPathClear`, `'shorter'`). Closing whole polygons of the navmesh shuts half a lawn for one
+  post: 79 m where 32 do. And a closed place counts at the height its polygon has there (`onPoly`): one at the bottom of a ditch
+  lay on "another level" than the polygon that spans it.
+- **The line its hull was checked on** (`drivenLine`). The check lets a hull pass up to 1.2 m beside the route, a person's, 0.8 m
+  from each corner; the driver kept to the route and hung on the post.
+- **What stopped it** (`bumpedInto`, `markBump`). A kerb or a flower bed is under the check's boxes (they begin 0.45 m over the
+  ground). A driver that has to back out marks the thing before its nose, looks for a way from where it is then, and holds still
+  till that one is checked; it went for its route's end as the crow flies, into the next thing.
+- **One way, till there is one 4 m shorter** (`KEEP_WAY`). With two ways round a post, as long as each other, it changed over at
+  every look, at 17 m/s, and hit the post between them. Its own way is checked again at each look, and can fail there (its line was
+  moved once already to give the hull room): then the one just found is checked next. It was dropped, and a driver beside
+  St. Jasper's road went on along its old way, into a notice board.
+- **A corner it missed is behind it** (`nextPoint`): on along the leg it is beside by now, on its own level, with nothing in
+  between. It turned back at 24 m/s for the corner and circled it.
+- **What is parked in its way** (`FitCheck`'s `others`, `circlesRound`). Two checks leaned on each other: one lets a way pass that
+  has room up to 2.5 m beside it, and tells nobody; the other looks for the ground from 2.5 m up, and found a parked car's roof.
+  So ways led straight through whatever stood parked, and a hover bike blew up on a rover at 24 m/s. The ground under a parked
+  vehicle is now what it stands on, and ways go round the whole of it.
+- **It keeps to its way** (`aimAlong`, `roomTo`). It steered for the next corner from wherever it was, and went on from each 6 m
+  before it: across what the way goes round. Now it steers for a place on its way 0.7 s ahead (6 to 18 m), nearer where its hull
+  has no room straight to there, and a corner is cut only where there is room for that.
+- **It brakes for a bend it can't see round** (`keep`): as fast as it has room to look ahead, never under 8.6 m/s. At 31 m/s a
+  hover bike turns in 13 m.
+- **A road that led it into something is left** for 10 s (`offRoad`). A driver follows a road that runs its way, and a road's line
+  knows nothing of what stands on it: one of Iron Maw's goes into a hall, beside its door.
+- **A goal it can't drive to** (in a building) is driven up to, as far as it fits, if at most 30 m are left on foot
+  (`driveShort`, `WALK_ON`); it got out where it had got in.
+- **On water the water is its ground** (`MountView.afloat`). A craft was checked along the lake's bed, metres under its hull,
+  where every bank and wreck was a narrow place. And a hovercraft ashore takes the straight line to its goal only where nothing
+  stands in it (`openWay`); it took it wherever the way round was half as long again, into the houses.
+
+The same 454 drives now: 239 arrive (179 before), the whole trips with the rest on foot take 8,661 s (9,825; all on foot: 12,632),
+and a driver backs out 59 times (79). On the two maps with craft on water 18 of 36 arrive (7). At
+St. Jasper's, from where its five vehicles stand: 39 of 70 (22); round its gate and its junction 53 of 54 (49). Whole matches come out
+alike (played before the rules about roads and about its own way were last changed): 24 on twelve maps with vehicles (tdm, 180 s) with 0.68 → 0.65 stuck times a bot and minute and 21.0 → 20.7 kills a minute,
+12 more on Iron Tide and Iron Maw with 14.6 → 15.0.
+
+Tried and left out: a person's way with its corners pushed out by a metre, and the coarse search's way wherever it is less than a
+tenth longer (fewer arrivals both); looking for room along a road before following it, and finer steps in looking ahead (no gain).
+Left: 124 of the 454 still end where a hull wouldn't fit, most of them within a second of the start, as before (a navmesh of their
+own for wide vehicles would be the answer); a Hauler between two posts side by side; at Coldwater Gulch's start by the parked gun
+jeep, and up Iron Maw's ramps, single drives go worse than before.
+
 **Tactical squads with a leader stood about or went back and forth.** Found
 by measuring (both teams: first contact, progress from the side's base to
 the enemy's, share of time standing still out of a fight, share of time
@@ -347,13 +454,23 @@ m+ down their best sector (higher ground and a wall behind score more);
 camp spots have walls close on 2–5 sides and a 10–55 m view. The best 36 of
 each, 14 m apart. A bot claims a spot while it uses it.
 
+**What a bot sees from its spot** (POST-SEES-NOTHING, `bots/postView.ts`): spots are found from 1.5 m up, but a sniper lies there
+(eyes at 0.42 m) and a camper crouches (1.02 m), less for a small body. When a bot of a size first wants a kind of spot, those
+spots are asked from the height it would really have there, 150 sight lines a tick (`VantageBoard.ready`, `step`). One that sees walkable ground its way stays exactly as found. For the others:
+turned to the best of 16 ways, or (snipers) crouched and facing as before, whichever has more in view, the match's routes counting first and
+ground second; then crouched or standing any way that sees something. Only a spot that sees nothing from any height is left out. Spots
+placed in MapMaker stay as placed. `BOT_OFF=postView` plays without it. Counts: docs/bots/2026-12-24-post-view.md.
+
 - **Camper**: out of a fight, with nowhere it was sent, takes the best free
   camp spot within 75 m (team modes: between the bases, never by the enemy's
   spawn), holds it crouched, sweeping its sightline, for 18–35 s (tactical
   25–45, arena 10–18), fights from it, doesn't chase anyone who slips away
   unless they're within 10 m, and leaves when the time is up or when
   flushed (hurt there, or shot at by someone it can't see). On the way there
-  it doesn't chase noises or enemies that slipped away (beyond 10 m). Then
+  it doesn't chase noises or enemies that slipped away (beyond 10 m), and it
+  takes a vehicle only to a spot 55 m away or more, never from the spot it
+  holds or to the goal it had before (it drove off to that, got out and
+  walked back; a sniper 25 m from its roof took 26 s instead of 9). Then
   it roams
   for 45–75 s (tactical 35–65, arena 60–90) before camping again: campers
   are a minority and never camp all match.
@@ -521,11 +638,13 @@ every map that offers CTF, two seeds of five minutes each (numbers at the end of
   it; our flag carried off: the defenders and anyone within 22 m chase the carrier, and once our own carrier is home
   waiting on it, every attacker but its escorts too; enemies within 16 m of our flag at home: the defenders close
   in. A teammate carrying the enemy flag: the three attackers nearest it escort it (within 4 m), the rest come along
-  further back (10 m).
+  further back (10 m). (Since December 2026 larger sides share this out: "Escort and recovery" below.)
 - **Goals kept to** (`OrderGoal.push`, bots/brain.ts): an attacker, escort or responder turns aside only for a noise
   or an enemy that slipped away within 12 m (`PUSH_NOTICE`), takes cover only when hurt, low on ammo or reloading
   (not just for being shot at), leaves cover a second after losing sight of its enemy (2.5–5.5 s otherwise), and
-  fights on the move: an enemy further than 9 m is shot at on the way, not stopped for. A far flag (50 m and more)
+  fights on the move: an enemy further than 9 m is shot at on the way, not stopped for. (It asks for that one way only:
+  asked for the way to the enemy as well, the two took turns, a route planned up to 30 times a second, and a hill's
+  keeper zigzagged between them at half its pace: `botOneWay.test.ts`.) A far flag (50 m and more)
   is gone to by a lane of the bot's own (left, right or straight, once per goal and life, on the goal's own part of
   the navmesh), so a team's attackers don't all meet the enemy's head-on in one corridor. It sprints when the goal
   is more than 15 m off. A bot with only a sidearm (CTF starts with knife and pistol) grabs a gun within its detour
@@ -629,6 +748,37 @@ load 9.5): bot thinking 1.46–2.04 ms a tick before, 1.54–2.12 after (Norman 
 2.04 → 2.07; Frost Basin 1.89 → 2.11 and 1.83 → 1.72; Riot Junction 1.48 → 1.54 and 1.46 → 1.63), within the
 2.5 ms budget. (An earlier pair at load 15 read 1.46–2.14 and 1.67–2.54.)
 
+### Escort and recovery (December 2026)
+
+Owner, 2026-12-28, on St. Jasper's with both flags away: the bots move as one wall, follow the carrier, and the two
+packs run into each other. Every attacker had the carrier's own place as its goal (4 m for three escorts, 10 m for the
+rest), and once a carrier was home waiting for its own flag all but the escorts got the enemy carrier's place in the
+same moment.
+
+**Now** (`sim/modes/ctfParts.ts`, numbers in `bots/playbooks.ts`, `CtfRoles.parts`): while a side has the enemy flag out
+(carried, or lying where the carrier fell) and at least five attackers besides the carrier, they share the work. Each
+has a place of its own, counted along the carrier's way home and to its side.
+
+- **Guards** (3, or 2 with fewer than ten attackers; 1 once the carrier is home among the defenders): beside it, off
+  its line. A dropped flag is picked up by them and by whoever is within 10 m; the others keep out of the heap.
+- **Vanguard** (18 m ahead and more), **flankers** (16 to 22 m to either side), **rear guard** (12 m behind and more).
+- **Recovery**, with our own flag away too: a third of them at once, long before our carrier is home; every third
+  straight at the thief, the others to its way home ahead of it. Our carrier home and waiting: half, and a tenth more
+  every ten seconds, up to 95 %. A thief already home: a third of the recovery runs for it as a run group does.
+- **Defenders** stay at the base and go after a thief only within 22 m.
+- **A fight goes first:** within 25 m of its place a bot in a fight (or up to 2 s after) isn't kept to it: it takes cover,
+  holds its ground and follows up as it likes. Guards stay with the carrier.
+- **Changes** go one bot at a time. A gap is filled by the nearest bot of a part that has too many, not by whoever comes
+  back from the spawn; a bot keeps its part at least 4 s.
+- A place in water, over a drop or across a wall (no short way to it from the route) is given up for the route itself, as
+  is any place of a bot in a vehicle.
+- **Cost:** one route search every 2 s per flag that is away, and a short one when a side place moves on.
+
+**Not changed:** sides with fewer than five attackers besides the carrier (6 v 6 and smaller: the old rule, to the
+event), Fort Wars (it has a whole Capture the Flag inside; its bots keep the old rule), scoring, maps.
+
+Measured with `tools/bots/ctfEscort.ts` (`--parts=0`: as before): docs/coordination/2026-12-28-ctf-escort/README.md.
+
 ## Standing still (November 2026)
 
 Owner's report (Fernwood Moon, free camera): "why would some bots not be moving at all?" A bot now stands still
@@ -647,7 +797,8 @@ the causes, each fixed where it starts:
   the navmesh's connected parts once (about 15 ms on a big map; a search across parts answers at once instead of
   exploring everything reachable), and `escapes()` finds, for a point on a smaller part than its goal's, up to three
   places within 14 m on the goal's part that a straight step or hop of up to 8 m reaches (nothing in the way at
-  knee or head height, rising at most 1.1 m). The bot walks to its patch's edge and crosses, hopping when held up
+  knee or head height, nor between that and lower ground it comes down to; rising at most 1.1 m). The bot walks to its
+  patch's edge and crosses, hopping when held up
   (`planEscape`); a crossing not made in 8 s is left alone for 30 s.
 - **A goal no route reaches** (a flag on a ledge, something on a roof, a carrier in the air): the bot goes as near
   as a route gets (`NavWorld.reachToward`, Detour's partial route, cached per part and goal) and keeps watch there
@@ -661,19 +812,36 @@ the causes, each fixed where it starts:
   there stood all match (300 s). Moved in MapMaker; validate-map and MapMaker now warn (`spawn.blocked`: the spawn
   point's middle is inside a collider). 26 spawn points on 18 maps are inside collision by that check, most against
   or in a wall the body is pushed out of (HANDOFF lists them).
+- **A start that holds a large body** (Reactor's `spawn_065`, lane B's JAM-SPOTS, 2026-12-24): the point's middle is
+  free, but it stands between the pedestals of a control desk, 0.8 m apart, and a large bot stood there for 109 s.
+  `spawn.tight` (`nav/tightStarts.ts`) asks where a large body doesn't fit, with the match's own things there too
+  (breakable props, moving blocks, panes, breakable walls), whether at least three of sixteen ways lead it off;
+  walked, because a body with its side in a wall slides off it. A warning in MapMaker, an error in `validate-map` and
+  the all-maps test for our own maps; Reactor's is on the known list. The hub's check of community maps doesn't ask it.
 - **Doors shut to the bot.** A route through a door no button opens for the bot's team emptied its path: Fernwood
   Moon's Garrison spawns inside its bunker, and the shortest way out is the blast door only the attackers open; its
   own rear door was a few steps away. Doors and path-blocking walls are now navmesh flags (`markOpenings`, the
   polygons under each), and such a route is asked for again keeping out of the shut ones (`findPath(…, shut)`).
   Fernwood's reactor core was moved 0.5 m (MapMaker) so the strip behind it, in front of the rear door, is 1.9 m
   wide, not 1.4: wider than the 1.6 m the navmesh needs.
+- **Shut in** (2026-12-24, `shutInFor`): with no way anywhere but through a shut door (Ironhold Prison locks its cells for the
+  first 8 s), a bot keeps that answer for a second instead of asking every other tick, or until any door or button
+  changes; it is off as soon as the door opens. `botShutIn.test.ts`.
 - **Doors that flap.** Several bots heading for one shut door each set off to press its button, and kept the plan
   after the first opened it: a toggle button shut it again. A press plan is dropped once its door no longer blocks.
   (Iron Compound's gate was also broken for players: its two rules on one press, "open if shut" and "shut if open",
   both ran, since rules run in order. Fixed in MapMaker; validate-map and MapMaker now warn, `logic.undoes`.)
+- **Doors by hand** (`auto` off, and no rule opens or shuts it: `Scenario.handDoors`, December 2026). One stops no route:
+  a bot looks along the next 3 m of its way (`handDoorAhead`, only on maps with such a door shut), turns to it and opens it
+  as it comes, without stopping. A bot's press only ever opens (`Scenario.use`, `opensOnly`): two pressing in the same tick,
+  or one just after somebody else, would shut it again. Followers find it opening and walk on. Aiming at an enemy a bot
+  doesn't turn away to a door until the door has held it on its way for 0.15 s (falling back through it), and neither does a runner; slow for a moment, as at a turn, it goes on aiming and firing. Locked doors, another team's and those the logic moves are as before: a button, another way
+  round, or a wall.
 - **Stuck on the same spot** (a dropship parked on the route, the corner of Fernwood's landing pad): after three
   stuck recoveries in 10 s within 4 m, the bot takes a few steps to one side (3–5 m, on a short route) before going
   on (`planSidestep`); before, a bot sent somewhere had nothing to give up and walked into the obstacle for minutes.
+  On water a craft has no road round a dock: once it has had to back out it first takes the open way nearest the goal's for 14 m,
+  then the goal again (`roundOnWater`; before, it ran into the same place and its bot got out into the water: Norman Shores' berths).
   Vehicles: a plan to get in that runs out leaves that vehicle alone for 30 s, and bots press E within the match's
   whole enter radius (a big hull kept them from getting within 80 % of it).
 - **Holding a spot looks alive** (`keepWatch`): a bot on station (a defender by its flag, an escort, a bot told to
@@ -716,6 +884,10 @@ MapMaker's validator run it on the navmesh as the match builds it, `sim/mapNav.t
   fix. The hop's ways across are the place samples near the patch (7 m apart), those joined both ways to the goal's
   ground first (not a walkway whose way on is a drop link at its far end), then, when they give none, the goal's own
   ground nearest the patch (a sump or gully a couple of metres from any sample).
+- **Where a fall ends** (`fallsFrom`): at the place on the navmesh nearest to where the body leaves the edge, moved out
+  to half a metre past that edge where it lies nearer. Right under it a body still stands on the edge: a bot stood on a
+  roof's curb over the very point it was to land on. Only on the same polygon or one that touches it: the next one may
+  lie behind a wall.
 - **Cut off**: a spawn point that doesn't route to the main area (`nav.disconnected`), an objective (flag base, hill,
   bomb site, hostage, rescue zone) some team's spawn points don't route to, a pickup no spawn point routes to
   (`nav.<kind>_unreachable`). "Routes to" is as bots get there: to the place, to within a step off the navmesh of
@@ -771,7 +943,7 @@ Generation bugs it found, fixed in code:
 | Start of this round (after the drop links and the inside-solid fix) | 28 | 21 | 14 |
 | Now | 0 (15 findings listed, warnings) | 11 | 9 |
 
-Fixed: Bunker Cross's yard and Rail Stockyard's slots (the audit's falls, above); St John's court (a 0.4 m curb at its
+Fixed: Bunker Cross's yard and Rail Stockyard's slots (the audit's falls, above); St Jasper's court (a 0.4 m curb at its
 ramp's foot), Undergate Transit's four track beds and Sunken Kingdom's sunken patch (1.4 m down: bots hop out, the
 legs tucked up) and three of M4 Outpost's five pickups (onto the uplink dais) by the bots' hops (below); Dune Harbor's
 (since deleted) aisle between two consoles, whose end was 1.3 m from the ramp (MapMaker: the consoles 1.2 m shorter). Listed for the
@@ -814,6 +986,16 @@ by hand all have it and no map carries a mark. None of those places is cut now, 
 wherever the stair lies, and the maps without a winding stair (88 of our 90) have the navmesh they had, byte for byte.
 Tests: `windingStairs.test.ts`.
 
+## Each storey at its own height (December 2026)
+
+On a stair that turns back above its own foot (Lighthouse, Outside Stair, Watchtower, Bell Tower, Watch Tower) the bots'
+floor mixed the storeys up. Recast makes one region of the whole climb and takes a polygon's inner heights from the first
+floor of that region it meets in a column, so the upper flights lay at the lowest flight's height along their walls. A
+jump meant for the first flight then hung on the third, and a bot up there was sent down through the stair until it gave
+up: always at the same towers, up to 113 stuck moments in one match. `nav/storeyHeights.ts` holds every inner point against
+the polygon's own corners and gives it the floor of its own storey. Floors that don't lie over themselves stay as they
+were, to the last byte: 79 of 87 maps. Numbers, places and the counting script: docs/bots/2026-12-24-storey-heights.md.
+
 ## Never standing still on a failed route (Phase A)
 
 A failed search used to back the bot off 0.2 s, doubling to 4 s, standing still meanwhile (`followPathNow`). Now:
@@ -823,8 +1005,21 @@ A failed search used to back the bot off 0.2 s, doubling to 4 s, standing still 
   remembered per component of routes and goal for the match. Within a step off the navmesh of the goal (2.2 m, in
   the clear: a pickup on a crate, a flag on a prop) the bot walks the last bit straight there. At a stand-in a bot
   sent somewhere keeps watch facing the goal, asking again each second (`outOfReach`).
-- **A bot off the navmesh** (knocked onto a narrow ledge or a cliff face, spawned badly) walks to the nearest polygon
-  first, level or below, up to 60 m down (`NavWorld.wayOnto`).
+- **A bot off the navmesh** (knocked onto a narrow ledge or a cliff face, spawned badly, in a gap too narrow for it)
+  walks onto it first, level or below, up to 60 m down (`NavWorld.wayOnto`): to the nearest place that routes back to
+  the main area, a pit only where there is none, and only where nothing stands in the way: clear straight across at the
+  height of the higher of the two, then down to the lower one's ground (`nav/crossable.ts`). Until 24 December 2026 only
+  the first half was asked, so the floor under the one it stood on passed for a way: bots hopped on small landings, on
+  ledges, on wall tops and in gaps beside decks for good. The hops off a cut-off patch and the audit asked the same: on
+  our maps 741 of their 1,791 ways led through a floor or a wall. Places are tried by level, a dozen or two of each, so
+  that a hall full of posts below doesn't use up the tries for the strip behind a sill. In the air no route starts from
+  the far side of a wall or from a floor overhead, and a bot on a lift's platform stays aboard. Since 26 December 2026
+  the way is asked for with room for the whole body (`bodyCrosses`: shoulders and head all along it, and down), beside
+  the ground right under a body that stands on an edge also a step or two to each side of it, and up onto a ledge of the
+  main area that the mantle reaches (2 m), where nothing level or below will do; a ledge it hasn't got up in 8 s is left
+  alone for 30. Only where the body gets through nowhere does a clear line decide, as before. (Three bots stood for the
+  rest of their matches: on a plate's corner over open ground on Riot Junction, on The Spillway's shelf with a slab at
+  its forehead, and in the strip under Verdant Ziggurat's outer wall, 1.5 m below its gaps.)
 - **Detour's partial route**: a search that runs out of nodes on a very long way gives back the corridor as far as it
   got; the bot walks it and asks again. With doors shut to it and no button to open them, as near the goal as it gets
   this side of them (it waits there, keeping watch, for the door or a button to be ready).
@@ -834,11 +1029,13 @@ A failed search used to back the bot off 0.2 s, doubling to 4 s, standing still 
   perches), and the director's regions, squad lanes and campers' and snipers' vantage spots, which come from the main
   area's places (`NavWorld.mainPlaces`).
 - **A hop off a cut-off patch keeps going** when a fight starts or the goal changes in mid-hop (before, the new
-  route's stand-in on the patch pulled the bot back down: Capitol Mall's pool, 14 s instead of 1.4).
+  route's stand-in on the patch pulled the bot back down: Capitol Mall's pool, 14 s instead of 1.4). It is made once the
+  bot stands there: in mid-air over a sill it passed for across, and a way planned from the patch behind turned it back,
+  time after time.
 - **Hops go by routes, one way** (`NavWorld.escapes`): a bot no route from which reaches its goal hops onto ground that
   does route there (routes as they go: drops, falls and one-way links one way). It used to judge by the navmesh's
   connected parts, which count every link both ways, so a patch a one-way link led into was "joined" to the rest and
-  never hopped off (St John's court: a 0.4 m curb at its ramp's foot). A bot on ground that routes to the main area
+  never hopped off (St Jasper's court: a 0.4 m curb at its ramp's foot). A bot on ground that routes to the main area
   hops only onto ground that routes back to it too: over a gap or step the navmesh is too cautious for (M4 Outpost's
   uplink dais, 1.5 m from the gate's wall), never down into a pit after a goal.
 - **Up a ledge of up to 1.4 m** (`ESCAPE_RISE`): a jump clears about 1.1 m; a hop up a higher ledge tucks the legs up
@@ -970,6 +1167,19 @@ run turns by the least that keeps it on the floor (up to 126 degrees either way)
 other way, during a hop as well. A lower floor it lands on unhurt is no edge. Void Yard: 87 falls became 11, all but one of
 them knocked off. `botEdge.test.ts`; `BOT_SWITCHES.edges` turns it off.
 
+**Lava is no floor** (LAVA-FALLS, 2026-12-26). The look over an edge took the bed under lava for a floor to land on, and closing in, or
+carrying on along a route with the view on an enemy, didn't look at all: on Cinder Foundry 246 of 1,320 deaths in six TDMs were bots
+in the lava with nobody's shot. Now lava under an edge is an edge (`edgeAhead`), and any other step of a fight that would take a bot
+from sound ground into lava turns to the nearest way that doesn't, or holds (`offLava`; not on a parkour link, a pad's flight or a
+way off a cut-off patch, and not once it stands in it). Not outside a fight: routes run nearer to an edge than it looks. Acid is left
+alone: routes may lead through it.
+
+- **Not thrown yet (24 December 2026):** a pad's corner of its route counts as passed only once the pad has thrown the bot
+  (`padStillToTake`: the next corner is where the pad lands, with no walking to it). A bot that hopped over its pad or
+  passed it wide ticked it off and walked straight at the landing, off Void Yard's edge.
+- **Come down on a pad out of the air:** the pad throws in the same step, so the bot is never seen standing on it. Falling and
+  then rising, from a pad, is a flight too. Numbers: docs/bots/2026-12-24-pad-hop.md.
+
 ## The Repulsion Cannon (December 2026)
 The group-1 plan's bots line (docs/weapons/2026-12-14-group1-plan.md, "Repulsion"; lane B's lead, 2026-12-18).
 - **Where a shove ends** (`bots/shove.ts` `shoveOutcome`): the blast's throw played forward from where the target
@@ -1020,6 +1230,11 @@ now see "Past Proximity Mines" below.)
 Armed Proximity Mines lie in every bot's `hazards` (boxes at their reach, `Match.armedMines`), every one for every bot,
 as before. Gravity Inverters reach each bot as its own list (`BotWorldView.mines`, `Match.minesFor`): where, how near
 sets it off, armed or not, its own side's or not, whether a shot pops it, whether it lifts.
+(Since 27 December 2026 an Inverter waits for an enemy's foot: the match gives a bot its own side's with no reach at all,
+so it walks over them, neither stepping round, waiting nor shooting. What follows about its own side's holds for the
+Rewind Mine. An enemy's is as near as its trigger, 0.7 m: going round one a bot still passes through the
+square it lifts in, which only goes off under an enemy of its layer; then it lifts bots of both sides, the layer too (`Match.lift`). One set per bot, two per team, four in a match, as for people (`Match.setLimit`): while it
+can't set the one it carries it is told it has nothing to throw, and it is never sent after a second.)
 - **Stepping round:** a bot stops short of a Gravity Inverter on its way (`mineAhead`, part of `hazardAhead`), armed or
   still arming (standing on one as it arms lifts you too), when it is its own side's, or an enemy's it has noticed
   (`noteMines` at each decision: in sight within 15 m, or within 2.5 m whatever the sight line; in a fight, one in sight
@@ -1030,8 +1245,21 @@ sets it off, armed or not, its own side's or not, whether a shot pops it, whethe
   laid against bots did nothing.) Already standing in one's reach (an Inverter arming under it), it walks on out.
   Seen-only and popping are the Inverter's alone (lane B's lead, 2026-12-17): for the Proximity Mine they would change
   how bots fare against it on every map, a balance change for its own item.
+- **No slide over one** (`mineOnSlide`): a slide into cover neither stops nor turns, so under fire a bot runs in instead when a
+  mine it knows of (a Gravity Inverter, or a Proximity Mine that goes off for it) lies on the slide's up to 6 m.
 - **Popping one:** stopped by an enemy's Gravity Inverter (one shot breaks it), with nobody in sight and a hitscan gun
-  with rounds in it, it aims at the mine and fires (`popPlan`) until it breaks; its own side's after waiting 4 s.
+  with rounds in it, it aims at the mine and fires (`popPlan`) until it breaks; its own side's after waiting 4 s,
+  whichever look stopped it: the one along its way or the one at the step it takes (`waitAtMine`). A mine stops a bot only
+  on a way toward it, never one walking off (docs/bots/2026-12-24-own-mine-wait.md).
+- **The Rewind Mine** (25 December 2026; `botRewind.test.ts`): on the same list (`rewinds`), its side's always known, an
+  enemy's once seen (`noteMines`). From there it goes by the Proximity Mine's rule (`proxWay`: round it if there is a
+  way, however long; shot only if there is none, from outside its reach, no teammate on it), its own side's after the 4 s
+  wait. It has no blast, so its reach (1.5 m) is the ground kept clear. The 2 m look ahead stops at the route's next
+  corner: with the route this close, straight on past a corner ran into the mine, and the bot stood there for good.
+  Sent back, a bot thinks anew (`BotBrain.moved`, from `Match.rewind`, and from `stepOutOfBounds` when it is put back into play): route, steps under way, ladder, door button,
+  cover and throw go; its goal, whom it knows of, mines seen and places shut to it stay. A bot doesn't lay this mine
+  yet, throws none as a grenade and goes for no pickup of it.
+- **Laying the Rewind Mine** (`considerInverter`, the Inverter's two moments): chased, 2.7 m out in the chaser's way; holding a spot, 4 to 6.5 m out where an enemy would come. On the run with a flag, always, gained on or not. Never for somebody it hurt in the last 3 s (they'd get that health back: `BotWorldView.struck`), never a third while its own two lie, and not within 3 m of where a teammate is about to lay one (the side's board, `PickupClaims.layMine`). In no supply, on no map and in no loadout yet.
 - **Laying the Gravity Inverter** (`considerInverter`, at each decision): chased (an enemy on foot in sight 7-14 m off,
   closer than at the last decision), it drops one 2.6 m out on the line to them and backs off (a runner arrives after it
   arms: it flies about half a second and arms 1.2 s after landing); holding a spot (an objective to stand on, a post)
@@ -1088,15 +1316,57 @@ The match starts a round or a throw at the body's own eye (`Match.eyeOf`): 1.25 
 full-size one, 1.89 m on a large one (1.18). Against players bots always aimed from there (`aimContext`); four other places took
 the full-size eye. A small bot never hit a Gravity Inverter 5 m off, a large one took 23 rounds, and their throws came
 down 0.5-1 m off. All four now use `ownEye`: shooting an Inverter in the way, grenades (and walkers), the smoke screen,
-laying an Inverter. Tests: `botOwnEye.test.ts` (small, full-size and large).
-- **Left as they are, they only turn the look or cast a sight line:** `lookAt`, `lookAlongPath`, `keepWatch`, `glanceAt`,
-  `scanFrom`, `checkCorners`, `hearsThrough`, and `noteMines` (a small bot can notice an Inverter over something it can't quite see over).
+laying an Inverter. Seeing an enemy's Inverter (`noteMines`) and looking at a place (`lookAt`) followed on 24 December. Tests: `botOwnEye.test.ts` (small, full-size and large).
+- **Left as they are, they only turn the look or cast a sight line:** `lookAlongPath`, `keepWatch`, `glanceAt`,
+  `scanFrom`, `checkCorners` and `hearsThrough`.
 - **Right as they are:** `pressReach` and the turn to a button's face (the match measures a press from the full-size eye
   for everyone), vehicles, turrets, drones and breakables shot as targets (`aimContext`, already the own eye), and a
   gunner in a seat (`eyeScaleOf`: full-size for everyone).
 
 Measured on the full scorecard (368 matches, docs/core-feel/2026-12-22-bot-own-eye/README.md): every limit held, and small,
 standard and large bots are as strong as before.
+
+## Eyes and hulls (December 2026)
+A round passes the box of an open vehicle to the riders on it (`Match.openHull`); a bot's eyes stopped at that box, its
+own ride's and the other one's. Three vehicles have boxes taller than their crews' eyes, so those crews saw nobody and
+nobody saw them. Counted from 32 directions, 8 to 38 m away, before the mend:
+
+| Vehicle | Its driver seen from the ground, standing / crouched | What its seats see |
+|---|---|---|
+| Gunship | 0 / 0 % | pilot and both door gunners 0 % |
+| Armored Rover | 0 / 0 % | driver and five passengers 0 % |
+| Troop Truck | 0 / 0 % | the two in the cab 0 %, the others all |
+| Hauler | 12 / 0 % | driver 7 % |
+| Gun Jeep | 57 / 7 % | driver and passenger 63 % of the standing, 9 % of the crouched |
+
+All other vehicles: 92 to 100 %. The five stand on 7, 5, 3, 8 and 13 maps.
+
+**The rule now:** a sight line (and the check that a round would arrive) leaves out both riders' own open hulls and no
+others: `CombatantView.hull`, set by `Match.openRide`; `PhysicsWorld.lineOfSight`, `botShotHit` and `botShotLine` take the two
+colliders. Someone behind a third vehicle stays hidden, and the Tank stays shut. Two faults beside it went with it: a rider
+with nobody to shoot at looks the way its seat faces (the Gunship's door gunners looked ahead, past the end of their own
+guns' arcs), and a bot no longer lies in wait, or goes round, for someone it is looking at (`BotBrain.inView`): it weighed an
+enemy just seen and not yet taken in as one it had lost, and in a minute and a half of Market Town 13 of 18 ambushes began
+with the enemy in full view. Tests: `botHullSight.test.ts` (17, 13 of them red on the old rules), `botNotice.test.ts`.
+
+**Whole matches,** twelve maps with such vehicles, Team Deathmatch, 16 bots, 150 s, seeds 1 and 2 on
+all and 3 and 4 on eight:
+
+| | Before | After |
+|---|---|---|
+| Drivers aboard, and how much of it they see an enemy | 3,520 s, 15 % | 3,395 s, 22 % |
+| Gunners | 698 s, 17 % | 483 s, 28 % |
+| Passengers | 360 s, 20 % | 431 s, 20 % |
+| Hits from seats, of rounds fired | 228 of 2,084 | 297 of 2,641 |
+| Kills from seats | 48 | 81 |
+| Killed aboard | 16 | 31 |
+| All kills | 1,328 | 1,348 |
+
+By map the kills go both ways (Riot Junction 171 → 150, Capitol Mall 88 → 119). Bots stood stuck longer in these matches
+(1,259 → 1,537 s), all of it on Express Lobby, which has no such vehicle; four more seeds in two modes there gave 2,498 and
+2,531 s, so that was chance. Kills on Express Lobby rose in the first seeds (93 → 114) and fell in the further ones
+(495 → 447): not explained. Bots aboard now see out and are seen: twice as many die there, nearly twice as many kill from there.
+Drivers who got out with their target near: 117 and 129, about one in three both times, so the rule for getting out stays.
 
 ## Scored choices (Bot AI Phase B)
 
@@ -1196,6 +1466,8 @@ links are cached per navmesh, so the next match on the map reuses them. Lifts, r
 
 **Off a roof its parapet shuts in** (`overDrops`, 2026-12-23; map/parapets.ts): a roof nothing leads off (no ladder, stair,
 plank, open edge or link) gets the drops it would have if the wall weren't there (`trapExits`' falls, traced past it),
+(since 24 December 2026 also over the battlements, copings and cornices of the fronts built from boxes: gothic and
+collegiate stone, desert ashlar and plaster; `roofWall`),
 each a `drop` with a takeoff: run at the wall, jump as soon as the arms reach it (by body size), again if the bot slips
 back, over the top (a mantle; a hop over a low ledge), let go behind it and come down there, under its canopy. Each is
 played through for the three bodies at load (14 to 85 ms on the maps that have such roofs); one still before the wall 4 s
@@ -1355,7 +1627,7 @@ moment in the flicker check (`noticed`, flow `flashing6`).
 | Sense | Rule |
 |---|---|
 | Darkness (`bots/light.ts` `DARK`) | how dark the spot the enemy stands on is, 0 lit to 1 black: outdoors the hour's darkness (the match's day cycle on the match tick, as the client's clock: `darkAt`, 0 by day, 1 at night); under cover (a ceiling, roof or floor above: `underCover`) at least `indoor` 0.45; less what the map's lights light (full within `lampFull` half their range, fading to their edge, times their intensity up to 1; a light that starts off stays off). The meter fills at 1 - 0.7 x darkness (`rate` 0.3 at full dark), and past `reach` 30 m / darkness (30 m at full dark, 67 m in an unlit room by day) not at all by sight. |
-| Quieter guns (`notice.ts` `LOUD`, `SHOT_HEARD` 45 m) | a shot is heard over 45 m x the gun's loudness x its attachments' `heard`: the weapon's own `heard` (the Desert Carbine, suppressed, 0.45), else its gunplay family's (machine gun 1.5, precision 1.4, shotgun 1.3, marksman 1.25, battle rifle 1.2, revolver 1.15, rifle 1, SMG and machine pistol 0.9, pistol 0.85), else its category's (launchers 1.6, snipers and shotguns 1.3, special 0.8, melee 0.3). Guns that launch a projectile are heard like the rest since 2026-12-23 (one `shot` event a discharge, `Match.launchedShot`), so launchers carry 72 m; the three on mounts have a number of their own, chosen by hand: the tank's cannon and the mounted rockets 1.6 (72 m, as the explosives), the speeder's blasters 1 (45 m, as the Mounted MG). Known gap, older than that change (MOUNT-EAR, 2026-12-23): a bot looks for the floor within 3 m under a sound and drops the sound without one, so it hears no gun fired from the tank's or the hauler's roof, their machine guns included; and beyond 0.6 of the range a gunship's own hull, between its guns and a bot behind it, counts as a wall. A second trigger's launch keeps its own event, as before. A shot of at least `loudEnough` 0.8 gives the shooter away at once anywhere it is heard, as before; a quieter one (any suppressed gun) only within `quietInstant` 0.35 of its range, and past that, still within it, the meter fills `quietFill` 5 times as fast. |
+| Quieter guns (`notice.ts` `LOUD`, `SHOT_HEARD` 45 m) | a shot is heard over 45 m x the gun's loudness x its attachments' `heard`: the weapon's own `heard` (the Desert Carbine, suppressed, 0.45), else its gunplay family's (machine gun 1.5, precision 1.4, shotgun 1.3, marksman 1.25, battle rifle 1.2, revolver 1.15, rifle 1, SMG and machine pistol 0.9, pistol 0.85), else its category's (launchers 1.6, snipers and shotguns 1.3, special 0.8, melee 0.3). Guns that launch a projectile are heard like the rest since 2026-12-23 (one `shot` event a discharge, `Match.launchedShot`), so launchers carry 72 m; the three on mounts have a number of their own, chosen by hand: the tank's cannon and the mounted rockets 1.6 (72 m, as the explosives), the speeder's blasters 1 (45 m, as the Mounted MG). A shot from a mount's seat carries the height of what the mount stands on and its hull (`NoiseView` `floor`, `hull`; MOUNT-EAR, 2026-12-23): the bot looks for the place to go from there, not within 3 m under a roof gun up to 4 m high, and the hull between gun and ear is no wall. Before, no bot heard the tank's, the hauler's or the Armored Rover's roof guns at any distance, and the gunship's only to about 0.6 of their range (`test/mountHeard.test.ts`: every seat with a gun, from ahead and behind). A second trigger's launch keeps its own event, as before. A shot of at least `loudEnough` 0.8 gives the shooter away at once anywhere it is heard, as before; a quieter one (any suppressed gun) only within `quietInstant` 0.35 of its range, and past that, still within it, the meter fills `quietFill` 5 times as fast. |
 | Glass (`notice.ts` `THROUGH_GLASS`, `PhysicsWorld.glassBetween`) | someone seen through a pane (a window, a glass block; one ray, cast with the share shown and only on maps with panes) fills the meter at `sight` 0.5. A sound (a shot, a step) heard past `wall` 0.6 of its range is checked with a ray from the bot's ear: through a wall not heard, through glass heard within `hear` 0.8 of its range. |
 
 Measured (the test's open yard, a normal bot looking straight at a crouched, still player 20 m off): by day 1.3 s, at
@@ -1728,6 +2000,16 @@ bridge of them, never onto one that is already going. Off one, it doesn't step o
 the route then keeps off where it was. Same four matches: falls with the slab going under the bot 210 -> 31, all falls
 483 -> 278 (`tools/bots/walkoffs.ts sky_islands --dump`; `botGiveWay.test.ts`). Maps without such floors are as before.
 
+**A crumbling floor or trapdoor has polygons of its own (24 December 2026).** Recast makes one region of ground that joins
+up, so a bridge of short planks came out as one strip whose middle was over none of the crumbling ones: no polygon was
+theirs to mark, routes went on over the gap, and bots stood before it until the plank was back (about 35 floors on eight
+maps). The build now gives each such floor an area of its own while the regions are made (`floorsThatGo` in sim/mapNav.ts,
+`goes` in nav/solo.ts), out of four, never one a floor it touches has. In the end it is walkable ground like any other, low
+where the ceiling is low (`LOW_AREA`), and marked along its whole slope where it is tilted. When it goes, only its own
+polygons go (`Aabb.apart`), not those of the trapdoor beside it. The navmesh, and the key it is kept under, change only on
+maps that have such floors. Tests: `navGoneStrip.test.ts`, with every shipped map in it: a new map whose floors melt
+together fails it. Numbers: docs/bots/2026-12-24-bridge-wait.md.
+
 **Not stepping into the hole (December 2026).** Of those 278, 121 were onto ground already gone, most of them at a
 bridge's end in a fight (59) or backing off (38): the route keeps off a gone slab, but a fight's steps, backing off and
 a nudge don't follow a route, and the navmesh query backing off asked for ground (`groundAlong`) still has ground
@@ -1762,6 +2044,19 @@ carrier, whose `mounts` are left out. When no way round is clear (a hull pluggin
 before. `bot-report` prints hulls walked round and stuck recoveries within a metre of a still hull; `BOT_OFF=hulls`
 plays without it. Measured: BOT_AI_PLAN.md, "Phase C, measured".
 
+**A place it jams at again and again, and standing on top of things (2026-12-24, JAM-SPOTS).** Two rules in the stuck
+recovery, for what the navmesh doesn't know of:
+- *Closed to that bot for half a minute* (`closePlace`, `pastJams`): stuck three times in ten seconds within 4 m, outside
+  a fight, it closes the place just ahead on its way (1.1 m, or the ground of the still hull that stands there: `hullDiscs`) to
+  itself alone for 30 s. A route that crosses it is planned round it (`NavWorld.findPathClear`); with no other way it keeps
+  the old one and the place is open again. Never where it is going (the hill, a flag, the bomb). Iron Tide: a wrecked or
+  parked tank plugs a passage, and the way round is 103 m instead of 19.
+- *Down first* (`planStepDown`): stuck on top of a thing (0.7 m or more over the floor its route is on), it steps down to
+  that floor beside it: a spot within 2.2 m where a body of its size fits, reached clear over the top, not deep in water
+  (`BotWorldView.deepAt`), not a hole or a drop that hurts, with a way on from there. Undergate Transit's generator, 0.8 m
+  before a doorway: a large body hopped on it for minutes, its head against the lintel.
+`botJamSpots.test.ts`; the places one by one: docs/bots/2026-12-24-jam-spots.md.
+
 **Cover beside a parked hull (December 2026).** Sky Islands' worst stuck spot was beside the skyfighter parked on its west
 island (-34.5, 6.8): bots in a fight took cover behind it, and cover behind a hull was mostly under it (findCover takes
 any navmesh point, and the navmesh doesn't know of mounts), and on the way to a spot beside it they walked into its
@@ -1777,6 +2072,11 @@ about 110 on seeds 5-8. Still open: its west end's square, 92 on seeds 5-8 (84 b
 within a metre or two (moving under 0.6 m a second, so counted as stuck); counting a goal that near its side as not
 under it made it worse (212 on seeds 1-4), so it stays. Test: botParkedHull.test.ts (3 minutes of seed 1: 23 stuck
 events beside the skyfighter before, 3 now), botHulls.test.ts.
+
+**Cover beside a vehicle (2026-12-24, HULL-COVER).** A cover spot closer to a vehicle or wreck than a body is wide counts
+as under it (`inHull`, `HULL_TOUCH`): for such a spot `hullDetour` left the hull out, so a bot on its other side walked
+straight at it. Sky Islands' parked skyfighter, 24 three-minute matches: stuck against the hull 78 → 11 times, beside it
+185 → 95, anywhere 349 → 260. Turrets keep their spots (a gunner stands there). Test: `botParkedHull.test.ts`.
 
 ## Crowds (Bot AI Phase C item 3)
 Bodies don't block each other in this game (the movement code ignores other players), so crowds never jam: bots pass
@@ -1794,6 +2094,46 @@ a large body's radius round it, is marked `LOW_AREA` (`nav/solo.ts`). A large bo
 its length, and crouches through it otherwise; a route that goes under (or starts or ends there) turns on its duck
 (`BotBrain.lowRoute`, `mustDuck`). Small and standard bodies route as before. `bot-report` prints stuck recoveries by
 body size, ducking, and tall routes under a low roof. Measured: BOT_AI_PLAN.md, "Part 2" and "The moderate price".
+
+## Deep water (WATER-SHORTCUT)
+The floor under deep water is on the navmesh like any other, and it used to cost a route nothing: bots took the way along a
+harbour's bottom because it was the shortest, and drowned there. Ground under water a body swims in (1 m over it and
+more; `deepGround`, `sim/mapNav.ts`) is marked `DEEP_AREA` while the mesh is cut (`nav/solo.ts` `deep`), so polygons end at
+the shore, and a route pays `DEEP_COST` = 3 a metre for it. So a bot walks round where that costs less, and still goes
+through where water is the only way or it is in the water already. Shallow water costs what dry ground does. Ground under low
+headroom keeps its own area (above), and deep ground is never `OPEN_AREA`.
+
+**Up for air** (UP-FOR-AIR, 2026-12-26). Nothing told a bot under water to swim up: it walked the bed after its goal until it drowned (17 a match on
+Saltmarsh Harbor). After 8 s with its head under it now holds jump (`upForAir`) until its eyes are out, going on its way meanwhile; where a jetty or a
+hull leaves no air it goes on along the bed until it is out from under, and beside one it keeps a body's width off the edge as it rises (one pressed
+against boards with jump held can't move sideways either). `botUpForAir.test.ts`. A body breathes at its own eyes (`Match.stepLiquid`,
+`breath.test.ts`): counted at a standard body's, a large one drowned with its head out of the water.
+**Since air comes back gradually** (2026-12-27, docs/AUDIO.md "Under water"): a bot goes by the match's own count of its air
+(`BotView.breath`), not by a clock of its own; 8 s used, it swims up, and it treads water at the top till no more than 2 s are missing (one gulp and down
+again drowned it on the second dive). It doesn't crouch or lie down where that would put its eyes under. Seven water maps, two seeds, two
+minutes each, before and after: nobody drowned in either, the most air any bot used 9.7 → 9.6 s; five maps played the very same matches,
+Norman Shores 19 → 15 kills, Primeval Park 83 → 80.
+
+**Ways out of a lake** (BED-EXITS, 2026-12-26). A body walks up 50°, the navmesh ends at about 37°: where a lake's banks lie between, no route left its bed, and a
+bot that fell in stayed there (Norman Shores). `nav/bedExits.ts` walks a body from the bed's edges straight out with the real movement as the map's links are made; where it
+reaches dry ground that routes on, and one steering for that very place gets there too (a body slides along a bank), a one-way link goes in. Nothing routes into the lake by
+it, and a map whose beds have a way out gets none. `NavWorld.escapes` never hops from ground that routes to the main area into deep water. Such a bed counts as in play (it routes
+back), but nobody starts on it: no squadmate beside one standing there, nobody on the ring round a full spawn point, no wave (`Match.startable`, `dryPlaces`). `navBedExits.test.ts`.
+
+**Out of the water first** (ASHORE, 2026-12-26). Out of its depth in a fight, a bot makes for its order's goal, or the nearest dry place, and shoots as it goes (`wayAshore`; at a ladder out it faces the ladder and finishes the climb);
+not when that goal lies in the water itself. As it gets in it drops a route it had along dry ground (`outOfDepth`: off a jetty it swam on the spot under the next corner, over
+its head). On its way up a steep bank it finishes the climb before it plans again (`onBankLeg`, as on a ladder: a route planned halfway up began at the bank's foot, and it went
+down and up again). `botAshore.test.ts`.
+
+**The water's edge** (2026-12-26). Where the only way between two sides is a river (Pharaoh's Reach: 24 m wide, 2 m deep), that
+rule by itself made it worse: a step of the bank lies exactly at a bot's depth (1 m), so a bot fighting someone on the far bank
+was out of its depth and not, tick by tick, and turned between "out of the water" and "closer to them" for as long as the fight
+went on; both teams stood there. Now it makes for a place with next to no water (`ASHORE_DRY`) and counts as out only once it stands
+in half a metre or less (`ASHORE_DEPTH`). A foe over the water that its gun reaches (`OVER_WATER` of the gun's good range) it
+fights from the bank: it doesn't close in through deep water, and no strafe or step back takes it in (`deepAhead`,
+`offLiquid`). With a gun too short for that (a shotgun, a blade) it swims over to them, all the way. On its way to an order's goal
+none of this holds. Six matches of 180 s of Team Deathmatch there, before the out-of-the-water rule / with it / now: stuck
+188 / 434 / 184 times, kills 399 / 321 / 421.
 
 ## Routes along a group's corridor, and the search budget (Bot AI Phase C item 4)
 The team brain's groups take different corridors to the objective (Phase B). A bot took its corridor by its via and
@@ -1846,7 +2186,7 @@ for points on the ground ahead, and captures halved on the dev sample.)
   (`Playbook.groupsFromLength`, `splits`): its shortest way 180 m or more, with two corridors at most 1.35 times as long
   plus 20 m. In Capture the Flag that is Fernwood Moon (186 m between the flags) and the 12 longer maps (14 then) with a second way
   near the shortest (Riot Junction, Sunken Kingdom, Primeval Park, Midnight Keel, Coldwater Gulch, Sunstone
-  Crag, Capitol Mall, Glacier Line, Eagle Spires, St John's, Iron Maw, Norman Shores). On a shorter trip, or
+  Crag, Capitol Mall, Glacier Line, Eagle Spires, St Jasper's, Iron Maw, Norman Shores). On a shorter trip, or
   with only far longer ways round, each bot takes its own lane as before, the loose bots' prices spreading them: split
   over the ways on every map, Capture the Flag lost a third of its captures on the dev sample (BOT_AI_PLAN.md, "Phase B
   part 1, measured"); from 110 m, Diamond Park's attack went in two groups and its five-minute capture test went
@@ -1876,6 +2216,15 @@ brief) plays by the default. King of the Hill
   straight: split over the ways, the hill was held 33 % of the time on the dev sample against 49 % going straight;
   gathering out of the hill's sight to retake it together, the side doing it held the hill 37 s to the other side's
   170 in the same matches.
+- **Bomb and Hostage guards** (`sim/modes/guardPosts.ts`): each guarding bot takes the site or hostage with the fewest
+  guards and keeps it for the round, whoever falls (by slot number, a whole side stood at one site). The bomb's carrier
+  at a site, and one defender at the planted bomb, stand still and crouch until it is done (`BombMode.botInput`); the
+  other defenders cover within 6 m of a defuse. Defenders don't run to the bomb: with that, attackers won 34 % of the
+  rounds, against 47 % (docs/bots/2026-12-24-bomb-guards.md).
+- **Elimination's hunt** (`ElimMode.botGoal`): from 30 s into a round each bot goes for the nearest enemy left, running and
+  keeping to it (`push`): rounds that end on the clock or in a draw 14 → 1 %, a round 81 → 54 s (docs/bots/2026-12-24-elim-hunt.md).
+- **A hill with something solid on its middle** (`BotBrain.watchSpot`, `KothMode.reachOf`): the floor nearest the middle stands
+  in for it, and places a short walk from there count as in its sight (docs/bots/2026-12-24-hill-solid-middle.md).
 - **Breakthrough's playbook** (the owner's brief for Iron Coast; the mode is `core.breakthrough`, its bot logic in
   `sim/modes/breakthrough.ts`): the attackers spread over the sector's ways on any length of trip (a main push,
   flankers and a recon pair), every style but Arena's bounds cover to cover up the beach from 12 m (`bound: 'all'`),
@@ -2248,17 +2597,17 @@ of the maps, the same per player on a team, and each map (* retired since).
 |---|---|---|---|
 | 1v1 | 1.4 | 1.40 | Bunker Cross 0.9, Sandgate 0.9, Iron Compound* 1.4, Atomic Court 1.8, Void Yard 2.5 |
 | 2v2 | 3.0 | 1.50 | Bunker Cross 1.8, Iron Compound* 2.9, Sandgate 3.0, Atomic Court 3.8, Void Yard 6.3 |
-| 4v4 | 5.4 | 1.35 | St. John's 1.1, Diamond Park 3.3, Bunker Cross 4.0, Iron Compound* 5.4, Sandgate 6.8, Atomic Court 7.6, Void Yard 15.2 |
+| 4v4 | 5.4 | 1.35 | St. Jasper's 1.1, Diamond Park 3.3, Bunker Cross 4.0, Iron Compound* 5.4, Sandgate 6.8, Atomic Court 7.6, Void Yard 15.2 |
 | 6v6 | 11.4 | 1.91 | Bunker Cross 7.0, Iron Compound* 10.4, Sandgate 11.4, Atomic Court 12.0, Void Yard 24.2 |
-| 8v8 | 7.9 | 0.99 | St. John's 3.7, Bunker Cross 5.5, Capitol Mall 6.4, Fernwood Moon 7.9, Diamond Park 8.4, Iron Compound* 11.7, Sandgate 12.8 |
-| 16v16 | 13.9 | 0.87 | Iron Maw 5.7, St. John's 12.3, Diamond Park 13.1, Sunken Kingdom 13.9, Capitol Mall 15.0, Fernwood Moon 17.4, Iron Compound* 22.7 |
-| 24v24 | 30.6 | 1.28 | Iron Maw 13.1, St. John's 22.0, Capitol Mall 29.8, Sunken Kingdom 30.6, Diamond Park 33.6, Fernwood Moon 33.8, Iron Compound* 38.1 |
+| 8v8 | 7.9 | 0.99 | St. Jasper's 3.7, Bunker Cross 5.5, Capitol Mall 6.4, Fernwood Moon 7.9, Diamond Park 8.4, Iron Compound* 11.7, Sandgate 12.8 |
+| 16v16 | 13.9 | 0.87 | Iron Maw 5.7, St. Jasper's 12.3, Diamond Park 13.1, Sunken Kingdom 13.9, Capitol Mall 15.0, Fernwood Moon 17.4, Iron Compound* 22.7 |
+| 24v24 | 30.6 | 1.28 | Iron Maw 13.1, St. Jasper's 22.0, Capitol Mall 29.8, Sunken Kingdom 30.6, Diamond Park 33.6, Fernwood Moon 33.8, Iron Compound* 38.1 |
 | 48v48 | 56.5 | 1.18 | Iron Maw 33.0, Capitol Mall 80.0 |
 
 About 1.3 points per player a minute in the middle, so a point per player a minute falls due at 70–115 % of the time
 limit on the middle map: 4v4 at 7.4 minutes of 10, 8v8 15.2 of 15, 16v16 17.3 of 15 (the time runs out first), 24v24
 16.3 of 20, 48v48 16.8 of 20. A small map at the size it's made for gets there sooner (6v6 on the arenas above: 5.3
-minutes of 10), and a big map with few players runs out of time first (St. John's at 4v4).
+minutes of 10), and a big map with few players runs out of time first (St. Jasper's at 4v4).
 
 **Team Deathmatch after Phase A** (main adad4de7 merged into `wip/match-setup-2`): the same maps, seeds and lengths,
 the retired map left out, plus Diamond Park's second seed at 24v24. No clear change, so the curve stays: at these
@@ -2273,11 +2622,11 @@ about 110 of 120) and 17.1 of 20 (24v24, 500).
 
 **The other modes** (the middle of the maps; after Phase A on the same maps):
 - **Deathmatch**, the top bot's kills a minute. Before: 2 players 1.8, 4 2.6, 8 3.8, 12 4.6, 16 7.0, 32 5.0 (St.
-  John's and Diamond Park: big maps). After, on Sandgate and Citadel: 8 players 4.7 → 4.8, 16 players 7.9 → 8.4.
+  Jasper's and Diamond Park: big maps). After, on Sandgate and Citadel: 8 players 4.7 → 4.8, 16 players 7.9 → 8.4.
 - **King of the Hill**, the leading team's hill seconds a minute. Before: 4v4 9.4, 8v8 18.1, 16v16 10.4, 24v24 14.1.
-  After, 8v8: Diamond Park 7.9 → 5.8, St. John's 18.1 → 18.0.
+  After, 8v8: Diamond Park 7.9 → 5.8, St. Jasper's 18.1 → 18.0.
 - **Capture the Flag**, the leading team's captures a minute (15-minute runs). Before: 0.0–0.3 at 4v4 to 16v16 on
-  Diamond Park, St. John's and Iron Compound. After, 8v8: Diamond Park 0.2 → 0.5 (7 captures to 3), St. John's 0.0 →
+  Diamond Park, St. Jasper's and Iron Compound. After, 8v8: Diamond Park 0.2 → 0.5 (7 captures to 3), St. Jasper's 0.0 →
   0.1.
 
 ## Weapon sets' oddballs (docs/WEAPON_SETS_PLAN.md)
@@ -2293,6 +2642,44 @@ added so the sets' oddballs get used:
 - **The oil slicker**: puddles round the target, then its igniter (the second trigger) about every three seconds of
   the fight; its bot value went from 0.3 to 0.45 now that it kills (Chaos on Atomic Court, a probe with everyone
   carrying it: 29 slicks laid, 22 lit, 8 kills in 120 s).
+
+## The EMP (December 2026)
+
+Rules in `shared/src/bots/empUse.ts`, asked by `brain.ts`; tests `shared/test/botEmp.test.ts`; measured by
+`tools/bots/emp.ts` (which hands one side an EMP in memory: no map, set or supply has one for bots yet).
+- **What for:** an enemy's vehicle (to 45 m), a turret with an enemy on it or an enemy's automatic one (to 60 m), or
+  three or more enemies within 4.5 m of each other, 14 to 35 m off, when nobody presses it. Never one enemy on foot, a
+  burning mount, one stopped already, or a route's vehicle no EMP touches (`MountView.carrier`).
+- **How:** it draws the EMP, charges as far as the burst stays clear of its own, leads a moving vehicle, lets go lined up,
+  and has its normal gun out again. Held 1.5 s too long without a shot, it puts it away for 4 s.
+- **Its own side:** no shot whose burst would reach itself, its side's crewed or automatic mounts, its armed mines, or
+  (friendly fire on) a teammate, a metre to spare. Counted in: the orb bursting on the near end of a hull, its own
+  vehicles driving on or across the orb's way (`wayClear`), its own walk after the orb, a corner within 0.3 m of the line.
+- **Hit by one:** a gunner leaves a dead turret with an enemy about; the crew of a stopped open vehicle waits, unless an
+  enemy on foot is within 20 m; nobody holds a dead gun's trigger. A passenger with an EMP in hand changes to a normal gun.
+- **Tiers** differ in how soon they think of it and how often they judge it worth it, not in what they may do.
+
+**Measured** (2026-12-27, 6837bec58; 15 min team deathmatches, normal bots, coldwater_gulch and frost_basin, 12 seeds each:
+24 matches a column):
+
+| | nobody has it | side 1 has it | side 2 has it |
+|---|---|---|---|
+| Kills, side 1 : side 2 | 2222 : 2115 | 2227 : 2100 | 2235 : 2109 |
+| Shots | 0 | 88 | 86 |
+| Crewed enemy vehicles stopped | 0 | 54 | 51 |
+| Empty vehicles stopped | 0 | 14 | 8 |
+| Bursts that caught nothing | 0 | 25 | 30 |
+| Itself, a teammate, its side's vehicle caught | 0 | 0 | 0 |
+| Alive but standing about | 5.70 % | 6.21 % | 5.60 % |
+| Tick, mean (ms, three runs at once) | 2.65 | 2.59 | 2.56 |
+
+The side with it scores no better or worse than the same seed without: 0.0 kills a match (standard error 2.1). No errors.
+On two maps without vehicles (bunker_cross, ironworks; 0bf45e004, before the last two rules) they hardly drew it: one shot, at a bunch,
+in 24 matches with it.
+
+**Known gaps.** A bot's view holds only its side's Gravity Inverters and Rewind Mines, not its Proximity Mines: it may switch
+those off. In open ground the EMP often meets nothing: the vehicle turned or braked after the shot. A crouched bot
+loses sight of a driver behind a vehicle's hull and stands still, with any gun (not the EMP's doing).
 
 ## Weapon choice from the measurements (gunplay G4, November 2026)
 

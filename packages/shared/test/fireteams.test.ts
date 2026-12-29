@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  BUTTON_CAMERA_ROOM,
+  BUTTON_SHOULDER_LEFT,
+  BUTTON_THIRD_PERSON,
   CORE_BOT_PROFILES,
   DEFAULT_RULES,
   Fireteams,
@@ -463,7 +466,7 @@ const yard = () => {
   return makeMap(tiles, [[0, 0, 4], [70, 0, 4], [10, 0, 10], [60, 0, 10], [4, 0, 16], [66, 0, 16]]);
 };
 const kill = (m: Match, victim: Combatant) => (m as unknown as { kill: (v: Combatant, k: Combatant | null, w: string) => void }).kill(victim, null, 'core.rifle');
-const say = (m: Match, c: Combatant, s: number, seq: number, yaw = 0, pitch = 0) => m.queueInputs(c.slot, [{ seq, forward: 0, right: 0, yaw, pitch, buttons: 0, say: s }]);
+const say = (m: Match, c: Combatant, s: number, seq: number, yaw = 0, pitch = 0, buttons = 0) => m.queueInputs(c.slot, [{ seq, forward: 0, right: 0, yaw, pitch, buttons, say: s }]);
 const place = (c: Combatant, p: Vec3) => (c.move = { pos: { ...p }, velY: 0, grounded: true });
 
 function fireteamMatch(seed = 1, size = 5, teams: [number, number] = [6, 6]) {
@@ -548,6 +551,25 @@ describe('Fireteams in a match', () => {
     say(match, me, orderSay('defend'), 2);
     events.push(...match.step());
     expect(events).toContainEqual(expect.objectContaining({ e: 'squad', a: 'deny', s: me.slot, n: 4 }));
+  });
+
+  it('Attack that takes the enemy the crosshair is on, in third person too (over either shoulder)', () => {
+    const [RIGHT, LEFT] = [BUTTON_THIRD_PERSON | BUTTON_CAMERA_ROOM, BUTTON_THIRD_PERSON | BUTTON_CAMERA_ROOM | BUTTON_SHOULDER_LEFT];
+    // An enemy ten metres east, this far to the right of the eye's line east (the crosshair's runs 0.6 m beside it).
+    for (const [buttons, side, hit] of [[0, 0, true], [0, 1, false], [RIGHT, 1, true], [RIGHT, -0.5, false], [LEFT, -1, true], [LEFT, 0.5, false]] as const) {
+      const { match, me } = fireteamMatch(3);
+      play(match);
+      for (const c of match.combatants()) if (c !== me) place(c, at(2, 22));
+      const foe = match.combatants().find((c) => c.faction !== me.faction)!;
+      place(me, at(30, 12));
+      place(foe, at(40, 12 - side));
+      say(match, me, 0, 1, Math.PI / 2, -0.05, buttons);
+      match.step();
+      say(match, me, orderSay('attack'), 2, Math.PI / 2, -0.05, buttons);
+      match.step();
+      const order = match.fireteams!.squadOf(me.slot)!.order;
+      expect(hit ? order : order.kind, `${buttons}, ${side}`).toEqual(hit ? expect.objectContaining({ kind: 'attack', target: foe.slot }) : 'follow');
+    }
   });
 
   it('squadmates respawn beside their leader when it is safe there, else at a spawn point', () => {

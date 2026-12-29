@@ -976,7 +976,34 @@ function spalledPaint(u: number, v: number, b: RGB, a: RGB): RGB {
   return mix(render, brick, clamp01((f - OPEN) / 0.012));
 }
 
+/**
+ * Painted boards worn by use (the Rappelling Tower's wall): level boards in the base, the paint faded and then rubbed
+ * through to the wood (accent) in three ragged lanes running down, each board worn a little further or less than the
+ * next, the edges of a patch drawn out along the grain. 36 boards and three lanes a repeat.
+ */
+function wornBoardsPaint(u: number, v: number, b: RGB, a: RGB): RGB {
+  const row = Math.floor(v * 36);
+  const f = fract(v * 36);
+  const own = hash(row, 3, 391);
+  const grain = noise(u, v, 8, 393) * 0.5 + hash(Math.floor(u * 64), Math.floor(v * 512), 395) * 0.5;
+  // The lanes: middles that wander a little, one broad, two narrow; worn harder in some stretches than in others.
+  let lane = 0;
+  for (const [at, half, k] of [[0.2, 0.06, 0], [0.5, 0.075, 1], [0.78, 0.05, 2]] as const) {
+    const mid = at + (noise(at, v, 5, 397 + k) - 0.5) * 0.06;
+    const d = Math.abs(((u - mid + 1.5) % 1) - 0.5) / half;
+    const stretch = 0.3 + noise(at, v, 5, 401 + k) * 0.85;
+    lane = Math.max(lane, stretch * clamp01(1.7 - d * 0.9));
+  }
+  const wear = lane + (own - 0.5) * 0.5 + (noise(u, v, 32, 405) - 0.5) * 0.4 + (noise(u, v, 8, 407) - 0.5) * 0.3 + (grain - 0.5) * 0.22;
+  const paint = mix(shade(b, 0.86 + own * 0.2 + grain * 0.08), shade(mix(b, a, 0.35), 1.02), clamp01((wear - 0.2) / 0.5) * 0.8);
+  const wood = shade(a, 0.8 + own * 0.16 + grain * 0.2);
+  const c = mix(paint, wood, clamp01((wear - 0.72) / 0.12));
+  // The joint under each board, and the light its top edge catches.
+  return f < 0.09 ? shade(c, 0.42) : f > 0.9 ? shade(c, 1.1) : c;
+}
+
 const PAINTERS: Record<PatternId, Painter> = {
+  worn_boards: wornBoardsPaint,
   sandbags: sandbagPaint,
   parking_bays: parkingPaint,
   tactile: tactilePaint,
@@ -1192,7 +1219,7 @@ const cache = new Map<string, Uint8Array>();
 
 /** Fine patterns (hieroglyphs, mosaics, cobbles, half-timbering, roof tiles, decking, shingle, ice, prefab panels, sandstone ashlar, dome tiles, zellige, rugs, lattices, temple carvings, inlay, roots, slabs, bay lines, studs, graffiti, fallen plaster) are painted at twice the usual size so their shapes read. */
 const FINE_PATTERNS = new Set<PatternId>(['glyphs', 'glyphs_painted', 'mosaic', 'cobbles', 'timber', 'pantiles', 'decking', 'pebbles', 'ice', 'prefab', 'sandstone_ashlar', 'scales', 'zellige', 'rug', 'lattice', 'fret', 'relief', 'inlay', 'roots', 'slabs', 'sandbags', 'parking_bays', 'tactile', 'graffiti', 'spalled_plaster']);
-export const patternSize = (def: MaterialDefinition): number => (FINE_PATTERNS.has(def.pattern) ? 256 : 128);
+export const patternSize = (def: MaterialDefinition): number => (def.pattern === 'worn_boards' ? 512 : FINE_PATTERNS.has(def.pattern) ? 256 : 128);
 
 /** RGBA pixels for a material's pattern (cached per material). */
 export function materialPixels(def: MaterialDefinition, size = 128): Uint8Array {

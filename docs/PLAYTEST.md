@@ -105,7 +105,7 @@ props, walls you can see through, spots you get stuck, items you can't reach.
 - [ ] C crouches (view drops, slower, tighter spread), Z goes prone (view near the floor, very slow); you can't stand up under a low ceiling; Space stands you up.
 - [ ] Bots crouched or prone look it (crouch pose, lying on the ground) and are harder to hit.
 - [ ] Shoot a wall: each round flies from your muzzle, leaves a hole that stays all match, sparks and dust.
-- [ ] Shoot someone in the head: red hit marker, "HEADSHOT" on a kill, a ✛ in the kill feed. Leg hits do less damage.
+- [ ] Shoot someone in the head: white ticks with an amber chevron over them, "HEADSHOT" on a kill, a ✛ in the kill feed. Leg hits do less damage.
 - [ ] Shells fly out of the right side of your gun and rattle on the floor.
 - [ ] Sniper: scope in (right mouse) to see the reticle; the sights sway; hold Shift to steady them until your breath runs out. Unscoped, it sprays.
 - [ ] Hold G: an arc, bounce rings and the blast area show; let go to throw. The grenade follows the arc unless something moves into its way.
@@ -127,7 +127,7 @@ props, walls you can see through, spots you get stuck, items you can't reach.
 
 - [ ] **Backwoods Lodge:** attack the lodge from the woods by each route: across the yard, past the barn (sniper rifle in the hayloft), along the road to the garage, and through the long drain into the cellar.
 - [ ] **Dockside Depot:** fire escape to the roof, drop through a hatch into the offices; crawl the air duct from the back strip into the north-west office; fight across the truck lot.
-- [ ] **Bunker Cross:** press **Call the airstrike** in the south control room (E): alarm, blast doors seal, everyone in the yard dies after 6 s; it's ready again after 60 s.
+- [ ] **Bunker Cross:** press **Call the airstrike** in the south control room (F): alarm, blast doors seal, everyone in the yard dies after 6 s; it's ready again after 60 s.
 - [ ] **Rail Stockyard:** reach the railgun on the crane perch along the girder from the west shed roof; use the culvert under the yard and the jump pad out of the pit.
 - [ ] Each one in Team Deathmatch from the Arcade: teams start on their own sides.
 

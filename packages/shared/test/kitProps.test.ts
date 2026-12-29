@@ -4,32 +4,44 @@
 // ballistic class, footing and paths. Every official map that places a retired prop plays with the same prop
 // collision as before.
 import { readdirSync, readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  BODY_SIZES,
   CORE_PROPS,
   KIT_ALIASES,
   KIT_FAMILIES,
   KIT_PROPS,
+  PhysicsWorld,
+  PropShotShapes,
   aliasedProp,
   breakableOf,
+  buildMapGeometry,
   builtInSetPieces,
   coreCatalog,
+  emptyInput,
   expandSetPieces,
   getKitFamily,
   getProp,
+  glbShotMesh,
+  initPhysics,
   isKitModel,
   kitModelFile,
   loadMap,
+  mapTerrainMesh,
+  newTerrain,
   propAlias,
   propBoxes,
   propSurface,
+  stepMovement,
   withGroundAsPlayed,
   withPropAliases,
   withTileAliases,
   type MapDocument,
+  type MoveState,
   type PropEntity,
 } from '../src/index.ts';
 import { propMaterial } from '../src/sim/gunplay.ts';
+import { makeMap } from './helpers.ts';
 
 const MAPS = new URL('../../../maps/', import.meta.url);
 const mapIds = readdirSync(MAPS).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort();
@@ -38,47 +50,76 @@ const prop = (over: Partial<PropEntity> = {}): PropEntity => ({ kind: 'prop', id
 /** Families with no collision: the cones replace props that had none (kit props part 10); the dome kit's trims are mouldings on a wall. */
 const NO_COLLISION = new Set([
   'kit.sign.cone', 'kit.sign.cone_slim',
+  // A door's hardware: parts of a door made of parts, whose leaf does the colliding (tools/content/kit/doors.mjs).
+  'kit.hardware.straps', 'kit.hardware.straps_chapel', 'kit.hardware.knob', 'kit.hardware.lever', 'kit.hardware.ring', 'kit.hardware.pull', 'kit.hardware.push_bar',
   // St. Jasper's cairn step: the walk's post-and-chain edging is stepped over (it edges a walk; it is not cover).
   'kit.monument.chain_posts',
-  // St. John's step 8b (tools/content/kit/library.mjs): roofs set on walls, windows drawn on a wall, an arch in a wall
+  // St. Jasper's step 8b (tools/content/kit/library.mjs): roofs set on walls, windows drawn on a wall, an arch in a wall
   // that is stepped behind it, a lantern hung overhead, rugs lying on the floor.
   // (The library's roofs collide since step 9: as steps of slabs inside the walls' line, so a player stands on them.)
   'kit.window.leaded', 'kit.window.leaded_band', 'kit.wall.arch_parabola', 'kit.lamp.lantern_hanging', 'kit.library.rug', 'kit.library.runner',
-  // St. John's steps 7-10 (tools/content/kit/campus.mjs): drawn on a wall or a floor, or hung high (the wall, floor or
+  // St. Jasper's steps 7-10 (tools/content/kit/campus.mjs): drawn on a wall or a floor, or hung high (the wall, floor or
   // water does the colliding).
-  'kit.window.stained', 'kit.window.rose', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.roof.vault_bay', 'kit.sport.court_lines', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes',
+  'kit.window.stained', 'kit.window.rose', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.sport.court_lines', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes',
   // St. Jasper's step 14: the gym and pool's fittings collide as nothing (the set pieces lay a block where a body should
   // stop: a locker bank, the diving board).
   'kit.sport.fittings',
+  // St. Jasper's rooms (2026-12): what hangs on a wall (a map, the keys, a portrait, the flag in its stand), and an
+  // indoor plant, as the houseplant it stands for.
+  'kit.school.wall', 'kit.plant.potted',
   // The great chapel's roof timbers hang above head height; its door leaves lie folded back against the wall.
   'kit.roof.truss_bay', 'kit.door.arched_leaves',
+  // The same chapel's rose window in its arch: drawn on both faces of the end wall, which is what collides.
+  'kit.window.rose_arch',
   // The dome kit's ring trims: mouldings 0.2 m proud of the drum's wall, which is what collides.
   'kit.dome.trim_top', 'kit.dome.trim_middle', 'kit.dome.trim_bottom',
   // The built-in closet's front: the wall it is set in is the closet, and collides.
   'kit.cabinet.closet_front',
   // St. Jasper's washrooms: a wall mirror hangs on the wall (the household pack's mirror it stands in for collided as nothing too).
   'kit.cabinet.mirror_wall',
-  // The two either side of a doorway as one prop (St. John's step 4: lighter dorm rooms).
+  // The two either side of a doorway as one prop (St. Jasper's step 4: lighter dorm rooms).
   'kit.cabinet.closet_front_pair',
   // Tileset 11 (Urban & Civilian): the Shop Awning hangs on a wall above head height, as the game's other awnings
   // (prop.awning, prop.mv_awning: no collision). (The doors standing open collide as their leaf since 2026-11-19.)
   'kit.shop.awning',
   // The Wall Shelf hangs on a wall above the floor, as the Quaternius piece it replaces (no collision).
   'kit.shelf.wall',
-  // St. John's step 4b: the Sand Court is walked on as the ground under it.
+  // St. Jasper's step 4b: the Sand Court is walked on as the ground under it.
   'kit.sport.court_sand',
-  // St. John's step 5: the wall boards hang on a wall, thinner than it (the wall collides).
+  // St. Jasper's step 5: the wall boards hang on a wall, thinner than it (the wall collides).
   'kit.board.chalk', 'kit.board.screen',
-  // St. John's step 5b: a pennant string hangs under the ceiling.
+  // St. Jasper's step 5b: a pennant string hangs under the ceiling.
   'kit.board.pennants',
-  // St. John's step 6: the tower's clock face hangs on its wall, thinner than the wall's dressing.
+  // St. Jasper's step 6: the tower's clock face hangs on its wall, thinner than the wall's dressing.
   'kit.sign.clock_face',
-  // St. John's step 7d (the mess hall's kit): hung pieces and pieces drawn on a wall's face.
+  // St. Jasper's step 7d (the mess hall's kit): hung pieces and pieces drawn on a wall's face.
   'kit.roof.timber_bay',
   'kit.lamp.chandelier_bowl',
   'kit.board.flags',
-  'kit.wall.panel_window',
+  'kit.wall.banner', 'kit.wall.panel_window',
   'kit.door.walk_in',
+  // St. Jasper's step 84: the iron sign between the parade field's gate piers, its lower edge 2.35 m over the ground.
+  'kit.sign.gateway',
+  // The camp and vessel kit (2026-12-27): the old pieces they are made to take over from collided with nobody either.
+  'kit.camp.fire', 'kit.camp.lantern', 'kit.camp.banner', 'kit.camp.awning', 'kit.plant.small',
+  'kit.tomb.coins', 'kit.tomb.coin_bag', 'kit.tomb.skull', 'kit.tomb.candles',
+  // The station's floors and cables (2026-12-28): walked over, as the old pieces were.
+  'kit.hull.floor_plate', 'kit.hull.floor_vent', 'kit.hull.cables_floor', 'kit.hull.cables_long', 'kit.hull.cables_hanging', 'kit.hull.viewport', 'kit.house.desk_lamp', 'kit.house.floor_lamp', 'kit.house.plant_column', 'kit.house.plant_leafy', 'kit.house.chandelier_glass',
+  // The home interiors (2026-12-28): walked through, as the old pieces were.
+  'kit.home.candles', 'kit.home.coat_rack', 'kit.home.first_aid', 'kit.home.palm', 'kit.home.rug_round', 'kit.home.rug_round_large',
+  // Its rug, its high stool and its pail, as the old ones (docs/coordination/2026-12-29-living.md).
+  'kit.house.rug_wide', 'kit.house.bar_stool_high', 'kit.house.pail',
+  // Both heaps and the moss, as the old ones (docs/coordination/2026-12-29-ruins.md).
+  'kit.garden.rubble', 'kit.garden.rubble_brick', 'kit.garden.moss_hanging',
+  // The railway's track (2026-12-28) is stepped over, as the old track was: a rail's head stands 0.26 m over the ballast.
+  'kit.train.track', 'kit.train.track_narrow', 'kit.train.rails',
+  // Supplies one walks through, as through the old ones.
+  'kit.supply.rucksack', 'kit.supply.radio', 'kit.supply.fire_ring', 'kit.supply.shovel', 'kit.supply.cook_pot',
+  'kit.hall.wall_torch', 'kit.hall.sword_rack',
+  // Oddments (2026-12-29): walked through, as the old mound, pumpkin and shield were.
+  'kit.oddments.grave_mound', 'kit.oddments.pumpkin', 'kit.oddments.round_shield',
+  // What hangs on a door's leaf (2026-12-28): the leaf collides, not its straps and handles.
+  'kit.hardware.straps', 'kit.hardware.straps_chapel', 'kit.hardware.straps_gothic', 'kit.hardware.knob', 'kit.hardware.lever', 'kit.hardware.ring', 'kit.hardware.pull', 'kit.hardware.push_bar',
 ]);
 
 describe('kit families', () => {
@@ -121,6 +162,15 @@ describe('kit families', () => {
   });
 });
 
+/** Ours is fired clay where the old one was a brown jug, and its shards are that clay's colour (2026-12-28): only drawn. */
+const RECOLOURED_SHARDS = new Map<string, string>([['prop.rn_urn', '#8a5638'], ['prop.dg_vase', '#8a5638'],
+  // (2026-12-29: the stone urn's and the station chair's are their own material's too.)
+  ['prop.urn', '#6d7078'], ['prop.space_chair', '#7a8088']]);
+
+/** Why a swap is not box for box what it replaces: written beside the alias itself (content/kitprops.json, `why`). */
+const WHY = new Map(Object.entries((JSON.parse(readFileSync(new URL('../../../content/kitprops.json', import.meta.url), 'utf8')) as { aliases: Record<string, { why?: string }> }).aliases)
+  .flatMap(([from, a]) => (a.why ? [[from, a.why] as const] : [])));
+
 /** Retired props whose family is another ballistic class on purpose (owner, 2026-11-10: the iron fences are iron), and the class it has. */
 const REMATERIALLED = new Map<string, string>([
   ['prop.iron_fence', 'thin_metal'], ['prop.iron_fence_damaged', 'thin_metal'],
@@ -152,6 +202,23 @@ const REMATERIALLED = new Map<string, string>([
   // Part 11, by the same rule: the anvil (concrete by the guess, so it rang as stone) is iron on a timber block:
   // metal, hard cover as it was. (The coolant pipe and the pipe junction keep their class: metal.)
   ['prop.anvil', 'metal'],
+  // The camp, tomb and vessel pieces (2026-12-28): ten that nothing collides with, before or after, so no round ever meets their class. It was
+  // concrete by the guess; now it is what each is made of. (The fourteen that collide keep theirs: owner, 2026-12-22, "Retain current penetration".)
+  ['prop.plant_small', 'foliage'], ['prop.lantern', 'metal'], ['prop.campfire', 'stone'], ['prop.banner', 'drywall'], ['prop.awning', 'drywall'],
+  ['prop.rn_candles', 'drywall'], ['prop.dg_coin_pile', 'metal'], ['prop.dg_coin_bag', 'drywall'], ['prop.dg_skull', 'stone'], ['prop.dg_banner', 'drywall'],
+  // The big swap (2026-12-29, docs/coordination/2026-12-29-kit-swap.md): all that collide keep the old class, or stop every round where the old one did
+  // (`cast_iron`, 'energy': the station's walls), but for the obelisk, which is stone on St. Jasper's already.
+  ['prop.obelisk', 'stone'], ['prop.sf_wall_astra_tall', 'energy'], ['prop.sf_wall_cables_tall', 'energy'], ['prop.sf_wall_band_tall', 'energy'], ['prop.sf_wall_plastic_tall', 'energy'],
+  ['prop.sf_low_wall_plates', 'energy'], ['prop.sf_low_wall_triangles', 'energy'], ['prop.sf_low_wall_band', 'energy'],
+  // Of the same swap: nothing collides with these, before or after, so no round ever meets their class.
+  ['prop.rail_track', 'metal'], ['prop.hm_desk_lamp', 'metal'], ['prop.hm_floor_lamp', 'metal'], ['prop.dg_wall_torch', 'metal'],
+  ['prop.railroad', 'metal'], ['prop.floor_lamp', 'metal'], ['prop.hm_chandelier', 'metal'], ['prop.os_floor_cables', 'metal'],
+  ['prop.sf_cable_long', 'metal'], ['prop.sf_hanging_cables', 'metal'], ['prop.sf_floor_squares', 'metal'], ['prop.sf_vent', 'metal'],
+  ['prop.sv_cook_pot', 'metal'], ['prop.sv_shovel', 'metal'], ['prop.mine_rails', 'metal'], ['prop.sf_floor_center', 'metal'],
+  ['prop.hm_houseplant_tall', 'drywall'], ['prop.hm_rug', 'drywall'], ['prop.hm_potted_palm', 'drywall'], ['prop.candles', 'drywall'],
+  ['prop.sv_backpack', 'drywall'], ['prop.hm_houseplant', 'drywall'], ['prop.rug_round', 'drywall'], ['prop.sv_radio', 'drywall'],
+  ['prop.sv_medkit_case', 'drywall'], ['prop.hm_rug_round', 'drywall'], ['prop.coat_rack', 'wood'], ['prop.shield', 'wood'],
+  ['prop.dg_sword_mount', 'wood'], ['prop.grave', 'soil'], ['prop.pumpkin', 'foliage'],
 ]);
 
 describe('kit aliases', () => {
@@ -174,20 +241,29 @@ describe('kit aliases', () => {
       const now = getProp(a.model)!;
       // A family of its own size only where nothing collides, before or after (the Wall Shelf).
       if (a.ownSize) expect([was.collision, now.collision], a.from).toEqual([null, null]);
-      else expect(now.size.map((v) => v * a.scale), a.from).toEqual(was.size);
-      expect(now.collision ? now.collision.map((v) => v * a.scale) : null, a.from).toEqual(was.collision);
+      // (A swap with its reason beside it may differ by a hand; people must stand and pass as before: compare-pieces.mts.)
+      else for (let k = 0; k < 3; k++) expect(Math.abs(now.size[k]! * a.scale - was.size[k]!), a.from).toBeLessThanOrEqual(WHY.has(a.from) ? 0.2 : 0.0005);
+      expect(!!now.collision, a.from).toBe(!!was.collision);
+      if (!a.ownSize && !WHY.has(a.from)) for (let k = 0; k < 3; k++) expect(Math.abs((now.collision?.[k] ?? 0) * a.scale - (was.collision?.[k] ?? 0)), a.from).toBeLessThanOrEqual(0.0005);
       // A piece that collided as finer boxes (a fence's posts and rails) is replaced by a family with its own finer
       // boxes (owner, 2026-11-10: kit pieces collide as their own posts and rails; the gaps differ a little from the
       // Kenney ones'), inside the same bounds; a piece that was one box stays one box.
-      expect(!!now.boxes, `${a.from}: one box stays one box, finer boxes stay finer`).toBe(!!was.boxes);
-      for (const b of now.boxes ?? []) for (let k = 0; k < 3; k++) {
-        const half = k === 1 ? now.size[1] : now.size[k]! / 2;
-        expect(b[k]!, a.model).toBeGreaterThanOrEqual(k === 1 ? 0 : -half - 0.001);
-        expect(b[k + 3]!, a.model).toBeLessThanOrEqual(half + 0.001);
+      if (!WHY.has(a.from)) expect(!!now.boxes, `${a.from}: one box stays one box, finer boxes stay finer`).toBe(!!was.boxes);
+      for (const b of now.boxes ?? []) {
+        // (A seventh number turns the box about its own middle: how far its corners reach then.)
+        const [cos, sin] = [Math.abs(Math.cos(b[6] ?? 0)), Math.abs(Math.sin(b[6] ?? 0))];
+        const [w, d] = [(b[3]! - b[0]!) / 2, (b[5]! - b[2]!) / 2];
+        const reach = [w * cos + d * sin, 0, w * sin + d * cos];
+        for (let k = 0; k < 3; k++) {
+          const half = k === 1 ? now.size[1] : now.size[k]! / 2;
+          const mid = (b[k]! + b[k + 3]!) / 2;
+          expect(k === 1 ? b[1]! : mid - reach[k]!, a.model).toBeGreaterThanOrEqual(k === 1 ? 0 : -half - 0.001);
+          expect(k === 1 ? b[4]! : mid + reach[k]!, a.model).toBeLessThanOrEqual(half + 0.001);
+        }
       }
       expect(now.breakable?.health, a.from).toBe(was.breakable?.health);
       expect(now.breakable?.blast, a.from).toEqual(was.breakable?.blast);
-      expect(now.breakable?.debris, a.from).toBe(was.breakable?.debris);
+      expect(now.breakable?.debris, a.from).toBe(RECOLOURED_SHARDS.get(a.from) ?? was.breakable?.debris);
       expect(now.conceals, a.from).toBe(was.conceals);
       // What rounds do (gunplay's ballistic class); the impact's sound family too.
       // (The Kenney iron fences played as thin wood, by their name; ours are thin metal: REMATERIALLED.)
@@ -195,6 +271,14 @@ describe('kit aliases', () => {
       else expect(propMaterial(a.model), a.from).toBe(REMATERIALLED.get(a.from));
       expect(propSurface(a.model), a.from).toBeDefined();
     }
+  });
+
+  it('point at pieces the last version has: a page of that version can join a map played with them', () => {
+    // A family ships one version before an old id points at it, or an older page meets a piece it doesn't know (docs/CONTENT_PIPELINE.md, "Aliases"). The
+    // fixture names the aliased families version 0.13.0 has. A new alias: once its family is in a released version, add it there.
+    const has = JSON.parse(readFileSync(new URL('./fixtures/aliased-in-0.13.0.json', import.meta.url), 'utf8')) as Record<string, string[]>;
+    const known = new Set(Object.entries(has).flatMap(([type, names]) => names.map((n) => `kit.${type}.${n}`)));
+    expect(KIT_ALIASES.filter((a) => !known.has(a.model)).map((a) => `${a.from} -> ${a.model}`)).toEqual([]);
   });
 
   it('give a placement the family and variant, keeping its id, place, facing, scale, solid flag and tint', () => {
@@ -206,7 +290,8 @@ describe('kit aliases', () => {
       const before = breakableOf({ ...e, solid: true });
       const after = breakableOf({ ...out, solid: true });
       // (Its parts are the family's own finer boxes when the retired prop had finer ones.)
-      const whole = <T>(b: T): T => (getProp(a.from)!.boxes && b ? ({ ...b, parts: undefined } as T) : b);
+      // (With its reason beside the alias, its outline may differ too.)
+      const whole = <T>(b: T): T => ((getProp(a.from)!.boxes || WHY.has(a.from)) && b ? ({ ...b, parts: undefined, ...(WHY.has(a.from) ? { box: undefined } : {}) } as T) : b);
       expect(whole(after)).toEqual(whole(before));
     }
     const other = prop({ model: 'prop.sandbag_wall' });
@@ -273,7 +358,7 @@ describe('kit aliases', () => {
       expect(Math.abs(e.position[1] - b.position[1]), e.id).toBeLessThanOrEqual(0.05);
     }
     // (Placements of a prop that collided as finer boxes take the family's own, inside the same bounds: left out here.)
-    const reshaped = new Set(expanded.entities.filter((e) => e.kind === 'prop' && getProp(e.model)?.boxes && propAlias(e.model)).map((e) => e.id));
+    const reshaped = new Set(expanded.entities.filter((e) => e.kind === 'prop' && (getProp(e.model)?.boxes || WHY.has(e.model)) && propAlias(e.model)).map((e) => e.id));
     const same = (boxes: ReturnType<typeof propBoxes>) => boxes.filter((b) => !reshaped.has(b.sourceId));
     expect(same(propBoxes(after))).toEqual(same(propBoxes(before)));
     expect(same(propBoxes(after, true))).toEqual(same(propBoxes(before, true)));
@@ -283,5 +368,117 @@ describe('kit aliases', () => {
   });
   it('checks collision on maps that do place the replaced props', () => {
     expect(mapsWithRetired).toBeGreaterThan(10);
+  });
+});
+
+describe("the gym's curved roof (kit.roof.vault_bay) is solid where it is drawn", () => {
+  // St. Jasper's, 2026-12-24: it was only drawn, so shots, falling bodies and a bot's sight went through it. Three bays in a
+  // row over plain ground, their foot 6.4 m up as the gym has them (the vault springs from the walls' top at 8 m). What is
+  // drawn is read from the models themselves.
+  const FOOT = 6.4;
+  const VARIANTS = getKitFamily('kit.roof.vault_bay')!.variants;
+  const bytes = (file: string): Uint8Array => readFileSync(new URL(`../../client/public/${file}`, import.meta.url));
+  const bays = (variant: number): MapDocument => {
+    const map = makeMap([]);
+    map.terrain = newTerrain(120, 2, [0, 0], 'grass');
+    map.entities = [-8, 0, 8].map((z, i) => prop({ id: `bay${i}`, model: 'kit.roof.vault_bay', variant: variant || undefined, position: [0, FOOT, z], yaw: 0 }));
+    return map;
+  };
+  /** The heights of the boards and of the sheet over them at (x, z): the two highest faces a plumb line meets in the model. */
+  const drawnAt = (file: string): ((x: number, z: number) => [number, number]) => {
+    const { positions: p, indices } = glbShotMesh(bytes(file))!;
+    return (x, z) => {
+      const lz = z - 8 * Math.round(z / 8);
+      const ys: number[] = [];
+      for (let i = 0; i < indices.length; i += 3) {
+        const [a, b, c] = [indices[i]! * 3, indices[i + 1]! * 3, indices[i + 2]! * 3] as [number, number, number];
+        const area = (p[b]! - p[a]!) * (p[c + 2]! - p[a + 2]!) - (p[c]! - p[a]!) * (p[b + 2]! - p[a + 2]!);
+        if (Math.abs(area) < 1e-9) continue;
+        const u = ((x - p[a]!) * (p[c + 2]! - p[a + 2]!) - (p[c]! - p[a]!) * (lz - p[a + 2]!)) / area;
+        const w = ((p[b]! - p[a]!) * (lz - p[a + 2]!) - (x - p[a]!) * (p[b + 2]! - p[a + 2]!)) / area;
+        if (u < -1e-6 || w < -1e-6 || u + w > 1 + 1e-6) continue;
+        ys.push(FOOT + p[a + 1]! + u * (p[b + 1]! - p[a + 1]!) + w * (p[c + 1]! - p[a + 1]!));
+      }
+      const sheet = Math.max(...ys);
+      return [Math.max(...ys.filter((y) => y < sheet - 0.03)), sheet];
+    };
+  };
+  beforeAll(() => initPhysics());
+
+  it('a body of each size dropped on it stands on its sheet, and walks over the crown and off the far edge', () => {
+    const map = bays(2);
+    const world = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    const at = drawnAt(VARIANTS[2]!.file);
+    for (const [size, { scale }] of Object.entries(BODY_SIZES)) {
+      const body = world.createPlayerCollider();
+      const go = (s: MoveState, ticks: number, input: Partial<ReturnType<typeof emptyInput>>): MoveState => {
+        for (let i = 0; i < ticks; i++) s = stepMovement(world, body, s, { ...emptyInput(i), ...input }, 1, undefined, 1, { scale });
+        return s;
+      };
+      for (let x = -11.2; x < 11.3; x += 0.7) {
+        const s = go({ pos: { x, y: 12, z: x / 2 }, velY: 0, grounded: false }, 100, {});
+        const over = s.pos.y - at(s.pos.x, s.pos.z)[1];
+        // (A slab's step, 0.1 m, and what a foot 0.4 m wide leans over the edge of the next one.)
+        expect(over, `${size} dropped at x ${x.toFixed(1)}: feet over the sheet`).toBeGreaterThan(-0.03);
+        expect(over, `${size} dropped at x ${x.toFixed(1)}: feet over the sheet`).toBeLessThan(0.17);
+      }
+      const end = go(go({ pos: { x: 11, y: 9, z: 1 }, velY: 0, grounded: false }, 60, {}), 600, { forward: 1, yaw: -Math.PI / 2 });
+      expect(end.pos.x, `${size} walks off the far edge`).toBeLessThan(-12);
+      expect(end.pos.y, `${size} is on the ground`).toBeLessThan(0.5);
+      world.removeCollider(body);
+    }
+    world.free();
+  });
+
+  it.each(VARIANTS.map((v) => [v.name, v] as const))('%s: shots from above, below, aslant and level stop on the boards as drawn, and none stops beside them', (_, v) => {
+    const map = bays(v.index);
+    const world = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    const shapes = PropShotShapes.build(map, bytes);
+    world.usePropShots(shapes, map); // as a match does: a round that strikes a prop's box is tested against its model
+    const at = drawnAt(v.file);
+    type P = readonly [number, number, number];
+    const shoot = (a: P, b: P, sight = false): P | null => {
+      const d = b.map((q, k) => q - a[k]!) as unknown as P;
+      const len = Math.hypot(...d);
+      const dir = { x: d[0] / len, y: d[1] / len, z: d[2] / len };
+      const from = { x: a[0], y: a[1], z: a[2] };
+      const t = sight ? world.raycastWorld(from, dir, len) : (world.raycastHit(from, dir, len)?.dist ?? null);
+      return t === null ? null : [a[0] + dir.x * t, a[1] + dir.y * t, a[2] + dir.z * t];
+    };
+    const wrong: string[] = [];
+    const on = (what: string, a: P, b: P, off = 0.01, sight = false): void => {
+      const hit = shoot(a, b, sight);
+      const [boards, sheet] = hit ? at(hit[0], hit[2]) : [0, 0];
+      if (!hit || hit[1] < boards - off || hit[1] > sheet + off) wrong.push(`${what} from (${a}) to (${b}): ${hit ? `stops at (${hit.map((q) => q.toFixed(3))}), boards ${boards.toFixed(3)}, sheet ${sheet.toFixed(3)}` : 'goes through'}`);
+    };
+    const free = (what: string, a: P, b: P): void => {
+      const hit = shoot(a, b);
+      if (hit) wrong.push(`${what} from (${a}) to (${b}) stops at (${hit.map((q) => q.toFixed(3))})`);
+    };
+    // (Clear of the ribs and trusses, which hang under the boards in each bay's middle: z -8, 0 and 8.)
+    for (const z of [-11.6, -9.3, -6.7, -4.1, -2.9, -1.2, 1.4, 3.7, 5.1, 6.6, 9.7, 11.6]) {
+      for (let x = -11.4; x < 11.5; x += 0.3) {
+        on('down', [x, 14, z], [x, 2, z]);
+        on('up', [x, 2, z], [x, 14, z]);
+        on('aslant', [x * 0.6, 2, z], [x * 0.6 + 6, 14, z]);
+        on("a bot's sight down", [x, 14, z], [x, 2, z], 0.12, true);
+        on("a bot's sight up", [x, 2, z], [x, 14, z], 0.12, true);
+      }
+      for (let y = FOOT + 1.65; y < FOOT + 3.88; y += 0.06) {
+        for (const side of [-1, 1]) {
+          on('level, from inside', [0, y, z], [14 * side, y, z]);
+          on('level, from outside', [14 * side, y, z], [0, y, z]);
+        }
+      }
+    }
+    for (let x = -11.4; x < 11.5; x += 0.3) {
+      const [boards, sheet] = at(x, 2);
+      free('4 cm over the sheet', [x, sheet + 0.04, -3.9], [x, sheet + 0.04, 3.9]);
+      free('4 cm under the boards', [x, boards - 0.04, 1], [x, boards - 0.04, 3.9]);
+    }
+    free('over the crown', [-14, FOOT + 4, 2], [14, FOOT + 4, 2]);
+    shapes.free();
+    world.free();
+    expect(wrong.length, wrong.slice(0, 5).join('\n')).toBe(0);
   });
 });

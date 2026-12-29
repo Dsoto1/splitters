@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
@@ -12,6 +12,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { InternalTexture, InternalTextureSource } from '@babylonjs/core/Materials/Textures/internalTexture';
 import { PrepareDefinesForLight } from '@babylonjs/core/Materials/materialHelper.functions';
 import { Atmosphere } from '../src/game/atmosphere.ts';
+import { ShadowCache } from '../src/game/shadowCache.ts';
 
 const engines: NullEngine[] = [];
 afterEach(() => {
@@ -29,8 +30,13 @@ function engineWithCascades(): NullEngine {
 }
 
 /** A scene at High with the first seat's camera and the sun, and a second seat's camera. */
-function high() {
+function high(msaa = false) {
   const engine = engineWithCascades();
+  // (A NullEngine has no multisampling, so one view would look like two; a WebGL2 card has 4x.)
+  if (msaa) {
+    Object.defineProperty(engine, 'webGLVersion', { value: 2 });
+    engine.getCaps().maxMSAASamples = 4;
+  }
   const scene = new Scene(engine);
   const first = new FreeCamera('first', new Vector3(0, 2, 0), scene);
   const second = new FreeCamera('second', new Vector3(200, 2, 0), scene);
@@ -61,6 +67,23 @@ describe('split screen at High: each seat its own cascades', () => {
     expect(sun.getShadowGenerator()).toBe(main);
   });
 
+  it('a player leaves in the middle of a match: one view keeps two views\' anti-aliasing until the next map', () => {
+    const { first, second, atmosphere } = high(true);
+    const p = (atmosphere as unknown as { pipeline: { samples: number; fxaaEnabled: boolean } }).pipeline;
+    const own = [p.samples, p.fxaaEnabled];
+    atmosphere.setCameras([first, second]);
+    const split = [p.samples, p.fxaaEnabled];
+    expect(split).toEqual([1, true]);
+    expect(own).toEqual([4, false]);
+    atmosphere.setCameras([first], true);
+    expect([p.samples, p.fxaaEnabled]).toEqual(split);
+    // (Told twice as the views are laid out again: still kept.)
+    atmosphere.setCameras([first], true);
+    expect([p.samples, p.fxaaEnabled]).toEqual(split);
+    atmosphere.oneViewAgain();
+    expect([p.samples, p.fxaaEnabled]).toEqual(own);
+  });
+
   it("the seat's map draws the first map's casters (sorted once a frame by the nearest seat), never a list of its own", () => {
     const { scene, first, second, sun, atmosphere } = high();
     // As the view lays two seats out: both cameras drawn, the atmosphere told.
@@ -82,6 +105,58 @@ describe('split screen at High: each seat its own cascades', () => {
     // Beside the second seat, past the first seat's reach: it casts, and both maps have it.
     expect(seatList).toContain(box);
     expect([...seatList]).toEqual([...mainList]);
+  });
+
+  it('what is switched off is not asked about at all, still or moving, and is back in the picture it is switched on', () => {
+    const { scene, sun } = high();
+    const main = (sun.getShadowGenerator() as CascadedShadowGenerator).getShadowMap()!;
+    const [wall, runner, source] = ['wall', 'runner', 'source'].map((n, i) => {
+      const b = CreateBox(n, { size: 2 }, scene);
+      b.position.set(5 + 3 * i, 1, 0);
+      return b;
+    });
+    wall!.computeWorldMatrix(true);
+    wall!.freezeWorldMatrix();
+    source!.createInstance('copy').position.set(9, 1, 0);
+    const names = () => (scene.render(), [...(main.getCustomRenderList!(0, main.renderList!, main.renderList!.length) ?? [])].map((m) => m.name).filter((n) => ['wall', 'runner', 'source', 'copy'].includes(n)).sort());
+    expect(names()).toEqual(['copy', 'runner', 'source', 'wall']);
+    // An instances' source stays (Babylon notes the picture on it), its copies draw.
+    for (const m of [wall, runner, source]) m!.setEnabled(false);
+    let asked = 0;
+    const bounds = runner!.getBoundingInfo.bind(runner!);
+    runner!.getBoundingInfo = () => (asked++, bounds());
+    expect(names()).toEqual(['copy', 'source']);
+    expect(asked).toBe(0);
+    for (const m of [wall, runner]) m!.setEnabled(true);
+    expect(names()).toEqual(['copy', 'runner', 'source', 'wall']);
+    expect(asked).toBeGreaterThan(0);
+  });
+
+  it("what casts for one view's map alone (a map's forest border) is in that map only, before, while and after a second player is there", () => {
+    const { scene, first, second, sun, atmosphere } = high();
+    const main = (sun.getShadowGenerator() as CascadedShadowGenerator).getShadowMap()!;
+    const [light, drawn, crate] = ['light', 'drawn', 'crate'].map((n, i) => {
+      const b = CreateBox(n, { size: 2 }, scene);
+      b.position.set(5 + 3 * i, 1, 0);
+      return b;
+    });
+    light!.metadata = { shadowView: 'first', staticCaster: true };
+    drawn!.metadata = { shadowView: 'further' };
+    // (They join the casters before the first frame drawn: Atmosphere.sortNew.)
+    const names = (list: readonly { name: string }[] | null) => (list ?? []).map((m) => m.name).filter((n) => ['light', 'drawn', 'crate'].includes(n)).sort();
+    const firsts = () => (scene.render(), names(main.getCustomRenderList!(0, main.renderList!, main.renderList!.length)));
+    expect(firsts()).toEqual(['crate', 'light']);
+    // A second player joins.
+    scene.activeCameras = [first, second];
+    second.position.set(10, 2, 0);
+    atmosphere.setCameras([first, second]);
+    expect(firsts()).toEqual(['crate', 'light']);
+    const own = (sun.getShadowGenerator(second) as CascadedShadowGenerator).getShadowMap()!;
+    expect(names(own.getCustomRenderList!(0, [], 0))).toEqual(['crate', 'drawn']);
+    // And leaves.
+    atmosphere.setCameras([first]);
+    scene.activeCameras = [first];
+    expect(firsts()).toEqual(['crate', 'light']);
   });
 
   it("the seat's map leaves out of each cascade what the first map would: outside its square, a speck, another cascade's set", async () => {
@@ -159,6 +234,33 @@ describe('split screen at High: each seat its own cascades', () => {
     scene.render();
     (kept as unknown as { _currentLayer: number })._currentLayer = 2;
     expect(kept.customAllowRendering(block.subMeshes[0]!)).toBe(true);
+  });
+
+  it("what a kept square takes in is drawn into it whether or not this picture sees its shadow: the square stays while the view turns", async () => {
+    // (No depth to copy in a NullEngine: a stand-in for the cache, whose squares all start from their kept depth.)
+    let takes = false;
+    const cache = { isStatic: () => false, drawsStatic: () => false, takesIn: () => takes, invalidate() {}, dispose() {} };
+    const attach = vi.spyOn(ShadowCache, 'attach').mockReturnValue(cache as unknown as ShadowCache);
+    const { scene, sun } = high();
+    attach.mockRestore();
+    const map = sun.getShadowGenerator() as CascadedShadowGenerator;
+    // Dropped 20 m behind the camera, which looks along +z.
+    const dropped = CreateBox('dropped', { size: 1 }, scene);
+    dropped.position.set(0, 0.5, -20);
+    map.getShadowMap()!.renderList!.push(dropped);
+    await new Promise((r) => setTimeout(r, 0));
+    scene.render();
+    scene.render();
+    const drawnIn = () => [0, 1, 2].filter((layer) => {
+      (map as unknown as { _currentLayer: number })._currentLayer = layer;
+      return map.customAllowRendering(dropped.subMeshes[0]!);
+    });
+    const onTop = drawnIn();
+    takes = true;
+    const taken = drawnIn();
+    expect(onTop).toEqual([]);
+    // (The far square reaches that far back; the middle one, fitted to the view here, doesn't.)
+    expect(taken).toEqual([2]);
   });
 
   it("the seat's map keeps the low levels of instanced props: they stand for copies, parked under the map as their source is", () => {

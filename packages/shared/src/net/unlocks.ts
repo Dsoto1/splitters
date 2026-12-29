@@ -358,6 +358,12 @@ export function setUnlockCampaign(data: UnlockCampaign): void {
   rebuild();
 }
 
+/** How many the career downed with the weapon class `cls` (weaponClass). 0 until the weapon table is in (setUnlockWeapons). */
+export function classDowns(cls: string, c: Pick<ChallengeCareer, 'weaponKills'>): number {
+  const kills = c.weaponKills ?? {};
+  return (weaponDefs ?? []).reduce((n, d) => n + (handWeapon(d) && weaponClass(d) === cls && Object.prototype.hasOwnProperty.call(kills, d.id) ? kills[d.id]! : 0), 0);
+}
+
 export const unlockByKey = (key: string): Unlock | undefined => UNLOCKS.find((u) => unlockKey(u) === key);
 
 /** What a lock check knows: your career and the prize bubbles you found (unlock keys). */
@@ -427,11 +433,12 @@ export function unlockHint(u: Unlock, mapName: (id: string) => string = (id) => 
   return `Find the prize bubble on ${mapName(u.how.prize)}`;
 }
 
-/** What a match unlocked: earned with it (`after`) and not before. */
+/** What a match unlocked: earned with it (`after`) and not before. What its Story win brought comes first: the results name only the first few. */
 export function newUnlocks(before: UnlockProgress, after: UnlockProgress): Unlock[] {
   const had = earnedUnlocks(before);
   const now = earnedUnlocks(after);
-  return UNLOCKS.filter((u) => now.has(unlockKey(u)) && !had.has(unlockKey(u)));
+  const got = UNLOCKS.filter((u) => now.has(unlockKey(u)) && !had.has(unlockKey(u)));
+  return [...got.filter((u) => 'story' in u.how), ...got.filter((u) => !('story' in u.how))];
 }
 
 /** The XP total at which `level` starts. */

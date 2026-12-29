@@ -8,8 +8,8 @@ import { VantageBoard } from '../src/bots/vantage.ts';
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
 /**
- * One bot on St. Jasper's dropped into the pool (setpiece.pool_hall: water 1.4 m deep below a deck 1.5 m up, one
- * ladder out at the deep end) and sent to a sniper spot on the deck. When it got there (ticks, -1: never), and whether
+ * One bot on St. Jasper's dropped into the pool (setpiece.pool_hall with Depth: Shallow and deep ends: a deck 1.5 m up,
+ * 1.4 m of water in the south with a ladder on its east side, 0.7 m in the north with steps out) and sent to a sniper spot on the deck. When it got there (ticks, -1: never), and whether
  * it got onto the ladder. The owner's live TDM, 2026-12-12: bots stood in the water by the ladder for good, as swimming
  * took the ladder away (movement.ts stepMovement).
  */
@@ -40,16 +40,18 @@ function outOfThePool(from: Vec3, to: Vec3, seconds: number): { arrived: number;
 }
 
 describe("bots get out of St. Jasper's pool", () => {
-  it('from mid-pool to the deck, in under half a minute', () => {
+  it('from mid-pool to the deck: each of three starts gets there, the middle one in under half a minute', () => {
     // Mid-pool to the west deck (the locker wing's side): up the ladder, or since a jump works from the bottom
-    // (STJ-DEEP-JUMP) over the edge.
-    const r = outOfThePool({ x: 172, y: 0.05, z: 20 }, { x: 165.8, y: 1.5, z: 21.5 }, 45);
-    expect(r.arrived).toBeGreaterThanOrEqual(0);
-    expect(r.arrived).toBeLessThan(TICK_RATE * 30);
-  }, 90_000);
+    // (STJ-DEEP-JUMP) over the edge. (Three starts: how many tries the edge takes is luck. Of 77 starts across the pool
+    // 7 took over half a minute, 15 s on average, so one start alone is a coin's throw at any change of a route.)
+    // The last one stands in the shallow end, whose floor is 0.7 m higher.
+    const at = [[14, 0.05], [20, 0.05], [26, 0.75]].map(([z, y]) => outOfThePool({ x: 172, y: y!, z: z! }, { x: 165.8, y: 1.5, z: 21.5 }, 60).arrived);
+    expect(Math.min(...at)).toBeGreaterThanOrEqual(0);
+    expect([...at].sort((x, y) => x - y)[1]).toBeLessThan(TICK_RATE * 30);
+  }, 180_000);
 
   it('up the pool ladder when that is the way: from its foot to the deck behind it', () => {
-    const r = outOfThePool({ x: 170, y: 0.05, z: 30.5 }, { x: 170, y: 1.5, z: 33.6 }, 45);
+    const r = outOfThePool({ x: 176, y: 0.05, z: 17.5 }, { x: 179.2, y: 1.5, z: 17.5 }, 45);
     expect(r.climbed).toBe(true);
     expect(r.arrived).toBeGreaterThanOrEqual(0);
     expect(r.arrived).toBeLessThan(TICK_RATE * 30);

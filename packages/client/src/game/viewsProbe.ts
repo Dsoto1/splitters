@@ -18,8 +18,9 @@ export function measuredViews(): number {
   }
 }
 
-/** Babylon viewports (x and y from the bottom left) of a layout's views. */
-export function viewRects(n: number): Viewport[] {
+/** Babylon viewports (x and y from the bottom left) of a layout's views; `side`: two stand side by side (twoLayout.ts). */
+export function viewRects(n: number, side = false): Viewport[] {
+  if (n === 2 && side) return [new Viewport(0, 0, 0.5, 1), new Viewport(0.5, 0, 0.5, 1)];
   if (n === 2) return [new Viewport(0, 0.5, 1, 0.5), new Viewport(0, 0, 1, 0.5)];
   const quarters = [new Viewport(0, 0.5, 0.5, 0.5), new Viewport(0.5, 0.5, 0.5, 0.5), new Viewport(0, 0, 0.5, 0.5), new Viewport(0.5, 0, 0.5, 0.5)];
   return n <= 1 ? [new Viewport(0, 0, 1, 1)] : quarters.slice(0, n);
@@ -31,6 +32,11 @@ const WIDEST = 21 / 9;
 /** The vertical field of view a view of this shape (width over height) is drawn with, for a player's own `fov`. */
 export function viewFov(fov: number, aspect: number): number {
   return aspect > WIDEST ? 2 * Math.atan((Math.tan(fov / 2) * WIDEST) / aspect) : fov;
+}
+
+/** The tangent of half the angle a view of this shape shows across its shorter side, drawn for a player's own `fov` (a scope's marks: holdover.ts). */
+export function shorterHalfTan(fov: number, aspect: number): number {
+  return Math.tan(viewFov(fov, aspect) / 2) * Math.min(1, aspect);
 }
 
 /**

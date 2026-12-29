@@ -15,6 +15,7 @@ import {
   emptySelection,
   flipCommand,
   groupCommand,
+  groupThings,
   mirrorSetPieceCommand,
   normalizeYaw,
   pasteCommand,
@@ -23,7 +24,6 @@ import {
   selectionMiddle,
   setPieceMirrorRefusal,
   settlePropsCommand,
-  supportBoxes,
   ungroupCommand,
   withCopiedGroups,
   yawStep,
@@ -91,6 +91,12 @@ export class SelectionEdits {
     } else if (this.app.tool.kind === 'spawn') {
       this.app.spawnYaw = normalizeYaw(this.app.spawnYaw + yawStep('spawn', fine));
       this.app.toast(deg(this.app.spawnYaw));
+    } else if (this.app.tool.kind === 'propgroup') {
+      // By a wall it stands in quarters from it; in the open Shift turns it by the finer step.
+      const deg15 = (Math.round(((this.app.propGroups.turn + yawStep('block', fine)) * 12) / Math.PI) % 24) * 15;
+      this.app.propGroups.turn = (deg15 * Math.PI) / 180;
+      this.app.toast(`${this.app.toolName(this.app.tool)} turned ${deg15}°`);
+      this.app.hover.updateHover();
     } else if (this.app.tool.kind === 'prop' || this.app.tool.kind === 'mount') {
       this.app.propYaw = normalizeYaw(this.app.propYaw + yawStep(this.app.tool.kind, fine));
       this.app.toast(deg(this.app.propYaw));
@@ -140,7 +146,7 @@ export class SelectionEdits {
     if ('error' in r) return this.app.toast(`Can't group: ${r.error}`, true);
     if (this.app.run('Group', r.command)) {
       this.app.inspector.renderInspector();
-      this.app.toast(`Grouped ${r.group.members.length} things · a click on any picks them all (Alt-click: one) · Ctrl+Shift+G ungroups`);
+      this.app.toast(`Grouped ${plural(groupThings(this.app.doc, r.group).length, 'thing')} · a click on any picks them all (Alt-click: one) · Ctrl+Shift+G ungroups`);
     }
   }
 
@@ -263,8 +269,8 @@ export class SelectionEdits {
   }
 
   settleProps(ids?: readonly string[]): void {
-    const cmd = settlePropsCommand(this.app.doc, ids, supportBoxes(this.app.viewDoc));
-    if (cmd.kind === 'updateEntities' && cmd.after.length === 0) return this.app.toast('Already on the ground');
+    const cmd = settlePropsCommand(this.app.doc, ids, this.app.viewDoc);
+    if (cmd.kind === 'updateEntities' && cmd.after.length === 0) return this.app.toast(ids ? 'Nothing to settle: it stands on something already' : 'Already on the ground');
     if (this.app.run('Settle props', cmd)) this.app.toast(`Settled ${plural(cmd.kind === 'updateEntities' ? cmd.after.length : 0, 'prop')}`);
   }
 }

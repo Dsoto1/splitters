@@ -190,10 +190,11 @@ export const Rotation = z.union([z.literal(0), z.literal(1), z.literal(2), z.lit
 /**
  * Breakable walls (format v54; sim/breakWalls.ts): a placed piece's walls a blast (or, with `shots`, gunfire too) can
  * break into a ragged hole, back at the next round. A wall between two pieces is one wall: it breaks if either side
- * is marked. Facaded pieces and see-through sides (fences, bars) never break.
+ * is marked. A facade built of boxes breaks with its wall; a wall behind one drawn from models (MODEL_FACADES) and a
+ * see-through side (fences, bars) never break.
  */
 export const BreakWalls = z.object({
-  /** The sides that break (tile-local edge keys, as `edges`); absent: every wall side of the piece. */
+  /** The sides that break (tile-local edge keys, as `edges`; a set piece's, of its own frame); absent: every wall side of the piece. */
   sides: z.array(EdgeKey).max(256).optional(),
   /** Damage it takes before it gives way; absent: BREAK_WALL_HEALTH.default. */
   health: z.number().int().min(BREAK_WALL_HEALTH.min).max(BREAK_WALL_HEALTH.max).optional(),
@@ -322,22 +323,51 @@ const TeamFilter = z
  * How a door looks (Style Packs): `sliding` steel leaves (the default),
  * `blast` a heavy hazard-striped blast door, `saloon` swinging louvred
  * half-doors, `vault` a round bank-vault door that swings open. Looks only:
- * every style opens, locks and blocks the same way.
+ * every style opens, locks and blocks the same way. (Format v82) From `dorm`
+ * on they are made of parts (doorMakes.ts): each has its own doorway, and its
+ * leaves move as they are drawn.
  */
-export const DOOR_STYLES = ['sliding', 'blast', 'saloon', 'vault', 'portcullis', 'oak', 'arched'] as const;
+export const DOOR_STYLES = ['sliding', 'blast', 'saloon', 'vault', 'portcullis', 'oak', 'arched', 'painted', 'dorm', 'entrance', 'chapel', 'gym', 'utility'] as const;
 export type DoorStyle = (typeof DOOR_STYLES)[number];
-export const DOOR_STYLE_LABELS: Record<DoorStyle, string> = { sliding: 'Sliding steel', blast: 'Blast door', saloon: 'Saloon doors', vault: 'Vault door', portcullis: 'Portcullis', oak: 'Oak door (iron-bound)', arched: 'Arched door' };
+export const DOOR_STYLE_LABELS: Record<DoorStyle, string> = { sliding: 'Sliding steel', blast: 'Blast door', saloon: 'Saloon doors', vault: 'Vault door', portcullis: 'Portcullis', oak: 'Oak door (iron-bound)', arched: 'Arched door', painted: 'Painted door', dorm: 'Dorm door', entrance: 'Oak entrance', chapel: 'Chapel door', gym: 'Gym door', utility: 'Utility door' };
 
 /**
  * The doorways a door cuts in the wall it stands in (doors that fit themselves, v52: editor/doorFit.ts): the edge
  * style of a tile's side, or of a free block's `doorways`. Every look but the Arched door (v52: a round-headed oak
- * double door 3.6 m high) is square, 3 m by 3 m: the Doorway.
+ * double door 3.6 m high) is square, 3 m by 3 m: the Doorway; a door of `room` size has the Room doorway, 2 m by 2.6 m.
  */
-export const DOORWAY_STYLES = ['door', 'door_arched'] as const;
+export const DOORWAY_STYLES = ['door', 'door_arched', 'door_room', 'door_gothic', 'door_round'] as const;
 export type DoorwayStyle = (typeof DOORWAY_STYLES)[number];
 /** Edge styles a free block's doorway can be cut in (v60): every built style but a plain wall (`auto`, `open` and `wall` cut nothing). */
 export const OPENING_STYLES = EDGE_STYLES.filter((s) => s !== 'auto' && s !== 'open' && s !== 'wall') as unknown as readonly [Exclude<(typeof EDGE_STYLES)[number], 'auto' | 'open' | 'wall'>, ...Exclude<(typeof EDGE_STYLES)[number], 'auto' | 'open' | 'wall'>[]];
-export const doorwayOf = (style: DoorStyle | undefined): DoorwayStyle => (style === 'arched' ? 'door_arched' : 'door');
+
+/** What the leaf of a door made of parts comes in; which look has which: doorMakes.ts. */
+export const DOOR_FINISHES = ['oak', 'walnut', 'light', 'white', 'navy', 'green', 'dark', 'weathered', 'red', 'maroon', 'grey', 'sand'] as const;
+export type DoorFinish = (typeof DOOR_FINISHES)[number];
+export const DOOR_HANDLES = ['none', 'knob', 'ring', 'pull', 'lever', 'push_bar'] as const;
+export const DOOR_HINGES = ['plain', 'straps', 'scrolls'] as const;
+/** What a door's hardware is of. */
+export const DOOR_METALS = ['iron', 'brass', 'steel'] as const;
+export const DOOR_THRESHOLDS = ['none', 'wood', 'stone', 'metal'] as const;
+export const DOOR_MOTIONS = ['swing', 'slide', 'rise'] as const;
+/** (Format v82) What a door made of parts has other than its look comes with (doorMakes.ts). An older look has no use for them. */
+export const DoorParts = z.object({
+  finish: z.enum(DOOR_FINISHES).optional(),
+  handle: z.enum(DOOR_HANDLES).optional(),
+  hinges: z.enum(DOOR_HINGES).optional(),
+  metal: z.enum(DOOR_METALS).optional(),
+  threshold: z.enum(DOOR_THRESHOLDS).optional(),
+  motion: z.enum(DOOR_MOTIONS).optional(),
+  /** Where a single leaf hangs, seen from the door's back, looking the way it faces. Absent: right (its own +x). */
+  hinge: z.enum(['left', 'right']).optional(),
+  /** Which way it swings: the way the door faces (its own +z), the other way, or away from whoever opens it. */
+  into: z.enum(['front', 'back', 'away']).optional(),
+  /** The Chapel door's top: round (absent) or pointed, each with a doorway of its shape. */
+  top: z.enum(['round', 'pointed']).optional(),
+  /** Its number plate. */
+  number: z.string().regex(/^[0-9A-Z]{1,4}$/).optional(),
+});
+export type DoorParts = z.infer<typeof DoorParts>;
 
 /** A sliding double door, sized for a Classic Grid doorway (3 m × 3 m). */
 export const DoorEntity = EntityBase.extend({
@@ -345,6 +375,12 @@ export const DoorEntity = EntityBase.extend({
   yaw: Yaw,
   /** Look (absent: sliding). */
   style: z.enum(DOOR_STYLES).optional(),
+  /**
+   * (Format v81) `room`: 2 m wide and 2.6 m high, for the Room doorway (a house's, a study's). Absent: 3 m
+   * by 3 m. Two sizes that fit two openings, no free width: a leaf fills its frame. The Arched door has one size only.
+   */
+  size: z.literal('room').optional(),
+  parts: DoorParts.optional(),
   startOpen: z.boolean().default(false),
   locked: z.boolean().default(false),
   /** Opens by itself when a player comes close (if unlocked). Otherwise players press E, or logic opens it. */
@@ -678,6 +714,11 @@ export const BlockEntity = EntityBase.extend({
    * shots and cracks. Solid behaviour only.
    */
   glass: z.enum(GLASS_KINDS).optional(),
+  /**
+   * What the frames of its openings are in where they would follow the theme's trim (format v81;
+   * docs/MAPMAKER_PAINTING_PLAN.md, "Keep current look"). A finish that brings a dressing of its own frames them in that.
+   */
+  frames: SurfaceStyle.optional(),
   /**
    * Doorways cut through it (v52, doors that fit themselves: a door placed in a wall of free blocks cuts its doorway;
    * map/blockDoorways.ts builds it). Each is an edge style's doorway (`style`) across the block's long side: its
@@ -1318,8 +1359,11 @@ export type GlassSettings = z.infer<typeof GlassSettings>;
  */
 export const SET_PIECE_MATERIAL_ROLES = ['stone', 'trim', 'floor', 'paving', 'roof', 'wood', 'metal'] as const;
 export type SetPieceMaterialRole = (typeof SET_PIECE_MATERIAL_ROLES)[number];
-/** And the roles that are a look rather than a material: the facade rooms wear, the doors' style, the windows' glass. */
-export const SET_PIECE_ROLES = [...SET_PIECE_MATERIAL_ROLES, 'facade', 'door', 'glass'] as const;
+/**
+ * And the roles no part names: looks rather than materials (the facade rooms wear, the doors' style, the windows' glass),
+ * and what the frames of openings in built walls are in (`frames`: a material, in place of the theme's trim).
+ */
+export const SET_PIECE_ROLES = [...SET_PIECE_MATERIAL_ROLES, 'facade', 'door', 'glass', 'frames'] as const;
 export type SetPieceRole = (typeof SET_PIECE_ROLES)[number];
 
 /** What each role is: a material role a library material (and tint), `facade` a facade, `door` a door style, `glass` a glass kind or none. */
@@ -1334,6 +1378,8 @@ export const SetPieceRoleValues = z.object({
   facade: z.enum(FACADES).optional(),
   door: z.enum(DOOR_STYLES).optional(),
   glass: z.enum([...GLASS_KINDS, 'none']).optional(),
+  /** (Format v81) the frames of its walls' openings, where they would follow the theme's trim (a block's `frames`). */
+  frames: SurfaceStyle.optional(),
 });
 export type SetPieceRoleValues = z.infer<typeof SetPieceRoleValues>;
 export type SetPieceRoleValuesInput = z.input<typeof SetPieceRoleValues>;
@@ -1354,6 +1400,8 @@ export const SetPieceLookDef = z.object({
 export type SetPieceLookDef = z.infer<typeof SetPieceLookDef>;
 /** How many looks of its own a map may carry. */
 export const MAX_MAP_LOOK_DEFS = 32;
+/** Set pieces (structures too) a map may carry of its own (`setPieceDefs`). */
+export const MAX_MAP_SET_PIECE_DEFS = 64;
 
 /**
  * A set piece's options (format v42): named choices a placement makes in MapMaker's inspector (`overrides.options`),
@@ -1420,7 +1468,7 @@ export const SetPiecePart = z.discriminatedUnion('kind', [
   SetPieceDoorPart,
   LadderEntity.omit({ id: true }).extend({ when: PartWhen }),
   LightEntity.omit({ id: true }).extend({ when: PartWhen }),
-  // A body of water (St. John's pool, docs/map-briefs/st_johns): only shipped pieces have one. MapMaker's "Make set
+  // A body of water (St. Jasper's pool, docs/map-briefs/st_johns): only shipped pieces have one. MapMaker's "Make set
   // piece" leaves water out (editor/setPieceEdit.ts PART_KINDS), so no map's own piece carries it and maps stay as
   // readable as they were (no format change).
   WaterEntity.omit({ id: true }).extend({ when: PartWhen }),
@@ -1483,8 +1531,20 @@ export const BUILDING_EDGE_STYLES = EDGE_STYLES.filter((s): s is BuildingEdgeSty
 const StyleId = z.string().regex(/^[a-z0-9_]{2,40}$/);
 /** (Format v69) a derived building part's address: `<storey>:<what>:<where>`, with `#n` for the nth part made there. */
 export const PartAddress = z.string().regex(/^-?\d{1,2}:[a-z]{2,8}:[a-zA-Z0-9,.-]{1,24}(#\d{1,3})?$/);
+/**
+ * (Format v80) The most addresses a building, or one copy of it, may hold paint on, and leave out: more than any building
+ * has. (At most 1,024 parts, 17 of them slabs of at most 1,024 bays, each bay an address of its own: under 18,500.)
+ */
+export const MAX_HELD_ADDRESSES = 32_768;
+const fewEnough = (r: Record<string, unknown>): boolean => Object.keys(r).length <= MAX_HELD_ADDRESSES;
+const TOO_MANY = `at most ${MAX_HELD_ADDRESSES} painted parts and bays`;
+/** (Format v80) the number a building's own prop or light goes by (BuildingData `things`), and the highest there is. */
+export const MAX_THING_NUMBER = 9999;
+const ThingRef = z.number().int().min(1).max(MAX_THING_NUMBER);
 export const BuildingDoor = z.object({
   kind: z.enum(DOOR_STYLES).optional(),
+  /** (Format v82) What it has other than its kind comes with. */
+  parts: DoorParts.optional(),
   locked: z.boolean().optional(),
   startOpen: z.boolean().optional(),
   /** Opened by pressing E (the door's `auto` off). Absent: it opens as you walk up. */
@@ -1499,6 +1559,22 @@ export type BuildingDoor = z.infer<typeof BuildingDoor>;
  */
 export const BuildingEdge = z.union([z.enum(BUILDING_EDGE_STYLES), z.object({ style: z.enum(BUILDING_EDGE_STYLES), anchor: z.literal('corner').optional(), door: BuildingDoor.optional() })]);
 export type BuildingEdge = z.infer<typeof BuildingEdge>;
+/**
+ * The edge styles a door hangs in: a doorway with a leaf of its own (editor/building.ts DOOR_LEAF). (A Room doorway,
+ * `door_room`, is one without: a door hangs in it where the edge says so, with `door`.)
+ */
+export const DOOR_EDGE_STYLES = ['door', 'door_arched', 'door_gothic', 'door_round'] as const;
+const OWN_EDGE_STYLES = BUILDING_EDGE_STYLES.filter((s) => !(DOOR_EDGE_STYLES as readonly string[]).includes(s)) as unknown as readonly [BuildingEdgeStyle, ...BuildingEdgeStyle[]];
+/**
+ * (Format v80; docs/MAPMAKER_BLOCKS.md 1.3) What stands on a bay side of one copy of a structure alone, whatever the others
+ * have there: `wall`, an opening, or `open` (nothing). `inner`: a side between two of the building's bays; without it an
+ * outer one. (The key alone doesn't tell: a room added beside it makes an outer side an inner one, and the copy's
+ * change then has no wall any more.) Never a door: its number in play must be nobody else's.
+ */
+export const OwnEdge = z.union([z.enum(OWN_EDGE_STYLES), z.object({ style: z.enum(OWN_EDGE_STYLES), anchor: z.literal('corner').optional(), inner: z.literal(true).optional() })]);
+export type OwnEdge = z.infer<typeof OwnEdge>;
+/** (Format v80) The most walls and openings one copy may hold of its own: more than a building can have (1,024 parts, taken out and put in). */
+export const MAX_OWN_EDGES = 4096;
 /**
  * Stair kinds. (MapMaker 2b, fitted stairs) each fits a socket of bays: straight, ramp, L and U a 1 × 2-bay socket (the
  * bottom bay and the next in `dir`), spiral and ladder one bay. Where it arrives: straight and ramp straight on past the
@@ -1627,9 +1703,9 @@ export const BuildingData = z.object({
    * writes it into the parts, so a reader that knows only parts plays it. A floor, ceiling or roof slab is painted a
    * bay at a time: a slab splits only where its bays' paint differs.
    */
-  paint: z.record(PartAddress, SurfaceStyle).optional(),
+  paint: z.record(PartAddress, SurfaceStyle).refine(fewEnough, TOO_MANY).optional(),
   /** (Format v69) parts left out, by address: derivation makes none there. */
-  hide: z.array(PartAddress).max(1024).optional(),
+  hide: z.array(PartAddress).max(MAX_HELD_ADDRESSES).optional(),
   roof: z.enum(ROOF_KINDS).default('flat'),
   /** (Format v63) the look of the posts that come by themselves where walls meet (absent: from the style, else square); `none`: no posts but the ones put there by hand. */
   posts: z.enum(['none', ...POST_LOOKS] as const).optional(),
@@ -1653,8 +1729,14 @@ export const BuildingData = z.object({
    * (Format v61; docs/STRUCTURE_DESIGNER.md section 7) props and lights that belong to the structure: every copy has
    * them. As set-piece parts carry them (no id), `position` in the parts' frame (metres from the anchor cell's centre,
    * y from the datum). Derivation appends them to the parts, so a reader that knows only parts plays them.
+   *
+   * (Format v80) Each goes by a number of its own on every copy (editor/building.ts thingNumbers): its `ref`, or its
+   * place in the list, counted from 1, where it has none. In play it is `sp_<placement>_t<number>` and its address
+   * `0:thing:<number>`, whatever the walls round it are. `lastThing`: the highest number given so far, where the one
+   * that had it is gone, so that no other takes a name that logic or a copy may still use.
    */
-  things: z.array(z.union([PropEntity.omit({ id: true }), LightEntity.omit({ id: true })])).max(256).optional(),
+  things: z.array(z.union([PropEntity.omit({ id: true }).extend({ ref: ThingRef.optional() }), LightEntity.omit({ id: true }).extend({ ref: ThingRef.optional() })])).max(256).optional(),
+  lastThing: ThingRef.optional(),
   /** (Format v61) how many times the structure was saved (Structure Designer, question 4). */
   rev: z.number().int().min(0).max(100000).optional(),
   /** (Format v61) the thumbnail's camera angle (radians): yaw and pitch only; no image is stored. */
@@ -1694,8 +1776,9 @@ export type SetPieceDefinition = z.infer<typeof SetPieceDefinition>;
 export type SetPieceDefinitionInput = z.input<typeof SetPieceDefinition>;
 
 /**
- * A placement's id. Its parts are `sp_<id>_<part index>` (map/setPieces.ts), so it is at most 48 characters: with
- * at most 1024 parts that keeps every part's id a StableId (64).
+ * A placement's id. Its parts are `sp_<id>_<part index>` (map/setPieces.ts; a building's named door `sp_<id>_d<ref>`, its
+ * own props and lights `sp_<id>_t<number>`), so it is at most 48 characters: with at most 1024 parts that keeps every
+ * part's id a StableId (64).
  */
 export const SetPieceId = z.string().regex(/^[A-Za-z0-9_-]{4,48}$/, 'set piece IDs must be 4-48 chars of [A-Za-z0-9_-]');
 
@@ -1735,19 +1818,35 @@ export const SetPiecePlacement = z.object({
    * that don't come in it are left as they are.
    */
   family: z.string().regex(/^[a-z][a-z0-9_]*$/).max(32).optional(),
-  /** (Format v54) every wall of its tile parts breakable (BreakWalls without `sides`), as a placed tile's `breakWalls`. */
-  breakWalls: BreakWalls.omit({ sides: true }).optional(),
+  /**
+   * (Format v54) walls of its tile parts breakable, as a placed tile's `breakWalls`: every one, or (format
+   * v81) only its `sides`, cell sides of the piece's own frame, "dx,dy,dz:S" before its turn and mirroring. So they stay
+   * the same walls however the copy stands, and whichever of two parts in a cell an option picks.
+   */
+  breakWalls: BreakWalls.optional(),
   /**
    * Small per-placement tweaks: a role's value, parts left out (by index), and (format v41) paint on single parts by
    * index: a tile part's surfaces (`{ "walls": … }`) or a block part's material (`{ "material": …, "tint": … }`). Paint
    * wins over the role and the look (MapMaker's Structure paint, "This surface only"). And (format v42) the piece's
    * options it sets (`{ "doors": "slim" }`).
+   *
+   * (Format v80; docs/MAPMAKER_BLOCKS.md 1.3) What a copy of a structure holds of its own ("Only this copy"): walls and
+   * openings by storey and bay side (`edges`), paint and parts left out by the part's address, as the building holds
+   * its own (BuildingData `paint`, `hide`). They count over the building's; one whose wall or part is gone does nothing.
+   * Part numbers on a building are from maps before v80 (they move as its walls change).
    */
   overrides: z
     .object({
       roles: SetPieceRoleValues.optional(),
-      hide: z.array(z.number().int().min(0).max(1023)).max(1024).optional(),
-      paint: z.record(z.string().regex(/^(0|[1-9]\d{0,3})$/, 'part indices: "0" to "1023"'), z.union([SurfaceStyle, TileSurfaces])).optional(),
+      hide: z.array(z.union([z.number().int().min(0).max(1023), PartAddress])).max(MAX_HELD_ADDRESSES).optional(),
+      paint: z
+        .record(z.string().regex(/^((0|[1-9]\d{0,3})|-?\d{1,2}:[a-z]{2,8}:[a-zA-Z0-9,.-]{1,24}(#\d{1,3})?)$/, 'a part\'s number ("0" to "1023") or its address ("0:wall:h0,0")'), z.union([SurfaceStyle, TileSurfaces]))
+        .refine(fewEnough, TOO_MANY)
+        .optional(),
+      edges: z
+        .record(z.string().regex(/^(0|-?[1-8])$/, 'a storey: "0", "1", "-1"'), z.record(BayEdgeKey, OwnEdge))
+        .refine((r) => Object.values(r).reduce((n, o) => n + Object.keys(o).length, 0) <= MAX_OWN_EDGES, `at most ${MAX_OWN_EDGES} walls and openings of its own`)
+        .optional(),
       /** (Format v42) the piece's options this placement sets (its `options`; one left out is its first choice). */
       options: z.record(SetPieceOptionName, SetPieceOptionValue).optional(),
     })
@@ -1764,7 +1863,27 @@ export const MapGroup = z.object({
   id: StableId,
   /** What MapMaker calls it ("West base"); absent: "Group". */
   name: z.string().min(1).max(40).optional(),
-  members: z.array(StableId).min(2).max(2048),
+  /** Its own things; those of the groups that lie in it are listed there. */
+  members: z.array(StableId).max(2048),
+  /** (Format v81; docs/MAPMAKER_BLOCKS.md 3.2) The group it lies in (map/groupTree.ts: a link that leads nowhere counts as none). */
+  in: StableId.optional(),
+  /**
+   * (The same step) What furnished the room its things are (Dress room): the room type, how full and which arrangement;
+   * the middle of the room's floor, how it is turned and its size, x and z before the turn (m).
+   */
+  from: z
+    .object({
+      /** A room type of Dress room's (map/dressing.ts ROOM_TYPES), or a kind a later game has. */
+      room: z.string().regex(/^[a-z][a-z0-9_.]{1,63}$/),
+      density: z.enum(['sparse', 'normal', 'full']).optional(),
+      roll: z.number().int().min(0).max(100000).optional(),
+      at: Vec3Tuple,
+      yaw: z.number().min(-Math.PI - 1e-3).max(Math.PI + 1e-3).default(0),
+      size: z.tuple([z.number().min(0).max(4096), z.number().min(0).max(4096)]),
+    })
+    .optional(),
+  /** (The same step) Something in it was changed by hand since. */
+  own: z.literal(true).optional(),
 });
 export type MapGroup = z.infer<typeof MapGroup>;
 
@@ -1887,11 +2006,11 @@ export const MapDocument = z.object({
    */
   setPieces: z.array(SetPiecePlacement).max(1024).optional(),
   /** Set pieces this map defines itself (v27, `local.*`: saved from a selection in MapMaker), so it plays anywhere. Absent: none. */
-  setPieceDefs: z.array(SetPieceDefinition).max(64).optional(),
+  setPieceDefs: z.array(SetPieceDefinition).max(MAX_MAP_SET_PIECE_DEFS).optional(),
   /** Looks of the player's own its set pieces use (v47, `my_*`: saved in MapMaker), so it plays anywhere. Absent: none. */
   lookDefs: z.array(SetPieceLookDef).max(MAX_MAP_LOOK_DEFS).optional(),
   /** MapMaker's groups (v31): things kept together while editing. Absent: none. Play ignores them. */
-  groups: z.array(MapGroup).max(256).optional(),
+  groups: z.array(MapGroup).max(1024).optional(),
   /** Notes for the map's makers, pinned on the map (v31): shown in MapMaker, never in play. Absent: none. */
   editorNotes: z.array(EditorNote).max(256).optional(),
   /** Bot hints (v33): chokepoints, sniper, camp and staging spots and jump links the maker marks for bots. Absent: none. */

@@ -18,10 +18,7 @@ export const CAPTIONS_EVENT = 'tiletrigger:captions';
 
 export const parseCaptionMode = (v: unknown): CaptionMode => CAPTION_MODES.find((m) => m === v) ?? 'off';
 
-/**
- * The setting now, read from storage each time (it is read only when a match starts or the setting changes; Options
- * writes the key itself: frontend/frontEnd.ts).
- */
+/** The setting now, read from storage each time (it is read only when a match starts or the setting changes). */
 export function captionMode(): CaptionMode {
   try {
     return parseCaptionMode(localStorage.getItem(KEY));

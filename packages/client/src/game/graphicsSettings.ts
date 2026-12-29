@@ -80,6 +80,26 @@ export function applyWorldGrade(scene: Scene, o: { vignette?: boolean } = {}): v
   ip.vignetteStretch = 0.6;
 }
 
+/**
+ * Split screen on Low and Medium (the grade in the materials): the darkened edge round this view (`v`, its share of the
+ * `width` by `height` page) as round a page of its size, not round the whole page. Numbers the materials are given
+ * anyway, no shader of its own. High darkens each view's own picture after it is drawn: left alone here.
+ */
+export function edgeOfView(ip: ImageProcessingConfiguration, v: { x: number; y: number; width: number; height: number }, width: number, height: number): void {
+  if (ip.applyByPostProcess) return;
+  ip.outputTextureWidth = width * v.width;
+  ip.outputTextureHeight = height * v.height;
+  ip.vignetteCenterX = (2 * v.x) / v.width;
+  ip.vignetteCenterY = (2 * v.y) / v.height;
+}
+
+/** The edge round the whole page again (one view, and between the views). */
+export function edgeOfPage(ip: ImageProcessingConfiguration): void {
+  if (ip.applyByPostProcess) return;
+  ip.outputTextureWidth = ip.outputTextureHeight = 0;
+  ip.vignetteCenterX = ip.vignetteCenterY = 0;
+}
+
 // ---------------------------------------------------------------- performance settings
 
 /**

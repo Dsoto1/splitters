@@ -4,6 +4,8 @@ import {
   floorsInBox,
   groupName,
   groupOf,
+  groupThings,
+  outerGroupOf,
   levelName,
   matchEditorKey,
   coreCatalog,
@@ -24,6 +26,8 @@ import { openCommandSearch } from './commandSearch.ts';
 import { PART_AGAIN_PX, cyclePick, partKey, partsUnderPointer, stepPartCycle, type PartCycle, type PartPick } from './partPick.ts';
 import { $, escapeHtml, isTyping } from './editorDom.ts';
 import { LOOK_SENSITIVITY, snap, type DragState, type Hit } from './editorParts.ts';
+import { settleNames } from './groundFitPanel.ts';
+import { keepPresses, nothingTyped } from './inspectorKeep.ts';
 
 /** How near the move gizmo's handle a press grabs it (CSS pixels). */
 const GIZMO_GRAB_PX = 16;
@@ -83,6 +87,10 @@ export class EditorInput {
       case 'measure':
         this.app.measure.back();
         return this.app.hover.updateHover();
+      case 'dressroom':
+        return this.app.dress.clearAtHover();
+      case 'breakwalls':
+        return this.app.breakWalls.click('off');
       case 'terrain':
         return this.app.toast('Terrain: Shift-drag does the opposite (lower, or raise)');
       case 'build':
@@ -129,7 +137,7 @@ export class EditorInput {
       b.type = 'button';
       b.setAttribute('role', 'menuitem');
       b.disabled = !enabled;
-      b.innerHTML = `<span>${escapeHtml(label)}</span><kbd>${escapeHtml(keys)}</kbd>`;
+      b.innerHTML = `<span>${escapeHtml(label)}</span>${keys && `<kbd>${escapeHtml(keys)}</kbd>`}`;
       b.addEventListener('click', () => {
         close();
         run();
@@ -172,7 +180,10 @@ export class EditorInput {
     item('Build up', '', () => this.app.edits.buildUp(), this.app.selection.tiles.length > 0);
     if (this.app.doc.terrain) {
       item('Fit ground to this', '', () => this.app.edits.fitGround());
-      item('Settle onto the ground', '', () => this.app.edits.settleOnGround());
+      const { entities } = this.app.selection;
+      const names = settleNames(this.app.selCount());
+      if (entities.some((id) => this.app.doc.entities.find((e) => e.id === id)?.kind === 'prop')) item(names.props, '', () => this.app.edits.settleProps(entities));
+      item(names.all, '', () => this.app.edits.settleOnGround());
       item('Cut ground to floors', '', () => this.app.edits.cutGround());
     }
     item('Select none', 'Esc', () => this.app.setSelection(emptySelection()));
@@ -416,10 +427,12 @@ export class EditorInput {
     this.app.pointerAt = null;
     $('ed-tip').hidden = true;
     this.app.view.levelPointer(null, 0, 0, this.app.level);
+    this.app.paths.hover(null);
     this.app.hover.updateHover();
   }
 
   bindInput(): void {
+    keepPresses();
     const canvas = () => this.app.host.canvas;
     window.addEventListener('pointermove', (e) => {
       if (!this.app.active) return;
@@ -458,7 +471,6 @@ export class EditorInput {
         return;
       }
       this.app.hover.updatePointer(e.clientX, e.clientY);
-      if (this.app.paths.dragging) this.app.paths.pointerMove(this.app.hoverPoint);
       if (this.app.routes.dragging) this.app.routes.pointerMove(this.app.hoverPoint);
       if (this.brush && e.buttons & 1) this.brushAtHover(false);
       if (this.drag) {
@@ -516,6 +528,11 @@ export class EditorInput {
         if (this.app.measure.hover) this.app.measure.click(this.app.measure.hover);
         return this.app.hover.updateHover();
       }
+      if (this.app.tool.kind === 'dressroom') {
+        canvas().setPointerCapture(e.pointerId);
+        return this.app.dress.pointerDown();
+      }
+      if (this.app.tool.kind === 'breakwalls') return this.app.breakWalls.click();
       if (this.app.tool.kind === 'note') return this.app.notes.place(this.app.hoverPoint);
       if (this.app.tool.kind === 'bothint') return this.app.hints.place(this.app.placing.hintPointAtHover());
       if (this.app.tool.kind !== 'select') return this.app.placing.placeAtHover();
@@ -588,10 +605,10 @@ export class EditorInput {
       const now = this.app.selection[key] ?? [];
       const already = ids.every((id) => now.includes(id));
       // A group is picked whole too (Alt-click: one of it); Shift+click on a selected group's member takes the group out.
-      const inGroup = !e.altKey && groupOf(this.app.doc, hit.id);
+      const inGroup = !e.altKey && outerGroupOf(this.app.doc, hit.id);
       if (e.shiftKey) {
         if (already && inGroup) {
-          const out = new Set(inGroup.members);
+          const out = new Set(groupThings(this.app.doc, inGroup));
           const keep = (list: readonly string[]) => list.filter((id) => !out.has(id));
           const pieces = keep(this.app.selPieces());
           this.app.setSelection({ tiles: keep(this.app.selection.tiles), entities: keep(this.app.selection.entities), ...(pieces.length ? { setPieces: pieces } : {}) }, true);
@@ -632,6 +649,10 @@ export class EditorInput {
         }
         if (this.marquee) this.endMarquee();
         if (this.app.build.drag) this.app.build.pointerUp();
+        if (this.app.dress.drag) {
+          this.app.dress.pointerUp();
+          this.app.hover.updateHover();
+        }
         this.app.terrain.endStroke();
         const clicked = !this.drag?.moved;
         this.endDrag();
@@ -664,7 +685,17 @@ export class EditorInput {
       this.marquee = null;
       this.drawMarquee();
     });
-    window.addEventListener('keyup', (e) => this.app.keys.delete(e.code));
+    /** Alt and Shift with the Paths tool, the pointer where it was: an end goes elsewhere (Alt alone would open the browser's menu). */
+    const heldInPaths = (e: KeyboardEvent) => {
+      if (this.app.tool.kind !== 'path' || (e.key !== 'Alt' && e.key !== 'Shift')) return;
+      if (e.key === 'Alt') e.preventDefault();
+      this.app.paths.keysChanged();
+      this.app.hover.updateHover();
+    };
+    window.addEventListener('keyup', (e) => {
+      this.app.keys.delete(e.code);
+      if (this.app.active) heldInPaths(e);
+    });
     // Every key comes from the one key table (keymap.ts): it finds the binding, `keyActions` runs it. The `?` overlay
     // lists the same table.
     window.addEventListener('keydown', (e) => {
@@ -675,12 +706,14 @@ export class EditorInput {
         this.keyActions[b.action](e);
         return;
       }
-      if (isTyping() || document.querySelector('#editor dialog[open]')) return;
+      // Undo and Redo are the map's in a field you only went to (by Tab or a click, after typing in another), and in a list.
+      const undoes = (b?.action === 'undo' || b?.action === 'redo') && nothingTyped();
+      if ((isTyping() && !undoes) || document.querySelector('#editor dialog[open]')) return;
       // Enter on a focused button, tab or panel is theirs: Tile View is Enter with nothing else focused.
       const focused = document.activeElement;
       if (b?.action === 'tileView' && focused && focused !== document.body && focused !== this.app.host.canvas) return;
       this.app.keys.add(e.code);
-      if (!b) return;
+      if (!b) return heldInPaths(e);
       this.keyActions[b.action](e);
       e.preventDefault();
     });
@@ -756,6 +789,8 @@ export class EditorInput {
       if (this.app.inPlace) return this.app.editInPlace(null);
       // Esc clears a measurement first (the measure tool stays in hand).
       if (this.app.measure.clear() && this.app.tool.kind === 'measure') return this.app.hover.updateHover();
+      // Esc lets go of the rectangle being drawn, then of the room picked (Dress a room).
+      if (this.app.dress.cancel()) return this.app.hover.updateHover();
       // Esc drops a jump link half placed, else lets the selected bot hint go.
       if (this.app.hints.escape()) return this.app.hover.updateHover();
       // Esc in Tile View: the picked thing let go, then back to the minimap (UI spec Phase 4a).

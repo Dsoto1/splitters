@@ -22,7 +22,6 @@
   "view": {
     "model": "guns/p229.glb",
     "held": { "medium": "guns/p229.medium.glb", "high": "guns/p229.high.glb" },
-    "fallback": "weapons/pistol.glb",
     "viewOffset": [0.2, -0.18, 0.42],
     "tracer": "#ffe08a",
     "hold": { "style": "pistol", "grip": [0, -0.036, -0.06], "support": [-0.02, -0.042, -0.05], "rake": 15, "trigger": [0, 0.003, -0.002], "strap": [0, -0.015, -0.034], "web": [0, 0.008, -0.077] },

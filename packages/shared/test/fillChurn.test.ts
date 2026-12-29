@@ -118,3 +118,73 @@ describe('places and sizes that agree: as before', () => {
     expect(change(m, was)).toEqual({ out: 0, in: 1 });
   });
 });
+
+describe('"only these bots": the sides are evened after somebody left (SET-SIDES)', () => {
+  const only = (entries: { name: string; team?: number }[], sizes = [8, 8], mode: GameMode = 'core.tdm') => {
+    const m = yard(sizes, mode);
+    const f = new BotFiller(m, undefined, { botSet: validateBotSet({ name: 'S', entries, fill: 'only' })!.set });
+    f.rebalance(16);
+    return { m, f };
+  };
+  const ten = Array.from({ length: 10 }, (_, i) => ({ name: `B${i}` }));
+  /** The hosts' part: a stage every quarter second while the filler has something left to do. */
+  const quarters = (f: BotFiller, n = 4) => { for (let i = 0; i < n && f.settling; i++) f.stage(16); };
+  const down = (c: Combatant) => ((c.alive = false), c);
+  /** A guest came and went, and the side they had been on is the smaller one: 6 and 4. */
+  const left = (x: ReturnType<typeof only>) => {
+    const guest = x.f.join('Guest', undefined, 16)!;
+    const side = guest.faction;
+    quarters(x.f);
+    const small = x.m.teams!.findIndex((t) => t.id === side);
+    x.f.leave(guest.slot, 16);
+    return small;
+  };
+
+  it('6 v 4 after a guest: a bot that is down comes back on the smaller side, its score kept', () => {
+    const x = only(ten);
+    expect(sides(x.m)).toEqual([5, 5]);
+    const small = left(x);
+    expect([...sides(x.m)].sort()).toEqual([4, 6]);
+    const all = bots(x.m);
+    // Nobody is down: everyone stays, and it is still wanted.
+    quarters(x.f);
+    expect([...sides(x.m)].sort()).toEqual([4, 6]);
+    expect(x.f.settling).toBe(true);
+    const big = bots(x.m).filter((c) => c.faction !== x.m.teams![small]!.id);
+    const c = down(big[2]!);
+    Object.assign(c, { kills: 4, deaths: 2 });
+    quarters(x.f);
+    expect(sides(x.m)).toEqual([5, 5]);
+    expect(c.faction).toBe(x.m.teams![small]!.id);
+    expect([c.kills, c.deaths]).toEqual([4, 2]);
+    expect(bots(x.m)).toEqual(all);
+    // Even: the next one down stays where they are, and the filler rests.
+    down(big[3]!);
+    quarters(x.f);
+    expect(sides(x.m)).toEqual([5, 5]);
+    expect(x.f.settling).toBe(false);
+  });
+
+  it('bots the host tied to a side stay on it', () => {
+    const x = only([...Array.from({ length: 6 }, (_, i) => ({ name: `R${i}`, team: 0 })), ...Array.from({ length: 4 }, (_, i) => ({ name: `B${i}`, team: 1 }))]);
+    expect(sides(x.m)).toEqual([6, 4]);
+    bots(x.m).forEach(down);
+    quarters(x.f);
+    expect(sides(x.m)).toEqual([6, 4]);
+    expect(x.f.settling).toBe(false);
+  });
+
+  it('uneven sizes stay uneven, one bot more on a side is even enough, and deathmatch has no sides', () => {
+    const uneven = only(ten.slice(0, 9), [8, 4]);
+    expect(sides(uneven.m)).toEqual([6, 3]);
+    bots(uneven.m).forEach(down);
+    quarters(uneven.f);
+    expect(sides(uneven.m)).toEqual([6, 3]);
+    const odd = only(ten.slice(0, 9));
+    const was = sides(odd.m);
+    bots(odd.m).forEach(down);
+    quarters(odd.f);
+    expect(sides(odd.m)).toEqual(was);
+    expect(only(ten, [8, 8], 'core.deathmatch').f.settling).toBe(false);
+  });
+});

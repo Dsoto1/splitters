@@ -186,6 +186,7 @@ ground, so it looks the same.
 - **Props** have their own models and are not paintable. The label says so ("Prop: its own model, not paintable"). Roads say "Road: its surface is in the path's inspector".
 - **A kit tile's own finish** isn't paintable either (Temple Terrace's stone, a facade's cladding, a sash window's frame): the piece wears it in every theme and style, so paint there would be kept and never seen. The label says so ("Temple Terrace: this part has its own finish, not paintable"); the rest of the piece is painted as ever, and Alt picks the finish up. A block's own material is its paint, so it stays paintable.
 - **Scope** keeps today's list (`PaintScope`): this surface, all of this piece, this level, the whole map. On a set piece, "all of this piece" means the role in this placement (`overrides.roles`): all its Stone, for example. "This surface" means the one part (`overrides.paint`). Question 5 picks the default.
+- **Every surface with this finish** (2026-12-27, `editor/finishSwap.ts`): the last choice of Apply to, in the Paint panel and on a tile's card. A finish is a material with its tint. A click changes the one under the pointer for the brush's wherever the map shows it, one undo step: tiles, blocks and set pieces alike, whatever "On a set piece" says. Each surface is changed where its finish comes from: your paint, the map's own structures and looks, a building's Materials and painted parts (every linked copy follows), a set piece's role across the piece where its style gives it, and paint on the one surface where the theme does. The theme and the game's own styles stay as they are, for what is built next; a part with its own finish keeps it. A block that shows two of the theme's materials stays (a block holds one): the message counts them. Reset works with the other four choices. As a step: `paint` with `"scope": "finish"`.
 
 ### The cursor label
 
@@ -217,7 +218,7 @@ Every base-theme change goes through one dialog: Map settings, "Use theme", and 
 
 It has three buttons:
 - **Change** applies the change.
-- **Keep current look** changes the theme but writes today's look into your paint (`keepCurrentLookCommand`). The theme then only affects new pieces and the palette. (Not kept: the frames of doors and windows in built walls, which are always in the theme's trim; the dialog says so.)
+- **Keep current look** changes the theme but writes today's look into your paint (`keepCurrentLookCommand`). The theme then only affects new pieces and the palette. The frames of doors and windows in built walls are kept too (`frames` on a wall, the role `frames` on a copy: the map format v81). A wall whose finish names a dressing of its own has its frames in that under every theme: Collegiate Rubble, `dressing` in content/materials.json.
 - **Cancel** puts the select back.
 
 Change and Keep current look are each one undo step. A change where nothing would differ skips the dialog: an empty map, say, or a theme with the same materials.
@@ -350,10 +351,15 @@ Each phase is small and lands green by itself. Phases 1–3 need no format chang
     block shows the theme's floor on top and its underside on the sides, and a block holds one material, so a block
     whose two differ keeps the one it shows most (by area: a slab its top, a wall its sides); the dialog says how many.
     Exact would need per-face block paint (a format change, e.g. with Phase 5's).
-    **Not kept either: the frames of doors and windows in built walls** (posts, voussoirs, soffits: `blockDoorwayTrim`).
-    They are always in the theme's trim, whatever the wall is painted, and no block or copy has a field for another.
-    `ThemeChangeImpact.framesFollow` tells when a map has some and the two themes' trims differ; the dialog's note and the
-    toasts then say so (2026-12-23). Keeping them needs a field, so a format step.
+    **The frames of doors and windows in built walls** (posts, voussoirs, soffits: `blockDoorwayTrim`) are in the theme's
+    trim, whatever the wall is painted. Until 28 Dec 2026 nothing could hold another, so they changed all the same. Now
+    (KEEP-FRAMES) a block has `frames` and a copy the role `frames`, both used in place of the theme's trim, and "Keep
+    current look" writes the old trim there. They count as paint: Clear paint and Reset copy take them off, a saved style
+    takes them along, and Materials (or the wall's card) has a row **Frames** to choose another. New walls of the map
+    follow the new theme; new walls of a kept structure its kept frames, as its kept style. (Since 2026-12-27 a finish can
+    name what its walls' openings are dressed with, `dressing` in content/materials.json, read by `dressingOf`; Collegiate
+    Rubble names Collegiate Trim. Such frames never follow the theme, and `frames` leaves them alone.)
+    `ThemeChangeImpact.framesChange` counts the walls whose frames change; the dialog names them, and comes for them alone too.
   - `paintLayers.test.ts`: the counts on a scene and on the coverage map match a real change face by face; Keep
     leaves every drawn surface (and facade, glass, door) the same on the scene and on the coverage map into four
     themes and from a look to another, nothing left to change going back, one undo step; paint survives every theme;
@@ -594,7 +600,7 @@ and `pnpm e2e:changed`, then a check branch.
 - **The ground list's limit.** A map can use 16 grounds. At the limit, Ground paint says so and offers to swap one. It never substitutes.
 - **Terrain readers.** Several files read `terrain.materials`: drawing, plants, the Environment brush, the backdrop's ground past the border, the plan picture, height-grid import and Mirror. Phase 4 must change all of them together. A grep list goes in its PR, and the all-maps test and `paintLooks.test.ts` catch any it misses.
 - **File size.** The ground migration rewrites every terrain array, so map files change when next saved in MapMaker. Base cells become `0`, so the files get a little smaller.
-- **Keep current look on a big map** writes many tile overrides, one per surface that follows the theme. That is one undo step, and there is no budget for overrides today. Watch the map file's size on St. John's.
+- **Keep current look on a big map** writes many tile overrides, one per surface that follows the theme. That is one undo step, and there is no budget for overrides today. Watch the map file's size on St. Jasper's.
 - **Old clients.** A map saved at the new version won't open on an older game build. This is the usual format rule.
 - **Lane overlap.** `wip/mapmaker-followups-1115` (Mirror, `facesUpdate`) also touches the editor. Painting Phase 1 rebases onto it.
 

@@ -27,7 +27,6 @@
     "model": "guns/buffalo_cannon.glb",
     "muzzleAt": [0, 0.063, 0.4],
     "held": { "medium": "guns/buffalo_cannon.medium.glb", "high": "guns/buffalo_cannon.high.glb" },
-    "fallback": "weapons/sawed_off.glb",
     "viewOffset": [0.21, -0.21, 0.52],
     "tracer": "#ffb38a",
     "hold": { "style": "long", "grip": [0, -0.008, -0.126], "support": [0, 0.017, 0.143], "shoulder": [0, -0.034, -0.396] },

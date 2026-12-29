@@ -1,0 +1,2239 @@
+{
+  "$comment": "Hall and churchyard pieces of our own (docs/coordination/2026-12-28-hall-churchyard.md): what dungeons, manors, markets and graveyards still took from the old packs, and a desk computer.",
+  "type": "hall",
+  "props": [
+    {
+      "id": "kit.hall.wall_torch",
+      "displayName": "Torch in a Wall Bracket",
+      "category": "Dark Dungeon",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a stake in an iron bracket, a cup with prongs round its head, burning steadily; the game's own torch flame burns round it. Its plate stands at −z. The size of the old Wall Torch (`prop.dg_wall_torch`); like that one it doesn't collide."
+      },
+      "size": [0.193, 0.8, 0.304],
+      "collide": "none",
+      "surface": "metal",
+      "detail": "metal",
+      "panes": "#ff8426",
+      "flame": {
+        "fx": "torch",
+        "at": [
+          0,
+          0.57,
+          0.06
+        ],
+        "size": 0.48
+      },
+      "generator": {
+        "kind": "walltorch"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 11
+        },
+        {
+          "distance": 32
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "black",
+          "seed": 68301,
+          "look": {
+            "iron": "#3a3c3f",
+            "wood": "#6b4f36",
+            "rag": "#8f8574",
+            "flame": "#ff9a3a",
+            "heart": "#ffe2a0"
+          }
+        },
+        {
+          "index": 1,
+          "name": "rust",
+          "seed": 68302,
+          "look": {
+            "iron": "#6b4632",
+            "wood": "#54402e",
+            "rag": "#7a6a50",
+            "flame": "#ff9a3a",
+            "heart": "#ffe2a0"
+          }
+        },
+        {
+          "index": 2,
+          "name": "brass",
+          "seed": 68303,
+          "look": {
+            "iron": "#8a6a3a",
+            "wood": "#5d4632",
+            "rag": "#8f8574",
+            "flame": "#ff9a3a",
+            "heart": "#ffe2a0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hall.bench_backed",
+      "displayName": "Bench with a Leaning Back",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): planks on two stone legs, a leaning back. The size, the front (+z), the health and the bullet class (concrete) of the old Stone Bench (`prop.graveyard_bench`), which was planks on stone legs too."
+      },
+      "size": [
+        1.565,
+        1.02,
+        0.883
+      ],
+      "surface": "planks_as_concrete",
+      "detail": "wood",
+      "breakable": {
+        "health": 80,
+        "debris": "#8a8a88"
+      },
+      "generator": {
+        "kind": "backedbench",
+        "boxes": [
+          [
+            -0.7825,
+            0.42,
+            -0.25,
+            0.7825,
+            0.48,
+            0.28
+          ],
+          [
+            -0.7825,
+            0.5,
+            -0.4415,
+            0.7825,
+            1.02,
+            -0.22
+          ],
+          [
+            -0.635,
+            0,
+            -0.42,
+            -0.45500000000000007,
+            0.44,
+            0.4415
+          ],
+          [
+            0.45500000000000007,
+            0,
+            -0.42,
+            0.635,
+            0.44,
+            0.4415
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 15
+        },
+        {
+          "distance": 42
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "oak",
+          "seed": 68311,
+          "look": {
+            "wood": "#a5784a",
+            "dark": "#6b4a2c",
+            "stone": "#8f918e",
+            "moss": "#5f6b40",
+            "iron": "#3f4143"
+          }
+        },
+        {
+          "index": 1,
+          "name": "grey",
+          "seed": 68312,
+          "look": {
+            "wood": "#94897a",
+            "dark": "#5f574c",
+            "stone": "#8a8d8c",
+            "moss": "#5f6b40",
+            "iron": "#5a4a3e"
+          }
+        },
+        {
+          "index": 2,
+          "name": "green",
+          "seed": 68313,
+          "look": {
+            "wood": "#4f6a50",
+            "dark": "#36493a",
+            "stone": "#a39f94",
+            "moss": "#6a7048",
+            "iron": "#3f4143"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hall.column_short",
+      "displayName": "Short Round Column",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a whole small column: plinth, shaft and a plain capital. The size and the bullet class (concrete) of the old Broken Column (`prop.rn_column_broken`), which stood whole too."
+      },
+      "size": [
+        0.428,
+        1.6,
+        0.428
+      ],
+      "surface": "concrete",
+      "detail": "stone",
+      "generator": {
+        "kind": "shortcolumn"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 14
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "grey",
+          "seed": 68321,
+          "look": {
+            "stone": "#8b8d88",
+            "moss": "#5f6b40"
+          }
+        },
+        {
+          "index": 1,
+          "name": "sand",
+          "seed": 68322,
+          "look": {
+            "stone": "#bfa67c",
+            "moss": "#8a8450"
+          }
+        },
+        {
+          "index": 2,
+          "name": "dark",
+          "seed": 68323,
+          "look": {
+            "stone": "#5b5c58",
+            "moss": "#4f5a38"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hall.hay_bale",
+      "displayName": "Bound Bale of Hay",
+      "category": "Medieval",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): pressed hay bound twice, straws sticking out of its ends. The size, the health and the bullet class (concrete) of the old Hay Bale (`prop.hay_bale`)."
+      },
+      "size": [
+        1.37,
+        0.8,
+        0.908
+      ],
+      "surface": "planks_as_concrete",
+      "detail": "fabric",
+      "breakable": {
+        "health": 30,
+        "debris": "#d8b860"
+      },
+      "generator": {
+        "kind": "haybale"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 15
+        },
+        {
+          "distance": 42
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "fresh",
+          "seed": 68331,
+          "look": {
+            "hay": "#d0ad58",
+            "dark": "#a07c36",
+            "twine": "#6b4f36"
+          }
+        },
+        {
+          "index": 1,
+          "name": "old",
+          "seed": 68332,
+          "look": {
+            "hay": "#b8a068",
+            "dark": "#7f6c42",
+            "twine": "#4f4638"
+          }
+        },
+        {
+          "index": 2,
+          "name": "green",
+          "seed": 68333,
+          "look": {
+            "hay": "#b0ab58",
+            "dark": "#7a7a3a",
+            "twine": "#6b4f36"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hall.cross_stone",
+      "displayName": "Cross on a Stepped Base",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a small stone cross on a shaft with a sunk panel, two steps under it; nothing written on it. The size, the front and the bullet class (stone) of the old Cross Gravestone (`prop.gravestone_cross`)."
+      },
+      "size": [
+        0.59,
+        1.2,
+        0.433
+      ],
+      "surface": "stone",
+      "detail": "stone",
+      "generator": {
+        "kind": "crossstone",
+        "boxes": [
+          [
+            -0.295,
+            0,
+            -0.2165,
+            0.295,
+            0.13,
+            0.2165
+          ],
+          [
+            -0.236,
+            0.13,
+            -0.16,
+            0.236,
+            0.25,
+            0.16
+          ],
+          [
+            -0.17,
+            0.25,
+            -0.107,
+            0.17,
+            0.77,
+            0.107
+          ],
+          [
+            -0.155,
+            0.9,
+            -0.056,
+            0.155,
+            1.07,
+            0.056
+          ],
+          [
+            -0.075,
+            0.72,
+            -0.056,
+            0.075,
+            1.2,
+            0.056
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 13
+        },
+        {
+          "distance": 38
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "grey",
+          "seed": 68341,
+          "look": {
+            "stone": "#9a9c98",
+            "moss": "#5f6b40",
+            "niche": "#4b4d4a"
+          }
+        },
+        {
+          "index": 1,
+          "name": "sand",
+          "seed": 68342,
+          "look": {
+            "stone": "#b9a888",
+            "moss": "#7a7a48",
+            "niche": "#5f5542"
+          }
+        },
+        {
+          "index": 2,
+          "name": "dark",
+          "seed": 68343,
+          "look": {
+            "stone": "#6a6d6c",
+            "moss": "#4f5a38",
+            "niche": "#2f3130"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hall.cask_tall",
+      "displayName": "Tall Cask",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a tall cask with pairs of dark hoops. The size, the boxes, the health and the bullet class (thin metal) of the old Dungeon Barrel (`prop.dg_barrel`); hits sound and splinter like wood."
+      },
+      "size": [
+        0.852,
+        1.1,
+        0.844
+      ],
+      "surface": "planks_as_sheet",
+      "detail": "wood",
+      "breakable": {
+        "health": 40,
+        "debris": "#7a5a3a"
+      },
+      "generator": {
+        "kind": "barrel",
+        "staves": 16,
+        "bends": [
+          0,
+          0.3,
+          0.7,
+          1
+        ],
+        "belly": 0.16,
+        "hoops": [
+          [
+            0.05,
+            0.045
+          ],
+          [
+            0.19,
+            0.035
+          ],
+          [
+            0.255,
+            0.035
+          ],
+          [
+            0.745,
+            0.035
+          ],
+          [
+            0.81,
+            0.035
+          ],
+          [
+            0.95,
+            0.045
+          ]
+        ],
+        "planks": 5,
+        "boxes": [
+          [
+            -0.426,
+            0,
+            -0.35,
+            0.426,
+            1.1,
+            0.35
+          ],
+          [
+            -0.25,
+            0,
+            -0.422,
+            0.25,
+            1.1,
+            0.422
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 16
+        },
+        {
+          "distance": 45
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "brown",
+          "seed": 68351,
+          "look": {
+            "wood": "#7a5238",
+            "dark": "#4a3022",
+            "iron": "#2f3133",
+            "rust": 0.15,
+            "wet": 0.4
+          }
+        },
+        {
+          "index": 1,
+          "name": "oak",
+          "seed": 68352,
+          "look": {
+            "wood": "#a5784a",
+            "dark": "#6b4a2c",
+            "iron": "#5a4a3e",
+            "rust": 0.6,
+            "wet": 0.2
+          }
+        },
+        {
+          "index": 2,
+          "name": "grey",
+          "seed": 68353,
+          "look": {
+            "wood": "#847868",
+            "dark": "#4f473c",
+            "iron": "#3f4143",
+            "rust": 0.4,
+            "wet": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hall.bare_tree",
+      "displayName": "Bare Forked Tree",
+      "category": "Trees",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a trunk that leans a little and forks at three metres, boughs without a leaf. The size, the bullet class (heavy wood) and the trunk's boxes of the old Gnarled Tree (`prop.rn_dead_tree`)."
+      },
+      "size": [2.363, 5, 1.469],
+      "surface": "bark",
+      "detail": "wood",
+      "generator": {
+        "kind": "baretree",
+        "limbs": [
+          [
+            [
+              -0.42,
+              0,
+              -0.34,
+              0.28
+            ],
+            [
+              -0.42,
+              0.4,
+              -0.34,
+              0.235
+            ],
+            [
+              -0.4,
+              1.4,
+              -0.33,
+              0.215
+            ],
+            [
+              -0.38,
+              2.4,
+              -0.28,
+              0.19
+            ],
+            [
+              -0.34,
+              3.1,
+              -0.22,
+              0.165
+            ],
+            [
+              -0.24,
+              3.65,
+              -0.25,
+              0.12
+            ],
+            [
+              -0.02,
+              4.3,
+              -0.31,
+              0.08
+            ],
+            [
+              0.3,
+              5.0,
+              -0.32,
+              0.012
+            ]
+          ],
+          [
+            [
+              -0.36,
+              2.85,
+              -0.24,
+              0.12
+            ],
+            [
+              0.1,
+              3.28,
+              -0.24,
+              0.1
+            ],
+            [
+              0.5,
+              3.6,
+              -0.18,
+              0.075
+            ],
+            [
+              1.18,
+              4.2,
+              0.12,
+              0.01
+            ]
+          ],
+          [
+            [
+              -0.36,
+              2.95,
+              -0.2,
+              0.12
+            ],
+            [
+              -0.72,
+              3.3,
+              0.18,
+              0.095
+            ],
+            [
+              -0.98,
+              3.65,
+              0.47,
+              0.07
+            ],
+            [
+              -1.18,
+              4.0,
+              0.735,
+              0.01
+            ]
+          ],
+          [
+            [
+              -0.27,
+              3.5,
+              -0.24,
+              0.08
+            ],
+            [
+              -0.55,
+              4.0,
+              -0.4,
+              0.06
+            ],
+            [
+              -0.8,
+              4.45,
+              -0.54,
+              0.045
+            ],
+            [
+              -1.0,
+              4.9,
+              -0.735,
+              0.008
+            ]
+          ],
+          [
+            [
+              0.3,
+              3.44,
+              -0.21,
+              0.04
+            ],
+            [
+              0.42,
+              3.9,
+              -0.3,
+              0.025
+            ],
+            [
+              0.45,
+              4.3,
+              -0.42,
+              0.005
+            ]
+          ],
+          [
+            [
+              -0.08,
+              4.15,
+              -0.3,
+              0.04
+            ],
+            [
+              -0.2,
+              4.55,
+              -0.1,
+              0.022
+            ],
+            [
+              -0.22,
+              4.9,
+              0.05,
+              0.005
+            ]
+          ],
+          [
+            [
+              -0.86,
+              3.48,
+              0.33,
+              0.04
+            ],
+            [
+              -0.95,
+              3.95,
+              0.2,
+              0.022
+            ],
+            [
+              -1.05,
+              4.4,
+              0.15,
+              0.005
+            ]
+          ],
+          [
+            [
+              0.72,
+              3.8,
+              -0.08,
+              0.03
+            ],
+            [
+              0.95,
+              4.35,
+              -0.1,
+              0.005
+            ]
+          ],
+          [
+            [
+              -1.0,
+              3.68,
+              0.5,
+              0.028
+            ],
+            [
+              -0.85,
+              4.1,
+              0.68,
+              0.005
+            ]
+          ]
+        ],
+        "boxes": [
+          [
+            -0.68,
+            0,
+            -0.605,
+            -0.15,
+            0.4,
+            -0.07
+          ],
+          [
+            -0.65,
+            0.4,
+            -0.575,
+            -0.175,
+            2.4,
+            -0.075
+          ],
+          [
+            -0.57,
+            2.4,
+            -0.47,
+            -0.14,
+            3.6,
+            -0.03
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 25
+        },
+        {
+          "distance": 70
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "grey",
+          "seed": 68361,
+          "look": {
+            "bark": "#8d867b",
+            "dark": "#544e46",
+            "cut": "#b3a78e"
+          }
+        },
+        {
+          "index": 1,
+          "name": "pale",
+          "seed": 68362,
+          "look": {
+            "bark": "#c2bcb0",
+            "dark": "#857d70",
+            "cut": "#d9cfb8"
+          }
+        },
+        {
+          "index": 2,
+          "name": "dark",
+          "seed": 68363,
+          "look": {
+            "bark": "#5a4a3c",
+            "dark": "#33291f",
+            "cut": "#94795a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hall.fire_bowl",
+      "displayName": "Iron Fire Bowl",
+      "category": "Medieval",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a wide bowl on four feet with coals and charred logs burning in it; the game's own fire burns round its still flames. The size, the health and the blast of the old Fire Basket (`prop.fire_basket`), which the maps mostly place at half size; cast iron to a shot (the old one counted as concrete)."
+      },
+      "size": [
+        2.979,
+        1.2,
+        2.979
+      ],
+      "surface": "metal_as_concrete",
+      "detail": "metal",
+      "panes": "#ff7e22",
+      "flame": {
+        "fx": "brazier",
+        "at": [
+          0,
+          0.95,
+          0
+        ],
+        "size": 1.1
+      },
+      "breakable": {
+        "health": 30,
+        "debris": "#7a8088",
+        "blast": {
+          "radius": 3,
+          "damage": 50,
+          "edge": 8
+        }
+      },
+      "generator": {
+        "kind": "firebowl",
+        "boxes": [
+          [
+            -0.95,
+            0,
+            -0.95,
+            0.95,
+            0.3,
+            0.95
+          ],
+          [
+            -1.42,
+            0.3,
+            -0.58,
+            1.42,
+            0.64,
+            0.58
+          ],
+          [
+            -0.58,
+            0.3,
+            -1.42,
+            0.58,
+            0.64,
+            1.42
+          ],
+          [
+            -1.08,
+            0.3,
+            -1.08,
+            1.08,
+            0.64,
+            1.08
+          ],
+          [
+            -1.29,
+            0.3,
+            -0.85,
+            1.29,
+            0.64,
+            0.85
+          ],
+          [
+            -0.85,
+            0.3,
+            -1.29,
+            0.85,
+            0.64,
+            1.29
+          ],
+          [
+            -0.8,
+            0.64,
+            -0.8,
+            0.8,
+            0.8,
+            0.8
+          ],
+          [
+            -0.55,
+            0.8,
+            -0.55,
+            0.55,
+            1.05,
+            0.55
+          ],
+          [
+            1.25,
+            0.47,
+            -0.24,
+            1.4895,
+            1.1,
+            0.24
+          ],
+          [
+            -1.4895,
+            0.47,
+            -0.24,
+            -1.25,
+            1.1,
+            0.24
+          ],
+          [
+            -0.24,
+            0.47,
+            1.25,
+            0.24,
+            1.1,
+            1.4895
+          ],
+          [
+            -0.24,
+            0.47,
+            -1.4895,
+            0.24,
+            1.1,
+            -1.25
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 60
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "black",
+          "seed": 68371,
+          "look": {
+            "iron": "#3a3c3f",
+            "coal": "#2a2421",
+            "ember": "#ff6a24",
+            "wood": "#5d4632",
+            "flame": "#ff9a3a",
+            "heart": "#ffe2a0"
+          }
+        },
+        {
+          "index": 1,
+          "name": "rust",
+          "seed": 68372,
+          "look": {
+            "iron": "#6b4632",
+            "coal": "#2a2421",
+            "ember": "#ff6a24",
+            "wood": "#5d4632",
+            "flame": "#ff9a3a",
+            "heart": "#ffe2a0"
+          }
+        },
+        {
+          "index": 2,
+          "name": "bronze",
+          "seed": 68373,
+          "look": {
+            "iron": "#7a6238",
+            "coal": "#2a2421",
+            "ember": "#ff6a24",
+            "wood": "#5d4632",
+            "flame": "#ff9a3a",
+            "heart": "#ffe2a0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hall.pedestal_cluster",
+      "displayName": "Pedestal of Bundled Shafts",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): four round shafts bundled into one, a moulded foot and slab. The size and the bullet class (concrete) of the old Pedestal (`prop.dg_pedestal`)."
+      },
+      "size": [
+        0.977,
+        1.1,
+        0.983
+      ],
+      "surface": "concrete",
+      "detail": "stone",
+      "generator": {
+        "kind": "clusterpedestal",
+        "boxes": [
+          [
+            -0.4885,
+            0,
+            -0.27,
+            0.4885,
+            1.1,
+            0.27
+          ],
+          [
+            -0.27,
+            0,
+            -0.4915,
+            0.27,
+            1.1,
+            0.4915
+          ],
+          [
+            -0.33,
+            0,
+            -0.33,
+            0.33,
+            1.1,
+            0.33
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 16
+        },
+        {
+          "distance": 45
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "grey",
+          "seed": 68381,
+          "look": {
+            "stone": "#8b8d88",
+            "moss": "#5f6b40"
+          }
+        },
+        {
+          "index": 1,
+          "name": "sand",
+          "seed": 68382,
+          "look": {
+            "stone": "#bfa67c",
+            "moss": "#8a8450"
+          }
+        },
+        {
+          "index": 2,
+          "name": "white",
+          "seed": 68383,
+          "look": {
+            "stone": "#c9c6bd",
+            "moss": "#8a8f78"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hall.banner_hung",
+      "displayName": "Long Hanging Banner",
+      "category": "Town & Market",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a long plain cloth with a pointed foot, hung by loops from a wooden bar (along z). The size, the box (its middle half metre) and the bullet class (concrete) of the old Red Banner (`prop.banner_red`)."
+      },
+      "size": [0.179, 3, 1.787],
+      "surface": "planks_as_concrete",
+      "detail": "fabric",
+      "generator": {
+        "kind": "hungbanner",
+        "boxes": [
+          [
+            -0.0895,
+            0,
+            -0.25,
+            0.0895,
+            3,
+            0.25
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 55
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "red",
+          "seed": 68391,
+          "look": {
+            "cloth": "#a3302c",
+            "border": "#c9a24a",
+            "wood": "#7a5a3a",
+            "metal": "#a5824a"
+          }
+        },
+        {
+          "index": 1,
+          "name": "blue",
+          "seed": 68392,
+          "look": {
+            "cloth": "#35557f",
+            "border": "#c9c6bd",
+            "wood": "#6b4f36",
+            "metal": "#8f9497"
+          }
+        },
+        {
+          "index": 2,
+          "name": "green",
+          "seed": 68393,
+          "look": {
+            "cloth": "#4a6b42",
+            "border": "#c9a24a",
+            "wood": "#7a5a3a",
+            "metal": "#a5824a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hall.pillar_stone",
+      "displayName": "Eight-sided Stone Pillar",
+      "category": "Town & Market",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): an eight-sided shaft on a square foot, a collar low down, a square head. The size, the box and the bullet class (stone) of the old Stone Pillar (`prop.stone_pillar_town`)."
+      },
+      "size": [
+        0.512,
+        3.2,
+        0.512
+      ],
+      "surface": "stone",
+      "detail": "stone",
+      "generator": {
+        "kind": "stonepillar"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 55
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "grey",
+          "seed": 68401,
+          "look": {
+            "stone": "#9a9c98",
+            "moss": "#5f6b40"
+          }
+        },
+        {
+          "index": 1,
+          "name": "sand",
+          "seed": 68402,
+          "look": {
+            "stone": "#bfa67c",
+            "moss": "#8a8450"
+          }
+        },
+        {
+          "index": 2,
+          "name": "dark",
+          "seed": 68403,
+          "look": {
+            "stone": "#6a6d6c",
+            "moss": "#4f5a38"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hall.table_trestle",
+      "displayName": "Trestle Table",
+      "category": "Medieval",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): planks bound with an iron band at either end on two trestles, a stretcher wedged through them. The size and the bullet class (wood) of the old Small Table (`prop.dg_table_small`)."
+      },
+      "size": [
+        1.222,
+        0.8,
+        1.854
+      ],
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "trestletable",
+        "boxes": [
+          [
+            -0.611,
+            0.72,
+            -0.927,
+            0.611,
+            0.8,
+            0.927
+          ],
+          [
+            -0.04,
+            0.25,
+            -0.85,
+            0.04,
+            0.37,
+            0.85
+          ],
+          [
+            -0.485,
+            0,
+            -0.827,
+            0.485,
+            0.12,
+            -0.687
+          ],
+          [
+            -0.135,
+            0.12,
+            -0.812,
+            0.135,
+            0.63,
+            -0.702
+          ],
+          [
+            -0.525,
+            0.63,
+            -0.827,
+            0.525,
+            0.72,
+            -0.687
+          ],
+          [
+            -0.485,
+            0,
+            0.687,
+            0.485,
+            0.12,
+            0.827
+          ],
+          [
+            -0.135,
+            0.12,
+            0.702,
+            0.135,
+            0.63,
+            0.812
+          ],
+          [
+            -0.525,
+            0.63,
+            0.687,
+            0.525,
+            0.72,
+            0.827
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 15
+        },
+        {
+          "distance": 42
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "brown",
+          "seed": 68411,
+          "look": {
+            "wood": "#7a5238",
+            "dark": "#4a3022",
+            "iron": "#2f3133"
+          }
+        },
+        {
+          "index": 1,
+          "name": "oak",
+          "seed": 68412,
+          "look": {
+            "wood": "#a5784a",
+            "dark": "#6b4a2c",
+            "iron": "#4a4d50"
+          }
+        },
+        {
+          "index": 2,
+          "name": "grey",
+          "seed": 68413,
+          "look": {
+            "wood": "#847868",
+            "dark": "#4f473c",
+            "iron": "#5a4a3e"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hall.chair_carved",
+      "displayName": "Low Carved Chair",
+      "category": "Medieval",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): cut from thick boards: a broad seat on stub legs, a back with rounded shoulders and a slot. The size, the front (+z), the health and the bullet class (wood) of the old Stool (`prop.dungeon_chair`), which had a back too."
+      },
+      "size": [
+        0.813,
+        1.12,
+        0.88
+      ],
+      "surface": "wood",
+      "detail": "wood",
+      "breakable": {
+        "health": 20,
+        "debris": "#8a5a32"
+      },
+      "generator": {
+        "kind": "carvedchair",
+        "boxes": [
+          [
+            -0.4065,
+            0.36,
+            -0.373,
+            0.4065,
+            0.5,
+            0.44
+          ],
+          [
+            -0.4065,
+            0.5,
+            -0.44,
+            0.4065,
+            1.12,
+            -0.29
+          ],
+          [
+            -0.37,
+            0,
+            -0.44,
+            0.37,
+            0.5,
+            0.4
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 13
+        },
+        {
+          "distance": 38
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "oak",
+          "seed": 68421,
+          "look": {
+            "wood": "#a5784a",
+            "dark": "#6b4a2c",
+            "iron": "#4a4d50"
+          }
+        },
+        {
+          "index": 1,
+          "name": "brown",
+          "seed": 68422,
+          "look": {
+            "wood": "#7a5238",
+            "dark": "#4a3022",
+            "iron": "#2f3133"
+          }
+        },
+        {
+          "index": 2,
+          "name": "red",
+          "seed": 68423,
+          "look": {
+            "wood": "#8f4a34",
+            "dark": "#5a2c20",
+            "iron": "#a5824a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hall.headstone_broken",
+      "displayName": "Stump of a Headstone",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a headstone broken off in its base, two lumps of it before it; nothing written on it. The size, the front, the health and the bullet class (stone) of the old Broken Gravestone (`prop.gravestone_broken`)."
+      },
+      "size": [
+        0.895,
+        0.6,
+        0.689
+      ],
+      "surface": "stone",
+      "detail": "stone",
+      "breakable": {
+        "health": 40,
+        "debris": "#8a8a88"
+      },
+      "generator": {
+        "kind": "brokenstone",
+        "base": [
+          -0.35,
+          0.4475,
+          -0.3445,
+          0.13,
+          0.19
+        ],
+        "slab": [
+          -0.26,
+          0.36,
+          -0.25,
+          0.03
+        ],
+        "edge": [
+          [
+            0.36,
+            0.55
+          ],
+          [
+            0.3,
+            0.6
+          ],
+          [
+            0.2,
+            0.51
+          ],
+          [
+            0.1,
+            0.36
+          ],
+          [
+            0.0,
+            0.28
+          ],
+          [
+            -0.1,
+            0.33
+          ],
+          [
+            -0.19,
+            0.47
+          ],
+          [
+            -0.26,
+            0.44
+          ]
+        ],
+        "lumps": [
+          [
+            -0.3,
+            0.23,
+            0.28,
+            0.1,
+            0.2,
+            0.2
+          ],
+          [
+            0.02,
+            0.25,
+            0.2,
+            0.09,
+            0.17,
+            -0.35
+          ]
+        ],
+        "boxes": [
+          [
+            -0.36,
+            0,
+            -0.3445,
+            0.4475,
+            0.2,
+            0.14
+          ],
+          [
+            0.05,
+            0.2,
+            -0.26,
+            0.37,
+            0.6,
+            0.04
+          ],
+          [
+            -0.275,
+            0.2,
+            -0.26,
+            0.05,
+            0.49,
+            0.04
+          ],
+          [
+            -0.4475,
+            0,
+            0.12,
+            0.13,
+            0.1,
+            0.3445
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 35
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "grey",
+          "seed": 68431,
+          "look": {
+            "stone": "#9a9c98",
+            "moss": "#5f6b40",
+            "fresh": "#b9bab5"
+          }
+        },
+        {
+          "index": 1,
+          "name": "sand",
+          "seed": 68432,
+          "look": {
+            "stone": "#b9a888",
+            "moss": "#7a7a48",
+            "fresh": "#d0c2a4"
+          }
+        },
+        {
+          "index": 2,
+          "name": "dark",
+          "seed": 68433,
+          "look": {
+            "stone": "#6a6d6c",
+            "moss": "#4f5a38",
+            "fresh": "#8f918e"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hall.sword_rack",
+      "displayName": "Swords in a Wall Rack",
+      "category": "Dark Dungeon",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): two uprights and four rails with three swords lying in them. Its back stands at −z. The size of the old Wall Swords (`prop.dg_sword_mount`); like those it doesn't collide."
+      },
+      "size": [1.258, 1, 0.25],
+      "collide": "none",
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "swordrack"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 35
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "brown",
+          "seed": 68441,
+          "look": {
+            "wood": "#6b4632",
+            "dark": "#45291c",
+            "blade": "#a9adb0",
+            "hilt": "#5a5f64",
+            "grip": "#3a2a20"
+          }
+        },
+        {
+          "index": 1,
+          "name": "oak",
+          "seed": 68442,
+          "look": {
+            "wood": "#a5784a",
+            "dark": "#6b4a2c",
+            "blade": "#b4b8bb",
+            "hilt": "#a5824a",
+            "grip": "#5a2c20"
+          }
+        },
+        {
+          "index": 2,
+          "name": "black",
+          "seed": 68443,
+          "look": {
+            "wood": "#3d3732",
+            "dark": "#262220",
+            "blade": "#9a9da0",
+            "hilt": "#8a6a3a",
+            "grip": "#2a2c2e"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hall.coffin_open",
+      "displayName": "Open Coffin",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): six-sided, its lid gone, its rim broken down along the sides, earth in it. The size, the health and the bullet class (concrete) of the old Old Coffin (`prop.coffin_old`)."
+      },
+      "size": [
+        1.721,
+        0.6,
+        2.513
+      ],
+      "surface": "planks_as_concrete",
+      "detail": "wood",
+      "breakable": {
+        "health": 30,
+        "debris": "#5a3a24"
+      },
+      "generator": {
+        "kind": "opencoffin",
+        "side": [
+          [
+            0.45,
+            -1.2565
+          ],
+          [
+            0.8605,
+            -0.55
+          ],
+          [
+            0.42,
+            1.2565
+          ]
+        ],
+        "boxes": [
+          [
+            -0.45,
+            0,
+            -1.2565,
+            0.45,
+            0.6,
+            -1.17
+          ],
+          [
+            -0.43,
+            0,
+            1.17,
+            0.43,
+            0.6,
+            1.2565
+          ],
+          [
+            0.36,
+            0,
+            -1.2565,
+            0.6281,
+            0.6,
+            -0.95
+          ],
+          [
+            -0.6281,
+            0,
+            -1.2565,
+            -0.36,
+            0.6,
+            -0.95
+          ],
+          [
+            0.5381,
+            0,
+            -0.95,
+            0.7733,
+            0.6,
+            -0.7
+          ],
+          [
+            -0.7733,
+            0,
+            -0.95,
+            -0.5381,
+            0.6,
+            -0.7
+          ],
+          [
+            0.6833,
+            0,
+            -0.7,
+            0.8605,
+            0.6,
+            -0.4
+          ],
+          [
+            -0.8605,
+            0,
+            -0.7,
+            -0.6833,
+            0.6,
+            -0.4
+          ],
+          [
+            0.6242,
+            0,
+            -0.4,
+            0.8239,
+            0.6,
+            0.05
+          ],
+          [
+            -0.8239,
+            0,
+            -0.4,
+            -0.6242,
+            0.6,
+            0.05
+          ],
+          [
+            0.5145,
+            0,
+            0.05,
+            0.7142,
+            0.6,
+            0.5
+          ],
+          [
+            -0.7142,
+            0,
+            0.05,
+            -0.5145,
+            0.6,
+            0.5
+          ],
+          [
+            0.4169,
+            0,
+            0.5,
+            0.6045,
+            0.6,
+            0.9
+          ],
+          [
+            -0.6045,
+            0,
+            0.5,
+            -0.4169,
+            0.6,
+            0.9
+          ],
+          [
+            0.33,
+            0,
+            0.9,
+            0.5069,
+            0.6,
+            1.2565
+          ],
+          [
+            -0.5069,
+            0,
+            0.9,
+            -0.33,
+            0.6,
+            1.2565
+          ],
+          [
+            -0.72,
+            0,
+            -0.95,
+            0.72,
+            0.25,
+            0.05
+          ],
+          [
+            -0.5,
+            0,
+            -1.2,
+            0.5,
+            0.25,
+            1.2
+          ],
+          [
+            -0.1,
+            0.2,
+            -0.75,
+            0.5,
+            0.4,
+            0.2
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 15
+        },
+        {
+          "distance": 42
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "brown",
+          "seed": 68451,
+          "look": {
+            "wood": "#7a5238",
+            "dark": "#4a3022",
+            "earth": "#4f3f30",
+            "iron": "#5a4a3e"
+          }
+        },
+        {
+          "index": 1,
+          "name": "grey",
+          "seed": 68452,
+          "look": {
+            "wood": "#847868",
+            "dark": "#4f473c",
+            "earth": "#4a4238",
+            "iron": "#3f4143"
+          }
+        },
+        {
+          "index": 2,
+          "name": "pale",
+          "seed": 68453,
+          "look": {
+            "wood": "#a88a62",
+            "dark": "#6f5638",
+            "earth": "#5d4b38",
+            "iron": "#5a4a3e"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hall.desk_computer",
+      "displayName": "Desk Computer",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a deep screen on a foot, a keyboard and a mouse before it; bars on its screen, nothing written. For desks where the old Console (`prop.computer`) stood scaled down; its health and its bullet class (concrete)."
+      },
+      "size": [
+        0.512,
+        0.46,
+        0.52
+      ],
+      "surface": "concrete",
+      "detail": "plastic",
+      "panes": "#7fb8d8",
+      "breakable": {
+        "health": 35,
+        "debris": "#7a8088"
+      },
+      "generator": {
+        "kind": "deskcomputer",
+        "boxes": [
+          [
+            -0.214,
+            0,
+            -0.26,
+            0.256,
+            0.46,
+            -0.01
+          ],
+          [
+            -0.256,
+            0,
+            -0.01,
+            0.256,
+            0.055,
+            0.26
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 9
+        },
+        {
+          "distance": 28
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "beige",
+          "seed": 68461,
+          "look": {
+            "case": "#cfc6b0",
+            "dark": "#3a3a38",
+            "screen": "#17324a",
+            "glow": "#7fb8d8",
+            "keys": "#e0d9c6"
+          }
+        },
+        {
+          "index": 1,
+          "name": "black",
+          "seed": 68462,
+          "look": {
+            "case": "#34373a",
+            "dark": "#1d1f20",
+            "screen": "#142a22",
+            "glow": "#6fc08a",
+            "keys": "#4d5154"
+          }
+        },
+        {
+          "index": 2,
+          "name": "grey",
+          "seed": 68463,
+          "look": {
+            "case": "#9a9da0",
+            "dark": "#2f3133",
+            "screen": "#1a2b45",
+            "glow": "#9ab8e0",
+            "keys": "#c4c7c9"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hall.headstone_round",
+      "displayName": "Round-headed Headstone",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a headstone with a round head and small shoulders on a base, a moulding round its face; nothing written on it. The size, the front and the bullet class (stone) of the old Round Gravestone (`prop.gravestone_round`)."
+      },
+      "size": [
+        0.704,
+        0.9,
+        0.391
+      ],
+      "surface": "stone",
+      "detail": "stone",
+      "generator": {
+        "kind": "roundstone",
+        "boxes": [
+          [
+            -0.352,
+            0,
+            -0.1955,
+            0.352,
+            0.15,
+            0.1955
+          ],
+          [
+            -0.31,
+            0.15,
+            -0.105,
+            0.31,
+            0.66,
+            0.105
+          ],
+          [
+            -0.24,
+            0.66,
+            -0.105,
+            0.24,
+            0.9,
+            0.105
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 35
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "grey",
+          "seed": 68471,
+          "look": {
+            "stone": "#9a9c98",
+            "moss": "#5f6b40",
+            "face": "#aeb0ab"
+          }
+        },
+        {
+          "index": 1,
+          "name": "sand",
+          "seed": 68472,
+          "look": {
+            "stone": "#b9a888",
+            "moss": "#7a7a48",
+            "face": "#cabb9c"
+          }
+        },
+        {
+          "index": 2,
+          "name": "dark",
+          "seed": 68473,
+          "look": {
+            "stone": "#6a6d6c",
+            "moss": "#4f5a38",
+            "face": "#7d807f"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hall.crate",
+      "displayName": "Dungeon Crate",
+      "category": "Dark Dungeon",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): a dark crate of broad planks, a metre each way: the size, the health and the box of the old Dungeon Crate (`prop.dg_crate`)."},
+      "size": [1.055, 1, 1.002],
+      "surface": "thin_wood",
+      "detail": "wood",
+      "breakable": {"health": 40, "debris": "#7a5a3a"},
+      "generator": {"kind": "crate", "core": true, "batten": 0.11, "thick": 0.028, "plank": 0.17, "brace": "diagonal"},
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 40}],
+      "variants": [{"index": 0, "name": "dark", "seed": 69401, "set": {"brace": "x"}, "look": {"wood": "#6e4e32", "batten": "#5a3e27", "jitter": 0.1, "grime": 0.4}}, {"index": 1, "name": "oak", "seed": 69402, "look": {"wood": "#a57d52", "batten": "#8c6640", "jitter": 0.12, "grime": 0.35}}, {"index": 2, "name": "weathered", "seed": 69403, "set": {"brace": "none"}, "look": {"wood": "#8f8472", "batten": "#7a6e5c", "jitter": 0.14, "grime": 0.5}}]
+    },
+    {
+      "id": "kit.hall.wood_fire",
+      "displayName": "Small Wood Fire",
+      "category": "Dark Dungeon",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): five short logs leaning together over embers, a small flame that stands still and glows at night. The size of the old Wood Fire (`prop.dg_woodfire`); it collides as its logs and its middle."},
+      "size": [0.562, 0.6, 0.599],
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "wood",
+      "panes": "#ff7e22",
+      "flame": {"fx": "campfire", "at": [0, 0.1, 0], "size": 0.26},
+      "generator": {"kind": "litcampfire", "fire": 0.6, "logs": 5, "boxes": [[-0.281, 0, -0.2995, 0.281, 0.25, 0.2995], [-0.17, 0.25, -0.17, 0.17, 0.6, 0.17]]},
+      "lods": [{"distance": 0}, {"distance": 13}, {"distance": 38}],
+      "variants": [{"index": 0, "name": "oak", "seed": 69411, "look": {"bark": "#5d4632", "split": "#b08a5a", "ash": "#6b6762", "ember": "#ff6a24", "flame": "#ff9a3a", "heart": "#ffe2a0"}}, {"index": 1, "name": "birch", "seed": 69412, "look": {"bark": "#b5ab98", "split": "#d0b888", "ash": "#7a766f", "ember": "#ff6a24", "flame": "#ff9a3a", "heart": "#ffe2a0"}}, {"index": 2, "name": "pine", "seed": 69413, "look": {"bark": "#7d4f34", "split": "#c49a68", "ash": "#5d5955", "ember": "#ff6a24", "flame": "#ff9a3a", "heart": "#ffe2a0"}}]
+    },
+  {
+   "id": "kit.hall.table_tavern",
+   "displayName": "Tavern Table",
+   "category": "Medieval",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (29 December 2026): thick planks with clipped corners on a deep frame, boards between four stout legs that widen to the floor. The size and the bullet class (wood) of the old Tavern Table (`prop.dungeon_table`)."
+   },
+   "size": [
+    2.225,
+    0.8,
+    1.653
+   ],
+   "surface": "wood",
+   "detail": "wood",
+   "generator": {
+    "kind": "taverntable",
+    "boxes": [[-1.1125, 0.71, -0.6065, 1.1125, 0.8, 0.6065], [-1.0025, 0.71, -0.7165, 1.0025, 0.8, 0.7165], [-0.8925, 0.71, -0.8265, 0.8925, 0.8, 0.8265], [-1.0675, 0.5, -0.5815, 1.0675, 0.71, 0.5815], [-0.9675, 0.5, -0.6815, 0.9675, 0.71, 0.6815], [-0.8675, 0.5, -0.7815, 0.8675, 0.71, 0.7815], [-1.04, 0, -0.725, -0.665, 0.5, -0.395], [-1.04, 0, 0.395, -0.665, 0.5, 0.725], [0.665, 0, -0.725, 1.04, 0.5, -0.395], [0.665, 0, 0.395, 1.04, 0.5, 0.725], [-0.82, 0.26, -0.6, 0.82, 0.5, 0.6]]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 15
+    },
+    {
+     "distance": 42
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "red_brown",
+     "seed": 69001,
+     "look": {
+      "wood": "#a8623f",
+      "dark": "#7a4430",
+      "iron": "#2f3133"
+     }
+    },
+    {
+     "index": 1,
+     "name": "oak",
+     "seed": 69002,
+     "look": {
+      "wood": "#a5784a",
+      "dark": "#7d5836",
+      "iron": "#4a4d50"
+     }
+    },
+    {
+     "index": 2,
+     "name": "grey",
+     "seed": 69003,
+     "look": {
+      "wood": "#847868",
+      "dark": "#6d6457",
+      "iron": "#5a4a3e"
+     }
+    }
+   ]
+  },
+    {
+      "id": "kit.hall.altar_stone",
+      "displayName": "Stone Altar",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): a stone table between four posts on a moulded foot, sunk panels along its sides. The size and the bullet class (concrete) of the old Stone Altar (`prop.altar`)."},
+      "size": [2.132, 1, 1.34],
+      "surface": "concrete",
+      "detail": "stone",
+      "generator": {"kind": "stonealtar", "free": 0.235, "foot": [1.066, 0.67, 0, 0.205, 0.085], "body": [0.823, 0.447, 0.205, 0.8], "slab": [0.867, 0.47, 0.79, 0.897], "posts": [0.815, 0.419, 0.148, 0.174], "boxes": [[-1.066, 0, -0.67, 1.066, 0.3, 0.67], [0.6, 0.3, -0.593, 0.99, 1, 0.593], [-0.99, 0.3, -0.593, -0.6, 1, 0.593], [-0.986, 0.3, -0.5, 0.9, 0.9, 0.5]]},
+      "lods": [{"distance": 0}, {"distance": 16}, {"distance": 45}],
+      "variants": [
+        {"index": 0, "name": "blue_grey", "seed": 82041, "look": {"stone": "#a0a3b8", "moss": "#6f7a5c"}},
+        {"index": 1, "name": "sandstone", "seed": 82042, "look": {"stone": "#a8977a", "moss": "#7d7a4c"}},
+        {"index": 2, "name": "mossy", "seed": 82043, "look": {"stone": "#77786f", "moss": "#4f6a34", "much": 0.8}}
+      ]
+    },
+    {
+      "id": "kit.hall.column_stout",
+      "displayName": "Column",
+      "category": "Medieval",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): a stout column, square with its corners cut off, in four drums between a moulded foot and head. The size and the bullet class (concrete) of the old Column (`prop.column`)."},
+      "size": [1.545, 3.4, 1.545],
+      "surface": "concrete",
+      "detail": "stone",
+      "generator": {"kind": "stoutcolumn", "cut": 0.333, "shaft": [0.5, 0.565], "boxes": [[-0.7725, 0, -0.601, 0.7725, 0.56, 0.601], [-0.6868, 0, -0.6868, 0.6868, 0.56, 0.6868], [-0.601, 0, -0.7725, 0.601, 0.56, 0.7725], [-0.672, 0.56, -0.5228, 0.672, 0.6, 0.5228], [-0.5974, 0.56, -0.5974, 0.5974, 0.6, 0.5974], [-0.5228, 0.56, -0.672, 0.5228, 0.6, 0.672], [-0.6, 0.6, -0.4668, 0.6, 0.7, 0.4668], [-0.5334, 0.6, -0.5334, 0.5334, 0.7, 0.5334], [-0.4668, 0.6, -0.6, 0.4668, 0.7, 0.6], [-0.53, 0.7, -0.4123, 0.53, 1.45, 0.4123], [-0.4712, 0.7, -0.4712, 0.4712, 1.45, 0.4712], [-0.4123, 0.7, -0.53, 0.4123, 1.45, 0.53], [-0.55, 1.45, -0.4279, 0.55, 2.15, 0.4279], [-0.489, 1.45, -0.489, 0.489, 2.15, 0.489], [-0.4279, 1.45, -0.55, 0.4279, 2.15, 0.55], [-0.57, 2.15, -0.4435, 0.57, 2.72, 0.4435], [-0.5067, 2.15, -0.5067, 0.5067, 2.72, 0.5067], [-0.4435, 2.15, -0.57, 0.4435, 2.72, 0.57], [-0.62, 2.72, -0.4824, 0.62, 2.79, 0.4824], [-0.5512, 2.72, -0.5512, 0.5512, 2.79, 0.5512], [-0.4824, 2.72, -0.62, 0.4824, 2.79, 0.62], [-0.672, 2.79, -0.5228, 0.672, 2.84, 0.5228], [-0.5974, 2.79, -0.5974, 0.5974, 2.84, 0.5974], [-0.5228, 2.79, -0.672, 0.5228, 2.84, 0.672], [-0.73, 2.84, -0.5679, 0.73, 2.89, 0.5679], [-0.649, 2.84, -0.649, 0.649, 2.89, 0.649], [-0.5679, 2.84, -0.73, 0.5679, 2.89, 0.73], [-0.7725, 2.89, -0.601, 0.7725, 3.4, 0.601], [-0.6868, 2.89, -0.6868, 0.6868, 3.4, 0.6868], [-0.601, 2.89, -0.7725, 0.601, 3.4, 0.7725], [-0.2, 0.7, -0.6, 0.2, 2.79, 0.6], [-0.6, 0.7, -0.2, 0.6, 2.79, 0.2], [-0.7, 0, -0.7, 0.7, 0.7, 0.7]]},
+      "lods": [{"distance": 0}, {"distance": 22}],
+      "variants": [
+        {"index": 0, "name": "blue_grey", "seed": 82051, "look": {"stone": "#a0a3b8", "moss": "#6f7a5c"}},
+        {"index": 1, "name": "sandstone", "seed": 82052, "look": {"stone": "#a8977a", "moss": "#7d7a4c"}},
+        {"index": 2, "name": "mossy", "seed": 82053, "look": {"stone": "#77786f", "moss": "#4f6a34", "much": 0.8}}
+      ]
+    }
+ ]
+}

@@ -225,7 +225,7 @@ The sections as Character Select lists them (2026-11-29: the owner's Character M
 | Toys (`toys`) | Bricksby, Clangers, Cpl. Tinwhistle, Pvt. Plastic, Jolly Springjack, Patchwork Polly, Teddy, Tik Winderly |
 | Holiday (`holiday`) | Hopsworth Eggleton, Cousin Spangle, Hazel Hexley, Punkin, Gobbles Plymouth, Chilly Flakesworth, Jingle Tinsel, Kris Kringleton |
 | Machines (`machines`) | Baseball Robot, Slugger Boltsworth, Botboy, CRT Robot, Emerald Robot, Field Medic Automaton, Fuse Hollister, Inspector Bigotes, Mummy Bot, T-TreeFitty |
-| Historical (`historical`) | Astrid Stormbrand, Ulf Ravenshield, Ser Godric Vale, Ser Aldous Lionmane, Kaiser Ironhelm, Emir Tariq Falconsword, Balam Nightclaw, Talon Skycrest, Cap'n Ezra Blackwake, Mr. Gideon Tarr, Scarlet Brinewell, Lancer Mei, Imperial Guard, Valeria Sandstorm, Decimus Stonejaw, Shaka Mpande, Themba Ironspear, Kato Emberline, Dusty Ranger, Cutter McCrae, Silas Coilwhisper, Thornweaver, Genghis Khan, Julius Caesar, George Washington, Benjamin Franklin, Abraham Lincoln, Nikola Tesla, Theodore Roosevelt, Winston Churchill, George S. Patton, Albert Einstein, Sir Galloway (MapMaker only), Ser Brannock (MapMaker only) |
+| Historical (`historical`) | Astrid Stormbrand, Ulf Ravenshield, Ser Godric Vale, Ser Aldous Lionmane, Kaiser Ironhelm, Emir Tariq Falconsword, Balam Nightclaw, Talon Skycrest, Cap'n Ezra Blackwake, Mr. Gideon Tarr, Scarlet Brinewell, Lancer Mei, Imperial Guard, Valeria Sandstorm, Decimus Stonejaw, Shaka Mpande, Themba Ironspear, Kato Emberline, Dusty Ranger, Cutter McCrae, Silas Coilwhisper, Thornweaver, Genghis Khan, Julius Caesar, Cleopatra, Joan of Arc, Leonardo da Vinci, George Washington, Benjamin Franklin, Abraham Lincoln, Nikola Tesla, Theodore Roosevelt, Annie Oakley, Rasputin, Harry Houdini, Winston Churchill, George S. Patton, Amelia Earhart, Albert Einstein, Sir Galloway (MapMaker only), Ser Brannock (MapMaker only) |
 | Legends (`legends`) | Tetl Stonewarden, Dredge Marrow, Ser Castor Brightmoor, Ignatius Slagg, Madame Zephyrine, Sigrun Frostmane, Aurelio Dawnmantle |
 | Otherworldly (`space`) | Ryker Voss, Dusty Orebeck, Space Marine, Spacewalker, Starfarer, The Veiled Vanguard, The Visitor, Blix Orrin, Zorp Gleebix, Ricochet, Cool Hands Rex, Iron Knight, Ser Aurelian Dawnshield, Astor Moonvale |
 | Horrors & Creatures (`horror`) | Anoobys, Pharaoh Mummy Warrior, Nebka the Unwrapped, Count Bonesworth, Dez Kickley, Dog Tag Doyle, Fearsome Undead (MapMaker only), Freaky Frida, Goblina, Gorgle, Grimspire, Groaner (MapMaker only), Mujina, Scary Larry, Shambler (MapMaker only), The Pale Stranger, Wisp Linenwick |
@@ -236,24 +236,24 @@ copied into characters.generated.ts); an NPC skin gets it from
 `NPC_LOOK_GROUPS` in sim/npc.ts (creatures and the zombie → Horrors & Creatures,
 the Dummy (trooper) → Soldiers & Spies as Agency, the other soldier roles as Army). `lookGroup(id)` reads any of
 them. The screen is one
-grid that scrolls through the sections in that order (each group with anyone
-in it, its characters by name), each under a
-compact header with its count. The jump strip above lights the section in
-view; a chip, or Q / E (LB / RB), scrolls to a section. Arrow keys and the
+list that scrolls through the sections in that order (each group with anyone
+in it, its characters by name), from the second one on under a
+thin heading with its count. The line under it names the section in
+view and opens the list of them; Q / E (LB / RB) go to the next. Arrow keys and the
 d-pad cross from one section into the next.
 
 Picking: a click (tap, Enter, controller A) on a portrait **shows** that
-character (the big model, bio, loadout); hovering only highlights it, so the
-mouse is free to drag the model round. Only **Choose** (the button, Enter / A
+character (the live figure, name, text; stats and loadout behind the "i"); hovering only highlights it, so the
+mouse is free to drag the figure round. Only **Equip** (the button, Enter / A
 again, or a double-click on the portrait) makes them yours; Back (Esc / B)
-leaves your character as it was. Your current one wears a **Chosen** badge.
-Character Select opens from Profile (the main menu's Profile entry → **Change
-character**) or Online; Back and Choose return there.
+leaves your character as it was. Your current one wears a cyan corner with a tick.
+The page opens from the menu's Characters, Match Setup's character card, Profile (**Change
+character**) or Online; Back and Equip return there. Its design: docs/design/MENU_REDESIGN.md, "Characters".
 
 **Loading a pick** (owner, 2026-11-27: "sometimes it takes awhile to load"). A character's file (a Meshy body is about
 2 MB with its KTX2 maps) downloads the first time it is shown. Resting on a portrait (the pointer, or keyboard /
-controller focus) for 120 ms fetches its files, then its row neighbours' at low priority (`frontend/frontEnd.ts`
-`prefetchSoon`, `MenuScene.prefetch`); `content/fileFetcher.ts` runs at most two prefetches, starts a neighbour only
+controller focus) for 120 ms fetches its files, then its row neighbours' at low priority (`design/characterList.ts`
+`soon`, `MenuScene.prefetch`); `content/fileFetcher.ts` runs at most two prefetches, starts a neighbour only
 when nothing more urgent is waiting, drops prefetches no longer wanted, and holds every prefetch back while a pick's
 own files download (one download per file, shared by the prefetch and the pick; untaken bytes kept up to 24 MB). The
 character shown stays until the new one is built, its shaders compiled while hidden, and fades in; a pick still
@@ -412,13 +412,17 @@ manifests. No character is special-cased in code.
 | Abraham Lincoln (`core.abe`) | Heavy Revolver, Lever-Action |
 | Zorp Gleebix (`core.abnormalalien`) | Laser Blaster |
 | The Visitor (`core.visitor`) | Laser Blaster |
+| Amelia Earhart (`core.ameliaearhart`) | Flare Gun |
+| Annie Oakley (`core.annieoakley`) | Heavy Revolver, Lever-Action |
 | Spacewalker (`core.astronaut`) | Laser Rifle |
 | Balam Nightclaw (`core.aztecjaguar`) | Spear |
 | Julius Caesar (`core.caesar`) | Gladiator Shield, Gladius |
 | Winston Churchill (`core.churchill`) | Submachine Gun |
+| Cleopatra (`core.cleopatra`) | Scimitar |
 | Dusty Ranger (`core.dustycolt`) | Heavy Revolver, Lever-Action |
 | Dex Calloway (`core.crewgunslinger`) | Heavy Revolver |
 | Starfarer (`core.darkastronaut`) | Laser Rifle |
+| Leonardo da Vinci (`core.davinci`) | Crossbow |
 | Talon Skycrest (`core.eagleclan`) | Spear |
 | Elder Tomo (`core.elder`) | Katana |
 | Emir Tariq Falconsword (`core.emir`) | Scimitar |
@@ -427,7 +431,9 @@ manifests. No character is special-cased in code.
 | Benjamin Franklin (`core.franklin`) | Flintlock Pistol |
 | Decimus Stonejaw (`core.gladiator`) | Gladiator Shield, Gladius |
 | Valeria Sandstorm (`core.gladiatrix`) | Gladiator Shield, Spear |
+| Harry Houdini (`core.houdini`) | Covert Pistol |
 | Imperial Guard (`core.imperialguard`) | Spear |
+| Joan of Arc (`core.joanofarc`) | Gladiator Shield, Gladius |
 | Kato Emberline (`core.kato`) | Battle Axe |
 | Genghis Khan (`core.khan`) | Scimitar, Crossbow |
 | Lancer Mei (`core.mei`) | Spear |
@@ -436,6 +442,7 @@ manifests. No character is special-cased in code.
 | Cap'n Ezra Blackwake (`core.piratecaptain`) | Scimitar, Flintlock Pistol |
 | Sgt. Mackie (`core.pruitt`) | Riot Shield, Pistol |
 | Col. Josiah Beaumont (`core.rebelcommander`) | Heavy Revolver, Lever-Action |
+| Rasputin (`core.rasputin`) | Heavy Revolver |
 | Theodore Roosevelt (`core.roosevelt`) | Heavy Revolver, Lever-Action |
 | Shaka Mpande (`core.shaka`) | Zulu Shield, Spear |
 | Space Marine (`core.spacemarine`) | Plasma Rifle |
@@ -555,7 +562,7 @@ Library 1's walk, jog and sprint.
 
 ### The pose check (owner, 2026-11-22)
 
-A third-person body standing in its bind pose (a T-pose) was seen once (St. John's, Team Deathmatch, spectating with the free camera: a green-hooded ranger, no gun, on a white ring) and couldn't be reproduced (`wip/fix-tpose-1122`). So the game watches for it quietly (`game/poseCheck.ts`): four times a second GameView hands it every third-person character body (the living and corpses; not your own hidden one), and a body that is on screen and
+A third-person body standing in its bind pose (a T-pose) was seen once (St. Jasper's, Team Deathmatch, spectating with the free camera: a green-hooded ranger, no gun, on a white ring) and couldn't be reproduced (`wip/fix-tpose-1122`). So the game watches for it quietly (`game/poseCheck.ts`): four times a second GameView hands it every third-person character body (the living and corpses; not your own hidden one), and a body that is on screen and
 
 - drawn in its bind pose for 0.6 s (its drawn skin matrices: the upper and lower arms turned exactly as the chest is, which no clip's pose does; `CharacterAnimator.drawnBindPose`), or
 - alive and never given an evaluated pose (`CharacterAnimator.poses`) for 1 s since it was shown or given to a player,
@@ -598,7 +605,7 @@ every whole-body manifest, including ones rigged later, with nothing to add to
 their manifests. A manifest can name another set (`"clips": "<set id>"`) or opt
 out with a reason (`"clips": false, "clipsWhy": "..."`: the rig's own gait). A
 rolling body (`locomotion: roll`) has no set. The set's file
-(`characters/shooter_clips.glb`, 103 KB) is loaded once, with the first
+(`characters/shooter_clips.glb`, 146 KB) is loaded once, with the first
 character that needs it (never with the menu's code), and shared by all.
 
 **Shared sets** (`content/clip-sets/<id>.json`) take each clip from whichever
@@ -657,6 +664,46 @@ small and large bodies, creatures, animals with tails and the modular looks
 alike, and none looked wrong on the clips. A body that does gets `"clips":
 false` and its reason in `clipsWhy`.
 
+### Ladder clips
+
+A body on a ladder, or on vines, climbs it (owner, 2026-12-28; pictures and numbers: `docs/verify/2026-12-28-ladder-clips`).
+Before, it hung in the air in the jump pose. The clips are the Royal Engineers Officer's, the owner's own Meshy upload of
+29 November (Meshy, owned), in the `shooter` set for every look on it. Bodies that float or roll, creature skins and NPC
+mannequins have none and hang as before.
+
+| Clip | When | From | Kept |
+|---|---|---|---|
+| `clip_climb_start` | the first 0.6 m | Ladder_Mount_Start | its last 44 % (before that it walks round to the ladder), 12 keys a second |
+| `clip_climb_loop` | going up | Ladder_Climb_Loop | all, 12 |
+| `clip_climb_fast` | going up, sprint held | Fast_Ladder_Climb | all, 16 |
+| `clip_climb_slow` | going down, backwards | Slow_Ladder_Climb | all, 8 |
+| `clip_climb_finish` | the last 0.9 m and the step onto the floor | Ladder_Climb_Finish | 13 to 90 %, 10 |
+
+- **What is kept of a clip** is `cut` in `content/clip-sets/shooter.json` (`use`: from where to where, `fps`: keys a second). For
+  clips played by height, not by time. `clip-set.mjs --build` cuts them, also in a set already built when a download isn't at
+  hand (`node tools/content/clip-set.mjs --build <empty dir> shooter`); one cut already needs its download to be cut another way.
+- **The clip follows the height climbed** (`game/ladderClips.ts`, no Babylon): the game climbs at 3.2 m/s for everybody, five times as
+  fast as the clips. A pause holds on, turning round climbs the same steps back. One round is 1.2 m: each hand and foot goes up
+  four rungs, one after the other.
+- **Hands and feet on the rungs** (`game/ladderPose.ts`, with the guns' arm solver): a limb keeps its rung while the body goes by and
+  then goes to the next. How far each reaches comes from the body's own build and from how far out it hangs
+  (`climbReach`). The game holds a body up to 75 cm off the wall, further than most arms go, so the drawn body is up to
+  12 cm nearer, the hips up to 17, and short arms bend the back a little as well. **The body the host tests shots on doesn't
+  move.**
+- **Hits come before hands:** the middle of the drawn head stays within 12 cm of the look's hit sphere (`sim/lookHitbox.ts`), also
+  while a climber looks or fires to the side (`climbHeadIn`): the back tips away and the body goes back, and a short-armed
+  body's hands fall short of the rung instead.
+- **The gun** lies on the back. Reloading, throwing or aiming down a sight brings it up in a tenth of a second, held as on the
+  floor; a shot brings it up in the frame it is fired, so its flash and its round leave it there. It goes back 0.9 s after the
+  last use. Stepping off at the top brings it up too.
+- **Who climbs** isn't in the snapshot: the view works it out by the game's own rule (`onLadder`, with shared `ladderAt`): in the air
+  by a ladder one is on it; swimming, or from under its foot, only going up it with the face to it.
+- **Far off** (animation LOD's coarse detail) the clips play without the solver.
+- The ladder clips are put on a body the first time it climbs (`CharacterInstance.climbClips`).
+
+Tests: `ladderClips.test.ts` (which clip, which rung), `ladderHands.test.ts` (real bodies: hands, feet, head, gun, on and off at both
+ends), `ladderOn.test.ts` (drawn climbing against the game's movement), `retarget.test.mjs` (the cut).
+
 ## Holding weapons
 
 Each weapon's `view.hold` (in its `content/weapons/<name>.json`) gives a
@@ -666,7 +713,7 @@ style and points on the model, in model space (+Z barrel, +Y up):
 |---|---|---|
 | `pistol` | Points along the aim, its `grip` where the clip puts the right palm | Two-handed (a `support` point): both hands held as in first person ("A pistol in third person"); one-handed: left palm IK'd to `support` |
 | `long` | Points along the aim, its `shoulder` point (the butt) in the right shoulder pocket; the shoulders turn into the stock | Right palm IK'd to `grip`, left to `support` |
-| `melee` | In a guard ("Melee holds"): a blade or axe up at the right side in one hand, a spear (a hold with `support`) low in both; first person, "Long melee in first person" | Right palm IK'd to `grip`; a spear's left palm to `support` |
+| `melee` | In a guard ("Melee holds"): a blade or axe up at the right side in one hand, a spear (a hold with `support`) low in both; first person, "Long melee in first person" | Right palm IK'd to `grip`; a spear's left palm to the shaft, from `support` back as far as its arm needs |
 
 How the hands close on the weapon:
 - Two-bone arm IK runs in the skeleton's own space, because the glTF import
@@ -703,7 +750,7 @@ bullets come out of the gun properly (especially in 3rd person)"; answer "1a 2a 
 
 | | What is automatic | What is measured | Pass mark | Hand-tuned only when |
 |---|---|---|---|---|
-| **1. First person** | Every character wears the **universal first-person arms** (`ranger_arms_m/f`) wherever first person draws arms: Arms only, and full body's fallbacks (a seat, before your character has loaded, a `body: false` character). Their colours are read off the character's own model at content build (`tools/content/arm-colours.mjs`): **skin** = the median texture colour of the skin on the hand and finger joints (a glove, a paw), **cloth** = the forearms', **trim** = the upper arms' (a darker shade of the cloth where they match). **Full body keeps the character's own arms for now** (owner question): tried 2026-11-18, the universal arms holding the gun with the body's arms cut out left shreds of a Meshy character's sleeves at the shoulders looking down, shrinking the arms into the shoulders crushed the sleeves into shards, and shrinking only the forearms left a blob at each elbow (Croakley's shirt worst). Full body has no per-character first-person tuning (GripTune is third person only). | The same first-person grip checks as before (`characters` e2e: palms within 2 cm of their points, drawn hands on the grip). | as before | A manifest can still set `firstPerson.skin/cloth/trim` (a colour read badly), or `arms: "own"` (opt out). No per-character first-person grip tuning. |
+| **1. First person** | Every character wears the **universal first-person arms** (`ranger_arms_m/f`) wherever first person draws arms: Arms only, and full body's fallbacks (a seat, before your character has loaded, a `body: false` character). Their colours are read off the character's own model at content build (`tools/content/arm-colours.mjs`): **skin** = the median texture colour of the skin on the hand and finger joints (a glove, a paw), **cloth** = the forearms'. The gloves take the hand's colour (since 2026-12-28; the **trim** read off the upper arms is no longer used by first person). **Full body keeps the character's own arms for now** (owner question): tried 2026-11-18, the universal arms holding the gun with the body's arms cut out left shreds of a Meshy character's sleeves at the shoulders looking down, shrinking the arms into the shoulders crushed the sleeves into shards, and shrinking only the forearms left a blob at each elbow (Croakley's shirt worst). Full body has no per-character first-person tuning (GripTune is third person only). | The same first-person grip checks as before (`characters` e2e: palms within 2 cm of their points, drawn hands on the grip). | as before | A manifest can still set `firstPerson.skin/cloth/trim` (a colour read badly), or `arms: "own"` (opt out). No per-character first-person grip tuning. |
 | **2. Third person** | Each character's grip offsets (`gripLong`, `supportLong`, `gripPistol`, `supportPistol`) are **fitted from its drawn hands** (`tools/content/grip-fit.mjs`, in the game's own animator): with no offsets the hands are drawn, the error from the target measured, the points moved by it, five damped steps. The **target** is the median drawn hand position (gun axes, model m) over every character whose hold the audit passes as approved (hand-set where the owner set some, else the shared hold). Results in `content/grip-fit.json` (keyed by the model's hash), generated into `packages/shared/src/content/gripFit.generated.ts` (loaded with the first character, not with the menu: the menu's first script has a size budget) and applied under the manifest's own values. | Per character × hold (long gun: the rifle; pistol: the pistol): each hand's **error** in cm from the target, weighted by axis (shooting hand: up and ahead 1, across the grip 0.5; long gun's support hand: across and up 1, ahead 0: it slides along the handguard by design; pistol support: all 1), plus the audit's hand flags (`palm`, `off`, `open`, `back`; tools/content/grip-flags.mjs). | shooting hand ≤ 2.5 cm, support hand ≤ 4 cm, no hand flag | The audit compares none / hand-set / fitted per hold. The hand-set offsets stay in the manifest only where they beat the fit by more than 0.5 cm of summed error (`KEEP_MARGIN`); the rest are removed (`STRIP=1`). A hold over the pass mark either way is an **outlier**, listed in `summary.md` for hand tuning. |
 | **3. Bullets** | Tracers and muzzle flashes start at the gun's **muzzle as drawn**: the weapon's `muzzleAt`, else the middle of the model's front-most geometry (`game/muzzlePoint.ts`; was the bounds' front a fifth above the middle). Your own shots in third person leave your character's gun (they started under your eyes) and flash on it (they didn't flash); every tracer's start settles on its gun's muzzle in the frame it first shows (`ImpactVisuals.settleStarts`, after the guns are placed). Hits still come from the aim. | The `physicsfx` e2e (`tracerMuzzleChecks`): three builds (Ranger, Ottis Crema, Iron Knight) × rifle and pistol × standing, strafing, crouched and aiming, third person (and first person): each tracer's gap to the muzzle point that frame (drift), to the nearest drawn vertex of the gun, and behind the gun's front. | drift ≤ 1 cm, on the gun ≤ 3 cm, ≤ 3 cm behind its front, never from the eyes, a flash on your gun | — |
 
@@ -803,8 +850,13 @@ weapon or wears a shield, so the menu's first load keeps its budget):
   hangs free by the thigh (`FREE_ARM_3P`). Beside a shield the hand is lower and the blade less raised
   (`BLADE_GUARD_3P`), the shield arm as "The shield arm" places it.
 - **Spear** (its hold's `support`: the front hand's place on the shaft, 42 cm ahead of the grip): two-handed and low
-  (`SPEAR_GUARD_3P`), the rear (right) hand by the hip, the shaft forward across the body and a little up, the point
-  ahead. Beside a shield the right hand alone, underarm (`SPEAR_SHIELD_3P`; since 2026-12-14 in a fist, the hand up and forward: `SPEAR_SHIELD_FIST_3P`, docs/ARSENAL.md, "Wrists on melee weapons").
+  (`SPEAR_GUARD_3P`), the rear (right) hand by the hip, the shaft forward across the body and up, the point ahead. The
+  front hand takes the shaft as a long gun's takes its handguard (hold D, owner, 2026-12-24): its shoulder comes
+  forward, then the hand slides back from `support` until its arm reaches, softly and never past the shaft's nearest
+  point (`slideBack`). Before, it reached for `support` alone and stood 11 cm off the shaft on the usual character.
+  Who it sets further off keeps the older one (`SPEAR_KEPT`, `SPEAR_GUARD_KEPT_3P`): fourteen characters, two of Dog Tag
+  Doyle's outfits, Sir Galloway, and an NPC's mannequin. Checks: `packages/client/test/spearHold.test.ts`
+  (`SPEAR_HOLD=all`: every look, outfits too, both holds, and who is worse off with D: run it for a new body); docs/design/characters/cq01-spear-hold/. Beside a shield the right hand alone, underarm (`SPEAR_SHIELD_3P`; since 2026-12-14 in a fist, the hand up and forward: `SPEAR_SHIELD_FIST_3P`, docs/ARSENAL.md, "Wrists on melee weapons").
 - The guard follows the body's facing and a third of the aim's pitch (carried, not aimed); walking and running keep it;
   a swing lets go of it (its clip plays, the weapon in the hand) and comes back to it.
 - **Sizes:** each melee model is built to its real length (content/guns.json `length`: Spear 2.0 m, Katana 1.0,
@@ -830,6 +882,7 @@ weapon or wears a shield, so the menu's first load keeps its budget):
 Your own view shows your look's arms holding the viewmodel:
 - **Which arms:** the arms part of your look. Under a sportswear top it's `athlete_fparms_m/f`, bare arms cut from the base body for this view only.
 - **Whole-body characters** (the Meshy characters, `content/characters`) wear the **universal arms** (since 2026-11-18, grips auto-fit): `ranger_arms_m/f` on the shared rig, sleeves dyed and hands tinted with the colours read off the model (`content/grip-fit.json` `arms`; a manifest's `firstPerson: { skin, cloth, trim }` overrides any of them, `arms: "peasant_arms_f"` another part). `firstPerson: { arms: "own" }` opts back into the character's own forearms and hands, `<id>_fparms.glb` (still built: cut from the same model, the elbow half of each forearm dropped, sleeves pulled in towards the bone, hands a little smaller), on the character's own fitted skeleton.
+  Those colours are what is drawn (ARMS-RUST, 2026-12-28; `content/dye.ts`): the hands' tint is divided by the hands' own picture, which is skin already; sleeves and gloves are shaded against the arms' own part of the outfit's picture (`ARM_PICTURES`, measured again by tools/content/test/arm-pictures.test.mjs); the female arms leave the ranger's bracers off. Before and after for all 234: docs/coordination/2026-12-28-arms-rust/README.md.
 - **Placement:** they hang from the camera at the character's own size, the body a little behind the eyes. While a gun is held, the shoulder joints are set from the view, not from the character's build (a hunched cat's would sit in front of the eyes): beside and below the eye (`FP_SHOULDER` in characterAnimator.ts), so the forearms rise from the bottom of the screen. A shoulder comes forward toward its point on the gun as far as the arm needs to keep a natural bend (only the off-screen shoulder region stretches); the support hand first slides back along the handguard (no nearer the grip than 12 cm) before the shoulder comes further. A hand with nothing to hold (a knife) hangs out of view.
 - **Grip:** the gun keeps its tuned viewmodel placement, with bob, recoil and the reload dip. `gripExternal` IKs the palms onto its grip and support points with the same solver as third person; on a long gun the support hand is turned to cup the handguard from below (palm up, fingers round its far side). `window.__grips.miss()` in `?mode=grips` says how far each palm ended from its point (the `characters` e2e flow checks large guns).
 - **A pistol in first person** (both views; `PISTOL` in characterAnimator.ts, owner 2026-11-05: "looks as if their
@@ -1525,7 +1578,7 @@ not at hand) keep the plain cut until they are; HANDOFF.md lists which.
 
 ### Hand fitting: the same fit for less (owner, 2026-11-23, "start 2")
 
-The owner's profile of St. John's TDM at 63 players (M1 Pro, High, build ffab1e8) had the main thread about 100% busy
+The owner's profile of St. Jasper's TDM at 63 players (M1 Pro, High, build ffab1e8) had the main thread about 100% busy
 and `CharacterAnimator.pose` at 4.2 s of 43.4 s; 2.7 s of it (6% of the frame) was `gripPlaced`, and 0.9 s
 `placeWeapon`. Read through the build's source map, `gripPlaced` is **your own** hands on the first-person gun (full
 body, or the arms), one call a frame; other characters are `placeWeapon`, and they already have a level of detail by
@@ -1545,7 +1598,7 @@ none off screen). So the saving had to keep the fit exactly as it was, up close 
   (docs/perf/2026-12-07-hands-cost.md).
 
 Measured (headless, SwiftShader; relative only): your own first-person hands 7.5-8.8 ms → 1.9 ms a call in a 62-bot
-St. John's match, 5.1 → 0.9 ms on the grip page (-80 to -85%); other characters' `placeWeapon` -48% in the match,
+St. Jasper's match, 5.1 → 0.9 ms on the grip page (-80 to -85%); other characters' `placeWeapon` -48% in the match,
 -82% on the grip page; `pose` as a whole -51%. Arms only (under the camera) was unchanged then; it is since 2026-12-07
 (the grip page's arms-only rifle 0.98 → 0.19 ms a frame). On the owner's profile that is
 about 2.6 s of 43.4 s back (6% of the main thread). The overlay's `systems` line shows it as `hands` (of the clips).
@@ -1968,7 +2021,8 @@ under the gun, the gun out in front of the chest, the hands janky; it had been s
   (`LONG_THUMB`), not stood up beside the gun. A pistol held round its grip in first person keeps its own close.
 - **Checked:** the e2e flow `characters4` poses every character in Character Select's pose with the rifle (the
   shotgun on every second, the SMG and the sniper rifle on every eighth) and checks the drawn support hand lies where the animator
-  put it on the handguard, within reach and not off the guard's end (`__grips.support()`); the unit test
+  put it on the handguard, within reach and not off the guard's end (`__grips.support()`; the hands are read off the
+  skeleton, so the flow steps the page's frames and draws nothing: 89 s instead of 506, the same numbers); the unit test
   `guardUnderside.test.ts` finds a guard under every long gun's support point.
 
 A long gun's barrel line keeps
@@ -2098,6 +2152,18 @@ pose. So only a build from the download applies it; `rehand-built.mjs` keeps wha
   `except` the legs, arms, hips and lower spine, with `smooth` over the spine, hips and head. The head sphere is then
   the face (0.30 m, was 0.55 m round the whole fish) and the fish is body; no stretched edges standing, aiming or running.
 
+Two layers of cloth lying on each other (a cape over a dress) are made to move as one with `near` (`evenNear` and
+`cutCovered` in skinfix.mjs; 2026-12-28, Cleopatra's), in the same pose and with the same boxes as `rigid`. The
+download's rig weighted each layer by itself, so the dress's back came through the cape whenever she ran or crouched;
+`smooth` can't mend that, since it evens along the surface and the two layers share no edge there.
+- `near`: `[{ box, reach, cover }]` (1–4 regions). Every vertex in the box takes the mean weights of all those within
+  `reach` (0.01–0.1 of the height, 0.04 unless set) of it, nearer ones counting more and a distance front to back only a
+  quarter, so layers behind one another bend together; the box's edge eases back to the vertex's own weights. `cover`
+  (0–0.2 of the height, off unless set) then cuts the faces of the inner layer that face back and have the outer one that
+  close behind them, but for a rim: nothing is left to come through where both fold behind a bent knee. What faces front
+  (the cape's lining, the dress's inside between the legs) stays. A build from the download only, as `rigid`.
+  Cleopatra: her back from the ankles to the waist, `reach 0.06`, `cover 0.12` (860 of the download's triangles cut).
+
 `rehand-built.mjs` applies `fixes.skin` to a built file (`ONLY=<ids>`); `SIDES=r` (or `l`) refits only that hand,
 the other kept as built (a refit from the built file measures a hand a little differently from the download, so a
 fix for one hand needn't move the other: Zombie Soldier A).
@@ -2151,7 +2217,11 @@ inside the hand's skin (points on the gun's faces, by ray parity, how deep). Mea
 (`graft` above) sat their palms in the pistol's grip in third person, its panel showing through the palm (owner,
 2026-11-17): each look's `gripPistol` (about 5 cm out along the palm, `[0.05, 0, 0]`; Alien Biker 0.065), `supportPistol`
 moved left off the grip, and `gripLong` / `supportLong` for the rifle and shotgun put the palms on the grips' surfaces
-(HANDOFF.md for the numbers). First person reads none of a look's grip settings. `__grips.tune(look, { grip, hands })`
+(HANDOFF.md for the numbers). First person reads only one of a look's grip settings, `forearmL`: on a long gun, how much of the support hand's turn its
+forearm takes (0.4 unless set). The hand cups the handguard palm up, nearly a half turn; Dale, Teddy, Larry and Pharaoh,
+whose bare forearms follow the hand far up their length, opened lengthwise at 0.4 as they walked, the gun showing through
+(2026-12-27; forearmWhole.test.ts draws it), so they have 0.9. It isn't everyone's value: at 0.8 eleven looks gained and
+twelve lost. `__grips.tune(look, { grip, hands })`
 tries a look's GripTune and measured hands live before a manifest is written.
 
 **Hand size against a gun.** A hand much bigger than a grip swallows it, worst in first person (Frost Viking's and the
@@ -2564,8 +2634,8 @@ ten looks, one per era: Aviator (the base), Egyptian, Aztec, Roman, Cowboy, Ninj
 Cyber Commando and Scrapper. Each look is its own manifest and model:
 - the base names its own label (`variant`); every other look names the base (`variantOf: "core.chimp"`) and its label,
   and keeps the base's group, collection, tier and body (the checker holds this);
-- Character Select shows one tile (the base's); its details panel has the **variant picker**, a button per look: a
-  click shows that look, Choose takes it, and the tile wears Chosen for any of them (`lookVariants` in looks.ts);
+- Character Select shows one tile (the base's); under the name and text stands the **variant picker**, a button per look: a
+  click shows that look, Equip takes it, and the tile wears its tick for any of them (`lookVariants` in looks.ts);
 - a variant is never an automatic pick (random, bots' rotation, Roulette: `pickableLooks`), but any list of the
   roster (the bot manager, MapMaker's Figures) can name one;
 - **locks:** each look is its own unlock through `characterUnlocked` (shared campaign/unlocks.ts), so with
@@ -2679,7 +2749,7 @@ the character's portrait (`packages/client/public/portraits/<look>.webp`, captur
 **Floaters hover.** A manifest's `"locomotion": "hover"` with `"hover"` (metres at a 1.8 m body; 0.3 left out, at
 most 0.8) floats the body clear of the ground as if flying: it glides as a rolling body does (no walk cycle, leaning
 into its motion), drawn `hover` × its size up with a calm bob (2.5 cm up and down over 3.2 s: a slow sine, no flicker),
-in the menu, idle, walking and running (`CharacterAnimator.hover`, `hoverScaleOf`). Seated or seen from its own eyes
+idle, walking and running (`CharacterAnimator.hover`, `hoverScaleOf`); in the menu those with feet stand (below). Seated or seen from its own eyes
 (full-body first person) it eases down; dead it drops to the ground. Its hit shapes are measured that far up
 (tools/content/hitboxes.mjs; `hover` on its entry) and are the standing ones in every stance, since a hovering body is
 drawn upright crouched or prone (it hunches): shots land on what is seen. Its movement, eye and collider are a
@@ -2703,6 +2773,15 @@ moved); now only a roller's and a `hoverPose: clips` body's are (prepare-meshy-c
 was rebuilt from her download so her legs can hang (grips refitted, portrait captured). Mujina's model already had
 its legs; Botboy (built before he hovered) has his, and takes `thrusters`. A body whose legs ride the pelvis
 (Wisp Linenwick: a sheet below the waist, `fixes.cloth`) shows no change.
+
+**In the menu everyone with feet stands** (owner, 2026-12-28: the feet dangled in Character Select; `frontend/plantedFeet.ts`).
+The standing clips are a rifleman's: one foot before the other, toes down. Of the 225 looks that stand in play 194 had their lower
+sole more than 1 cm over the ring and 15 sank in, by up to 4 cm; the five that hover hung 17 to 28 cm up. In the menu both feet now
+stay where the body was bound, a relaxed stance with flat soles; the clips move everything from the hips up, and the knees follow.
+The soles are looked at once, as a look comes in (3 to 13 ms), not every picture. Of all 230 looks with feet, 219 have their lowest
+point within 5 mm of the floor and all within 1.7 cm (a boot's cuff or a coat's hem that hangs on the shin), and none slides through
+the idle or a turn. Wisp Linenwick has no feet and still floats; the rolling bodies are as they were. The ring, its shadow and the
+figure share one floor in the page (`--c-floor` in `design/collection.css`). Matches don't use any of it.
 
 **Stances by locomotion** (owner, 2026-11-28): a floater (`hover`) stays upright: crouch, prone and the slide do
 nothing, and a dodge out of a sprint is a dodge-step, never the crouched roll. A glider (`roll`) can't crouch (the
@@ -2816,7 +2895,7 @@ name (the download's label in its manifest's notes).
 | Kix Vantharr (`core.insectoidhunter`) | Outer Space | 1m-XwWKiJoe5aFh0f0l4G9nANv6JGc8oJ | Insectoid Alien Hunter |
 | Cosmo Peelwright (`core.bananaman`; was Lenny Peelington, then George Michael, renamed 2026-12-10 to an original name) | Everyday Folk | 1P92OGiIwcKq-wM3wgsDCp1bQBQ3pGkcI | Banana Man: banana suit, top hat, mirror shades |
 | Sprocket Sully (`core.rustyhustler`) | Machines | 1AtcC4aVoiJnvoFXGdA_vcacDkDusellv | Rusty Hustler Bot |
-| Vex Scrapjaw (`core.apexscrapper`) | Outer Space | 1a1qVWOd5eStW9jAnud3Rj_MbqGOa-JFo | Apex Scrapper Bounty Hunter |
+| Vex Scrapjaw (`core.apexscrapper`) | Machines (since 2026-12-29) | 1a1qVWOd5eStW9jAnud3Rj_MbqGOa-JFo | Apex Scrapper Bounty Hunter |
 | Orbo Glimmerfin (`core.fishbowlalien`) | Outer Space | 1O6Wr51SeHdm3u1oRqL0Ci9LTJEQQrKBb | Fishbowl Alien Astronaut: three eyes in a glass helmet |
 | Crushinator 4000 (`core.crushinator`) | Machines | 1PYTlwCUneeFa3p7aEv4L3Xpn8jnZC9V_ | Crushinator 4000 (the name painted on him, kept) |
 | Quartzanox (`core.crystalalien`) | Outer Space | 1i6vBZlBaMAn_4jF5JSmK-XECU9FDxdhO | Crystalline Rock Alien |
@@ -2848,3 +2927,42 @@ of a quarter), grip fitted, hitboxes measured, portrait captured with the base's
 - Unlocks: a variant like the others (each look its own unlock through `characterUnlocked`); `wip/unlocks-up-front`
   makes a variant follow its base.
 - The name and bio are ours, for the owner to confirm or rename.
+
+### Seven famous people (owner, 2026-12-28)
+
+The owner made seven real people in Meshy (Meshy, owned) and asked for them in Historical by their real names. Built from
+the owner's Drive downloads (rigged and animated on Meshy, Mixamo joint names; 11,000 triangles, a far copy of a
+quarter), grips fitted, hit shapes measured, portraits captured; their paintings are Astra's for the owner. Every file in
+the Drive has the same name, so each was saved by its manifest's id (`meshy_<word>.glb`).
+
+| Character (look) | In the row | Starts with | Roulette signature | Set by hand in the manifest |
+|---|---|---|---|---|
+| Cleopatra (`core.cleopatra`) | after Julius Caesar | Scimitar | Spear | `heels`; `skin.near`: her dress and the cape over it bend together, the dress cut where the cape hides it |
+| Joan of Arc (`core.joanofarc`) | after Cleopatra | Gladiator Shield, Gladius | Spear | steel sleeves in first person (`firstPerson.cloth`) |
+| Leonardo da Vinci (`core.davinci`) | after Joan of Arc | Crossbow | Crossbow (the row's) | nothing |
+| Annie Oakley (`core.annieoakley`) | after Theodore Roosevelt | Heavy Revolver, Lever-Action | Marksman Rifle | `heels`; `skin.rigid`: her long hair rides the chest, not the head |
+| Rasputin (`core.rasputin`, large) | after Annie Oakley | Heavy Revolver | Heavy Revolver | `surface: rebake` |
+| Harry Houdini (`core.houdini`) | after Rasputin | Covert Pistol | Pistol | `surface: rebake`; white sleeves in first person |
+| Amelia Earhart (`core.ameliaearhart`) | after George S. Patton | Flare Gun | Flare Gun | `skin.rigid`: the scarf's end rides the chest, not the arm |
+
+- **Extra bones.** Five downloads carry more bones than a body (hair, scarf, wings, chain, beard). The importer gives each
+  one's skin to its nearest ancestor among the body's joints. Two of those were wrong in play and are set by hand: Annie
+  Oakley's hair hung from her head like a board and made her head shape 25 cm across its radius (now 16 cm), and Amelia
+  Earhart's scarf followed her left arm into her own view.
+- **Annie Oakley's hands** have a middle finger and a thumb only, two joints each, and her rig has no toe joints. The
+  importer shares the glove over four fingers as for any hand without finger joints, and levels a foot without toe joints
+  on its sole.
+- **Heels.** Annie Oakley's boots and Cleopatra's sandals keep the download's foot pitch (`heels`); without it their ankles
+  sat 6 to 8 cm down in the heel.
+- **Grips.** The rifle's fit is within 0.5 cm for the shooting hand and 1.9 cm for the support hand. The pistol's fit
+  could not move the hands (3.3 to 8.1 cm from the reference, outliers, "none" kept), as on Coach Hank 3000; in the
+  pictures both hands sit on the grip. The audit flags two holds, Cleopatra's open palm on the rifle and Joan of Arc's
+  elbow on the shotgun, and nothing on the pistol, the Spin Gun or the Spear.
+- **Known left.** Close up, a few small specks of Cleopatra's dress still show through her cape when she crouches, and in
+  a fast stride her back foot swings through it. Leonardo da Vinci's folded wings count as body, as other looks' back
+  packs do, and so does the start of Amelia Earhart's scarf.
+- **Swimming and ladders** have no motion of their own in the animator: the body keeps its walk or its pose in the air.
+- Pictures (`docs/verify/2026-12-28-historical-seven/`): `grips.jpg` (rifle, pistol, Spin Gun, shotgun, Spear),
+  `moves-1.jpg` and `moves-2.jpg` (standing, walking, running, crouching, prone, in the air, sliding), `close.jpg` (Annie
+  Oakley's hands, Leonardo da Vinci's wings, Harry Houdini's chain, Cleopatra crouching), `first-person.jpg`, `far.jpg`
+  (17 m, the full model, over 19 m, the far one), `match.jpg` (a match on Low over High).

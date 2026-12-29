@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { boxQuat, type Rot, type WorldBox } from '../map/geometry.ts';
 import type { Vec3 } from '../math.ts';
-import { PLAYER } from './constants.ts';
+import { PLAYER, quantize } from './constants.ts';
 import { simProfile } from './profile.ts';
 import { hypot } from '../math.ts';
 import type { EnvWorldShape } from '../map/environment.ts';
@@ -62,6 +62,8 @@ const LATTICE_COLLIDER_GROUPS = groups(GROUP_LATTICE, 0xffff);
 const WORLD_COLLIDER_GROUPS = groups(GROUP_WORLD, 0xffff);
 const TERRAIN_COLLIDER_GROUPS = groups(GROUP_TERRAIN, 0xffff);
 const PLAYER_COLLIDER_GROUPS = groups(GROUP_PLAYER, 0xffff);
+/** A player's capsule that stays switched on (createPlayerCollider `standing`): nothing meets it. */
+const PLAYER_STANDING_GROUPS = groups(GROUP_PLAYER, 0);
 /** Queries that should only see static map geometry (movement, line of sight, shot occlusion). */
 const WORLD_ONLY_QUERY = groups(0xffff, GROUP_WORLD | GROUP_TERRAIN | GROUP_LATTICE);
 const FIELD_COLLIDER_GROUPS = groups(GROUP_FIELD, 0xffff);
@@ -120,6 +122,8 @@ const LOOSE_BODY_GROUPS = groups(GROUP_LOOSE_BODY, GROUP_WORLD | GROUP_FIELD | G
 /** A player's movement (moveCharacter, headroom): what MOVE_QUERY has, and loose objects. */
 const PLAYER_MOVE_QUERY = groups(0xffff, GROUP_WORLD | GROUP_FIELD | GROUP_TERRAIN | GROUP_GLASS | GROUP_ARMOR_GLASS | GROUP_LATTICE | GROUP_LOOSE);
 const PLAYER_MOVE_NO_TERRAIN_QUERY = groups(0xffff, GROUP_WORLD | GROUP_FIELD | GROUP_GLASS | GROUP_ARMOR_GLASS | GROUP_LATTICE | GROUP_LOOSE);
+/** Where a vehicle's hull body waits between its steps (PhysicsWorld.hullAway): under every map. */
+const HULL_AWAY = -1000;
 const DOWN = { x: 0, y: -1, z: 0 };
 const MAX_SLOPE_TAN = Math.tan((PLAYER.maxSlopeDegrees * Math.PI) / 180);
 
@@ -345,10 +349,15 @@ export class PhysicsWorld {
     this.world.step();
   }
 
-  createPlayerCollider(): RAPIER.Collider {
+  /**
+   * `standing` (the match's players and a page's own): switched on, in a group that nothing meets and no query
+   * asks for (stepLoose lets barrels meet it for its own step). A capsule that is off and has moved since the last update costs that update 0.7 ms on a map of 18,000
+   * colliders (Rapier 0.21 takes it out anew), one that is on nothing (docs/coordination/2026-12-29-messages, -match-capsules).
+   */
+  createPlayerCollider(standing = false): RAPIER.Collider {
+    if (standing) return this.world.createCollider(RAPIER.ColliderDesc.capsule(CAPSULE_HALF_HEIGHT, PLAYER.radius).setCollisionGroups(PLAYER_STANDING_GROUPS));
     // Disabled: nothing queries player capsules (shots test players on their own), and the character
-    // controller moves a disabled collider just the same. Out of the broad phase, the capsules that
-    // move every tick cost nothing in physics updates (commit).
+    // controller moves a disabled collider just the same.
     const desc = RAPIER.ColliderDesc.capsule(CAPSULE_HALF_HEIGHT, PLAYER.radius).setCollisionGroups(PLAYER_COLLIDER_GROUPS).setEnabled(false);
     return this.world.createCollider(desc);
   }
@@ -368,6 +377,15 @@ export class PhysicsWorld {
     this.dirty = true;
     this.structureVersion++;
     return this.world.createCollider(desc);
+  }
+
+  /** Whether a box of the level stops shots and sight only, no body (a swinging door's leaf once it moves), or all of them again. */
+  setShotsOnly(collider: RAPIER.Collider, on: boolean): void {
+    const to = on ? SHOTS_ONLY_COLLIDER_GROUPS : WORLD_COLLIDER_GROUPS;
+    if (collider.collisionGroups() === to) return;
+    collider.setCollisionGroups(to);
+    this.dirty = true;
+    this.structureVersion++;
   }
 
   /**
@@ -452,14 +470,29 @@ export class PhysicsWorld {
     this.dirty = true;
   }
 
-  /** Move and turn a box to any orientation (movers carrying tilted or hinged blocks). */
+  /** What setBoxTransform was last asked for a body (place, turning), and what the engine made of it (it rounds, and brings the turning to length 1). */
+  private readonly placed = new WeakMap<RAPIER.Collider, Float64Array>();
+
+  /**
+   * Move and turn a box to any orientation (movers carrying tilted or hinged blocks, rigid vehicles). Asked again for
+   * where it already is, nothing happens: a vehicle at rest is set down every tick, and each time the whole world was
+   * brought up to date for it.
+   */
   setBoxTransform(collider: RAPIER.Collider, center: Vec3, rotation: Rot): void {
-    const t = collider.translation();
-    const r = collider.rotation();
-    if (t.x === center.x && t.y === center.y && t.z === center.z && r.x === rotation.x && r.y === rotation.y && r.z === rotation.z && r.w === rotation.w) return;
+    let was = this.placed.get(collider);
+    if (was && was[0] === center.x && was[1] === center.y && was[2] === center.z && was[3] === rotation.x && was[4] === rotation.y && was[5] === rotation.z && was[6] === rotation.w) {
+      // (Something else may have moved it since: setBoxPose, moveBox.)
+      const t = collider.translation();
+      const r = collider.rotation();
+      if (was[7] === t.x && was[8] === t.y && was[9] === t.z && was[10] === r.x && was[11] === r.y && was[12] === r.z && was[13] === r.w) return;
+    }
     collider.setTranslation(center);
     collider.setRotation(rotation);
     this.dirty = true;
+    if (!was) this.placed.set(collider, (was = new Float64Array(14)));
+    const t = collider.translation();
+    const r = collider.rotation();
+    was.set([center.x, center.y, center.z, rotation.x, rotation.y, rotation.z, rotation.w, t.x, t.y, t.z, r.x, r.y, r.z, r.w]);
   }
 
   /** A probe capsule that carries a vehicle over the ground (it collides with the world only, never players). */
@@ -584,10 +617,16 @@ export class PhysicsWorld {
     this.structureVersion++;
   }
 
+  /** Whether the collider `handle` is still there, and solid. */
+  stands(handle: number): boolean {
+    return !!this.world.getCollider(handle)?.isEnabled();
+  }
+
   /** Bring scene queries up to date after boxes moved. Cheap when nothing changed. */
   commit(): void {
     if (!this.dirty) return;
     this.dirty = false;
+    this.hullJustAway = null;
     const t0 = simProfile.on ? performance.now() : 0;
     // World.step() then walks every collider handle through a JS callback to pick up colliders the
     // step made itself, which a world with no bodies never does (ours are all created and removed
@@ -598,6 +637,12 @@ export class PhysicsWorld {
       w.physicsPipeline.step(w.gravity, w.integrationParameters, w.islands, w.broadPhase, w.narrowPhase, w.bodies, w.colliders, w.softBodies, w.impulseJoints, w.multibodyJoints, w.ccdSolver);
     } else this.world.step();
     if (simProfile.on) simProfile.add('commit', performance.now() - t0);
+  }
+
+  /** A player's capsule goes (they left this screen): nothing of the level changed. */
+  removePlayerCollider(collider: RAPIER.Collider): void {
+    this.dirty = true;
+    this.world.removeCollider(collider, false);
   }
 
   removeCollider(collider: RAPIER.Collider): void {
@@ -641,22 +686,36 @@ export class PhysicsWorld {
     this.controller.computeColliderMovement(collider, { x: delta.x, y: delta.y - START_LIFT, z: delta.z }, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, query);
     const m = this.controller.computedMovement();
     let next = { x: feet.x + m.x, y: startY + m.y, z: feet.z + m.z };
-    // The controller can let a capsule creep into a gap a little smaller than it (a standing
-    // player through a window): refuse a move that ends inside the level when it didn't start there.
-    if (!this.headroom(next, height, radius, query) && this.headroom(feet, height, radius, query)) {
-      const upright = { x: feet.x, y: next.y, z: feet.z };
-      if (this.headroom(upright, height, radius, query)) next = upright;
-      else {
-        // The controller can also miss the floor: snapping down along a box face's corner-to-corner line, its shape cast
-        // finds nothing and puts the capsule 6 to 30 cm into the floor. Back where it was, the same keys gave the same
-        // answer every tick, and the player stood still on open, flat floor. So a move that ends inside the level by
-        // sinking keeps its step along the floor at the height it had, if the body fits there.
-        const level = { x: next.x, y: feet.y, z: next.z };
-        next = next.y < feet.y - SUNK && this.headroom(level, height, radius, query) ? level : { ...feet };
-      }
-    }
     let grounded = this.controller.computedGrounded();
     let movedY = m.y + START_LIFT;
+    // The controller can let a capsule creep into a gap a little smaller than it (a standing
+    // player through a window): refuse a move that ends inside the level when it didn't start there.
+    // Asked of the place as it is kept, to the millimetre (movement.ts): rounded only afterwards, a body that just fitted
+    // under a slope or a low edge lay a hair inside it, counted as having started inside from then on, and crept through
+    // the block, a centimetre a tick.
+    const fits = (at: Vec3) => this.headroom({ x: quantize(at.x), y: quantize(at.y), z: quantize(at.z) }, height, radius, query);
+    // Between a sloped ceiling and the floor the controller gives up: twenty tries, no step, and the lift stays in the height.
+    const caught = this.controller.numComputedCollisions() >= 10 && hypot(m.x, m.z) < 0.5 * hypot(delta.x, delta.z);
+    const inside = !fits(next);
+    if ((inside || caught) && fits(feet)) {
+      // The controller can also miss the floor: snapping down along a box face's corner-to-corner line, its shape cast
+      // finds nothing and puts the capsule 1 to 30 cm into the floor. Back where it was, the same keys gave the same
+      // answer every tick, and the player stood still on open, flat floor. So a move that ends inside the level by
+      // sinking keeps its step along the floor, wherever the body fits: at the height it had, or, for one that sank a
+      // little at a time (up to 3 cm still pass for standing on it), first a centimetre up, where its move began.
+      const upright = { x: feet.x, y: next.y, z: feet.z };
+      const level = { x: next.x, y: feet.y, z: next.z };
+      const lifted = { x: next.x, y: startY, z: next.z };
+      const sank = feet.y - quantize(next.y);
+      const ways = sank <= 0 ? [] : sank > SUNK ? [upright, level, lifted] : [lifted, level];
+      const way = inside ? ways.find(fits) : undefined;
+      const along = way ? null : this.alongFoot(collider, feet, delta, next, height, radius, query, fits);
+      next = way ?? along ?? (!inside ? next : fits(upright) ? upright : { ...feet });
+      if (along) {
+        grounded ||= this.controller.computedGrounded();
+        movedY = along.y - feet.y;
+      }
+    }
     const g1 = ground?.(next.x, next.z) ?? null;
     if (ground && g1 !== null) {
       let at = g1;
@@ -676,6 +735,54 @@ export class PhysicsWorld {
     }
     collider.setTranslation({ x: next.x, y: next.y + centerY, z: next.z });
     return { feet: next, grounded, movedY };
+  }
+
+  /**
+   * What is left of a refused step along what the body leans against. Pressed into the wedge between the floor and a sloped
+   * ceiling, the controller takes each step a little deeper under the slope than the guard lets it, or gives up between the
+   * two; with the whole step refused, the body stuck there. So the push is turned along the slope's foot, as the guard's own
+   * capsule finds it, and the controller is asked once more. Null if the body leans against nothing with a side to it.
+   */
+  private alongFoot(collider: RAPIER.Collider, feet: Vec3, delta: Vec3, next: Vec3, height: number, radius: number, query: number, fits: (at: Vec3) => boolean): Vec3 | null {
+    let n: RAPIER.Vector | undefined;
+    for (let i = 0; !n && i < Math.min(4, this.controller.numComputedCollisions()); i++) {
+      const met = this.controller.computedCollision(i)?.normal1;
+      if (met && met.y < -0.05 && hypot(met.x, met.z) > 0.05) n = met;
+    }
+    if (!n) {
+      const r = radius - 0.03;
+      const shape = new RAPIER.Capsule(Math.max(0.01, height / 2 - r), r);
+      const upright = { x: 0, y: 0, z: 0, w: 1 };
+      const centre = (p: Vec3) => ({ x: quantize(p.x), y: quantize(p.y) + height / 2 + 0.03, z: quantize(p.z) });
+      const hit = this.world.intersectionWithShape(centre(next), upright, shape, undefined, query);
+      // At a bare touch the engine sometimes finds no contact: then as seen from where the body stands.
+      n = (hit?.contactShape(shape, centre(next), upright, 0.02) ?? hit?.contactShape(shape, centre(feet), upright, 0.1))?.normal1;
+    }
+    const l = n ? hypot(n.x, n.z) : 0;
+    if (!n || l < 0.05) return null;
+    const nx = n.x / l;
+    const nz = n.z / l;
+    const into = Math.min(0, delta.x * nx + delta.z * nz);
+    const along = { x: delta.x - into * nx, z: delta.z - into * nz };
+    const want = hypot(along.x, along.z);
+    if (want < 1e-4) return null;
+    // Asked along; and where that is caught too (the capsule within the controller's skin of the floor and of the slope at
+    // once, nudged from one into the other), along and a centimetre out of the wedge, with no weight on the floor.
+    for (const out of [0, 0.01]) {
+      this.controller.computeColliderMovement(collider, { x: along.x + nx * out, y: out ? 0 : delta.y - START_LIFT, z: along.z + nz * out }, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, query);
+      const m = this.controller.computedMovement();
+      if (m.x * along.x + m.z * along.z < 0.5 * want * want) continue;
+      const y = feet.y + START_LIFT + m.y;
+      // The controller keeps CONTROLLER_OFFSET off the floor, the lift the move began with is half of it: without that half
+      // the body still stands clear of the floor, and under a slope it is the height that decides. The guard's test blurs near
+      // touching, by some 0.1 mm for every metre a block is long: a few millimetres aside, it answers plainly.
+      for (const lift of y > feet.y ? [Math.max(feet.y, y - START_LIFT), y] : [y])
+        for (const aside of [0, 0.001, 0.003, 0.006]) {
+          const to = { x: feet.x + m.x + nx * aside, y: lift, z: feet.z + m.z + nz * aside };
+          if (fits(to)) return to;
+        }
+    }
+    return null;
   }
 
   /** Whether a player body `height` tall fits standing at `feet` (room to stand or crouch up). */
@@ -730,18 +837,19 @@ export class PhysicsWorld {
   }
 
   /** A bot's check that a round fired along `dir` gets `maxDist` (bots/brain.ts clearShot): as raycastHit, through lattices' gaps. */
-  botShotHit(origin: Vec3, dir: Vec3, maxDist: number): { dist: number; handle: number } | null {
-    if (this.propParts.size) return this.shotCast(origin, dir, maxDist, BOT_SHOT_QUERY, undefined, false);
-    const hit = this.world.castRay(this.rayFrom(origin, dir), maxDist, true, undefined, BOT_SHOT_QUERY, this.shotSkip ?? undefined);
+  botShotHit(origin: Vec3, dir: Vec3, maxDist: number, but?: RAPIER.Collider, nor?: RAPIER.Collider): { dist: number; handle: number } | null {
+    const past = but || nor ? (c: RAPIER.Collider) => c.handle !== but?.handle && c.handle !== nor?.handle : undefined;
+    if (this.propParts.size) return this.shotCast(origin, dir, maxDist, BOT_SHOT_QUERY, past, false);
+    const hit = this.world.castRay(this.rayFrom(origin, dir), maxDist, true, undefined, BOT_SHOT_QUERY, this.shotSkip ?? undefined, undefined, past);
     return hit ? { dist: hit.timeOfImpact, handle: hit.collider.handle } : null;
   }
 
-  /** As shotLine, through lattices' gaps (bots: whether someone seen through bars is worth a round). */
-  botShotLine(a: Vec3, b: Vec3): boolean {
+  /** As shotLine, through lattices' gaps (bots: whether someone seen through bars is worth a round). `but`, `nor`: as lineOfSight's. */
+  botShotLine(a: Vec3, b: Vec3, but?: RAPIER.Collider, nor?: RAPIER.Collider): boolean {
     const d = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
     const len = hypot(d.x, d.y, d.z);
     if (len < 1e-6) return true;
-    return this.botShotHit(a, { x: d.x / len, y: d.y / len, z: d.z / len }, len) === null;
+    return this.botShotHit(a, { x: d.x / len, y: d.y / len, z: d.z / len }, len, but, nor) === null;
   }
 
   /** Like raycastHit, passing through `through` as well (an open vehicle's hull, to the riders inside it). */
@@ -766,6 +874,20 @@ export class PhysicsWorld {
   }
 
   /**
+   * Room for a box (half extents `half`, turned by `rot`) at the end of a way: null when it stands at least a centimetre
+   * clear of raycastWorld's surfaces `maxDist` along `dir` from `at`; else how far along it gets before it comes that near
+   * to one (0: it starts there). sim/thirdPerson.ts RoomQuery.
+   */
+  roomWorld(at: Vec3, rot: { x: number; y: number; z: number; w: number }, half: Vec3, dir: Vec3, maxDist: number): number | null {
+    const gap = 0.01;
+    const end = { x: at.x + dir.x * maxDist, y: at.y + dir.y * maxDist, z: at.z + dir.z * maxDist };
+    if (!this.world.intersectionWithShape(end, rot, new RAPIER.Cuboid(half.x + gap, half.y + gap, half.z + gap), undefined, WORLD_ONLY_QUERY)) return null;
+    const hit = this.world.castShape(at, rot, dir, new RAPIER.Cuboid(half.x, half.y, half.z), gap, maxDist, true, undefined, WORLD_ONLY_QUERY);
+    // (Something stands there but the way there met nothing: a touch within the gap, at the very end.)
+    return hit ? hit.time_of_impact : maxDist;
+  }
+
+  /**
    * Distance along a normalised ray to the first thing a body walks into or stands on (the level, terrain, glass,
    * force fields: what moves collide with), or null within maxDist. The navigation audit's falls and drop links.
    * `past`: the level's boxes it goes through (the parapet a body climbs over).
@@ -774,6 +896,14 @@ export class PhysicsWorld {
     if (this.dirty) this.commit();
     const hit = this.world.castRay(this.rayFrom(origin, dir), maxDist, true, undefined, MOVE_QUERY, undefined, undefined, past && this.notPast(past));
     return hit ? hit.timeOfImpact : null;
+  }
+
+  /** Whether nothing a body walks into or stands on is in the box from `min` to `max`. */
+  moveClear(min: Vec3, max: Vec3): boolean {
+    if (this.dirty) this.commit();
+    const shape = new RAPIER.Cuboid((max.x - min.x) / 2, (max.y - min.y) / 2, (max.z - min.z) / 2);
+    const at = { x: (min.x + max.x) / 2, y: (min.y + max.y) / 2, z: (min.z + max.z) / 2 };
+    return this.world.intersectionWithShape(at, { x: 0, y: 0, z: 0, w: 1 }, shape, undefined, MOVE_QUERY) === null;
   }
 
   /** Every collider but the level's boxes `past` says yes to. */
@@ -855,8 +985,8 @@ export class PhysicsWorld {
   /**
    * A rigid vehicle's hull as a Rapier dynamic body (driving physics 4): a rounded convex hull (`points`, x y z in the
    * body's frame, its origin the vehicle's feet), unit mass with its centre of mass `com` over the feet and principal
-   * inertia `inertia` (per kg, as wheelPhysics.ts's forces are accelerations), `friction` against what it meets. Off
-   * (disabled) except while solveChassis steps it, so the match's other steps and every query leave it alone.
+   * inertia `inertia` (per kg, as wheelPhysics.ts's forces are accelerations), `friction` against what it meets. Out
+   * of the way (hullAway) except while solveChassis steps it, so the match's other steps leave it alone; no query sees it.
    */
   createChassisBody(points: readonly number[], border: number, com: number, inertia: readonly [number, number, number], friction: number): ChassisBody {
     const body = this.world.createRigidBody(
@@ -866,8 +996,7 @@ export class PhysicsWorld {
         .setAngularDamping(0)
         .setGravityScale(0)
         .setAdditionalMassProperties(1, { x: 0, y: com, z: 0 }, { x: inertia[0], y: inertia[1], z: inertia[2] }, { x: 0, y: 0, z: 0, w: 1 })
-        .setSoftCcdPrediction(0.3)
-        .setEnabled(false),
+        .setSoftCcdPrediction(0.3),
     );
     const desc = (border > 0 ? RAPIER.ColliderDesc.roundConvexHull(new Float32Array(points), border) : RAPIER.ColliderDesc.convexHull(new Float32Array(points)))!
       .setDensity(0)
@@ -877,8 +1006,32 @@ export class PhysicsWorld {
       .setRestitutionCombineRule(RAPIER.CoefficientCombineRule.Min)
       .setCollisionGroups(HULL_COLLIDER_GROUPS)
       .setActiveHooks(RAPIER.ActiveHooks.FILTER_CONTACT_PAIRS);
-    const hull = this.world.createCollider(desc, body);
-    return { body, hull };
+    const c = { body, hull: this.world.createCollider(desc, body) };
+    this.hullAway(c);
+    return c;
+  }
+
+  /** The hull put away last, while the world hasn't been stepped since: it still remembers what it touched. */
+  private hullJustAway: ChassisBody | null = null;
+
+  /**
+   * A hull body waits for its next step far under the level, still, where nothing is to meet. It was switched off
+   * before: the next step of the world then cost as if every shape in it were new (0.9 ms on a big map, a tick in which
+   * somebody drives has one).
+   */
+  private hullAway(c: ChassisBody): void {
+    const at = c.body.translation();
+    c.body.setLinvel({ x: 0, y: 0, z: 0 }, false);
+    c.body.setAngvel({ x: 0, y: 0, z: 0 }, false);
+    c.body.setTranslation({ x: at.x, y: HULL_AWAY, z: at.z }, false);
+    this.hullJustAway = c;
+  }
+
+  /** Before a hull's step: what it touched the last time is forgotten (by a step of the world with it away, if there was none). */
+  private hullReady(c: ChassisBody): void {
+    if (this.hullJustAway !== c) return;
+    this.dirty = true;
+    this.commit();
   }
 
   removeChassisBody(c: ChassisBody): void {
@@ -895,15 +1048,15 @@ export class PhysicsWorld {
 
   /**
    * Step a rigid vehicle's hull body by `dt` from `pose` (written in), with Rapier resolving its contacts against the
-   * world (not `own`, the vehicle's own box), and read the pose back. Only this body is on while it steps (every other
-   * hull is switched off; the rest of the world is static), and it is switched on afresh each step, so no contact cache
+   * world (not `own`, the vehicle's own box), and read the pose back. Every other hull is out of the way while it steps
+   * (the rest of the world is static), and it comes from there afresh each step (hullReady), so no contact cache
    * carries over: a step depends only on the pose and the world, which the driver's prediction replays as the host ran
    * it. Deterministic: the same pose and world give the same result.
    */
   solveChassis(c: ChassisBody, own: RAPIER.Collider, pose: ChassisPose, dt: number): ChassisContacts {
     const t0 = simProfile.on ? performance.now() : 0;
     const { body, hull } = c;
-    body.setEnabled(true);
+    this.hullReady(c);
     body.setTranslation(pose.pos, true);
     body.setRotation(pose.q, true);
     body.setLinvel(pose.vel, true);
@@ -944,7 +1097,7 @@ export class PhysicsWorld {
         out.normals.push({ x: n.x * k, y: n.y * k, z: n.z * k });
       });
     });
-    body.setEnabled(false);
+    this.hullAway(c);
     if (simProfile.on) simProfile.add('chassis', performance.now() - t0);
     return out;
   }
@@ -990,7 +1143,12 @@ export class PhysicsWorld {
       s.proxy.setEnabled(false);
       s.body.setEnabled(true);
     }
-    for (const p of players) p.setEnabled(true);
+    // (One that is always on only comes into the barrels' reach.)
+    const standing = players.map((p) => p.isEnabled());
+    for (const p of players) {
+      p.setCollisionGroups(PLAYER_COLLIDER_GROUPS);
+      p.setEnabled(true);
+    }
     const w = this.world as unknown as Record<string, unknown> & { physicsPipeline: { step: (...a: unknown[]) => void }; integrationParameters: RAPIER.IntegrationParameters };
     const ip = w.integrationParameters;
     const dt0 = ip.dt;
@@ -1010,7 +1168,10 @@ export class PhysicsWorld {
         });
       });
     }
-    for (const p of players) p.setEnabled(false);
+    players.forEach((p, i) => {
+      if (standing[i]) p.setCollisionGroups(PLAYER_STANDING_GROUPS);
+      else p.setEnabled(false);
+    });
     for (const s of step) {
       s.body.setEnabled(false);
       s.proxy.setEnabled(true);
@@ -1230,17 +1391,20 @@ export class PhysicsWorld {
     return !this.world.intersectionWithShape(center, rot, shape, undefined, WORLD_ONLY_QUERY, skip, undefined, level);
   }
 
-  /** True when nothing static blocks the segment a -> b. */
-  lineOfSight(a: Vec3, b: Vec3): boolean {
-    if (!simProfile.on) return this.lineOfSightNow(a, b);
+  /**
+   * True when nothing static blocks the segment a -> b. `but`, `nor`: colliders that don't count (the open vehicles two
+   * riders sit in: CombatantView.hull).
+   */
+  lineOfSight(a: Vec3, b: Vec3, but?: RAPIER.Collider, nor?: RAPIER.Collider): boolean {
+    if (!simProfile.on) return this.lineOfSightNow(a, b, but, nor);
     const t0 = performance.now();
-    const r = this.lineOfSightNow(a, b);
+    const r = this.lineOfSightNow(a, b, but, nor);
     simProfile.add('los', performance.now() - t0);
     simProfile.count('los');
     return r;
   }
 
-  private lineOfSightNow(a: Vec3, b: Vec3): boolean {
+  private lineOfSightNow(a: Vec3, b: Vec3, but?: RAPIER.Collider, nor?: RAPIER.Collider): boolean {
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const dz = b.z - a.z;
@@ -1254,7 +1418,9 @@ export class PhysicsWorld {
     r.dir.x = dx / len;
     r.dir.y = dy / len;
     r.dir.z = dz / len;
-    return !this.world.castRay(r, len, true, undefined, SIGHT_QUERY);
+    // (The query leaves out one collider by itself; only two different ones take a test in script.)
+    const two = but && nor && but.handle !== nor.handle ? (c: RAPIER.Collider) => c.handle !== nor.handle : undefined;
+    return !this.world.castRay(r, len, true, undefined, SIGHT_QUERY, but ?? nor, undefined, two);
   }
 
   free(): void {

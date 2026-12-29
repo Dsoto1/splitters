@@ -20,6 +20,18 @@ export const HURT_LOOKS: Readonly<Record<'classic' | 'calm', HurtLook>> = {
   calm: { inner: 0.62, color: [118, 50, 44], alpha: 0.5 },
 };
 
+/**
+ * Sent back by a Rewind Mine: a steady violet tint at the edges only, up in 0.1 s, held, gone after 0.6 s; duller and
+ * slower to come with Reduce flashing. Once a trip: a mine is used up by it, so it can't pulse.
+ */
+export const REWOUND_LOOK: HurtLook = { inner: 0.66, color: [104, 78, 168], alpha: 0.5 };
+/** Its strength `ms` after the trip. */
+export function rewoundLevel(ms: number, calm: boolean): number {
+  const [rise, hold, fall] = calm ? [220, 420, 400] : [100, 420, 220];
+  if (ms < 0 || ms >= rise + hold + fall) return 0;
+  return (calm ? 0.6 : 1) * (ms < rise ? ms / rise : ms < rise + hold ? 1 : 1 - (ms - rise - hold) / fall);
+}
+
 /** Calm: its strength at most (of the classic's for the same hit) and how fast it comes and goes (s). */
 export const CALM_HURT = { peak: 0.75, rise: 0.15, hold: 0.35, fall: 0.8 } as const;
 /** Classic: a hit shows at full this long, then fades over FADE (s). */

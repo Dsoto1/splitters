@@ -46,6 +46,7 @@ export const WEAPON_SET_DEFS: Readonly<Record<(typeof WEAPON_SET_IDS)[number], W
     randomGun: true,
     weapons: ['core.swarm', 'core.singularity', 'core.freeze_ray', 'core.goo_gun', 'core.bubble_blaster', 'core.oil_slicker', 'core.flare_gun', 'core.nailgun', 'core.flak', 'core.blast_rockets', 'core.gilded_pistol', 'core.hornet', 'core.runebreaker', 'core.baseball_bat', 'core.heart_taser'],
     throwables: ['sheep', 'holy', 'cluster', 'inverter'],
+    rare: { kind: 'inverter', every: 8, fuseSeconds: 30 },
   },
   mixed: {
     id: 'mixed',

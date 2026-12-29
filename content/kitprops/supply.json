@@ -1,0 +1,1496 @@
+{
+  "$comment": "Supplies of our own (docs/coordination/2026-12-28-supplies.md): what the maps still took from the old packs out of doors and in stores.",
+  "type": "supply",
+  "props": [
+    {
+      "id": "kit.supply.potted_plant",
+      "displayName": "Potted Dracaena",
+      "category": "Decor",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): upright pointed leaves in a rimmed pot. The size, the health and the bullet class of the old Potted Plant (`prop.potted_plant`)."
+      },
+      "size": [
+        0.357,
+        1.1,
+        0.406
+      ],
+      "surface": "concrete",
+      "detail": "plastic",
+      "breakable": {
+        "health": 15,
+        "debris": "#b06a40"
+      },
+      "generator": {
+        "kind": "pottedplant",
+        "leaves": 14,
+        "pot": [
+          0.118,
+          0.172,
+          0.4
+        ],
+        "boxes": [
+          [
+            -0.178,
+            0,
+            -0.2,
+            0.178,
+            0.4,
+            0.2
+          ],
+          [
+            -0.17,
+            0.4,
+            -0.18,
+            0.17,
+            1.1,
+            0.18
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 35
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "clay",
+          "seed": 68101,
+          "look": {
+            "pot": "#a45a3a",
+            "leaf": "#3f7a45",
+            "under": "#2f5c36",
+            "edge": "#9db36a"
+          }
+        },
+        {
+          "index": 1,
+          "name": "white",
+          "seed": 68102,
+          "look": {
+            "pot": "#d8d4ca",
+            "leaf": "#3c7466",
+            "under": "#2c564c"
+          }
+        },
+        {
+          "index": 2,
+          "name": "slate",
+          "seed": 68103,
+          "look": {
+            "pot": "#3b4045",
+            "leaf": "#6f7f3a",
+            "under": "#525f2b",
+            "edge": "#c9b765"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.supply.petrol_can",
+      "displayName": "Petrol Can",
+      "category": "Garage & Garden",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a pressed steel can with a cross in either side, bars to carry it by and a capped spout. The size, the health and the bullet class (thin metal) of the old Gas Can (`prop.sv_gas_can`), which bursts without a blast."
+      },
+      "size": [
+        0.342,
+        0.45,
+        0.112
+      ],
+      "surface": "sheet_metal",
+      "detail": "painted_metal",
+      "breakable": {
+        "health": 30,
+        "debris": "#7a5a3a"
+      },
+      "generator": {
+        "kind": "petrolcan"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 9
+        },
+        {
+          "distance": 28
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "red",
+          "seed": 68111,
+          "look": {
+            "paint": "#8f2f28",
+            "rib": "#8f2f28",
+            "metal": "#3a3c3f"
+          }
+        },
+        {
+          "index": 1,
+          "name": "olive",
+          "seed": 68112,
+          "look": {
+            "paint": "#56603a",
+            "rib": "#56603a",
+            "metal": "#3a3c3f"
+          }
+        },
+        {
+          "index": 2,
+          "name": "sand",
+          "seed": 68113,
+          "look": {
+            "paint": "#b59a68",
+            "rib": "#b59a68",
+            "metal": "#6b6e71"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.supply.wheelie_bin",
+      "displayName": "Wheeled Bin",
+      "category": "Garage & Garden",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a bin narrower at its foot, a lid with a lip in front, two wheels and a bar behind. The size, the front and the bullet class (metal) of the old Metal Trash Can (`prop.sv_trashcan_metal`), which was a wheeled bin too."
+      },
+      "size": [
+        0.551,
+        1,
+        0.72
+      ],
+      "surface": "metal",
+      "detail": "plastic",
+      "generator": {
+        "kind": "wheeliebin",
+        "boxes": [
+          [
+            -0.275,
+            0,
+            -0.335,
+            0.275,
+            0.5,
+            0.24
+          ],
+          [
+            -0.275,
+            0.5,
+            -0.36,
+            0.275,
+            1,
+            0.36
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 13
+        },
+        {
+          "distance": 38
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "green",
+          "seed": 68121,
+          "look": {
+            "body": "#3f6136",
+            "lid": "#37552f",
+            "wheel": "#1d1f20"
+          }
+        },
+        {
+          "index": 1,
+          "name": "grey",
+          "seed": 68122,
+          "look": {
+            "body": "#4b5055",
+            "lid": "#3a3f43",
+            "wheel": "#1d1f20"
+          }
+        },
+        {
+          "index": 2,
+          "name": "blue",
+          "seed": 68123,
+          "look": {
+            "body": "#4a5056",
+            "lid": "#2f5f8f",
+            "wheel": "#1d1f20"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.supply.parasol_table",
+      "displayName": "Table under a Parasol",
+      "category": "Decor",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a round table on a weighted foot, a parasol of eight panels through its middle. The size of the old Parasol (`prop.parasol`), which was a table under one too; like that one it collides as its pole and foot alone."
+      },
+      "size": [2.001, 2.6, 2.311],
+      "surface": "metal_as_concrete",
+      "detail": "plastic",
+      "generator": {
+        "kind": "parasoltable",
+        "table": [
+          0.7,
+          0.76
+        ],
+        "boxes": [
+          [
+            -0.25,
+            0,
+            -0.25,
+            0.25,
+            2.6,
+            0.25
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 55
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "green",
+          "seed": 68131,
+          "look": {
+            "cloth": [
+              "#3f8a62",
+              "#3f8a62"
+            ],
+            "top": "#d9d7d0",
+            "pole": "#3a3d40",
+            "foot": "#5a5f64"
+          }
+        },
+        {
+          "index": 1,
+          "name": "cream_red",
+          "seed": 68132,
+          "look": {
+            "cloth": [
+              "#d9cfb8",
+              "#a83f36"
+            ],
+            "top": "#8a5f3a",
+            "pole": "#d2d0c9",
+            "foot": "#4a4d50"
+          }
+        },
+        {
+          "index": 2,
+          "name": "blue_white",
+          "seed": 68133,
+          "look": {
+            "cloth": [
+              "#3d6f9c",
+              "#dcdad2"
+            ],
+            "top": "#d9d7d0",
+            "pole": "#c9cbcc",
+            "foot": "#5a5f64"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.supply.gas_bottle",
+      "displayName": "Gas Bottle",
+      "category": "Garage & Garden",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a steel bottle on a foot ring, a collar round its valve. The size, the health and the boxes of the old Propane Tank (`prop.sv_propane`), which bursts without a blast. A round goes through it as through the old one, which counted as glass by its name, and leaves metal's mark and sound (`metal_as_glass`)."
+      },
+      "size": [
+        0.895,
+        1.2,
+        0.851
+      ],
+      "surface": "metal_as_glass",
+      "detail": "painted_metal",
+      "breakable": {
+        "health": 30,
+        "debris": "#7a5a3a"
+      },
+      "generator": {
+        "kind": "gasbottle",
+        "boxes": [
+          [
+            -0.25,
+            0,
+            -0.425,
+            0.25,
+            1.2,
+            0.425
+          ],
+          [
+            -0.4475,
+            0,
+            -0.35,
+            0.4475,
+            1.1,
+            0.35
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 15
+        },
+        {
+          "distance": 42
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "white",
+          "seed": 68141,
+          "look": {
+            "paint": "#d3d3cd",
+            "collar": "#c4c5c0",
+            "valve": "#a5824a",
+            "wheel": "#7d2a24"
+          }
+        },
+        {
+          "index": 1,
+          "name": "orange",
+          "seed": 68142,
+          "look": {
+            "paint": "#b8622c",
+            "collar": "#a5552a",
+            "valve": "#a5824a"
+          }
+        },
+        {
+          "index": 2,
+          "name": "blue",
+          "seed": 68143,
+          "look": {
+            "paint": "#3c5f80",
+            "collar": "#36546f",
+            "valve": "#a5824a",
+            "band": "#d9d7d0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.supply.rucksack",
+      "displayName": "Rucksack",
+      "category": "Household",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a stuffed bag with a buckled lid, pockets, a blanket rolled on top and straps behind. The size of the old Backpack (`prop.sv_backpack`)."
+      },
+      "size": [0.589, 0.55, 0.308],
+      "collide": "none",
+      "surface": "fabric",
+      "detail": "fabric",
+      "generator": {
+        "kind": "rucksack"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 10
+        },
+        {
+          "distance": 30
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "olive",
+          "seed": 68151,
+          "look": {
+            "cloth": "#5c6140",
+            "lid": "#50552f",
+            "roll": "#8a7a54",
+            "strap": "#3b2f22",
+            "buckle": "#8d8f92"
+          }
+        },
+        {
+          "index": 1,
+          "name": "navy",
+          "seed": 68152,
+          "look": {
+            "cloth": "#34465c",
+            "lid": "#2c3b4e",
+            "roll": "#7a3b34",
+            "strap": "#2a2622",
+            "buckle": "#9a9da0"
+          }
+        },
+        {
+          "index": 2,
+          "name": "tan",
+          "seed": 68153,
+          "look": {
+            "cloth": "#9a7a4c",
+            "lid": "#85663c",
+            "roll": "#56603a",
+            "strap": "#4a3524",
+            "buckle": "#a5824a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.supply.torch",
+      "displayName": "Standing Torch",
+      "category": "Medieval",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a hewn stake with rags bound round its head, burning steadily; the game's own torch flame burns round it. The size of the old Torch Stand (`prop.sv_torch_stand`)."
+      },
+      "size": [
+        0.28,
+        1.6,
+        0.226
+      ],
+      "surface": "planks_as_concrete",
+      "detail": "wood",
+      "panes": "#ff8426",
+      "flame": {
+        "fx": "torch",
+        "at": [
+          0,
+          1.18,
+          0
+        ],
+        "size": 0.82
+      },
+      "generator": {
+        "kind": "standtorch"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 36
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "ash",
+          "seed": 68161,
+          "look": {
+            "wood": "#7a5a3a",
+            "dark": "#4a3524",
+            "rag": "#b3a27c",
+            "wire": "#4a4d50",
+            "flame": "#ff9a3a",
+            "heart": "#ffe2a0"
+          }
+        },
+        {
+          "index": 1,
+          "name": "birch",
+          "seed": 68162,
+          "look": {
+            "wood": "#a89a82",
+            "dark": "#5d5449",
+            "rag": "#8f8574",
+            "wire": "#3b3d3f",
+            "flame": "#ff9a3a",
+            "heart": "#ffe2a0"
+          }
+        },
+        {
+          "index": 2,
+          "name": "dark",
+          "seed": 68163,
+          "look": {
+            "wood": "#54402e",
+            "dark": "#2f241a",
+            "rag": "#7a5a3a",
+            "wire": "#6a4a38",
+            "flame": "#ff9a3a",
+            "heart": "#ffe2a0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.supply.iron_sheet",
+      "displayName": "Sheet of Corrugated Iron",
+      "category": "Industrial",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): corrugated iron bolted to two rails on two posts, rust creeping up its foot. The size, the front and the box of the old Metal Barricade (`prop.metal_panel`); thin metal to a shot (the old one counted as glass, by its name)."
+      },
+      "size": [
+        2,
+        2,
+        0.25
+      ],
+      "surface": "sheet_metal",
+      "detail": "metal",
+      "generator": {
+        "kind": "ironsheet",
+        "waves": 8
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 18
+        },
+        {
+          "distance": 50
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "zinc",
+          "seed": 68171,
+          "look": {
+            "iron": "#8d9496",
+            "rust": "#7a4a2c",
+            "share": "0.15",
+            "rail": "#6b4f36"
+          }
+        },
+        {
+          "index": 1,
+          "name": "rusty",
+          "seed": 68172,
+          "look": {
+            "iron": "#8a8781",
+            "rust": "#7d4526",
+            "share": "0.75",
+            "rail": "#54402e"
+          }
+        },
+        {
+          "index": 2,
+          "name": "green",
+          "seed": 68173,
+          "look": {
+            "iron": "#4f6a55",
+            "rust": "#7a4a2c",
+            "share": "0.3",
+            "rail": "#5a5f64"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.supply.fallen_log",
+      "displayName": "Fallen Trunk with Boughs",
+      "category": "Rocks & Wood",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a fallen trunk that forks, the stubs of its boughs sawn off. The size, the health and the bullet class (wood) of the old Woodpile (`prop.woodpile`), which was one forked log too."
+      },
+      "size": [
+        2.627,
+        0.8,
+        1.116
+      ],
+      "surface": "wood",
+      "detail": "wood",
+      "breakable": {
+        "health": 40,
+        "debris": "#8a5a32"
+      },
+      "generator": {
+        "kind": "forkedlog",
+        "trunk": [
+          [
+            -1.31,
+            0.2,
+            -0.03,
+            0.2
+          ],
+          [
+            -0.75,
+            0.195,
+            0.02,
+            0.19
+          ],
+          [
+            -0.1,
+            0.19,
+            -0.01,
+            0.185
+          ],
+          [
+            0.45,
+            0.185,
+            0.01,
+            0.17
+          ],
+          [
+            0.78,
+            0.18,
+            0,
+            0.14
+          ]
+        ],
+        "boughs": [
+          [
+            [
+              0.18,
+              0.24,
+              0
+            ],
+            [
+              0.23,
+              0.8,
+              0.01
+            ],
+            0.13,
+            0.095
+          ],
+          [
+            [
+              0.62,
+              0.18,
+              0.02
+            ],
+            [
+              1.27,
+              0.16,
+              0.44
+            ],
+            0.145,
+            0.115
+          ],
+          [
+            [
+              0.62,
+              0.18,
+              -0.02
+            ],
+            [
+              1.25,
+              0.16,
+              -0.45
+            ],
+            0.14,
+            0.11
+          ],
+          [
+            [
+              -0.45,
+              0.2,
+              -0.05
+            ],
+            [
+              -0.68,
+              0.16,
+              -0.42
+            ],
+            0.12,
+            0.09
+          ]
+        ],
+        "boxes": [
+          [
+            0.6,
+            0,
+            -0.558,
+            1.3135,
+            0.34,
+            0.558
+          ],
+          [
+            -0.8,
+            0,
+            -0.45,
+            -0.3,
+            0.34,
+            0.17
+          ],
+          [
+            -1.3135,
+            0,
+            -0.22,
+            0.8,
+            0.42,
+            0.2
+          ],
+          [
+            0.05,
+            0.4,
+            -0.14,
+            0.36,
+            0.8,
+            0.14
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 16
+        },
+        {
+          "distance": 45
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "oak",
+          "seed": 68181,
+          "look": {
+            "bark": "#6b4f36",
+            "dark": "#3f2e20",
+            "cut": "#c9a878",
+            "moss": "#5a6638"
+          }
+        },
+        {
+          "index": 1,
+          "name": "birch",
+          "seed": 68182,
+          "look": {
+            "bark": "#b5ab98",
+            "dark": "#4a433b",
+            "cut": "#d9c39a",
+            "moss": "#6d7448"
+          }
+        },
+        {
+          "index": 2,
+          "name": "pine",
+          "seed": 68183,
+          "look": {
+            "bark": "#7d4f34",
+            "dark": "#4a2f20",
+            "cut": "#d0a870",
+            "moss": "#4f5f34"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.supply.radio",
+      "displayName": "Portable Radio",
+      "category": "Household",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a small set with a cloth over its speaker, a dial with a red needle, two knobs, a grip and a wire up; nothing written on it. The size of the old Radio (`prop.sv_radio`)."
+      },
+      "size": [0.241, 0.3, 0.081],
+      "collide": "none",
+      "surface": "plastic",
+      "detail": "plastic",
+      "generator": {
+        "kind": "portradio"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 8
+        },
+        {
+          "distance": 24
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "black",
+          "seed": 68191,
+          "look": {
+            "case": "#2b2d2f",
+            "cloth": "#4d5053",
+            "dial": "#d9cfae",
+            "metal": "#a9adb0",
+            "needle": "#b03a2e"
+          }
+        },
+        {
+          "index": 1,
+          "name": "cream",
+          "seed": 68192,
+          "look": {
+            "case": "#cfc4a6",
+            "cloth": "#8a6a44",
+            "dial": "#efe6cc",
+            "metal": "#a5824a",
+            "needle": "#b03a2e"
+          }
+        },
+        {
+          "index": 2,
+          "name": "teal",
+          "seed": 68193,
+          "look": {
+            "case": "#3f6f6c",
+            "cloth": "#c9c2ae",
+            "dial": "#e6dfc8",
+            "metal": "#c4c7c9",
+            "needle": "#b03a2e"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.supply.powder_keg",
+      "displayName": "Powder Keg with a Fuse",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a small cask with bright hoops, a fuse coiled on its head and hanging over its edge. The size, the boxes, the bullet class (wood), the health and the blast of the old Powder Keg (`prop.powder_keg`)."
+      },
+      "size": [
+        0.815,
+        0.75,
+        0.815
+      ],
+      "surface": "wood",
+      "detail": "wood",
+      "breakable": {
+        "health": 30,
+        "debris": "#5a3a24",
+        "blast": {
+          "radius": 5,
+          "damage": 110,
+          "edge": 20
+        }
+      },
+      "generator": {
+        "kind": "powderkeg",
+        "staves": 16,
+        "bends": [
+          0,
+          0.36,
+          0.64,
+          1
+        ],
+        "belly": 0.16,
+        "hoops": [
+          [
+            0.07,
+            0.075
+          ],
+          [
+            0.29,
+            0.07
+          ],
+          [
+            0.71,
+            0.07
+          ],
+          [
+            0.93,
+            0.075
+          ]
+        ],
+        "planks": 5,
+        "boxes": [
+          [
+            -0.35,
+            0,
+            -0.35,
+            0.35,
+            0.75,
+            0.35
+          ],
+          [
+            -0.18,
+            0,
+            -0.4075,
+            0.18,
+            0.75,
+            0.4075
+          ],
+          [
+            -0.4075,
+            0,
+            -0.18,
+            0.4075,
+            0.75,
+            0.18
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 14
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "oak",
+          "seed": 68201,
+          "look": {
+            "wood": "#9a6a3e",
+            "dark": "#5a3a24",
+            "iron": "#9a6238",
+            "rust": 0,
+            "wet": 0,
+            "cord": "#d9cfae"
+          }
+        },
+        {
+          "index": 1,
+          "name": "red",
+          "seed": 68202,
+          "look": {
+            "wood": "#7d3a2c",
+            "dark": "#451f18",
+            "iron": "#3f4143",
+            "rust": 0.1,
+            "wet": 0,
+            "cord": "#d9cfae"
+          }
+        },
+        {
+          "index": 2,
+          "name": "black",
+          "seed": 68203,
+          "look": {
+            "wood": "#3d3732",
+            "dark": "#1f1b18",
+            "iron": "#a5824a",
+            "rust": 0,
+            "wet": 0,
+            "cord": "#b9a97c"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.supply.loose_planks",
+      "displayName": "Heap of Loose Planks",
+      "category": "Rocks & Wood",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): eight stout boards thrown on a heap, nail holes at their ends. The size, the health and the bullet class (thin wood) of the old Plank Stack (`prop.planks_stack`)."
+      },
+      "size": [
+        1.992,
+        0.5,
+        3.344
+      ],
+      "surface": "thin_wood",
+      "detail": "wood",
+      "breakable": {
+        "health": 30,
+        "debris": "#8a5a32"
+      },
+      "generator": {
+        "kind": "looseplanks",
+        "t": 0.1,
+        "planks": [
+          [
+            -0.66,
+            0,
+            0.05,
+            0.05,
+            0,
+            3.1,
+            0.34
+          ],
+          [
+            -0.2,
+            0,
+            -0.12,
+            -0.02,
+            0,
+            2.9,
+            0.32
+          ],
+          [
+            0.24,
+            0,
+            0.12,
+            0.04,
+            0,
+            3.0,
+            0.34
+          ],
+          [
+            0.7,
+            0,
+            -0.1,
+            0.06,
+            0,
+            2.7,
+            0.34
+          ],
+          [
+            -0.38,
+            0.105,
+            0.12,
+            0.19,
+            0,
+            3.0,
+            0.34
+          ],
+          [
+            0.4,
+            0.105,
+            -0.1,
+            0.09,
+            0,
+            2.9,
+            0.32
+          ],
+          [
+            0.05,
+            0.21,
+            0.1,
+            0.48,
+            0,
+            2.7,
+            0.34
+          ],
+          [
+            -0.05,
+            0.33,
+            0,
+            -0.1,
+            0.045,
+            2.9,
+            0.34
+          ]
+        ],
+        "boxes": [
+          [
+            -0.9,
+            0,
+            -1.6,
+            0.95,
+            0.1,
+            1.6
+          ],
+          [
+            -0.92,
+            0.1,
+            -1.5,
+            0.88,
+            0.21,
+            1.62
+          ],
+          [
+            -0.82,
+            0.2,
+            -1.35,
+            0.85,
+            0.32,
+            1.35
+          ],
+          [
+            -0.42,
+            0.25,
+            -1.55,
+            0.32,
+            0.5,
+            1.55
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 16
+        },
+        {
+          "distance": 45
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "pine",
+          "seed": 68211,
+          "look": {
+            "wood": [
+              "#b98d5a",
+              "#a87c4a",
+              "#c49a68"
+            ],
+            "cut": "#d9b880"
+          }
+        },
+        {
+          "index": 1,
+          "name": "grey",
+          "seed": 68212,
+          "look": {
+            "wood": [
+              "#8f8574",
+              "#7d7464",
+              "#9a907e"
+            ],
+            "cut": "#b3a78e"
+          }
+        },
+        {
+          "index": 2,
+          "name": "mixed",
+          "seed": 68213,
+          "look": {
+            "wood": [
+              "#9a6a3e",
+              "#8f8574",
+              "#6b4f36"
+            ],
+            "cut": "#c9a878"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.supply.campfire",
+      "displayName": "Burning Camp Fire",
+      "category": "Medieval",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): split logs laid like a star on embers, flames over them that stand still; the game's own fire burns round them, no taller than a camp fire's. The size of the old Campfire (`prop.sv_campfire`)."
+      },
+      "size": [
+        0.847,
+        0.9,
+        0.773
+      ],
+      "bounds": "within",
+      "surface": "planks_as_concrete",
+      "detail": "wood",
+      "panes": "#ff7e22",
+      "flame": {
+        "fx": "campfire",
+        "at": [
+          0,
+          0.14,
+          0
+        ],
+        "size": 0.38
+      },
+      "generator": {
+        "kind": "litcampfire",
+        "fire": 0.6,
+        "logs": 5,
+        "boxes": [
+          [
+            -0.4235,
+            0,
+            -0.3865,
+            0.4235,
+            0.3,
+            0.3865
+          ],
+          [
+            -0.23,
+            0.3,
+            -0.23,
+            0.23,
+            0.9,
+            0.23
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 13
+        },
+        {
+          "distance": 38
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "oak",
+          "seed": 68221,
+          "look": {
+            "bark": "#5d4632",
+            "split": "#b08a5a",
+            "ash": "#6b6762",
+            "ember": "#ff6a24",
+            "flame": "#ff9a3a",
+            "heart": "#ffe2a0"
+          }
+        },
+        {
+          "index": 1,
+          "name": "birch",
+          "seed": 68222,
+          "look": {
+            "bark": "#b5ab98",
+            "split": "#d0b888",
+            "ash": "#7a766f",
+            "ember": "#ff6a24",
+            "flame": "#ff9a3a",
+            "heart": "#ffe2a0"
+          }
+        },
+        {
+          "index": 2,
+          "name": "pine",
+          "seed": 68223,
+          "look": {
+            "bark": "#7d4f34",
+            "split": "#c49a68",
+            "ash": "#5d5955",
+            "ember": "#ff6a24",
+            "flame": "#ff9a3a",
+            "heart": "#ffe2a0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.supply.fire_ring",
+      "displayName": "Ring of Boulders",
+      "category": "Rocks & Wood",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): boulders in a wide ring round a cold hearth. The size of the old Stone Campfire (`prop.campfire_stones`); like that one it is walked through."
+      },
+      "size": [3.478, 0.5, 3.315],
+      "collide": "none",
+      "surface": "stone",
+      "detail": "stone",
+      "generator": {
+        "kind": "firering",
+        "stones": 10
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 55
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "grey",
+          "seed": 68231,
+          "look": {
+            "stone": [
+              "#8a8d8c",
+              "#7a7d7d",
+              "#989a96"
+            ],
+            "ash": "#5a5650",
+            "moss": "#5f6b40"
+          }
+        },
+        {
+          "index": 1,
+          "name": "sand",
+          "seed": 68232,
+          "look": {
+            "stone": [
+              "#b39a72",
+              "#a38a64",
+              "#c0a982"
+            ],
+            "ash": "#6b6256",
+            "moss": "#8a8450"
+          }
+        },
+        {
+          "index": 2,
+          "name": "red",
+          "seed": 68233,
+          "look": {
+            "stone": [
+              "#9a6248",
+              "#85523c",
+              "#a87258"
+            ],
+            "ash": "#5d5048",
+            "moss": "#6b6a40"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.supply.shovel",
+      "displayName": "Shovel",
+      "category": "Garage & Garden",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a pressed blade with treads, an ash shaft and a D-grip, standing. The size of the old Shovel (`prop.sv_shovel`)."
+      },
+      "size": [0.249, 1.2, 0.057],
+      "collide": "none",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "digshovel"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 9
+        },
+        {
+          "distance": 28
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "red",
+          "seed": 68241,
+          "look": {
+            "blade": "#6d7276",
+            "edge": "#b0b4b6",
+            "shaft": "#a67c4e",
+            "grip": "#8f2f28"
+          }
+        },
+        {
+          "index": 1,
+          "name": "black",
+          "seed": 68242,
+          "look": {
+            "blade": "#33363a",
+            "edge": "#8f9497",
+            "shaft": "#8a6a44",
+            "grip": "#2a2c2e"
+          }
+        },
+        {
+          "index": 2,
+          "name": "olive",
+          "seed": 68243,
+          "look": {
+            "blade": "#56603a",
+            "edge": "#9a9da0",
+            "shaft": "#6b4f36",
+            "grip": "#56603a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.supply.cook_pot",
+      "displayName": "Cooking Pot",
+      "category": "Household",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a black iron pot with two ear handles. The size of the old Cooking Pot (`prop.sv_cook_pot`)."
+      },
+      "size": [0.58, 0.35, 0.683],
+      "collide": "none",
+      "surface": "metal",
+      "detail": "metal",
+      "generator": {
+        "kind": "cookpot"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 10
+        },
+        {
+          "distance": 30
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "iron",
+          "seed": 68251,
+          "look": {
+            "iron": "#2b2c2e",
+            "inside": "#4a4642",
+            "handle": "#1f2021"
+          }
+        },
+        {
+          "index": 1,
+          "name": "copper",
+          "seed": 68252,
+          "look": {
+            "iron": "#9a5f3a",
+            "inside": "#b98a5a",
+            "handle": "#3a3c3f"
+          }
+        },
+        {
+          "index": 2,
+          "name": "enamel",
+          "seed": 68253,
+          "look": {
+            "iron": "#3c5f80",
+            "inside": "#d3d0c6",
+            "handle": "#22384c"
+          }
+        }
+      ]
+    }
+  ]
+}

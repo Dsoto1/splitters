@@ -1,13 +1,13 @@
 # Cheaper small shadow casters, 2026-11-17
 
-QUEUE Features, lane B (owner, 2026-11-17: "4a"), for St. John's step 4b: photo 16's spruces and photo 18's curved
-limestone wall were left out because they put Scott Johnston / Hazelwood's front view over the plan's 10 % rule in
+QUEUE Features, lane B (owner, 2026-11-17: "4a"), for St. Jasper's step 4b: photo 16's spruces and photo 18's curved
+limestone wall were left out because they put Harlan Pryce / Ravelstone's front view over the plan's 10 % rule in
 shadow casters (PLAN_2026-11-12.md "4c", "4e": Medium 46 → 61). Branch `wip/shadow-casters`. `?perfoff=smallcasters`
 turns the whole change off on the same build (game/perfSwitches.ts).
 
 ## What made the casters
 
-Read with `tools/perf/client-perf.mjs` still mode and its new `casters:` breakdown (`PERF_BREAKDOWN=1`), on St. John's
+Read with `tools/perf/client-perf.mjs` still mode and its new `casters:` breakdown (`PERF_BREAKDOWN=1`), on St. Jasper's
 with the spruces and wall added (a scratch copy of the map, below), Medium:
 
 - **Trees, shrubs and hedges** (`env_*` batches: one mesh per species variant, level of detail, part and 64 m square).
@@ -61,10 +61,10 @@ build, `?perfoff=smallcasters` for before. Columns: draw calls (all passes), the
 (the shadow map's list length: see the note), and the shadow pass's time a frame (ms, SwiftShader: compare runs only).
 `PERF_WALK=10` walks the camera 10 m ahead at 0.1 m a frame: cascades move and levels change, which a still view hides.
 
-### St. John's: the hall front with the spruces and the wall (the step 4 plan's case)
+### St. Jasper's: the hall front with the spruces and the wall (the step 4 plan's case)
 
 A scratch copy of `maps/st_johns.json` (not committed) with what PLAN "4c" placed and took out: two spruces either side
-of Scott Johnston / Hazelwood's arch (-117.5, -57) and (-106.5, -57), a low curved wall of six Low Stone Wall segments
+of Harlan Pryce / Ravelstone's arch (-117.5, -57) and (-106.5, -57), a low curved wall of six Low Stone Wall segments
 (sandstone) on a 7 m arc west of the spur, a Stone Pier at its end, and two banner lamp posts by the spur (11 entities).
 Views: "SJH front" from the north walk (eye -112, 1.8, -30 looking at the arch) and "SJH arch close" (eye 16 m from the
 arch). Medium.
@@ -83,7 +83,7 @@ inside the 10 % rule (-42 % casters, -5 % draws at the front; -51 %, -2 % close 
 ambient animals and the avatars' caps (moving). A static-cache redraw (the max column) costs about what it did (79-83
 against 74-81: the trees at full detail): it happens once per few metres walked, not every frame.
 
-### St. John's as it is (main's map), the four standard views, Medium
+### St. Jasper's as it is (main's map), the four standard views, Medium
 
 | View | Draws before → after | Shadow draws a frame | Casters |
 |---|---|---|---|
@@ -115,7 +115,7 @@ frame draws the one moving caster. A redraw frame draws 132 (was 114 at most): o
 
 | View | Draws before → after | Shadow draws a frame (max) | Casters | Shadow ms |
 |---|---|---|---|---|
-| St. John's + spruces and wall, SJH front | 410 → 337 | 89.3 (282) → 11.1 (263) | 458 → 383 | 13.8 → 10.5 |
+| St. Jasper's + spruces and wall, SJH front | 410 → 337 | 89.3 (282) → 11.1 (263) | 458 → 383 | 13.8 → 10.5 |
 | The Spillway, forest | 938 → 576 | 372.5 (524) → 28.7 (527) | 548 → 321 | 16.6 → 11.0 |
 
 On High each tree batch drew into every cascade it reached, every frame: The Spillway's forest view spent 365 of its 945
@@ -123,7 +123,7 @@ draws on the shadow map. Now a still frame draws the moving casters; a redraw fr
 
 Pictures (High, device scale 2), before (`?perfoff=smallcasters`) and after, same build: the scratchpad's
 `shots-shadows/before/` and `shots-shadows/after/` (`st_johns_sjtest-high-SJH_front.png`,
-`the_spillway-high-forest.png`). St. John's is at dusk (its sky), so its shadows are faint either way; the forest's
+`the_spillway-high-forest.png`). St. Jasper's is at dusk (its sky), so its shadows are faint either way; the forest's
 dappled shadows on the snow are the same trees, their shapes a little crisper where trees 24-56 m off now cast their full
 detail.
 
@@ -132,7 +132,7 @@ detail.
 - **The Shadow casters column** is the length of the shadow map's list of casters that frame, not the shadow pass's
   draws: it counts each GPU instance of a prop on its own (one draw for all of them), leaves out what the static cache
   holds, and includes disabled templates near the camera (`env_tpl_*`, the effects' `gvBase_*`: never drawn). The
-  ~400-caster readings of views near a map's middle (St. John's middle spawn, Flavius Rule's) are mostly those. This
+  ~400-caster readings of views near a map's middle (St. Jasper's middle spawn, Flavius Rule's) are mostly those. This
   change keeps the column comparable with earlier readings (it changes nothing in how it counts); `PERF_SPLIT=1`'s
   shadow draws are the cost.
 - **Fixed after (owner, 2026-11-17, "2a"; `wip/breakable-shadow`):** a breakable prop without levels of detail, in

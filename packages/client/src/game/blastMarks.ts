@@ -1,5 +1,7 @@
 import { FX_MAP } from './fxMap.generated.ts';
+import { perfOn } from './perfSwitches.ts';
 import { seeded } from './splatShapes.ts';
+import { storeyOf, type Storey } from './splatStorey.ts';
 
 /**
  * What a blast leaves behind (owner, 2026-12-05, "Blast pass"; docs/LOOK.md, "Blasts"), all cosmetic on this machine
@@ -71,8 +73,12 @@ export interface BlastHost {
   raycast(from: V3, dir: V3, max: number): { dist: number; normal: V3 } | null;
   /** The struck surface's chip and dust colours under `at` (null: nothing known). */
   surface(at: V3): { chip: string; dust: string | null; glass: boolean } | null;
-  /** `optional`: skipped when this frame already built a few splats (a wall's scorch; Splats.land). */
-  scorch(at: V3, normal: V3, size: number, from: V3, optional?: boolean): number;
+  /**
+   * `when` optional: skipped when this frame already built a few splats (a wall's scorch; Splats.land); later: laid a picture
+   * or a few on when this one's splat time is spent (the ground's: it spreads in under the fireball anyway), giving 0.
+   */
+  /** `within`: how far up and down a wall's scorch may go (splatStorey.ts), asked if it is laid at all. */
+  scorch(at: V3, normal: V3, size: number, from: V3, when?: 'optional' | 'later', within?: () => Storey | null): number;
   burn(key: string, splat: number, middle: V3, radius: number, from: { x: number; z: number }, seconds: number): void;
   drift(key: string, o: Parameters<import('./patchFire.ts').PatchFires['drift']>[1]): void;
   debris(at: V3, color: string, size: number, count: number, speed: number): void;
@@ -80,6 +86,16 @@ export interface BlastHost {
   grass(x: number, z: number, reach: number, strength: number): void;
   /** Oil or a fire within `reach` of `at`. */
   oilNear(at: V3, reach: number): boolean;
+  /** Whether this picture's time for laying marks isn't spent yet (SplatBudget.room). */
+  room(): boolean;
+}
+
+/**
+ * How many of `waiting` burning patches are laid in a picture at least: a sixth of them. One blast's three lie within three
+ * pictures, seven blasts' within a dozen, under the fireballs still.
+ */
+export function patchesNow(waiting: number): number {
+  return Math.ceil(waiting / 6);
 }
 
 /** One machine's blast marks (the view makes one). */
@@ -90,7 +106,26 @@ export class BlastMarks {
   /** What blasts cost here (JS ms laying their marks; the perf note). */
   readonly stats = { blasts: 0, ms: 0, maxMs: 0 };
 
+  /**
+   * Burning patches still to be laid, oldest first. Each is a mark of its own on the ground, the dearest thing a blast
+   * leaves, and an incendiary leaves several: a few blasts at once laid a dozen in one picture (EFFECTS-SPIKE,
+   * docs/perf/2026-12-29-effects-reuse).
+   */
+  private readonly patches: (() => void)[] = [];
+  private readonly spread = perfOn('patchspread');
+
   constructor(private readonly host: BlastHost) {}
+
+  /** Every picture, once the marks that waited are laid (Splats.update): the patches that wait, a few of them. */
+  update(): void {
+    const least = patchesNow(this.patches.length);
+    for (let n = 0; this.patches.length && (n < least || this.host.room()); n++) this.patches.shift()!();
+  }
+
+  /** The map goes: nothing more is laid. */
+  clear(): void {
+    this.patches.length = 0;
+  }
 
   blast(at: V3, radius: number, o: { incendiary: boolean; airborne?: boolean }): void {
     const t0 = performance.now();
@@ -110,7 +145,7 @@ export class BlastMarks {
     const ground = down ? { x: at.x, y: at.y + 0.3 - down.dist, z: at.z } : null;
     let scorch = 0;
     let walls = 0;
-    if (ground && !o.airborne) scorch = h.scorch(ground, down!.normal, scorchSize(radius), at);
+    if (ground && !o.airborne) scorch = h.scorch(ground, down!.normal, scorchSize(radius), at, 'later');
     // Walls and props round it: a smaller scorch on each face within reach (at most `walls`).
     const reach = radius * BLAST.scorch.wallReach;
     const mid = { x: at.x, y: (ground?.y ?? at.y) + 0.6, z: at.z };
@@ -119,17 +154,24 @@ export class BlastMarks {
       if (!hit || Math.abs(hit.normal.y) > 0.6) continue;
       const p = { x: mid.x + d.x * hit.dist, y: mid.y, z: mid.z + d.z * hit.dist };
       const near = 1 - hit.dist / Math.max(0.1, reach);
-      if (h.scorch(p, hit.normal, scorchSize(radius) * BLAST.scorch.wallSize * (0.5 + 0.5 * near), at, true)) walls++;
+      const size = scorchSize(radius) * BLAST.scorch.wallSize * (0.5 + 0.5 * near);
+      if (h.scorch(p, hit.normal, size, at, 'optional', () => storeyOf((f, w, m) => h.raycast(f, w, m), p, hit.normal, size, mid))) walls++;
     }
     // Small burning patches: an incendiary's, or by oil or a fire.
     const n = ground ? patchCount(o.incendiary, h.oilNear(at, radius + 1.5)) : 0;
     const spots = n ? patchSpots(at, radius, n, seed) : [];
     for (const [i, s] of spots.entries()) {
-      const r = h.raycast({ x: s.x, y: at.y + 1.2, z: s.z }, { x: 0, y: -1, z: 0 }, 3.5);
-      if (!r) continue;
-      const p = { x: s.x, y: at.y + 1.2 - r.dist, z: s.z };
-      const splat = h.scorch(p, r.normal, s.radius * 3.4, at);
-      h.burn(`${key}p${i}`, splat, p, s.radius, { x: at.x, z: at.z }, s.seconds);
+      const lay = () => {
+        // (On what is there now: the blast may have broken the floor or the crate under it since.)
+        const r = h.raycast({ x: s.x, y: at.y + 1.2, z: s.z }, { x: 0, y: -1, z: 0 }, 3.5);
+        if (!r) return;
+        const p = { x: s.x, y: at.y + 1.2 - r.dist, z: s.z };
+        // (Its flames stand on this splat: both at once.)
+        const splat = h.scorch(p, r.normal, s.radius * 3.4, at);
+        h.burn(`${key}p${i}`, splat, p, s.radius, { x: at.x, z: at.z }, s.seconds);
+      };
+      if (this.spread) this.patches.push(lay);
+      else lay();
     }
     // The smoke plume, warm from below while its fire lasts; the dust ring rolling out low.
     const base = ground ?? at;

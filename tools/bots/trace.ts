@@ -90,7 +90,7 @@ function makeMatch(text: string, bots: number): Match {
   // the base profile dealt per side as the bot filler deals it (ProfileDealer; before 2026-12-11's fix 1, one cycle);
   // --raw-profiles: the four core profiles in turn, as `pnpm bench` does (which puts every Marksman on one side).
   const asCharacter = !flags.includes('--raw-profiles');
-  const dealer = new ProfileDealer();
+  const dealer = new ProfileDealer(seed);
   for (let i = 0; i < bots; i++) match.addBot(`bot${i}`, asCharacter ? dealer.deal(match.nextBotTeam()) : CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal, asCharacter);
   return match;
 }

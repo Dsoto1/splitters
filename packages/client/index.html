@@ -98,9 +98,13 @@
   <body>
     <div id="boot" role="status" aria-live="polite"><h1>Tile <span>Trigger</span></h1><div class="bar"><i></i></div><small>Loading</small><div id="boot-fail" hidden><p></p><button type="button" onclick="location.reload()">Reload</button></div></div>
     <canvas id="view"></canvas>
+    <!-- Reduce flashing on: the pause menu's dimming, coming and going over a moment (style.css, PAUSE-EASE). -->
+    <div id="pause-dim" aria-hidden="true"></div>
     <div id="hud" hidden>
       <div id="crosshair"></div>
-      <div id="hitmarker"></div>
+      <div id="killmarker"></div>
+      <div id="hitmarker"><i></i></div>
+      <div id="armor-break" aria-hidden="true"></div>
       <div id="damage-numbers" aria-hidden="true"></div>
       <div id="spray-readout" hidden></div>
       <div id="hurt"><i></i></div>
@@ -169,6 +173,7 @@
         <div class="vit">
           <div class="vit-row hp"><b id="health"></b><div class="bar"><i id="health-bar"></i></div></div>
           <div class="vit-row ar"><b id="armor"></b><div class="bar"><i id="armor-bar"></i></div></div>
+          <div class="vit-row air" id="air-row"><b id="air"></b><div class="bar"><i id="air-bar"></i></div></div>
           <div class="vit-row st" id="stamina-row"><b id="stance"></b><div class="bar"><i id="stamina-bar"></i></div></div>
         </div>
       </div>
@@ -217,6 +222,8 @@
               <button id="pause-team" hidden title="Move to the other team at your next respawn (O)">Switch team</button>
               <button id="pause-class" hidden title="Pick your class for your next spawn (L)">Change class</button>
             </div>
+            <!-- Split screen: a second player sits down or leaves in the match (game/couchJoin.ts). -->
+            <div id="pause-couch" class="pause-row" hidden><span id="pause-couch-count"></span> <button id="pause-couch-act" type="button"></button></div>
             <div id="pause-online-state" class="pause-note" hidden></div>
             <div id="pause-invite" class="pause-invite" hidden></div>
             <div id="pause-scores" class="pause-scores"></div>
@@ -251,6 +258,9 @@
                 <label class="pause-row" title="How far a stick must move before it counts: raise it if the view drifts"><span>Stick dead zone</span> <input id="pad-dead" type="range" min="0.05" max="0.3" step="0.01" /> <output id="pad-dead-val"></output></label>
                 <label class="pause-row"><span>Invert look</span> <input id="mouse-invert" type="checkbox" /></label>
                 <label class="pause-row" title="How strongly your sights are pulled onto enemies near the crosshair, and how much a controller's stick slows on one. Auto: Standard on a controller, Off with a mouse. A host may allow it on controllers only, or not at all"><span id="aim-assist-label">Aim assist</span> <select id="aim-assist"><option value="auto">Auto</option><option value="off">Off</option><option value="low">Low</option><option value="standard">Standard</option><option value="high">High</option></select></label>
+                <label class="pause-row" title="In third person, the shoulder the camera looks over. The gun stays in the same hand. Swap in a match with J, or on a controller with L3 while aiming"><span>Third-person camera</span> <select id="tp-shoulder"><option value="right">Right shoulder</option><option value="left">Left shoulder</option></select></label>
+                <label class="pause-row" title="Slide: the camera moves across in a sixth of a second. At once: it changes with no movement between"><span>Shoulder swap</span> <select id="tp-swap"><option value="slide">Slide</option><option value="cut">At once</option></select></label>
+                <label class="pause-row" title="On: the side you swap to in a match is the one your next match starts on. Off: every match starts on the side chosen here"><span>Remember a swap</span> <input id="tp-keep" type="checkbox" /></label>
                 <div class="pause-row" id="pause-loadout-row" hidden title="The sights and attachments on the gun in your hands: the Armory's Gunsmith, kept for your loadout"><span>Sights &amp; attachments</span> <button type="button" id="pause-loadout">Loadout…</button></div>
                 <div class="pause-gunsmith" id="pause-gunsmith" hidden></div>
               </div>
@@ -270,6 +280,7 @@
                 <label class="pause-row" title="Off: plain names and the arrows over heads. On: everyone wears a rank title and a badge in their group's style (kill feed, scoreboards, over heads); ranks rise with points and kills and carry from match to match"><span>Ranks &amp; badges</span> <input id="ranks-toggle" type="checkbox" /></label>
                 <label class="pause-row"><span>Bodies</span> <select id="bodies-setting"><option value="stay">Stay all match</option><option value="fade">Fade after 30 s</option></select></label>
                 <label class="pause-row" title="Lamps light the rooms around them. Off, they still glow but the sun and sky light everything: try it if dark squares show on lit walls"><span>Room lights</span> <input id="room-lights" type="checkbox" checked /></label>
+                <label class="pause-row" id="two-layout-row" title="How two players share this screen. Automatic: top and bottom, or side by side on a very wide screen (more than twice as wide as it is high)" hidden><span>Two players</span> <select id="two-layout"></select></label>
               </div>
               <!-- The keys, in a match (P4; pauseMenu.ts fills it as Settings opens). -->
               <div class="pause-group pause-keys" id="pause-keys">
@@ -286,6 +297,7 @@
                 <textarea id="perf-report-text" class="perf-report-text" readonly rows="4" aria-label="Performance report" hidden></textarea>
                 <div class="pause-row"><span>Record performance</span> <button id="perf-record" title="Records this whole match (each second's split and every hitch); stopping it downloads a file to send">Start recording</button></div>
                 <div class="pause-row"><span>Trace</span> <button id="perf-trace" title="For 10 s, marks every system's time for a Chrome DevTools Performance recording, then downloads a trace file">Capture 10 s trace</button></div>
+                <div class="pause-row"><span>Graphics passes</span> <button id="perf-compare" title="On High: while you stand still for about a minute and a half, parts of the picture go off and on in slow turns; then a file with what each costs is downloaded">Compare graphics passes</button></div>
                 <p class="hint" id="perf-record-note"></p>
               </details>
             </div>
@@ -496,6 +508,7 @@
               <option value="sameType">Same piece type</option>
               <option value="level">Whole level</option>
               <option value="all">Whole map</option>
+              <option value="finish">Every surface with this finish</option>
             </select>
           </label>
           <label class="stack">On a set piece
@@ -611,6 +624,19 @@
         <div class="ed-dialog-actions">
           <button id="ed-sp-save-ok" class="primary">Save to my set pieces</button>
           <button id="ed-sp-save-cancel">Cancel</button>
+        </div>
+      </dialog>
+      <dialog id="ed-pg-save-dialog" aria-labelledby="ed-pg-save-title">
+        <h2 id="ed-pg-save-title">Save as prop group</h2>
+        <p class="ed-note">Kept in this browser (Dress → Props → My prop groups). Put down again it is ordinary props in a group, on any map.</p>
+        <label class="ed-dialog-field"><span>Name</span><input id="ed-pg-save-name" maxlength="40" /></label>
+        <div id="ed-pg-save-plan" class="ed-pg-plan"></div>
+        <button id="ed-pg-save-turn" type="button" title="Another side is its back: the one that goes to the wall">Turn it</button>
+        <p id="ed-pg-save-summary" class="ed-note"></p>
+        <p id="ed-pg-save-why" class="ed-note warn" role="alert"></p>
+        <div class="ed-dialog-actions">
+          <button id="ed-pg-save-ok" class="primary">Save to my prop groups</button>
+          <button id="ed-pg-save-cancel">Cancel</button>
         </div>
       </dialog>
       <dialog id="ed-look-dialog">

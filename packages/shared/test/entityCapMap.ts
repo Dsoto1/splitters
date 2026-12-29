@@ -5,7 +5,7 @@ import { MAP_FORMAT_VERSION, type MapDocument, type MapEntity } from '../src/ind
  * measurement of a near-cap map against a 4,096 one (docs/MAP_BUDGETS.md, "Entity cap"). Not a shipped map, and never
  * written to maps/: it is built here, the same for any count, so two counts compare on the same ground.
  *
- * The mix is St. John's (the map nearest the old cap): about two thirds blocks, a quarter props, the rest lights,
+ * The mix is St. Jasper's (the map nearest the old cap): about two thirds blocks, a quarter props, the rest lights,
  * doors, pickups and spawns. A 160 m square of courtyard tiles; every entity on the ground in a grid that fills it, so a
  * bigger count is a denser map, not a bigger one (the playable footprint stays in its budget).
  */

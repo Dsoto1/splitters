@@ -5,6 +5,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, DEFAULT_RULES, getWeapon, initPhysics, weaponCode, type Vec3 } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
+import { STANCES } from '../src/sim/constants.ts';
 import { THROWABLE_DEFS, throwableWeaponId } from '../src/sim/weapons.ts';
 import { makeMap } from './helpers.ts';
 import { loaded } from './kit20.ts';
@@ -57,11 +58,29 @@ describe.each([0.78, 1, 1.18])('a body of size %f', (size) => {
     expect(120 - w.mag - w.reserve).toBeLessThan(5);
   });
 
+  it('notices an enemy\'s Gravity Inverter from its own eye, not over a wall it can\'t see over', () => {
+    const { bot } = scene(size);
+    const brain = bot.bot;
+    const eyes: number[] = [];
+    const mine = { id: 9, pos: { x: 6, y: 0, z: 0 }, ours: false, lifts: true };
+    brain.noteMines({ tick: 10, mines: [mine], self: { slot: 1, pos: { x: 0, y: 0, z: 0 }, stance: 0, size }, physics: { lineOfSight: (eye: Vec3) => !eyes.push(eye.y) } });
+    expect(eyes).toHaveLength(1);
+    expect(eyes[0]).toBeCloseTo(STANCES[0].eye * size, 2);
+  });
+
+  it('looks level at a place as high as its own eye', () => {
+    const { bot } = scene(size);
+    const brain = bot.bot;
+    let pitch = NaN;
+    brain.turnToward = (_yaw: number, p: number) => (pitch = p);
+    brain.lookAt({ self: { pos: { x: 0, y: 0, z: 0 }, stance: 0, size } }, { x: 5, y: STANCES[0].eye * size, z: 0 }, 0);
+    expect(pitch).toBeCloseTo(0, 2);
+  });
+
   /** How far along its way (m) a throw it plans at an enemy `d` m off first comes down, in the match's own flight. */
   function lands(kind: 'frag' | 'smoke', d: number, size: number): number {
     const { m, bot, z, hide } = scene(size);
-    bot.throwable = kind;
-    bot.throwables = 2;
+    bot.throwable = { kind, count: 2 };
     const brain = bot.bot;
     let seen: Any = null;
     const think = brain.think;
@@ -88,7 +107,7 @@ describe.each([0.78, 1, 1.18])('a body of size %f', (size) => {
     bot.yaw = plan.yaw;
     bot.pitch = plan.pitch;
     const spec = THROWABLE_DEFS[kind].projectile;
-    m.launch(bot, spec, throwableWeaponId(kind), 0.12);
+    m.toss(bot, spec, throwableWeaponId(kind));
     const p = m.projectiles[m.projectiles.length - 1];
     for (let k = 0; k < 240; k++) {
       hide();

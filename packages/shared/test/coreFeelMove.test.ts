@@ -3,7 +3,7 @@
  * a flat yard. The numbers in the comments are before → after.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_CROUCH, BUTTON_DODGE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_SPRINT, DODGE, JUMP_FEEL, ROLL, MANTLE, MOVE_CARRY, PLAYER, PhysicsWorld, SLIDE, SPRINT, TICK_RATE, buildMapGeometry, emptyInput, initPhysics, localMoveOf, mapLadders, stepMovement, withLocalMove, type MoveEnv, type MoveState, type PlayerInput, type WorldBox } from '../src/index.ts';
+import { BUTTON_CROUCH, BUTTON_DODGE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_SPRINT, DODGE, JUMP_FEEL, ROLL, MANTLE, MOVE_CARRY, PLAYER, PhysicsWorld, SLIDE, SPRINT, TICK_RATE, buildMapGeometry, emptyInput, initPhysics, ladderAt, localMoveOf, mapLadders, stepMovement, withLocalMove, type MoveEnv, type MoveState, type PlayerInput, type WorldBox } from '../src/index.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => initPhysics());
@@ -349,6 +349,75 @@ describe('M5: a ladder takes you from the ground only when you walk into it faci
     expect(end.pos.y).toBeLessThan(0.1);
     // Climbed down, not fallen.
     expect(fastest).toBeGreaterThan(-4);
+  });
+});
+
+/**
+ * LADDER-FOOT-HIGH: a ladder hung with its foot over the ground (a slope under it, a map maker's guess) didn't take who walked into it: feet more
+ * than 0.2 m under the foot weren't on it, and only a jump got one up. Now it reaches 0.75 m down (LADDER_FOOT), for a body that goes into it facing it.
+ */
+describe('a ladder whose foot is over the ground', () => {
+  // A wall along x at z 13, a ladder on it at x 20 facing -z, its foot `foot` over the yard.
+  const world = () => yard([{ min: [12, 0, 13], max: [40, 6, 14], kind: 'wall', sourceId: 'w' } as WorldBox]);
+  const hung = (foot: number, scale = 1): MoveEnv => ({ scale, ladders: mapLadders([{ kind: 'ladder', position: [20, foot, 13], yaw: Math.PI, height: 5 - foot, width: 0.9 }]) });
+  const walk = (physics: PhysicsWorld, env: MoveEnv, from: MoveState, input: In, ticks = 200) => {
+    let top = 0;
+    let climbed = 0;
+    const end = sim(physics, from, (t) => (t < ticks ? input : null), (s) => {
+      top = Math.max(top, s.pos.y);
+      if (s.climb) climbed++;
+    }, env);
+    return { top, climbed, end };
+  };
+  const ground = (x: number, off: number): MoveState => ({ pos: { x, y: 0, z: 13 - off }, velY: 0, grounded: true });
+
+  it('up to 0.75 m over it, walking into it facing it climbs, in all sizes (over 0.2 m nobody did); higher it takes a jump', () => {
+    const physics = world();
+    for (const scale of [0.78, 1, 1.18]) {
+      for (const foot of [0.25, 0.5, 0.7]) expect(walk(physics, hung(foot, scale), ground(20, 2.5), { forward: 1, yaw: 0 }).top, `foot ${foot}, size ${scale}`).toBeGreaterThan(4.5);
+      expect(walk(physics, hung(0.9, scale), ground(20, 2.5), { forward: 1, yaw: 0 }).climbed, `size ${scale}`).toBe(0);
+    }
+    expect(walk(physics, hung(0.7), ground(19.4, 0.6), { forward: 1, yaw: 0.9 }).top).toBeGreaterThan(1.5);
+  });
+
+  it('walking past it, backing or strafing across it, or standing under it is as without it, on the ground and off it for a moment (a bump, a kerb)', () => {
+    const physics = world();
+    const env = hung(0.6);
+    for (const off of [0.45, 0.6, 0.72]) {
+      for (const input of [{ forward: 1, yaw: Math.PI / 2 }, { forward: 1, yaw: Math.PI / 2 - 0.4 }, { right: 1, yaw: 0 }, { forward: -1, yaw: -Math.PI / 2 }, { yaw: 0 }] as In[]) {
+        // From beside it on the ground, and a hand over the ground within its width (a step down): the same path to the millimetre.
+        for (const from of [ground(18.5, off), { pos: { x: 19.7, y: 0.12, z: 13 - off }, velY: 0, grounded: false } as MoveState]) {
+          const w = walk(physics, env, from, input, 60);
+          expect(w.climbed, `${off} ${JSON.stringify(input)}`).toBe(0);
+          expect(w.end.pos).toEqual(walk(physics, {}, from, input, 60).end.pos);
+        }
+      }
+    }
+  });
+
+  it('one ladder over another (a shaft, storey by storey): the one you are at counts, not the foot of the next overhead', () => {
+    const physics = yard([{ min: [12, 0, 13], max: [40, 3, 16], kind: 'wall', sourceId: 'w' } as WorldBox, { min: [12, 3, 15], max: [40, 9, 16], kind: 'wall', sourceId: 'w2' } as WorldBox]);
+    const at = (y: number, height: number) => ({ kind: 'ladder', position: [20, y, 13] as [number, number, number], yaw: Math.PI, height, width: 0.9 });
+    const [lower, upper] = [at(0, 3), at(3, 5)];
+    // The upper one listed first, as a map may have them.
+    for (const y of [2.3, 2.5, 2.7]) expect(ladderAt(mapLadders([upper!, lower!]), { x: 20, y, z: 12.5 })?.pos.y, `feet at ${y}`).toBe(0);
+    expect(ladderAt(mapLadders([upper!]), { x: 20, y: 2.3, z: 12.5 })?.pos.y).toBe(3);
+    // Falling by the lower one's top, looking aside: its rungs catch one as they did.
+    const caught = (ladders: ReturnType<typeof at>[]) => walk(physics, { ladders: mapLadders(ladders) }, { pos: { x: 20, y: 2.6, z: 12.5 }, velY: 0, grounded: false }, { yaw: Math.PI / 2 }, 5);
+    expect(caught([upper!, lower!]).climbed).toBe(5);
+    expect(caught([upper!, lower!]).end).toEqual(caught([lower!]).end);
+  });
+
+  it('down it one climbs to the ground, no drop from its foot', () => {
+    const physics = world();
+    const env = hung(0.7);
+    const on = walk(physics, env, ground(20, 0.5), { forward: 1, yaw: 0 }, 45).end;
+    expect(on.climb).toBe(true);
+    let fastest = 0;
+    const down = sim(physics, on, (t) => (t < 90 ? { forward: -1, yaw: 0 } : null), (s) => (fastest = Math.min(fastest, s.velY)), env);
+    expect(down.grounded).toBe(true);
+    expect(down.pos.y).toBeLessThan(0.05);
+    expect(fastest).toBeGreaterThan(-3.3);
   });
 });
 

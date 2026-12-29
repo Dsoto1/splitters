@@ -19,7 +19,6 @@
   "view": {
     "model": "guns/katana.glb",
     "held": { "medium": "guns/katana.medium.glb", "high": "guns/katana.high.glb" },
-    "fallback": "weapons/knife.glb",
     "viewOffset": [0.26, -0.28, 0.42],
     "tracer": "#ffffff",
     "sound": "weapon.swing.6",

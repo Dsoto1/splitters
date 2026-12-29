@@ -1,6 +1,20 @@
-import { BUILT_MOUNT_BASE, airCraftDef, enterReach, MAX_TEAMS, MOUNT_DEFS, MOUNT_FLAG_ALIVE, MOUNT_FLAG_ARC, MOUNT_FLAG_BURNING, MOUNT_FLAG_CHARGING, MOUNT_FLAG_WRECK, SEAT_LEG_DROP, TICK_RATE, resupplyReach, airRoute, getMountDef, mapTeams, mountTint, routePose, type MapDocument, type MountDef, type MountSnapshot, type PhysicsWorld, type Vec3 } from '@tiletrigger/shared';
+import { BUILT_MOUNT_BASE, airCraftDef, enterReach, MAX_TEAMS, MOUNT_DEFS, MOUNT_FLAG_ALIVE, MOUNT_FLAG_ARC, MOUNT_FLAG_BURNING, MOUNT_FLAG_CHARGING, MOUNT_FLAG_OFF, MOUNT_FLAG_WRECK, SEAT_LEG_DROP, TICK_RATE, resupplyReach, airRoute, getMountDef, mapTeams, mountTint, routePose, type MapDocument, type MountDef, type MountSnapshot, type PhysicsWorld, type Vec3 } from '@tiletrigger/shared';
 import type { RiderSeat } from './riderPlacement.ts';
 import { visionTeams } from './teamColours.ts';
+import { perfOn } from './perfSwitches.ts';
+
+type Collider = ReturnType<PhysicsWorld['createBox']>;
+
+/**
+ * Whether a body already stands at `at`, turned `yaw`: asked of the body itself, since your own prediction moves the
+ * vehicle you drive between messages. (The physics keeps single-precision numbers.)
+ */
+function standsAt(body: Collider, at: Vec3, yaw: number): boolean {
+  const t = body.translation();
+  if (t.x !== Math.fround(at.x) || t.y !== Math.fround(at.y) || t.z !== Math.fround(at.z)) return false;
+  const r = body.rotation();
+  return r.x === 0 && r.z === 0 && r.y === Math.fround(Math.sin(yaw / 2)) && r.w === Math.fround(Math.cos(yaw / 2));
+}
 
 /** One mount as the client knows it: the latest server state and a smoothed pose to draw. */
 export interface ClientMount {
@@ -18,6 +32,8 @@ export interface ClientMount {
   wreck: boolean;
   /** On fire (bail out!). */
   burning: boolean;
+  /** Switched off by an EMP: neither drives nor fires. */
+  off: boolean;
   /** An arc sentry winding up on someone, and when that started (ms; 0: not charging). */
   charging: number;
   /** An arc sentry's arc locked on. */
@@ -36,7 +52,7 @@ export interface ClientMount {
   spin: number;
   tick: number;
   at: number;
-  body: ReturnType<PhysicsWorld['createBox']>;
+  body: Collider;
   /**
    * Raycast suspension from the server (snapshot `ms`, vehicles with MountDef.vehicle.suspension): the sprung body's
    * height (m), pitch (+ nose up) and roll (+ leaning right), the front wheels' steering (-1..1) and each wheel's hub
@@ -72,6 +88,16 @@ export class MountState {
     return out;
   }
 
+  /** Mounts an EMP switched off, and those whose power came back, since the last takePower. */
+  private power: { at: Vec3; on: boolean }[] = [];
+
+  /** Whose power left or came back since the last call (where they stand), for its sound: not one already off as you came, nor one that is gone. */
+  takePower(): { at: Vec3; on: boolean }[] {
+    const out = this.power;
+    this.power = [];
+    return out;
+  }
+
   constructor(
     map: MapDocument,
     private readonly physics: PhysicsWorld,
@@ -90,7 +116,7 @@ export class MountState {
       if (plane) physics.setBoxEnabled(body, false);
       const team = e.kind === 'mount' && e.faction ? (teams.find((t) => t.id === e.faction)?.color ?? null) : null;
       const tint = e.kind === 'mount' && def.kind !== 'sentry' ? mountTint(e.skin, team) : null;
-      this.mounts.set(index, { index, def, model: def.id, pos, yaw, aimYaw: yaw, aimPitch: 0, health: 100, alive: true, wreck: false, burning: false, charging: 0, arcing: false, wreckGoneAt: 0, seats: def.seats.map(() => -1), supply: def.resupply?.uses ?? 0, tint, shown: { pos: { ...pos }, yaw, aimYaw: yaw, aimPitch: 0 }, vel: { x: 0, y: 0, z: 0 }, spin: 0, tick: -1, at: 0, body, susp: null });
+      this.mounts.set(index, { index, def, model: def.id, pos, yaw, aimYaw: yaw, aimPitch: 0, health: 100, alive: true, wreck: false, burning: false, off: false, charging: 0, arcing: false, wreckGoneAt: 0, seats: def.seats.map(() => -1), supply: def.resupply?.uses ?? 0, tint, shown: { pos: { ...pos }, yaw, aimYaw: yaw, aimPitch: 0 }, vel: { x: 0, y: 0, z: 0 }, spin: 0, tick: -1, at: 0, body, susp: null });
     });
   }
 
@@ -102,6 +128,7 @@ export class MountState {
       if (!m) continue;
       const pos = { x: s[1]!, y: s[2]!, z: s[3]! };
       // Velocity from the server's own clock (ticks), so network jitter doesn't shake it.
+      const known = m.tick >= 0;
       const dt = m.tick >= 0 && tick > m.tick ? (tick - m.tick) / TICK_RATE : 0;
       if (dt > 0 && dt < 0.5) {
         const k = 0.5;
@@ -138,6 +165,9 @@ export class MountState {
       m.alive = alive;
       m.wreck = wreck;
       m.burning = (flags & MOUNT_FLAG_BURNING) !== 0;
+      const off = alive && (flags & MOUNT_FLAG_OFF) !== 0;
+      if (known && alive && off !== m.off) this.power.push({ at: { ...m.pos }, on: !off });
+      m.off = off;
       // An arc sentry starting a wind-up: noted once (its warning sound, see takeCharges).
       const charging = (flags & MOUNT_FLAG_CHARGING) !== 0;
       if (charging && !m.charging) this.charges.push({ ...m.pos });
@@ -148,7 +178,10 @@ export class MountState {
       // The wreck is solid on the server too: keep it in the prediction physics until it goes. The plane never blocks.
       const solid = (alive || wreck) && !m.def.airplane;
       this.physics.setBoxEnabled(m.body, solid);
-      if (solid) this.physics.setBoxPose(m.body, { x: m.pos.x, y: m.pos.y + m.def.half[1], z: m.pos.z }, m.yaw);
+      // (One that stands where it stood stays untouched: a body put anywhere, even where it is, has the whole physics
+      // world worked out again, and a parked vehicle is in every message.)
+      const at = { x: m.pos.x, y: m.pos.y + m.def.half[1], z: m.pos.z };
+      if (solid && !(perfOn('parkedmounts') && standsAt(m.body, at, m.yaw))) this.physics.setBoxPose(m.body, at, m.yaw);
     }
     this.physics.commit();
   }
@@ -175,7 +208,7 @@ export class MountState {
     const pos = { x: s[1]!, y: s[2]!, z: s[3]! };
     const yaw = s[4]!;
     const body = this.physics.createBox({ x: pos.x, y: pos.y + def.half[1], z: pos.z }, { x: def.half[0], y: def.half[1], z: def.half[2] }, yaw);
-    const m: ClientMount = { index: s[0]!, def, model: def.id, pos, yaw, aimYaw: yaw, aimPitch: 0, health: 100, alive: false, wreck: false, burning: false, charging: 0, arcing: false, wreckGoneAt: 0, seats: [], supply: 0, tint: null, shown: { pos: { ...pos }, yaw, aimYaw: yaw, aimPitch: 0 }, vel: { x: 0, y: 0, z: 0 }, spin: 0, tick: -1, at: 0, body, susp: null };
+    const m: ClientMount = { index: s[0]!, def, model: def.id, pos, yaw, aimYaw: yaw, aimPitch: 0, health: 100, alive: false, wreck: false, burning: false, off: false, charging: 0, arcing: false, wreckGoneAt: 0, seats: [], supply: 0, tint: null, shown: { pos: { ...pos }, yaw, aimYaw: yaw, aimPitch: 0 }, vel: { x: 0, y: 0, z: 0 }, spin: 0, tick: -1, at: 0, body, susp: null };
     this.mounts.set(m.index, m);
     return m;
   }

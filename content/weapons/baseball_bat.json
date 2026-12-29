@@ -20,7 +20,6 @@
   "view": {
     "model": "guns/baseball_bat.glb",
     "held": { "medium": "guns/baseball_bat.medium.glb", "high": "guns/baseball_bat.high.glb" },
-    "fallback": "weapons/knife.glb",
     "viewOffset": [0.26, -0.3, 0.42],
     "tracer": "#ffffff",
     "sound": "fire.knife",

@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FLUSH_LIFT, PROP_FLUSH, SLIVER, axisFaces, propCoplanar, propFlushLifts, boxQuat, buildMapDecor, buildMapGeometry, builtInSetPieces, coplanarIssues, coplanarOverlaps, coplanarSpots, expandSetPieces, flatNormalOf, flatOf, loadMap, quatRotate, visibleFaces, type MapDocument, type MapEntity, type RenderFace, type WorldBox } from '../src/index.ts';
 import { makeMap, onlyTouching } from './helpers.ts';
+import { doubled } from './drawnFaces.ts';
 import { PROP_CONTACTS } from '../src/content/propContacts.generated.ts';
 
 const MAPS = new URL('../../../maps/', import.meta.url);
@@ -27,6 +28,16 @@ const area = (f: RenderFace) => {
   const [a, b, , d] = f.corners;
   return Math.hypot(b![0] - a![0], b![1] - a![1], b![2] - a![2]) * Math.hypot(d![0] - a![0], d![1] - a![1], d![2] - a![2]);
 };
+/** The area of faces cut to any shape (area() is a rectangle's). */
+const drawnArea = (faces: readonly RenderFace[]) => faces.reduce((s, { corners: [p, ...rest] }) => {
+  for (let i = 0; i + 1 < rest.length; i++) {
+    const [a, b] = [rest[i]!, rest[i + 1]!].map((q) => q.map((v, k) => v - p![k]!)) as [number[], number[]];
+    s += Math.hypot(a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!) / 2;
+  }
+  return s;
+}, 0);
+/** The boxes put somewhere else on the map. */
+const moved = (boxes: readonly WorldBox[], dx: number, dz: number) => boxes.map((b): WorldBox => ({ ...b, min: [b.min[0] + dx, b.min[1], b.min[2] + dz], max: [b.max[0] + dx, b.max[1], b.max[2] + dz], ...(b.texOrigin && { texOrigin: [b.texOrigin[0] + dx, b.texOrigin[1], b.texOrigin[2] + dz] }) }));
 const facesOf = (faces: RenderFace[], i: number, n: [number, number, number]) => faces.filter((f) => f.box === i && f.normal.every((v, k) => Math.abs(v - n[k]!) < 1e-6));
 const total = (faces: RenderFace[]) => faces.reduce((s, f) => s + area(f), 0);
 
@@ -127,6 +138,86 @@ describe('visibleFaces', () => {
     expect(front.normal[0]).toBeCloseTo(quatRotate(q, 0, 0, 1)[0], 9);
   });
 
+  it('a quarter turn as it is stored (rounded) is the same frame too', () => {
+    // A thin upright board, and the same one a quarter turn on with its width and depth swapped: one of the two draws.
+    const apart: string[] = [];
+    const pair = (yaw: number, other: number, swap: boolean) => {
+      const boxes = [box([-4, 0, -0.125], [4, 4, 0.125], 'wall', { yaw }), box(swap ? [-0.125, 0, -4] : [-4, 0, -0.125], swap ? [0.125, 4, 4] : [4, 4, 0.125], 'wall', { yaw: other })];
+      if (visibleFaces(boxes).some((f) => f.box === 1)) apart.push(`${yaw} and ${other}`);
+    };
+    // Every eighth of a degree as a map keeps it, to a millionth of a radian.
+    const stored = (deg: number) => Math.round((deg * Math.PI * 1e6) / 180) / 1e6;
+    for (let n = 1; n < 720; n++) for (const more of [90, -90, 180, 270]) pair(stored(n / 8), stored(n / 8 + more), more % 180 !== 0);
+    // A ring of sixteen as the round towers' stones keep it, to four decimals.
+    const ring = (n: number) => (n * 3927) / 10_000;
+    for (let n = 0; n < 4; n++) for (const more of [4, 8, 12]) pair(ring(n), ring(n + more), more !== 8);
+    expect(apart).toEqual([]);
+  });
+
+  it('unturned boxes keep their own corners beside one a stored quarter turn on, whichever comes first', () => {
+    // Either side of the true quarter, as maps (six decimals) and set pieces (four) store it.
+    const far = box([200, 0, 150], [204, 3, 150.3]);
+    const corners = (boxes: WorldBox[]) => visibleFaces(boxes).filter((f) => boxes[f.box] === far).map((f) => f.corners);
+    for (const [yaw, swap] of [[1.5708, true], [1.570796, true], [-1.5708, true], [3.1416, false], [3.141593, false], [4.7124, true], [4.712389, true]] as const) {
+      const turned = box(swap ? [-0.125, 0, -4] : [-4, 0, -0.125], swap ? [0.125, 4, 4] : [4, 4, 0.125], 'wall', { yaw });
+      expect(visibleFaces([box([-4, 0, -0.125], [4, 4, 0.125]), turned]).filter((f) => f.box === 1), `${yaw}: the same board twice, one draws`).toEqual([]);
+      // (250 m out, a frame turned by the 7e-6 that 3.1416 is off would move it 2 mm.)
+      expect(corners([turned, far]), `${yaw}`).toEqual(corners([far]));
+    }
+  });
+
+  it('a box is drawn where its turn puts it, and only a turn rounded from a whole eighth of a degree is taken for that', () => {
+    // How far (m) the drawn corners of a block as long as one can be lie from its own, level or on a slope.
+    const off = (yaw: number, pitch: number) => {
+      const own = [-32, 32].flatMap((x) => [0, 1].flatMap((y) => [-0.5, 0.5].map((z) => quatRotate(boxQuat(yaw, pitch), x, y - 0.5, z).map((v, k) => (k === 1 ? v + 0.5 : v)))));
+      const drawn = visibleFaces([box([-32, 0, -0.5], [32, 1, 0.5], 'wall', { yaw, ...(pitch ? { pitch } : {}) })]).flatMap((f) => f.corners);
+      return Math.max(...drawn.map((c) => Math.min(...own.map((o) => Math.hypot(c[0] - o[0]!, c[1] - o[1]!, c[2] - o[2]!)))));
+    };
+    for (const pitch of [0, 0.05]) {
+      for (const yaw of [0.3927, 0.7854, 1.5708, 1.570796, 3.1416, 4.7124]) expect(off(yaw, pitch), `${yaw}, ${pitch}`).toBeLessThan(0.00065);
+      // Its own: a turn far from any of them, a ring of 32 kept to four decimals (0.1963 is 11.25° less 5e-5), just past the 2e-5 either side.
+      for (const yaw of [0.7, 0.700003, 0.0005, 0.1963, Math.PI / 4 + 2.1e-5, Math.PI / 4 - 2.1e-5, Math.PI / 2 + 2.1e-5, Math.PI / 2 - 2.1e-5]) expect(off(yaw, pitch), `${yaw}, ${pitch}`).toBeLessThan(1e-9);
+    }
+  });
+
+  it('a rail and the ramp\'s after it, turned as a map keeps a turn, draw once where both lie, however far out they stand', () => {
+    // (Iron Maw's walkways: 3 millionths apart in their turns, they counted as two planes 80 m from the middle.)
+    for (const [turn, yaw] of [[Math.PI, 3.14159], [Math.PI, 3.1416], [Math.PI / 2, 1.5708], [-Math.PI / 2, -1.5708], [Math.PI / 4, 0.7854], [0.7, 0.7]] as const) {
+      const at = (along: number, up: number, half: [number, number, number], extra: Partial<WorldBox> = {}) => {
+        const c = [Math.sin(turn) * along, up, Math.cos(turn) * along] as const;
+        return box([c[0] - half[0], c[1] - half[1], c[2] - half[2]], [c[0] + half[0], c[1] + half[1], c[2] + half[2]], 'floor', { yaw, ...extra });
+      };
+      const rails = [at(0, 5, [0.05, 0.5, 10]), at(18, 5.4, [0.05, 0.5, 9], { pitch: 0.05 })];
+      const once = drawnArea(visibleFaces(rails));
+      // (Something of one lies in the other: together they draw less than each alone.)
+      expect(once, `${yaw}`).toBeLessThan(rails.reduce((s, r) => s + drawnArea(visibleFaces([r])), 0) - 1);
+      for (const [x, z] of [[170, 80], [-80, 170], [250, 250]] as const) expect(drawnArea(visibleFaces(moved(rails, x, z))), `${yaw} at ${x}, ${z}`).toBeCloseTo(once, 3);
+    }
+  });
+
+  it('a gable\'s two rafters draw once where they cross, also where their plane lies half way between two keys (KEY-EDGE)', () => {
+    // (The chapel's low range, a quarter turned: its plane lay 0.29755 m from the middle, half way between two tenths of a
+    // millimetre. A rafter whose foot stands in a stone draws from another corner than its whole face has, the two rounded
+    // to different sides, and the face wasn't cut.)
+    const tilt = 0.4189;
+    const at = (x: number, y: number, z: number, half: [number, number, number], yaw: number) => box([x - half[0], y - half[1], z - half[2]], [x + half[0], y + half[1], z + half[2]], 'solid', { yaw, pitch: tilt });
+    const [there, back] = [(5 * Math.PI) / 4, Math.PI / 4];
+    const down = (yaw: number) => [-0.8 * Math.sin(yaw) * Math.cos(tilt), -0.8 * Math.sin(tilt), -0.8 * Math.cos(yaw) * Math.cos(tilt)] as const;
+    const [dx, dy, dz] = down(there);
+    const gable = [at(-1.6 + dx, 1.23 + dy, -1.6 + dz, [0.35, 0.1, 0.15], there), at(-1.6, 1.23, -1.6, [0.3, 0.06, 0.82], there), at(-2.4, 1.23, -2.4, [0.3, 0.06, 0.82], back)];
+    const n = [-Math.SQRT1_2, Math.SQRT1_2] as const;
+    const front = visibleFaces(gable).find((f) => f.box === 1 && f.normal[0] * n[0] + f.normal[2] * n[1] > 0.999)!;
+    const d = front.corners[0]![0] * n[0] + front.corners[0]![2] * n[1];
+    const once = drawnArea(visibleFaces(gable));
+    expect(once).toBeLessThan(drawnArea(visibleFaces(gable.slice(0, 2))) + drawnArea(visibleFaces(gable.slice(2))) - 0.03);
+    const twice: number[] = [];
+    for (let k = 0; k < 400; k++) {
+      const by = k * 1.25e-4 + 0.5e-4 - d;
+      if (Math.abs(drawnArea(visibleFaces(moved(gable, n[0] * by, n[1] * by))) - once) > 1e-3) twice.push(k);
+    }
+    expect(twice).toEqual([]);
+  });
+
   it('faces of differently turned boxes in the same plane: the outranked one is cut by the other as a polygon', () => {
     // A floor slab and a block turned 30° on it, tops level (blocks are floors: the later box wins).
     const boxes = [box([0, -0.5, 0], [8, 0, 8], 'floor'), box([2, -0.3, 2], [4, 0, 4], 'floor', { yaw: Math.PI / 6 })];
@@ -197,17 +288,22 @@ function checkCoverage(boxes: readonly WorldBox[], faces: readonly RenderFace[],
     const fn = flatNormalOf(b, quatRotate(boxQuat(b.yaw, b.pitch, b.roll), n0[0]!, n0[1]!, n0[2]!));
     const fAxis = fn.findIndex((v) => v !== 0);
     const lf = flatOf(b, w);
-    const covered = (byBox.get(i) ?? []).filter((f) => {
+    // The pieces of the face that hold the point, `by` metres or more inside their edges.
+    const holding = (by: number) => (byBox.get(i) ?? []).filter((f) => {
       const fl = f.flat;
       if (f.flatNormal[fAxis] !== fn[fAxis]) return false;
       // Inside the (convex) piece, on the face's two in-plane axes.
       const [ua, va] = [0, 1, 2].filter((k) => k !== fAxis) as [number, number];
       const sides = fl.map((p, j) => {
         const q = fl[(j + 1) % fl.length]!;
-        return (q[ua]! - p[ua]!) * (lf[va]! - p[va]!) - (q[va]! - p[va]!) * (lf[ua]! - p[ua]!);
+        const [du, dv] = [q[ua]! - p[ua]!, q[va]! - p[va]!];
+        return { side: du * (lf[va]! - p[va]!) - dv * (lf[ua]! - p[ua]!), least: by * Math.hypot(du, dv) };
       });
-      return sides.every((x) => x >= -1e-9) || sides.every((x) => x <= 1e-9);
+      return sides.every(({ side, least }) => side >= least - 1e-9) || sides.every(({ side, least }) => side <= 1e-9 - least);
     }).length;
+    // Where two pieces of one face meet they reach past each other by a hair, on purpose (JOIN and SEAM in map/faces.ts,
+    // under a millimetre together): a point in there is in both, and still drawn once.
+    const covered = Math.min(holding(0), Math.max(1, holding(1e-3)));
     if (near.every((d) => d > 0.01)) {
       seen++;
       expect(covered, `box ${i} (${b.kind} ${b.sourceId}) face ${face} at ${w.map((v) => v.toFixed(3))}: open to view, drawn ${covered} times`).toBe(1);
@@ -216,8 +312,25 @@ function checkCoverage(boxes: readonly WorldBox[], faces: readonly RenderFace[],
   expect(seen).toBeGreaterThan(samples / 10);
 }
 
+describe('the check that every face point draws once', () => {
+  // A plank with a wall on half of it: its top is drawn in two pieces that lap over each other by a hair for 2 m.
+  const boxes = [box([0, -0.2, 0], [4, 0, 0.1], 'floor'), box([0, -0.1, 0], [2, 1, 0.05])];
+  const faces = visibleFaces(boxes);
+  /** The pieces of the plank's top reaching `by` metres further out on every side. */
+  const wider = (by: number) => faces.map((f): RenderFace => {
+    if (f.box !== 0 || f.flatNormal[1] !== 1) return f;
+    const mid = [0, 2].map((k) => (Math.min(...f.flat.map((p) => p[k]!)) + Math.max(...f.flat.map((p) => p[k]!))) / 2);
+    return { ...f, flat: f.flat.map((p) => [p[0] + Math.sign(p[0] - mid[0]!) * by, p[1], p[2] + Math.sign(p[2] - mid[1]!) * by]) as unknown as RenderFace['flat'] };
+  });
+  it('lets the laps pass that are meant, and finds one of 4 mm', () => {
+    expect(facesOf(faces, 0, [0, 1, 0]).length).toBe(2);
+    checkCoverage(boxes, faces, 60_000);
+    expect(() => checkCoverage(boxes, wider(0.002), 60_000)).toThrow(/open to view, drawn 2 times/);
+  });
+});
+
 describe('visibleFaces on real maps', () => {
-  // Plain tiles, turned (St John's stands at an angle), tilted roofs (Saltmarsh Harbor), the biggest map.
+  // Plain tiles, turned (St Jasper's stands at an angle), tilted roofs (Saltmarsh Harbor), the biggest map.
   // (Seconds, now that only the boxes by a point are measured; St. Jasper's took 45 s of these 90 on CI.)
   it.each(['phase0_arena', 'st_johns', 'saltmarsh_harbor', 'norman_shores'])('%s: every open face point draws once, hidden ones not at all', { timeout: 90_000 }, (id) => {
     const boxes = drawnBoxes(id);
@@ -229,6 +342,12 @@ describe('visibleFaces on real maps', () => {
     expect(onlyTouching(boxes, visibleFaces(boxes))).toEqual([]);
   });
 
+  it('Iron Maw draws the same wherever it stands: its walkways and ramps, 170 m from the middle, lie in one plane', { timeout: 60_000 }, () => {
+    const boxes = drawnBoxes('iron_maw');
+    const here = drawnArea(visibleFaces(boxes));
+    for (const [x, z] of [[-170, -80], [170, 80]] as const) expect(drawnArea(visibleFaces(moved(boxes, x, z))), `moved by ${x}, ${z}`).toBeCloseTo(here, 2);
+  });
+
   it('leaves the boxes as they were (collision and navigation never see this pass)', () => {
     const boxes = drawnBoxes('phase0_arena');
     const before = JSON.stringify(boxes);
@@ -236,6 +355,18 @@ describe('visibleFaces on real maps', () => {
     expect(JSON.stringify(boxes)).toBe(before);
   });
 });
+
+/**
+ * The pieces that draw sides twice because they keep a quarter turn to three decimals (1.571) and so miss what stands beside
+ * them by a few hundredths of a millimetre: four of the tunnel kit's and the bandstand's roof (COARSE-TURNS in docs/QUEUE.md).
+ */
+const COARSE = ['core.tunnel_road_wide_t', 'core.tunnel_concrete_t', 'core.tunnel_concrete_to_cave', 'core.tunnel_brick_to_concrete', 'setpiece.bandstand'];
+const coarseTurns = (id: string): RegExp => {
+  const map = JSON.parse(readFileSync(new URL(`${id}.json`, MAPS), 'utf8')) as { classicStructure: { tiles: { id: string; tile: string }[] }; setPieces?: { id: string; piece: string }[] };
+  const tiles = map.classicStructure.tiles.filter((t) => COARSE.includes(t.tile)).map((t) => t.id);
+  const pieces = (map.setPieces ?? []).filter((p) => COARSE.includes(p.piece)).map((p) => `sp_${p.id}_\\d+`);
+  return new RegExp(`^(${[...tiles, ...pieces].join('|') || '-'})$`);
+};
 
 // The audit: coplanar overlaps (two faces in the same plane, facing the same way, overlapping by more than a
 // SLIVER both ways) in what every map draws. Goal zero, with no allow-list.
@@ -251,6 +382,10 @@ describe('z-fighting audit over maps/', () => {
       left.slice(0, 5).map((o) => `${boxes[o.a]!.kind} ${boxes[o.a]!.sourceId} / ${boxes[o.b]!.kind} ${boxes[o.b]!.sourceId} at ${o.center.map((v) => v.toFixed(2))} (${o.area.toFixed(3)} m²)`),
       `${left.length} coplanar overlaps (thinner than ${SLIVER} m don't count)`,
     ).toEqual([]);
+    // Again by a measure of its own, taken where two sides meet.
+    const known = coarseTurns(id);
+    const twice = doubled(boxes, faces).filter((d) => !known.test(boxes[d.a]!.sourceId));
+    expect(twice.slice(0, 5).map((d) => `${boxes[d.a]!.sourceId} / ${boxes[d.b]!.sourceId} at ${d.at.map((v) => v.toFixed(2))} (${d.area.toFixed(3)} m²)`), `${twice.length} sides drawn twice`).toEqual([]);
   });
 });
 

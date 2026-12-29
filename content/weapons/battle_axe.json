@@ -47,7 +47,6 @@
   "view": {
     "model": "guns/viking_battleaxe.glb",
     "held": { "medium": "guns/viking_battleaxe.medium.glb", "high": "guns/viking_battleaxe.high.glb" },
-    "fallback": "weapons/knife.glb",
     "viewOffset": [0.24, -0.26, 0.42],
     "tracer": "#ffd9a0",
     "sound": "fire.knife",

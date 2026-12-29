@@ -9,6 +9,10 @@ export interface TouchContext {
   reload: boolean;
   /** A grenade or other throwable in hand. */
   throw: boolean;
+  /** The gun in hand has a second trigger: what it does in a word, its own rounds, whether it would fire, and its cooldown (s). */
+  alt?: { word: string; left: number | null; ready: boolean; wait: number } | null;
+  /** The gun in hand has more than one fire mode: the ammo panel is the button that switches it. */
+  mode?: boolean;
   /** A shield that plants is in hand with another weapon to hold: Reload plants it (the button reads Plant). */
   plant?: boolean;
 }
@@ -41,6 +45,9 @@ const DEADZONE = 0.12;
  *   Fire        hold to fire; drag it to aim while firing
  *   Aim         aim down the sights: held, or a tap to aim and another to stop (Aim: Hold / Toggle,
  *               combatPrefs.ts; Toggle by default on touch)
+ *   Alt         the gun's second trigger, named by what it does (Grenade), with its own rounds or its cooldown: held and
+ *               dragged to aim, as Fire; only with a gun that has one
+ *   ammo panel  a tap switches the fire mode, with a gun that has more than one
  *   Melee       a punch, kick or swing (Y)
  *   Dodge       a dodge-step the way the pad points; crouched or sprinting, a combat roll (V)
  *   Reload, Use (E: vehicles, doors, pickups), Throw (hold to aim, let go), Weapons (the wheel), Orders
@@ -71,8 +78,13 @@ export class TouchControls {
   private readonly scoresBtn: HTMLButtonElement;
   private readonly joinBtn: HTMLButtonElement;
   /** The context buttons, and when each was last wanted (performance.now()). */
-  private readonly context: { key: 'use' | 'reload' | 'throw'; btn: HTMLButtonElement; at: number }[];
+  private readonly context: { key: 'use' | 'reload' | 'throw' | 'alt'; btn: HTMLButtonElement; at: number }[];
   private readonly reloadBtn: HTMLButtonElement;
+  /** The second trigger: its word, and under it its own rounds or the seconds of its cooldown. */
+  private readonly altBtn: HTMLButtonElement;
+  /** Over the ammo panel, as wide as it and at least a finger high: the fire mode. */
+  private readonly modeBtn: HTMLButtonElement;
+  private readonly panel = document.getElementById('ammo');
   private note: HTMLDivElement | null = null;
   private noted = false;
 
@@ -108,11 +120,16 @@ export class TouchControls {
     this.reloadBtn = reload;
     const use = btn('tc-use', 'Use', 'Use: vehicles, doors, pickups');
     const thrw = btn('tc-throw', 'Throw', 'Hold to aim a throw, let go to throw');
+    this.altBtn = btn('tc-alt', '', 'Second trigger (drag to aim)');
+    this.altBtn.append(document.createElement('span'), document.createElement('small'));
+    this.modeBtn = btn('tc-mode', '', 'Switch the fire mode');
+    this.modeBtn.hidden = true;
     // Shown when they can act (update): until the first frame says so, out of the way.
     this.context = [
       { key: 'use', btn: use, at: -1e9 },
       { key: 'reload', btn: reload, at: -1e9 },
       { key: 'throw', btn: thrw, at: -1e9 },
+      { key: 'alt', btn: this.altBtn, at: -1e9 },
     ];
     for (const c of this.context) c.btn.classList.add('tc-idle');
     this.wheelBtn = btn('tc-wheel', 'Weapons', 'Weapon wheel');
@@ -127,8 +144,8 @@ export class TouchControls {
     this.scoresBtn = btn('tc-scores', '', 'Scores: tap to show or hide the scoreboard');
     // The action buttons in one cluster (scaled together from its bottom corner; left-handed puts it on the left).
     const cluster = div('tc-cluster');
-    cluster.append(fire, this.aimBtn, melee, dodge, reload, use, thrw, this.wheelBtn, this.ordersBtn);
-    this.el.append(look, pad, cluster, pause, this.chatBtn, this.pingBtn, this.scoresBtn);
+    cluster.append(fire, this.aimBtn, this.altBtn, melee, dodge, reload, use, thrw, this.wheelBtn, this.ordersBtn);
+    this.el.append(look, pad, cluster, pause, this.chatBtn, this.pingBtn, this.scoresBtn, this.modeBtn);
     // Watching (dead, or spectating): previous / next player, follow or free camera, and Join (spectators).
     this.watchBar = div('tc-watch');
     this.watchBar.hidden = true;
@@ -212,20 +229,25 @@ export class TouchControls {
     };
     const lookDrag = dragLook();
     track(look, { down: lookDrag.start, move: lookDrag.move, up: lookDrag.end });
-    const fireDrag = dragLook();
-    track(fire, {
-      down: (e) => {
-        fireDrag.start(e);
-        fire.classList.add('on');
-        this.input.virtualAction('fire', true);
-      },
-      move: fireDrag.move,
-      up: (e) => {
-        fireDrag.end(e);
-        fire.classList.remove('on');
-        this.input.virtualAction('fire', false);
-      },
-    });
+    /** A trigger: held it fires, dragged it aims. */
+    const trigger = (b: HTMLElement, action: string) => {
+      const drag = dragLook();
+      track(b, {
+        down: (e) => {
+          drag.start(e);
+          b.classList.add('on');
+          this.input.virtualAction(action, true);
+        },
+        move: drag.move,
+        up: (e) => {
+          drag.end(e);
+          b.classList.remove('on');
+          this.input.virtualAction(action, false);
+        },
+      });
+    };
+    trigger(fire, 'fire');
+    trigger(this.altBtn, 'altFire');
     /** A button that holds an action (keyBindings.ts) while pressed. */
     const holdKey = (b: HTMLElement, action: string) =>
       track(b, {
@@ -245,6 +267,7 @@ export class TouchControls {
     holdKey(reload, 'reload');
     holdKey(use, 'use');
     holdKey(thrw, 'throw');
+    holdKey(this.modeBtn, 'fireMode');
     // Aim holds the aim action while pressed: the input's own latch makes it a toggle when Aim is set to Toggle (combatPrefs.ts).
     track(this.aimBtn, {
       down: () => this.input.virtualAction('aim', true),
@@ -375,6 +398,21 @@ export class TouchControls {
     layout();
     window.addEventListener(TOUCH_LAYOUT_EVENT, layout, opts);
     window.addEventListener('resize', layout, opts);
+    // The fire mode's button lies over the ammo panel, wherever the layout and what stands in it put that.
+    if (this.panel && typeof ResizeObserver === 'function') {
+      const seen = new ResizeObserver(() => this.placeMode());
+      seen.observe(this.panel);
+      signal.addEventListener('abort', () => seen.disconnect());
+      for (const e of [TOUCH_LAYOUT_EVENT, 'resize']) window.addEventListener(e, () => this.placeMode(), opts);
+    }
+  }
+
+  /** The fire mode's button over the ammo panel: its width, and up from its foot at least 44 px high (Reload is right below). */
+  private placeMode(): void {
+    if (this.modeBtn.hidden || !this.panel) return;
+    const r = this.panel.getBoundingClientRect();
+    const high = Math.max(44, r.height);
+    Object.assign(this.modeBtn.style, { left: `${r.left}px`, top: `${r.bottom - high}px`, width: `${r.width}px`, height: `${high}px` });
   }
 
   /** Shown while you play; hidden in the pause menu. Keeps the Aim and Weapons buttons' state in step. */
@@ -427,6 +465,20 @@ export class TouchControls {
       if (this.reloadBtn.textContent !== label) {
         this.reloadBtn.textContent = label;
         this.reloadBtn.setAttribute('aria-label', ctx.plant ? 'Plant the shield as cover' : 'Reload');
+      }
+      if (ctx.alt) {
+        const { word, left, ready, wait } = ctx.alt;
+        const [name, count] = this.altBtn.children as unknown as [HTMLElement, HTMLElement];
+        const under = wait > 0 ? `${Math.ceil(wait)} s` : left === null ? '' : String(left);
+        if (name.textContent !== word) name.textContent = word;
+        if (count.textContent !== under) count.textContent = under;
+        if (this.altBtn.classList.contains('out') === ready) this.altBtn.classList.toggle('out', !ready);
+      }
+      const mode = !!ctx.mode;
+      if (this.modeBtn.hidden === mode) {
+        this.modeBtn.hidden = !mode;
+        this.panel?.classList.toggle('mode-button', mode);
+        this.placeMode();
       }
       for (const c of this.context) {
         if (ctx[c.key]) c.at = now;

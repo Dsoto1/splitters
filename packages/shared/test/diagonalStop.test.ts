@@ -4,6 +4,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { PLAYER, initPhysics } from '../src/index.ts';
 import { PhysicsWorld, type GroundHeight } from '../src/sim/physics.ts';
+import { quantize } from '../src/sim/constants.ts';
 import type { WorldBox } from '../src/map/geometry.ts';
 
 beforeAll(() => initPhysics());
@@ -39,6 +40,21 @@ function runs(speed: number, height: number, back = false, ground?: GroundHeight
   return { stuck, longest, low, high, air };
 }
 
+/** The most ticks in a row that a run along that line makes no headway, each place kept to the millimetre, as the game does. */
+function longestStop(physics: PhysicsWorld, body: ReturnType<PhysicsWorld['createPlayerCollider']>, from: { x: number; y: number; z: number }, step: number, ticks: number, height: number = PLAYER.height, radius: number = PLAYER.radius): number {
+  let feet = from;
+  let still = 0;
+  let longest = 0;
+  for (let t = 0; t < ticks; t++) {
+    const to = physics.moveCharacter(body, feet, { x: step, y: -PLAYER.gravity / 3600, z: step }, height, radius).feet;
+    const kept = { x: quantize(to.x), y: quantize(to.y), z: quantize(to.z) };
+    still = Math.hypot(kept.x - feet.x, kept.z - feet.z) < 1e-4 ? still + 1 : 0;
+    longest = Math.max(longest, still);
+    feet = kept;
+  }
+  return longest;
+}
+
 describe("a run along a floor tile's corner-to-corner line", () => {
   const cases: [string, number, number, boolean, GroundHeight | undefined][] = [
     ['running', PLAYER.runSpeed, PLAYER.height, false, undefined],
@@ -55,6 +71,39 @@ describe("a run along a floor tile's corner-to-corner line", () => {
     expect(r.low).toBeGreaterThan(-0.03);
     expect(r.high).toBeLessThan(0.05);
     expect(r.air).toBe(0);
+  });
+
+  // The game keeps a place to the millimetre (movement.ts), the runs above don't: rounded, a body the controller had let
+  // sink 2.96 cm into the floor stood 3 cm in it, a hair too deep for the guard's question, and stopped there.
+  it('nor does it with every place kept to the millimetre, on floors of 8 m', () => {
+    const physics = new PhysicsWorld([floor]);
+    const body = physics.createPlayerCollider();
+    const stood: string[] = [];
+    for (const speed of [0.35, 0.5, 1, 1.5]) for (const way of [1, -1]) for (let i = 0; i < 200; i++) {
+      const from = { x: quantize(16 - way * 3 * (1 - i / 200)), y: 0.02, z: quantize(-24 - way * 3 * (1 - i / 200)) };
+      const still = longestStop(physics, body, from, (way * PLAYER.runSpeed * speed * Math.SQRT1_2) / 60, 40);
+      if (still > 2) stood.push(`${speed} × ${way} from ${from.x}: ${still} ticks`);
+    }
+    expect(stood).toEqual([]);
+  });
+
+  // Ten that stood still for up to a second, of 17,280 such runs over floors of 2 to 32 m anywhere on a map (all on 32 m ones).
+  const STOOD: [string, number, number, number, 1 | -1, [number, number, number], [number, number, number]][] = [
+    ['crouched, small', 0.78, 1.2, 0.5, 1, [-30.115, 3.02, -114.115], [-4, 3, -88]],
+    ['running', 1, 1.8, 1, 1, [-15.393, 3.02, -99.393], [-4, 3, -88]],
+    ['crawling', 1, 0.8, 0.35, 1, [-92.202, 7.52, -144.202], [-72, 7.5, -124]],
+    ['crawling, large', 1.18, 0.8, 0.35, -1, [-121.034, 3.02, -33.034], [-128, 3, -40]],
+    ['crawling, large, elsewhere', 1.18, 0.8, 0.35, 1, [50.886, -1.48, 118.886], [76, -1.5, 144]],
+    ['crawling, small', 0.78, 0.8, 0.35, -1, [-108.468, -1.48, 135.532], [-124, -1.5, 120]],
+    ['sprinting, large', 1.18, 1.8, 1.5, 1, [-147.398, -1.48, 96.602], [-124, -1.5, 120]],
+    ['running, small', 0.78, 1.8, 1, 1, [-40.986, 1.52, 79.014], [-28, 1.5, 92]],
+    ['crawling, small, elsewhere', 0.78, 0.8, 0.35, 1, [37.558, 3.02, -62.442], [56, 3, -44]],
+    ['crawling, large, a third time', 1.18, 0.8, 0.35, 1, [-16.348, 7.52, -52.348], [8, 7.5, -28]],
+  ];
+  it.each(STOOD)('nor over a floor of 32 m: %s', (_, size, tall, speed, way, [x, y, z], [cx, top, cz]) => {
+    const boxes = [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((k) => ({ min: [cx + i * 32 - 16, top - 0.5, cz + k * 32 - 16], max: [cx + i * 32 + 16, top, cz + k * 32 + 16], kind: 'floor' }))) as unknown as WorldBox[];
+    const physics = new PhysicsWorld(boxes);
+    expect(longestStop(physics, physics.createPlayerCollider(), { x, y, z }, (way * PLAYER.runSpeed * speed * Math.SQRT1_2) / 60, 60, tall * size, PLAYER.radius * size)).toBeLessThanOrEqual(2);
   });
 
   it('nor does a run with the body\'s middle exactly over a low step\'s edge (Cedar Lane, spawn_126)', () => {

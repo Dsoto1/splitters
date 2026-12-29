@@ -1,5 +1,5 @@
 {
- "$comment": "St. John's step 7d (the mess hall placed with the step 7d kit, MESS_HALL_PLACEMENT.md; the floor sunk 0.5 m, owner's decision): the ordered MapMaker steps as a Playwright driver replays them (Import; the Outliner's search and a click on the row; Delete; the set piece inspector's Options one a selection; the Set pieces tab with R and a click on the cell; the entity inspector's X / Height / Z; Export). Cells are 8 m; a piece's x, y are its anchor cell, rot its quarter turns, level its storey. Ids are the map's on main at e0d36370d.",
+ "$comment": "St. Jasper's step 7d (the mess hall placed with the step 7d kit, MESS_HALL_PLACEMENT.md; the floor sunk 0.5 m, owner's decision): the ordered MapMaker steps as a Playwright driver replays them (Import; the Outliner's search and a click on the row; Delete; the set piece inspector's Options one a selection; the Set pieces tab with R and a click on the cell; the entity inspector's X / Height / Z; Export). Cells are 8 m; a piece's x, y are its anchor cell, rot its quarter turns, level its storey. Ids are the map's on main at e0d36370d.",
  "steps": [
   {
    "group": "hall",
@@ -100,7 +100,7 @@
    "id": "setpiece_7j8uomeg8s",
    "name": "floor",
    "value": "sunk",
-   "why": "cell 5: Doors both sides kept (owner: keep the south door for now); Rows with a cross aisle on DeKoven's lobby door"
+   "why": "cell 5: Doors both sides kept (owner: keep the south door for now); Rows with a cross aisle on DeVarne's lobby door"
   },
   {
    "group": "hall",

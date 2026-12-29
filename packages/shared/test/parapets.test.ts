@@ -9,6 +9,7 @@ import {
   BUTTON_FIRE,
   CORE_BOT_PROFILES,
   DEFAULT_DEATHMATCH_RULES,
+  FACADES,
   MODEL_FACADES,
   MapEntity,
   PLAYER,
@@ -425,8 +426,10 @@ describe('a roof no way leads onto keeps its way down: over the parapet, as a pl
   };
   const over = (l: ParkourLink): boolean => l.kind === 'drop' && l.takeoff >= 0;
   const BODIES = [{ scale: 1, speed: 1 }, { scale: 0.78, speed: 1.06 }, { scale: 1.18, speed: 0.94 }];
+  /** The built fronts whose battlements shut a roof in as well (St. Jasper's terrace over the carriageway: whoever landed there stayed). */
+  const BATTLEMENTS: Facade[] = ['gothic_stone', 'collegiate_stone', 'collegiate_red', 'collegiate_fieldstone', 'desert_ashlar', 'desert_plaster'];
 
-  it.each(FRONTS)('%s: there are ways over it, and every body lands behind it that jumps at the wall', (facade) => {
+  it.each([...FRONTS, ...BATTLEMENTS])('%s: there are ways over it, and every body lands behind it that jumps at the wall', (facade) => {
     const { nav, physics } = mapNavigation(alone(facade));
     expect(nav.stranded({ x: 0, y: ROOF, z: 0 })).toBe(false);
     const ways = nav.parkour.filter(over);
@@ -468,7 +471,16 @@ describe('a roof no way leads onto keeps its way down: over the parapet, as a pl
     }
   });
 
-  it.each(FRONTS)('%s: a bot that lands up there is down again soon, and whoever stands there is in play', (facade) => {
+  it('every front there is lets whoever stands on its roof get down', () => {
+    for (const facade of FACADES) {
+      const { nav, physics } = mapNavigation(alone(facade));
+      expect(nav.stranded({ x: 0, y: ROOF, z: 0 }), facade).toBe(false);
+      nav.destroy();
+      physics.free();
+    }
+  });
+
+  it.each([...FRONTS, ...BATTLEMENTS])('%s: a bot that lands up there is down again soon, and whoever stands there is in play', (facade) => {
     const map = alone(facade);
     const match = new Match(map, { ...rulesForMode(map, 'core.deathmatch'), scoreLimit: 0, timeLimitSeconds: 0 }, 1);
     const me = match.addHuman('me')!;

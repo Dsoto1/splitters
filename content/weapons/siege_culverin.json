@@ -26,7 +26,6 @@
   "view": {
     "model": "guns/siege_culverin.glb",
     "held": { "medium": "guns/siege_culverin.medium.glb", "high": "guns/siege_culverin.high.glb" },
-    "fallback": "weapons/revolver.glb",
     "viewOffset": [0.21, -0.21, 0.55],
     "tracer": "#ffcf7a",
     "hold": { "style": "long", "grip": [0, -0.01, -0.22], "support": [0, -0.01, 0.08], "shoulder": [0, -0.02, -0.47] },

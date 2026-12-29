@@ -1,0 +1,92 @@
+{
+ "$comment": "DECIDED BY THE OWNER, 24 December 2026, 18:02 UTC (docs/bots/2026-12-24-st-jaspers-flags/): Tide's flag stands on the gym's court. The seven starts belong to it: with today's starts Embers win 19 of 24 matches. Every place has floor, room and a way on the live map of main 6a523e4c2 and on the finished campus. The campus session puts it on the map.",
+ "steps": [
+  {
+   "op": "move",
+   "id": "flag_2937",
+   "what": "Tide's flag onto the gym's court (today 134.0, -7.9)",
+   "to": [
+    128,
+    0.05,
+    16
+   ]
+  },
+  {
+   "op": "move",
+   "id": "spawn_2916",
+   "what": "A Tide start from the farthest north to the gym's west door, north of it (today 129.6, -113.7)",
+   "to": [
+    100,
+    0.11,
+    2
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "spawn_2912",
+   "what": "A Tide start from the far south-east to the gym's west door, south of it (today 193.2, 60.6)",
+   "to": [
+    100,
+    0.45,
+    30
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "spawn_2915",
+   "what": "A Tide start from the far north-east to the gym's north-east door, east of it (today 189.3, -71.3)",
+   "to": [
+    166,
+    -0.16,
+    -4
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "spawn_2911",
+   "what": "A Tide start from the east side to the gym's west door, straight in front of it (today 190.2, 0.9)",
+   "to": [
+    96,
+    -0.05,
+    14
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "spawn_2910",
+   "what": "A Tide start from the east side to the gym's north-west corner (today 182.4, -15.7)",
+   "to": [
+    108,
+    -0.2,
+    -6
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "spawn_2918",
+   "what": "A Tide start from the east side to the gym's north-east door, west of it (today 191.7, -20.4)",
+   "to": [
+    157,
+    -0.29,
+    -4.4
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "spawn_2913",
+   "what": "A Tide start from south-west of the gym, where one in five was shot at once, to the gym's north side (today 109.7, 52.5)",
+   "to": [
+    148,
+    -0.13,
+    -4
+   ],
+   "facing": 270
+  }
+ ]
+}

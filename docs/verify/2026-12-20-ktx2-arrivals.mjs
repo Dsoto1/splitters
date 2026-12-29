@@ -1,4 +1,4 @@
-// Non-character model maps on St. John's (63 bots, High, one view): how many, what size, and how many reach the card
+// Non-character model maps on St. Jasper's (63 bots, High, one view): how many, what size, and how many reach the card
 // after the match is in play (the ones a KTX2 conversion would upload unspread today). Sampled every 250 ms.
 //   CHROMIUM=... node ktx-arrivals.mjs <url> <seconds after play>
 import { chromium } from 'playwright';

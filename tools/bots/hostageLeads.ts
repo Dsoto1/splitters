@@ -28,7 +28,7 @@ for (const id of ids) {
     const setup = normalizeSetup({ map: id, mode: 'core.hostage', bots: 11, scoreAuto: true, timeAuto: true }, playableModes(map))!;
     const { rules, fill } = rulesFromSetup(setup, map);
     const match = new Match(map, rules, seed, { propMeshes: readPropMesh });
-    const dealer = new ProfileDealer();
+    const dealer = new ProfileDealer(seed);
     for (let i = 0; i < fill; i++) match.addBot(`bot${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true);
     const mode = (match as Any).mode;
     const zones: Vec3[] = map.entities.filter((e: Any) => e.kind === 'rescue').map((e: Any) => ({ x: e.position[0], y: e.position[1], z: e.position[2] }));

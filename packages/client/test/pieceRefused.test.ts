@@ -227,14 +227,17 @@ describe('a model that is refused comes later', () => {
         for (const f of [getWeapon(id).view.model, MODEL_FALLBACKS[getWeapon(id).view.model]]) if (f) refuse.set(f, ROUND);
       };
       const at = (name: string) => new TransformNode(name, scene);
-      const seat = { gone: false, index: 0, viewLoad: 0, viewmodels: new Map(), viewmodelPaths: new Map(), fpHolds: new Map(), throwModels: new Map(), throwHold: null, throwRoot: null, viewRoot: at('viewRoot'), camera: at('eye') };
+      const seat = { gone: false, index: 0, viewLoad: 0, viewmodels: new Map(), viewmodelPaths: new Map(), viewmodels2: new Map(), fpHolds: new Map(), throwModels: new Map(), throwHold: null, throwRoot: null, viewRoot: at('viewRoot'), camera: at('eye') };
       view = Object.create(GameView.prototype) as View;
       Object.assign(view, { scene, models, atmosphere: { quality: 'low' }, seat, seats: [seat], seatSlots: [0], crowd: false, projMats: new Map(), spentViews: new Map(), spentUntil: new Map(), opticModels: (path: string) => models.instantiate(path, 'opticScope') });
       v = view as unknown as typeof v;
     });
     const player = async (): Promise<Held> => {
       const { CharacterAnimator } = await import('../src/game/characterAnimator.ts');
-      const anim = Object.assign(Object.create(CharacterAnimator.prototype) as object, { hold: vi.fn(), holdPair: vi.fn(), pairPose: vi.fn(), holdShield: vi.fn() });
+      const anim = Object.assign(Object.create(CharacterAnimator.prototype) as object, { hold: vi.fn(function (this: { held?: TransformNode | null }, node: TransformNode | null) {
+        this.held?.dispose();
+        this.held = node;
+      }), holdPair: vi.fn(), pairPose: vi.fn(), holdShield: vi.fn() });
       return { slot: 3, root: new TransformNode('avatar', scene), placeholder: new TransformNode('cap', scene), weaponSlot: -1, anim };
     };
 
@@ -269,28 +272,29 @@ describe('a model that is refused comes later', () => {
       v.setAvatarWeapon(a, code(RIFLE));
       await settle(() => !!a.muzzle);
       expect(a.muzzle).toBeTruthy();
-      expect(hold.mock.calls.filter(([node]) => node).length).toBe(1);
-      expect(scene.transformNodes.filter((t) => t.name.startsWith('held_')).length).toBe(1);
+      // Its shape made in code at once, then the gun itself (standInBack.test.ts): one at a time.
+      const held = () => scene.transformNodes.filter((t) => t.name.startsWith('held_') && !t.parent?.name.startsWith('held_'));
+      await settle(() => held().some((t) => !models.drawnAs(t)));
+      expect(hold.mock.calls.filter(([node]) => node).length).toBe(2);
+      expect(held().map((t) => models.drawnAs(t))).toEqual([null]);
       expect(unhandled).toEqual([]);
     });
 
-    it('your own, unless you hold another by then: drawn again, it is asked for again', async () => {
+    it('your own; one whose file never comes is its shape, whichever you hold by then', async () => {
       without(RIFLE);
       v.setViewmodel(getWeapon(RIFLE));
       await settle(() => !!v.viewmodel);
-      expect(v.viewmodel?.name).toBe(`view_${RIFLE}`);
+      expect(v.viewmodel?.name.replace('_held', '')).toBe(`view_${RIFLE}`);
       expect(waits.filter((w) => w >= 10_000)).toEqual([10_000]);
       refuse.set(getWeapon(SHOTGUN).view.model, Infinity);
-      without(SHOTGUN);
       asked.length = waits.length = 0;
       v.setViewmodel(getWeapon(SHOTGUN));
       v.setViewmodel(getWeapon(RIFLE));
-      expect(v.viewmodel?.name).toBe(`view_${RIFLE}`);
-      await settle(() => waits.includes(10_000));
-      expect(waits).not.toContain(10_000);
+      expect(v.viewmodel?.name.replace('_held', '')).toBe(`view_${RIFLE}`);
       v.setViewmodel(getWeapon(SHOTGUN));
-      await settle(() => v.viewmodel?.name === `view_${SHOTGUN}`);
-      expect(v.viewmodel?.name).toBe(`view_${SHOTGUN}`);
+      await settle(() => !!v.viewmodel?.name.startsWith(`view_${SHOTGUN}`));
+      expect(v.viewmodel?.name.replace('_held', '')).toBe(`view_${SHOTGUN}`);
+      expect(models.drawnAs(v.viewmodel!)).toBe(`procedural/shape/${SHOTGUN}`);
       expect(unhandled).toEqual([]);
     });
 

@@ -1,4 +1,4 @@
-# St. John's: the skyway, the clock tower and the stair door (step 14, a plan)
+# St. Jasper's: the skyway, the clock tower and the stair door (step 14, a plan)
 
 Options for the owner before anything is built (lane A, 2026-11-27). Nothing on the map has changed.
 The owner's asks (OWNER_NOTES, "The skyway's dead end"): the tower half a tile out (more of it shows), the
@@ -7,16 +7,16 @@ under the stair.
 
 Pictures: plan cuts of the real map's geometry (main as of today), one storey each, the court at the top, with the
 options drawn over them. In the lead's scratchpad, `skyway/`: `now_first.png`, `now_ground.png`, `A_first.png`,
-`A_ground.png`, `B_first.png`, `C_first.png` (not committed: St. John's briefs keep no pictures in the repo).
+`A_ground.png`, `B_first.png`, `C_first.png` (not committed: St. Jasper's briefs keep no pictures in the repo).
 
 ## Where things stand
 
 - Cells are 8 m and storeys 4 m. The skyway is the Carriageway's first floor at (1, -10), 4 m up. Its east wall
   (x 12) has been solid since step 10, when the tower moved onto (2, -10).
-- The tower's Hall-floors stair lands at 4 and 8 m at its back corner, the one facing Welles's hall (z -84). The
+- The tower's Hall-floors stair lands at 4 and 8 m at its back corner, the one facing Wexcombe's hall (z -84). The
   court door is 2.8 m wide at the east end of its court face.
 - The bathroom hall is the 2.6 m strip of the Dorm Bay End at (2, -11) on floors 4 and 8 m. It is open to the
-  north and the east and runs on into Welles's hall.
+  north and the east and runs on into Wexcombe's hall.
 - The court walk passes 7.8 m in front of the tower.
 
 ## Can MapMaker place a set piece on a half cell?
@@ -39,8 +39,8 @@ blocks and lights take metres, and the tower is tiles.
 - **Court door:** it moves 4 m nearer the walk (3.8 m clear instead of 7.8 m). It is still on the court face, and
   the walk is unchanged.
 - **Landings at 4 and 8 m:** the stair is unchanged, so they stay at the same heights. They now open onto the
-  back hall, which meets the bathroom hall and Welles's hall flat at 4 and 8 m: no steps, so the navmesh stays in
-  one piece. The tower's narrow east-side opening (0.6 m) now faces Welles's dorm wall and gets closed in the new
+  back hall, which meets the bathroom hall and Wexcombe's hall flat at 4 and 8 m: no steps, so the navmesh stays in
+  one piece. The tower's narrow east-side opening (0.6 m) now faces Wexcombe's dorm wall and gets closed in the new
   piece.
 - **Ground:** the back half is closed (solid), like (2, -11)'s ground floor. The Carriageway's ground passage stays
   walled on its east side.
@@ -50,7 +50,7 @@ blocks and lights take metres, and the tower is tiles.
 It meets the bathroom hall at **4 m**, through the back hall, which in effect is the extension. The Carriageway
 needs a new choice on its **East side** option: **Open** (the first floor's east wall goes, the ground floor
 keeps its wall). The south half of that side then opens into the back hall, and the north half is the tower's own
-stone wall. At 8 m the back hall links the tower to Welles's 3rd floor in the same way.
+stone wall. At 8 m the back hall links the tower to Wexcombe's 3rd floor in the same way.
 
 ## Redundant doors (whole map checked)
 
@@ -66,14 +66,14 @@ The map has only **one** real door that swings shut, and it is the redundant one
 ## The 7c double door
 
 The door in the owner's screenshot is the first-floor door of the Stair End Bay at (0, -9), into the skyway's
-west end, at (3.25, 4, -77.3). Its west end is the only stair-bay skyway end left, because step 10 took Welles's
+west end, at (3.25, 4, -77.3). Its west end is the only stair-bay skyway end left, because step 10 took Wexcombe's
 west stair. The work is the PLAN 4l change: a Stairwell with its upper flight open underneath, and the bay's
 door wall widened to 3 m. It is set on (0, -9) first.
 
 ## Three layouts
 
 - **A (recommended), back hall:** the tower goes half a tile out (Clock Tower, forward). The skyway runs on
-  through its opened east side into the back hall, then into the bathroom hall and Welles. The 7c double door goes
+  through its opened east side into the back hall, then into the bathroom hall and Wexcombe. The 7c double door goes
   at the west end and the Carriageway's west door is removed. Pictures: `A_first.png`, `A_ground.png`.
 - **B, lane bay:** the tower goes out the same way, and its back hall serves the tower only. The skyway instead
   gets a new half-cell bay hung over the lane at (1, -11), opening into the bathroom hall's west end. That uses
@@ -94,11 +94,11 @@ door wall widened to 3 m. It is set on (0, -9) first.
 4. The back hall's ground floor: **(a) closed** (pick) / (b) a store room off the Carriageway passage / (c) a door
    onto the lane.
 5. The 7c double door: **(a) on (0, -9) in this step** (pick) / (b) on every Stair End Bay with that door
-   (DeKoven south, Welles east) / (c) later.
+   (DeVarne south, Wexcombe east) / (c) later.
 
 ## Owner's answers (2026-11-27)
 1. The new **"Clock Tower, forward"** set piece (two cells deep, the tower half a cell out, a back hall behind), in the palette for any map; no format change.
-2. **Layout A**: the skyway runs on through the Carriageway's opened east side into the back hall, then the bathroom hall and Welles, at 4 m and 8 m.
+2. **Layout A**: the skyway runs on through the Carriageway's opened east side into the back hall, then the bathroom hall and Wexcombe, at 4 m and 8 m.
 3. **Remove the Carriageway's swinging west door** (`setpiece_khjt0z69qh` part 2, `overrides.hide`); keep the propped one.
 4. Back hall's ground floor: not asked (default: closed).
 5. The **7c double door at the skyway's west end** (Stair End Bay at (0, -9), first floor), in this step.
@@ -112,7 +112,7 @@ door wall widened to 3 m. It is set on (0, -9) first.
   its first floor's east side the piece's option: Wall, or Open). The hall opening runs over the stair's top step
   (to x -0.72: through the 0.5 m wall the 2.2 m opening left the navmesh too narrow a way). The tower's 0.6 m west
   slot is closed. Walks: setPiecesAcademy.test.ts, "the clock tower, forward" (alone: the landings and the back hall;
-  in Welles's west end: the court door to both landings, the back hall, the bathroom hall and Welles's hall at 4 and
+  in Wexcombe's west end: the court door to both landings, the back hall, the bathroom hall and Wexcombe's hall at 4 and
   8 m, the skyway through into all of them and down the tower, the perch, the passage below).
 - **The Carriageway's East side: Open**: the ground floor walled, the room over the arch open east.
 - **Placed** (steps-14.json, the MapMaker driver: Delete, the Set pieces tab with R and a click, the inspector's
@@ -120,8 +120,8 @@ door wall widened to 3 m. It is set on (0, -9) first.
   at (2, -9) turned half round, East Open; the Carriageway East Open and its West door (part 2) unticked. Coverage
   map: the new piece at (4, -49).
 - **Checks:** validate-map 0 issues; nav-audit 0 traps, 46 islands; on the map as played bots path from the court to
-  both landings, the back hall, the bathroom hall and Welles's hall at 4 and 8 m, the skyway to the back hall, to
-  Welles and to the stair bay, the perch, and through the passage below.
+  both landings, the back hall, the bathroom hall and Wexcombe's hall at 4 and 8 m, the skyway to the back hall, to
+  Wexcombe and to the stair bay, the perch, and through the passage below.
 - **The 7c double door, built (2026-11-28, `wip/stjohns-7c`).** The tile `core.stairwell_open_under` (Stairwell
   (open under), Vertical): the Stairwell with its upper flight's top five steps on a floor of their own 2.75 m up, the
   three low steps solid. The Stair End Bay (3 floors)'s First-floor door choice **Double door**: that stairwell in place
@@ -134,9 +134,9 @@ door wall widened to 3 m. It is set on (0, -9) first.
   (`steps-7c-door.json`: the bay `setpiece_a3c0dpzi2u`, First-floor door Double door); coverage map: the tile at
   (19, -5). validate-map 0 issues; nav-audit 0 traps, 46 islands; on the map bots path straight through under both
   leaves both ways (about 5 m for 5 m), the back hall to the top floor and the lobby to the back hall.
-- **DeKoven to Welles, 2nd floor (fix batch 2026-11-29, `wip/fixes-20261129`; owner, 2026-11-28).** DeKoven's south
+- **DeVarne to Wexcombe, 2nd floor (fix batch 2026-11-29, `wip/fixes-20261129`; owner, 2026-11-28).** DeVarne's south
   Stair End Bay (`setpiece_ag9260atkh`, (6, -9)), the last one on the map with the single First-floor door, set to
-  Double door through MapMaker (`steps-door-dekoven-welles.json`): question 5's option b. Walks on the map as played
-  (`stairDoubleDoor.test.ts`): bots under each leaf both ways, Welles's 2nd floor down the stair to the lobby and back,
+  Double door through MapMaker (`steps-door-devarne-wexcombe.json`): question 5's option b. Walks on the map as played
+  (`stairDoubleDoor.test.ts`): bots under each leaf both ways, Wexcombe's 2nd floor down the stair to the lobby and back,
   a straight path through; a body through under each leaf both ways. validate-map 0 issues; nav-audit 0 traps, 46
   islands.

@@ -77,6 +77,7 @@ export const SIGHT_EXCLUDED: Readonly<Record<string, string>> = {
   'core.crossbow': 'scope: the view is the scope overlay, the gun is hidden',
   'core.desert_carbine': 'its sights are its own holographic sight and a front post with no rear sight: aims through the holographic sight, its window in content/optics.json',
   'core.dragon_pistol': 'the dragon\'s head at the muzzle stands over the line from the rear sight to the front post (blocked): aims through a red dot on its rail (content/optics.json; no irons offered) until it is fitted by hand',
+  'core.emp': 'the EMP Pulse Disruptor\'s flip-up ring stands 3 cm higher than its front post: no line along them; its slow orb is aimed by the crosshair over its top',
   'core.flak': 'no sights on the model: the heavy flak cannon\'s flat top (aims through its holographic sight, content/optics.json)',
   'core.flechette_launcher': 'its rear flip-up stands at the back of the top rail over the stock (rear-on-stock): aims through a red dot on its rail (content/optics.json; no irons offered) until it is fitted by hand',
   'core.gladiator_shield': 'melee or a tool: no aiming down sights',

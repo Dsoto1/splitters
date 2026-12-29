@@ -20,13 +20,17 @@ import type { FloorsOverWalks, RibbonMesh } from './underFloors.ts';
  */
 export const pathDepthBias = (rank: number, on: 0 | 1 | 2 = 0) => ({ factor: 0, units: -2 - 8 * rank - 3 * on });
 
+/** How many metres of a path one repeat of its surface's texture covers, across it and along it. */
+export const pavingRepeat = (surface: string, look: (typeof PATH_LOOKS)[keyof typeof PATH_LOOKS]): number => (coreMaterials.get(surface)?.scale ?? 4) * (look.size ?? 1);
+
 /**
  * The race track (the map's race path) drawn: the road ribbon (in its style, laid on
  * the ground it follows), white edge lines and a dashed centre line, red and
  * white curbs, a chequered start/finish line, and an arch over every
  * checkpoint (the start/finish arch is the big one). Shared by the game and
  * MapMaker's preview; geometry comes from the shared track code, so it sits
- * exactly where the simulation's road is. `floors` (the game): what it runs in under, where it ends.
+ * exactly where the simulation's road is. Its kerbs stop where another path opens into it, its edge lines go round into
+ * another street's (shared pathJoins.ts). `floors` (the game): what it runs in under, where it ends.
  */
 export function buildRoadMeshes(scene: Scene, doc: MapDocument, styler: MapStyler, name = 'road', o: { arches?: boolean; floors?: FloorsOverWalks } = {}): Mesh[] {
   const g = trackGeometry(doc);
@@ -51,7 +55,7 @@ export function buildRoadMeshes(scene: Scene, doc: MapDocument, styler: MapStyle
     const look = PATH_LOOKS[path.style];
     const surfaceId = path.style === 'dirt' ? 'core.pbr_forest' : path.style === 'asphalt' ? 'core.pbr_asphalt' : look.surface;
     const tint = path.style === 'dirt' ? '#b49a74' : path.style === 'asphalt' ? null : look.tint;
-    const scale = coreMaterials.get(surfaceId)?.scale ?? 4;
+    const scale = pavingRepeat(surfaceId, look);
     // The ground material as the road's own, with its depth bias.
     const roadMat = styler.ownSurfaceMaterial(doc, surfaceId, tint, `${name}_surface`);
     roadMat.zOffset = bias.factor;
@@ -59,8 +63,8 @@ export function buildRoadMeshes(scene: Scene, doc: MapDocument, styler: MapStyle
     out.push(strip(scene, `${name}_surface`, roadStrip(doc, -half, half, cols, 0.04 + up), roadMat, (c, s) => [((c / cols) * t.width) / scale, s / scale], undefined, on(0.04 + up), ends()));
     if (path.style === 'asphalt') {
       const white = flat(scene, `${name}_paint`, '#e8e8e2', paint.factor, 0, paint.units);
-      out.push(strip(scene, `${name}_edge_l`, roadStrip(doc, -half + 0.5, -half + 0.8, 1, 0.06 + up), white, undefined, undefined, on(0.06 + up), ends(0.02)));
-      out.push(strip(scene, `${name}_edge_r`, roadStrip(doc, half - 0.8, half - 0.5, 1, 0.06 + up), white, undefined, undefined, on(0.06 + up), ends(0.02)));
+      out.push(strip(scene, `${name}_edge_l`, roadStrip(doc, -half + 0.5, -half + 0.8, 1, 0.06 + up, 'edge'), white, undefined, undefined, on(0.06 + up), ends(0.02)));
+      out.push(strip(scene, `${name}_edge_r`, roadStrip(doc, half - 0.8, half - 0.5, 1, 0.06 + up, 'edge'), white, undefined, undefined, on(0.06 + up), ends(0.02)));
       out.push(strip(scene, `${name}_centre`, roadStrip(doc, -0.15, 0.15, 1, 0.06 + up), white, undefined, (s) => Math.floor(s / 3) % 2 === 0, on(0.06 + up), ends(0.02)));
     }
   }
@@ -68,7 +72,7 @@ export function buildRoadMeshes(scene: Scene, doc: MapDocument, styler: MapStyle
     const red = flat(scene, `${name}_curb_red`, '#c8322a', paint.factor, 0, paint.units);
     const white = flat(scene, `${name}_curb_white`, '#ecebe6', paint.factor, 0, paint.units);
     for (const [side, from, to] of [['l', -half - 1.1, -half + 0.1], ['r', half - 0.1, half + 1.1]] as const) {
-      const rows = roadStrip(doc, from, to, 1, 0.1 + up);
+      const rows = roadStrip(doc, from, to, 1, 0.1 + up, 'kerb');
       out.push(strip(scene, `${name}_curb_${side}_r`, rows, red, undefined, (s) => Math.floor(s / 2) % 2 === 0, on(0.1 + up), ends()));
       out.push(strip(scene, `${name}_curb_${side}_w`, rows, white, undefined, (s) => Math.floor(s / 2) % 2 === 1, on(0.1 + up), ends()));
     }

@@ -4,7 +4,7 @@
  * atlas each piece's preview lives in. Plain data, no Babylon, so the atlas
  * tool (tools/content/palette-items.ts) and the tests read the same rules.
  */
-import { CORE_PROPS, DEFAULT_METAL, ENV_SPECIES, KIT_ALIASES, LEGACY_PACK_PROPS, MOUNT_DEFS, MOUNT_MODELS, PROP_CATEGORIES, STYLE_PACKS, builtInSetPieces, coreCatalog, envModelFile, isTileOptionTwin, stylePackHas, cellGround, cellPainted, terrainGroundTheme, type TerrainData, type PropDefinition, type SetPieceDefinition, type StylePack, type ThemeDefinition } from '@tiletrigger/shared';
+import { CORE_PROPS, DEFAULT_METAL, ENV_SPECIES, KIT_ALIASES, MOUNT_DEFS, MOUNT_MODELS, PROP_CATEGORIES, RETIRED_PROPS, STYLE_PACKS, builtInSetPieces, isPropGroup, coreCatalog, envModelFile, isLegacyTile, isListedTile, stylePackHas, cellGround, cellPainted, terrainGroundTheme, type TerrainData, type PropDefinition, type SetPieceDefinition, type StylePack, type ThemeDefinition, type TileDefinition } from '@tiletrigger/shared';
 
 /** Palette categories: each tab has one, with one colour used on the tab, its headings and a thin accent on its pieces. */
 export const PALETTE_CATEGORIES = {
@@ -47,7 +47,7 @@ export const PANE_CATEGORY: Readonly<Record<string, PaletteCategory>> = {
  * left to show.
  */
 export const PROP_GROUPS = [
-  { id: 'industrial', label: 'Industrial & Military', categories: ['Snow Outpost', 'Crates & Barrels', 'Industrial', 'Military', 'Fences & Walls'] },
+  { id: 'industrial', label: 'Industrial & Military', categories: ['Snow Outpost', 'Crates & Barrels', 'Industrial', 'Military', 'Fences & Walls', 'Trains & Rail'] },
   { id: 'everyday', label: 'Home & Town', categories: ['Furniture', 'Home', 'Household', 'Decor', 'Shop', 'Garage & Garden', 'Gas Station', 'Hospital', 'Metro', 'Suburban Chaos'] },
   { id: 'scifi', label: 'Sci-Fi', categories: ['Orbital Station', 'Neon Megacity'] },
   { id: 'medieval', label: 'Medieval & Gothic', categories: ['Medieval Village', 'Medieval', 'Town & Market', 'Gothic', 'Gothic Estate'] },
@@ -59,32 +59,8 @@ export const PROP_GROUPS = [
 ] as const;
 /** Prop categories shown in the Nature tab. */
 export const NATURE_PROP_CATEGORIES: readonly string[] = ['Trees', 'Rocks & Wood', 'Plants & Flowers'];
-/**
- * Retired from the palette, kept in the game: maps that place them still open, draw, play and save them, the inspector
- * names them and "Replace all" swaps them, but nothing offers one for a new placement. Their pictures stay in the atlas.
- *
- * - Every prop by Kenney and Quaternius (owner, 2026-12-22: "we dont want kenny or quaternius assets used"): the list is
- *   content/legacy-packs.json's, which can only shrink (docs/CONTENT_PIPELINE.md, "Who made it"). The plants, crates,
- *   barrels and boxes that our species and kit families replaced earlier are on it (owner, 2026-11-05: "lose Kenney grass").
- * - Others' pieces that one of ours replaced: the Meshy eelgrass (the plants brush grows ours), and the Meshy community
- *   trees and banana plant (owner, 2026-12-13), which play as the Oak, Silver Birch, Spruce and our Banana Plant already
- *   (shared map/natureAliases.ts NATURE_PLAYED_AS).
- * - Every piece a kit family replaces (content/kitprops.json `aliases`): as played it already draws the family.
- */
-export const RETIRED_PROPS: ReadonlySet<string> = new Set([
-  ...LEGACY_PACK_PROPS,
-  'prop.mn_eelgrass',
-  'prop.mn_oak',
-  'prop.mn_birch',
-  'prop.mn_fir',
-  'prop.mn_banana',
-  ...KIT_ALIASES.map((a) => a.from),
-]);
-/**
- * Gameplay cards that put retired props on the map, off the palette until one of ours does the job: the Steam Train (its
- * locomotive and wagons are Kenney's). Trains already on a map run, play and are edited as before.
- */
-export const RETIRED_CARDS: ReadonlySet<string> = new Set(['mover:train']);
+/** Retired from the palette, kept in the game (shared content/retiredProps.ts, which says which and why). */
+export { RETIRED_PROPS };
 /**
  * The props offered for a new placement, by category (none without one): what the palette's cards and the inspector's
  * Model list show. `own`, a placed piece's model, stays in the list though it's retired, so its inspector names it.
@@ -92,6 +68,8 @@ export const RETIRED_CARDS: ReadonlySet<string> = new Set(['mover:train']);
 export function offeredProps(own?: string): [category: string, props: PropDefinition[]][] {
   return PROP_CATEGORIES.map((c): [string, PropDefinition[]] => [c, CORE_PROPS.filter((d) => d.category === c && (d.id === own || !RETIRED_PROPS.has(d.id)))]).filter(([, props]) => props.length);
 }
+/** The tiles offered in the tile inspector's Type list: as the palette's, none of the old packs' but `own`, the placed tile's, so its inspector names it. */
+export const offeredTiles = (own?: string): TileDefinition[] => coreCatalog.all().filter((d) => d.id === own || (!d.unlisted && !isLegacyTile(d.id)));
 /** The generated species offered in Nature's prop categories in their place (pictured from their first variant, in the `environment` atlas), by category. */
 export const GROUND_COVER_SPECIES: Readonly<Record<string, readonly string[]>> = {
   Trees: ['env.broadleaf.oak', 'env.broadleaf.maple', 'env.broadleaf.acacia', 'env.conifer.pine_tall', 'env.conifer.spruce', 'env.palm.coconut', 'env.palm.leaning', 'env.palm.banana', 'env.cactus.saguaro'],
@@ -178,14 +156,14 @@ export function propGroup(def: Pick<PropDefinition, 'category'>): string {
  * `tiles-core`, `tiles-desert`), props by the content pack they come from
  * (`props-<pack>`, content/props/<pack>.json: the tools pass it, the client
  * reads the atlas from thumbs/palette.json), vehicles and turrets share one,
- * and so do the generated species (`environment`) and the kit families (`kitprops`).
+ * and so do the generated species (`environment`); our own kit's go by their type (`kit-<type>`, content/kitprops/<type>.json).
  */
 export function atlasGroup(key: string, propPack?: string): string {
   if (key.startsWith('tile:')) return `tiles-${key.slice(5).split('.')[0]}`;
   if (key.startsWith('prop:env.')) return 'environment';
-  if (key.startsWith('prop:kit.')) return 'kitprops';
+  if (key.startsWith('prop:kit.')) return `kit-${key.split('.')[1]}`;
   if (key.startsWith('mount:')) return 'vehicles';
-  if (key.startsWith('setpiece:')) return 'setpieces';
+  if (key.startsWith('setpiece:') || key.startsWith('propgroup:')) return 'setpieces';
   return propPack ? `props-${propPack}` : 'other';
 }
 
@@ -195,14 +173,15 @@ export function atlasGroup(key: string, propPack?: string): string {
  */
 export function pictureKeys(): { key: string; tile?: string; file?: string; setPiece?: string }[] {
   return [
-    // A tile option's twin (the Vaulted Tunnel with side walls) isn't in the palette: no picture.
+    // A tile that isn't in the palette (an option's twin like the Vaulted Tunnel with side walls, an unlisted one, one of the old packs'): no picture.
     // (Nor is a tunnel shape in another material family: a placed piece's `family` reaches it.)
-    ...coreCatalog.all().filter((d) => !isTileOptionTwin(d)).map((d) => ({ key: `tile:${d.id}`, tile: d.id })),
+    ...coreCatalog.all().filter(isListedTile).map((d) => ({ key: `tile:${d.id}`, tile: d.id })),
     ...CORE_PROPS.map((p) => ({ key: `prop:${p.id}`, file: p.file })),
     ...GROUND_COVER_IDS.map((id) => ({ key: `prop:${id}`, file: envModelFile(id)! })),
     ...ENV_SPECIES.filter((s) => !GROUND_COVER_IDS.includes(s.id)).map((s) => ({ key: `prop:${s.id}`, file: envModelFile(s.id)! })),
     ...MOUNT_MODELS.map((m) => ({ key: `mount:${m}`, file: MOUNT_DEFS[m].model })),
-    ...[...builtInSetPieces().pieces.keys()].map((id) => ({ key: `setpiece:${id}`, setPiece: id })),
+    // (A prop group's card is in Dress → Props, by a key of its own.)
+    ...[...builtInSetPieces().pieces.values()].map((d) => ({ key: `${isPropGroup(d) ? 'propgroup' : 'setpiece'}:${d.id}`, setPiece: d.id })),
   ];
 }
 

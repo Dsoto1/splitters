@@ -11,6 +11,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { GLASS, destructibleBox, glassBlocks, glassCracks, rayOBox, windowPanes, type GlassKind, type MapDocument, type OBox, type Vec3 } from '@tiletrigger/shared';
 import { cloudReady } from './cloudShadows.ts';
+import { perfOn } from './perfSwitches.ts';
 import { skyReflection } from './reflections.ts';
 
 /**
@@ -18,7 +19,8 @@ import { skyReflection } from './reflections.ts';
  * the older Window pane destructibles) is a thin instance of one unit box in a
  * shared material per tint:
  *
- * - see-through with a slight tint, clearer face on and more opaque towards
+ * - see-through with a slight tint, nearly clear face on (one sees who stands
+ *   behind it: owner, 2026-12-28) and more opaque towards
  *   grazing angles (Fresnel opacity), a little darker and greener at its edges
  *   (a small edge texture, like the thickness of float glass seen at the rim);
  * - a Fresnel reflection of the map's sky picture (no render target: it shares
@@ -36,8 +38,16 @@ import { skyReflection } from './reflections.ts';
 const CHUNK = 32;
 /** The glass's chunks are squares this wide (m; view.ts glassForView reads their keys). */
 export const GLASS_CHUNK = CHUNK;
+/** The sash bars cast their shadow by squares this wide (m): a broken window changes its own square's alone. */
+const BAR_SHADOW_SQUARE = 64;
 /** Crack decals kept (oldest reused first). */
 const MAX_CRACKS = 192;
+/** The glass material's opacity, and the share of it a pane has in its middle and at its rim (the edge texture): about 5 % and 30 %. */
+const GLASS_ALPHA = 0.32;
+export const GLASS_MIDDLE = 0.17;
+const GLASS_RIM = 0.92;
+/** How much more opaque bulletproof glass gets until it is cracked all over: about a third in its middle then. */
+const FROST = 5;
 
 /** The shared glass material for a tint (one per tint per scene). */
 export function glassMaterial(scene: Scene, tint: string = GLASS.tint): StandardMaterial {
@@ -54,7 +64,7 @@ export function glassMaterial(scene: Scene, tint: string = GLASS.tint): Standard
   m.diffuseTexture = edgeTexture(scene);
   m.diffuseTexture.hasAlpha = true;
   m.useAlphaFromDiffuseTexture = true;
-  m.alpha = 0.32;
+  m.alpha = GLASS_ALPHA;
   m.useSpecularOverAlpha = true;
   m.useReflectionOverAlpha = true;
   m.backFaceCulling = false;
@@ -64,12 +74,12 @@ export function glassMaterial(scene: Scene, tint: string = GLASS.tint): Standard
   // order (one tint: the same result), and what is behind glass still shows through it.
   m.disableDepthWrite = true;
   // Babylon adds the Fresnel opacity on top: about nothing face on ("right"), most of the way to opaque edge on ("left").
-  m.opacityFresnelParameters = new FresnelParameters({ leftColor: new Color3(0.48, 0.48, 0.48), rightColor: new Color3(0.0, 0.0, 0.0), bias: 0, power: 2.6 });
+  m.opacityFresnelParameters = new FresnelParameters({ leftColor: new Color3(0.42, 0.42, 0.42), rightColor: new Color3(0.0, 0.0, 0.0), bias: 0, power: 3 });
   const sky = skyReflection(scene);
   if (sky) {
     m.reflectionTexture = sky;
-    // About 6 % face on (real glass is ~4 %), a mirror at grazing angles.
-    m.reflectionFresnelParameters = new FresnelParameters({ leftColor: new Color3(0.72, 0.72, 0.72), rightColor: new Color3(0.06, 0.06, 0.06), bias: 0, power: 3 });
+    // About 3 % face on (real glass is ~4 %), half a mirror at grazing angles: the sky shows in a window without hiding the room.
+    m.reflectionFresnelParameters = new FresnelParameters({ leftColor: new Color3(0.55, 0.55, 0.55), rightColor: new Color3(0.03, 0.03, 0.03), bias: 0, power: 3.6 });
   }
   return m;
 }
@@ -92,8 +102,7 @@ function edgeTexture(scene: Scene): Texture {
       px[i] = Math.round(255 * (1 - rim * 0.45));
       px[i + 1] = Math.round(255 * (1 - rim * 0.3));
       px[i + 2] = Math.round(255 * (1 - rim * 0.38));
-      // Times the material's alpha (0.32): about 0.1 in the middle, 0.3 at the rim.
-      px[i + 3] = Math.round(255 * (0.32 + rim * 0.6));
+      px[i + 3] = Math.round(255 * (GLASS_MIDDLE + rim * (GLASS_RIM - GLASS_MIDDLE)));
     }
   }
   const tex = RawTexture.CreateRGBATexture(px, n, n, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
@@ -197,7 +206,7 @@ export interface PaneLook {
   bars?: { box: OBox; tint: string | null }[];
 }
 
-/** A tint's sash bars, one thin-instanced mesh. */
+/** A tint's sash bars, one thin-instanced mesh; or a square's, one no camera draws, for their shadow. */
 interface BarSet {
   mesh: Mesh;
   matrices: Float32Array;
@@ -218,6 +227,8 @@ interface Pane extends PaneLook {
   shown: number;
   /** Where its sash bars are drawn: [the tint's set, instance] for each. */
   barSlots: [BarSet, number][];
+  /** Where they cast their shadow: [the square's set, instance] for each (none: the drawn ones cast). */
+  shadeSlots: [BarSet, number][];
 }
 
 interface Crack {
@@ -245,6 +256,14 @@ export class GlassVisuals {
   private chunks: Chunk[] = [];
   private frames: { mesh: Mesh; matrices: Float32Array } | null = null;
   private bars = new Map<string, BarSet>();
+  /**
+   * The bars' shadow, a mesh a square that no camera draws. As one mesh for the map the bars were drawn into all three of High's shadow
+   * maps in every picture (2,726 bars, 92k triangles on St. Jasper's), because the shadow cache keeps a thin-instanced mesh
+   * only when it says when its copies change (`thinVersion`: stillCasters.ts). These say so, and a window that breaks has only the
+   * maps drawn again that its square is in: about 14 a minute in a match of 64 (docs/perf/2026-12-28-lying-about).
+   * `?perfoff=barshadows`: the drawn bars cast, as before.
+   */
+  private barShade: BarSet[] = [];
   private readonly barsDirty = new Set<BarSet>();
   private cracks: CrackSheet | null = null;
 
@@ -287,7 +306,7 @@ export class GlassVisuals {
       mesh.metadata = { glassChunk: key };
       const chunk: Chunk = { mesh, matrices: new Float32Array(list.length * 16), colors: new Float32Array(list.length * 4), count: list.length };
       list.forEach((l, slot) => {
-        const pane: Pane = { ...l, chunk, slot, frame: -1, shown: l.start, barSlots: [] };
+        const pane: Pane = { ...l, chunk, slot, frame: -1, shown: l.start, barSlots: [], shadeSlots: [] };
         this.panes.push(pane);
         this.byIndex.set(l.index, pane);
       });
@@ -326,6 +345,7 @@ export class GlassVisuals {
         p.barSlots.push([set, k]);
       }
     }
+    if (this.bars.size && perfOn('barshadows')) this.shadeBars();
     for (const p of this.panes) this.write(p, p.start);
     for (const c of this.chunks) {
       c.mesh.thinInstanceSetBuffer('matrix', c.matrices, 16, false);
@@ -341,6 +361,35 @@ export class GlassVisuals {
       // Bounds from every bar standing (a broken one's zero scale would shrink them).
       set.mesh.thinInstanceRefreshBoundingInfo(false);
     }
+    for (const set of this.barShade) {
+      set.mesh.thinInstanceSetBuffer('matrix', set.matrices, 16, false);
+      set.mesh.thinInstanceRefreshBoundingInfo(false);
+    }
+  }
+
+  /** The bars' shadow meshes, and each bar's place in them (`barShade`). */
+  private shadeBars(): void {
+    const squares = new Map<string, Pane[]>();
+    for (const p of this.panes) {
+      if (!p.bars?.length) continue;
+      const key = `${Math.floor(p.box.center.x / BAR_SHADOW_SQUARE)}|${Math.floor(p.box.center.z / BAR_SHADOW_SQUARE)}`;
+      const list = squares.get(key);
+      if (list) list.push(p);
+      else squares.set(key, [p]);
+    }
+    const [any] = this.bars.values();
+    for (const list of squares.values()) {
+      const mesh = CreateBox(`glass_bars_shadow_${this.barShade.length}`, { size: 1 }, this.scene);
+      mesh.material = any!.mesh.material;
+      mesh.isPickable = false;
+      mesh.layerMask = 0;
+      mesh.metadata = { barShadow: true, thinVersion: 0 };
+      const set: BarSet = { mesh, matrices: new Float32Array(list.reduce((n, p) => n + p.bars!.length, 0) * 16) };
+      let k = 0;
+      for (const p of list) p.shadeSlots = p.bars!.map(() => [set, k++]);
+      this.barShade.push(set);
+    }
+    for (const set of this.bars.values()) set.mesh.metadata = { ...(set.mesh.metadata as object | null), castsNoShadow: true };
   }
 
   /** The rotation of a pane's box. */
@@ -357,13 +406,15 @@ export class GlassVisuals {
     tmp.copyToArray(p.chunk.matrices, p.slot * 16);
     // Bulletproof glass frosts as it cracks: whiter and more opaque.
     const c = gone || p.kind !== 'reinforced' ? 0 : glassCracks(health);
-    p.chunk.colors.set([1 + c * 0.5, 1 + c * 0.5, 1 + c * 0.5, 1 + c * 2.2], p.slot * 4);
+    p.chunk.colors.set([1 + c * 0.5, 1 + c * 0.5, 1 + c * 0.5, 1 + c * FROST], p.slot * 4);
     // Its sash bars go with the glass and come back with it.
     p.bars?.forEach((bar, i) => {
       const [set, k] = p.barSlots[i]!;
       const bb = bar.box;
       Matrix.ComposeToRef(gone ? Vector3.ZeroReadOnly : new Vector3(bb.half.x * 2, bb.half.y * 2, bb.half.z * 2), Quaternion.Identity(), new Vector3(bb.center.x, bb.center.y, bb.center.z), tmp);
       tmp.copyToArray(set.matrices, k * 16);
+      const shade = p.shadeSlots[i];
+      if (shade) tmp.copyToArray(shade[0].matrices, shade[1] * 16);
     });
     if (this.frames && p.frame >= 0) {
       // The cross frame of a Window pane: a mullion and a transom through its middle.
@@ -395,8 +446,13 @@ export class GlassVisuals {
       dirty.add(p.chunk);
       frames ||= p.frame >= 0;
       for (const [set] of p.barSlots) barsDirty.add(set);
+      for (const [set] of p.shadeSlots) barsDirty.add(set);
     }
-    for (const set of barsDirty) set.mesh.thinInstanceBufferUpdated('matrix');
+    for (const set of barsDirty) {
+      set.mesh.thinInstanceBufferUpdated('matrix');
+      const meta = set.mesh.metadata as { thinVersion?: number } | null;
+      if (meta?.thinVersion !== undefined) meta.thinVersion++;
+    }
     for (const c of dirty) {
       c.mesh.thinInstanceBufferUpdated('matrix');
       c.mesh.thinInstanceBufferUpdated('color');
@@ -464,8 +520,16 @@ export class GlassVisuals {
     mesh.alphaIndex = 1000;
     const matrices = new Float32Array(MAX_CRACKS * 16);
     mesh.thinInstanceSetBuffer('matrix', matrices, 16, false);
-    mesh.thinInstanceCount = 0;
-    return (this.cracks = { mesh, matrices, list: [] });
+    this.cracks = { mesh, matrices, list: [] };
+    this.drawCracks(0);
+    return this.cracks;
+  }
+
+  /** The sheet draws `n` cracks. With none it is off: at a count of 0 Babylon draws the sheet itself, at the map's middle. */
+  private drawCracks(n: number): void {
+    const { mesh } = this.cracks!;
+    mesh.thinInstanceCount = n;
+    mesh.isVisible = n > 0;
   }
 
   /**
@@ -478,11 +542,11 @@ export class GlassVisuals {
     const c = this.crackSheet();
     if (!c.list.length) {
       c.matrices.fill(0, 0, 16);
-      c.mesh.thinInstanceCount = 1;
+      this.drawCracks(1);
       c.mesh.thinInstanceBufferUpdated('matrix');
     }
     return () => {
-      if (!c.mesh.isDisposed() && !c.list.length) c.mesh.thinInstanceCount = 0;
+      if (this.cracks === c && !c.mesh.isDisposed() && !c.list.length) this.drawCracks(0);
     };
   }
 
@@ -506,7 +570,7 @@ export class GlassVisuals {
   private packCracks(): void {
     const c = this.cracks!;
     c.list.forEach((k, i) => c.matrices.set(k.matrix, i * 16));
-    c.mesh.thinInstanceCount = c.list.length;
+    this.drawCracks(c.list.length);
     c.mesh.thinInstanceBufferUpdated('matrix');
   }
 
@@ -540,6 +604,9 @@ export class GlassVisuals {
       set.mesh.dispose();
     }
     this.bars.clear();
+    // (Their material went with the drawn ones'.)
+    for (const set of this.barShade) set.mesh.dispose();
+    this.barShade = [];
     this.cracks?.mesh.material?.dispose();
     this.cracks?.mesh.dispose();
     this.cracks = null;

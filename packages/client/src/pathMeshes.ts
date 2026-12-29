@@ -5,11 +5,14 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateDashedLines, CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { PATH_LOOKS, coreMaterials, pathBaseLift, endAtTunnels, pathDrawLevels, pathDrawn, pathGeometry, pathRing, pathTunnels, racePath, terrainHeightAt, type MapDocument, type MapPath, type PathTunnel, type TerrainData } from '@tiletrigger/shared';
+import { EDGE_LINE, PATH_LOOKS, drawnLine, pathBaseLift, pathDrawLevels, pathDrawn, pathGeometry, pathJoins, pathRibbon, pathTunnels, racePath, ribbonInputs, terrainHeightAt, type MapDocument, type MapPath, type PathJoins, type PathTunnel, type RibbonPart, type RibbonPlan, type TerrainData } from '@tiletrigger/shared';
 import type { MapStyler } from './mapMeshes.ts';
-import { endsAt, flat, layStrip, pathDepthBias, strip } from './roadMeshes.ts';
+import { endsAt, flat, layStrip, pathDepthBias, pavingRepeat, strip } from './roadMeshes.ts';
 import type { RibbonRows } from './ribbonTriangles.ts';
 import type { FloorsOverWalks } from './underFloors.ts';
+import { LIGHT_TRIANGLES_LOW, isLight, squaresOf } from './lightSquares.ts';
+import { tellCopies } from './game/sideCopies.ts';
+import { perfOn } from './game/perfSwitches.ts';
 
 /** Height of a path's surface at (x, z): on the ground wherever there is ground (a path drapes over it), the curve's own height elsewhere. */
 export function pathSurfaceY(terrain: TerrainData | null, curveY: number, x: number, z: number): number {
@@ -19,32 +22,6 @@ export function pathSurfaceY(terrain: TerrainData | null, curveY: number, x: num
 /** How far a path's surface stands above the ground: a boardwalk a little proud of it, everything else just on it. */
 export function pathLift(p: MapPath): number {
   return pathBaseLift(p);
-}
-
-/**
- * Rows of points across a path (left edge to right) following the ground,
- * like roadStrip for the race track. Where the path turns tighter than half
- * its width, the inside of the bend would run backwards and fold the ribbon
- * over itself (wedges and pinches at the corners): there each line along the
- * path holds its last point until the bend has passed it, so the inside of
- * the corner is one clean point and the outside sweeps round it. In the
- * `tunnels` it runs through there is none of it (pathTunnels.ts).
- */
-function pathStrip(terrain: TerrainData | null, p: MapPath, tunnels: readonly PathTunnel[], from: number, to: number, cols: number, lift: number): RibbonRows {
-  const ring = pathRing(pathGeometry(p));
-  const last: ([number, number] | null)[] = Array.from({ length: cols + 1 }, () => null);
-  const plan = ring.map((q) =>
-    last.flatMap((prev, c) => {
-      const off = from + ((to - from) * c) / cols;
-      let x = q.x + q.dz * off;
-      let z = q.z - q.dx * off;
-      if (prev && (x - prev[0]) * q.dx + (z - prev[1]) * q.dz < 0) [x, z] = prev;
-      last[c] = [x, z];
-      return [x, z];
-    }),
-  );
-  const ended = endAtTunnels({ rows: plan, s: ring.map((q) => q.s) }, tunnels, p.width);
-  return { ...ended, rows: ended.rows.map((row, r) => last.flatMap((_, c) => [row[c * 2]!, pathSurfaceY(terrain, ring[r]!.y, row[c * 2]!, row[c * 2 + 1]!) + lift, row[c * 2 + 1]!])) };
 }
 
 /**
@@ -63,18 +40,23 @@ export function pathOfMesh(m: Mesh): string | undefined {
   return pathOf.get(m);
 }
 
-/** What each of those was laid from: its rows, and how they come to be (its path's line, the tunnels that runs through). */
+/** What each of those was laid from: its rows, and how they come to be (its path's line as it is drawn, the tunnels that runs through). */
 interface Laid {
   road: RibbonRows;
   rows: (ground: TerrainData | null, through: readonly PathTunnel[]) => RibbonRows;
-  path: MapPath;
+  line: ReturnType<typeof drawnLine>;
   tunnels: readonly PathTunnel[];
   mat: StandardMaterial;
   lift: number;
   uv?: (col: number, s: number) => [number, number];
   keep?: (s: number) => boolean;
+  /** Its path, that one's joins with others and its place among them (madeFrom). */
+  made: readonly unknown[];
 }
 const laid = new WeakMap<Mesh, Laid>();
+/** All that a path's ribbons, or the race road's strips, are made from but the ground: the very same things (sameMade), the same meshes. */
+export const madeFrom = (p: MapPath, joins: PathJoins, levels: ReturnType<typeof pathDrawLevels>): readonly unknown[] => [levels.get(p.id)?.rank, ...ribbonInputs(p, joins, (id) => levels.get(id)?.lift ?? 0)];
+export const sameMade = (a: readonly unknown[], b: readonly unknown[]): boolean => a.length === b.length && a.every((v, i) => v === b[i]);
 
 /**
  * MapMaker after an edit that moved the ground under these ribbons (`inside`: where it did): laid on it again where they
@@ -87,16 +69,17 @@ export function movePathMeshes(meshes: readonly Mesh[], terrain: TerrainData, in
   for (const m of meshes) {
     const was = laid.get(m);
     if (!was) continue;
-    const tunnels = tunnelsOf(was.path, terrain);
+    const tunnels = pathTunnels(was.line, terrain);
     let road: RibbonRows;
     if (JSON.stringify(tunnels) !== JSON.stringify(was.tunnels)) road = was.rows(terrain, tunnels);
     else {
       // (A point stays where it is and only its ground moves; the ground may have moved between a ribbon's points alone.)
-      const rows = was.road.rows.map((row) => {
+      const rows = was.road.rows.map((row, r) => {
         let now: number[] | null = null;
+        const up = was.road.up?.[r] ?? 0;
         for (let i = 0; i < row.length; i += 3) {
           const h = inside(row[i]!, row[i + 2]!) ? terrainHeightAt(terrain, row[i]!, row[i + 2]!) : null;
-          if (h !== null && h + was.lift !== row[i + 1]) (now ??= row.slice())[i + 1] = h + was.lift;
+          if (h !== null && h + was.lift + up !== row[i + 1]) (now ??= row.slice())[i + 1] = h + was.lift + up;
         }
         return now ?? row;
       });
@@ -109,52 +92,83 @@ export function movePathMeshes(meshes: readonly Mesh[], terrain: TerrainData, in
   }
 }
 
-const tunnelsOf = (p: MapPath, terrain: TerrainData | null) => pathTunnels(pathRing(pathGeometry(p)), terrain);
+/**
+ * MapMaker after an edit of the paths: the ribbons building them all makes, from `was`, those drawn before it (in the same
+ * theme, on ground of the same grid). Only the paths it changed are drawn `again`, and those joined with them, before it
+ * or now; the others' ribbons stay as they are (where the ground moved under one: movePathMeshes). St. Jasper's streets
+ * and walks together were most of moving a walk's end.
+ */
+export function redrawPathMeshes(scene: Scene, doc: MapDocument, terrain: TerrainData | null, styler: MapStyler, name: string, was: readonly Mesh[]): { meshes: Mesh[]; again: ReadonlySet<string> } {
+  const [race, joins, levels] = [racePath(doc), pathJoins(doc.paths), pathDrawLevels(doc.paths)];
+  const again = new Map((doc.paths ?? []).filter((p) => p.points.length >= 2 && pathDrawn(p) && p !== race).map((p) => [p.id, madeFrom(p, joins, levels)]));
+  const stay = new Set<string>();
+  for (const m of was) {
+    const [id, made] = [pathOf.get(m)!, laid.get(m)!.made];
+    const now = again.get(id);
+    if (now && sameMade(now, made)) stay.add(id);
+  }
+  for (const id of stay) again.delete(id);
+  const fresh = buildPathMeshes(scene, doc, terrain, styler, name, new Set(again.keys()), undefined, was);
+  const [kept, gone] = [true, false].map((k) => was.filter((m) => stay.has(pathOf.get(m)!) === k)) as [Mesh[], Mesh[]];
+  disposePathMeshes(gone);
+  return { meshes: [...kept, ...fresh], again: new Set(again.keys()) };
+}
 
 /**
  * The drawn paths' ribbons (and an asphalt road's paint lines), one mesh each; `only`: just these paths' (by id);
- * `floors` (the game; MapMaker draws them whole): what they run in under, where they end.
+ * `floors` (the game; MapMaker draws them whole): what they run in under, where they end; `was`: ribbons drawn before,
+ * whose materials these go in too.
  */
-export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: TerrainData | null, styler: MapStyler, name = 'path', only?: ReadonlySet<string>, floors?: FloorsOverWalks): Mesh[] {
+export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: TerrainData | null, styler: MapStyler, name = 'path', only?: ReadonlySet<string>, floors?: FloorsOverWalks, was: readonly Mesh[] = []): Mesh[] {
   const out: Mesh[] = [];
-  const mats = new Map<string, StandardMaterial>();
+  const mats = new Map(was.map((m) => [laid.get(m)!.mat.name, laid.get(m)!.mat]));
   const race = racePath(doc);
   const levels = pathDrawLevels(doc.paths);
+  const joins = pathJoins(doc.paths);
+  const drawnAt = (id: string) => levels.get(id)?.lift ?? 0;
   for (const p of doc.paths ?? []) {
     // Roads only (routes are never drawn; the race track is drawn as a race road, roadMeshes.ts).
     if (p.points.length < 2 || !pathDrawn(p) || p === race || (only && !only.has(p.id))) continue;
     const look = PATH_LOOKS[p.style];
     const level = levels.get(p.id) ?? { rank: 0, lift: pathLift(p) };
     const rank = level.rank;
-    let mat = mats.get(`${p.style}|${rank}`);
+    const as = `${name}_ribbon_${p.style}${rank ? `_${rank}` : ''}`;
+    let mat = mats.get(as);
     if (!mat) {
-      mat = styler.ownSurfaceMaterial(doc, look.surface, look.tint, `${name}_ribbon_${p.style}${rank ? `_${rank}` : ''}`);
+      mat = styler.ownSurfaceMaterial(doc, look.surface, look.tint, as);
       const bias = pathDepthBias(rank);
       mat.zOffset = bias.factor;
       mat.zOffsetUnits = bias.units;
-      mats.set(`${p.style}|${rank}`, mat);
+      mats.set(as, mat);
     }
     const half = p.width / 2;
     // Columns about a metre apart, so the ribbon follows the ground's bumps across it.
     const cols = Math.max(2, Math.ceil(p.width));
-    const scale = coreMaterials.get(look.surface)?.scale ?? 4;
+    const scale = pavingRepeat(look.surface, look);
     const lift = level.lift;
-    const tunnels = tunnelsOf(p, terrain);
-    const lay = (id: string, from: number, to: number, cols: number, up: number, mat: StandardMaterial, uv?: Laid['uv'], keep?: Laid['keep']): void => {
-      const rows: Laid['rows'] = (ground, through) => pathStrip(ground, p, through, from, to, cols, up);
+    const line = drawnLine(p, joins);
+    const tunnels = pathTunnels(line, terrain);
+    const made = madeFrom(p, joins, levels);
+    const goesOn = (way: 1 | -1) => joins.lines.get(p.id)?.seams.some((m) => m.way === way) ?? false;
+    const lay = (id: string, part: RibbonPart, from: number, to: number, cols: number, up: number, mat: StandardMaterial, uv?: Laid['uv'], keep?: Laid['keep']): void => {
+      // The ribbon's points across the path (pathRibbon) laid on the ground, `up` over it.
+      const rows: Laid['rows'] = (ground, through) => {
+        const { plan, y } = pathRibbon(p, joins, drawnAt, through, from, to, cols, part);
+        return { ...plan, ...(part === 'middle' ? { gaps: noStubs(plan, goesOn) } : {}), rows: plan.rows.map((row, r) => row.flatMap((x, i) => (i % 2 ? [] : [x, pathSurfaceY(ground, y[r]!, x, row[i + 1]!) + up + (plan.up?.[r] ?? 0), row[i + 1]!]))) };
+      };
       const road = rows(terrain, tunnels);
       const mesh = strip(scene, id, road, mat, uv, keep, terrain && { terrain, lift: up }, endsAt(floors, up - lift));
       pathOf.set(mesh, p.id);
-      laid.set(mesh, { road, rows, path: p, tunnels, mat, lift: up, uv, keep });
+      laid.set(mesh, { road, rows, line, tunnels, mat, lift: up, uv, keep, made });
       out.push(mesh);
     };
-    lay(`${name}_${p.id}`, -half, half, cols, lift, mat, (c, s) => [((c / cols) * p.width) / scale, s / scale]);
+    lay(`${name}_${p.id}`, 'paving', -half, half, cols, lift, mat, (c, s) => [((c / cols) * p.width) / scale, s / scale]);
     if (look.lines && p.width >= 5) {
       const paint = pathDepthBias(rank, 1);
       const white = flat(scene, `${name}_paint`, '#e8e8e2', paint.factor, 0, paint.units);
-      lay(`${name}_${p.id}_edge_l`, -half + 0.3, -half + 0.5, 1, lift + 0.02, white);
-      lay(`${name}_${p.id}_edge_r`, half - 0.5, half - 0.3, 1, lift + 0.02, white);
-      lay(`${name}_${p.id}_centre`, -0.1, 0.1, 1, lift + 0.02, white, undefined, (s) => Math.floor(s / 3) % 2 === 0);
+      lay(`${name}_${p.id}_edge_l`, 'edge', -half + EDGE_LINE[0], -half + EDGE_LINE[1], 1, lift + 0.02, white);
+      lay(`${name}_${p.id}_edge_r`, 'edge', half - EDGE_LINE[1], half - EDGE_LINE[0], 1, lift + 0.02, white);
+      lay(`${name}_${p.id}_centre`, 'middle', -0.1, 0.1, 1, lift + 0.02, white, undefined, dashed);
     }
   }
   for (const m of out) {
@@ -164,36 +178,93 @@ export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: Terrain
   return out;
 }
 
+/** A road's middle line: three metres drawn, three not. */
+const dashed = (s: number): boolean => Math.floor(s / 3) % 2 === 0;
+/** What is left of a dash where the line stops at a join isn't drawn when it is shorter than this (m): a white dot on the road. */
+const STUB = 0.5;
+
+/** The rows of a middle line with nothing drawn after them: its own gaps and the stubs of dashes (not where its path goes on into another's, at its start or its end: there so does the dash). */
+function noStubs({ s, gaps }: RibbonPlan, goesOn: (way: 1 | -1) => boolean): ReadonlySet<number> {
+  const out = new Set(gaps);
+  let from = -1;
+  for (let r = 0; r < s.length; r++) {
+    if (r + 1 < s.length && !gaps?.has(r) && dashed((s[r]! + s[r + 1]!) / 2)) {
+      if (from < 0) from = r;
+      continue;
+    }
+    const on = (from === 0 && goesOn(-1)) || (r === s.length - 1 && goesOn(1));
+    if (from >= 0 && !on && Math.abs(s[r]! - s[from]!) < STUB) for (let i = from; i < r; i++) out.add(i);
+    from = -1;
+  }
+  return out;
+}
+
 /** Paths are merged per material in squares this wide (m) in the game: far squares cull as a whole. */
 export const PATH_MERGE_SQUARE = 128;
+/**
+ * A kind of path (its style and rank) of no more triangles than this on the whole map is one mesh, wherever it runs, when it
+ * lies in LIGHT_SQUARES squares or more (lightSquares.ts). Higher than a prop's: a ribbon lies flat, casts nothing, and is
+ * never written again. St. Jasper's 75 ribbons were 34 squares, 18 of them in a view, and are 14 (docs/perf/2026-12-28-stj-frames).
+ */
+export const PATH_LIGHT_TRIANGLES = 30_000;
+
+/** The most triangles a kind of path drawn whole has on this setting; 0 (`?perfoff=wholepaths`): every kind is cut by squares. */
+export function pathLightLimit(quality: string): number {
+  if (!perfOn('wholepaths')) return 0;
+  return quality === 'low' ? LIGHT_TRIANGLES_LOW : PATH_LIGHT_TRIANGLES;
+}
 
 /**
  * The game's paths merged: every path was its own mesh (and an asphalt road four, with its paint lines), a draw each
- * in the view (St. John's 31 paths were about 50). Ribbons with the same material (style and rank, so their order on
- * the ground is kept) in the same PATH_MERGE_SQUARE square, by their middle, become one mesh: the same triangles and
- * material. MapMaker keeps one mesh a path (it picks and redraws them one by one).
+ * in the view (St. Jasper's 31 paths were about 50). Ribbons with the same material (style and rank, so their order on
+ * the ground is kept) in the same PATH_MERGE_SQUARE square, by their middle, become one mesh, or all of a material
+ * where they come to `limit` triangles at most (pathLightLimit): the same triangles and material. MapMaker keeps one mesh
+ * a path (it picks and redraws them one by one).
  */
-export function mergePathMeshes(meshes: readonly Mesh[]): Mesh[] {
-  const groups = new Map<string, Mesh[]>();
+export function mergePathMeshes(meshes: readonly Mesh[], limit = 0): Mesh[] {
+  const kinds = new Map<number, Mesh[]>();
   const out: Mesh[] = [];
   for (const m of meshes) {
     if (!m.material || !m.getTotalVertices()) {
       out.push(m);
       continue;
     }
-    const c = m.getBoundingInfo().boundingBox.centerWorld;
-    const key = `${m.material.uniqueId}|${Math.floor(c.x / PATH_MERGE_SQUARE)}:${Math.floor(c.z / PATH_MERGE_SQUARE)}`;
-    let list = groups.get(key);
-    if (!list) groups.set(key, (list = []));
-    list.push(m);
+    const list = kinds.get(m.material.uniqueId);
+    if (list) list.push(m);
+    else kinds.set(m.material.uniqueId, [m]);
   }
-  for (const list of groups.values()) {
+  const square = (m: Mesh): string => {
+    const c = m.getBoundingInfo().boundingBox.centerWorld;
+    return `${Math.floor(c.x / PATH_MERGE_SQUARE)}:${Math.floor(c.z / PATH_MERGE_SQUARE)}`;
+  };
+  const groups: Mesh[][] = [];
+  for (const list of kinds.values()) {
+    if (isLight(list.reduce((n, m) => n + m.getTotalIndices() / 3, 0), 0, squaresOf(list, square), limit)) {
+      groups.push(list);
+      continue;
+    }
+    const squares = new Map<string, Mesh[]>();
+    for (const m of list) {
+      const key = square(m);
+      const near = squares.get(key);
+      if (near) near.push(m);
+      else squares.set(key, [m]);
+    }
+    groups.push(...squares.values());
+  }
+  for (const list of groups) {
     const first = list[0]!;
     if (list.length < 2) {
       out.push(first);
       continue;
     }
     const mat = first.material;
+    // Where each ribbon runs, for the passes that need only what is before the sun or by the water (sideCopies.ts): all of
+    // them together reach both nearly always.
+    const boxes = Float32Array.from(list.flatMap((m) => {
+      const b = m.getBoundingInfo().boundingBox;
+      return [...b.minimumWorld.asArray(), ...b.maximumWorld.asArray()];
+    }));
     let one: Mesh | null = null;
     try {
       one = Mesh.MergeMeshes(list as Mesh[], false, true);
@@ -209,6 +280,7 @@ export function mergePathMeshes(meshes: readonly Mesh[]): Mesh[] {
     one.material = mat;
     one.isPickable = false;
     one.freezeWorldMatrix();
+    tellCopies(one, () => boxes);
     out.push(one);
   }
   return out;

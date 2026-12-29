@@ -4,7 +4,7 @@ import type { ClassDef } from '../sim/classes.ts';
 import type { ThrowableDefinition } from '../sim/weapons.ts';
 
 /** Thrown equipment (G), in code order: a snapshot sends the code (its index here). */
-export const THROWABLES = ['frag', 'mine', 'sticky', 'incendiary', 'toxic', 'vortex', 'holy', 'cluster', 'sheep', 'airstrike', 'sandbag', 'dynamite', 'smoke', 'ammo_box', 'inverter'] as const;
+export const THROWABLES = ['frag', 'mine', 'sticky', 'incendiary', 'toxic', 'vortex', 'holy', 'cluster', 'sheep', 'airstrike', 'sandbag', 'dynamite', 'smoke', 'ammo_box', 'inverter', 'rewind'] as const;
 export const THROWABLE_DEFS: Readonly<Record<(typeof THROWABLES)[number], ThrowableDefinition>> = {
   frag: {
     kind: 'frag',
@@ -318,11 +318,11 @@ export const THROWABLE_DEFS: Readonly<Record<(typeof THROWABLES)[number], Throwa
     view: { model: 'props/weapons_cache.glb' },
   },
   // group: New weapon kinds, group 1 (docs/weapons/2026-12-14-group1-plan.md, section 4).
-  // design: A floor mine: whoever walks over it once armed (the one who laid it too) floats up for 2 s, to about 4 m (a ceiling stops them), can still shoot but can't jump or sprint, then drops. It can be seen (a steady amber glow) and shot: one hit breaks it.
+  // design: A floor mine (the owner's form of 2026-12-27): it waits for an enemy's foot; its layer and their side walk over it. Then everybody in the 8 x 8 m square round it goes up for 2 s, to about 4 m (a ceiling stops them), its layer and their side too, on its level, the one above and the one below, through walls and floors: they can still shoot but can't jump or sprint, then drop. It shows by floating grit and can be shot: one hit breaks it. One carried, one set per player, two per team, four in a match; at a limit the throw is refused and kept.
   inverter: {
     kind: 'inverter',
     displayName: 'Gravity Inverter',
-    max: 2,
+    max: 1,
     throwIntervalTicks: 45,
     projectile: {
       speed: 10,
@@ -333,11 +333,33 @@ export const THROWABLE_DEFS: Readonly<Record<(typeof THROWABLES)[number], Throwa
       splashEdgeDamage: 0,
       selfDamageScale: 0,
       visual: 'inverter',
-      mine: { armSeconds: 1.2, triggerRadius: 1.4 },
-      float: { seconds: 2, height: 4 },
+      mine: { armSeconds: 1.2, triggerRadius: 0.7 },
+      float: { seconds: 2, height: 4, across: 8, each: 1, side: 2, match: 4 },
       shootable: true,
     },
     view: { model: 'guns/inverter_cube.glb' },
+  },
+  // group: New weapon kinds, group 2 (docs/weapons/2026-12-24-rewind-mine-plan.md).
+  // design: A floor mine: whoever steps on it once armed (the one who laid it too) is back where they were 3 s ago, with the health they had then. Ammunition, spears and discs stay as they are; the bomb stays with its carrier; a flag only with somebody who has carried it for 3 s. No free place since: the mine is used up and nothing else changes. One hit breaks it. Two down each: a third takes up the oldest.
+  rewind: {
+    kind: 'rewind',
+    displayName: 'Rewind Mine',
+    max: 2,
+    throwIntervalTicks: 45,
+    projectile: {
+      speed: 10,
+      gravity: 14,
+      fuseSeconds: 90,
+      splashRadius: 0,
+      splashDamage: 0,
+      splashEdgeDamage: 0,
+      selfDamageScale: 0,
+      visual: 'rewind',
+      mine: { armSeconds: 1, triggerRadius: 1.5 },
+      rewind: { seconds: 3, each: 2 },
+      shootable: true,
+    },
+    view: { model: 'guns/rewind_mine.glb' },
   },
 };
 

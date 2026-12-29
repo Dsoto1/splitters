@@ -46,6 +46,8 @@ const STICK_TURN = 3.4;
 
 /** How long B is held for prone (a tap is the crouch), ms. */
 const PAD_PRONE_MS = 400;
+/** R3 held this long on a controller switches the fire mode (a tap is the camera). */
+const PAD_MODE_MS = 400;
 
 /** Standard-mapping gamepad buttons. */
 const PAD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, back: 8, start: 9, l3: 10, r3: 11, up: 12, down: 13, left: 14, right: 15 } as const;
@@ -161,6 +163,8 @@ export class InputState {
   /** The class the controller's d-pad is on, on the class screen. */
   classCursor = 0;
   proneOn = false;
+  /** Set by the session: on foot in third person, so L3 while aiming swaps the camera's shoulder. */
+  overShoulder = false;
   /** Set by the session: right mouse fires the held weapon's second trigger instead of aiming (melee heavy swings). */
   altTrigger = false;
   /**
@@ -203,13 +207,17 @@ export class InputState {
   /** A spectator control was used (a pick, the camera toggle, Y): the session sends it as activity. */
   private specUsed = false;
   /** Gamepad state from the last frame: sticks, and which buttons were down (for presses). */
-  private pad = { move: { x: 0, y: 0 }, fire: false, zoom: false, sprint: false, jump: false, use: false, leanL: false, leanR: false, back: false, prev: [] as boolean[] };
+  private pad = { move: { x: 0, y: 0 }, fire: false, zoom: false, sprint: false, breath: false, jump: false, use: false, leanL: false, leanR: false, back: false, alt: false, prev: [] as boolean[] };
   /**
    * The d-pad's left and right, each press told apart where it began: pressed while aiming it is a lean (held, until let
    * go or the aim ends; never a weapon switch); pressed otherwise it is a weapon switch, made when let go, unless the
    * aim began meanwhile. `at` is when it went down, 0 for not held.
    */
   private dpad = { l: { at: 0, lean: false, aimed: false }, r: { at: 0, lean: false, aimed: false } };
+  /** D-pad down was pressed while aiming: it is the second trigger, never the respawn, until it is let go or the aim ends. */
+  private dpadAlt = false;
+  /** When R3 went down on foot (0: not held, or its hold is done): a tap is the camera, made when let go; a hold the fire mode. */
+  private padR3At = 0;
   /** When B went down (0: not held), and whether the hold already made prone (a tap is the crouch). */
   private padBAt = 0;
   /** When View / Back went down on the controller (0: not down): a tap is the whole map, held it is the scoreboard. */
@@ -291,6 +299,7 @@ export class InputState {
       (e) => {
         // The chat box has the keyboard: it handles its own keys (Enter, Esc, Tab).
         if (this.typing) return;
+        if (this.locked && !e.repeat) this.noteHand();
         if (e.code === 'Tab' || e.code === 'F3' || e.code === 'F5') e.preventDefault();
         // Safari otherwise acts on plain letter keys in play (e.g. the character/emoji picker).
         else if (this.locked && !e.metaKey && !e.ctrlKey && e.code !== 'Escape' && !/^F\d+$/.test(e.code)) e.preventDefault();
@@ -334,6 +343,8 @@ export class InputState {
       }
     };
     window.addEventListener('pointerdown', buttons, opts);
+    // (A finger on the screen or a mouse button, whatever is under it; a button on the screen keeps its press to itself.)
+    window.addEventListener('pointerdown', () => this.locked && this.noteHand(), { ...opts, capture: true });
     window.addEventListener('pointerup', buttons, opts);
     canvas.addEventListener('contextmenu', (e) => e.preventDefault(), opts);
     // The side buttons are quick melee in play, not the browser's back and forward.
@@ -758,7 +769,7 @@ export class InputState {
     this.keys.clear();
     this.throwAiming = false;
     this.aimLatch.cancel();
-    this.wheelKeyAt = this.padWheelAt = 0;
+    this.wheelKeyAt = this.padWheelAt = this.padR3At = 0;
     this.closeWheel(false);
     // (Hold to crouch: the key's release won't come now.)
     if (this.crouchHold) this.endCrouchHold();
@@ -781,8 +792,9 @@ export class InputState {
     this.padRebase = true;
     const p = this.pad;
     p.move = { x: 0, y: 0 };
-    p.fire = p.zoom = p.sprint = p.jump = p.use = p.leanL = p.leanR = p.back = false;
-    this.dpad.l.at = this.dpad.r.at = this.padBAt = this.padBackAt = 0;
+    p.fire = p.zoom = p.sprint = p.breath = p.jump = p.use = p.leanL = p.leanR = p.back = p.alt = false;
+    this.dpad.l.at = this.dpad.r.at = this.padBAt = this.padBackAt = this.padR3At = 0;
+    this.dpadAlt = false;
   }
 
   /** In play: the mouse is captured, or (phones and tablets) touch play is on. */
@@ -827,9 +839,12 @@ export class InputState {
     this.aimLatch.cancel();
   }
 
-  /** The sprint key (Shift by default), or a controller's sprint button: through a scope it holds your breath (it sprints otherwise). */
+  /**
+   * The sprint key (Shift by default), or a controller's L3 while it is down: through a scope it holds your breath. (On a
+   * controller sprint is a toggle that a still stick ends, so it can't stand for this: standing is when you'd want it.)
+   */
   get holdingBreath(): boolean {
-    return this.active('sprint') || this.pad.sprint;
+    return this.active('sprint') || this.pad.breath;
   }
 
   /**
@@ -852,6 +867,7 @@ export class InputState {
     if (!this.active('fire') && !this.pad.fire) this.fireLatch = false;
     const scale = this.sensitivityScale * this.mouse.sensitivity;
     const invert = this.mouse.invertY ? -1 : 1;
+    if (move.dx || move.dy || touch.dx || touch.dy) this.handLook = true;
     if (this.wheelOpen) {
       // The wheel takes the look: the mouse points it (about 120 pixels to the rim) and the view holds still.
       this.aimWheel(this.wheelAim.x + move.dx / 120, this.wheelAim.y + move.dy / 120);
@@ -868,11 +884,24 @@ export class InputState {
     const key = (pos: string, neg: string) => (this.active(pos) ? 1 : 0) - (this.active(neg) ? 1 : 0);
     // (Following someone, the look keys that also pick players don't turn: the camera follows them.)
     if (!this.spectating || this.spectatingFree) {
+      if (key('lookRight', 'lookLeft') || key('lookUp', 'lookDown')) this.handLook = true;
       this.yaw += key('lookRight', 'lookLeft') * KEY_TURN * scale * dt;
       this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch + key('lookUp', 'lookDown') * KEY_TURN * 0.7 * scale * invert * dt));
     }
     this.pollPad(dt, scale, invert);
     if (held) [this.yaw, this.pitch] = held;
+  }
+
+  /** A hand turned the view (or would have: held by ice, or taken by the recoil) since it was last asked: mouse, finger, look keys, the right stick past its dead zone. */
+  private handLook = false;
+  /** A hand did something else that says they are there: any key, button or touch in play, writing in the chat. */
+  noteHand(): void {
+    this.handLook = true;
+  }
+  takeHandLook(): boolean {
+    const by = this.handLook;
+    this.handLook = false;
+    return by;
   }
 
   /** Frozen solid (by chill, shared sim/frost.ts, or in a freeze blast's ice): the look holds still until you thaw. Set by the session each frame. */
@@ -900,8 +929,9 @@ export class InputState {
     this.padId ??= pad?.id ?? null;
     if (!pad || this.padRebase) {
       p.move = { x: 0, y: 0 };
-      p.fire = p.zoom = p.sprint = p.jump = p.use = p.leanL = p.leanR = p.back = false;
-      this.dpad.l.at = this.dpad.r.at = this.padBAt = this.padBackAt = 0;
+      p.fire = p.zoom = p.sprint = p.breath = p.jump = p.use = p.leanL = p.leanR = p.back = p.alt = false;
+      this.dpad.l.at = this.dpad.r.at = this.padBAt = this.padBackAt = this.padR3At = 0;
+    this.dpadAlt = false;
       // (Its next reading is a fresh start: nothing it held then counts as pressed or let go.)
       if (!pad) {
         this.padRebase = true;
@@ -926,6 +956,7 @@ export class InputState {
     // The stick has its own look and aim speeds, apart from the mouse's.
     scale = this.padSensitivityScale * this.mouse.padLook;
     if (down.some(Boolean) || lx || ly || rx || ry) this.padActive = true;
+    if (rx || ry || down.some((on, i) => on && !p.prev[i])) this.handLook = true;
     p.move = { x: lx, y: -ly };
     // Squared response: fine aim near the centre, fast turns at full tilt. With the wheel open the right stick points it.
     if (this.wheelOpen) {
@@ -936,6 +967,7 @@ export class InputState {
       this.yaw += rx * Math.abs(rx) * STICK_TURN * scale * slow * dt;
       this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch - ry * Math.abs(ry) * STICK_TURN * 0.7 * scale * slow * invert * dt));
     }
+    p.alt = false;
     p.fire = !!down[PAD.rt];
     p.zoom = !!down[PAD.lt];
     // View / Back shows the scoreboard while held; Menu opens the pause menu (the page lets the mouse go).
@@ -959,7 +991,8 @@ export class InputState {
       if (pressed(PAD.right) || pressed(PAD.down)) this.classCursor = (this.classCursor + 1) % n;
       if (pressed(PAD.a)) this.chooseClass(this.classCursor);
       else if (pressed(PAD.b)) this.classMenu = false;
-      p.jump = p.use = p.leanL = p.leanR = false;
+      p.breath = p.jump = p.use = p.leanL = p.leanR = this.dpadAlt = false;
+      this.padR3At = 0;
       p.prev = down;
       return;
     }
@@ -976,12 +1009,18 @@ export class InputState {
       if (pressed(PAD.y)) this.specToggle = true;
       p.sprint = !!down[PAD.l3];
       if (down.some(Boolean) || lx || ly || rx || ry) this.specUsed = true;
-      p.leanL = p.leanR = false;
-      this.dpad.l.at = this.dpad.r.at = this.padBAt = 0;
+      p.breath = p.leanL = p.leanR = this.dpadAlt = false;
+      this.dpad.l.at = this.dpad.r.at = this.padBAt = this.padR3At = 0;
       p.prev = down;
       return;
     }
-    if (pressed(PAD.l3)) {
+    const aimHeldNow = this.altTrigger || combatPrefs().aim === 'hold' ? p.zoom || this.active('aim') : this.aimShown;
+    // Through a scope L3 holds your breath while it is down, and starts no sprint.
+    const steady = this.breathScope && aimHeldNow && !(this.overShoulder && !this.inVehicle);
+    p.breath = steady && !!down[PAD.l3];
+    // L3 sprints; on foot in third person, pressed while aiming (LT held or toggled), it swaps the camera's shoulder.
+    if (pressed(PAD.l3) && this.overShoulder && !this.inVehicle && aimHeldNow) this.onAction.get('shoulder')?.();
+    else if (pressed(PAD.l3) && !steady) {
       p.sprint = !p.sprint;
       if (p.sprint) this.sprintPressed();
     }
@@ -995,8 +1034,7 @@ export class InputState {
     // B: a tap is crouch (a toggle, made when let go); held PAD_PRONE_MS on foot it is prone (a toggle); in a vehicle it
     // is the duck at once. Pressed while aiming (LT held or toggled, as the d-pad's lean) it is Dodge, at once: a dodge-step,
     // or crouched a combat roll; that press never crouches.
-    const aimingForB = this.altTrigger || combatPrefs().aim === 'hold' ? p.zoom || this.active('aim') : this.aimShown;
-    if (!this.inVehicle && pressed(PAD.b) && aimingForB) {
+    if (!this.inVehicle && pressed(PAD.b) && aimHeldNow) {
       this.dodgeQueued = true;
       this.padBAt = 0;
     } else if (this.inVehicle) {
@@ -1030,7 +1068,7 @@ export class InputState {
     }
     // D-pad left / right: aiming (LT held, or the aim toggled on) they lean; otherwise the previous and next weapon.
     // (Held aim is read fresh: the last sample's answer is a frame old. A toggled aim is the latch.)
-    const aimingNow = aimingForB;
+    const aimingNow = aimHeldNow;
     const dpadSide = (d: { at: number; lean: boolean; aimed: boolean }, i: number): { lean: boolean; switched: boolean } => {
       let switched = false;
       if (pressed(i)) {
@@ -1059,6 +1097,7 @@ export class InputState {
         this.closeWheel(true);
         this.padPicked = true;
       } else if (pressed(PAD.up)) this.closeWheel(false);
+      this.padR3At = 0;
       p.prev = down;
       return;
     }
@@ -1077,17 +1116,36 @@ export class InputState {
       else if (this.padOrderAt && now - this.padOrderAt < WHEEL_HOLD_MS) this.sayQueued = PING;
       this.padOrderAt = 0;
     }
-    if (pressed(PAD.down)) this.respawnQueued = true;
+    // D-pad down: pressed while aiming (LT held, or the aim toggled on) it is the second trigger (middle mouse), held until
+    // it is let go or the aim ends, and whatever the gun can do with it, it asks for nothing else; else the respawn.
+    // (A pair, a raised shield and a melee weapon have theirs on LT already.)
+    const aimHeld = aimingNow || p.zoom;
+    if (pressed(PAD.down)) {
+      this.dpadAlt = aimHeld;
+      if (!aimHeld) this.respawnQueued = true;
+    }
+    if (!down[PAD.down] || !aimHeld) this.dpadAlt = false;
+    p.alt = this.dpadAlt && aimingNow && !this.altTrigger && !this.inVehicle;
     // LB: hold to aim a throw, let go to throw (like G).
     if (pressed(PAD.lb)) this.throwAiming = true;
     if (!down[PAD.lb] && p.prev[PAD.lb] && this.throwAiming) {
       this.throwAiming = false;
       this.throwQueued = true;
     }
-    // R3: the view (third person on foot, the vehicle's camera in one; each job checks where you are).
-    if (pressed(PAD.r3)) {
-      this.onAction.get('thirdPerson')?.();
-      this.onAction.get('vehicleCamera')?.();
+    // R3 in a vehicle: its camera, at once (each job checks where you are). On foot a tap is third person, made when let
+    // go, and a hold the fire mode, once.
+    if (this.inVehicle) {
+      this.padR3At = 0;
+      if (pressed(PAD.r3)) {
+        this.onAction.get('thirdPerson')?.();
+        this.onAction.get('vehicleCamera')?.();
+      }
+    } else if (pressed(PAD.r3)) this.padR3At = now;
+    else if (this.padR3At) {
+      const kept = now - this.padR3At >= PAD_MODE_MS;
+      if (down[PAD.r3] && kept) this.fireModeQueued = true;
+      else if (!down[PAD.r3]) this.onAction.get('thirdPerson')?.();
+      if (!down[PAD.r3] || kept) this.padR3At = 0;
     }
     p.prev = down;
   }
@@ -1213,8 +1271,8 @@ export class InputState {
     // button (it holds the fire action) pulls both triggers.
     if (this.pairTrigger && (this.altTap || (this.touchEngaged && (this.virt.has('fire') || this.fireTap === 'touch')))) buttons |= BUTTON_ALT;
     this.altTap = false;
-    // The second trigger (middle mouse: grenade launcher, alt fire…).
-    if (this.active('altFire')) buttons |= BUTTON_ALT;
+    // The second trigger (middle mouse, a controller's LT + D-pad down: grenade launcher, alt fire…).
+    if (this.active('altFire') || this.pad.alt) buttons |= BUTTON_ALT;
     if (this.throwQueued) buttons |= BUTTON_THROW;
     // Quick melee (a side mouse button or Y: a punch or kick, or a swing of a melee weapon in hand).
     if (this.active('melee')) buttons |= BUTTON_MELEE;

@@ -30,7 +30,6 @@
     "hold": { "style": "pistol", "grip": [0, -0.042, -0.133], "support": [-0.02, -0.052, -0.123], "rake": 26, "trigger": [0, -0.018, -0.068], "strap": [0, -0.036, -0.111], "web": [0, 0.017, -0.105] },
     "impactSound": "impact.flesh.14",
     "muzzleAt": [0, 0.053, 0.17],
-    "fallback": "weapons/revolver.glb",
     "sound": "fire.revolver"
   },
   "notes": {

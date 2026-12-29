@@ -2,13 +2,14 @@ import { unlockShown, type LevelInfo, type MatchProgress, type Unlock } from '@t
 import { reduceFlashing } from './reduceFlashing.ts';
 import { unlockPicture, type PortraitOf } from './unlockPicture.ts';
 import { VotePad } from './votePad.ts';
+import type { CardResult } from './afterMatch.ts';
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const pctOf = (l: LevelInfo) => (l.need ? Math.min(100, (l.into / l.need) * 100) : 100);
 const time = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 /** What a new unlock is called on its card ("New character"). */
-const UNLOCK_NOUN: Record<string, string> = { character: 'character', weapon: 'weapon', map: 'map', mode: 'mode', tileset: 'tileset' };
+const UNLOCK_NOUN: Record<string, string> = { character: 'character', weapon: 'weapon', map: 'map', mode: 'mode', tileset: 'Style Pack' };
 
 /** At most this many unlock cards on the row (a big level jump): the rest as "+N more" (each in its picker, open). */
 export const MAX_CARDS = 6;
@@ -27,6 +28,26 @@ function unlockCard(u: Unlock, portraitOf?: PortraitOf): HTMLElement {
   name.textContent = as.name;
   card.append(unlockPicture(u.kind, as.id, portraitOf), small, name);
   return card;
+}
+
+/** The card's first line: how the match ended, and the score as the scoreboard has it (game/afterMatch.ts cardResult). */
+function resultLine(r: CardResult): HTMLElement {
+  const line = document.createElement('div');
+  line.className = `mp-result ${r.kind}`;
+  const title = document.createElement('h2');
+  title.textContent = r.title;
+  const score = document.createElement('div');
+  score.className = 'mp-score';
+  for (const s of r.score) {
+    const one = document.createElement('span');
+    const n = document.createElement('b');
+    n.textContent = String(s.n);
+    n.style.color = s.color;
+    one.append(s.name, ' ', n);
+    score.append(one);
+  }
+  line.append(title, score);
+  return line;
 }
 
 /** A choice on the card's foot (P5): Play again · Next map · Edit a copy in MapMaker · Menu, or Ready / Vote online. */
@@ -75,12 +96,16 @@ export class ProgressScreen {
     return !this.el.hidden;
   }
 
-  /** Show a match's progress (again, if hidden for the Tab board: the bar stays where it got to), with its choices. */
-  show(p: MatchProgress, actions: readonly AfterAction[] = []): void {
+  /**
+   * Show a match's progress (again, if hidden for the Tab board: the bar stays where it got to), with its choices.
+   * `result`: how the match ended, for the card's first line (asked once, as the card is drawn; null: none).
+   */
+  show(p: MatchProgress, actions: readonly AfterAction[] = [], result: () => CardResult | null = () => null): void {
     const first = this.el.hidden;
     this.el.hidden = false;
     this.el.parentElement?.classList.add('progress-on');
     if (this.shownFor === p) {
+      this.markResult();
       this.drawActions(actions, first);
       this.pollPad();
       return;
@@ -111,6 +136,9 @@ export class ProgressScreen {
       stat('Time', time(s.seconds)),
     ].join('')}</div>
 <div class="mp-actions" role="group" aria-label="After the match"></div>`;
+    const how = result();
+    if (how) this.el.prepend(resultLine(how));
+    this.markResult();
     const cardsBox = this.el.querySelector<HTMLElement>('.mp-cards')!;
     if (p.unlocked.length) {
       cardsBox.append(...p.unlocked.slice(0, MAX_CARDS).map((u) => unlockCard(u, this.portraitOf)));
@@ -270,10 +298,15 @@ export class ProgressScreen {
     if (r.cast !== null) buttons[r.cast]?.click();
   }
 
+  /** The card says how the match ended: the score at the top steps aside (style.css, #hud.result-on). */
+  private markResult(): void {
+    this.el.parentElement?.classList.toggle('result-on', !!this.el.querySelector('.mp-result'));
+  }
+
   /** Hide it (the Tab board, or the intermission over). `forget`: the match is over, so the next show starts afresh. */
   hide(forget = false): void {
     this.el.hidden = true;
-    this.el.parentElement?.classList.remove('progress-on');
+    this.el.parentElement?.classList.remove('progress-on', 'result-on');
     if (forget) {
       this.clearTimers();
       this.shownFor = null;
@@ -282,7 +315,7 @@ export class ProgressScreen {
 
   dispose(): void {
     this.clearTimers();
-    this.el.parentElement?.classList.remove('progress-on');
+    this.el.parentElement?.classList.remove('progress-on', 'result-on');
     this.el.remove();
   }
 

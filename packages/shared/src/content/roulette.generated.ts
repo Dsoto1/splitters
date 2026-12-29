@@ -74,6 +74,13 @@ export const ROULETTE_DATA = {
     'core.churchill': 'core.smg',
     'core.patton': 'core.revolver',
     'core.sheetghost': 'core.freeze_ray',
+    'core.annieoakley': 'core.marksman',
+    'core.ameliaearhart': 'core.flare_gun',
+    'core.cleopatra': 'core.spear',
+    'core.joanofarc': 'core.spear',
+    'core.houdini': 'core.pistol',
+    'core.rasputin': 'core.revolver',
+    'core.apexscrapper': 'core.plasma',
   },
   groups: {
     soldiers: 'core.rifle',

@@ -37,7 +37,11 @@
     "table",
     "tool",
     "wall",
-    "library"
+    "library",
+    "school",
+    "plant",
+    "vessel",
+    "tomb"
   ],
   "pack": {
     "id": "tiletrigger-kitprops",
@@ -50,9 +54,25 @@
   "budgets": {
     "maxBytes": 140000,
     "maxBytesByKind": {
-      "container": 320000
+      "lightglobe": 196000,
+      "container": 320000,
+      "fountaincorner": 170000,
+      "set": 350000,
+      "stainedglass": 280000,
+      "tenniscourt": 320000,
+      "palm": 170000,
+      "flatwagon": 170000,
+      "locomotive": 320000, "passenger": 255000, "hopperwagon": 187000, "containercar": 231000, "tankcar": 218000, "diesel": 256000, "metrocar": 207000, "lightwagon": 164000,
+      "storagetank": 200000, "watertower": 200000, "armytruck": 200000
     },
     "triangles": {
+      "rubble": [340, 170, 80], "brickrubble": [420, 88, 80], "castblock": [220, 12], "brokenbarrier": [440, 40, 32], "stonealtar": [800, 166, 90], "stoutcolumn": [600, 104], "hangingmoss": [820, 52, 14],
+      "television": [700, 200, 90], "widerug": [700, 200, 60], "pail": [700, 260, 80], "cornerdesk": [500, 200, 160], "taverntable": [900, 320, 160],
+      "piperack": [1200, 640, 200], "oldbookcase": [1500, 520, 260], "fusiongenerator": [700, 220, 110], "slopedskip": [560, 170, 60], "townskip": [420, 260, 90], "canisterrack": [1500, 290, 205], "stationtable": [300, 180, 130], "poleflag": [520, 200, 100], "gravemound": [420, 190, 50], "pumpkin": [900, 240, 90], "roundshield": [1100, 200, 130],
+      "stag": [1080, 570, 190], "fox": [920, 510, 200], "blockwall": [1000, 390, 170], "roundarch": [920, 370, 145], "signpost": [150, 50, 50], "tallcolumn": [1180, 185, 110], "wallpier": [230, 80, 45], "rockspire": [450, 195, 90], "timbersupport": [400, 90, 90],
+      "walltorch": [520, 115, 60], "shortcolumn": [580, 100, 40], "clusterpedestal": [1010, 225, 90], "stonepillar": [300, 124, 45], "crossstone": [155, 100, 55], "brokenstone": [110, 65, 60], "roundstone": [240, 90, 50], "backedbench": [190, 90, 40], "haybale": [590, 115, 25], "baretree": [640, 105, 50], "firebowl": [1060, 190, 110], "hungbanner": [470, 75, 40], "trestletable": [390, 115, 70], "carvedchair": [260, 110, 75], "swordrack": [560, 262, 125], "opencoffin": [420, 95, 45], "deskcomputer": [410, 95, 65],
+      "pottedplant": [500, 60, 40], "petrolcan": [300, 120, 50], "wheeliebin": [630, 170, 80], "parasoltable": [860, 100, 60], "gasbottle": [1040, 410, 90], "rucksack": [830, 290, 60], "standtorch": [490, 100, 60], "ironsheet": [1520, 310, 120], "forkedlog": [310, 60, 40], "portradio": [250, 80, 30], "powderkeg": [620, 140, 50], "looseplanks": [170, 70, 50], "litcampfire": [440, 150, 60], "firering": [430, 270, 220], "digshovel": [260, 140, 70], "cookpot": [470, 150, 40],
+      "airlock": [990, 390, 120], "hullsection": [880, 420, 100], "hullcolumn": [670, 280, 50], "pipecolumn": [1170, 350, 20], "framework": [710, 210, 160], "hullwall": [700, 260, 140], "hulldoorway": [290, 180, 50], "floorplate": [120, 50, 10], "floorfan": [490, 270, 70], "floorlight": [30, 30, 30], "floorvent": [110, 80, 50], "cables": [1160, 360, 150], "platform": [700, 320, 160], "floorwindow": [200, 70, 60], "lightglobe": [1560, 920, 310], "viewport": [620, 320, 100], "itemstand": [340, 180, 80], "desklamp": [410, 120, 50], "floorlamp": [400, 160, 50], "openshelf": [470, 230, 90], "columnplant": [1170, 340, 100], "kitchenunit": [170, 100, 30], "clubsofa": [1210, 430, 80], "barstool": [600, 190, 90], "roundbin": [740, 180, 50], "slimfridge": [210, 120, 40], "pedestaltable": [1260, 330, 110], "leafyplant": [1120, 360, 120], "rolledsofa": [1220, 390, 80], "glasschandelier": [1470, 480, 170], "slimoven": [890, 210, 30],
       "crate": [
         700,
         140,
@@ -168,11 +188,7 @@
         124,
         54
       ],
-      "bed": [
-        420,
-        240,
-        90
-      ],
+      "bed": [560, 240, 110],
       "cornersofa": [
         240,
         100,
@@ -205,8 +221,8 @@
       ],
       "bakery": [
         1300,
-        542,
-        108
+        568,
+        116
       ],
       "checkout": [
         420,
@@ -226,7 +242,7 @@
       "produce": [
         1100,
         300,
-        110
+        112
       ],
       "console": [
         460,
@@ -353,6 +369,11 @@
         300,
         78
       ],
+      "doorleaf": [
+        1040,
+        420,
+        80
+      ], "doorhardware": [900, 420, 40],
       "deskhutch": [
         620,
         160,
@@ -398,10 +419,147 @@
         300,
         116
       ],
+      "fountaincorner": [
+        2400,
+        790,
+        200
+      ],
+      "parkingrow": [
+        2700,
+        780,
+        72
+      ],
       "bannerpost": [
         360,
         280,
         20
+      ],
+      "flagpole": [
+        900,
+        380,
+        90
+      ],
+      "pot": [
+        1000,
+        260,
+        120
+      ],
+      "brokenpot": [
+        890,
+        270,
+        110
+      ],
+      "barrel": [
+        1010,
+        148,
+        40
+      ],
+      "shelter": [
+        840,
+        148,
+        40
+      ],
+      "campfire": [
+        680,
+        150,
+        60
+      ],
+      "tinlantern": [
+        270,
+        140,
+        80
+      ],
+      "polebanner": [
+        760,
+        200,
+        100
+      ],
+      "leanto": [
+        480,
+        68,
+        60
+      ],
+      "smallplant": [
+        380,
+        130,
+        60
+      ],
+      "coins": [
+        1260,
+        260,
+        100
+      ],
+      "coinbag": [
+        930,
+        260,
+        110
+      ],
+      "skull": [
+        420,
+        140,
+        70
+      ],
+      "coffin": [
+        450,
+        200,
+        110
+      ],
+      "chest": [
+        720,
+        240,
+        120
+      ],
+      "stump": [
+        270,
+        52,
+        30
+      ],
+      "log": [
+        510,
+        100,
+        40
+      ],
+      "longtent": [
+        860,
+        200,
+        70
+      ],
+      "handcart": [
+        960,
+        400,
+        130
+      ],
+      "rowboat": [
+        700,
+        168,
+        110
+      ],
+      "fountain": [
+        1620,
+        440,
+        330
+      ],
+      "locomotive": [
+        5200,
+        1120,
+        400
+      ], "passenger": [3900, 760, 180], "hopperwagon": [3000, 820, 190], "railtrack": [1240, 180, 64], "containercar": [3300, 930, 110], "tankcar": [4050, 820, 200], "lightwagon": [2400, 710, 270], "diesel": [4000, 880, 150], "metrocar": [3200, 750, 100], "tram": [1800, 590, 210],
+      "skytrain": [1000, 256, 176], "guideway": [230, 100, 12], "skypylon": [320, 288, 148], "skypier": [230, 206, 54],
+      "roadlight": [660, 226, 70], "trafficlight": [550, 265, 55], "namesign": [390, 134, 26], "signgantry": [652, 363, 115], "powerline": [1510, 640, 164], "guardframe": [412, 252, 118], "floodmast": [567, 152, 103], "yardlamp": [351, 173, 55], "pallet": [227, 213, 45], "fueltank": [930, 414, 95], "storagetank": [2480, 714, 154], "watertower": [2060, 565, 160], "armytruck": [2460, 600, 336],
+      "flatwagon": [
+        2700,
+        600,
+        130
+      ],
+      "candles": [
+        660,
+        200,
+        100
+      ],
+      "gatewaysign": [
+        700,
+        470,
+        30
       ],
       "marker": [
         60,
@@ -473,6 +631,30 @@
         280,
         110
       ],
+      "tenniscourt": [
+        8500,
+        3300
+      ],
+      "gravestones": [
+        1500,
+        420,
+        160
+      ],
+      "obelisk": [
+        560,
+        300,
+        120
+      ],
+      "classstone": [
+        1150,
+        180,
+        110
+      ],
+      "mulchbed": [
+        360,
+        100,
+        48
+      ],
       "chalkboard": [
         220,
         90,
@@ -536,17 +718,13 @@
       "trophycase": [
         1600,
         600,
-        40
+        120
       ],
-      "honours": [
-        300,
-        120,
-        40
-      ],
+      "honours": [2200, 160, 40],
       "vaultbay": [
         1400,
         500,
-        60
+        108
       ],
       "bleacher": [
         400,
@@ -678,6 +856,11 @@
         200,
         110
       ],
+      "set": [
+        3200,
+        1400,
+        480
+      ],
       "sinkmirror": [
         300,
         160,
@@ -691,6 +874,11 @@
         2400,
         900,
         400
+      ],
+      "schoolfittings": [
+        2000,
+        1000,
+        260
       ],
       "plankcrate": [
         3400,
@@ -721,6 +909,181 @@
         1800,
         400,
         100
+      ],
+      "potted": [
+        1100,
+        360,
+        140
+      ],
+      "lamppost": [
+        500,
+        310,
+        120
+      ],
+      "lanternpost": [
+        320,
+        220,
+        80
+      ],
+      "bedstead": [
+        1170,
+        310,
+        92
+      ],
+      "bunkbed": [
+        1050,
+        340,
+        200
+      ],
+      "drawers": [
+        500,
+        270,
+        66
+      ],
+      "crewbunk": [
+        230,
+        106,
+        60
+      ],
+      "coatrack": [
+        1500,
+        420,
+        80
+      ],
+      "homefire": [
+        650,
+        110,
+        48
+      ],
+      "palm": [
+        1950,
+        640,
+        110
+      ],
+      "bottlecrate": [
+        1450,
+        470,
+        60
+      ],
+      "speaker": [
+        400,
+        250,
+        24
+      ],
+      "roundrug": [
+        1080,
+        460,
+        130
+      ],
+      "longtable": [
+        300,
+        160,
+        50
+      ],
+      "opencarton": [
+        480,
+        170,
+        32
+      ],
+      "firstaid": [
+        330,
+        150,
+        56
+      ],
+      "terminal": [
+        210,
+        76,
+        30
+      ],
+      "stationdesk": [
+        410,
+        150,
+        50
+      ],
+      "standconsole": [
+        210,
+        68,
+        48
+      ],
+      "wideconsole": [
+        530,
+        114,
+        60
+      ],
+      "computerbank": [
+        1090,
+        154,
+        84
+      ],
+      "walldisplay": [
+        410,
+        104,
+        84
+      ],
+      "globetable": [
+        850,
+        254,
+        62
+      ],
+      "maptable": [
+        360,
+        150,
+        92
+      ],
+      "powerunit": [
+        670,
+        250,
+        94
+      ],
+      "stationchair": [
+        210,
+        174,
+        106
+      ],
+      "supplychest": [
+        186,
+        116,
+        20
+      ],
+      "cargocrate": [
+        210,
+        102,
+        12
+      ],
+      "canister": [
+        530,
+        300,
+        154
+      ],
+      "oreskip": [
+        312,
+        130,
+        68
+      ],
+      "toilet": [
+        500,
+        170,
+        64
+      ],
+      "basin": [
+        520,
+        210,
+        64
+      ],
+      "showerstall": [
+        420,
+        200,
+        66
+      ],
+      "sinkunit": [
+        230,
+        90,
+        44
+      ],
+      "bathtub": [
+        690,
+        270,
+        58
       ]
     }
   },
@@ -1180,6 +1543,667 @@
       "model": "kit.container.site_office",
       "variant": 0,
       "scale": 1
+    },
+    "prop.plant_small": {
+      "model": "kit.plant.small",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.lantern": {
+      "model": "kit.camp.lantern",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.campfire": {
+      "model": "kit.camp.fire",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.banner": {
+      "model": "kit.camp.banner",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.awning": {
+      "model": "kit.camp.awning",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_candles": {
+      "model": "kit.tomb.candles",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_coin_pile": {
+      "model": "kit.tomb.coins",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_coin_bag": {
+      "model": "kit.tomb.coin_bag",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_skull": {
+      "model": "kit.tomb.skull",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_urn": {
+      "model": "kit.vessel.urn",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_urn_broken": {
+      "model": "kit.vessel.urn_broken",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_vase": {
+      "model": "kit.vessel.vase",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dungeon_barrel": {
+      "model": "kit.vessel.barrel",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.coffin": {
+      "model": "kit.tomb.coffin",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_chest": {
+      "model": "kit.tomb.chest",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.stump": {
+      "model": "kit.camp.stump",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.log": {
+      "model": "kit.camp.log",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.tent": {
+      "model": "kit.camp.frame",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.tent_canvas": {
+      "model": "kit.camp.shelter",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sv_tent": {
+      "model": "kit.camp.tent_long",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.cart": {
+      "model": "kit.camp.cart",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rowboat": {
+      "model": "kit.camp.rowboat",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.fountain": {
+      "model": "kit.monument.fountain",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_banner": {
+      "model": "kit.wall.banner",
+      "variant": 1,
+      "scale": 1,
+      "ownSize": true
+    },
+    "prop.rail_track": {
+      "model": "kit.train.track_narrow",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hm_desk_lamp": {
+      "model": "kit.house.desk_lamp",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.lightpost": {
+      "model": "kit.lamp.post",
+      "variant": 1,
+      "scale": 1,
+      "why": "collides as its post and its foot, inside the old post's half metre"
+    },
+    "prop.hm_floor_lamp": {
+      "model": "kit.house.floor_lamp",
+      "variant": 0,
+      "scale": 1,
+      "ownSize": true
+    },
+    "prop.sf_computer": {
+      "model": "kit.station.terminal",
+      "variant": 1,
+      "scale": 1
+    },
+    "prop.hm_shelf_large": {
+      "model": "kit.house.shelf_open_wide",
+      "variant": 3,
+      "scale": 1
+    },
+    "prop.hm_bookshelf": {
+      "model": "kit.house.shelf_open",
+      "variant": 3,
+      "scale": 1,
+      "why": "open between its boards, where the old one was one solid box to bots; all 61 stand flat against a wall"
+    },
+    "prop.hm_houseplant_tall": {
+      "model": "kit.house.plant_column",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hm_kitchen_counter_long": {
+      "model": "kit.house.counter",
+      "variant": 2,
+      "scale": 1
+    },
+    "prop.lantern_post": {
+      "model": "kit.lamp.lantern_post",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.computer_bank": {
+      "model": "kit.station.computer_bank",
+      "variant": 1,
+      "scale": 1
+    },
+    "prop.hm_bunk_bed": {
+      "model": "kit.bedroom.bunk_bed",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hm_armchair": {
+      "model": "kit.house.club_chair",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.coat_rack": {
+      "model": "kit.home.coat_rack",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sf_chest": {
+      "model": "kit.station.supply_chest",
+      "variant": 1,
+      "scale": 1,
+      "why": "collides as its body and lid in four boxes, with the outline of the old one box"
+    },
+    "prop.hm_rug": {
+      "model": "kit.library.rug",
+      "variant": 0,
+      "scale": 0.67,
+      "ownSize": true
+    },
+    "prop.hm_fireplace": {
+      "model": "kit.home.fireplace",
+      "variant": 2,
+      "scale": 1
+    },
+    "prop.hm_stool": {
+      "model": "kit.house.bar_stool",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.nc_monorail_track": {
+      "model": "kit.skytrain.beam",
+      "variant": 0,
+      "scale": 1,
+      "why": "its beam and the two rails on it in three boxes, with the outline of the old one box"
+    },
+    "prop.hm_nightstand": {
+      "model": "kit.bedroom.nightstand",
+      "variant": 1,
+      "scale": 1
+    },
+    "prop.hm_potted_palm": {
+      "model": "kit.home.palm",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.skip": {
+      "model": "kit.station.ore_skip",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sf_barrel": {
+      "model": "kit.station.barrel",
+      "variant": 0,
+      "scale": 1,
+      "why": "round: eight boxes in the outline of the old square one"
+    },
+    "prop.space_chair": {
+      "model": "kit.station.chair",
+      "variant": 1,
+      "scale": 1
+    },
+    "prop.hm_bin_large": {
+      "model": "kit.house.bin_round",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.barrier_high": {
+      "model": "kit.depot.guard_frame_high",
+      "variant": 1,
+      "scale": 1
+    },
+    "prop.candles": {
+      "model": "kit.home.candles",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hm_fridge": {
+      "model": "kit.house.fridge_slim",
+      "variant": 1,
+      "scale": 1
+    },
+    "prop.computer_wide": {
+      "model": "kit.station.wide_console",
+      "variant": 1,
+      "scale": 1
+    },
+    "prop.hm_bed_single": {
+      "model": "kit.bedroom.bed_single",
+      "variant": 1,
+      "scale": 1
+    },
+    "prop.hm_side_table": {
+      "model": "kit.house.table_pedestal",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.container": {
+      "model": "kit.station.canister",
+      "variant": 2,
+      "scale": 1
+    },
+    "prop.obelisk": {
+      "model": "kit.monument.obelisk",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.container_tall": {
+      "model": "kit.station.tall_canister",
+      "variant": 2,
+      "scale": 1
+    },
+    "prop.crate_bottles": {
+      "model": "kit.home.bottle_crate",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_table_long": {
+      "model": "kit.home.table_long",
+      "variant": 1,
+      "scale": 1
+    },
+    "prop.os_terminal": {
+      "model": "kit.station.desk_terminal",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.computer": {
+      "model": "kit.station.console",
+      "variant": 1,
+      "scale": 1
+    },
+    "prop.hm_houseplant": {
+      "model": "kit.house.plant_leafy",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sf_crate_large": {
+      "model": "kit.station.cargo_crate",
+      "variant": 0,
+      "scale": 1,
+      "why": "one box still"
+    },
+    "prop.holo_table": {
+      "model": "kit.station.globe_table",
+      "variant": 1,
+      "scale": 1
+    },
+    "prop.display_wall": {
+      "model": "kit.station.wall_display",
+      "variant": 1,
+      "scale": 1
+    },
+    "prop.railroad": {
+      "model": "kit.train.track",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hm_dresser": {
+      "model": "kit.bedroom.dresser",
+      "variant": 1,
+      "scale": 1
+    },
+    "prop.floor_lamp": {
+      "model": "kit.house.floor_lamp",
+      "variant": 0,
+      "scale": 1.06,
+      "ownSize": true
+    },
+    "prop.pallet": {
+      "model": "kit.depot.pallet",
+      "variant": 0,
+      "scale": 1,
+      "why": "one box still, as high as its boards"
+    },
+    "prop.hm_couch_large": {
+      "model": "kit.house.sofa_rolled",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.speaker": {
+      "model": "kit.home.speaker",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sf_fan": {
+      "model": "kit.hull.floor_fan",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sf_wall_astra_tall": {
+      "model": "kit.hull.wall_ribbed",
+      "variant": 2,
+      "scale": 1
+    },
+    "prop.sf_column_pipes": {
+      "model": "kit.hull.column_pipes",
+      "variant": 0,
+      "scale": 1,
+      "why": "one box still"
+    },
+    "prop.hm_bed_king": {
+      "model": "kit.bedroom.bed_king",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.os_console_corner": {
+      "model": "kit.station.corner_console",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hm_chandelier": {
+      "model": "kit.house.chandelier_glass",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sf_wall_cables_tall": {
+      "model": "kit.hull.wall_ducts",
+      "variant": 2,
+      "scale": 1
+    },
+    "prop.sf_wall_band_tall": {
+      "model": "kit.hull.wall_banded",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sf_wall_plastic_tall": {
+      "model": "kit.hull.wall_panelled",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hm_couch": {
+      "model": "kit.house.club_sofa",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.fuel_tank": {
+      "model": "kit.depot.fuel_tank",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hm_table_round": {
+      "model": "kit.house.table_oval",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sf_floor_light": {
+      "model": "kit.hull.floor_light",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rug_round": {
+      "model": "kit.home.rug_round",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hm_oven": {
+      "model": "kit.house.oven_slim",
+      "variant": 2,
+      "scale": 1
+    },
+    "prop.display_table": {
+      "model": "kit.station.map_table",
+      "variant": 1,
+      "scale": 1
+    },
+    "prop.os_power_unit": {
+      "model": "kit.station.power_unit",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.storage_tank": {
+      "model": "kit.depot.storage_tank",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sf_column_round": {
+      "model": "kit.hull.column_round",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sv_medkit_case": {
+      "model": "kit.home.first_aid",
+      "variant": 1,
+      "scale": 1
+    },
+    "prop.sf_crate": {
+      "model": "kit.station.cargo_crate",
+      "variant": 0,
+      "scale": 0.8929,
+      "why": "one box still; the larger crate at 0.8929 of its size"
+    },
+    "prop.space_bed": {
+      "model": "kit.bedroom.crew_bunk",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hm_kitchen_cabinet": {
+      "model": "kit.house.larder",
+      "variant": 2,
+      "scale": 1
+    },
+    "prop.os_floor_cables": {
+      "model": "kit.hull.cables_floor",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hm_chest_drawers": {
+      "model": "kit.bedroom.chest_drawers",
+      "variant": 1,
+      "scale": 1
+    },
+    "prop.os_truss": {
+      "model": "kit.hull.truss",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.os_airlock_frame": {
+      "model": "kit.hull.airlock",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hm_rug_round": {
+      "model": "kit.home.rug_round_large",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.subway_car": {
+      "model": "kit.train.metro_car",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sf_cable_long": {
+      "model": "kit.hull.cables_long",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.coal_car": {
+      "model": "kit.train.coal_tub",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sf_hanging_cables": {
+      "model": "kit.hull.cables_hanging",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sf_floor_squares": {
+      "model": "kit.hull.floor_plate",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sf_vent": {
+      "model": "kit.hull.floor_vent",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.cardboard_open": {
+      "model": "kit.home.carton_open",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.flatbed_wagon": {
+      "model": "kit.train.flatcar",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.os_wall_column": {
+      "model": "kit.hull.column",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.tank_car": {
+      "model": "kit.train.tank_wagon",
+      "variant": 2,
+      "scale": 1
+    },
+    "prop.container_car_blue": {
+      "model": "kit.train.container_wagon",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sf_low_wall_plates": {
+      "model": "kit.hull.wall_low",
+      "variant": 0,
+      "scale": 1,
+      "why": "drawn 20 cm thick, as thick as the old one stopped people; that one was drawn as a sheet"
+    },
+    "prop.sf_low_wall_triangles": {
+      "model": "kit.hull.wall_low",
+      "variant": 0,
+      "scale": 1,
+      "why": "drawn 20 cm thick, as thick as the old one stopped people; that one was drawn as a sheet"
+    },
+    "prop.mine_rails": {
+      "model": "kit.train.rails",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.os_frame_module": {
+      "model": "kit.hull.frame_module",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.ore_wagon": {
+      "model": "kit.train.ore_wagon",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hopper_wagon": {
+      "model": "kit.train.hopper_wagon",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.diesel": {
+      "model": "kit.train.diesel_shunter",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.container_car_red": {
+      "model": "kit.train.container_wagon",
+      "variant": 1,
+      "scale": 1
+    },
+    "prop.flatbed_car": {
+      "model": "kit.train.flat_trolley",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.nc_skytrain_front": {
+      "model": "kit.skytrain.cab",
+      "variant": 1,
+      "scale": 1
+    },
+    "prop.tram": {
+      "model": "kit.train.tram",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sf_item_holder": {
+      "model": "kit.hull.item_stand",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sf_doorway_a": {
+      "model": "kit.hull.doorway",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sf_floor_center": {
+      "model": "kit.hull.floor_plate",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.passenger_car": {
+      "model": "kit.train.passenger_car",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.lumber_car": {
+      "model": "kit.train.log_wagon",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.fountain_square": {
+      "model": "kit.monument.fountain",
+      "variant": 1,
+      "scale": 1
+    },
+    "prop.sf_low_wall_band": {
+      "model": "kit.hull.wall_half",
+      "variant": 0,
+      "scale": 1,
+      "why": "2 mm higher; drawn 20 cm thick, as thick as the old one stopped people; that one was drawn as a sheet"
     }
   }
 }

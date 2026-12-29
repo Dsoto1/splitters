@@ -1,0 +1,69 @@
+// <hand|asis|old> <seed> <minutes>
+import { readFileSync, appendFileSync } from 'node:fs';
+const W = '/home/user/wt/stj82';
+const S: any = await import(W + '/packages/shared/src/index.ts');
+const M: any = await import(W + '/packages/shared/src/match.ts');
+await S.initPhysics(); await M.initNavigation();
+const [what, seedS, minS] = process.argv.slice(2);
+const OUT = process.env.OUT!;
+const doc = JSON.parse(readFileSync(what === 'old' ? '/tmp/claude-0/s/944716166288/scratchpad/walk/stj-old.json' : W + '/maps/st_johns.json', 'utf8'));
+const r = S.loadMap(doc); if (!r.ok) throw new Error(JSON.stringify(r.issues).slice(0, 500));
+const map = r.map;
+const doors = map.entities.map((e: any, i: number) => ({ e, i })).filter((x: any) => x.e.kind === 'door');
+if (what === 'hand') for (const d of doors) if (!d.e.locked) d.e.auto = false;
+const m: any = new M.Match(map, { ...S.DEFAULT_CTF_RULES, scoreLimit: 0, timeLimitSeconds: 3600, weaponSet: 'chaos' }, Number(seedS));
+const teams = m.mode.host.teams.map((t: any) => t.id);
+for (let i = 0; i < 64; i++) m.addBot(`b${i}`, S.CORE_BOT_PROFILES[i % S.CORE_BOT_PROFILES.length], S.BOT_DIFFICULTIES.normal, true, { team: teams[i % 2] });
+const sc = m.scenario;
+const st = new Map<number, any>(doors.map((d: any) => [d.i, { d, w: S.doorWidth(d.e), h: S.doorHeight(d.e), opens: 0, shutBy: 0, shutAuto: 0, passes: 0, byOther: 0, shutTeam: 0, lastOpen: null, waits: [] as number[] }]));
+let tick = 0;
+const presses: { t: number; s: number; i: number }[] = [];
+let again = 0, wasted = 0;
+const set0 = sc.setDoor.bind(sc);
+const near = (d: any, p: any, r: number) => Math.hypot(p.x - d.e.position[0], p.z - d.e.position[2]) < r && Math.abs(p.y - d.e.position[1]) < 1.5;
+sc.setDoor = (d: any, target: number, by: number | null) => {
+  if (d.target !== target) {
+    const q = st.get(d.i);
+    if (target) { q.opens++; q.lastOpen = by; }
+    else if (by !== null) { q.shutBy++; const me = m.combatants().find((c: any) => c.slot === by); if (m.combatants().some((c: any) => c !== me && c.alive && c.faction === me.faction && near(d, c.move.pos, 3))) q.shutTeam++; }
+    else q.shutAuto++;
+  }
+  return set0(d, target, by);
+};
+const use0 = sc.use.bind(sc);
+sc.use = (slot: number, ...a: any[]) => {
+  const before = new Map(doors.map((d: any) => [d.i, sc.doors.get(d.i).target]));
+  use0(slot, ...a);
+  const c = m.combatants().find((x: any) => x.slot === slot);
+  for (const d of doors) if (near(d, c.move.pos, 2.7)) { const changed = before.get(d.i) !== sc.doors.get(d.i).target; if (presses.some((p) => p.s === slot && p.i === d.i && tick - p.t < 300)) again++; presses.push({ t: tick, s: slot, i: d.i }); if (!changed) wasted++; }
+};
+const last = new Map<number, any>();
+const hist = new Map<number, { x: number; y: number; z: number }[]>();
+const stuck: any[] = []; const since = new Map<number, number>();
+const T = Number(minS) * 60 * S.TICK_RATE;
+let slow = 0, time = 0;
+const t0 = Date.now();
+for (tick = 1; tick <= T; tick++) {
+  const a = performance.now(); m.step(); const ms = performance.now() - a; time += ms; if (ms > 16.7) slow++;
+  for (const c of m.combatants()) {
+    if (!c.alive || c.mount) { last.delete(c.slot); hist.delete(c.slot); since.delete(c.slot); continue; }
+    const p = c.move.pos; const q = last.get(c.slot);
+    if (q && Math.hypot(p.x - q.x, p.z - q.z) < 1) for (const d of st.values()) {
+      if (!near(d.d, p, 2.5)) continue;
+      const L = (v: any) => S.oboxLocal({ center: { x: d.d.e.position[0], y: 0, z: d.d.e.position[2] }, half: { x: 1, y: 1, z: 1 }, yaw: d.d.e.yaw }, v.x, v.z);
+      const [x1, z1] = L(p), [, z0] = L(q);
+      if (z0 * z1 < 0 && Math.abs(x1) < d.w / 2) { d.passes++; if (d.lastOpen !== null && d.lastOpen !== c.slot) d.byOther++; }
+    }
+    last.set(c.slot, { ...p });
+    if (tick % 30) continue;
+    // Half a second apart: within 0.6 m for 5 s, beside a door.
+    const h = hist.get(c.slot) ?? hist.set(c.slot, []).get(c.slot)!; h.push({ ...p }); if (h.length > 11) h.shift();
+    const d = doors.find((d: any) => near(d, p, 2.6));
+    const still = h.length === 11 && h.every((v) => Math.hypot(v.x - p.x, v.z - p.z) < 0.6);
+    if (d && still) { if (!since.has(c.slot)) { since.set(c.slot, tick); const b = c.bot?.brain ?? c.bot; stuck.push({ s: c.slot, i: d.i, t: +(tick / 60).toFixed(0), open: sc.doors.get(d.i).open, at: [+p.x.toFixed(1), +p.y.toFixed(1), +p.z.toFixed(1)], path: b?.path ? b.path.length - b.pathIndex : null, foe: !!(b?.targetSlot ?? b?.target), plan: b?.debug?.state ?? b?.state ?? null, long: 5 }); } else stuck.findLast((x) => x.s === c.slot).long = 5 + (tick - since.get(c.slot)!) / 60; }
+    else since.delete(c.slot);
+  }
+}
+const rows = [...st.values()].map((q) => `  ${q.d.e.id} ${q.d.e.style ?? 'sliding'} (${q.d.e.position.map((v: number) => +v.toFixed(1))}) auto ${q.d.e.auto} locked ${q.d.e.locked}: opened ${q.opens} passed ${q.passes} by others ${q.byOther} shut by hand ${q.shutBy} (mates near ${q.shutTeam}) shut itself ${q.shutAuto}`);
+appendFileSync(OUT, `== ${what} seed ${seedS} ${minS} min: doors ${doors.length}, presses at doors ${presses.length} again within 5 s ${again} without effect ${wasted}, tick mean ${(time / T).toFixed(2)} ms over 16.7: ${slow}, wall ${((Date.now() - t0) / 1000).toFixed(0)} s, score ${JSON.stringify(m.mode.scores ?? m.mode.host?.teamScores ?? null)}\n${rows.join('\n')}\n  still 5 s at a door: ${stuck.length}\n${stuck.map((x) => '   ' + JSON.stringify(x)).join('\n')}\n`);
+m.destroy(); process.exit(0);

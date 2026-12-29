@@ -19,12 +19,14 @@ import { currentFrameCap, loadRenderScale } from './game/graphicsSettings.ts';
 import { watchDisplayScale } from './game/displayScale.ts';
 import type { EditorApp, TestRequest } from './editor/editorApp.ts';
 import { FramePacer } from './game/framePacer.ts';
-import { EXPERIMENTAL_GROUP, FrontEnd, PICK_GROUP, type ArcadeMap } from './frontend/frontEnd.ts';
+import { EXPERIMENTAL_GROUP, FrontEnd, PICK_GROUP, ownEntry, type ArcadeMap, type Scenery } from './frontend/frontEnd.ts';
 import type { MenuScene } from './frontend/menuScene.ts';
+import { ownMapEntry } from './frontend/ownMaps.ts';
+import { suggestedBots } from './frontend/quickPlay.ts';
 import { ModelThumbnails } from './frontend/modelThumbs.ts';
 import { setWeaponIconSource } from './frontend/weaponIcons.ts';
 import type { PortraitRenderer } from './frontend/portraits.ts';
-import type { GameSession, SessionEnd, SessionOptions, Travel } from './game/session.ts';
+import type { GameSession, OnFootView, SessionEnd, SessionOptions, Travel } from './game/session.ts';
 import { dropListing } from './game/hub.ts';
 import { MAP_INDEX, builtInMapJson, loadBuiltInMap, type MapIndexEntry } from './mapIndex.ts';
 import { loadMapContent } from './mapContentLoader.ts';
@@ -43,9 +45,11 @@ import { recordStoryWin } from './campaign/storyProgress.ts';
 import { loadSignaling, type HostLink, type Transport } from './game/transport.ts';
 import type { Handoff } from './game/peerLink.ts';
 import { seededRng, testMode } from './testMode.ts';
+import { watchCalm } from './game/reduceFlashing.ts';
 import { hideLoadingScreen, showLoadingScreen } from './loadingScreen.ts';
 import { bootStarted, bootStep, finishBoot, preloadImage } from './boot.ts';
 import { guardRoute, isCurrentRoute } from './routeGuard.ts';
+import { HOME_ART } from './frontend/design/homeArt.generated.ts';
 import { SHIPPED_PORTRAITS } from './frontend/portraitIndex.ts';
 import { shippedCardPicture, shippedPicture } from './frontend/mapThumbs.ts';
 import { joinParty, myParty, rememberJoin } from './game/party.ts';
@@ -59,6 +63,8 @@ const params = new URLSearchParams(location.search);
 const TEST = testMode();
 // Phones and tablets: html.touch (bigger tap targets; the match shows on-screen controls).
 markTouchDevice();
+// html.calm: the style sheet's calm rules, from the first screen on (Reduce flashing).
+watchCalm();
 // …and, just after the menu's first JS, no page zoom and the iPhone's Add to Home Screen line (phone.ts).
 if (isTouchDevice()) void import('./phone.ts').then((m) => m.installPhone());
 // Browser tests drive the page at once: no start-up loading screen in test mode.
@@ -102,6 +108,9 @@ type Mode = 'menu' | 'editor' | 'game';
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** `p`, or nothing after `ms`: waits that must never hold the app back for long. */
 const capped = (p: Promise<unknown>, ms: number): Promise<unknown> => Promise.race([p.catch(() => undefined), wait(ms)]);
+
+/** How long Home waits for the files of the 3D scene behind it and of what draws portraits, which other pages show. */
+const SCENERY_MS = 8000;
 
 /**
  * The UI fonts, fetched alongside the engine so the first menu draws in them
@@ -186,7 +195,6 @@ function builtInEntry(key: string, e: MapIndexEntry, rest: Omit<ArcadeMap, 'key'
 
 const byName = (a: ArcadeMap, b: ArcadeMap) => a.metadata.name.localeCompare(b.metadata.name);
 const blurbOf = (description: string) => description.split(/(?<=\.)\s/)[0] ?? '';
-const botsFor = (players: { max: number }) => Math.max(3, Math.min(11, players.max - 1));
 
 /** The built-in maps the Arcade offers, with the modes each supports (from the index: no map file is loaded for this). */
 function arcadeMaps(): ArcadeMap[] {
@@ -203,13 +211,13 @@ function arcadeMaps(): ArcadeMap[] {
     // arena, vault, outpost and citadel are retired (RETIRED_MAPS) and stay reachable only by ?offline= for tests;
     // the Training Range (TRAINING_MAPS) is Armory → Test my loadout's (playRange) and the tutorial's, never a map to pick.
     ...MAP_INDEX.filter((e) => !isOfflineMap(e.key) && !isUnlistedMap(e.key))
-      .map((e) => builtInEntry(e.key, e, { blurb: blurbOf(e.metadata.description), modes: e.modes, bots: botsFor(e.metadata.recommendedPlayers), ...(e.metadata.tier === 'experimental' ? { group: EXPERIMENTAL_GROUP } : {}) }))
+      .map((e) => builtInEntry(e.key, e, { blurb: blurbOf(e.metadata.description), modes: e.modes, bots: suggestedBots(e.metadata.recommendedPlayers), ...(e.metadata.tier === 'experimental' ? { group: EXPERIMENTAL_GROUP } : {}) }))
       .sort(byName),
   ];
 }
 
 /**
- * Maps the owner published (publishedMaps.ts) into the list: our maps take the
+ * Maps the owner published (publishedMaps.ts) into the list: our maps, the Experimental ones too, take the
  * published version's details (the map itself loads published already), and a
  * published map with a new ID joins as one of ours.
  */
@@ -217,14 +225,14 @@ function applyPublished(maps: ArcadeMap[], published: ReadonlyMap<string, Publis
   for (const p of published.values()) {
     const meta = { id: p.id, name: p.name, description: p.description, author: p.author, recommendedPlayers: p.recommendedPlayers };
     const modes = p.modes.filter(isMenuMode);
-    const known = maps.find((m) => m.metadata.id === p.id && !m.group);
+    const known = ownEntry(maps, p.id);
     if (known) {
       known.metadata = { ...known.metadata, ...meta };
       known.blurb = blurbOf(p.description) || known.blurb;
       if (modes.length) known.modes = modes;
     } else if (modes.length && !isUnlistedMap(p.id)) {
       addToSuite(p.id);
-      maps.push(builtInEntry(p.id, { key: p.id, metadata: meta, modes }, { blurb: blurbOf(p.description), modes, bots: botsFor(p.recommendedPlayers) }));
+      maps.push(builtInEntry(p.id, { key: p.id, metadata: meta, modes }, { blurb: blurbOf(p.description), modes, bots: suggestedBots(p.recommendedPlayers) }));
     }
   }
   // The featured maps first (arcadeMaps' own entries), then ours by name (names may have changed), groups last.
@@ -254,30 +262,18 @@ function openLocalMaps(): Promise<typeof import('./localMaps.ts')> {
 
 /**
  * Your MapMaker maps (this browser's library: localMaps.ts, IndexedDB), under "Your maps" in Match setup and an offline
- * host's Change map. Each card comes from the library's list; the map itself loads when it's picked. Hosted online,
- * one is listed in the game browser as a Community map (docs/COMMUNITY_MAPS.md).
+ * host's Change map (frontend/ownMaps.ts). Each card comes from the library's list; the map itself loads when it's picked.
+ * Hosted online, one is listed in the game browser as a Community map (docs/COMMUNITY_MAPS.md).
  */
 function ownMaps(): ArcadeMap[] {
-  return (localMaps?.listLocalMaps() ?? []).map((e): ArcadeMap => {
-    const metadata = { id: e.id, name: e.name, description: e.description ?? '', author: e.author ?? '', recommendedPlayers: e.recommendedPlayers ?? { min: 2, max: 8 } };
-    const entry: ArcadeMap = {
-      key: `own:${e.id}`,
-      metadata,
-      load: async () => {
-        const [text, { loadMap }] = await Promise.all([openLocalMaps().then((m) => m.readLocalMap(e.id)), loadMapContent()]);
-        const r = text ? loadMap(text) : null;
-        if (!r?.ok) throw new Error(`your map "${e.name}" failed to load`);
-        entry.map = r.map;
-        return r.map;
-      },
-      blurb: 'Your map',
-      modes: (e.modes ?? ['core.deathmatch']).filter(isMenuMode),
-      bots: 4,
-      ...(e.matchDefaults ? { defaults: e.matchDefaults } : {}),
-      group: 'Your',
-    };
-    return entry;
-  });
+  return (localMaps?.listLocalMaps() ?? []).map((e) =>
+    ownMapEntry(e, async () => {
+      const [text, { loadMap }] = await Promise.all([openLocalMaps().then((m) => m.readLocalMap(e.id)), loadMapContent()]);
+      const r = text ? loadMap(text) : null;
+      if (!r?.ok) throw new Error(`your map "${e.name}" failed to load`);
+      return r.map;
+    }),
+  );
 }
 
 /** A Community Pick as a map card: its file comes from the hub when it is picked (and is checked as it loads). */
@@ -294,7 +290,7 @@ function pickEntry(p: CommunityPick): ArcadeMap {
     },
     blurb: `${blurbOf(p.description) || 'A Community Pick'}${p.creator ? ` By ${p.creator}.` : ''}`,
     modes: p.modes.filter(isMenuMode),
-    bots: botsFor(p.recommendedPlayers),
+    bots: suggestedBots(p.recommendedPlayers),
     group: PICK_GROUP,
     contentHash: p.contentHash,
   };
@@ -369,6 +365,8 @@ class App {
   }
   private set mode(m: Mode) {
     this.modeNow = m;
+    // (The menu goes: the canvas out of it first.)
+    if (m !== 'menu') this.placeCanvas(null);
     // Crash reports (crashReport.ts) say where the break happened; the session adds the map and mode.
     crashContext.screen = m;
     musicScene = MUSIC_SCENES[m];
@@ -395,7 +393,7 @@ class App {
       // so a test can set a match up on it in Match Setup.
       const testMap = testMode() ? params.get('testmap') : null;
       const testDoc = testMap ? await loadBuiltInMap(testMap).catch(() => null) : null;
-      if (testMap && testDoc && !maps.some((m) => m.key === testMap)) maps.push(loadedEntry(testMap, testDoc, { blurb: blurbOf(testDoc.metadata.description), modes: playableModes(testDoc), bots: botsFor(testDoc.metadata.recommendedPlayers) }));
+      if (testMap && testDoc && !maps.some((m) => m.key === testMap)) maps.push(loadedEntry(testMap, testDoc, { blurb: blurbOf(testDoc.metadata.description), modes: playableModes(testDoc), bots: suggestedBots(testDoc.metadata.recommendedPlayers) }));
       // The owner's published maps update the list as soon as the hub answers (the menu draws from it when opened).
       // (Each of the three below can end after Match Setup has drawn its list, e.g. Play pressed while the library is
       // still moving into IndexedDB: the list is then drawn again, or the maps stayed out until the screen was left.)
@@ -409,17 +407,22 @@ class App {
       const featured = maps.find((m) => m.key === 'sandgate') ?? maps[0];
       // The menu scene and the portraits (the characters and their animation code, docs/LOADING.md "The budget") are
       // fetched alongside the engine, not in the menu's first JS.
-      const [created, , , { MenuScene }, { PortraitRenderer }] = await Promise.all([createEngine($<HTMLCanvasElement>('view')), loadFonts(), featured && capped(featured.load(), 5000), import('./frontend/menuScene.ts'), import('./frontend/portraits.ts')]);
+      // Home needs neither: files that neither come nor fail (a connection gone quiet) hold it back for SCENERY_MS, no longer for ever; the pages that show them wait for them then.
+      const files = Promise.all([import('./frontend/menuScene.ts'), import('./frontend/portraits.ts')]);
+      const [created, came] = await Promise.all([createEngine($<HTMLCanvasElement>('view')), Promise.race([files, wait(SCENERY_MS)]), loadFonts(), featured && capped(featured.load(), 5000)]);
       this.engine = created.engine;
       // The render scale, owned in one place (displayScale.ts, GPT audit DS01): the setting on this screen's pixel
       // ratio under a split match's cap, applied again on every resize, pixel-ratio change and new setting.
-      this.displayScale = watchDisplayScale(this.engine, { scale: loadRenderScale });
+      // (In the stage of Characters, a third of a phone's window, Performance draws as finely as Auto: that is no more pixels than the window's 75%, and the figure isn't coarse before its painting.)
+      this.displayScale = watchDisplayScale(this.engine, { scale: () => (loadRenderScale() === 'performance' && this.canvas && this.canvas.parentElement !== document.body ? 'auto' : loadRenderScale()) });
       this.kind = created.kind;
       this.canvas = created.canvas;
       watchGlContext(created.canvas);
       if (created.note) console.info(created.note);
-      this.menuScene = new MenuScene(this.engine);
-      this.portraits = new PortraitRenderer(this.engine);
+      const make = ([{ MenuScene }, { PortraitRenderer }]: Awaited<typeof files>): Scenery => ({ scene: (this.menuScene = new MenuScene(this.engine)), portraits: (this.portraits = new PortraitRenderer(this.engine)) });
+      const live = came ? make(came) : null;
+      const scenery = live ? Promise.resolve(live) : files.then(make);
+      if (!live) void scenery.then(({ scene }) => this.mode === 'menu' && revealWhenReady(capped(scene.ready(), 2500)), () => undefined);
       setWeaponIconSource(new ModelThumbnails(this.engine));
       this.front = new FrontEnd($('menu'), maps, {
         openEditor: () => void this.openEditor(),
@@ -441,7 +444,8 @@ class App {
         playPractice: (weapon) => ((this.storyRun = null), void this.playRange('practice_range', weapon)),
         mapEditKind: (key) => this.mapEditKind(key),
         editMap: (key) => void this.editMap(key),
-      }, this.menuScene, this.portraits, audio, params);
+        placeCanvas: (host) => this.placeCanvas(host),
+      }, live, scenery, audio, params);
       this.engine.runRenderLoop(() => this.frame());
     })().catch((e: unknown) => {
       // (Retry on the route's panel tries again: routeGuard.ts.)
@@ -449,6 +453,21 @@ class App {
       throw e;
     });
     return this.ready;
+  }
+
+  /**
+   * The canvas's one move (frontend/design/stage.ts): into the stage of the menu's Characters, and back over the whole window (null).
+   * Its new size empties it, so the menu is drawn on it at once, not at the next frame. Asked again for the same place: only its size is taken anew.
+   */
+  private placeCanvas(host: HTMLElement | null): void {
+    if (!this.canvas || (!host && this.canvas.parentElement === document.body)) return;
+    if (host && this.canvas.parentElement !== host) host.append(this.canvas);
+    else if (!host) document.body.insertBefore(this.canvas, $('hud'));
+    this.displayScale?.apply();
+    if (this.mode !== 'menu') return;
+    this.engine.beginFrame();
+    this.menuScene?.frame(0);
+    this.engine.endFrame();
   }
 
   /** The render scale's owner (displayScale.ts): the pixels drawn per CSS pixel, kept through resizes and pixel-ratio changes. */
@@ -477,28 +496,29 @@ class App {
   private readonly frameErrors = new Set<string>();
 
   /** The menu (a route: routeGuard.ts; the menu has nowhere to go Back to, so its panel offers Retry only). */
-  showMenu(status = ''): Promise<void> {
-    return guardRoute((token) => this.showMenuNow(token, status), null);
+  /** `story`: back from a Story match, the menu opens on that sector's page. */
+  showMenu(status = '', story: string | null = null): Promise<void> {
+    return guardRoute((token) => this.showMenuNow(token, status, story), null);
   }
 
-  private async showMenuNow(token: number, status: string): Promise<void> {
+  private async showMenuNow(token: number, status: string, story: string | null = null): Promise<void> {
     // The post-match card's Edit a copy in MapMaker: MapMaker in place of the menu.
     const after = this.afterMatch;
     this.afterMatch = null;
     if (after) return after();
     // Only the first visit has anything to wait for: coming back, the menu scene is already loaded.
     if (!this.ready) {
-      const shown = this.init().then(() => capped(this.menuScene!.ready(), 2500));
+      const shown = this.init().then(() => this.menuScene && capped(this.menuScene.ready(), 2500));
       revealWhenReady(shown);
-      // The start-up loading screen stays until the menu, your character and the pictures it shows first are in.
+      // The start-up loading screen stays until Home, your character and the pictures it shows first are in. (Home
+      // stands on a painting: the scene with your character goes on loading behind it, for the pages that show it.)
       const steps = [
         bootStep('the game', this.init()),
         bootStep('fonts', document.fonts ? document.fonts.ready.then(() => undefined) : Promise.resolve()),
-        bootStep('the menu', this.init().then(() => capped(this.menuScene!.ready(), 8000))),
-        bootStep('your character', this.init().then(() => capped(this.portraits!.get(this.front!.look).then(preloadImage), 8000))),
-        bootStep('characters', capped(Promise.all(Object.values(SHIPPED_PORTRAITS).map((f) => preloadImage(`${import.meta.env.BASE_URL}portraits/${f}`))), 8000)),
-        // The home screen's featured map shows its full picture; Match Setup's first cards their small ones.
-        bootStep('maps', capped(Promise.all([...['sandgate', 'canyon', 'st_johns'].map((id) => preloadImage(shippedPicture(id))), ...MAP_INDEX.filter((e) => !isUnlistedMap(e.key)).slice(0, 12).map((e) => preloadImage(shippedCardPicture(e.key)))]), 6000)),
+        bootStep('the menu', this.init().then(() => capped(preloadImage(this.front!.homeArt().src), 8000))),
+        bootStep('your character', this.init().then(() => this.portraits && capped(this.portraits.get(this.front!.look).then(preloadImage), 8000))),
+        // Home's match one press away shows its full picture; Match Setup's first cards their small ones.
+        bootStep('maps', capped(Promise.all([preloadImage(shippedPicture('sandgate')), ...MAP_INDEX.filter((e) => !isUnlistedMap(e.key)).slice(0, 12).map((e) => preloadImage(shippedCardPicture(e.key)))]), 6000)),
       ];
       void Promise.allSettled(steps).then(() => requestAnimationFrame(() => finishBoot()));
       // Once the menu is up and the page idle, fetch what Play needs (the match code and the map it opens on).
@@ -507,10 +527,10 @@ class App {
     await this.init();
     if (!isCurrentRoute(token)) return;
     this.mode = 'menu';
-    // Out of MapMaker: a reload from here is the menu's.
+    // Out of MapMaker, and its map let go: a reload from here is the menu's.
+    this.editor?.leave();
     forgetEditorMap();
-    this.editor?.hide();
-    this.front!.show(status);
+    this.front!.show(status, story);
   }
 
   /**
@@ -542,16 +562,32 @@ class App {
   private prefetchPlay(): void {
     void this.front?.preloadCurrentMap();
     const code = loadMatchCode();
-    void code.catch(() => undefined);
-    if (!perfOn('playpreload') || !this.front) return;
-    void Promise.all([code, this.front.preloadPlay()]).then(([m, next]) => {
+    const play = !perfOn('playpreload') || !this.front ? code : Promise.all([code, this.front.preloadPlay()]).then(([m, next]) => {
       if (!next || this.mode !== 'menu') return;
       m.prewarmSimWorker({ map: next.map, rules: next.rules });
       return m.prefetchMatchModels(next.map, next.rules).then((models) => {
         // Browser tests: what the preload did (e2e oneplay).
         if (TEST) (window as unknown as { __playPreload: unknown }).__playPreload = { map: next.key, mode: next.mode, models };
       });
-    }).catch(() => undefined);
+    });
+    void play.catch(() => undefined).then(() => this.prefetchPortraits());
+  }
+
+  /**
+   * The portraits Characters shows into the browser's cache (everyone's but the painted ones', whose tile there is a
+   * square of their painting): after what Play needs, and three at a time, so one that a page asks for itself comes
+   * before the rest. The menu gone, or one of them not coming, ends it: a page asks for what it shows whether it was
+   * fetched here or not.
+   */
+  private async prefetchPortraits(): Promise<void> {
+    const files = Object.entries(SHIPPED_PORTRAITS).flatMap(([look, file]) => (HOME_ART[look] ? [] : [file]));
+    const some = async () => {
+      for (let f = files.shift(); f && this.mode === 'menu'; f = files.shift()) {
+        const r = await fetch(`${import.meta.env.BASE_URL}portraits/${f}`, { priority: 'low' } as RequestInit);
+        await r.arrayBuffer();
+      }
+    };
+    await Promise.all([some(), some(), some()]).catch(() => (files.length = 0));
   }
 
   /**
@@ -618,10 +654,12 @@ class App {
   }
 
   private async openEditorNow(token: number, resume?: EditorResume | null, open?: (ed: EditorApp) => Promise<boolean>): Promise<void> {
-    const [{ EditorApp }] = await Promise.all([import('./editor/editorApp.ts'), this.init(), openLocalMaps(), loadWeaponTable()]);
+    const [{ EditorApp }, { unparkEditor }] = await Promise.all([import('./editor/editorApp.ts'), import('./editor/editorDom.ts'), this.init(), openLocalMaps(), loadWeaponTable()]);
     if (!isCurrentRoute(token)) return;
     finishBoot();
     const first = !this.editor;
+    // Set aside for a match (startSession): back in the document before anything is done with it.
+    unparkEditor();
     this.editor ??= new EditorApp({
       engine: this.engine,
       canvas: this.canvas,
@@ -687,7 +725,7 @@ class App {
     // a crashed host's is hidden once it misses a check-in (the checkpoint never carries a listing's secret).
     if (old) dropListing(old.id, old.secret);
     this.chain = null;
-    this.playLocal(end.map, cp.rules, cp.fill, cp.skill, undefined, { peer: standby, ...(cp.listing ? { listing: cp.listing.name } : {}) }, false, { restore: agedCheckpoint(cp, age), greeting: 'The host left: you host the match now' });
+    this.playLocal(end.map, cp.rules, cp.fill, cp.skill, undefined, { peer: standby, ...(cp.listing ? { listing: cp.listing.name } : {}) }, false, { restore: agedCheckpoint(cp, age), greeting: 'The host left: you host the match now', onFoot: end.onFoot });
   }
 
   /** Quick start from a URL (?offline=sandgate, &gamemode=core.ctf): the map's own mode (or the one asked for) and a default bot count; `extra` adds rules (Classes). */
@@ -836,13 +874,13 @@ class App {
    * friends, and listed in the game browser when there's a hub (the Host tab's Host online, without its restart).
    */
   /** `extra`: a match handed on from a host that left (its checkpoint), a line to greet with, or `spectate`: you join it watching (Match setup → Spectate). */
-  playLocal(map: Parameters<typeof rulesForMap>[0], rules: MatchRules, botFill: number, difficulty: 'easy' | 'normal' | 'hard', carry?: CarryOver, hosting?: Travel['hosting'], autoHost = false, extra: { restore?: MatchCheckpoint; greeting?: string; spectate?: boolean } = {}): void {
+  playLocal(map: Parameters<typeof rulesForMap>[0], rules: MatchRules, botFill: number, difficulty: 'easy' | 'normal' | 'hard', carry?: CarryOver, hosting?: Travel['hosting'], autoHost = false, extra: { restore?: MatchCheckpoint; greeting?: string; spectate?: boolean; onFoot?: OnFootView } = {}): void {
     // The loading screen from the click (no grey frame while the match code and the map come in): the map's card.
     this.showMatchLoading(map, rules.mode);
     void this.withMatch((m) => this.playLocalWith(m, map, rules, botFill, difficulty, carry, hosting, autoHost, extra));
   }
 
-  private playLocalWith(m: MatchCode, map: Parameters<typeof rulesForMap>[0], rules: MatchRules, botFill: number, difficulty: 'easy' | 'normal' | 'hard', carry: CarryOver | undefined, hosting: Travel['hosting'], autoHost: boolean, extra: { restore?: MatchCheckpoint; greeting?: string; spectate?: boolean }): void {
+  private playLocalWith(m: MatchCode, map: Parameters<typeof rulesForMap>[0], rules: MatchRules, botFill: number, difficulty: 'easy' | 'normal' | 'hard', carry: CarryOver | undefined, hosting: Travel['hosting'], autoHost: boolean, extra: { restore?: MatchCheckpoint; greeting?: string; spectate?: boolean; onFoot?: OnFootView }): void {
     // Played in this tab: a reload ends it, and the menu then says it can't be rejoined (liveMatch.ts).
     rememberLiveMatch({ kind: 'local' });
     this.startSession(m, new m.LocalTransport(map, { name: this.front!.displayName || 'Player', verified: this.front!.verified, look: this.front!.look, botFill, difficulty, botSet: this.botSet, rules: this.storyRun ? { ...rules, missionEnds: true } : rules, party: myParty(), rankPoints: myRankPoints(), ...((em, tt) => ({ ...(em ? { emblem: em } : {}), ...(tt ? { title: tt } : {}) }))(myEmblem(), myTitle()), ...(carry ? { carry } : {}), ...(extra.restore ? { restore: extra.restore } : {}), ...(extra.spectate ? { spectate: true } : {}), ...(TEST ? { test: TEST } : {}) }), {
@@ -855,6 +893,7 @@ class App {
       rotation: this.rotationOpts(),
       story: !!this.storyRun,
       ...(extra.greeting ? { greeting: extra.greeting } : {}),
+      ...(extra.onFoot ? { onFoot: extra.onFoot } : {}),
       onExit: (reason, travel) => {
         forgetLiveMatch();
         // The host changed map (or the rotation moved on): the same rules, players and bot skill there (Host game friends follow).
@@ -869,7 +908,7 @@ class App {
         this.chain = null;
         this.rotation = new MapRotation();
         this.botSet = null;
-        void this.showMenu(reason ?? '');
+        void this.showMenu(reason ?? '', this.storyRun?.owner ?? null);
       },
     });
   }
@@ -928,7 +967,7 @@ class App {
    * Join a friend's hosted game (Host game) by its code. `o`, after their host left: a try with a deadline
    * (`within` ms to be let in, else `onFail`), `onReady` once in, and a line to greet with.
    */
-  async joinCode(code: string, name: string, o: { within?: number; onFail?: (reason?: string, how?: 'lost' | 'rejected') => void; onReady?: () => void; greeting?: string } = {}): Promise<void> {
+  async joinCode(code: string, name: string, o: { within?: number; onFail?: (reason?: string, how?: 'lost' | 'rejected') => void; onReady?: () => void; greeting?: string; onFoot?: OnFootView } = {}): Promise<void> {
     void loadMatchCode().catch(() => undefined);
     await this.init();
     if (!this.rejoin && !o.onFail) this.front!.setStatus('Connecting…');
@@ -958,6 +997,7 @@ class App {
         exitLabel: 'Leave match',
         exitOnF5: false,
         ...(o.greeting ? { greeting: o.greeting } : {}),
+        ...(o.onFoot ? { onFoot: o.onFoot } : {}),
         joinCode: code,
         onReady: () => {
           ready = true;
@@ -980,7 +1020,7 @@ class App {
           const handoff = peer.hostGone ? (peer.takeHandoff?.() ?? null) : null;
           if (peer.hostGone && end && !peer.dedicated) return void this.afterHost(m, code, name, peer.hostGone, end, handoff);
           handoff?.standby?.close();
-          this.afterOnline(reason, how, again);
+          this.afterOnline(reason, how, again, end?.onFoot);
         },
       });
     });
@@ -1001,7 +1041,7 @@ class App {
       screen.wait('Reconnecting to host…', 'The connection to the host dropped. Trying to get back in.');
       // Try again until let back in, or the time is up, or the broker says the game is gone (its tab closed).
       // The successor, told the game is gone, makes sure before carrying the match on (rejoinDroppedHost).
-      rejoin = await rejoinDroppedHost((left) => this.tryJoin(code, name, { within: Math.max(3000, left) }), { until: Date.now() + RECONNECT_HOST_MS, confirm: !!standby });
+      rejoin = await rejoinDroppedHost((left) => this.tryJoin(code, name, { within: Math.max(3000, left), onFoot: end.onFoot }), { until: Date.now() + RECONNECT_HOST_MS, confirm: !!standby });
       if (rejoin.ok) {
         screen.hide();
         return void standby?.close();
@@ -1029,7 +1069,7 @@ class App {
       const followed = await keepJoining(
         async (left, n) => {
           if (n > 1) screen.wait('The host left', `${next.name} is taking over… (try ${n})`);
-          const tried = await this.tryJoin(next.code, name, { within: Math.min(left, HANDOFF_JOIN_SECONDS * 1000), greeting: `The host left: ${next.name} took over` });
+          const tried = await this.tryJoin(next.code, name, { within: Math.min(left, HANDOFF_JOIN_SECONDS * 1000), greeting: `The host left: ${next.name} took over`, onFoot: end.onFoot });
           if (!tried.ok) console.warn(`couldn't follow ${next.name} to ${next.code} (try ${n}): ${tried.reason ?? 'no reason'}`);
           return tried;
         },
@@ -1063,7 +1103,7 @@ class App {
   }
 
   /** One try at a friend's game (after its host left): `within` ms to be let in. */
-  private tryJoin(code: string, name: string, o: { within: number; greeting?: string }): Promise<JoinTry> {
+  private tryJoin(code: string, name: string, o: { within: number; greeting?: string; onFoot?: OnFootView }): Promise<JoinTry> {
     return new Promise<JoinTry>((resolve) =>
       void this.joinCode(code, name, {
         ...o,
@@ -1087,10 +1127,10 @@ class App {
         rememberLiveMatch({ kind: 'server', url, name });
         this.reconnected();
       },
-      onExit: (reason, travel, how) => {
+      onExit: (reason, travel, how, end) => {
         // The server moved on to the next map of a chain: join it again in a moment, until it lets us in.
         if (reason === 'travel' && travel) return void this.followTravel(again);
-        this.afterOnline(reason, how, again);
+        this.afterOnline(reason, how, again, end?.onFoot);
       },
     }));
   }
@@ -1101,7 +1141,7 @@ class App {
    * to this browser, so we try again until then: at once when the network
    * comes back or the page is shown again, else every few seconds.
    */
-  private rejoin?: { until: number; tries: number; again: () => void; reason: string; timer?: number; tried?: number; following?: boolean; reload?: boolean; unwatch?: () => void };
+  private rejoin?: { until: number; tries: number; again: () => void; reason: string; timer?: number; tried?: number; following?: boolean; reload?: boolean; /** The view they had in the match being got back into. */ onFoot?: OnFootView | undefined; unwatch?: () => void };
 
   /**
    * The page was reloaded (or the site opened again in this tab) during an online match whose place is still held
@@ -1134,7 +1174,7 @@ class App {
   }
 
   /** An online match ended: try to get back in after a lost connection; otherwise the menu says why. */
-  private afterOnline(reason: string | undefined, how: 'lost' | 'rejected' | undefined, again: () => void): void {
+  private afterOnline(reason: string | undefined, how: 'lost' | 'rejected' | undefined, again: () => void, onFoot?: OnFootView): void {
     const r = this.rejoin;
     // A refusal, or leaving on purpose, ends it; a lost link (or a failed try while reconnecting or following the host
     // to its next map) tries again. The game is gone (the host closed it): nothing to get back into (rejoinPolicy.ts).
@@ -1149,7 +1189,7 @@ class App {
       return void this.showMenu(reason ? `Disconnected: ${reason}` : '');
     }
     const now = Date.now();
-    const state = r ?? (this.rejoin = { until: now + RECONNECT_FOR_MS, tries: 0, again, reason: reason! });
+    const state = r ?? (this.rejoin = { until: now + RECONNECT_FOR_MS, tries: 0, again, reason: reason!, onFoot });
     const giveUp = () => {
       this.stopRejoin();
       forgetLiveMatch();
@@ -1195,10 +1235,12 @@ class App {
     reconnectBanner(null);
   }
 
-  private startSession(m: MatchCode, transport: Transport, o: { exitLabel: string; exitOnF5: boolean; hostable?: boolean; chain?: boolean; hosting?: Travel['hosting']; autoHost?: boolean; greeting?: string; rotation?: SessionOptions['rotation']; story?: boolean; tutorial?: boolean; range?: boolean; rangeBack?: string; rangeHeld?: (weapon: string | null) => void; rangeHand?: string; joinCode?: string; startLook?: SessionOptions['startLook']; onExit: (reason?: string, travel?: Travel, how?: 'lost' | 'rejected', end?: SessionEnd) => void; onReady?: () => void }): GameSession {
+  private startSession(m: MatchCode, transport: Transport, o: { exitLabel: string; exitOnF5: boolean; hostable?: boolean; chain?: boolean; hosting?: Travel['hosting']; autoHost?: boolean; greeting?: string; rotation?: SessionOptions['rotation']; story?: boolean; tutorial?: boolean; range?: boolean; rangeBack?: string; rangeHeld?: (weapon: string | null) => void; rangeHand?: string; joinCode?: string; startLook?: SessionOptions['startLook']; onFoot?: OnFootView | undefined; onExit: (reason?: string, travel?: Travel, how?: 'lost' | 'rejected', end?: SessionEnd) => void; onReady?: () => void }): GameSession {
     // A match has its own loading screen (players, map and weapons).
     finishBoot();
     $('menu').hidden = true;
+    // MapMaker's page, once it has been open, is out of the document for any match (editorDom.ts parkEditor), not for Test alone.
+    this.editor?.hide(true);
     this.mode = 'game';
     // The match is the account's that is signed in now, whoever is when it ends (careerStats.ts matchOwner: SV05).
     const owner = startMatch();
@@ -1227,6 +1269,7 @@ class App {
       ...(o.story ? { story: true } : {}),
       ...(o.joinCode ? { joinCode: o.joinCode } : {}),
       ...(o.startLook ? { startLook: o.startLook } : {}),
+      ...((onFoot) => (onFoot ? { onFoot } : {}))(o.onFoot ?? this.rejoin?.onFoot),
       // The vote's cards: a suite map's own picture, else the shipped one.
       mapPicture: (id) => {
         const e = MAP_INDEX.find((x) => x.key === id);

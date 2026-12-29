@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { NavWorld, initNavigation, validateNavigation } from '../src/nav/index.ts';
 import { buildMapGeometry, initPhysics, loadMap, mapTerrainMesh } from '../src/index.ts';
+import { validateMapNavigation } from '../src/sim/mapNav.ts';
 import { PhysicsWorld } from '../src/sim/physics.ts';
 import { loadArena, makeMap } from './helpers.ts';
 
@@ -54,6 +55,26 @@ describe('navigation', () => {
     expect(validateNavigation(map, nav, physics).filter((i) => i.code === 'spawn.blocked').map((i) => i.targetId)).toEqual(['spawn_1']);
     physics.free();
     nav.destroy();
+  });
+
+  it('warns about a spawn point a large character gets stuck at, between breakable things too; not about one that is only close to something', async () => {
+    // (Reactor's spawn_065 stands between the pedestals of a control desk, 0.8 m apart: a large bot stood there for 109 s.)
+    await initPhysics();
+    const map = makeMap([{ id: 'room_a', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }], [[0, 0, 0], [2.5, 0, 0], [-2.5, 0, 0], [0, 0, 2.5]]);
+    const box = (id: string, x: number, z: number, size: [number, number, number], behaviour: 'solid' | 'breakable') => ({ id, kind: 'block', position: [x, 0, z], size, yaw: 0, material: null, behaviour, trigger: 'step', delaySeconds: 0.8, respawnSeconds: null, health: 100 }) as (typeof map.entities)[number];
+    map.entities.push(
+      // Two pedestals 0.8 m apart, breakable: only the match adds them to the level.
+      box('desk_left', 1.9, 0.3, [0.4, 1.5, 0.8], 'breakable'),
+      box('desk_right', 3.1, 0.3, [0.4, 1.5, 0.8], 'breakable'),
+      // The same gap in the level itself.
+      box('pier_left', -3.1, 0.3, [0.4, 1.5, 0.8], 'solid'),
+      box('pier_right', -1.9, 0.3, [0.4, 1.5, 0.8], 'solid'),
+      // A large character's shoulder stands in this one; it walks off all the same.
+      box('crate', 0.8, 2.5, [1, 1.5, 1], 'solid'),
+    );
+    const found = (official: boolean) => validateMapNavigation(map, official).issues.filter((i) => i.code.startsWith('spawn.')).map((i) => `${i.severity} ${i.code} ${i.targetId}`);
+    expect(found(false)).toEqual(['warning spawn.tight spawn_1', 'warning spawn.tight spawn_2']);
+    expect(found(true)).toEqual(['error spawn.tight spawn_1', 'error spawn.tight spawn_2']);
   });
 });
 

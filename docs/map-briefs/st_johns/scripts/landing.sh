@@ -110,7 +110,7 @@ case $WHAT in
   brennock) TITLE="Brennock's landing"; asked "Brennock's classrooms and windows"
     LOG="- St. Jasper's Military Academy: Brennock has classrooms for science, history and maps, field lessons, study and music, and windows on both ends.";;
   aldergrove) TITLE="Aldergrove's landing"; asked "Aldergrove's three large rooms"
-    LOG="- St. Jasper's Military Academy: Aldergrove has a study, a common room and the cadet officers' room upstairs, each behind a wide arched window, and its main door has arched leaves.";;
+    LOG="- St. Jasper's Military Academy: Aldergrove has a bedroom for four cadets, a common room and the cadet officers' room upstairs, each behind a wide arched window, and its main door has arched leaves.";;
   wexcombe) TITLE="the landing of Wexcombe and the clock tower"; asked "Wexcombe and the clock tower"
     LOG="- St. Jasper's Military Academy: Wexcombe has windows on its east end; the clock tower has a stair and a door frame in dressed stone, a duty desk at the stair's head and a bell in its belfry.";;
   lantern) TITLE="Lantern Hall's landing"; asked "Lantern Hall's arch and boards"

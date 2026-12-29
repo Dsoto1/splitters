@@ -11,8 +11,11 @@ import { hypot } from '../math.ts';
 import { JUMP_FEEL, MANTLE, MOVE_CARRY, SLIDE, canStartMove, stepLean, dodgeDirection, dodgeMove, dodgeTicks, mantleLedge } from './moves.ts';
 
 // The buttons, the input and the quick messages live in inputs.ts (the menu reads them without the movement code).
-import { BUTTON_JUMP, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_USE, BUTTON_ALT, BUTTON_THROW, BUTTON_SPRINT, BUTTON_CROUCH, BUTTON_PRONE, ADS_SPEED, BUTTON_RESPAWN, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, BUTTON_AUTO_RELOAD, BUTTON_USE_HOLD, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, BUTTON_DODGE, QUICK_MESSAGES, QUICK_MESSAGE_KEYS, SAY_FOLLOW, SAY_HOLD, PING, PING_KINDS, PING_KIND_BASE, pingKindOf, EMOTE_DANCE, ALL_BUTTONS, type PlayerInput, type PingKind } from './inputs.ts';
-export { BUTTON_JUMP, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_USE, BUTTON_ALT, BUTTON_THROW, BUTTON_SPRINT, BUTTON_CROUCH, BUTTON_PRONE, ADS_SPEED, BUTTON_RESPAWN, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, BUTTON_AUTO_RELOAD, BUTTON_USE_HOLD, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, BUTTON_DODGE, QUICK_MESSAGES, QUICK_MESSAGE_KEYS, SAY_FOLLOW, SAY_HOLD, PING, PING_KINDS, PING_KIND_BASE, pingKindOf, EMOTE_DANCE, type PlayerInput, type PingKind };
+import { PRESS_BUTTONS, STATE_BUTTONS, OPTION_BUTTONS, BUTTON_CAMERA_ROOM, BUTTON_JUMP, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_USE, BUTTON_ALT, BUTTON_THROW, BUTTON_SPRINT, BUTTON_CROUCH, BUTTON_PRONE, ADS_SPEED, BUTTON_RESPAWN, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, BUTTON_SHOULDER_LEFT, BUTTON_SHOULDER_CUT, BUTTON_AUTO_RELOAD, BUTTON_USE_HOLD, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, BUTTON_DODGE, QUICK_MESSAGES, QUICK_MESSAGE_KEYS, SAY_FOLLOW, SAY_HOLD, PING, PING_KINDS, PING_KIND_BASE, pingKindOf, EMOTE_DANCE, ALL_BUTTONS, type PlayerInput, type PingKind } from './inputs.ts';
+export { PRESS_BUTTONS, STATE_BUTTONS, OPTION_BUTTONS, BUTTON_CAMERA_ROOM, BUTTON_JUMP, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_USE, BUTTON_ALT, BUTTON_THROW, BUTTON_SPRINT, BUTTON_CROUCH, BUTTON_PRONE, ADS_SPEED, BUTTON_RESPAWN, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, BUTTON_SHOULDER_LEFT, BUTTON_SHOULDER_CUT, BUTTON_AUTO_RELOAD, BUTTON_USE_HOLD, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, BUTTON_DODGE, QUICK_MESSAGES, QUICK_MESSAGE_KEYS, SAY_FOLLOW, SAY_HOLD, PING, PING_KINDS, PING_KIND_BASE, pingKindOf, EMOTE_DANCE, type PlayerInput, type PingKind };
+
+/** Room over the head (m) that tells a wall that leans out from a ceiling, on the way up a ledge. */
+const CLIMB_ROOM = 0.1;
 
 export interface MoveState {
   /** Feet position. */
@@ -211,6 +214,13 @@ export const CLIMB_SPEED = 3.2;
 export const LADDER_FACING = 0.5;
 /** On its rungs a ladder holds you this much further out from its face and to its sides than it takes you from (m). */
 export const LADDER_HOLD = 0.12;
+/**
+ * How far under its foot a ladder still takes a body (m): one steps up onto the first rung. More than LADDER_LEVEL under
+ * it, only a body that walks into it facing it (LADDER_FACING), in the air too: a bump on the way past it is no climb.
+ */
+export const LADDER_FOOT = 0.75;
+/** Feet this near its foot's height (m) are at the ladder, not under it. */
+const LADDER_LEVEL = 0.2;
 /** How fast a jump pushes you off the bottom of deep water (m/s); from there you swim up at your own pace. */
 const SWIM_PUSH_OFF = 1;
 
@@ -220,12 +230,14 @@ export function mapLadders(entities: readonly { kind: string; position: [number,
 }
 
 /**
- * The ladder a player standing at `feet` is on (within reach of its face), if any. `on`: already on a ladder, which
- * holds a little further out and to the sides (LADDER_HOLD), so a body hanging at the very edge of its reach doesn't
- * drop off and catch it again as it drifts.
+ * The ladder a player standing at `feet` is on (within reach of its face), if any: one whose rungs they are at before
+ * one whose foot is over them (LADDER_FOOT; a shaft's next ladder). `on`: already on a ladder, which holds a little
+ * further out and to the sides (LADDER_HOLD), so a body hanging at the very edge of its reach doesn't drop off and catch
+ * it again as it drifts.
  */
 export function ladderAt(ladders: readonly Ladder[], feet: Vec3, on = false): Ladder | null {
   const hold = on ? LADDER_HOLD : 0;
+  let over: Ladder | null = null;
   for (const l of ladders) {
     const fx = Math.sin(l.yaw);
     const fz = Math.cos(l.yaw);
@@ -234,10 +246,11 @@ export function ladderAt(ladders: readonly Ladder[], feet: Vec3, on = false): La
     const out = dx * fx + dz * fz;
     const side = dx * fz - dz * fx;
     if (out < -0.3 || out > 0.75 + hold || Math.abs(side) > l.width / 2 + 0.2 + hold) continue;
-    if (feet.y < l.pos.y - 0.2 || feet.y > l.pos.y + l.height + 0.5) continue;
-    return l;
+    if (feet.y < l.pos.y - LADDER_FOOT || feet.y > l.pos.y + l.height + 0.5) continue;
+    if (feet.y >= l.pos.y - LADDER_LEVEL) return l;
+    over ??= l;
   }
-  return null;
+  return over;
 }
 
 /**
@@ -339,10 +352,11 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   // the water; St. Jasper's pool, 2026-12-12).
   let chest = env.liquids?.length ? liquidAt(env.liquids, { x: state.pos.x, y: state.pos.y + SWIM_DEPTH, z: state.pos.z }) : null;
   let ladder = env.ladders?.length ? ladderAt(env.ladders, state.pos, !!state.climb) : null;
-  // Standing on the ground at one, or swimming by one, it is only yours by going into it facing it (LADDER_FACING):
-  // otherwise you walk, or swim, on. (Just off its rungs, a foot on the ground at its foot or its top's lip, you are
-  // still on it until you walk on; in deep water, until you head away from it or down.)
-  if (ladder && (state.grounded || chest)) {
+  // Standing on the ground at one, under its foot, or swimming by one, it is only yours by going into it facing it
+  // (LADDER_FACING): otherwise you walk, or swim, on. (Just off its rungs, a foot on the ground at its foot or its top's
+  // lip, you are still on it until you walk on; in deep water, until you head away from it or down.)
+  const under = !!ladder && !state.climb && state.pos.y < ladder.pos.y - LADDER_LEVEL;
+  if (ladder && (state.grounded || chest || under)) {
     const facing = -(Math.sin(input.yaw) * Math.sin(ladder.yaw) + Math.cos(input.yaw) * Math.cos(ladder.yaw));
     const climbsUp = input.forward > 0.3 && input.pitch > -0.6 && facing > -0.2;
     const off = chest !== null && Math.abs(input.forward) > 0.3;
@@ -578,6 +592,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   // On the way up a mantle (rising, a ledge in reach ahead): nothing into the wall until the feet clear its lip (the
   // character controller would turn that into sliding on a too-steep slope and stop the climb). The push is kept for
   // the tick they do.
+  let climbing = mantled || mantleHeld;
   let mx = wx + vx;
   let mz = wz + vz;
   // A river's current (map/rivers.ts) carries whoever wades or swims in it.
@@ -591,13 +606,31 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
     if (into > 0 && mantleLedge(physics, state.pos, input.yaw, true, radius, STANCES[stance].height * k, k)) {
       mx -= sin * into;
       mz -= cos * into;
+      climbing = true;
     }
   }
-  const moved = physics.moveCharacter(collider, state.pos, { x: mx * dt, y: desiredY, z: mz * dt }, STANCES[stance].height * k, radius, env.ground);
+  let moved = physics.moveCharacter(collider, state.pos, { x: mx * dt, y: desiredY, z: mz * dt }, STANCES[stance].height * k, radius, env.ground);
+  // Past a ladder's top with a roof's edge over the head: in over the floor, level, or where the edge is in the way of that
+  // too, down from it. (Its last half metre of rungs needs room a large body may not have: it hung there, its head against
+  // the edge. Told by where it is, not by movedY: a move the mover takes back whole still counts as risen there.) Only where
+  // it brings the body further in: with nothing to step onto it hangs still.
+  if (ladder && !jump && velY > 0 && state.pos.y >= ladder.pos.y + ladder.height && moved.feet.y - state.pos.y < desiredY - 1e-4) {
+    for (const y of [0, -desiredY]) {
+      const next = physics.moveCharacter(collider, state.pos, { x: mx * dt, y, z: mz * dt }, STANCES[stance].height * k, radius, env.ground);
+      const further = (moved.feet.x - next.feet.x) * Math.sin(ladder.yaw) + (moved.feet.z - next.feet.z) * Math.cos(ladder.yaw);
+      if (further <= 1e-3) continue;
+      moved = next;
+      break;
+    }
+  }
   let grounded = moved.grounded;
   if (grounded && velY < 0) velY = 0;
-  // Bumped a ceiling while rising.
-  if (velY > 0 && moved.movedY < desiredY - 1e-4) velY = 0;
+  // Bumped a ceiling while rising. (Climbing onto a ledge, a wall that leans out makes the body slide along it and rise a
+  // little short of its step: with room over the head that is no ceiling, and the climb goes on.)
+  if (velY > 0 && moved.movedY < desiredY - 1e-4) {
+    const height = STANCES[stance].height * k;
+    if (!climbing || !physics.headroom({ x: moved.feet.x, y: moved.feet.y + CLIMB_ROOM, z: moved.feet.z }, height, radius)) velY = 0;
+  }
   if (velY > 0) grounded = false;
 
   if (slide) {

@@ -10,9 +10,12 @@ import { brotliCompressSync, constants } from 'node:zlib';
 import { loadMap, type MapDocument } from '../../packages/shared/src/index.ts';
 import { stepChanges } from '../../packages/shared/test/stepChanges.ts';
 
-/** [step list, commit that applied it in MapMaker, map]: one case per kind of step, the lists whose run is clean. */
-export const STEP_CASES: [string, string, string][] = [
-  ['steps-15-smythe-south.json', '017f6c79f', 'st_johns'],
+/**
+ * [step list, commit that applied it in MapMaker, map]: one case per kind of step, the lists whose run is clean. A
+ * fourth entry is the list as git keeps it, for one whose file had another name at that commit.
+ */
+export const STEP_CASES: [string, string, string, string?][] = [
+  ['steps-15-aldergrove-south.json', '017f6c79f', 'st_johns', '41528b0624674814b549348e621dbdb2af1fb731'],
   ['steps-9-chapel.json', 'c4bffb732', 'st_johns'],
   ['steps-14-gym-pool.json', '6c6a663cb', 'st_johns'],
   ['steps-13-chapel-aisles.json', '487c46f4e', 'st_johns'],
@@ -31,14 +34,17 @@ const load = (t: string): MapDocument => {
   if (!r.ok) throw new Error(r.issues[0]?.message);
   return r.map;
 };
-for (const [list, commit, map] of STEP_CASES) {
+/** A list without its words for people (what a step is, why, notes): only these may have changed since. */
+const WORDS = new Set(['$comment', 'about', 'what', 'why', 'note']);
+const bare = (t: string) => JSON.stringify(JSON.parse(t), (k, v) => (WORDS.has(k) ? undefined : v));
+for (const [list, commit, map, blob] of STEP_CASES) {
   const name = list.replace(/^steps-|\.json$/g, '');
   const baseText = git(`${commit}^:maps/${map}.json`);
   // The map before, shared by the cases that start from the same one (named by its hash).
   const base = `${createHash('sha256').update(baseText).digest('hex').slice(0, 10)}.json.br`;
   writeFileSync(`${OUT}/${base}`, brotliCompressSync(Buffer.from(baseText), { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }));
-  const then = git(`${commit}:docs/map-briefs/st_johns/${list}`);
-  const now = readFileSync(`${ROOT}docs/map-briefs/st_johns/${list}`, 'utf8');
+  const then = bare(git(blob ?? `${commit}:docs/map-briefs/st_johns/${list}`));
+  const now = bare(readFileSync(`${ROOT}docs/map-briefs/st_johns/${list}`, 'utf8'));
   const changes = stepChanges(load(baseText), load(git(`${commit}:maps/${map}.json`)));
   const fixture = { list, commit, map, base, ...(then !== now ? { steps: JSON.parse(then) } : {}), changes };
   writeFileSync(`${OUT}/${name}.expected.json`, `${JSON.stringify(fixture, null, 1)}\n`);

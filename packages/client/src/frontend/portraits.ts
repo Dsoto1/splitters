@@ -1,7 +1,7 @@
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
@@ -21,11 +21,20 @@ import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
 import type { CharacterInstance, Clip } from '../content/characters.ts';
 import type { ModelLibrary } from '../content/models.ts';
 import { SHIPPED_PORTRAITS } from './portraitIndex.ts';
+import { IPHONE_BUDGET_MB, thisDevice } from '../game/deviceBudget.ts';
 import { directionAngles, portraitCamera, type PortraitFraming } from '../../../../tools/content/portrait-framing.mjs';
 
 export type { PortraitFraming };
 
 const SIZE = 256;
+
+/**
+ * The close-up behind a look nobody painted (still(), for design/stage.ts): as large as this, in the stage's own shape (985 × 750), with the
+ * portrait's middle where the paintings have their faces: so far from the picture's own middle, in halves of it (43 % across, 40 % down).
+ */
+const STILL = { width: 960, height: 731, x: -0.14, y: 0.2 };
+/** Close-ups drawn before what they have loaded goes again. A look's model is about 8 MB on the graphics card, and a library never lets go of one. */
+const STILLS = 6;
 
 /**
  * A look's own portrait framing, where the default (head and shoulders, three-quarter from its left, framed from the
@@ -124,6 +133,9 @@ export class PortraitRenderer {
   private queue: Promise<unknown> = Promise.resolve();
   private models: Promise<ModelLibrary> | null = null;
   private stageToken = 0;
+  /** Draws the close-ups (still) in a scene of its own, which can be thrown away, and how many it has drawn. */
+  private closeUps: PortraitRenderer | null = null;
+  private drawn = 0;
 
   constructor(engine: AbstractEngine) {
     this.scene = new Scene(engine);
@@ -186,16 +198,46 @@ export class PortraitRenderer {
     return p;
   }
 
-  /** `framing`: the owner's (or a tried one); left out, the automatic framing. */
-  private async render(look: string, framing?: PortraitFraming): Promise<string> {
+  /**
+   * A look's close-up for behind its live figure on the character page's stage (design/stage.ts), where it has no painting: posed and seen as
+   * in its portrait, in the wide picture STILL says. Drawn anew each time. Null: no longer `wanted` (asked before each step that takes a
+   * while), or a device whose memory a second copy of the model would strain (an iPhone, 2 GB and less).
+   */
+  still(look: string, wanted: () => boolean): Promise<Blob | null> {
+    if (thisDevice().gpuBudgetMB === IPHONE_BUDGET_MB) return Promise.resolve(null);
+    return this.run(async () => {
+      if (!wanted()) return null;
+      await loadFramings();
+      if (this.drawn >= STILLS) this.clear();
+      this.drawn++;
+      const r = (this.closeUps ??= new PortraitRenderer(this.scene.getEngine()));
+      return r.render(look, savedFraming(look) ?? undefined, async (meshes) => (wanted() ? r.wide(meshes, wanted) : null));
+    });
+  }
+
+  /** The character page goes: nothing its close-ups loaded stays on the graphics card. */
+  rest(): void {
+    void this.run(async () => this.clear());
+  }
+
+  private clear(): void {
+    this.closeUps?.dispose();
+    this.closeUps = null;
+    this.drawn = 0;
+  }
+
+  /** `framing`: the owner's (or a tried one); left out, the automatic framing. `draw`: what makes the picture once the camera stands (the portrait's square). */
+  private render(look: string, framing?: PortraitFraming): Promise<string>;
+  private render<T>(look: string, framing: PortraitFraming | undefined, draw: (meshes: AbstractMesh[]) => Promise<T>): Promise<T>;
+  private async render(look: string, framing?: PortraitFraming, draw: (meshes: AbstractMesh[]) => Promise<unknown> = (meshes) => this.snap(meshes)): Promise<unknown> {
     const role = npcLookRole(look);
-    if (role && isCreature(role)) return this.renderCreature(role);
-    if (role) return this.renderSoldier(look);
+    if (role && isCreature(role)) return this.renderCreature(role, draw);
+    if (role) return this.renderSoldier(look, draw);
     const { ch, anim, extra } = await this.posed(look, framing?.pose ?? 'idle', framing?.clip, framing?.time, 'portrait');
     try {
       const base = this.base(look, ch);
       this.place(this.camera, base, framing ?? base.auto);
-      return await this.snap([...ch.meshes, ...extra]);
+      return await draw([...ch.meshes, ...extra]);
     } finally {
       anim.dispose(); // also disposes the character (and what it holds)
     }
@@ -361,7 +403,7 @@ export class PortraitRenderer {
   }
 
   /** A creature skin, framed on the upper part of its posed body (they share no head joint). */
-  private async renderCreature(kind: Parameters<CreatureLibrary['create']>[0]): Promise<string> {
+  private async renderCreature<T>(kind: Parameters<CreatureLibrary['create']>[0], draw: (meshes: AbstractMesh[]) => Promise<T>): Promise<T> {
     const ch = await this.creatures.create(kind, 'portraitCreature');
     const anim = new CreatureAnimator(this.scene, ch);
     try {
@@ -370,14 +412,14 @@ export class PortraitRenderer {
         this.scene.render();
       }
       this.frameBody(ch.meshes, CREATURE_TOPS[kind]);
-      return await this.snap(ch.meshes);
+      return await draw(ch.meshes);
     } finally {
       anim.dispose();
     }
   }
 
   /** A soldier NPC skin (the mannequin), framed the same way. */
-  private async renderSoldier(look: string): Promise<string> {
+  private async renderSoldier<T>(look: string, draw: (meshes: AbstractMesh[]) => Promise<T>): Promise<T> {
     const ch = await this.lib.create({ look }, 'portraitSoldier');
     const anim = new CharacterAnimator(this.scene, ch);
     try {
@@ -388,7 +430,7 @@ export class PortraitRenderer {
       ch.root.computeWorldMatrix(true);
       for (const n of ch.root.getDescendants(false)) (n as TransformNode).computeWorldMatrix?.(true);
       this.frameHead(look, ch);
-      return await this.snap(ch.meshes);
+      return await draw(ch.meshes);
     } finally {
       anim.dispose();
     }
@@ -435,27 +477,53 @@ export class PortraitRenderer {
 
   /** Render the meshes into the portrait texture once everything is drawable; textures load and shaders compile asynchronously. */
   private async snap(all: AbstractMesh[]): Promise<string> {
+    return toCanvas(await this.pixels(all, new RenderTargetTexture('portraitRT', SIZE, this.scene, false), this.camera), SIZE, SIZE).toDataURL('image/png');
+  }
+
+  /** The same view (the portrait's camera, as it stands) in STILL's wide picture. */
+  private async wide(all: AbstractMesh[], wanted: () => boolean): Promise<Blob | null> {
+    const { width, height } = STILL;
+    const camera = new FreeCamera('portraitStillCam', this.camera.position.clone(), this.scene);
+    camera.rotation.copyFrom(this.camera.rotation);
+    camera.minZ = 0.02;
+    camera.freezeProjectionMatrix(offscreenProjection(this.scene.getEngine(), this.camera.fov, width / height, 0.02, 50).multiply(Matrix.Translation(STILL.x, STILL.y, 0)));
+    const rtt = new RenderTargetTexture('portraitStillRT', { width, height }, this.scene, false);
+    rtt.samples = 4;
+    try {
+      const pixels = await this.pixels(all, rtt, camera);
+      return wanted() ? await new Promise((r) => toCanvas(pixels, width, height).toBlob(r, 'image/webp', 0.8)) : null;
+    } finally {
+      camera.dispose();
+    }
+  }
+
+  /** The meshes drawn into `rtt` as `camera` sees them: RGBA, bottom row first. The texture goes with it. */
+  private async pixels(all: AbstractMesh[], rtt: RenderTargetTexture, camera: FreeCamera): Promise<Uint8Array> {
     const meshes = withoutLodLevels(all);
-    await this.ready(meshes);
-    const rtt = new RenderTargetTexture('portraitRT', SIZE, this.scene, false);
-    rtt.activeCamera = this.camera;
+    rtt.activeCamera = camera;
     rtt.renderList = meshes;
     rtt.clearColor = new Color4(0, 0, 0, 0);
-    this.scene.customRenderTargets.push(rtt);
-    // The first frames compile shaders; draw until something shows (or give up).
     let pixels: Uint8Array | null = null;
-    for (let attempt = 0; attempt < 12 && !covered(pixels); attempt++) {
-      this.scene.render();
-      await new Promise((r) => setTimeout(r, 30));
-      if (attempt >= 2) pixels = (await rtt.readPixels()) as Uint8Array | null;
+    try {
+      await this.ready(meshes);
+      this.scene.customRenderTargets.push(rtt);
+      // The first frames compile shaders; draw until something shows (or give up).
+      for (let attempt = 0; attempt < 12 && !covered(pixels); attempt++) {
+        this.scene.render();
+        await new Promise((r) => setTimeout(r, 30));
+        if (attempt >= 2) pixels = (await rtt.readPixels()) as Uint8Array | null;
+      }
+    } finally {
+      const at = this.scene.customRenderTargets.indexOf(rtt);
+      if (at >= 0) this.scene.customRenderTargets.splice(at, 1);
+      rtt.dispose();
     }
-    this.scene.customRenderTargets.splice(this.scene.customRenderTargets.indexOf(rtt), 1);
-    rtt.dispose();
     if (!pixels) throw new Error('portrait render failed');
-    return toDataUrl(pixels, SIZE);
+    return pixels;
   }
 
   dispose(): void {
+    this.clear();
     this.scene.dispose();
   }
 }
@@ -493,14 +561,15 @@ function covered(pixels: Uint8Array | null): boolean {
   return false;
 }
 
-/** RGBA pixels (bottom row first) to a PNG data URL. */
-function toDataUrl(pixels: Uint8Array, size: number): string {
+/** RGBA pixels (bottom row first) on a canvas, the right way up. */
+function toCanvas(pixels: Uint8Array, width: number, height: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
+  canvas.width = width;
+  canvas.height = height;
   const g = canvas.getContext('2d')!;
-  const img = g.createImageData(size, size);
-  const row = size * 4;
-  for (let y = 0; y < size; y++) img.data.set(pixels.subarray((size - 1 - y) * row, (size - y) * row), y * row);
+  const img = g.createImageData(width, height);
+  const row = width * 4;
+  for (let y = 0; y < height; y++) img.data.set(pixels.subarray((height - 1 - y) * row, (height - y) * row), y * row);
   g.putImageData(img, 0, 0);
-  return canvas.toDataURL('image/png');
+  return canvas;
 }

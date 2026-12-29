@@ -22,6 +22,7 @@ import type { EditorApp } from './editorApp.ts';
 import { $ } from './editorDom.ts';
 import { issueFixButton } from './issueFixButton.ts';
 import { perfOn } from '../game/perfSwitches.ts';
+import type { LevelDrawing } from '../levelDrawing.ts';
 
 /** Navigation is checked this long after the last edit (ms): not between the clicks of someone placing or deleting in a row. */
 const NAV_DELAY_MS = 900;
@@ -117,20 +118,54 @@ export class MapChecks {
   /**
    * After every edit. The map's own checks (validateMap) and the overlaps check are worked out a moment later in a
    * worker of their own, and the issues list follows when they come back: on the page they took 0.15 to 0.25 s of
-   * every edit on St. John's (2,500 blocks), before the next click was taken. Whoever needs the issues at once
+   * every edit on St. Jasper's (2,500 blocks), before the next click was taken. Whoever needs the issues at once
    * (Test, the editor's `issues`) gets them worked out on the spot (`settle`).
    */
   validate(): void {
     this.stale = true;
+    if (this.asked?.doc !== this.app.doc) this.asked = null;
     this.editedAt = performance.now();
     clearTimeout(this.navTimer);
     clearTimeout(this.checkTimer);
     const token = ++this.navToken;
-    this.checkTimer = window.setTimeout(() => this.sendCheck(token), CHECK_DELAY_MS);
+    this.checkTimer = window.setTimeout(() => this.sendCheck(token), this.asked ? 0 : CHECK_DELAY_MS);
+  }
+
+  /**
+   * `errors` keep the map from being tested (or hosted). If all of them are the navigation check's, and its answer is of
+   * the map before the last edit (a zipline was just moved clear of a wall), they may be over: the map is checked at once
+   * and `again` is called when the answer is there. The next edit drops it. False: the errors are of the map as it is.
+   */
+  askAgain(errors: readonly ValidationIssue[], again: () => void): boolean {
+    const { doc } = this.app;
+    if (this.navOf === doc || !errors.length || !errors.every((e) => this.navIssues.includes(e))) return false;
+    // (Its check may be on its way already: asked for a second time, or running.)
+    const coming = this.asked?.doc === doc || (this.navBusy && this.navJob?.doc === doc);
+    this.asked = { doc, again };
+    if (!coming) this.validate();
+    return true;
+  }
+
+  /** What waits for the navigation check of the map as it is (`askAgain`). */
+  private asked: { doc: MapDocument; again: () => void } | null = null;
+  /** The document the navigation check's last answer is of. */
+  private navOf: MapDocument | null = null;
+
+  /** The navigation check of `doc` answered: what waits for it goes on (not once MapMaker has been left). */
+  private answered(doc: MapDocument | null): void {
+    this.navOf = doc;
+    const { asked } = this;
+    if (!asked || asked.doc !== doc) return;
+    this.asked = null;
+    if (this.app.active) asked.again();
   }
 
   /** The issues list is behind the document (an edit since it was worked out). */
   private stale = false;
+  /** The document the map's own issues are of: an edit is `stale` only from the next frame on. */
+  private issuesOf: MapDocument | null = null;
+  /** The document the check worker is on. */
+  private checkOf: MapDocument | null = null;
   private editedAt = 0;
   private checkTimer?: number;
   private checkWorker: Worker | null = null;
@@ -140,9 +175,14 @@ export class MapChecks {
 
   /** The map's own issues, now: worked out on the page if an edit has not been checked yet. */
   settle(): void {
-    if (!this.stale) return;
+    if (!this.stale && this.issuesOf === this.app.doc) return;
     this.stale = false;
+    this.issuesOf = this.app.doc;
     this.app.issues = [...validateMap(this.app.doc), ...this.placeIssues()];
+    // (As `checked` does: navigation's come once the map itself is sound.)
+    if (!this.app.issuesNow.some((i) => i.severity === 'error')) return;
+    this.navIssues = [];
+    this.padIssues = [];
   }
 
   private sendCheck(token: number): void {
@@ -182,6 +222,7 @@ export class MapChecks {
       };
     }
     this.checkBusy = true;
+    this.checkOf = this.app.doc;
     const { map: view, partOf } = this.app.expansion;
     // (One message: what the document and its expansion share is copied once.)
     const job: ToMapTest = { k: 'check', doc: this.app.doc, view, partOf, token };
@@ -191,6 +232,7 @@ export class MapChecks {
   /** The checks on the page (no worker here): as before the worker. */
   private checkHere(token: number): void {
     if (token !== this.navToken) return;
+    this.checkOf = this.app.doc;
     const { map: view, partOf } = this.app.expansion;
     const issues = validateMap(this.app.doc);
     const shape = issues.some((i) => i.severity === 'error') ? { spots: [], issues: [] } : shapeChecks(view, partOf);
@@ -200,12 +242,13 @@ export class MapChecks {
   /** The checks of the document as it is now came back: the issues list, the overlaps, and navigation next. */
   private checked(token: number, issues: ValidationIssue[], spots: CoplanarSpot[], zIssues: ValidationIssue[]): void {
     this.stale = false;
+    this.issuesOf = this.checkOf;
     this.app.issues = [...issues, ...this.placeIssues()];
     if (this.app.issues.some((i) => i.severity === 'error')) {
       this.navIssues = [];
       this.padIssues = [];
       this.renderIssues();
-      return;
+      return this.answered(this.checkOf);
     }
     // A set piece's parts against each other are the piece's own business (the author can't move a part).
     this.zSpots = spots;
@@ -218,7 +261,7 @@ export class MapChecks {
     // Navigation a moment after the last edit, in the test worker (mapTestWorker.ts): the page keeps drawing and taking
     // edits while the navmesh is built. One check at a time; an edit made meanwhile is checked when it comes back.
     clearTimeout(this.navTimer);
-    this.navTimer = window.setTimeout(() => this.checkNavigation(doc, token), Math.max(0, NAV_DELAY_MS - (performance.now() - this.editedAt)));
+    this.navTimer = window.setTimeout(() => this.checkNavigation(doc, token), this.asked ? 0 : Math.max(0, NAV_DELAY_MS - (performance.now() - this.editedAt)));
   }
 
   /** The navigation worker (kept between checks: its physics and navigation are set up once), and what it is doing. */
@@ -252,8 +295,8 @@ export class MapChecks {
         const m = e.data;
         // (A worker stopped by `pause` says nothing more.)
         if (worker !== this.navWorker) return;
-        if (m.k === 'faces') {
-          if (m.token === this.navToken && this.navJob) this.faces = { doc: this.navJob.doc, print: m.print, data: m.data };
+        if (m.k === 'level') {
+          if (m.token === this.navToken && this.navJob) this.level = { doc: this.navJob.doc, print: m.print, level: m.level };
           return;
         }
         if (m.k !== 'nav' && m.k !== 'pads' && m.k !== 'navFailed' && m.k !== 'failed') return;
@@ -269,10 +312,12 @@ export class MapChecks {
             // "What bots know" (bot hints): the bots' own spots, worked out on the same navmesh.
             this.app.hints.setComputed(m.result.computed ?? null);
             this.renderIssues();
+            this.answered(this.navJob?.doc ?? null);
           }
           // The check goes on: the jump pads are flown next (`pads` ends it).
           return;
         }
+        const checked = this.navJob?.doc ?? null;
         this.navBusy = false;
         this.navJob = null;
         clearNavCheck();
@@ -291,6 +336,7 @@ export class MapChecks {
           this.navIssues = [{ severity: 'warning', code: 'nav.failed', message: `navigation could not be generated: ${m.error}` }];
           this.padIssues = [];
           this.renderIssues();
+          this.answered(checked);
         }
         const next = this.navNext;
         this.navNext = null;
@@ -339,6 +385,7 @@ export class MapChecks {
    * it is the map's, else builds its own). `?perfoff=navstop`: the check runs on, as before.
    */
   pause(): void {
+    this.asked = null;
     if (!perfOn('navstop')) return;
     this.paused = true;
     clearTimeout(this.navTimer);
@@ -351,6 +398,17 @@ export class MapChecks {
     this.navNext ??= this.navJob;
     this.navJob = null;
     this.navStops++;
+  }
+
+  /** MapMaker is left for the menu and its map let go (EditorApp.leave): no check goes on or waits, and nothing of the last one is kept. */
+  leave(): void {
+    this.pause();
+    if (this.navBusy) clearNavCheck();
+    this.navWorker?.terminate();
+    this.navWorker = null;
+    this.navBusy = false;
+    this.navNext = this.navJob = null;
+    this.prebuilt = this.prebuiltDoc = this.level = null;
   }
 
   /** Back in MapMaker: the check stopped (or held) while the Test ran starts now. */
@@ -371,10 +429,10 @@ export class MapChecks {
   prebuiltDoc: MapDocument | null = null;
 
   /**
-   * The drawn faces of the map as played, from the last navigation check (its worker works them out after the
-   * navmesh), and the document they are of: Test hands them to the match when it is this one (facesUpdate.ts).
+   * The level as a match draws it, from the last navigation check (its worker makes it after the navmesh), and the
+   * document it is of: Test hands it to the match when it is this one (levelDrawing.ts).
    */
-  faces: { doc: MapDocument; print: number; data: Float64Array } | null = null;
+  level: { doc: MapDocument; print: number; level: LevelDrawing } | null = null;
 
   /** The check on the page (no worker): the navmesh as the match builds it, the navigation audit, and the jump pads flown (`pad.flight`). */
   private async checkNavigationHere(doc: MapDocument, token: number): Promise<void> {
@@ -394,6 +452,7 @@ export class MapChecks {
     }
     clearNavCheck();
     this.renderIssues();
+    this.answered(doc);
   }
 
   /** MapMaker's own warnings, on the page: a CTF start far from its flag, a port with a wall in it, and what lies in the ground as it is shown. */

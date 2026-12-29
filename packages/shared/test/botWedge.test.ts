@@ -38,25 +38,32 @@ it("the ramp's side edge holds a body that pushes toward the ramp (if this fails
   match.physics.removeCollider(collider);
 }, 60000);
 
+// Twelve matches: what a bot is at when it is put there hangs on the match (its first goal is mostly a pickup, and those
+// are dealt), and many a one is off at once, on its old way. Those the edge holds have to get off it.
 it("a bot held on the ramp's side edge backs off and goes on", () => {
   const map = fernwood();
-  const match = new Match(map, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, 1);
-  const c = match.addBot('b', CORE_BOT_PROFILES[0]!)!;
-  for (let i = 0; i < 60; i++) match.step();
-  c.move.pos = { ...WEDGE };
-  c.move.velY = 0;
-  // Heading up to the walkway the ramp leads to (as the bot in the report was: its next corner was on the ramp).
-  (c.bot as unknown as { roamGoal: unknown }).roamGoal = { ...UP };
-  // It means to move (the ramp is the way on), and pushes for a while there first.
-  let pushed = 0;
-  let freed = -1;
-  for (let i = 0; i < 60 * 15 && freed < 0; i++) {
-    match.step();
-    if (c.bot!.meantToMove) pushed++;
-    if (Math.hypot(c.move.pos.x - WEDGE.x, c.move.pos.z - WEDGE.z) > 1.5) freed = i;
+  const runs: { pushed: number; freed: number }[] = [];
+  for (let seed = 1; seed <= 12; seed++) {
+    const match = new Match(map, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, seed);
+    const c = match.addBot('b', CORE_BOT_PROFILES[0]!)!;
+    for (let i = 0; i < 60; i++) match.step();
+    c.move.pos = { ...WEDGE };
+    c.move.velY = 0;
+    // Heading up to the walkway the ramp leads to (as the bot in the report was: its next corner was on the ramp).
+    (c.bot as unknown as { roamGoal: unknown }).roamGoal = { ...UP };
+    let pushed = 0;
+    let freed = Infinity;
+    for (let i = 0; i < 60 * 15 && freed === Infinity; i++) {
+      match.step();
+      if (c.bot!.meantToMove) pushed++;
+      if (Math.hypot(c.move.pos.x - WEDGE.x, c.move.pos.z - WEDGE.z) > 1.5) freed = i / 60;
+    }
+    runs.push({ pushed, freed });
+    match.destroy();
   }
-  expect(pushed).toBeGreaterThan(60);
+  const all = runs.map((r) => `${r.pushed} ticks, off after ${r.freed.toFixed(1)} s`).join('; ');
+  // Some are held: they mean to move (the ramp is the way on), and push there for a while first.
+  expect(runs.filter((r) => r.pushed > 60).length, all).toBeGreaterThanOrEqual(2);
   // Off it within 2 s of pushing plus a back-off (well under 5 s), not the rest of the match.
-  expect(freed).toBeGreaterThanOrEqual(0);
-  expect(freed / 60).toBeLessThan(5);
-}, 120000);
+  expect(Math.max(...runs.map((r) => r.freed)), all).toBeLessThan(5);
+}, 240000);

@@ -11,6 +11,8 @@ import './gltf.ts';
 import { CREATURE_SPECS, type CreatureModel, type CreatureSpec } from '@tiletrigger/shared';
 import { gone, type CharacterSpec } from './characters.ts';
 import { GLB, versioned } from '../assetUrl.ts';
+import { OwnedAssets } from './ownedAssets.ts';
+import { takesGlow } from './creatureGlow.ts';
 import { keepSplatsOff } from '../game/splatPlace.ts';
 
 /**
@@ -66,7 +68,11 @@ export class CreatureLibrary {
     void this.load(kind);
   }
 
-  async create(kind: CreatureModel, name: string): Promise<CreatureInstance> {
+  /**
+   * `glows`: a player's skin or a bot's, which can carry a power-up's colour or the spawn shield's blue, gets materials
+   * of its own (their pictures stay shared). Every other creature of a kind shares one, so a glow would light them all.
+   */
+  async create(kind: CreatureModel, name: string, { glows = false }: { glows?: boolean } = {}): Promise<CreatureInstance> {
     const spec = CREATURE_SPECS[kind];
     const container = await this.load(kind);
     // The scene went while the file loaded: build nothing into it.
@@ -74,7 +80,8 @@ export class CreatureLibrary {
     const root = keepSplatsOff(new TransformNode(name, this.scene));
     const body = new TransformNode(`${name}_body`, this.scene);
     body.parent = root;
-    const inst = container.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: true });
+    const ownMaterials = new OwnedAssets(this.scene);
+    const inst = ownMaterials.track(() => container.instantiateModelsToScene((n) => `${name}_${n}`, glows, { doNotInstantiate: true }));
     for (const n of inst.rootNodes) n.parent = body;
     // Our name prefix comes off again (clones may or may not carry it).
     const own = (n: string) => (n.startsWith(`${name}_`) ? n.slice(name.length + 1) : n);
@@ -90,6 +97,7 @@ export class CreatureLibrary {
       m.isPickable = false;
       // Skinned meshes move away from their bind-pose bounds; don't let them be culled.
       m.alwaysSelectAsActiveMesh = true;
+      if (glows && m.material) takesGlow(m.material);
     }
     // Stand the model on the ground (or hover it): its lowest point in the bind pose goes to `hover`.
     body.scaling.setAll(spec.scale);
@@ -113,6 +121,7 @@ export class CreatureLibrary {
         for (const g of inst.animationGroups) g.dispose();
         for (const s of inst.skeletons) s.dispose();
         root.dispose(false, false);
+        ownMaterials.dispose();
       },
     };
   }

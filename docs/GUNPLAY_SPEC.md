@@ -362,6 +362,12 @@ The architecture must support deliberately absurd ammunition:
 
 These are content-level behaviors built on standardized projectile hooks.
 
+**Implementation note (owner, 2026-12-24): what sticks or bounces hurts what it strikes.** A projectile with impact damage and
+no blast of its own (Crossbow, Flechette Launcher, Scorpio, Harpoon Bolter, Flak Cannon, Nailgun, Frost-Bore, the thrown
+Spear) damages cover, crates, vehicles and fort pieces by a bullet's rules (armour, `MATERIAL_BALLISTICS.destruction`), once,
+at its first strike. `dartsStrike.test.ts` lists them; docs/weapons/2026-12-24-darts-strike.md has the numbers.
+What sticks falls to the ground once the thing it stuck in is broken or gone (`Match.loosened`).
+
 ---
 
 # 8. Material Interaction
@@ -702,6 +708,25 @@ Avoid random or inconsistent recentering.
 Players must be able to counter vertical recoil through input.
 
 Do not completely negate their input with animation.
+
+**Implementation note (2026-12-25, a repair): a round's kick is the next round's, for what is launched too.** `Match.fireNow`
+works out the aim, then the kick; a bullet flew by that aim, but a launched round asked for the aim anew and had its own
+kick in it (the Crossbow's 20 mrad: 30 cm at 15 m, the Harpoon Bolter's 40: 60 cm), and in third person aimed at enemies
+where they are now, not as the shooter saw them. `launch` now takes the aim the trigger was pulled with. Kick, spread, speed
+and drop are as they were. Against the crosshair, spread off, both views, cm up (- is below) at 5, 15 and 30 m:
+
+| | before | now (its drop alone) |
+|---|---|---|
+| Crossbow | 8, 16, 3 | -2, -14, -57 |
+| Scorpio Carbine | 7, 15, 17 | -1, -7, -28 |
+| Harpoon Bolter | 16, 20, -42 | -4, -40, -162 |
+| Hornet | 6, 18, 36 | 0, 0, 0 |
+| Heart Seeker | -4, -69, -307 | -8, -81, -331 |
+| Blaster X42 | 4, 12, 24 | 0, 0, 0 |
+| Stormvolt | 4, 11, 21 | 0, 0, 0 |
+
+They also flew up to 13 cm aside at 30 m. No sight, scope mark or drawn arc was set to the old flight. Test:
+`packages/shared/test/ownKick.test.ts`.
 
 **Implementation note (owner, 2026-12-12): climb that tapers.** A kick's `pitch` is a list, one value a round, the
 last repeating (`KickSpec`, `kickOf` in shared `sim/gunplay.ts`). The rifle family's was one kick and then 8.5 mrad a
@@ -1131,12 +1156,16 @@ changed (damage, spread, recoil, timing), nor the sim or the protocol; `game/sco
 
 - **Sway and breath** (as before, now data). Through a magnified optic the aim drifts in a slow figure of eight, and
   the drift moves the real aim: `sway` 0.0035 rad (0.2°), the same angle at every zoom. **Shift** (which sprints
-  otherwise; never while aiming) or a controller's sprint button holds your breath on a meter of its own, not on sprint
+  otherwise; never while aiming) or a controller's L3, for as long as it is down (it starts no sprint then; over the shoulder
+  it swaps the side instead), holds your breath on a meter of its own, not on sprint
   stamina: the drift shrinks to `swayHeld` 0.12 of its size for `breathSeconds` 3.5 s; run out and it grows to
   `swaySpent` 2.2 × until the meter is back to `readyAt` 0.5 (2 s; a full refill takes `recoverSeconds` 4 s, scoped
   or not). New: the drift's size **eases** between the three (`settle` 0.15 s) where it used to jump, which moved the
   aim by up to a quarter degree in one frame when the breath was taken and far more when it ran out; the meter's label
-  reads "Out of breath" in red while spent (steady, no blinking); a controller can hold breath.
+  reads "Out of breath" in red while spent (steady, no blinking) and names the player's own key. Every player at one
+  screen has the sway, the breath and the eye box, each their own (`game/scopeHold.ts`; until 2026-12-27 only the first
+  did), and looks through the real optic of the gun in their hands, by their own picks (`game/opticEye.ts`; the glass is
+  0.62 of their own view's half-height).
 - **Zoom steps** on the mouse wheel while scoped (`steps`: shares of the gun's own aimed field of view; the first is
   always 1, the zoom the gun comes up at; unchanged from before, now data): Sniper Rifle 3.95× → 8.87×, Railgun
   3.13× → 7.08×, Marksman Rifle 2.19× → 5.04× (`[1, 0.45]`). The Battle Rifle's tube has one zoom (3.5×). The
@@ -1507,6 +1536,15 @@ Aim assist strength must be configurable.
 
 Cross-input matchmaking may expose aim-assist policy.
 
+As built (2026-12-24): in third person aim assist works about the crosshair's own line, from the camera over either
+shoulder and nearer beside a wall, where the picture is drawn from (`sim/thirdPerson.ts`), with first person's cone,
+strengths and range. It never turns you toward someone your rounds can't reach from the eye, or someone a corner hides
+from the camera. While the camera glides back out past a wall's end it measures from where that is by now, and it holds
+still where its own turn would only bring the camera in and out there (`session.ts` `aimAssist`). A ping, and an order to
+your squad, mark what the crosshair is on along the same line (`Match.aimAt`), also over low cover your rounds would
+meet. A Disc Arena disc leaves the eye the way a round does, toward what the crosshair is on, a triple throw fanning out
+about it (`throwDisc`); the guided rocket steers for what the crosshair is on, an enemy or the world (`guide`).
+
 ---
 
 # 21. Hit Feedback
@@ -1540,18 +1578,78 @@ Kill
 Players should recognize these largely by **sound and shape**, not by reading text.
 
 As built (2026-11-17): **shield hit** is a hit on a player under spawn protection (its shield takes the round, no
-damage): a pale gold ring, round where every other marker is angular, and a high thin ping (the armour clank pitched
-up and softer). The client knows from the snapshot's `FX_PROTECTED` bit; no new event. **Critical / weak point**: the
-game has no weak points yet (no shielded enemies or vehicles with a weak spot), so there is no marker for it.
+damage) or on the face of a raised shield ("Shields that block"): a pale gold ring, round where every other marker is
+angular, and a ping. The client knows spawn protection from the snapshot's `FX_PROTECTED` bit; no new event.
+**Critical / weak point**: the game has no weak points yet (no shielded enemies or vehicles with a weak spot), so there
+is no marker for it.
+
+As built (owner, 2026-12-27): **one rule for the marker and the sound** (`game/hitKind.ts`): a shot was a shield's when
+a shield took every pellet that hit; else what got past it says what it was, a head before armour before the body.
+
+| What was hit | Its sound (all already in the game, synthesised in-house) |
+|---|---|
+| Body, a blow, a disc | a crisp tick (`ui.hit`) |
+| Head | a higher, metallic chime (`ui.hit.head`) |
+| Armour | a muted clank (`ui.hit.armor`) |
+| Armour break | the clank an octave down and a dry crack over it (below) |
+| Shield | a hollow ping: the clank lighter (×1.35) and the head's chime far down (×0.42, 1.76 kHz), ringing 0.2 s |
+| Kill | the crunch (section 22), climbing with kills in a row |
+
+**Nothing is said twice** (`game/hitCues.ts`; `SessionAudio.settle`, called when a message of the match is read to its
+end, so nothing waits): the hits in one message are one sound, for the most that was hit; pellets of a shot that land
+in a later message are heard only if they struck more than was said; **the shot that kills is told by the kill**, with
+no tick, clank or armour break under it (a head still chimes). A hit on somebody else is heard at once, however soon
+after a kill. In automatic fire the takes of a sound go up and down one by one, never the same twice (`PlayOptions.run`;
+the shield's ring keeps its one note: three notes over each other buzz); a hit by itself is always the first take. Each
+player on a shared screen hears their own. Tests: `packages/client/test/hitSounds.test.ts`.
+
+As built (owner, 2026-12-27): **the marks** (HIT-FEEDBACK; `game/hitMarks.ts` decides, `game/hud.ts` draws, all CSS).
+They are told apart by shape, with a dark edge for bright walls, and leave the aiming point clear.
+
+| What was hit | Its mark (Hit marker: Ticks, the default) |
+|---|---|
+| Body, a blow, a disc | four tight white diagonal ticks |
+| Head | the ticks with an amber chevron over them |
+| Armour | four blue corner brackets |
+| Armour break | the brackets part outward (0.42 s) |
+| Shield, spawn protection, Overdrive | a gold ring |
+| Kill | a larger red X that goes outward as it fades (0.38 s; a little larger and longer for kills in a row) |
+
+- **A kill never hides the next hit.** The X is an element of its own (`#killmarker`) under the hit's (`#hitmarker`): a
+  hit on somebody else shows at once while it fades. Only the killing shot's own hit is left out, whichever the match
+  tells first, the kill or the shot: marks are collected through a message and drawn at its end (`Hud.settleHits`).
+- Pellets of one shot that land later show only if they struck more than was shown. A mark fades as what it was.
+- **Every player on a shared screen has the same marks**, by the same rule and with the same setting. Until then players
+  2 to 4 had no mark for a kill, an armour break, a blow or a disc, and always the diamond, even with hit markers off.
+  The chosen crosshair is on every view too.
+- **Diamond** keeps its shapes; **Off** hides all of it; an enemy's EMP hides all of it while the display is out.
+- **Reduce flashing:** nothing pops, the X fades where it is, the brackets ease in and out where they are. The flicker
+  check has the marks in rapid fire, 15 hits a second (`hitmarks`, `hitsplit`; docs/LOOK.md).
+- **A hit under spawn protection looks like one on a raised shield** (2026-12-27; `game/hitLook.ts`, by `hitKind.ts`'s
+  rule): no blood, and the strike's sparks for rounds and projectile landings (a blade sparks on neither), in every view
+  of a split screen.
+  Decided as the message is read, not as the round lands. The sound goes with it (below); the flinch is as it was.
+- **Spawn protection keeps an enemy's hit off altogether** (owner, 2026-12-27; `Match.spared`): no shove (stopping power,
+  knockback, blasts, the Repulsion Cannon, a kick, Disc Arena's disc, an enemy's
+  vehicle, their Overdrive's bump), freeze, chill, slow, burn or poison. As before: one's
+  own blast, a teammate's, the surroundings', how long it lasts and what ends it, and what else an enemy can do (the
+  harpoon's reel, a singularity's pull, the Inverter's lift, foam).
+- **Overdrive** takes no damage either: a hit on it shows the ring (`hitMarks.ts` `blockedSlots`); its sound and look are a body's.
+- Tests: `packages/client/test/hitMarks.test.ts`, `crosshairSeats.test.ts`, `hitLook.test.ts`, `hitLookInFlight.test.ts`,
+  `hitSounds.test.ts`; the match: `packages/shared/test/spawnProtectionRule.test.ts`.
+
+**What everyone near hears** of a hit follows the same rule (`SessionAudio.strikeShield`): the face of a raised shield
+gives its plate or hide, and somebody under spawn protection (you too) a field's short crackle (`impact.energy`, 3 to
+4 dB under a hit on a body), for a round, a thrown blade, a blade in the hand and a fist alike. Flesh is heard only where
+something was hurt.
 
 As built (owner, 2026-12-11): **armour break.** The round of yours that takes the last of someone's armour has a sound
 and a marker of its own: the armour clank an octave down and louder with a dry crack over it (two in-house synthesised
 sounds already shipped, `ui.hit.armor` and `glass.crack`: no new audio), and four armour-blue corner pieces that come
-apart from the crosshair and fade in 0.42 s, over the armour hit's own square (`#armor-break`,
-`crosshair.ts` `showArmorBreak`; with Reduce flashing on they stay put and ease in and out, dimmer; hit markers off
-hides them). The match already said whose armour broke (the `hurt` event's `a: 'armor'`, for the sparks on them) and
+apart from the crosshair and fade in 0.42 s, in place of the armour hit's own brackets (`#armor-break`, `Hud.armorBreak`;
+with Reduce flashing on they stay put and ease in and out, dimmer; hit markers off hides them). The match already said whose armour broke (the `hurt` event's `a: 'armor'`, for the sparks on them) and
 which of your rounds met armour (`ar`), not who broke it: the page pairs the two within a message
-(`game/armorBreak.ts`, called from `SessionAudio.event`), so no protocol change. Not told: a break by your blast or
+(`game/armorBreak.ts`, asked by `SessionAudio.event` for the sound and by `game/hitMarks.ts` for the mark), so no protocol change. Not told: a break by your blast or
 burn alone, and when two players' rounds land on the same armour in one tick both hear it. Tests:
 `packages/client/test/armorBreak.test.ts`.
 
@@ -1581,7 +1679,7 @@ Consecutive kills can subtly escalate the confirmation sound or UI treatment.
 Do not cover the screen in medals.
 
 As built (owner, 2026-12-11): **the brief visual pulse** is the crosshair's own. While the kill marker punches in, the
-18 px crosshair swells to 1.4 times and brightens a little for a third of a second (CSS only, from the kill marker's
+18 px crosshair swells to 1.4 times and brightens a little for a third of a second (CSS only, from `#killmarker`'s
 class: `xh-kill` in style.css); nothing else on screen changes, and nothing flashes. With Reduce flashing on it swells
 to 1.15 times over half a second and doesn't brighten. Not on a gunner's reticle, not through a scope (the crosshair is
 hidden there), and none with hit markers off.
@@ -3055,9 +3153,10 @@ Owner's lead, 2026-11-30: "we should allow the player to actually block things (
 | Zulu Shield | 65 % | 120° | 0.55 × 1.45 (was 0.43 × 1.23, first 0.37 × 1.05) | hide; the least; a real isihlangu (owner, 2026-12-04) |
 
 - **Bots** raise a worn shield when a foe is within 25 m (`SHIELD_RAISE_REACH`, bots/brain.ts) and keep swinging.
-- **Feedback.** A round on a shield sounds and sparks as metal (wood for the Zulu's hide) where it lands, no blood;
-  the shooter's hit marker is the shield marker; a melee blow on a shield likewise (`bl` on the melee event). Calm
-  under Reduce flashing as every impact is.
+- **Feedback.** A round on a shield sounds and sparks as metal (wood for the Zulu's hide) where it lands, no blood
+  (`shieldWear.ts shieldStrikeSound`; until 2026-12-27 it sparked so but sounded as flesh); the shooter's hit marker is
+  the shield marker and their sound its ping (section 21); a melee blow on a shield likewise (`bl` on the melee event).
+  Calm under Reduce flashing as every impact is.
 - **Tests:** packages/shared/test/shieldBlock.test.ts (front blocked, side and behind not, splash not, riot above
   wooden, pellets, melee, the raised shape and speed, bots raise it). Pictures: docs/pictures/shields-fp.png,
   shields-bash.png, shields-fp-blades.png, shields-tp.png.
@@ -3382,16 +3481,44 @@ full, host and prediction counting the same ticks: `packages/client/test/recharg
 ### As built: the Gravity Inverter, and mines you can shoot (new kinds, group 1, 2026-12-15)
 
 `inverter`, throwable code 14, the owner's own Meshy model (the temporal stasis cube, its blue lights made amber:
-content/guns.json `glow` with `cool`). Pickup `core.inverter_mines`, 2 of them, `rolls: false` (map pickups only;
+content/guns.json `glow` with `cool`). Pickup `core.inverter_mines`, 1 of them (2 until 27 December 2026; `rolls: false` and map pickups only until the sets took it in;
 weapon sets' "all" grenades skip it), `botValue` 0. A floor mine: two new projectile fields, `float { seconds, height }`
 (`{ 2, 4 }`) and `shootable`.
 
-- **The lift** (sim `match.ts` `lift`): once armed (1.2 s after it stops), anyone whose feet come within 1.4 m of it,
-  the one who laid it too, floats: up the whole height over the first 45 % of the time (easing out), a slow hover, then
+- **Who and whom** (owner, 27 December 2026; `inverterRules.test.ts`): once armed (1.2 s after it stops) it waits for an
+  enemy's foot within 0.7 m (`mine.triggerRadius`); its layer and their side walk over it, and somebody under spawn
+  protection, in a vehicle, in ice or on a zipline doesn't set it off. Then everybody goes up who stands in the square of
+  8 x 8 m round it (`float.across`; one MapMaker tile in size, its middle on the device, its sides along the map's axes, not
+  the tile the device happens to lie in: so it is always as wide on every side): the enemy on it, others, its layer and
+  their side, people, bots and NPCs. Walls and floors don't shield anybody; solid things still stop the body, a ceiling ends the rise. Left out: whoever is
+  under spawn protection, in a vehicle, in ice or on a zipline. (Until then anybody within 1.4 m set it off, its layer too,
+  and only they were lifted.)
+- **Its levels:** its own, the one above and the one below: feet less than 6 m above or below it (`LIFT_LEVELS`), one and a
+  half of MapMaker's 4 m storeys. Heights, not storeys counted, as a map needs no building to have levels. Looked at on 13 of our maps
+  (a grid of 1.5 to 2.2 m, floors with room to stand on): of 22,492 floors with a second one over them, 110 (0.5 %) had that second
+  one nearer than 6 m. A hall 6 m high or more counts as two levels, so the floor over it is out of reach.
+- **How many** (owner, 27 December 2026; `float.each` 1, `side` 2, `match` 4; `Match.setLimit`, `inverterLimits.test.ts`):
+  one carried, one set per player, two per team, four in the match, bots alike, those in the air counted. At a limit the
+  throw is refused: it stays in the hand and a message for that player alone says which limit ("Your Gravity Inverter is
+  still set: one at a time (shoot it to set another)").
+- **How long, in Chaos** (owner, 28 December 2026; `inverterFuse.test.ts`): 30 s instead of 90 (`rare.fuseSeconds` in
+  content/weapon-sets.json, from the throw, kept by one already out if the set changes). A foot sets it off at any time as
+  ever. Its time up, armed and untripped, it looks once at all it would lift: an enemy it can lift anywhere in there, off
+  the trigger, behind a wall or a level up or down, and it goes off as if stepped on, else it is gone without a sign, its
+  layer and their side in there or not. Either way there is room for another. An EMP stops its clock as before. Every other
+  set keeps the 90 s and the silent end.
+- **The lift** (sim `match.ts` `lift`): each floats: up the whole height over the first 45 % of the time (easing out), a slow hover, then
   gravity again (shared `movement.ts` `floatVelY`, MoveEnv `float`). A ceiling stops the rise. Jump and sprint do
-  nothing while floating; guns, throws and everything else work. The rise doesn't count as a fall (no fall damage
-  from 4 m). Not in a vehicle or held in ice. The float counts the floater's own inputs, so the host sends the floater
+  nothing while floating; guns, throws and everything else work. The rise doesn't count as a fall. Not in a vehicle or held in ice. The float counts the floater's own inputs, so the host sends the floater
   their own `fl` and client prediction floats the same (`packages/client/test/floatPrediction.test.ts`).
+- **The landing** (owner, 27 December 2026; `Match.trackFall`, `LIFT_LANDING`, `inverterLanding.test.ts`): coming down
+  costs up to 5 health, once, by the real drop from the top (times gravity there): nothing up to 1 m, all 5 from 3.5 m; in
+  the open the drop is about 3.6 m, under a low ceiling less. It counts whether or not the match has fall damage; with it
+  on, the larger of the two counts, never both. Nothing for a landing on water, a ladder, a zipline or a jump pad, under a
+  canopy or in Moon Boots. For an enemy it is the layer's hit (`core.inverter`), so a kill by it is theirs; their strength or Double
+  Damage makes it no harder, while a match's own damage scales hold. The layer and their side land as hard, whatever friendly
+  fire is set to, and it is nobody's hit, as a fall is: a death by it is no kill and no team kill. Nobody is lifted again in the air or for 1.5 s after
+  landing (`LIFT_REST`): a second trap beside the first waits.
 - **Shootable mines** (owner, 2026-12-14: "yes pop the proximity mine too"): a planted mine with `shootable` pops when a
   round or a thrown thing passes within 0.25 m of it (every path that shatters glass: hitscan, rounds in flight,
   projectiles, mounted guns): a Proximity Mine goes off where it lies (its blast still the layer's), a Gravity Inverter
@@ -3399,14 +3526,17 @@ weapon sets' "all" grenades skip it), `botValue` 0. A floor mine: two new projec
 - **Bots** (docs/BOTS.md, "Mines", 2026-12-17): a bot steps round every armed Proximity Mine and its own side's
   Inverters, an enemy's Inverter once it has seen it, and shoots one in its way. A bot with no grenades picks the Inverter up (`botValue`
   0.45) and drops one in the way of an enemy running at it, or lays one toward the enemy while it holds a spot.
-- **The look** (client `view.ts`): the cube on its base; once armed, a thin amber ring on the ground at its reach (eased in,
-  steady), Binbun's lift as a faint, see-through warm veil over it (map.lasting `mine.inverter`; held still with Reduce flashing on) and 22
-  bits of grit and small stones (1-8 cm, mostly small) rising off the ground over its first second armed to hang in it, bobbing and drifting round; going off, a soft amber ring spreads over the ground and each floater is wrapped in a faint amber
+- **The look** (client `view.ts`): the cube on its base; once armed, 22 bits of grit and small stones (1-8 cm, mostly
+  small) rise off the ground over its first second and hang over its reach, bobbing and drifting round. Nothing else marks
+  it: the standing amber ring and Binbun's lift over it went on the owner's word (2026-12-27), and with them the one lasting
+  effect each armed mine held; going off, a soft amber square spreads over the ground to the edge of what it lifts in 0.65 s, 36 small stones jump
+  off the ground inside it, and each floater rolls slowly up to 8 degrees either way about the waist (`floatRoll`: the model
+  others see; your camera, your aim and the shapes shots are tested against stay upright) and is wrapped in a faint amber
   column that follows them up and down (`floatLift`; not round your own first-person body). Shot: a small ring and a
   few sparks. Nothing bright and nothing that flickers. Its own sounds (a low knock and a glassy shimmer through the
   lift; shot, the knock higher): docs/AUDIO.md, "Group 1's own sounds", as for the other three group 1 kinds.
 - **Flicker check:** the day scene's `inverter` moment (flashing6, without uniform buffers): one going off under a bot
-  3 m ahead, the bot floating up and down. Pictures: docs/pictures/inverter-ring.jpg (armed, 2026-12-17: Binbun's lift (Magic Area VFX's lift area, map.lasting `mine.inverter`, a faint warm tint, see-through: owner, "this is gravity") over its trigger reach and 22 bits of grit and small stones rising off the ground and hanging in it, bobbing and drifting round; on grass arming and armed, on road, and with Reduce flashing on, where the lift is held still), docs/pictures/inverter-throw.jpg (the throw, first person, Reduce flashing on and off: it flies about 8 m, lands, its ring eases in), docs/pictures/inverter-lift.jpg (from 7 m in front and to the side, and the floater's own
+  3 m ahead, the bot floating up and down. Pictures: (those that show the standing ring are from before 2026-12-27) docs/pictures/inverter-ring.jpg (armed, 2026-12-17: Binbun's lift (Magic Area VFX's lift area, map.lasting `mine.inverter`, a faint warm tint, see-through: owner, "this is gravity") over its trigger reach and 22 bits of grit and small stones rising off the ground and hanging in it, bobbing and drifting round; on grass arming and armed, on road, and with Reduce flashing on, where the lift is held still), docs/pictures/inverter-throw.jpg (the throw, first person, Reduce flashing on and off: it flies about 8 m, lands, its ring eases in), docs/pictures/inverter-lift.jpg (from 7 m in front and to the side, and the floater's own
   view) and docs/pictures/inverter-mines.jpg (an armed Inverter's ring, and both mines shot with a pistol,
   Reduce flashing on and off).
 
@@ -3415,6 +3545,33 @@ weapon sets' "all" grenades skip it), `botValue` 0. A floor mine: two new projec
 # 51. Initial Benchmark Weapons
 
 Use these as **design poles**, not final balance values.
+
+### As built: the Rewind Mine (new kinds, group 2, 2026-12-25)
+
+`rewind`, throwable code 15, our own model (content/guns.json `guns/rewind_mine.glb`, made by
+tools/content/build-kit-props.mjs `rewindMine`). Pickup `core.rewind_mines`, 2 of them, `rolls: false` (map pickups only).
+
+- **The rule** (sim/rewind.ts, `Match.rewind`, `Match.sendBack`): it arms 1 s after it lies still; whoever then steps
+  within 1.5 m, its layer too, is put back where they stood 3 s ago with the health they had then, else at the oldest
+  place since that is free and in play. Crouched, prone, swimming and foam-walled places count. Nowhere free: the mine is
+  used up and nothing about them changes. Ammunition, spears and discs stay as they are. Two down for each layer: a third
+  takes up their oldest. Shot, it breaks. Everybody's last 3 s are remembered only in a match that holds one (`Match.rewinds`).
+- **Objectives:** a flag goes back with its carrier only after 3 s of carrying it without a break; else it is dropped at the
+  mine, and that carrier must leave its reach once before taking it again (ctf.ts `barred`). A bomb stays with its carrier;
+  planting and defusing stop.
+- **Look** (client game/rewindMine.ts): an iris over the glass, shut while it arms and open once armed; a hand that steps back
+  one of three marks a second; a 0.5 m hourglass of
+  pale and dark grains running upwards. Three arrows at its reach, against the clock, only while it arms and a second after:
+  a cue, no standing ring.
+  Sent back: the hand whips one turn back, with arrowheads and up to three violet shapes along the way, gone in 0.6 s (under
+  0.8 m of way: none); whoever went back sees none of the shapes within 4 m of them, where an enemy may stand. Nowhere to go: the hand judders, no trail. Shot: cogs, plates and springs. Taken up or run out: it
+  shuts and sinks. No light and no flash; with Reduce flashing the grains stand still and the hand doesn't judder.
+- **Whoever it moves** is told on their own HUD (ownLines.ts, `Hud.rewound`): a steady violet tint at the edges (0.7 s, calmer
+  with Reduce flashing) and "⟲ 3 s" by the health bar with ▲ or ▼ and by how much their health changed (never the red hurt cue
+  for it); "⟲ ✕ no place free" when it failed. The flag's carrier reads "Flag dropped: carried under 3 s" and, while they
+  still stand in its reach, sees a dashed ring round it that nobody else on the screen sees (modeHud.ts `showRetake`).
+- Others are cut to the new place, never drawn sliding there (interpolation.ts `spawnedIn`).
+- **In the hand** it is smaller and held by its sides, the dial towards you (view.ts `DISC_HOLD`).
 
 ## Benchmark A — Service Pistol
 

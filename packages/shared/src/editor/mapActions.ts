@@ -18,44 +18,62 @@ import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { buildMapGeometry, blockBoxes, propBoxes } from '../map/geometry.ts';
 import { mapGroundBores } from '../map/groundBore.ts';
 import { stampMapRelease } from '../map/identity.ts';
+import { setBreakWallsCommand } from './breakWallEdit.ts';
 import { withPathsLaid } from '../map/paths.ts';
 import type { AmbienceChoice, IndoorAmbienceChoice } from '../map/ambience.ts';
-import { LIGHT_AREAS, LIGHT_FIXTURES, type Liquid, type MapDocument, type MapEntity, type Rotation, type SetPiecePlacement, type SurfaceStyle } from '../map/schema.ts';
+import { BOT_HINT_SPECS, mapBotHints } from '../map/botHints.ts';
+import { BOT_HINT_KINDS, LIGHT_AREAS, LIGHT_FIXTURES, type BotHintKind, type Liquid, type MapDocument, type MapEntity, type Rotation, type SetPiecePlacement, type SurfaceStyle } from '../map/schema.ts';
 import type { TerrainBrush, TerrainData } from '../map/terrain.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
-import { expandSetPieces, piecesFor, setPiecePartId, type SetPieceLibrary } from '../map/setPieces.ts';
-import { settledPropY, terrainUnderFloors } from '../map/settle.ts';
+import { expandSetPieces, piecesFor, setPiecePartId, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
+import { bedsOn, terrainUnderFloors } from '../map/settle.ts';
 import { applyBrush, brushCarry, brushStepStrength, FOLIAGE_LEVELS, groundIndex, isGroundMaterial, MAX_GROUNDS, TERRAIN_BRUSHES, terrainGroundTheme, terrainHeightAt } from '../map/terrain.ts';
 import { applyTerrainRules, commandWithTerrainRules, MAX_TERRAIN_RULES, starterTerrainRules, terrainRuleProblem, type TerrainRule } from '../map/terrainRules.ts';
 import { newLake } from '../map/lakes.ts';
 import { riverLine, riverUphill } from '../map/rivers.ts';
 import { resolveBackdrop } from '../map/backdrop.ts';
 import { formatTime, timeOfDayApplies } from '../map/timeOfDay.ts';
+import { racePath } from '../map/racePath.ts';
 import { pathGeometry, trackPointAt } from '../map/track.ts';
-import type { MapPath } from '../map/schema.ts';
+import { PATH_STYLES, SetPieceRoleValues, type MapPath } from '../map/schema.ts';
 import { serializeMap } from '../map/validate.ts';
 import { getEnvSpecies } from '../content/environment.ts';
 import { getKitFamily } from '../content/kitProps.ts';
 import { LEGACY_PACK_PROPS } from '../content/legacyPacks.generated.ts';
 import { getProp } from '../content/props.ts';
-import { ceilingCommand, doorCommand, eraseCommand, openingCommand, postCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type EraseTarget, type MapEdge } from './buildTool.ts';
-import type { BuildingData, BuildingEdgeStyle, BuildingStair, DoorStyle, PostLook } from '../map/schema.ts';
+import { mapTeams } from '../sim/npc.ts';
+import { addBotHintCommand, deleteBotHintsCommand } from './botHints.ts';
+import { ceilingCommand, doorCommand, dressBuildingCommand, edgeOn, eraseCommand, openingCommand, postCommand, renameBuildingCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, structureCopies, wallCommand, type BayRect, type BuildingDress, type EraseTarget, type MapEdge } from './buildTool.ts';
+import { DOOR_STYLES, DoorParts, type BuildingData, type BuildingEdgeStyle, type BuildingStair, type DoorStyle, type PostLook } from '../map/schema.ts';
+import { deriveBuilding, derivationOf } from './building.ts';
+import { doorMake, oneSize } from '../map/doorMakes.ts';
+import { fitDoor } from './doorFit.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { openerLogicCommand } from './wallCard.ts';
 import { applyCommand, isEmptyCommand, refusalWords, type EditCommand } from './commands.ts';
-import { withGroupsTidied } from './groups.ts';
-import { withStructuresReseated } from './structures.ts';
+import { anyRoomAt, clearDressingCommand, dressBuiltRoomCommand, drawnRoom } from './dressRooms.ts';
+import { DRESS_DENSITIES, ROOM_TYPES, type DressDensity, type RoomType } from '../map/dressing.ts';
+import { groupCommand, groupName, groupThings, ungroupCommand, withGroupsTidied } from './groups.ts';
+import { isPropGroup, placePropGroupCommand, propGroupFrame } from './propGroups.ts';
+import { groundCommand, makeUniqueCommand, seatCommand, standsAtAnyHeight, withStructuresReseated, type StructureGround, type StructureSeat } from './structures.ts';
 import { newId as newEntityId } from './ids.ts';
 import { deleteCommand, newScenarioEntities, paintCommand, placeTileCommand, SCENARIO_PALETTE, setThemeCommand, type PaintScope, type ScenarioPaletteKey, type Selection } from './operations.ts';
 import { entityRow } from './entityRows.ts';
+import { finishName, swapFinishCommand } from './finishSwap.ts';
+import { setGroundThemeCommand, surfaceLayer } from './paintLayers.ts';
 import { changeRefusal, emptyPaint, materialRefusal, paintLabel, structurePaintCommand, structurePaintTarget, targetName, type PieceScope, type StructureTarget } from './paintTargets.ts';
-import { PATH_GRAB_M, pathStretchAt, pathWithLength, setPathsCommand, withoutPathPoint, withPathPoint, withPathPointAdded } from './pathEdit.ts';
+import { NEW_PATHS, newPath, PATH_GRAB_M, type PathKind, pathEndJoin, pathStretchAt, pathWithLength, setPathsCommand, withoutPathPoint, withPathPoint, withPathPointAdded } from './pathEdit.ts';
 import { setDayCycleCommand, setTimeOfDayCommand } from './skyWeather.ts';
 import { placePresetCommand } from './presets.ts';
+import { holding, isAddress } from './ownChanges.ts';
+import { dressCopyCommand, onlyThisCopy } from './ownCopy.ts';
+import { OPENING_REPEATS, repeatOpeningCommand, repeatThingsCommand, type OpeningRepeat, type RepeatCount, type RepeatedThings } from './repeat.ts';
 import { placeSetPieceCommand, deleteSetPieceCommand, placementWithOption, placementWithPart, updateSetPieceCommand } from './setPieceEdit.ts';
 import { propDrop, surfaceHit } from './surfaceSnap.ts';
+import { standDrop, standSays } from './wallStand.ts';
+import { isLegacyTile } from './tileVariants.ts';
 import { transformCommand, type Transform } from './transform.ts';
-import { coreMaterials, SURFACE_SLOT_LABELS, type SurfaceSlot } from '../map/materials.ts';
+import { coreMaterials, groundThemes, SURFACE_SLOT_LABELS, type SurfaceSlot } from '../map/materials.ts';
 import { plateauCommand, rampCommand, rampVehicleVerdict, type PlateauInfo, type PlateauSpec, type RampInfo, type RampSpec } from './groundFit.ts';
 
 /** How a step names a set piece or a thing in the map being edited. */
@@ -96,6 +114,8 @@ export interface BrushHold {
 
 const QUARTER = Math.PI / 2;
 const r2 = (v: number) => Math.round(v * 100) / 100 + 0;
+/** How far off a bot hint's typed height may be from the floor, thing or ground it means (m; `hint`). */
+const HINT_CLICK_M = 0.3;
 const snapTo = (v: number, step: number) => Math.round(v / step) * step;
 
 /**
@@ -202,8 +222,7 @@ export class MapActions {
   /** The ground as shown (paths laid in, kept under every floor): what the pointer meets (EditorApp.groundShownFor). */
   shownGround(view = this.viewDoc()): TerrainData | null {
     if (!this.doc.terrain) return null;
-    const doc = { ...view, terrain: this.doc.terrain };
-    return terrainUnderFloors(withPathsLaid(doc, mapGroundBores(doc).cuts), buildMapGeometry(view, this.catalog), this.catalog);
+    return terrainUnderFloors(withPathsLaid(view, mapGroundBores(view).cuts), buildMapGeometry(view, this.catalog), this.catalog);
   }
 
   /** What a prop lands on (SurfaceBoxes): the tiles on the levels shown (not barriers), blocks and solid props below the level above; `all`: Show all levels. */
@@ -227,7 +246,7 @@ export class MapActions {
     const drop = propDrop({ x, y: view.classicStructure.levelHeight * this.level + 400, z }, { x: 0, y: -1, z: 0 }, this.surfaceBoxes(view), ground, { model, yaw, scale, ...(def ? { size: def.size } : {}) }, snapXZ);
     if (drop) {
       const p = drop.position;
-      if (drop.on === 'ground' && this.doc.terrain) p[1] = settledPropY(this.doc.terrain, { model, position: p, yaw, scale }) ?? p[1];
+      if (drop.on === 'ground') p[1] = bedsOn(view, this.catalog)({ model, position: p, yaw, scale }) ?? p[1];
       return p;
     }
     return [snapXZ(x), this.level * this.doc.classicStructure.levelHeight, snapXZ(z)];
@@ -237,7 +256,10 @@ export class MapActions {
 
   /** The inspector's X / Y / Level (a tile or set piece: cells) or X / Height / Z (a thing: metres), one field at a time; null leaves one. */
   setPosition(id: string, to: readonly (number | null | undefined)[], label = 'Move'): void {
-    for (const axis of [0, 1, 2] as const) {
+    // (In the fields' order; the height of a pickup, a player start and the like last. Moved sideways it stands on what is
+    // there, and a height given holds: 30 cm over a floor. A prop is bedded where it lands, whatever its height was.)
+    const e = this.doc.entities.find((q) => q.id === id);
+    for (const axis of e && e.kind !== 'prop' ? ([0, 2, 1] as const) : ([0, 1, 2] as const)) {
       const v = to[axis];
       if (v === null || v === undefined) continue;
       const why = this.try(label, transformCommand(this.doc, this.sel(id), { set: { id, axis, value: v } } as Transform, this.catalog, this.placeLib));
@@ -255,6 +277,15 @@ export class MapActions {
     if (this.doc.classicStructure.tiles.some((t) => t.id === id)) return { tiles: [id], entities: [] };
     if ((this.doc.setPieces ?? []).some((p) => p.id === id)) return { tiles: [], entities: [], setPieces: [id] };
     return { tiles: [], entities: [id] };
+  }
+
+  /** Several things picked together: tiles, set pieces and things by their ids. Refuses an id the map hasn't got. */
+  private selOf(ids: readonly string[], what: string): Selection {
+    const pieces = new Set((this.doc.setPieces ?? []).map((p) => p.id));
+    const tiles = new Set(this.doc.classicStructure.tiles.map((t) => t.id));
+    const missing = ids.filter((id) => !pieces.has(id) && !tiles.has(id) && !this.doc.entities.some((e) => e.id === id));
+    if (missing.length) throw new Error(`nothing to ${what}: ${missing.join(', ')}`);
+    return { tiles: ids.filter((id) => tiles.has(id)), entities: ids.filter((id) => !pieces.has(id) && !tiles.has(id)), setPieces: ids.filter((id) => pieces.has(id)) };
   }
 
   /** The Set pieces tab's piece, clicked on cell (x, y) of the level being edited (turned by R, the tool's look). */
@@ -276,9 +307,18 @@ export class MapActions {
     this.run(`Set piece ${def.options?.find((o) => o.name === name)?.label.toLowerCase() ?? name}`, updateSetPieceCommand(this.doc, p, after, this.catalog, this.placeLib));
   }
 
-  /** A set piece's part ticked off (or on again) in its inspector's Parts list: this piece only. */
+  /**
+   * A set piece's part ticked off (or on again) in its inspector's Parts list: this piece only. A linked building's is held
+   * by its address (v80), so it stays that part; `part` counts the copy's parts with none of its own left out, so what
+   * `hide` took out under a number `show` puts back under it.
+   */
   showPart(id: string, part: number, shown: boolean): void {
     const p = this.placement(id);
+    if (structureCopies(this.doc, p.piece).length > 1) {
+      const all = pieceAsItStands(this.doc, this.placeLib.pieces, holding(p, { hide: (p.overrides?.hide ?? []).filter((n) => !isAddress(n)) }));
+      const at = all && derivationOf(all)?.addresses[part];
+      if (at) return this.run(shown ? 'Show set piece part' : 'Hide set piece part', dressCopyCommand(this.doc, id, { hide: [{ at, hidden: !shown }] }, this.placeLib));
+    }
     this.run(shown ? 'Show set piece part' : 'Hide set piece part', updateSetPieceCommand(this.doc, p, placementWithPart(p, part, shown), this.catalog, this.placeLib));
   }
 
@@ -287,6 +327,64 @@ export class MapActions {
     const p = this.placement(id);
     const roles = { ...(p.overrides?.roles ?? {}), [role]: value } as NonNullable<SetPiecePlacement['overrides']>['roles'];
     this.run('Set piece material', updateSetPieceCommand(this.doc, p, { ...p, overrides: { ...(p.overrides ?? {}), roles } }, this.catalog, this.placeLib));
+  }
+
+  /** The inspector's Breakable walls for these tiles and set pieces: every wall of them breakable, only their `sides`, or (`null`) solid again. */
+  breakWalls(ids: readonly string[], value: { sides?: string[]; health?: number; shots?: boolean } | null): void {
+    const tiles = ids.filter((id) => this.doc.classicStructure.tiles.some((t) => t.id === id));
+    const pieces = ids.filter((id) => this.doc.setPieces?.some((p) => p.id === id));
+    if (tiles.length + pieces.length < ids.length) throw new Error('breakable walls are for tiles and set pieces');
+    this.run(value ? 'Make walls breakable' : 'Make walls solid', setBreakWallsCommand(this.doc, tiles, pieces, value));
+  }
+
+  // ---------------------------------------------------------------- Bot hints (Y)
+
+  /** The Bot hints tool's click at a point: the floor, the thing or the ground it means (within HINT_CLICK_M of the height given). */
+  private hintPoint(p: unknown, what: string): [number, number, number] {
+    if (!Array.isArray(p) || p.length !== 3 || !p.every((v) => typeof v === 'number' && Number.isFinite(v))) throw new Error(`\`${what}\` takes three numbers: x, height, z`);
+    const [x, y, z] = p as [number, number, number];
+    const view = this.viewDoc();
+    const hit = surfaceHit({ x, y: y + HINT_CLICK_M, z }, { x: 0, y: -1, z: 0 }, this.surfaceBoxes(view, true), this.shownGround(view));
+    if (!hit || hit.distance > 2 * HINT_CLICK_M) throw new Error(`nothing to stand on at ${r2(x)}, ${r2(y)}, ${r2(z)}`);
+    return [r2(x), r2(hit.point.y), r2(z)];
+  }
+
+  /**
+   * A bot hint placed as the Bot hints tool does (`at` [x, y, z], on a floor or the ground), with the facing (degrees),
+   * the radius and the team its inspector takes; a jump link's landing in `to`. Returns its id. The map holds advice for
+   * bots here and nothing else: no block, no prop.
+   */
+  placeHint(kind: BotHintKind, at: unknown, opts: { to?: unknown; facing?: number; radius?: number; team?: string | null } = {}): string {
+    if (!BOT_HINT_KINDS.includes(kind)) throw new Error(`no bot hint "${String(kind)}" (${BOT_HINT_KINDS.join(', ')})`);
+    const spec = BOT_HINT_SPECS[kind];
+    if (kind !== 'jump' && opts.to !== undefined) throw new Error('`to` is a jump link\'s landing');
+    if (opts.facing !== undefined && (!spec.facing || !Number.isFinite(opts.facing))) throw new Error(spec.facing ? '`facing` takes degrees' : `a ${spec.label.toLowerCase()} has no facing`);
+    const teams = mapTeams(this.doc).map((t) => t.id);
+    if (opts.team != null && !teams.includes(opts.team)) throw new Error(`no team "${String(opts.team)}" on this map (${teams.join(', ')})`);
+    const point = this.hintPoint(at, 'at');
+    const r = addBotHintCommand(this.doc, kind, point, {
+      ...(kind === 'jump' ? { to: this.hintPoint(need(opts.to, 'to'), 'to') } : {}),
+      ...(opts.facing !== undefined ? { yaw: (opts.facing * Math.PI) / 180 } : {}),
+      ...(opts.radius !== undefined ? { radius: opts.radius } : {}),
+      ...(opts.team ? { team: opts.team } : {}),
+    });
+    if ('error' in r) throw new Error(`Can't place a ${spec.label.toLowerCase()}: ${r.error}`);
+    this.run(`Place ${spec.label.toLowerCase()}`, r.command);
+    return r.hint.id;
+  }
+
+  /** The bot hint of a kind nearest a point, within a metre of it, deleted. */
+  deleteHint(kind: BotHintKind, at: unknown): string {
+    const p = this.hintPoint(at, 'at');
+    let best: string | null = null;
+    let near = 1;
+    for (const h of mapBotHints(this.doc, kind)) {
+      const d = Math.hypot(h.position[0] - p[0], h.position[1] - p[1], h.position[2] - p[2]);
+      if (d < near) [best, near] = [h.id, d];
+    }
+    if (!best) throw new Error(`no bot hint "${String(kind)}" within 1 m of ${r2(p[0])}, ${r2(p[1])}, ${r2(p[2])}`);
+    this.run('Delete bot hint', deleteBotHintsCommand(this.doc, [best]));
+    return best;
   }
 
   // ---------------------------------------------------------------- Structure paint (B)
@@ -359,12 +457,14 @@ export class MapActions {
 
   /**
    * Paint it (style null: take the paint off, back to the look below). `scope`: on a set piece `part` (This surface
-   * only) or `piece` (across the piece: its role in this placement); on a tile or block MapMaker's Apply to. Refuses a
-   * ground on a wall, as the tool does. Returns the step's name, as the undo list would show it.
+   * only) or `piece` (across the piece: its role in this placement); on a tile or block MapMaker's Apply to; on any of
+   * them `finish` (every surface of the map with the finish this one shows). Refuses a ground on a wall, as the tool
+   * does. Returns the step's name, as the undo list would show it.
    */
   paintOn(t: StructureTarget, style: SurfaceStyle | null, scope: PaintScope | PieceScope): string {
     const why = (style && materialRefusal(t, style.material)) ?? changeRefusal(this.doc, t);
     if (why) throw new Error(`Can't paint: ${why}`);
+    if (scope === 'finish') return this.changeFinish(t, style);
     const piece = scope === 'part' || scope === 'piece';
     if ((t.kind === 'part') !== piece) throw new Error(t.kind === 'part' ? "a set piece's paint goes on the `part` or across the `piece`" : `no scope ${scope} for a ${t.kind} (surface, sameType, level, all)`);
     const label = paintLabel(t, !style, piece ? 'surface' : scope, piece ? scope : 'part');
@@ -372,6 +472,19 @@ export class MapActions {
     if (emptyPaint(cmd)) return `${label}: nothing changed`;
     this.run(label, cmd);
     return label;
+  }
+
+  /** Paint's "Every surface with this finish": what `t` shows, changed for `style` wherever the map shows it. */
+  private changeFinish(t: StructureTarget, style: SurfaceStyle | null): string {
+    if (!style) throw new Error('`scope: "finish"` needs a `material`');
+    const layers = surfaceLayer(this.doc, this.placeLib, t);
+    const from = layers[layers.winner].style!;
+    const r = swapFinishCommand(this.doc, this.placeLib, { material: from.material.id, tint: from.tint }, style);
+    if ('error' in r) throw new Error(`Can't paint: ${r.error}`);
+    const label = `Change ${finishName({ material: from.material.id, tint: from.tint })} to ${finishName(style)}`;
+    if (!r.changed) return `${label}: nothing changed`;
+    this.run(label, r.command);
+    return `${label} on ${r.changed} surfaces${r.left ? ` (${r.left} left: blocks that show two of the theme's materials)` : ''}`;
   }
 
   private placement(id: string): SetPiecePlacement {
@@ -399,7 +512,7 @@ export class MapActions {
   placeProp(model: string, x: number, z: number): string {
     const def = getProp(model);
     if (!def) throw new Error(`unknown prop ${model}`);
-    if (LEGACY_PACK_PROPS.includes(model)) throw new Error(`${def.displayName} (${model}) comes from an old asset pack we no longer build with: take a piece of ours (maps that have one keep it)`);
+    if (LEGACY_PACK_PROPS.includes(model)) throw new Error(oldPackWords(def.displayName, model));
     const at = this.propSpot(model, x, z);
     const id = newEntityId('prop');
     this.run(`Place ${def.displayName}`, { kind: 'addEntities', entities: [{ id, kind: 'prop', position: at, model, yaw: this.propYaw, scale: 1, solid: true, tint: null }] });
@@ -407,17 +520,43 @@ export class MapActions {
   }
 
   /**
-   * A light's or block's palette card (`light:bulb`, `block:solid`…) clicked looking straight down on (x, z): on the
-   * floor of the level being edited, snapped to half a metre; returns its id (the last one, of a card that puts down
-   * several). The other cards have rules of their own (a door cuts its doorway, a mover carries blocks): not here yet.
+   * A prop group's card clicked looking straight down on (x, z): by a wall its back goes to it, in a corner its side to
+   * the other; `turns`: R pressed so many times; `free`: with Ctrl held, no wall and no grid. Returns what it did.
    */
-  placeObject(key: string, x: number, z: number): string {
+  placePropGroup(id: string, x: number, z: number, opts: { turns?: number; free?: boolean } = {}): string {
+    const def = this.placeLib.pieces.get(id);
+    if (!def) throw new Error(`no prop group ${id}`);
+    if (!isPropGroup(def)) throw new Error(`${def.displayName} is a set piece: the step for it is \`piece\``);
+    const view = this.viewDoc();
+    const frame = propGroupFrame(def, this.placeLib, this.catalog);
+    const snap = (v: number) => (opts.free ? r2(v) : snapTo(v, this.propSnap));
+    const drop = standDrop({ x, y: view.classicStructure.levelHeight * this.level + 400, z }, { x: 0, y: -1, z: 0 }, this.surfaceBoxes(view), this.shownGround(view), frame, { turn: (opts.turns ?? 0) * QUARTER, snap, walls: !opts.free });
+    const at = drop ?? { position: [snap(x), this.level * this.doc.classicStructure.levelHeight, snap(z)] as [number, number, number], yaw: (opts.turns ?? 0) * QUARTER, against: [], tight: false };
+    const r = placePropGroupCommand(this.doc, def, at, { settle: !this.standsOnProp(drop?.sourceId ?? null), library: this.placeLib, catalog: this.catalog });
+    if ('error' in r) throw new Error(`Can't place ${def.displayName}: ${r.error}`);
+    this.run(`Place ${def.displayName}`, r.command);
+    const by = standSays(at);
+    return `placed ${def.displayName} (${r.group.members.length} things) at ${at.position.map(r2).join(', ')}${by ? ` ${by}` : ''}`;
+  }
+
+  /** Whether what carries something is a loose thing (a table's top), not a floor or the ground. */
+  private standsOnProp(sourceId: string | null): boolean {
+    return !!sourceId && this.viewDoc().entities.some((e) => e.id === sourceId && e.kind === 'prop');
+  }
+
+  /**
+   * A light's, block's or mover's palette card (`light:bulb`, `block:solid`, `mover:train`…) clicked looking straight down
+   * on (x, z): on the floor of the level being edited, snapped to half a metre, a mover with its parts laid out along
+   * `yaw`; returns its id (the last one, of a card that puts down several). The other cards have rules of their own (a door
+   * cuts its doorway): not here yet.
+   */
+  placeObject(key: string, x: number, z: number, yaw = 0): string {
     const card = SCENARIO_PALETTE.find((c) => c.key === key);
     if (!card) throw new Error(`unknown object ${key}`);
-    if (!/^(light|block):/.test(key)) throw new Error(`${card.label}: no headless placing (lights and blocks only)`);
+    if (!/^(light|block|mover):|^door$/.test(key)) throw new Error(`${card.label}: no headless placing (lights, blocks, movers and doors only)`);
     if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Error(`${card.label}: no place ${x}, ${z}`);
     const y = this.level * this.doc.classicStructure.levelHeight;
-    const made = newScenarioEntities(key as ScenarioPaletteKey, [snapTo(x, 0.5), y, snapTo(z, 0.5)], 0, this.doc);
+    const made = newScenarioEntities(key as ScenarioPaletteKey, [snapTo(x, 0.5), y, snapTo(z, 0.5)], yaw, this.doc);
     this.run(`Place ${card.label}`, { kind: 'addEntities', entities: made });
     return made[made.length - 1]!.id;
   }
@@ -427,6 +566,25 @@ export class MapActions {
     const e = this.doc.entities.find((x) => x.id === id);
     if (!e) throw new Error(`no thing ${id}`);
     this.run(label, { kind: 'updateEntities', before: [e], after: [{ ...e, ...patch } as MapEntity] });
+  }
+
+  /**
+   * A loose door's rows in its inspector (one not of a building's wall: `door` sets those): its look, its parts, how it
+   * opens. The wall it stands in is cut to fit it, as there.
+   */
+  looseDoor(id: string, set: { kind?: string; size?: 'room'; parts?: unknown; opens?: string; startOpen?: boolean }): void {
+    const e = this.doc.entities.find((x) => x.id === id);
+    if (e?.kind !== 'door') throw new Error(`${id} is no door`);
+    const kind = set.kind === undefined ? (e.style ?? 'sliding') : DOOR_STYLES.find((s) => s === set.kind);
+    if (!kind) throw new Error(`no door ${set.kind}`);
+    if (set.size && oneSize(kind)) throw new Error(`a door of that look has one size (${kind})`);
+    if (set.parts !== undefined && !doorMake(kind)) throw new Error(`a door of that look has no parts to choose (${kind})`);
+    const opens = set.opens ?? (e.locked ? 'locked' : e.auto ? 'near' : 'press');
+    if (!['near', 'press', 'locked'].includes(opens)) throw new Error(`opens ${opens}: near, press or locked`);
+    const door = { ...e, style: kind === 'sliding' ? undefined : kind, size: set.size ?? (oneSize(kind) ? undefined : e.size), parts: set.parts === undefined ? (kind === (e.style ?? 'sliding') ? e.parts : undefined) : DoorParts.parse(set.parts), auto: opens === 'near', locked: opens === 'locked', startOpen: set.startOpen ?? e.startOpen };
+    const fit = fitDoor(this.doc, door);
+    const change: EditCommand = { kind: 'updateEntities', before: [e], after: [fit.door] };
+    this.run('Set look', fit.commands.length ? { kind: 'batch', commands: [change, ...fit.commands] } : change);
   }
 
   /** The prop inspector's Scale field (0.25 to 4). */
@@ -624,6 +782,26 @@ export class MapActions {
     return trackPointAt(this.shownGround(), x, y, z);
   }
 
+  /**
+   * A new road, street or walk (or another `kind` the Paths pane offers) through `points` ([x, z], in order), as the Paths
+   * tool's clicks draw one: the first two make the path, each one after adds a point at its end, on the ground as shown by
+   * then (the path so far laid into it). Like a point moved or added here, each goes exactly where it is told (as with Alt
+   * held). Returns its id. Refused, it leaves the map as it was.
+   */
+  drawPath(points: readonly (readonly [number, number])[], look: { style?: MapPath['style']; width?: number } = {}, kind: PathKind = 'road'): string {
+    if (points.length < 2) throw new Error('a path needs 2 points or more');
+    points.forEach(([x, z], i) => {
+      const by = points.slice(0, i).findIndex((q) => Math.hypot(q[0] - x, q[1] - z) <= PATH_GRAB_M);
+      if (by >= 0) throw new Error(`the path has a point at ${r2(x)}, ${r2(z)} already (its point ${by}): a click there takes hold of that one`);
+    });
+    const floor = this.level * this.doc.classicStructure.levelHeight;
+    const drawn = newPath(kind, points.map(([x, z]) => [x, floor, z]), look);
+    const id = drawn.id;
+    this.run('Draw path', setPathsCommand(this.doc, [...(this.doc.paths ?? []), { ...drawn, points: points.slice(0, 2).map(([x, z]) => this.pathSpot(x, z, floor)) }]));
+    for (const [x, z] of points.slice(2)) this.setPath('Add path point', id, withPathPointAdded(this.path(id), this.path(id).points.length, this.pathSpot(x, z, floor)));
+    return id;
+  }
+
   /** A path's point: its number (0 is the start), `first`, `last`, or the one nearest a place [x, z]. */
   pathPointIndex(id: string, at: number | string | readonly [number, number]): number {
     const { points } = this.path(id);
@@ -677,8 +855,9 @@ export class MapActions {
     this.run('Day cycle', setDayCycleCommand(this.doc, minutes));
   }
 
-  /** The Tiles tab's tile clicked on cell (x, y) of the level being edited (turned by R). */
+  /** The Tiles tab's tile clicked on cell (x, y) of the level being edited (turned by R). One of the two old asset packs' is refused, as a prop of theirs is (placeProp). */
   placeTile(tile: string, x: number, y: number, z = this.level, rotation: Rotation = this.rotation): string {
+    if (isLegacyTile(tile)) throw new Error(oldPackWords(this.catalog.get(tile)?.displayName, tile));
     const r = placeTileCommand(this.doc, tile, x, y, z, rotation, this.catalog);
     if ('error' in r) throw new Error(`Can't place: ${r.error}`);
     this.run(`Place ${this.catalog.get(tile)?.displayName ?? tile}`, r.command);
@@ -706,22 +885,31 @@ export class MapActions {
     return r.placement;
   }
 
-  wall(edges: readonly MapEdge[], level = this.level, style: 'wall' | 'none' = 'wall'): void {
-    this.run(style === 'wall' ? 'Wall' : 'No wall', wallCommand(this.doc, edges, level, style, this.placeLib));
+  /** `only`: for the linked copy whose bay the edge names, and no other (ownCopy.ts onlyThisCopy). */
+  wall(edges: readonly MapEdge[], level = this.level, style: 'wall' | 'none' = 'wall', only = false): void {
+    this.run(style === 'wall' ? 'Wall' : 'No wall', this.onCopy(only ? edges : [], level, (doc) => wallCommand(doc, edges, level, style, this.placeLib)));
   }
 
-  opening(edge: MapEdge, style: BuildingEdgeStyle, level = this.level, corner = false): void {
-    this.run('Opening', openingCommand(this.doc, edge, level, style, corner, this.placeLib));
+  opening(edge: MapEdge, style: BuildingEdgeStyle, level = this.level, corner = false, only = false): void {
+    this.run('Opening', this.onCopy(only ? [edge] : [], level, (doc) => openingCommand(doc, edge, level, style, corner, this.placeLib)));
+  }
+
+  /** A Build tool command on the map, or (`edges`: the first says of whose copy) on that one linked copy alone. */
+  private onCopy(edges: readonly MapEdge[], level: number, make: (doc: MapDocument) => ReturnType<typeof wallCommand>): ReturnType<typeof wallCommand> {
+    if (!edges.length) return make(this.doc);
+    const hit = edgeOn(this.doc, edges[0]!, level, this.placeLib);
+    return hit ? onlyThisCopy(this.doc, hit.b.placement.id, make, this.placeLib, { edges, level }) : { error: 'No building’s wall here' };
   }
 
   /**
    * (MapMaker 2c) The door in a building's doorway, as the wall's card sets it: its kind, what opens it (`near` walking
-   * up, `press` pressing E, `locked`, or a button's id) and whether it starts open.
+   * up, `press` pressing E, `locked`, or a button's id), whether it starts open and, of one made of parts, what it has other
+   * than its kind comes with.
    */
-  door(edge: MapEdge, level = this.level, opts: { kind?: DoorStyle; opens?: string; startOpen?: boolean } = {}): string | null {
+  door(edge: MapEdge, level = this.level, opts: { kind?: DoorStyle; opens?: string; startOpen?: boolean; parts?: DoorParts } = {}): string | null {
     const opens = opts.opens ?? 'near';
     const button = opens === 'near' || opens === 'press' || opens === 'locked' ? null : opens;
-    const r = doorCommand(this.doc, edge, level, { kind: opts.kind, press: opens === 'press' || undefined, locked: opens === 'locked' || !!button || undefined, startOpen: opts.startOpen || undefined }, this.placeLib);
+    const r = doorCommand(this.doc, edge, level, { kind: opts.kind, press: opens === 'press' || undefined, locked: opens === 'locked' || !!button || undefined, startOpen: opts.startOpen || undefined, parts: opts.parts }, this.placeLib);
     if ('error' in r) throw new Error(`Can't set the door: ${r.error}`);
     const after = applyCommand(this.doc, r.command);
     const logic = r.doorId ? openerLogicCommand(after, r.doorId, button) : null;
@@ -740,8 +928,9 @@ export class MapActions {
     this.run(part === 'roof' ? 'Roof' : 'Ceiling', ceilingCommand(this.doc, rect, level, part, this.placeLib));
   }
 
-  erase(target: EraseTarget, level = this.level): void {
-    this.run('Erase', eraseCommand(this.doc, target, level, this.placeLib));
+  erase(target: EraseTarget, level = this.level, only = false): void {
+    if (only && target.kind !== 'edge') throw new Error(`Can't erase a ${target.kind} on one copy alone: only its walls and openings (Make unique for the rest)`);
+    this.run('Erase', this.onCopy(only && target.kind === 'edge' ? [target.edge] : [], level, (doc) => eraseCommand(doc, target, level, this.placeLib)));
   }
 
   /** (v63) A post on a map grid corner (the map bay it is the south-west corner of), or `none` to take one out. */
@@ -797,7 +986,7 @@ export class MapActions {
           ? this.paintClick(s.from as [number, number, number], need(s.at, 'at') as [number, number, number])
           : this.paintTarget(target(), { part: s.part as number | undefined, surface: s.surface as SurfaceSlot | undefined });
         const material = s.material === null ? null : (need(s.material, 'material') as string);
-        if (t.kind === 'part' && !s.scope) throw new Error('the step needs `scope`: "part" (this surface only) or "piece" (across the piece)');
+        if (t.kind === 'part' && !s.scope) throw new Error('the step needs `scope`: "part" (this surface only), "piece" (across the piece) or "finish" (every surface of the map with this finish)');
         const scope = (s.scope ?? 'surface') as PaintScope | PieceScope;
         const did = this.paintOn(t, material === null ? null : { material, tint: (s.tint as string | null | undefined) ?? null }, scope);
         return `${did}${material ? `: ${material}` : ''} ${this.paintRef(t)}`;
@@ -817,6 +1006,12 @@ export class MapActions {
         const id = target();
         for (const part of (s.parts ?? []) as number[]) this.showPart(id, part, s.op === 'show');
         return `${id}: parts ${s.op === 'hide' ? 'hidden' : 'shown'} ${JSON.stringify(s.parts)}`;
+      }
+      case 'breakwalls': {
+        const ids = targets();
+        if (!ids.length) throw new Error('breakwalls: no tile or set piece');
+        this.breakWalls(ids, s.off ? null : { ...(Array.isArray(s.sides) ? { sides: s.sides.map(String) } : {}), ...(s.health !== undefined ? { health: Number(s.health) } : {}), ...(s.shots ? { shots: true } : {}) });
+        return `${ids.join(', ')}: walls ${s.off ? 'solid' : 'breakable'}`;
       }
       case 'role': {
         const id = target();
@@ -865,18 +1060,15 @@ export class MapActions {
       }
       case 'delete': {
         const ids = targets();
-        const pieces = new Set((this.doc.setPieces ?? []).map((p) => p.id));
-        const tiles = new Set(this.doc.classicStructure.tiles.map((t) => t.id));
-        const missing = ids.filter((id) => !pieces.has(id) && !tiles.has(id) && !this.doc.entities.some((e) => e.id === id));
-        if (missing.length) throw new Error(`nothing to delete: ${missing.join(', ')}`);
-        this.delete({ tiles: ids.filter((id) => tiles.has(id)), entities: ids.filter((id) => !pieces.has(id) && !tiles.has(id)), setPieces: ids.filter((id) => pieces.has(id)) });
+        this.delete(this.selOf(ids, 'delete'));
         return `deleted ${ids.length}`;
       }
       case 'set': {
         // An inspector's rows typed or picked, nothing moved: a block resized, a light's brightness.
         const id = target();
         this.fields(id, s);
-        return `${id}: ${Object.keys({ ...((s.fields ?? {}) as object), ...((s.rowSelects ?? {}) as object), ...((s.selects ?? {}) as object) }).join(', ') || 'nothing'} set`;
+        if (s.door) this.looseDoor(id, s.door as Parameters<MapActions['looseDoor']>[1]);
+        return `${id}: ${Object.keys({ ...(s.door ? { door: 1 } : {}), ...((s.fields ?? {}) as object), ...((s.rowSelects ?? {}) as object), ...((s.selects ?? {}) as object) }).join(', ') || 'nothing'} set`;
       }
       case 'move':
       case 'prop': {
@@ -950,12 +1142,45 @@ export class MapActions {
         const id = this.placePreset(need(s.tile, 'tile') as string, Number(s.x), Number(s.y), Number(s.z ?? s.level ?? this.level), (Number(s.rot ?? this.rotation) % 4) as Rotation);
         return `placed ${id}`;
       }
+      case 'path': {
+        // `kind`: the pane's "New path is a". With one the style may be left out (that kind's own; a route has none to see).
+        const kind = (s.kind ?? 'road') as PathKind;
+        if (!Object.hasOwn(NEW_PATHS, kind)) throw new Error(`no kind of path ${String(kind)} (${Object.keys(NEW_PATHS).join(', ')})`);
+        const track = kind === 'race' ? racePath(this.doc) : null;
+        if (track) throw new Error(`the map has its track already (${track.id}): the Paths tool opens that one`);
+        const style = (s.kind === undefined ? need(s.style, 'style') : s.style) as MapPath['style'] | undefined;
+        if (style !== undefined && !PATH_STYLES.includes(style)) throw new Error(`no path style ${String(style)} (${PATH_STYLES.join(', ')})`);
+        const width = s.width === undefined ? undefined : Number(s.width);
+        if (width !== undefined && !(width >= 0.5 && width <= 30)) throw new Error('a path is 0.5 to 30 m wide');
+        if (s.lay !== undefined && typeof s.lay !== 'boolean') throw new Error(`a path's lay is true or false, not ${String(s.lay)}`);
+        if (s.closed !== undefined && typeof s.closed !== 'boolean') throw new Error(`a path's closed is true or false, not ${String(s.closed)}`);
+        if (s.closed && (need(s.points, 'points') as unknown[]).length < 3) throw new Error('a loop needs 3 points or more');
+        const drawn = this.drawPath(need(s.points, 'points') as [number, number][], { style, width }, kind);
+        // `lay: false`: the pane's "Lay into the ground" unticked, so that a trodden way leaves the ground beside a thing as it is.
+        if (s.lay === false && this.path(drawn).lay) this.setPath('Lay path on top', drawn, { ...this.path(drawn), lay: false });
+        // `closed: true`: the pane's "Join ends", so that a list can lay a round of soil under a tree.
+        if (s.closed && !this.path(drawn).closed) this.setPath('Join path ends', drawn, { ...this.path(drawn), closed: true });
+        const p = this.path(drawn);
+        const end = (i: number): string => {
+          const to = pathEndJoin(this.doc.paths!, p, i);
+          return to ? `joined to ${to.on.id}` : 'open';
+        };
+        if (s.closed) return `${p.id}: ${kind === 'road' ? p.style : kind}, ${p.width} m wide, ${r2(pathGeometry(p).length)} m round, its ends joined`;
+        return `${p.id}: ${kind === 'road' ? p.style : kind}, ${p.width} m wide, ${r2(pathGeometry(p).length)} m long, its start ${end(0)}, its end ${end(p.points.length - 1)}`;
+      }
       case 'pathstyle': {
         const paths = this.doc.paths ?? [];
         const p = paths.find((x) => x.id === s.id);
         if (!p) throw new Error(`no path ${String(s.id)}`);
         this.run('Path style', { kind: 'setPaths', before: paths, after: paths.map((x) => (x === p ? { ...p, style: s.style as typeof p.style } : x)) });
         return `${p.id}: ${String(s.style)}`;
+      }
+      case 'pathoneway': {
+        // The pane's "One-way (in the arrows' direction)": driving bots follow it that way only.
+        const id = target();
+        if (typeof s.on !== 'boolean') throw new Error(`a path's one-way is on: true or on: false, not ${String(s.on)}`);
+        this.setPath(s.on ? 'Make path one-way' : 'Make path two-way', id, { ...this.path(id), oneWay: s.on || undefined });
+        return `${id}: ${s.on ? 'one-way' : 'two-way'}`;
       }
       case 'pathmove':
       case 'pathdelete': {
@@ -999,9 +1224,34 @@ export class MapActions {
         } else throw new Error(`select: no headless field ${String(s.id)}`);
         return `${String(s.id)} = ${String(s.value)}`;
       }
+      case 'hint': {
+        // MapMaker's Bot hints tool: a spot for bots, or (`gone`) the one there taken away.
+        const kind = need(s.kind, 'kind') as BotHintKind;
+        const at = need(s.at, 'at');
+        if (s.gone !== undefined) {
+          if (s.gone !== true) throw new Error('`gone` is true or left out');
+          return `deleted ${this.deleteHint(kind, at)} (${kind})`;
+        }
+        const id = this.placeHint(kind, at, {
+          to: s.to,
+          ...(s.facing !== undefined ? { facing: Number(s.facing) } : {}),
+          ...(s.radius !== undefined ? { radius: Number(s.radius) } : {}),
+          ...(s.team !== undefined ? { team: s.team as string | null } : {}),
+        });
+        return `placed ${id} (${kind})${s.team ? ` for ${String(s.team)}` : ''}`;
+      }
       case 'theme':
         this.run('Theme', setThemeCommand(this.doc, need(s.value, 'value') as string));
         return `theme ${String(s.value)}`;
+      // The Ground theme (Map settings): what every unpainted cell shows; `keep` paints the ground as it shows now first.
+      case 'groundtheme': {
+        const to = need(s.value, 'value') as string;
+        if (!groundThemes.get(to)) throw new Error(`no Ground theme "${to}" (${groundThemes.all().map((g) => g.id).join(', ')})`);
+        const cmd = setGroundThemeCommand(this.doc, to, s.keep === true);
+        if (!cmd) throw new Error(this.doc.terrain ? 'keeping the look needs room for one more ground, and this terrain already uses all of them' : 'the map has no terrain');
+        this.run('Change Ground theme', cmd);
+        return `Ground theme ${to}`;
+      }
       case 'level': {
         const level = Number(need(s.value, 'value'));
         if (!Number.isInteger(level)) throw new Error(`no level ${String(s.value)}`);
@@ -1015,16 +1265,16 @@ export class MapActions {
         return `${s.op} in ${id}`;
       }
       case 'wall':
-        this.wall((need(s.edges, 'edges') as [number, number, MapEdge['side']][]).map(([x, y, side]) => ({ bay: [x, y], side })), Number(s.level ?? this.level), (s.style as 'wall' | 'none' | undefined) ?? 'wall');
+        this.wall((need(s.edges, 'edges') as [number, number, MapEdge['side']][]).map(([x, y, side]) => ({ bay: [x, y], side })), Number(s.level ?? this.level), (s.style as 'wall' | 'none' | undefined) ?? 'wall', !!s.only);
         return 'walls';
       case 'opening': {
         const [x, y, side] = need(s.edge, 'edge') as [number, number, MapEdge['side']];
-        this.opening({ bay: [x, y], side }, need(s.style, 'style') as BuildingEdgeStyle, Number(s.level ?? this.level), !!s.corner);
+        this.opening({ bay: [x, y], side }, need(s.style, 'style') as BuildingEdgeStyle, Number(s.level ?? this.level), !!s.corner, !!s.only);
         return `opening ${String(s.style)}`;
       }
       case 'door': {
         const [x, y, side] = need(s.edge, 'edge') as [number, number, MapEdge['side']];
-        const id = this.door({ bay: [x, y], side }, Number(s.level ?? this.level), { kind: s.kind as DoorStyle | undefined, opens: s.opens as string | undefined, startOpen: !!s.startOpen });
+        const id = this.door({ bay: [x, y], side }, Number(s.level ?? this.level), { kind: s.kind as DoorStyle | undefined, opens: s.opens as string | undefined, startOpen: !!s.startOpen, parts: s.parts === undefined ? undefined : DoorParts.parse(s.parts) });
         return `door ${id ?? ''}`.trim();
       }
       case 'stair': {
@@ -1039,7 +1289,7 @@ export class MapActions {
         return s.op === 'roofpart' ? 'roof' : 'ceiling';
       }
       case 'erase':
-        this.erase(need(s.target, 'target') as EraseTarget, Number(s.level ?? this.level));
+        this.erase(need(s.target, 'target') as EraseTarget, Number(s.level ?? this.level), !!s.only);
         return 'erased';
       case 'post': {
         const [X, Y] = need(s.at, 'at') as [number, number];
@@ -1052,9 +1302,158 @@ export class MapActions {
       case 'roof':
         this.roof(target(), need(s.roof, 'roof') as BuildingData['roof']);
         return `roof ${String(s.roof)}`;
+      // The rest of a building's card (docs/MAPMAKER_BUILD_TOOL.md; docs/STRUCTURE_DESIGNER.md 7).
+      case 'rename': {
+        const id = target();
+        const name = need(s.name, 'name');
+        if (typeof name !== 'string' || name.trim().length > 60) throw new Error('`name` takes text, 60 letters at most');
+        this.run('Rename building', renameBuildingCommand(this.doc, id, name, this.placeLib));
+        return `${id}: ${name.trim()}`;
+      }
+      case 'dress': {
+        // Its style, its materials by role, its paint and its hidden parts, as `dressBuilding` takes them.
+        const id = target();
+        const dress = this.dressOf(id, need(s.dress, 'dress'));
+        this.run('Building style', dressBuildingCommand(this.doc, id, dress, this.placeLib));
+        return `${id}: ${Object.keys(dress).join(', ')}`;
+      }
+      case 'seat': {
+        // Placing: "free" (at `y` metres, or where it stands), or snapped to the ground: "average", "lowest" (a building).
+        const id = this.seatedOf(target());
+        const at = (s.at as string | undefined) ?? 'free';
+        if (!['free', 'average', 'lowest'].includes(at)) throw new Error(`seat has no "${at}" (free, average, lowest)`);
+        if (s.y !== undefined && (at !== 'free' || typeof s.y !== 'number' || !Number.isFinite(s.y))) throw new Error('`y` is a height in metres, and goes with "free" only');
+        const seat: StructureSeat = at === 'free' ? { mode: 'free' } : { mode: 'snap', at: at as 'average' | 'lowest' };
+        this.run('Placing', seatCommand(this.doc, id, seat, s.y as number | undefined, this.placeLib));
+        const p = this.placement(id);
+        return `${id}: ${at} at ${r2(p.z * 4 + (p.lift ?? 0))} m`;
+      }
+      case 'ground': {
+        const id = this.buildingOf(target(), 'ground');
+        const g = need(s.ground, 'ground') as StructureGround;
+        if (!['fit', 'cut', 'none'].includes(g)) throw new Error(`ground has no "${String(g)}" (fit, cut, none)`);
+        this.run('Ground', groundCommand(this.doc, id, g, this.placeLib));
+        return `${id}: ground ${g}`;
+      }
+      case 'unique': {
+        // One linked copy cut loose: a structure of its own, for the steps after it that are for this copy only.
+        const id = this.buildingOf(target(), 'unique');
+        const r = makeUniqueCommand(this.doc, id, this.placeLib);
+        if ('error' in r) throw new Error(refusalWords('Make unique', r.error));
+        this.run('Make unique', r.command);
+        return `${id}: ${r.def.displayName} (${r.def.id})`;
+      }
+      case 'repeat': {
+        // A wall's opening made again (`edge`, `how`: every, second, opposite, above), or things copied one way (`side`, `times`).
+        if (s.edge !== undefined) {
+          const [x, y, side] = s.edge as [number, number, MapEdge['side']];
+          const how = need(s.how, 'how') as OpeningRepeat;
+          if (!OPENING_REPEATS.includes(how)) throw new Error(`repeat has no "${String(how)}" (${OPENING_REPEATS.join(', ')})`);
+          const r = repeatOpeningCommand(this.doc, { bay: [x, y], side }, Number(s.level ?? this.level), how, this.placeLib);
+          this.run('Repeat', r);
+          const { made, kept } = r as RepeatCount;
+          return `${made} more${kept ? `, ${kept} kept` : ''}`;
+        }
+        const side = need(s.side, 'side') as MapEdge['side'];
+        if (!['N', 'E', 'S', 'W'].includes(side)) throw new Error(`repeat goes N, E, S or W, not "${String(side)}"`);
+        const r = repeatThingsCommand(this.doc, this.selOf(targets(), 'repeat'), side, Number(need(s.times, 'times')), this.placeLib, this.catalog);
+        this.run('Repeat', r);
+        const { made, stopped } = r as RepeatedThings;
+        return `${made} more to the ${{ N: 'north', E: 'east', S: 'south', W: 'west' }[side]}${stopped ? `, then no room: ${stopped}` : ''}`;
+      }
+      case 'propgroup': {
+        const at = need(s.at, 'at') as readonly [number, number];
+        if (!Array.isArray(at) || at.length !== 2 || !at.every((v) => typeof v === 'number' && Number.isFinite(v))) throw new Error('`at` takes two numbers: x, z');
+        return this.placePropGroup(need(s.piece, 'piece') as string, at[0], at[1], { turns: Number(s.turns ?? 0), free: s.free === true });
+      }
+      case 'dressroom': {
+        // Dress room (docs/MAPMAKER_BLOCKS.md section 5, landing 7): the room at a place (`at`), or a rectangle drawn on the floor (`rect`).
+        const four = s.rect as readonly number[] | undefined;
+        const two = four ? undefined : (need(s.at, 'at') as readonly number[]);
+        if (![four, two].some((v) => Array.isArray(v) && v.length === (four ? 4 : 2) && v.every((n) => typeof n === 'number' && Number.isFinite(n)))) throw new Error(four ? '`rect` takes four numbers: west, south, east, north' : '`at` takes two numbers: x, z');
+        const y = Number(s.level ?? this.level) * this.doc.classicStructure.levelHeight;
+        const view = this.viewDoc();
+        const room = four ? drawnRoom(view, { x0: four[0]!, z0: four[1]!, x1: four[2]!, z1: four[3]! }, y) : anyRoomAt(this.doc, { x: two![0]!, y, z: two![1]! }, { view, library: this.placeLib, catalog: this.catalog });
+        if (!room) throw new Error("Can't dress it: there is no room there");
+        if ('error' in room) throw new Error(`Can't dress it: ${room.error}`);
+        if (s.clear === true) {
+          this.run('Clear room dressing', clearDressingCommand(this.doc, room));
+          return 'cleared';
+        }
+        const type = need(s.as, 'as') as RoomType;
+        if (!ROOM_TYPES.includes(type)) throw new Error(`no room type "${String(type)}" (${ROOM_TYPES.join(', ')})`);
+        if (s.density !== undefined && !DRESS_DENSITIES.includes(s.density as DressDensity)) throw new Error(`no density "${String(s.density)}" (${DRESS_DENSITIES.join(', ')})`);
+        const r = dressBuiltRoomCommand(this.doc, room, type, { roll: Number(s.roll ?? 0), library: this.placeLib, catalog: this.catalog, ...(s.density ? { density: s.density as DressDensity } : {}) });
+        if ('error' in r) throw new Error(`Can't dress it: ${r.error}`);
+        this.run('Dress room', r.command);
+        return `${type}: ${r.count} props`;
+      }
+      case 'group': {
+        const r = groupCommand(this.doc, this.selOf(targets(), 'group'), s.name as string | undefined);
+        if ('error' in r) throw new Error(refusalWords('Group', r.error));
+        this.run('Group', r.command);
+        return `grouped ${groupThings(this.doc, r.group).length} as ${groupName(r.group)}`;
+      }
+      case 'ungroup': {
+        const r = ungroupCommand(this.doc, this.selOf(targets(), 'ungroup'));
+        if ('error' in r) throw new Error(refusalWords('Ungroup', r.error));
+        this.run('Ungroup', r.command);
+        return `${r.count} group${r.count === 1 ? '' : 's'} let go`;
+      }
       default:
         throw new Error(`unknown step op "${s.op}"`);
     }
+  }
+
+  /** What a height can be set for: a building, or a piece without a tile (blocks, props and lights all rise together). */
+  private seatedOf(id: string): string {
+    return standsAtAnyHeight(this.placeLib.pieces.get(this.placement(id).piece)) ? id : this.buildingOf(id, 'seat');
+  }
+
+  /** A building's placement: the card's Ground is a building's only, and a piece with tiles has no height of its own (they stay on their level, so a lift would tear it). */
+  private buildingOf(id: string, op: string): string {
+    if (!this.placeLib.pieces.get(this.placement(id).piece)?.building) throw new Error(`${op}: Not a building`);
+    return id;
+  }
+
+  /**
+   * A `dress` step's change, read strictly. MapMaker's card offers only what there is; a list is typed by hand, and a
+   * building in a material the game hasn't got makes a map that doesn't open again.
+   */
+  private dressOf(id: string, raw: unknown): BuildingDress {
+    const FIELDS = ['style', 'storeys', 'roles', 'paint', 'hide'];
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error(`\`dress\` takes { ${FIELDS.join(', ')} }`);
+    const odd = Object.keys(raw).find((k) => !FIELDS.includes(k));
+    if (odd) throw new Error(`dress has no "${odd}" (${FIELDS.join(', ')})`);
+    const dress = raw as BuildingDress;
+    const styles = withMapLooks(this.doc, this.library).packs;
+    for (const v of [dress.style, ...Object.values(dress.storeys ?? {})]) if (v && !styles.has(v)) throw new Error(`dress: the map has no style "${v}"`);
+    const material = (m: string) => {
+      if (!coreMaterials.get(m)) throw new Error(`dress: ${m} is not a material`);
+    };
+    // (Read as the file is read, so the map holds now what it holds once saved and opened: a tint left out is null.)
+    const roles: Record<string, unknown> = {};
+    for (const [role, v] of Object.entries(dress.roles ?? {})) {
+      const read = v === null ? null : SetPieceRoleValues.strict().safeParse({ [role]: v });
+      if (read && !read.success) throw new Error(`dress: roles.${role}: ${read.error.issues[0]!.message}`);
+      roles[role] = read ? (read.data as Record<string, unknown>)[role] : null;
+      if (typeof v === 'object' && v) material(v.material);
+    }
+    const parts = [...(dress.paint ?? []), ...(dress.hide ?? [])].flatMap((p) => p.at);
+    if (parts.length) {
+      const p = this.placement(id);
+      const def = this.placeLib.pieces.get(p.piece);
+      const b = def?.building;
+      if (def && b) {
+        // Every part it has or has had left out: standing alone, as this copy stands, and what it holds already.
+        const { paint, hide, ...bare } = b;
+        const known = new Set([...deriveBuilding(bare).addresses.flat(), ...(derivationOf(pieceAsItStands(this.doc, this.placeLib.pieces, p) ?? def)?.addresses.flat() ?? []), ...Object.keys(paint ?? {}), ...(hide ?? [])]);
+        const none = parts.find((at) => !known.has(at));
+        if (none !== undefined) throw new Error(`dress: the building has no part "${none}"`);
+      }
+    }
+    for (const { style } of dress.paint ?? []) if (style) material(style.material);
+    return { ...dress, ...(dress.roles ? { roles: roles as BuildingDress['roles'] } : {}) };
   }
 
   /** The palette's prop: clicked on (x, z), its quick facing, then the inspector's X / Height / Z, Scale and Variant. */
@@ -1073,11 +1472,14 @@ export class MapActions {
   private placeObjectStep(s: MapStep, facing: (v: unknown) => number | null): string {
     const key = (s.pick as string).replace(/^scenario:/, '');
     const pos = s.pos as (number | null)[] | undefined;
-    const id = this.placeObject(key, Number(need((s.x as number | undefined) ?? pos?.[0], 'x')), Number(need((s.z as number | undefined) ?? pos?.[2], 'z')));
     const f = facing(s.facing);
-    if (f !== null) this.face(id, f);
+    // A mover is several things laid out along its facing: it is put down turned. A light or block is turned afterwards.
+    const laid = key.startsWith('mover:');
+    const id = this.placeObject(key, Number(need((s.x as number | undefined) ?? pos?.[0], 'x')), Number(need((s.z as number | undefined) ?? pos?.[2], 'z')), laid ? (f ?? 0) : 0);
+    if (f !== null && !laid) this.face(id, f);
     if (pos) this.setPosition(id, pos, 'Move object');
     this.fields(id, s);
+    if (key === 'door') this.looseDoor(id, (s.door ?? {}) as Parameters<MapActions['looseDoor']>[1]);
     const e = this.doc.entities.find((x) => x.id === id)!;
     return `placed ${id} (${key}) at ${e.position.map(r2).join(', ')}`;
   }
@@ -1108,6 +1510,9 @@ export class MapActions {
     }
   }
 }
+
+/** Why a piece of the two old asset packs isn't put down anew (content/legacy-packs.json). */
+const oldPackWords = (name: string | undefined, id: string): string => `${name ?? id} (${id}) comes from an old asset pack we no longer build with: take a piece of ours (maps that have one keep it)`;
 
 function need<T>(v: T | undefined | null, what: string): T {
   if (v === undefined || v === null) throw new Error(`the step needs \`${what}\``);

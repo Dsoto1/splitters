@@ -196,7 +196,10 @@ export function signMesh(seed, size, g, look, level) {
     // A post marker: a round post in bands of the two paints on a weighted base, a domed cap.
     const rad = Math.min(w, d) * (g.radius ?? 0.19);
     if (level >= 2) {
-      box(m, [-rad, 0, -rad], [rad, h, rad], (p) => (p[1] > h * 0.55 && p[1] < h * 0.9 ? b(p, [0, 0, 1]) : a(p, [0, 0, 1])), ['ny']);
+      // (The base and the bands, those as one: a coarse box in the base's black stood for the post from afar.)
+      box(m, [-w / 2, 0, -d / 2], [w / 2, bh, d / 2], baseC, ['ny']);
+      box(m, [-rad, bh, -rad], [rad, lerp(bh, h, 0.5), rad], a, ['ny', 'py']);
+      box(m, [-rad, lerp(bh, h, 0.5), -rad], [rad, h, rad], shade(mix3(hex(look.a), hex(look.b), 0.5)), ['ny']);
       return m;
     }
     pad(m, [-w / 2, 0, -d / 2], [w / 2, bh, d / 2], Math.min(w, d) * 0.16, baseC);

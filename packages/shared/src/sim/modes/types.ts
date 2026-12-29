@@ -18,7 +18,7 @@ import type { SpawnSpot } from '../spawns.ts';
  */
 export interface ModeHost {
   readonly tick: number;
-  /** The match's teams (team modes always have at least two). */
+  /** The match's teams (team modes always have at least two; none in Last Man Standing). */
   readonly teams: readonly Faction[];
   readonly rules: MatchRules;
   readonly map: MapDocument;
@@ -28,18 +28,24 @@ export interface ModeHost {
   emit(ev: GameEvent): void;
   /** End the round now: the top team score wins, or `winner` (a team ID; null: a draw) when given; `why`: a tie-break decided it. */
   endRound(winner?: string | null, why?: RoundWinWhy): void;
+  /** Without teams (Last Man Standing): end the match now, won by the player in this slot (null: a draw). */
+  endFor?(slot: number | null): void;
   /** A team's score reached the match's limit: the round ends at the end of this tick, on the scores then (Match.scoreLimitReached). */
   scoreLimitReached(): void;
   /** Hurt a player for the mode (Breakthrough: a defender left behind the line), with no attacker; `cause` names it in the kill feed. */
   hurt?(c: Combatant, amount: number, cause: string): void;
   /** Put a player back at a spawn point, alive and freshly equipped (out of any seat). */
   respawn(c: Combatant): void;
+  /** A round inside the match begins (before anybody respawns): what an EMP had switched off runs again. */
+  newRound?(): void;
   /** Height of the floor under a point (within a few metres), or null over a drop. */
   groundBelow(p: Vec3): number | null;
   /** Whether a point is in a liquid that kills within a couple of seconds (lava; not acid, which you can wade through). */
   deadly?(p: Vec3): boolean;
   /** A walkable route between two points (navmesh), or null. */
   path(a: Vec3, b: Vec3): Vec3[] | null;
+  /** The place to stand nearest `p` (navmesh), at most `reach` metres off; null: none. */
+  floorNear(p: Vec3, reach: number): Vec3 | null;
   /** A big explosion (Bomb mode), credited to `by`. */
   explode(at: Vec3, radius: number, damage: number, by: Combatant | null): void;
   /** The match's collision world (Fort Wars adds and removes pieces in it). */
@@ -103,6 +109,11 @@ export interface ModeLogic {
   step(): void;
   /** A player died (after the match has booked the death and set the respawn time). */
   onKill(victim: Combatant, killer: Combatant | null): void;
+  /**
+   * A Rewind Mine at `at` sends `c` back 3 s (Match.rewind; sim/rewind.ts): asked once their new place is certain, just
+   * before they are moved, so never on a rewind that fails. What they take along, and what they were doing there.
+   */
+  rewound?(c: Combatant, at: Vec3): void;
   /** A player is leaving the match. */
   onLeave(c: Combatant): void;
   /** A new round starts: back to the opening state. */
@@ -116,7 +127,7 @@ export interface ModeLogic {
   restoreScores?(scores: ReadonlyMap<string, number>, round?: number): void;
   /**
    * Coming into the match while it plays gives `team` nobody more to fight with now (Match.comeIn): a round mode's round
-   * in play, Breakthrough's attackers on an empty pool. Absent: joining is always open.
+   * in play, Breakthrough's attackers on an empty pool. Without teams `team` is ''. Absent: joining is always open.
    */
   livesFixed?(team: string): boolean;
   /** Someone sits out until the mode brings them in (Breakthrough: behind the others who fell on the empty pool). */
@@ -132,6 +143,8 @@ export interface ModeLogic {
   blocksVehicle(c: Combatant): boolean;
   /** How far (metres) a Player Bot notices enemies; flag carriers only react to close threats and keep running. */
   botAwareness(c: Combatant): number;
+  /** Everybody has one life to lose in it: bots take better care of theirs (BotWorldView.lastLife). */
+  readonly lastLife?: boolean;
   /** Goal for a Player Bot, or null to roam as in Team Deathmatch. */
   botGoal(c: Combatant, hostiles: readonly Combatant[]): BotGoal | null;
   // Optional hooks (Fort Wars).

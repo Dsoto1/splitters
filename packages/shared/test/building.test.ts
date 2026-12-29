@@ -145,8 +145,11 @@ describe('derive', () => {
     // Storey 1's floor only over bay (2, 0) (storey 0 has no roof: storey 1 is over all of it); the roof over storey 1.
     expect(slabs.map((s) => s.kind === 'block' && [s.position[0], s.size[0]])).toEqual([[6, 4]]);
     expect(d.parts.filter((p) => p.kind === 'block' && p.size[1] === 0.5 && p.position[1] === 7.5)).toHaveLength(1);
-    const treads = d.parts.filter((p) => p.kind === 'block' && p.size[0] === 0.469 && p.size[2] === 3);
+    // (The last one a millimetre longer: it ends on the bay line itself, which may be the building's edge.)
+    const treads = d.parts.filter((p) => p.kind === 'block' && (p.size[0] === 0.469 || p.size[0] === 0.47) && p.size[2] === 3);
     expect(treads).toHaveLength(16);
+    const last = treads.filter((p) => p.kind === 'block' && p.size[0] === 0.47);
+    expect(last.map((p) => (p.kind === 'block' ? p.position[0] + p.size[0] / 2 : 0))).toEqual([4]);
     expect(Math.max(...treads.map((t) => (t.kind === 'block' ? t.size[1] : 0)))).toBe(4);
   });
   it('is deterministic and the definition passes as a set piece of parts (footprint, ports, parts always written)', () => {
@@ -234,7 +237,10 @@ describe('the Build tool', () => {
     expect(openingCommand(doc, { bay: [0, 0], side: 'S' }, 0, 'wide')).toEqual({ error: expect.stringMatching(/Too wide for one bay/) });
     doc = run(doc, openingCommand(doc, { bay: [0, 0], side: 'S' }, 0, 'wide', true));
     expect(edges()).toMatchObject({ '0,0:S': { style: 'wide', anchor: 'corner' }, '2,0:N': 'window' });
-    doc = run(doc, eraseCommand(doc, { kind: 'edge', edge: { bay: [0, 0], side: 'E' } }, 0));
+    const inner = { kind: 'edge', edge: { bay: [0, 0], side: 'E' } } as const;
+    doc = run(doc, eraseCommand(doc, inner, 0));
+    expect(edges()?.['0,0:E']).toBe('wall');
+    doc = run(doc, eraseCommand(doc, inner, 0));
     expect(edges()?.['0,0:E']).toBeUndefined();
     // An outer wall erased is left open.
     doc = run(doc, eraseCommand(doc, { kind: 'edge', edge: { bay: [2, 0], side: 'E' } }, 0));
@@ -560,7 +566,8 @@ describe('an opening on a wall cut back at a corner', () => {
     const boxes = buildMapDecor(map);
     for (const e of arched) {
       const trim = boxes.filter((b) => b.sourceId === e.id);
-      expect(trim.length, e.doorways![0]!.style).toBeGreaterThan(5);
+      // (Cut off where it would run into the wall, or into the corner's post: the same on every side of the building.)
+      expect(trim.length, e.doorways![0]!.style).toBeGreaterThan(3);
       for (const w of walls) {
         if (along(w) === along(e)) continue;
         const [lo, hi] = [w.position.map((v, i) => v - w.size[i]! / 2), w.position.map((v, i) => v + w.size[i]! / 2)];

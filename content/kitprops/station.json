@@ -1,0 +1,1888 @@
+{
+  "$comment": "Machines and stores of a station, a lab or a server room (tools/content/kit/station.mjs; STATION, 2026-12-28; docs/CONTENT_PIPELINE.md, \"The station\"): terminals, consoles, displays, tables, a power unit, a chair, chests, canisters, a barrel and an ore skip, each the size of the old pack's piece it is to follow one release later. No words and no marks; the displays glow steadily at night and in space, and never blink.",
+  "type": "station",
+  "props": [
+    {
+      "id": "kit.station.terminal",
+      "displayName": "Station Terminal",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (STATION, 2026-12-28): a display on a stand, a key shelf under it; one reads it from the front. The size of the old pack's Terminal (`prop.sf_computer`)."
+      },
+      "size": [0.743, 1.593, 0.562],
+      "surface": "metal_as_concrete",
+      "detail": "painted_metal",
+      "panes": "#7fd4ff",
+      "generator": {
+        "kind": "terminal",
+        "show": "rows"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 56
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "white",
+          "seed": 77001,
+          "look": {
+            "paint": "#cdd1d2",
+            "trim": "#d08a35",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 1,
+          "name": "slate",
+          "seed": 77002,
+          "look": {
+            "paint": "#5b666f",
+            "trim": "#4aa6bb",
+            "iron": "#2f3439",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 2,
+          "name": "green",
+          "seed": 77003,
+          "look": {
+            "paint": "#8fa79a",
+            "trim": "#d7c07a",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.station.desk_terminal",
+      "displayName": "Desk Console",
+      "category": "Orbital Station",
+      "pictured": "back",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (STATION, 2026-12-28): a low console one sits at, waist-high cover from behind. The size of the old pack's Desk Terminal (`prop.os_terminal`)."
+      },
+      "size": [
+        1.26,
+        0.9,
+        0.54
+      ],
+      "surface": "metal_as_concrete",
+      "detail": "painted_metal",
+      "panes": "#7fd4ff",
+      "generator": {
+        "kind": "stationdesk",
+        "body": [
+          [
+            0,
+            0
+          ],
+          [
+            0.34,
+            0
+          ],
+          [
+            0.34,
+            0.52
+          ],
+          [
+            0.17,
+            0.9
+          ],
+          [
+            0,
+            0.9
+          ]
+        ],
+        "shelf": [
+          [
+            0.3,
+            0.43
+          ],
+          [
+            0.54,
+            0.45
+          ],
+          [
+            0.54,
+            0.5
+          ],
+          [
+            0.3,
+            0.57
+          ]
+        ],
+        "feet": [
+          -0.55,
+          0.55
+        ],
+        "shows": [
+          [
+            [
+              0.05,
+              0.56,
+              "trace"
+            ],
+            [
+              0.65,
+              0.56,
+              "bars"
+            ]
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 56
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "white",
+          "seed": 77004,
+          "look": {
+            "paint": "#cdd1d2",
+            "trim": "#d08a35",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 1,
+          "name": "slate",
+          "seed": 77005,
+          "look": {
+            "paint": "#5b666f",
+            "trim": "#4aa6bb",
+            "iron": "#2f3439",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 2,
+          "name": "sand",
+          "seed": 77006,
+          "look": {
+            "paint": "#b8a688",
+            "trim": "#58705f",
+            "iron": "#45423c",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.station.corner_console",
+      "displayName": "Corner Console",
+      "category": "Orbital Station",
+      "pictured": "back",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (STATION, 2026-12-28): two arms round whoever sits in the corner. The size of the old pack's Corner Console (`prop.os_console_corner`)."
+      },
+      "size": [
+        2,
+        1,
+        2
+      ],
+      "surface": "metal_as_concrete",
+      "detail": "painted_metal",
+      "panes": "#7fd4ff",
+      "generator": {
+        "kind": "stationdesk",
+        "corner": true,
+        "body": [
+          [
+            0,
+            0
+          ],
+          [
+            0.38,
+            0
+          ],
+          [
+            0.38,
+            0.6
+          ],
+          [
+            0.2,
+            1
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "shelf": [
+          [
+            0.34,
+            0.47
+          ],
+          [
+            0.7,
+            0.49
+          ],
+          [
+            0.7,
+            0.55
+          ],
+          [
+            0.34,
+            0.66
+          ]
+        ],
+        "feet": [
+          0.1,
+          0.9
+        ],
+        "feetZ": [
+          -0.1,
+          -0.9
+        ],
+        "shows": [
+          [
+            [
+              0.08,
+              0.56,
+              "rows"
+            ],
+            [
+              0.7,
+              0.56,
+              "plan"
+            ]
+          ],
+          [
+            [
+              0.72,
+              0.56,
+              "bars"
+            ],
+            [
+              1.34,
+              0.56,
+              "cells"
+            ]
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 56
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "white",
+          "seed": 77007,
+          "look": {
+            "paint": "#cdd1d2",
+            "trim": "#d08a35",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 1,
+          "name": "slate",
+          "seed": 77008,
+          "look": {
+            "paint": "#5b666f",
+            "trim": "#4aa6bb",
+            "iron": "#2f3439",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 2,
+          "name": "sand",
+          "seed": 77009,
+          "look": {
+            "paint": "#b8a688",
+            "trim": "#58705f",
+            "iron": "#45423c",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.station.console",
+      "displayName": "Standing Console",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (STATION, 2026-12-28): a display that leans back over its keys. The size of the old pack's Console (`prop.computer`); breaks as it does."
+      },
+      "size": [
+        0.726,
+        1.2,
+        0.796
+      ],
+      "surface": "metal_as_concrete",
+      "detail": "painted_metal",
+      "breakable": {
+        "health": 35,
+        "debris": "#7a8088"
+      },
+      "panes": "#7fd4ff",
+      "generator": {
+        "kind": "standconsole",
+        "show": "trace"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 56
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "white",
+          "seed": 77010,
+          "look": {
+            "paint": "#cdd1d2",
+            "trim": "#d08a35",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 1,
+          "name": "slate",
+          "seed": 77011,
+          "look": {
+            "paint": "#5b666f",
+            "trim": "#4aa6bb",
+            "iron": "#2f3439",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 2,
+          "name": "green",
+          "seed": 77012,
+          "look": {
+            "paint": "#8fa79a",
+            "trim": "#d7c07a",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.station.wide_console",
+      "displayName": "Wide Console",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (STATION, 2026-12-28): three displays on a slab that leans back on two legs. The size of the old pack's Wide Console (`prop.computer_wide`); breaks as it does."
+      },
+      "size": [
+        2.093,
+        1.3,
+        1.395
+      ],
+      "surface": "metal_as_concrete",
+      "detail": "painted_metal",
+      "breakable": {
+        "health": 45,
+        "debris": "#7a8088"
+      },
+      "panes": "#7fd4ff",
+      "generator": {
+        "kind": "wideconsole",
+        "shows": [
+          "bars",
+          "orbits",
+          "cells"
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 24
+        },
+        {
+          "distance": 64
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "white",
+          "seed": 77013,
+          "look": {
+            "paint": "#cdd1d2",
+            "trim": "#d08a35",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 1,
+          "name": "slate",
+          "seed": 77014,
+          "look": {
+            "paint": "#5b666f",
+            "trim": "#4aa6bb",
+            "iron": "#2f3439",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 2,
+          "name": "sand",
+          "seed": 77015,
+          "look": {
+            "paint": "#b8a688",
+            "trim": "#58705f",
+            "iron": "#45423c",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.station.computer_bank",
+      "displayName": "Computer Bank",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (STATION, 2026-12-28): two racks with a console between them and drawers at the ends. The size of the old pack's Computer Bank (`prop.computer_bank`); breaks as it does."
+      },
+      "size": [
+        3,
+        2,
+        2.316
+      ],
+      "surface": "metal_as_concrete",
+      "detail": "painted_metal",
+      "breakable": {
+        "health": 60,
+        "debris": "#7a8088"
+      },
+      "panes": "#7fd4ff",
+      "generator": {
+        "kind": "computerbank",
+        "show": "plan"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 28
+        },
+        {
+          "distance": 76
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "white",
+          "seed": 77016,
+          "look": {
+            "paint": "#cdd1d2",
+            "trim": "#d08a35",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 1,
+          "name": "slate",
+          "seed": 77017,
+          "look": {
+            "paint": "#5b666f",
+            "trim": "#4aa6bb",
+            "iron": "#2f3439",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 2,
+          "name": "sand",
+          "seed": 77018,
+          "look": {
+            "paint": "#b8a688",
+            "trim": "#58705f",
+            "iron": "#45423c",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.station.wall_display",
+      "displayName": "Big Display",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (STATION, 2026-12-28): a display that leans out over whoever stands before it, braced from behind. The size of the old pack's Wall Display (`prop.display_wall`); breaks as it does."
+      },
+      "size": [
+        2.604,
+        2,
+        1.668
+      ],
+      "surface": "metal_as_concrete",
+      "detail": "painted_metal",
+      "breakable": {
+        "health": 50,
+        "debris": "#7a8088"
+      },
+      "panes": "#7fd4ff",
+      "generator": {
+        "kind": "walldisplay",
+        "show": "orbits"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 26
+        },
+        {
+          "distance": 72
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "white",
+          "seed": 77019,
+          "look": {
+            "paint": "#cdd1d2",
+            "trim": "#d08a35",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 1,
+          "name": "slate",
+          "seed": 77020,
+          "look": {
+            "paint": "#5b666f",
+            "trim": "#4aa6bb",
+            "iron": "#2f3439",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 2,
+          "name": "sand",
+          "seed": 77021,
+          "look": {
+            "paint": "#b8a688",
+            "trim": "#58705f",
+            "iron": "#45423c",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.station.globe_table",
+      "displayName": "Globe Table",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (STATION, 2026-12-28): a planet on a pin over a lit ring, a moon on its path. The size of the old pack's Holo Table (`prop.holo_table`); breaks as it does."
+      },
+      "size": [
+        1.625,
+        1.3,
+        1.625
+      ],
+      "surface": "metal_as_wood",
+      "detail": "painted_metal",
+      "breakable": {
+        "health": 50,
+        "debris": "#7a8088"
+      },
+      "panes": "#7fd4ff",
+      "generator": {
+        "kind": "globetable"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 56
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "white",
+          "seed": 77022,
+          "look": {
+            "paint": "#cdd1d2",
+            "trim": "#d08a35",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a",
+            "sea": "#18394a",
+            "land": "#4f8f86"
+          }
+        },
+        {
+          "index": 1,
+          "name": "slate",
+          "seed": 77023,
+          "look": {
+            "paint": "#5b666f",
+            "trim": "#4aa6bb",
+            "iron": "#2f3439",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a",
+            "sea": "#2b2440",
+            "land": "#8a6aa8"
+          }
+        },
+        {
+          "index": 2,
+          "name": "sand",
+          "seed": 77024,
+          "look": {
+            "paint": "#b8a688",
+            "trim": "#58705f",
+            "iron": "#45423c",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a",
+            "sea": "#5a3426",
+            "land": "#c08a58"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.station.map_table",
+      "displayName": "Map Table",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (STATION, 2026-12-28): a table whose top is a map, with a model of a station on it. The size of the old pack's Display Table (`prop.display_table`); breaks as it does."
+      },
+      "size": [
+        2.069,
+        1,
+        1.359
+      ],
+      "surface": "metal_as_wood",
+      "detail": "painted_metal",
+      "breakable": {
+        "health": 40,
+        "debris": "#7a8088"
+      },
+      "panes": "#7fd4ff",
+      "generator": {
+        "kind": "maptable"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 56
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "white",
+          "seed": 77025,
+          "look": {
+            "paint": "#cdd1d2",
+            "trim": "#d08a35",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 1,
+          "name": "slate",
+          "seed": 77026,
+          "look": {
+            "paint": "#5b666f",
+            "trim": "#4aa6bb",
+            "iron": "#2f3439",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 2,
+          "name": "sand",
+          "seed": 77027,
+          "look": {
+            "paint": "#b8a688",
+            "trim": "#58705f",
+            "iron": "#45423c",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.station.power_unit",
+      "displayName": "Power Unit",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (STATION, 2026-12-28): a housing on skids with louvres and gauges, its cable coiled behind it. The size of the old pack's Power Unit (`prop.os_power_unit`)."
+      },
+      "size": [
+        1.925,
+        1.1,
+        1.444
+      ],
+      "surface": "metal_as_concrete",
+      "detail": "painted_metal",
+      "panes": "#7fd4ff",
+      "generator": {
+        "kind": "powerunit"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 22
+        },
+        {
+          "distance": 60
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "orange",
+          "seed": 77028,
+          "look": {
+            "paint": "#c0783a",
+            "trim": "#d9d6cc",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a",
+            "boiler": "#24272a"
+          }
+        },
+        {
+          "index": 1,
+          "name": "slate",
+          "seed": 77029,
+          "look": {
+            "paint": "#5b666f",
+            "trim": "#4aa6bb",
+            "iron": "#2f3439",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a",
+            "boiler": "#24272a"
+          }
+        },
+        {
+          "index": 2,
+          "name": "green",
+          "seed": 77030,
+          "look": {
+            "paint": "#8fa79a",
+            "trim": "#d7c07a",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a",
+            "boiler": "#24272a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.station.chair",
+      "displayName": "Station Chair",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (STATION, 2026-12-28): a shell with cushions on a column. The size of the old pack's Station Chair (`prop.space_chair`); breaks as it does."
+      },
+      "size": [
+        0.786,
+        1.1,
+        0.55
+      ],
+      "surface": "metal_as_wood",
+      "detail": "painted_metal",
+      "breakable": {
+        "health": 25,
+        "debris": "#7a8088"
+      },
+      "generator": {
+        "kind": "stationchair"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 16
+        },
+        {
+          "distance": 44
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "white",
+          "seed": 77031,
+          "look": {
+            "paint": "#cdd1d2",
+            "trim": "#d08a35",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "cloth": "#3b4248"
+          }
+        },
+        {
+          "index": 1,
+          "name": "slate",
+          "seed": 77032,
+          "look": {
+            "paint": "#5b666f",
+            "trim": "#4aa6bb",
+            "iron": "#2f3439",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "cloth": "#23565f"
+          }
+        },
+        {
+          "index": 2,
+          "name": "sand",
+          "seed": 77033,
+          "look": {
+            "paint": "#b8a688",
+            "trim": "#58705f",
+            "iron": "#45423c",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "cloth": "#5b4636"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.station.supply_chest",
+      "displayName": "Supply Chest",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (STATION, 2026-12-28): a chest with a lid, straps and latches. The size of the old pack's Supply Chest (`prop.sf_chest`)."
+      },
+      "size": [
+        1.503,
+        0.729,
+        0.753
+      ],
+      "surface": "metal_as_concrete",
+      "detail": "painted_metal",
+      "panes": "#7fd4ff",
+      "generator": {
+        "kind": "supplychest"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 18
+        },
+        {
+          "distance": 50
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "white",
+          "seed": 77034,
+          "look": {
+            "paint": "#cdd1d2",
+            "trim": "#d08a35",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 1,
+          "name": "slate",
+          "seed": 77035,
+          "look": {
+            "paint": "#5b666f",
+            "trim": "#4aa6bb",
+            "iron": "#2f3439",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 2,
+          "name": "orange",
+          "seed": 77036,
+          "look": {
+            "paint": "#c0783a",
+            "trim": "#d9d6cc",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.station.cargo_crate",
+      "displayName": "Cargo Crate",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (STATION, 2026-12-28): a frame of rails round panels. The size of the old pack's Large Cargo Crate (`prop.sf_crate_large`)."
+      },
+      "size": [
+        1.121,
+        1.121,
+        1.121
+      ],
+      "surface": "metal_as_thin_wood",
+      "detail": "painted_metal",
+      "panes": "#7fd4ff",
+      "generator": {
+        "kind": "cargocrate"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 18
+        },
+        {
+          "distance": 50
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "slate",
+          "seed": 77037,
+          "look": {
+            "paint": "#5b666f",
+            "trim": "#4aa6bb",
+            "iron": "#2f3439",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 1,
+          "name": "white",
+          "seed": 77038,
+          "look": {
+            "paint": "#cdd1d2",
+            "trim": "#d08a35",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 2,
+          "name": "orange",
+          "seed": 77039,
+          "look": {
+            "paint": "#c0783a",
+            "trim": "#d9d6cc",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.station.canister",
+      "displayName": "Supply Canister",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (STATION, 2026-12-28): an eight-cornered canister between two bands. The size of the old pack's Supply Container (`prop.container`); breaks as it does."
+      },
+      "size": [
+        1.054,
+        1.1,
+        1.054
+      ],
+      "surface": "sheet_metal",
+      "detail": "painted_metal",
+      "breakable": {
+        "health": 90,
+        "debris": "#7a8088"
+      },
+      "panes": "#7fd4ff",
+      "generator": {
+        "kind": "canister",
+        "n": 8,
+        "rows": [
+          [
+            0.4,
+            0,
+            "iron"
+          ],
+          [
+            0.43,
+            0.06,
+            "iron"
+          ],
+          [
+            0.45,
+            0.1,
+            "iron",
+            1
+          ],
+          [
+            0.45,
+            0.16,
+            "paint"
+          ],
+          [
+            0.507,
+            0.18,
+            "iron",
+            1
+          ],
+          [
+            0.527,
+            0.2,
+            "iron"
+          ],
+          [
+            0.527,
+            0.32,
+            "iron"
+          ],
+          [
+            0.507,
+            0.34,
+            "iron",
+            1
+          ],
+          [
+            0.45,
+            0.36,
+            "iron"
+          ],
+          [
+            0.45,
+            0.76,
+            "paint"
+          ],
+          [
+            0.507,
+            0.78,
+            "iron",
+            1
+          ],
+          [
+            0.527,
+            0.8,
+            "iron"
+          ],
+          [
+            0.527,
+            0.9,
+            "iron"
+          ],
+          [
+            0.507,
+            0.92,
+            "iron",
+            1
+          ],
+          [
+            0.45,
+            0.94,
+            "iron"
+          ],
+          [
+            0.45,
+            0.98,
+            "paint"
+          ],
+          [
+            0.35,
+            1.07,
+            "paint"
+          ],
+          [
+            0.3,
+            1.07,
+            "paint",
+            1
+          ],
+          [
+            0.27,
+            1.1,
+            "lid"
+          ]
+        ],
+        "gauge": [
+          0.42,
+          0.7,
+          0.16,
+          0.45
+        ],
+        "posts": [
+          0.455,
+          0.36,
+          0.76,
+          0.05
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 56
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "white",
+          "seed": 77040,
+          "look": {
+            "paint": "#cdd1d2",
+            "trim": "#d08a35",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 1,
+          "name": "green",
+          "seed": 77041,
+          "look": {
+            "paint": "#8fa79a",
+            "trim": "#d7c07a",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 2,
+          "name": "orange",
+          "seed": 77042,
+          "look": {
+            "paint": "#c0783a",
+            "trim": "#d9d6cc",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.station.tall_canister",
+      "displayName": "Tall Canister",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (STATION, 2026-12-28): a tall canister with a gauge, a hatch and a hand wheel on its lid. The size of the old pack's Tall Container (`prop.container_tall`)."
+      },
+      "size": [
+        1.467,
+        2.2,
+        1.467
+      ],
+      "surface": "sheet_metal",
+      "detail": "painted_metal",
+      "panes": "#7fd4ff",
+      "generator": {
+        "kind": "canister",
+        "n": 8,
+        "rows": [
+          [
+            0.58,
+            0,
+            "iron"
+          ],
+          [
+            0.62,
+            0.08,
+            "iron"
+          ],
+          [
+            0.65,
+            0.12,
+            "iron",
+            1
+          ],
+          [
+            0.65,
+            0.4,
+            "paint"
+          ],
+          [
+            0.7135,
+            0.42,
+            "iron",
+            1
+          ],
+          [
+            0.7335,
+            0.44,
+            "iron"
+          ],
+          [
+            0.7335,
+            0.7,
+            "iron"
+          ],
+          [
+            0.7135,
+            0.72,
+            "iron",
+            1
+          ],
+          [
+            0.65,
+            0.74,
+            "iron"
+          ],
+          [
+            0.65,
+            1.44,
+            "paint"
+          ],
+          [
+            0.7135,
+            1.46,
+            "iron",
+            1
+          ],
+          [
+            0.7335,
+            1.48,
+            "iron"
+          ],
+          [
+            0.7335,
+            1.72,
+            "iron"
+          ],
+          [
+            0.7135,
+            1.74,
+            "iron",
+            1
+          ],
+          [
+            0.65,
+            1.76,
+            "iron"
+          ],
+          [
+            0.65,
+            1.88,
+            "paint"
+          ],
+          [
+            0.52,
+            2.03,
+            "paint"
+          ],
+          [
+            0.34,
+            2.05,
+            "lid",
+            1
+          ],
+          [
+            0.32,
+            2.08,
+            "iron"
+          ]
+        ],
+        "gauge": [
+          0.86,
+          1.34,
+          0.2,
+          0.65
+        ],
+        "posts": [
+          0.655,
+          0.74,
+          1.44,
+          0.06
+        ],
+        "wheel": [
+          2.07,
+          0.2
+        ],
+        "hatch": [
+          0.65,
+          0.84,
+          1.36
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 24
+        },
+        {
+          "distance": 64
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "white",
+          "seed": 77043,
+          "look": {
+            "paint": "#cdd1d2",
+            "trim": "#d08a35",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 1,
+          "name": "green",
+          "seed": 77044,
+          "look": {
+            "paint": "#8fa79a",
+            "trim": "#d7c07a",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 2,
+          "name": "orange",
+          "seed": 77045,
+          "look": {
+            "paint": "#c0783a",
+            "trim": "#d9d6cc",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.station.barrel",
+      "displayName": "Station Barrel",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (STATION, 2026-12-28): a round barrel with a level in its front and a bail over its lid. The size of the old pack's Sci-Fi Barrel (`prop.sf_barrel`)."
+      },
+      "size": [
+        0.508,
+        1.103,
+        0.532
+      ],
+      "surface": "sheet_metal",
+      "detail": "painted_metal",
+      "panes": "#7fd4ff",
+      "generator": {
+        "kind": "canister",
+        "n": 12,
+        "rows": [
+          [
+            0.23,
+            0,
+            "iron"
+          ],
+          [
+            0.25,
+            0.02,
+            "iron"
+          ],
+          [
+            0.25,
+            0.1,
+            "iron"
+          ],
+          [
+            0.226,
+            0.12,
+            "iron"
+          ],
+          [
+            0.226,
+            0.5,
+            "paint"
+          ],
+          [
+            0.232,
+            0.505,
+            "trim",
+            1
+          ],
+          [
+            0.232,
+            0.555,
+            "trim",
+            1
+          ],
+          [
+            0.226,
+            0.56,
+            "trim",
+            1
+          ],
+          [
+            0.226,
+            0.9,
+            "paint"
+          ],
+          [
+            0.25,
+            0.92,
+            "iron"
+          ],
+          [
+            0.25,
+            1.0,
+            "iron"
+          ],
+          [
+            0.21,
+            1.03,
+            "lid"
+          ],
+          [
+            0.2,
+            1.04,
+            "lid",
+            1
+          ]
+        ],
+        "gauge": [
+          0.16,
+          0.46,
+          0.1,
+          0.226,
+          0.036
+        ],
+        "handle": [
+          0.12,
+          1.02
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 18
+        },
+        {
+          "distance": 50
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "white",
+          "seed": 77046,
+          "look": {
+            "paint": "#cdd1d2",
+            "trim": "#d08a35",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 1,
+          "name": "green",
+          "seed": 77047,
+          "look": {
+            "paint": "#8fa79a",
+            "trim": "#d7c07a",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        },
+        {
+          "index": 2,
+          "name": "orange",
+          "seed": 77048,
+          "look": {
+            "paint": "#c0783a",
+            "trim": "#d9d6cc",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.05,
+            "dark": "#1d2126",
+            "glass": "#0d2029",
+            "ink": "#7fd0ea",
+            "mark": "#d9a54a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.station.ore_skip",
+      "displayName": "Ore Skip",
+      "category": "Industrial",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (STATION, 2026-12-28): a tub on skids, heaped with ore. The size of the old pack's Ore Skip (`prop.skip`)."
+      },
+      "size": [
+        1.2,
+        1.2,
+        2.057
+      ],
+      "surface": "metal_as_concrete",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "oreskip"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 22
+        },
+        {
+          "distance": 60
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "orange",
+          "seed": 77049,
+          "look": {
+            "paint": "#c0783a",
+            "trim": "#d9d6cc",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.22,
+            "ore": "#6d5244",
+            "vein": "#b98a5a"
+          }
+        },
+        {
+          "index": 1,
+          "name": "slate",
+          "seed": 77050,
+          "look": {
+            "paint": "#5b666f",
+            "trim": "#4aa6bb",
+            "iron": "#2f3439",
+            "steel": "#90969a",
+            "rust": 0.16,
+            "ore": "#4b4f58",
+            "vein": "#7fa3b8"
+          }
+        },
+        {
+          "index": 2,
+          "name": "green",
+          "seed": 77051,
+          "look": {
+            "paint": "#8fa79a",
+            "trim": "#d7c07a",
+            "iron": "#3b4147",
+            "steel": "#90969a",
+            "rust": 0.18,
+            "ore": "#7a6d58",
+            "vein": "#c9b98c"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.station.canister_wide",
+      "displayName": "Wide Container",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): an eight-cornered container between two wide bands, a domed lid. The size and the bullet class (thin metal) of the old Wide Container (`prop.container_wide`)."},
+      "size": [0.943, 1.1, 0.943],
+      "surface": "sheet_metal",
+      "detail": "painted_metal",
+      "generator": {"kind": "canister", "n": 8, "rows": [[0.33, 0, "iron"], [0.393, 0.13, "iron", 1], [0.455, 0.15, "trim", 1], [0.4715, 0.17, "trim"], [0.4715, 0.3, "trim", 1], [0.455, 0.318, "trim", 1], [0.393, 0.33, "trim"], [0.393, 0.77, "paint"], [0.455, 0.782, "trim", 1], [0.4715, 0.8, "trim"], [0.4715, 0.925, "trim"], [0.455, 0.943, "trim", 1], [0.393, 0.955, "trim", 1], [0.34, 1.07, "paint", 1], [0.3, 1.085, "paint", 1], [0.29, 1.1, "lid"]], "boxes": [[-0.4, 0, -0.4, 0.4, 1.1, 0.4], [-0.4715, 0.1, -0.4715, 0.4715, 0.4, 0.4715], [-0.4715, 0.7, -0.4715, 0.4715, 1, 0.4715]]},
+      "lods": [{"distance": 0}, {"distance": 20}, {"distance": 56}],
+      "variants": [
+        {"index": 0, "name": "amber", "seed": 82061, "look": {"paint": "#dda23a", "trim": "#a3a7b8", "iron": "#5d6270", "steel": "#90969a", "rust": 0.05, "dark": "#1d2126", "glass": "#0d2029", "ink": "#7fd0ea", "mark": "#d9a54a"}},
+        {"index": 1, "name": "white", "seed": 82062, "look": {"paint": "#cdd1d2", "trim": "#58789a", "iron": "#5d6270", "steel": "#90969a", "rust": 0.05, "dark": "#1d2126", "glass": "#0d2029", "ink": "#7fd0ea", "mark": "#d9a54a"}},
+        {"index": 2, "name": "green", "seed": 82063, "look": {"paint": "#6f8f78", "trim": "#8b8f94", "iron": "#5d6270", "steel": "#90969a", "rust": 0.05, "dark": "#1d2126", "glass": "#0d2029", "ink": "#7fd0ea", "mark": "#d9a54a"}}
+      ]
+    }
+  ]
+}

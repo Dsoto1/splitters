@@ -25,7 +25,7 @@ describe('the Dropship, the hover carrier', () => {
   it("its seats are on the model's cushions and deck, inside its hull; the drop route's twelve on the benches", () => {
     const ship = MOUNT_DEFS.dropship;
     expect(ship.model).toBe('vehicles/hover_carrier.glb');
-    expect(ship.fallback).toBe('vehicles/dropship.glb');
+    expect(ship.fallback).toBeUndefined();
     for (const def of [ship, DROPSHIP_DROP_DEF]) {
       for (const s of def.seats) {
         expect(Math.abs(s.offset[0]), s.label).toBeLessThan(def.half[0]);

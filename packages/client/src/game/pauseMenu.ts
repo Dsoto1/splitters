@@ -232,6 +232,8 @@ export class PauseMenu {
   pollPad(): void {
     const one = this.hooks.pads ? null : seatPad();
     const pads = this.hooks.pads?.() ?? (one ? [{ seat: 0, pad: one }] : []);
+    // (A seat that left and sits down again starts afresh: the A that sat it down presses nothing here.)
+    for (const seat of [...this.prevPads.keys()]) if (!pads.some((p) => p.seat === seat)) this.prevPads.delete(seat);
     const fresh = this.fresh;
     if (!pads.length) return;
     this.fresh = false;

@@ -37,7 +37,7 @@
   "respawnSeconds": 600,
   "blast": { "radius": 0, "damage": 0 },
   "airplane": true,
-  "blurb": "Flies a fixed route; jump out with E or jump and parachute down",
+  "blurb": "Flies a fixed route; players jump out where they like and parachute down",
   "notes": {
     "design": "The Drop Carrier (called the Transport Plane until 2026-11-13; its id, the `airplane` map entity and the code's names are unchanged: AirplaneEntity, sim/airplane.ts): 24 passenger benches along the hold; it cannot be hurt and nobody flies it. Not placeable: it flies its map entity's route.",
     "model": "The Hauler's model drawn 2.35 times its size (owner, 2026-11-12: \"the transport plane can be replaced with a larger scaled version of the hauler\"): the Ironbound Voyager (Meshy Community, CC0; content/guns.json vehicles/ironbound_hauler.glb, built 6.8 m long) at 16 m, the length the old plane's box had, so the air drop's exit (half its length and a metre behind, sim/airplane.ts dropOffsets) and the chase camera are where they were. `scale` (MountDef.scale), not a second build: one file serves both craft, and a build at 16 m with the same 2048 texture would look the same (the texels are 2.35 times larger either way: about 100 to the metre, on a craft seen from the ground or from the chase camera 22 m behind).",

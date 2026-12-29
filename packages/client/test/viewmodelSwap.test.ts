@@ -1,4 +1,4 @@
-// Count Bonesworth's gun vanished from his hands after the scope (owner, 2026-11-07, St. John's): the gun's sharper
+// Count Bonesworth's gun vanished from his hands after the scope (owner, 2026-11-07, St. Jasper's): the gun's sharper
 // held copy (Medium and High) came in while the gun was put away (scoped: the view's root off) and took "off" from the
 // old copy's isEnabled(), which asks its parents. It must take the old copy's own switch (game/viewmodelSwap.ts).
 import { describe, expect, it } from 'vitest';

@@ -1,5 +1,5 @@
 // Character Select's own hero, measured as limb-audit.mjs measures the grip sheet (lane A, 2026-11-28;
-// docs/CHARACTER_LIMBS.md "On Character Select"): the menu scene's animator (`__front.scene.anim`), its joints and
+// docs/CHARACTER_LIMBS.md "On Character Select"): the menu scene's animator (`__front.scene.body.anim`), its joints and
 // drawn shins and soles, scored by limbs.mjs. A team tool, not a test.
 //
 //   pnpm build && pnpm --filter @tiletrigger/client exec vite preview --port 4871
@@ -24,10 +24,10 @@ await page.evaluate(() => window.__front.go('characters'));
 await page.waitForTimeout(1500);
 for (const look of looks) {
   await page.evaluate((l) => window.__front.scene.setLook(l), look);
-  await page.waitForFunction((l) => { const sc = window.__front.scene; return sc.loading?.doneAt && !sc.fading && sc.anim?.weapon; }, look, { timeout: 180000 }).catch((e) => console.error('wait', e.message.split('\n')[0]));
+  await page.waitForFunction((l) => { const sc = window.__front.scene; return sc.loading?.doneAt && !sc.fading && sc.body?.look === l; }, look, { timeout: 180000 }).catch((e) => console.error('wait', e.message.split('\n')[0]));
   await page.waitForTimeout(Number(process.env.WAIT ?? 4000));
   const raw = await page.evaluate(() => {
-    const a = window.__front.scene.anim;
+    const a = window.__front.scene.body.anim;
     const joints = {};
     for (const n of ['pelvis','thigh_l','calf_l','foot_l','ball_l','thigh_r','calf_r','foot_r','ball_r','upperarm_l','lowerarm_l','hand_l','upperarm_r','lowerarm_r','hand_r']) {
       const j = a.ch.joints.get(n); if (!j) continue; j.computeWorldMatrix(true); const p = j.getAbsolutePosition(); joints[n] = [p.x, p.y, p.z];

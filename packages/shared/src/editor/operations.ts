@@ -5,9 +5,10 @@ import type { SurfaceSlot } from '../map/materials.ts';
 import { emptyLogic } from '../map/logic.ts';
 import { DESTRUCTIBLE_SPECS, TRAP_SPECS } from '../sim/scenarioDefs.ts';
 import { ELECTRIC_FENCE } from '../map/border.ts';
-import { BREAKTHROUGH_MAX_SECTORS, MAP_FORMAT, MAP_FORMAT_VERSION, type BreakthroughObjective, type MapDocument, type MapEntity, type Rotation, type SurfaceStyle, type TilePlacement, type TrapKind, type BlockBehaviour, type Liquid, type LightFixture, type EncounterEntrance, type GlassKind } from '../map/schema.ts';
+import { BREAKTHROUGH_MAX_SECTORS, MAP_FORMAT, MAP_FORMAT_VERSION, type BreakthroughObjective, type MapDocument, type MapEntity, type PropEntity, type Rotation, type SurfaceStyle, type TilePlacement, type TrapKind, type BlockBehaviour, type Liquid, type LightFixture, type EncounterEntrance, type GlassKind } from '../map/schema.ts';
 import { newId, type EditCommand } from './commands.ts';
 import { mapLooksCommand } from './mapLooks.ts';
+import { moveCarriers, putDown, seatedThere } from './moveThings.ts';
 import { LAKE_CARD_DEPTH, newLake } from '../map/lakes.ts';
 import { terrainHeightAt } from '../map/terrain.ts';
 import { buildLimitReason, buildLimitShort, insideBuildLimit } from './buildArea.ts';
@@ -15,8 +16,8 @@ import { getProp } from '../content/props.ts';
 import { envVariant, getEnvSpecies } from '../content/environment.ts';
 import { getKitFamily } from '../content/kitProps.ts';
 import { DEFAULT_TEAMS, mapTeams } from '../sim/npc.ts';
-import { BoxesByPlace, FLOAT_TOLERANCE, carriedOn, floatingProps, settledPropY, supportBoxes, underfoot } from '../map/settle.ts';
-import { piecesFor, setPieceCells, setPieceFootprint, setPieceMirrorProblem, type SetPieceLibrary } from '../map/setPieces.ts';
+import { BoxesByPlace, FLOAT_TOLERANCE, OVER_BED, bedsOn, carriedOn, floatingProps, restsAcross, supportBoxes, supportUnder, underfoot, type Beds } from '../map/settle.ts';
+import { clearByBays, piecesFor, setPieceBays, setPieceCells, setPieceFootprint, setPieceMirrorProblem, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { SetPiecePlacement } from '../map/schema.ts';
 import { UNLOCKS, unlockKey } from '../net/unlocks.ts';
@@ -69,7 +70,7 @@ export function checkPlacement(doc: MapDocument, placements: readonly TilePlacem
 /**
  * Tiles and set pieces placed or moved together: each one's cells on the grid (a set piece's whole footprint, every
  * level of it), against the tiles and set pieces staying where they are (all but these and `ignoreIds`) and against
- * each other. Tiles and set pieces both hold their cells alone.
+ * each other. Tiles and set pieces both hold their cells alone, but for two buildings: they may share a cell, not a bay.
  */
 export function checkLayout(doc: MapDocument, moving: { tiles?: readonly TilePlacement[]; setPieces?: readonly SetPiecePlacement[] }, ignoreIds: readonly string[] = [], catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): PlacementCheck {
   const tiles = moving.tiles ?? [];
@@ -78,12 +79,20 @@ export function checkLayout(doc: MapDocument, moving: { tiles?: readonly TilePla
   const others: MapDocument = { ...doc, classicStructure: { ...doc.classicStructure, tiles: doc.classicStructure.tiles.filter((t) => !ignore.has(t.id)) } };
   const { cells } = buildOccupancy(others, catalog);
   const pieces = piecesFor(doc, library);
-  const held = doc.setPieces?.length ? setPieceCells(doc, pieces, ignore) : new Map<string, SetPiecePlacement>();
-  const claimed = new Map<string, string>();
+  const held = doc.setPieces?.length ? setPieceCells(doc, pieces, ignore) : new Map<string, SetPiecePlacement[]>();
+  const standing = new Map<string, ReadonlySet<string> | null>();
+  /** The bays a placement stands in, if it is a building. */
+  const baysOf = (p: SetPiecePlacement): ReadonlySet<string> | null => {
+    let b = standing.get(p.id);
+    if (b === undefined) standing.set(p.id, (b = pieces.has(p.piece) ? setPieceBays(p, pieces.get(p.piece)!) : null));
+    return b;
+  };
+  const claimed = new Map<string, { id: string; piece?: SetPiecePlacement }[]>();
   const conflicts = new Set<string>();
   let first: { occ: CellOccupant; z: number; byPiece: boolean } | undefined;
   let inside: { p: SetPiecePlacement; z: number; byPiece: boolean } | undefined;
-  const claim = (id: string, x: number, y: number, z: number, byPiece: boolean): PlacementCheck | null => {
+  const claim = (id: string, x: number, y: number, z: number, by?: SetPiecePlacement): PlacementCheck | null => {
+    const byPiece = !!by;
     if (!insideBuildLimit(x, y, z)) return { ok: false, reason: buildLimitReason(doc, z), short: buildLimitShort(z), conflicts: [] };
     const key = cellKey(x, y, z);
     const hit = cells.get(key);
@@ -91,21 +100,22 @@ export function checkLayout(doc: MapDocument, moving: { tiles?: readonly TilePla
       conflicts.add(hit.placement.id);
       first ??= { occ: hit, z, byPiece };
     }
-    const piece = held.get(key);
+    const piece = held.get(key)?.find((q) => !by || !clearByBays(baysOf(q), baysOf(by)));
     if (piece) {
       conflicts.add(piece.id);
       inside ??= { p: piece, z, byPiece };
     }
-    const mine = claimed.get(key);
-    if (mine && mine !== id) conflicts.add(mine);
-    claimed.set(key, id);
+    const there = claimed.get(key) ?? [];
+    const mine = there.find((q) => q.id !== id && !(q.piece && by && clearByBays(baysOf(q.piece), baysOf(by))));
+    if (mine) conflicts.add(mine.id);
+    claimed.set(key, [...there, { id, ...(by ? { piece: by } : {}) }]);
     return null;
   };
   for (const p of tiles) {
     const pc = placementCells(p, catalog);
     if (!pc) return { ok: false, reason: `unknown tile ${p.tile}`, short: 'Unknown tile', conflicts: [] };
     for (const [x, y, z] of pc) {
-      const refused = claim(p.id, x, y, z, false);
+      const refused = claim(p.id, x, y, z);
       if (refused) return refused;
     }
   }
@@ -114,7 +124,7 @@ export function checkLayout(doc: MapDocument, moving: { tiles?: readonly TilePla
     if (!def) return { ok: false, reason: `unknown set piece ${p.piece}`, short: 'Unknown set piece', conflicts: [] };
     if (p.mirror && (def.mirror === 'none' || setPieceMirrorProblem(def, catalog))) return { ok: false, reason: `${def.displayName} can't be mirrored: place it unmirrored`, short: `${def.displayName} can't be mirrored`, conflicts: [] };
     for (const [x, y, z] of setPieceFootprint(p, def)) {
-      const refused = claim(p.id, x, y, z, true);
+      const refused = claim(p.id, x, y, z, p);
       if (refused) return refused;
     }
   }
@@ -293,7 +303,9 @@ export function moveCommand(doc: MapDocument, sel: Selection, dx: number, dy: nu
   const { tiles, entities, setPieces } = selected(doc, sel);
   const { cellSize, levelHeight } = doc.classicStructure;
   const moved = tiles.map((t) => ({ ...t, x: t.x + dx, y: t.y + dy, z: t.z + dz }));
-  const movedPieces = setPieces.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy, z: p.z + dz }));
+  // (Sideways what snaps to the ground stands at its height there at once, so that what is in it can go with it.)
+  const shifted = setPieces.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy, z: p.z + dz }));
+  const movedPieces = dz ? shifted : seatedThere(doc, shifted, library);
   const check = checkLayout(doc, { tiles: moved, setPieces: movedPieces }, [], catalog, library);
   if (!check.ok) return { error: check.reason };
   const movedEntities = entities.map((e) => ({ ...e, position: [e.position[0] + dx * cellSize, e.position[1] + dz * levelHeight, e.position[2] + dy * cellSize] as [number, number, number] }));
@@ -329,8 +341,12 @@ export function yawStep(kind: MapEntity['kind'] | 'tile', fine = false): number 
 export function rotateCommand(doc: MapDocument, sel: Selection, catalog: TileCatalog = coreCatalog, opts: { fine?: boolean; library?: SetPieceLibrary; angle?: number } = {}): EditCommand | { error: string } {
   const { tiles: selTiles, entities, setPieces } = selected(doc, sel);
   if (!selTiles.length && !entities.length && !setPieces.length) return { error: 'nothing selected' };
-  // Set pieces turn like tiles: about a cell, by quarter turns (each about its anchor when it turns alone).
-  const tiles = [...selTiles, ...setPieces.map((p) => ({ id: p.id, tile: '', x: p.x, y: p.y, z: p.z, rotation: p.rotation }) as TilePlacement)];
+  // Set pieces turn like tiles: about a cell, by quarter turns (each about its anchor when it turns alone); a structure's
+  // anchor may stand half a cell east or north of its cell (`bay`, format v60).
+  const anchor = (p: { x: number; y: number; bay?: [number, number] | undefined }): [number, number] => [p.x + (p.bay?.[0] ?? 0) / 2, p.y + (p.bay?.[1] ?? 0) / 2];
+  const tiles = [...selTiles.map(anchor), ...setPieces.map(anchor)];
+  /** Everything picked that takes whole cells only: tiles, and set pieces that no half cell is stored for. */
+  const whole = selTiles.length > 0 || setPieces.some((p) => !p.bay);
   const { cellSize } = doc.classicStructure;
   const ids = new Set(entities.map((e) => e.id));
   const movers = entities.filter((m): m is Extract<MapEntity, { kind: 'mover' }> => m.kind === 'mover' && [...m.blocks, ...(m.props ?? [])].every((id) => ids.has(id)));
@@ -350,12 +366,13 @@ export function rotateCommand(doc: MapDocument, sel: Selection, catalog: TileCat
     if (gridBound && Math.abs(angle - Math.round(angle / (Math.PI / 2)) * (Math.PI / 2)) > 1e-6) return { error: 'tiles, set pieces, zones and liquids turn in quarter turns' };
     if (oneBuild) pivot = [movers[0]!.position[0], movers[0]!.position[2]];
     else if (tiles.length) {
-      // About a cell (or a cell corner) so every tile lands on a whole cell.
-      const xs = tiles.map((t) => t.x);
-      const ys = tiles.map((t) => t.y);
+      // About a cell (or a cell corner) so every tile lands on a whole cell; structures alone, on a half one too.
+      const xs = tiles.map((t) => t[0]);
+      const ys = tiles.map((t) => t[1]);
       let cx = (Math.min(...xs) + Math.max(...xs)) / 2;
       let cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-      if (!Number.isInteger(cx * 2) || Number.isInteger(cx) !== Number.isInteger(cy)) [cx, cy] = [Math.floor(cx), Math.floor(cy)];
+      if (whole && (!Number.isInteger(cx * 2) || !Number.isInteger(cy * 2) || Number.isInteger(cx) !== Number.isInteger(cy))) [cx, cy] = [Math.floor(cx), Math.floor(cy)];
+      else if (!whole) [cx, cy] = [Math.floor(cx * 2) / 2, Math.floor(cy * 2) / 2];
       pivot = [cx * cellSize, cy * cellSize];
     } else {
       const xs = entities.map((e) => e.position[0]);
@@ -383,64 +400,44 @@ export function rotateCommand(doc: MapDocument, sel: Selection, catalog: TileCat
     return { x: Math.round(wx / cellSize), y: Math.round(wz / cellSize), rotation: ((((rotation + quarters) % 4) + 4) % 4) as Rotation };
   };
   const rotated = selTiles.map((t) => ({ ...t, ...turn4(t.x, t.y, t.rotation) }));
-  const turnedPieces = setPieces.map((p) => ({ ...p, ...turn4(p.x, p.y, p.rotation) }));
+  const turnedPieces = setPieces.map((p): SetPiecePlacement => {
+    if (!p.bay) return { ...p, ...turn4(p.x, p.y, p.rotation) };
+    const [ax, ay] = anchor(p);
+    const [wx, wz] = about(ax * cellSize, ay * cellSize);
+    const [hx, hy] = [Math.round((wx / cellSize) * 2), Math.round((wz / cellSize) * 2)];
+    const [x, y] = [Math.floor(hx / 2), Math.floor(hy / 2)];
+    return { ...p, x, y, bay: [hx - x * 2, hy - y * 2], rotation: turn4(p.x, p.y, p.rotation).rotation };
+  });
   const check = checkLayout(doc, { tiles: rotated, setPieces: turnedPieces }, [], catalog, opts.library);
   if (!check.ok) return { error: check.reason };
 
   const turned = entities.map((e): MapEntity => {
     const [x, z] = single ? [e.position[0], e.position[2]] : about(e.position[0], e.position[2]);
     const out = { ...e, position: [x, e.position[1], z] as [number, number, number] } as MapEntity;
-    if ('yaw' in out) (out as { yaw: number }).yaw = normalizeYaw(out.yaw + angle);
+    if ('yaw' in out) (out as { yaw: number }).yaw = out.kind === 'door' ? squareYaw(normalizeYaw(out.yaw + angle)) : normalizeYaw(out.yaw + angle);
     if (out.kind === 'mover') out.points = out.points.map(([px, py, pz]): [number, number, number] => { const [a, b] = turn(px, pz); return [a, py, b]; });
     // Plane routes, like mover points, are offsets from the marker: they turn with it.
     if (out.kind === 'airplane') out.route = out.route.map(([px, pz]): [number, number] => turn(px, pz));
     if ((out.kind === 'zone' || out.kind === 'water') && quarters % 2) out.size = [out.size[2], out.size[1], out.size[0]];
     return out;
   });
-  return {
-    kind: 'batch',
-    commands: [
-      { kind: 'updateTiles', before: selTiles, after: rotated },
-      { kind: 'updateEntities', before: entities, after: turned },
-      { kind: 'updateSetPieces', before: setPieces, after: turnedPieces },
-    ],
-  };
-}
-
-/** Copy the selection to the first free offset east of it. Returns the new selection. */
-export function duplicateCommand(doc: MapDocument, sel: Selection, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): { command: EditCommand; selection: Selection } | { error: string } {
-  const { tiles, entities, setPieces } = selected(doc, sel);
-  if (!tiles.length && !entities.length && !setPieces.length) return { error: 'nothing selected' };
-  const { cellSize } = doc.classicStructure;
-  for (let dx = 1; dx <= 32; dx++) {
-    const copies = tiles.map((t) => ({ ...t, id: newId('tile'), x: t.x + dx }));
-    const pieceCopies = setPieces.map((p) => ({ ...p, id: newId('setpiece'), x: p.x + dx }));
-    // Copies of every piece and placement together, as moved: they keep clear of all that stays (originals included).
-    if (!checkLayout({ ...doc, classicStructure: doc.classicStructure }, { tiles: copies, setPieces: pieceCopies }, [], catalog, library).ok) continue;
-    // Copies refer to each other: a copied mover carries the copied blocks, a copied portal pair links its copies.
-    const idMap = new Map(entities.map((e) => [e.id, newId(e.kind)]));
-    const pairs = new Map<string, string>();
-    for (const e of entities) if (e.kind === 'portal' && entities.filter((o) => o.kind === 'portal' && o.pair === e.pair).length === 2 && !pairs.has(e.pair)) pairs.set(e.pair, newId('pair'));
-    const entityCopies = entities.map((e): MapEntity => {
-      const copy = { ...e, id: idMap.get(e.id)!, position: [e.position[0] + dx * cellSize, e.position[1], e.position[2]] as [number, number, number] } as MapEntity;
-      if (copy.kind === 'mover') {
-        copy.blocks = copy.blocks.map((id) => idMap.get(id) ?? id);
-        if (copy.props) copy.props = copy.props.map((id) => idMap.get(id) ?? id);
-      }
-      if (copy.kind === 'portal' && pairs.has(copy.pair)) copy.pair = pairs.get(copy.pair)!;
-      return copy;
-    });
-    return {
-      command: { kind: 'batch', commands: [{ kind: 'addTiles', tiles: copies }, { kind: 'addEntities', entities: entityCopies }, { kind: 'addSetPieces', setPieces: pieceCopies }] },
-      selection: { tiles: copies.map((c) => c.id), entities: entityCopies.map((c) => c.id), ...(pieceCopies.length ? { setPieces: pieceCopies.map((c) => c.id) } : {}) },
-    };
-  }
-  return { error: 'no free space to duplicate into' };
+  // A thing alone turns where it stands. Several go round their middle, each to where it stands there.
+  const library = opts.library ?? builtInSetPieces();
+  const tilesTurned: EditCommand = { kind: 'updateTiles', before: selTiles, after: rotated };
+  const piecesTurned: EditCommand = { kind: 'updateSetPieces', before: setPieces, after: seatedThere(doc, turnedPieces, library) };
+  const stood = single ? turned : putDown(doc, entities, turned, () => moveCarriers(doc, sel, catalog, library, { kind: 'batch', commands: [tilesTurned, piecesTurned] }));
+  return { kind: 'batch', commands: [tilesTurned, { kind: 'updateEntities', before: entities, after: stood }, piecesTurned] };
 }
 
 export function addSpawnCommand(position: [number, number, number], yaw: number): { command: EditCommand; id: string } {
   const id = newId('spawn');
   return { command: { kind: 'addEntities', entities: [{ id, kind: 'spawn', position, yaw, faction: null }] }, id };
+}
+
+/** A yaw that is a quarter turn but for its rounding, as that quarter exactly: a door a hair off the grid would be taken for a slanted one (sim/scenarioDefs.ts offGrid). */
+export function squareYaw(yaw: number): number {
+  const square = Math.round(yaw / (Math.PI / 2)) * (Math.PI / 2);
+  return Math.abs(yaw - square) < 0.001 ? square + 0 : yaw;
 }
 
 export function normalizeYaw(yaw: number): number {
@@ -490,100 +487,80 @@ export function updateTileCommand(doc: MapDocument, before: TilePlacement, after
   return { kind: 'updateTiles', before: [before], after: [after] };
 }
 
-/** What could carry the props of a selection as it moves (settle.ts supportBoxes), by place: what stays, and what moves along. */
-export interface Carriers {
-  still: BoxesByPlace;
-  along: BoxesByPlace;
-}
-
-/** The carriers in a map's boxes; `moves`: whether a box (by its source) moves along. */
-export function carriersOf(boxes: readonly WorldBox[], moves: (sourceId: string) => boolean): Carriers {
-  const still: WorldBox[] = [];
-  const along: WorldBox[] = [];
-  for (const b of boxes) (moves(b.sourceId) ? along : still).push(b);
-  return { still: new BoxesByPlace(still), along: new BoxesByPlace(along) };
-}
+/** What lies no more than this over a floor stands on it (a rug, a chair on one). */
+const STANDS_ON = 0.05;
+/** Several things picked come down from at most this height: what is higher up is meant to hang there (as in the problem list). */
+const SETTLE_REACH = 3;
 
 /**
- * Move entities by a free world offset (entity-only drags snap finer than a grid cell). Moved sideways, a prop near the
- * ground keeps to what it stands on: on the terrain it is bedded again where it lands, uphill or down (or stands on the
- * floor or block it meets there); on a floor, block or other thing it keeps its height over that; and on one that moves
- * along it stays put. `carriers` is asked only when such a prop moves (transform.ts brings the set pieces' floors in;
- * alone: the document's own).
+ * Bed props into the terrain under them: base at the lowest ground under the
+ * footprint. Without `ids` every prop on the terrain: those on a floor, block or
+ * another prop, or resting across two of them, stay put, one floating over such
+ * a thing comes down onto it, and what hangs on a wall or from a ceiling stays
+ * there. With `ids` those come down onto what is under them (settlePicked).
+ * `view`: the map with its set pieces expanded, for their floors and the ground
+ * levelled round them.
  */
-export function moveEntitiesCommand(
-  doc: MapDocument,
-  ids: readonly string[],
-  dx: number,
-  dy: number,
-  dz: number,
-  carriers?: () => Carriers,
-): EditCommand {
-  const set = new Set(ids);
-  const before = doc.entities.filter((e) => set.has(e.id));
-  const r = (v: number) => Math.round(v * 1000) / 1000;
-  const t = doc.terrain;
-  const things = new Map(before.map((e) => [e.id, e]));
-  const rises = new Map<string, number>();
-  let around: Carriers | null = null;
-  /** How much higher (lower) a thing stands once moved sideways. */
-  const riseOf = (e: MapEntity): number => {
-    if (!t || dy || e.kind !== 'prop') return 0;
-    const known = rises.get(e.id);
-    if (known !== undefined) return known;
-    rises.set(e.id, 0);
-    const [x, y, z] = e.position;
-    const was = settledPropY(t, e);
-    if (was === null || Math.abs(y - was) > FLOAT_TOLERANCE) return 0;
-    const at = (height: number) => ({ ...e, position: [x + dx, height, z + dz] as [number, number, number] });
-    const now = settledPropY(t, at(y));
-    if (now === null) return 0;
-    around ??= carriers ? carriers() : carriersOf(supportBoxes(doc), (id) => set.has(id));
-    const under = underfoot(around.still.at(x, z), e, was);
-    const on = under[0];
-    const mate = underfoot(around.along.at(x, z), e, was)[0];
-    let rise = now - y;
-    if (mate && (!on || Math.abs(mate.max[1] - y) <= Math.abs(on.max[1] - y))) {
-      const thing = things.get(mate.sourceId);
-      rise = thing ? riseOf(thing) : 0;
-    } else {
-      // At its height there, or just over the ground (a floor up the slope). It climbs onto no low prop in its way (a
-      // plant dragged past a rock) unless it stands on one, and onto nothing it stands in already (a thin painted slab).
-      const lifts = (b: WorldBox) => b === on || ((on?.kind === 'prop' || (b.kind !== 'prop' && b.kind !== 'trim')) && !(on && b.max[1] > on.max[1] && under.includes(b)));
-      const there = around.still.at(x + dx, z + dz);
-      const top = carriedOn(there, at(y), now, lifts) ?? carriedOn(there, at(now + FLOAT_TOLERANCE), now, lifts);
-      if (top !== null) rise = top - (on ? on.max[1] : y);
-    }
-    rises.set(e.id, rise);
-    return rise;
-  };
-  const after = before.map((e): MapEntity => ({ ...e, position: [r(e.position[0] + dx), r(e.position[1] + dy + riseOf(e)), r(e.position[2] + dz)] }));
-  return { kind: 'updateEntities', before, after };
-}
-
-/**
- * Bed props into the terrain under them (the given ones, or every prop on the
- * terrain): base at the lowest ground under the footprint. Props on a floor,
- * block or another prop stay put (`boxes`: those, the set pieces' floors among them).
- */
-export function settlePropsCommand(doc: MapDocument, ids?: readonly string[], boxes: readonly WorldBox[] = supportBoxes(doc)): EditCommand {
-  const t = doc.terrain;
+export function settlePropsCommand(doc: MapDocument, ids?: readonly string[], view: MapDocument = doc): EditCommand {
   const before: MapEntity[] = [];
   const after: MapEntity[] = [];
-  if (!t) return { kind: 'updateEntities', before, after };
-  const want = ids ? new Set(ids) : null;
-  const floating = new Set(floatingProps(doc, boxes).map((f) => f.id));
+  if (!doc.terrain) return { kind: 'updateEntities', before, after };
+  const boxes = supportBoxes(view);
+  const beds = bedsOn(view);
+  if (ids) return settlePicked(doc, new Set(ids), boxes, beds);
+  const floating = new Set(floatingProps(doc, boxes, false, beds).map((f) => f.id));
+  const places = new BoxesByPlace(boxes);
   for (const e of doc.entities) {
-    if (e.kind !== 'prop' || (want && !want.has(e.id))) continue;
-    const y = settledPropY(t, e);
+    if (e.kind !== 'prop') continue;
+    const y = beds(e);
     if (y === null || Math.abs(y - e.position[1]) < 0.01) continue;
-    // Held up by a floor, block or another prop above the ground: it stays where it stands.
-    if (carriedOn(boxes, e, y) !== null) continue;
+    // Held up by a floor, block or another prop above the ground: it stays where it stands (a little over it, too).
+    const on = carriedOn(boxes, e, y);
+    if (on !== null && e.position[1] - on < STANDS_ON) continue;
     // Only props near the ground (or reported floating), never ones up on a roof or a crate.
     const near = e.position[1] - y < FLOAT_TOLERANCE + 0.05 && e.position[1] - y > -1.5;
     if (!near && !floating.has(e.id)) continue;
+    // Nor one that rests across two things (what floats doesn't).
+    if (near && restsAcross(places, e, y)) continue;
     before.push(e);
-    after.push({ ...e, position: [e.position[0], y, e.position[2]] });
+    after.push({ ...e, position: [e.position[0], settledOn(boxes, e, y), e.position[2]] });
+  }
+  return { kind: 'updateEntities', before, after };
+}
+
+/** Where a prop comes down to: onto what is under it (a room's floor lies over the ground), else its bed `y` in the ground. */
+function settledOn(boxes: readonly WorldBox[], e: PropEntity, y: number): number {
+  const under = supportUnder(boxes, e.position[0], e.position[2], e.position[1], e.id);
+  return under > y + OVER_BED ? Math.round(under * 1000) / 1000 : y;
+}
+
+/**
+ * Settle by hand: each picked prop comes down onto the floor, block, prop or ground under it, a little over it or a lot,
+ * hung on something or not: several from up to SETTLE_REACH, one alone from any height. What rests on something goes on
+ * resting on it: it comes down with it (a lamp with its table, a board with both its trestles), or not at all.
+ */
+function settlePicked(doc: MapDocument, ids: ReadonlySet<string>, boxes: readonly WorldBox[], beds: Beds): EditCommand {
+  const before: MapEntity[] = [];
+  const after: MapEntity[] = [];
+  const places = new BoxesByPlace(boxes);
+  // As they come down, the lowest first.
+  let now = boxes;
+  const down = new Map<string, number>();
+  const picked = doc.entities.filter((e): e is PropEntity => e.kind === 'prop' && ids.has(e.id)).sort((a, b) => a.position[1] - b.position[1]);
+  for (const e of picked) {
+    const bed = beds(e);
+    if (bed === null) continue;
+    const y = e.position[1];
+    const under = underfoot(boxes, e, bed);
+    const stands = under.filter((b) => y - b.max[1] < STANDS_ON);
+    // (Close over a floor its own boxes lie "across" the floor itself: only what it touches counts there.)
+    const rests = stands.length ? stands : restsAcross(places, e, bed, under.length ? STANDS_ON : FLOAT_TOLERANCE);
+    const to = rests ? Math.round((y - Math.min(...rests.map((b) => down.get(b.sourceId) ?? 0))) * 1000) / 1000 : settledOn(now, e, bed);
+    if (Math.abs(y - to) < 0.01 || y - to < -1.5 || (y - to > SETTLE_REACH && picked.length > 1)) continue;
+    before.push(e);
+    after.push({ ...e, position: [e.position[0], to, e.position[2]] });
+    down.set(e.id, y - to);
+    now = now.map((b) => (b.sourceId === e.id ? { ...b, min: [b.min[0], b.min[1] + to - y, b.min[2]], max: [b.max[0], b.max[1] + to - y, b.max[2]] } : b));
   }
   return { kind: 'updateEntities', before, after };
 }
@@ -591,9 +568,11 @@ export function settlePropsCommand(doc: MapDocument, ids?: readonly string[], bo
 /**
  * How MapMaker's "Replace all" sizes each new piece: `height` keeps how tall the old one stood (scale × old height /
  * new height, so a fern that hid a crouching player still does), `scale` keeps the scale number as it was, `length`
- * keeps its longest side across the ground (a row of hedges or walls stays closed: scale × old longest side / new).
+ * keeps its longest side across the ground (a row of hedges or walls stays closed: scale × old longest side / new), `fit`
+ * makes it as large as it goes without being larger than the old one in any direction (ways, cover and what it stands on
+ * stay as they were).
  */
-export type ReplaceSize = 'height' | 'scale' | 'length';
+export type ReplaceSize = 'height' | 'scale' | 'length' | 'fit';
 
 /** A placeable model: a prop id, or an environment species or kit family with an optional variant (`env.<id>#<n>`, `kit.<id>#<n>`). */
 export function parseModelChoice(choice: string): { model: string; variant: number | undefined } {
@@ -612,6 +591,14 @@ function modelSize(model: string, variant: number | undefined): readonly number[
 /** What `size` keeps, measured on a model at scale 1: its height, or its longest side across the ground. */
 const measure = (size: readonly number[] | undefined, keep: ReplaceSize): number | undefined => (size ? (keep === 'length' ? Math.max(size[0]!, size[2]!) : size[1]) : undefined);
 
+/** The scale of a piece in place of one at `scale`, their sizes at scale 1 given: to 0.01 (`fit`: down to it), held to the inspector's 0.25–4. */
+function replacedScale(was: readonly number[] | undefined, now: readonly number[], scale: number, size: ReplaceSize): number {
+  const held = (s: number) => Math.max(0.25, Math.min(4, s));
+  if (size === 'fit' && was) return Math.floor(held(scale * Math.min(...was.map((v, i) => v / now[i]!))) * 100 + 1e-6) / 100;
+  const old = measure(was, size);
+  return Math.round(held(scale * (size !== 'scale' && old ? old / measure(now, size)! : 1)) * 100) / 100;
+}
+
 /** A yaw turned by `quarters` quarter turns, kept in (-π, π] and rounded like MapMaker's inspector (4 places). */
 function turnYaw(yaw: number, quarters: number): number {
   if (!quarters) return yaw;
@@ -621,39 +608,57 @@ function turnYaw(yaw: number, quarters: number): number {
   return Math.round(y * 10000) / 10000;
 }
 
+/** What a placed prop and a prop part of a set piece share: its model and look, how it is turned and sized. */
+type PropLook = { model: string; variant?: number | undefined; yaw: number; scale: number };
+
+/**
+ * One prop of `from` as `to` (replacePropsCommand's rules but for the ground under it): a function for each placed prop,
+ * or prop part of a set piece; null when there is nothing to change to.
+ */
+export function propSwap(from: string, to: string, size: ReplaceSize, turn: number): (<T extends PropLook>(e: T) => T) | null {
+  const target = parseModelChoice(to);
+  const newSize = modelSize(target.model, target.variant);
+  if (!newSize || target.model === from) return null;
+  // (A piece turned by one quarter lies across the old one: its width along the old one's depth.)
+  const lies = size === 'fit' && turn % 2 ? [newSize[2]!, newSize[1]!, newSize[0]!] : newSize;
+  return (e) => {
+    const { variant, ...rest } = e;
+    const scale = replacedScale(modelSize(e.model, variant), lies, e.scale, size);
+    return { ...rest, model: target.model, scale, yaw: turnYaw(e.yaw, turn), ...(target.variant !== undefined ? { variant: target.variant } : {}) } as typeof e;
+  };
+}
+
 /**
  * "Replace all <prop> with <prop or species>": every prop placed as `from` becomes `to` (`env.<id>#<n>` picks a
  * variant), keeping its ID, position, facing, name, solid flag and tint; its scale per `size`, rounded to 0.01 and
  * held to the inspector's 0.25–4; one bedded into the terrain is bedded again under its new footprint (settle.ts
- * settledPropY), so a wider plant does not float on a slope. `turn` quarter turns are added to each one's facing, for
- * a piece modelled along the other axis (a hedge long in x replacing one long in z). One undo step. Nothing to do
- * (no such props, or `to` is unknown): an empty update.
+ * bedsOn; `view`: the map with its set pieces expanded), so a wider plant does not float on a slope. `turn` quarter
+ * turns are added to each one's facing, for a piece modelled along the other axis (a hedge long in x replacing one long
+ * in z). One undo step. Nothing to do (no such props, or `to` is unknown): an empty update.
  */
-export function replacePropsCommand(doc: MapDocument, from: string, to: string, size: ReplaceSize = 'height', turn = 0): EditCommand {
+export function replacePropsCommand(doc: MapDocument, from: string, to: string, size: ReplaceSize = 'height', turn = 0, view: MapDocument = doc): EditCommand {
   const before: MapEntity[] = [];
   const after: MapEntity[] = [];
-  const target = parseModelChoice(to);
-  const newMeasure = measure(modelSize(target.model, target.variant), size);
-  if (!newMeasure || target.model === from) return { kind: 'updateEntities', before, after };
+  const beds = bedsOn(view);
+  const swap = propSwap(from, to, size, turn);
+  if (!swap) return { kind: 'updateEntities', before, after };
   for (const e of doc.entities) {
     if (e.kind !== 'prop' || e.model !== from) continue;
-    const oldMeasure = measure(modelSize(e.model, e.variant), size);
-    const ratio = size !== 'scale' && oldMeasure ? oldMeasure / newMeasure : 1;
-    const scale = Math.round(Math.max(0.25, Math.min(4, e.scale * ratio)) * 100) / 100;
-    const { variant: _old, ...rest } = e;
-    const next = { ...rest, model: target.model, scale, yaw: turnYaw(e.yaw, turn), ...(target.variant !== undefined ? { variant: target.variant } : {}) };
+    const next = swap(e);
     // One bedded into the terrain (MapMaker's settling, scatter) stays bedded under its new footprint.
-    const t = doc.terrain;
-    const was = t ? settledPropY(t, e) : null;
-    const now = t && was !== null && Math.abs(was - e.position[1]) <= 0.02 ? settledPropY(t, next) : null;
+    const was = beds(e);
+    const now = was !== null && Math.abs(was - e.position[1]) <= 0.02 ? beds(next) : null;
     before.push(e);
     after.push(now === null ? next : { ...next, position: [e.position[0], now, e.position[2]] });
   }
   return { kind: 'updateEntities', before, after };
 }
 
-/** Which tiles a paint stroke affects (PLAYER_EXPRESSION.md §1). */
-export type PaintScope = 'surface' | 'sameType' | 'level' | 'all';
+/**
+ * Which surfaces a paint stroke affects (PLAYER_EXPRESSION.md §1). `finish`: every one on the map with the same finish,
+ * set pieces' too, which is a command of its own (finishSwap.ts swapFinishCommand); here it is the one surface.
+ */
+export type PaintScope = 'surface' | 'sameType' | 'level' | 'all' | 'finish';
 
 /**
  * Set one surface slot on the clicked tile, or on every tile in the chosen
@@ -665,7 +670,7 @@ export function paintCommand(doc: MapDocument, tileId: string, slot: SurfaceSlot
   const origin = doc.classicStructure.tiles.find((t) => t.id === tileId);
   if (!origin) return { kind: 'updateTiles', before: [], after: [] };
   const inScope = (t: TilePlacement) =>
-    scope === 'surface' ? t.id === tileId : scope === 'sameType' ? t.tile === origin.tile : scope === 'level' ? t.z === origin.z : true;
+    scope === 'surface' || scope === 'finish' ? t.id === tileId : scope === 'sameType' ? t.tile === origin.tile : scope === 'level' ? t.z === origin.z : true;
   const before: TilePlacement[] = [];
   const after: TilePlacement[] = [];
   for (const t of doc.classicStructure.tiles) {
@@ -843,12 +848,20 @@ export function newScenarioEntities(key: ScenarioPaletteKey, position: [number, 
     return [b, cart, { ...mover([b.id], [[0, 0, 0], [ex, 0, ez]], { speed: 3, wait: 2 }), props: [cart.id] }];
   }
   if (key === 'mover:train') {
-    // A locomotive and two flatbed wagons on hidden chassis blocks, running 60 m along the facing and back.
-    // The locomotive model's chimney end is its -Z, so it is turned to lead.
-    const loco = prop('prop.locomotive_red', 0, Math.PI);
-    const cars = [prop('prop.flatbed_wagon', -7.4), prop('prop.flatbed_wagon', -14.9)];
-    const dark = '#2e2c2a';
-    const blocks = [hull([2.0, 2.0, 3.6], 1.5, 0.6, 'core.pbr_steel', dark), hull([2.9, 3.1, 2.8], -1.8, 0.6, 'core.pbr_steel', dark), ...cars.map((c, i) => hull([2.7, 0.35, 6.6], -7.4 - 7.5 * i, 0.55, 'core.pbr_weathered_planks', null))];
+    // A steam locomotive and two flat wagons running 60 m along the facing and back. The models are drawn only: blocks
+    // inside them are what one bumps into, stands on and is hit by (they follow the pieces' own shape: content/kitprops/train.json).
+    const loco = prop('kit.train.locomotive', 0, Math.PI); // (its front is its -Z)
+    const cars = [prop('kit.train.flatcar', -7.4), prop('kit.train.flatcar', -14.9)];
+    const iron = (size: [number, number, number], d: number, y0: number) => hull(size, d, y0, 'core.pbr_steel', '#2e2c2a');
+    const blocks = [
+      iron([1.28, 0.64, 5.5], 0, 0.43), // the frame between the wheels
+      iron([2.86, 0.1, 5.9], -0.2, 1.085), // the footplate
+      iron([1.28, 0.62, 3.4], 0.99, 1.75), // the boiler, two boxes in one round
+      iron([0.62, 1.28, 3.4], 0.99, 1.42),
+      iron([2.8, 2.24, 1.86], -1.67, 1.19), // the cab
+      iron([2.4, 0.5, 0.58], -2.85, 1.19), // the bunker
+      ...cars.map((_, i) => hull([2.54, 0.27, 6.4], -7.4 - 7.5 * i, 0.9, 'core.pbr_weathered_planks', '#6a4f36')), // the decks, 1.17 m up
+    ];
     const [ex, ez] = along(60);
     return [...blocks, loco, ...cars, { ...mover(blocks.map((b) => b.id), [[0, 0, 0], [ex, 0, ez]], { speed: 8, wait: 6 }), props: [loco.id, ...cars.map((c) => c.id)] }];
   }
@@ -1264,7 +1277,8 @@ export function entityLabel(doc: MapDocument, e: MapEntity, number?: number): st
   if (e.kind === 'objective') return `${BREAKTHROUGH_OBJECTIVE_LABELS[e.objective]} ${e.label}`;
   if (number === undefined) {
     const key = entityNumberKey(e);
-    number = doc.entities.filter((o) => entityNumberKey(o) === key).indexOf(e) + 1;
+    // (By its id: the inspector asks for a copy of it without its name.)
+    number = doc.entities.filter((o) => entityNumberKey(o) === key).findIndex((o) => o.id === e.id) + 1;
   }
   return `${entityKindLabel(e)} ${number}`;
 }

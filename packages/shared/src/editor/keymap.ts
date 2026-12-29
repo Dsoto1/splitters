@@ -95,6 +95,10 @@ export const FLY_KEYS = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'K
 export const FLY_PAUSE_KEYS = ['ControlLeft', 'ControlRight', 'MetaLeft'] as const;
 /** Held while measuring: no snapping (the measure tool). */
 export const FREE_MEASURE_KEYS = ['ControlLeft', 'ControlRight', 'MetaLeft', 'AltLeft', 'AltRight'] as const;
+/** Held in Paths: an end by another path stays where the pointer has it (Shift puts a point in, so it can't be the one for this). */
+export const FREE_PATH_KEYS = ['AltLeft', 'AltRight'] as const;
+/** Held in Paths: a click puts a point in the path in hand, also on another path (without it that click picks the other). */
+export const ADD_POINT_KEYS = ['ShiftLeft', 'ShiftRight'] as const;
 /** Held while placing: no snapping (one rule for every kind). */
 export const FREE_PLACE_KEYS = ['ControlLeft', 'ControlRight', 'MetaLeft', 'ShiftLeft', 'ShiftRight'] as const;
 
@@ -164,8 +168,9 @@ export const EDITOR_KEY_NOTES: readonly KeyNote[] = [
   { group: 'View and camera', keys: 'Shift', what: 'Fly or zoom faster (hold)', held: [FLY_KEYS.fast] },
   { group: 'Placing', keys: 'Ctrl or Shift', what: 'Place without snapping (hold while placing)', held: FREE_PLACE_KEYS },
   { group: 'Placing', keys: 'Ctrl or Alt', what: 'Measure without snapping (hold while measuring)', held: FREE_MEASURE_KEYS },
+  { group: 'Placing', keys: 'Alt', what: 'Paths: put an end by another path without snapping it to that one (hold)', held: FREE_PATH_KEYS },
   { group: 'Mouse', keys: 'Click', what: 'Place, select or act with the tool in hand' },
-  { group: 'Mouse', keys: 'Shift+click', what: 'Add to the selection (Paths, Routes: put a point in)' },
+  { group: 'Mouse', keys: 'Shift+click', what: 'Add to the selection (Paths, Routes: put a point in)', held: ADD_POINT_KEYS },
   { group: 'Mouse', keys: 'Drag', what: 'Select: move it, or box-select on empty ground (Ctrl+drag: anywhere); brushes: paint a stroke' },
   { group: 'Mouse', keys: 'Ctrl+drag', what: 'Select: a selection box from anywhere, over tiles and floors too (⌘+drag on a Mac; Shift adds); a building partly in it gives its floors there, for Delete' },
   { group: 'Mouse', keys: 'Alt+click', what: 'Select or Erase: just that piece of a moving build; Paint: pick up a material; Change style: pick up a style' },

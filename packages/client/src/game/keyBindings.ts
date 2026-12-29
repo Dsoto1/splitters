@@ -1,5 +1,6 @@
 import { keysShape } from '@tiletrigger/shared';
 import { hintMode } from '../inputMode.ts';
+import { isTouchDevice } from '../touchDevice.ts';
 
 /**
  * Every keyboard and mouse action in one table (owner, 2026-11-23: "Q and E need to be the peeks. we need a way to
@@ -60,6 +61,7 @@ export const BIND_ACTIONS: readonly BindAction[] = [
   { id: 'leanRight', label: 'Lean right (peek; hold)', group: 'move', places: ['foot'], keys: ['KeyE', ''] },
   { id: 'dodge', label: 'Dodge · crouched or sprinting: combat roll', group: 'move', places: ['foot'], keys: ['KeyV', ''], note: 'Uses stamina. A quick step the way you move (back, with no direction).' },
   { id: 'thirdPerson', label: 'Third person', group: 'move', places: ['foot'], keys: ['KeyH', ''] },
+  { id: 'shoulder', label: 'Swap shoulder (third person)', group: 'move', places: ['foot'], keys: ['KeyJ', ''], note: 'The camera goes over your other shoulder. The gun stays in the same hand.' },
   { id: 'lookLeft', label: 'Look left (touchpad, keyboard)', group: 'move', places: PLAY, keys: ['ArrowLeft', ''] },
   { id: 'lookRight', label: 'Look right', group: 'move', places: PLAY, keys: ['ArrowRight', ''] },
   { id: 'lookUp', label: 'Look up', group: 'move', places: PLAY, keys: ['ArrowUp', ''] },
@@ -367,8 +369,8 @@ export function keyFor(action: string, b: Bindings = bindings()): string {
 
 /** What a controller uses for an action (input.ts pollPad); an action not here has no button. */
 export const PAD_HINTS: Readonly<Record<string, string>> = {
-  use: 'RB', jump: 'A', vehicleUp: 'A', crouch: 'B', vehicleDown: 'B', reload: 'X', fire: 'RT', aim: 'LT', throw: 'LB', sprint: 'L3', dodge: 'LT + B',
-  nextWeapon: 'Y', thirdPerson: 'R3', vehicleCamera: 'R3', ping: 'D-pad up', respawn: 'D-pad down', specNext: 'RB', specPrev: 'LB', specCamera: 'Y',
+  use: 'RB', jump: 'A', vehicleUp: 'A', crouch: 'B', vehicleDown: 'B', reload: 'X', fire: 'RT', aim: 'LT', altFire: 'LT + D-pad down', fireMode: 'Hold R3', throw: 'LB', sprint: 'L3', dodge: 'LT + B',
+  nextWeapon: 'Y', thirdPerson: 'R3', shoulder: 'LT + L3', vehicleCamera: 'R3', ping: 'D-pad up', respawn: 'D-pad down', specNext: 'RB', specPrev: 'LB', specCamera: 'Y',
 };
 
 /**
@@ -377,6 +379,14 @@ export const PAD_HINTS: Readonly<Record<string, string>> = {
  */
 export function hintKey(action: string, b: Bindings = bindings()): string {
   return (hintMode() === 'pad' && PAD_HINTS[action]) || keyFor(action, b);
+}
+
+/** The on-screen buttons (touchControls.ts), for the readouts below. */
+const TOUCH_HINTS: Readonly<Record<string, string>> = { aim: 'Aim', reload: 'Reload', throw: 'Throw' };
+
+/** The same for a readout that stands there all the time: '' for a controller or a touch screen without a button for it (a key would be no use). */
+export function ownKey(action: string): string {
+  return hintMode() === 'pad' ? (PAD_HINTS[action] ?? '') : isTouchDevice() ? (TOUCH_HINTS[action] ?? '') : keyFor(action);
 }
 
 /** Both keys of an action, "F · Left Alt". */

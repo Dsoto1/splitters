@@ -3,6 +3,7 @@ import type { EditorApp } from './editorApp.ts';
 import { $ } from './editorDom.ts';
 import { openPublishDialog } from './ownerPublish.ts';
 import { menuHeading, menuItem, popupMenu, type PopupMenu } from './popupMenu.ts';
+import { checkSlot, officialMaps } from './publishSlot.ts';
 import { exportMap } from './storage.ts';
 
 /**
@@ -23,7 +24,7 @@ export class FileMenu {
     const saving = this.app.saving;
     const publish = menuItem('ed-publish', 'Publish…', {
       title: 'Publish this map as an official map, for everyone (owner only)',
-      onClick: () => void openPublishDialog($<HTMLDialogElement>('ed-publish-dialog'), { doc: () => this.app.doc, builtIn: isBuiltInMap, toast: (t, err) => this.app.toast(t, err) }),
+      onClick: () => void openPublishDialog($<HTMLDialogElement>('ed-publish-dialog'), { doc: () => this.app.doc, builtIn: isBuiltInMap, official: officialMaps, check: checkSlot, toast: (t, err) => this.app.toast(t, err) }),
     });
     publish.classList.add('owner');
     publish.hidden = !this.app.owner;

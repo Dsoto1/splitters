@@ -12,7 +12,7 @@ import {
   DEFAULT_DEATHMATCH_RULES,
   PLAYER,
   THROWABLE_DEFS,
-  WEAPONS_BY_SLOT,
+  MODEL_FALLBACKS, WEAPONS_BY_SLOT,
   getWeapon,
   gunplayOf,
   hitZone,
@@ -167,12 +167,11 @@ describe('extended arsenal', () => {
     expect(WEAPONS_BY_SLOT.length).toBeGreaterThanOrEqual(30);
     const read = (file: string) => (JSON.parse(readFileSync(new URL(`../../../content/${file}`, import.meta.url), 'utf8')) as { models: { out: string }[] }).models.map((m) => m.out);
     const repoModels = new Set(read('models.json'));
-    // Models built from pack downloads (content/guns.json) keep a fallback built from the repo.
+    // Models built from downloads (content/guns.json) keep a stand-in that needs no file: made in code (MODEL_FALLBACKS).
     const models = new Set([...repoModels, ...read('guns.json')]);
     for (const w of WEAPONS_BY_SLOT) {
       expect(models.has(w.view.model) || w.view.model.startsWith('procedural/'), `${w.id} model`).toBe(true);
-      // (or one built in code: the medkit's boxes).
-      if (!repoModels.has(w.view.model) && !w.view.model.startsWith('procedural/')) expect(repoModels.has(w.view.fallback ?? '') || !!w.view.fallback?.startsWith('procedural/'), `${w.id} fallback`).toBe(true);
+      if (!repoModels.has(w.view.model) && !w.view.model.startsWith('procedural/')) expect(MODEL_FALLBACKS[w.view.model]?.startsWith('procedural/'), `${w.id} fallback`).toBe(true);
       expect(weaponByCode(weaponCode(w))).toBe(w);
       // The Fort Wars Builder is handed out by the mode, never picked up.
       if (w.id !== 'core.knife' && w.id !== 'core.pistol' && w.id !== 'core.builder') expect(CORE_ITEMS.some((i) => i.effect.kind === 'weapon' && i.effect.weapon === w.id), `${w.id} pickup`).toBe(true);
@@ -491,10 +490,10 @@ describe('extended arsenal', () => {
     expect(mine.pos.x).toBeGreaterThan(x + 0.5);
   });
 
-  it('a Gravity Inverter lifts whoever steps on it to about 4 m for 2 s (no jump or sprint), then drops them unhurt', () => {
+  it('a Gravity Inverter lifts an enemy who steps on it to about 4 m for 2 s (no jump or sprint), then drops them', () => {
     const { match, d, a, others, aim } = duel([[20, 0, 4]], 'core.pistol');
     const t = others[0]!;
-    a.throwable = { kind: 'inverter', count: 2 };
+    a.throwable = { kind: 'inverter', count: 1 };
     d.run(2, () => aim({ pitch: -0.4, buttons: BUTTON_THROW }));
     d.run(90, () => aim({ pitch: -0.4 }));
     const mine = (match as unknown as { projectiles: { pos: { x: number; y: number; z: number }; stuck?: boolean }[] }).projectiles[0]!;
@@ -504,7 +503,8 @@ describe('extended arsenal', () => {
     const ground = t.move.pos.y;
     const ev = d.run(1, () => aim());
     const lift = ev.find((e) => e.e === 'float');
-    expect(lift?.e === 'float' && lift.t).toEqual([t.slot]);
+    // (The thrower stands in its square too: up they go as well, inverterRules.test.ts.)
+    expect(lift?.e === 'float' && [...lift.t].sort()).toEqual([a.slot, t.slot].sort());
     expect(t.float).toBeDefined();
     let top = ground;
     let jumped = false;
@@ -517,18 +517,19 @@ describe('extended arsenal', () => {
     expect(top - ground).toBeGreaterThan(3.5);
     expect(top - ground).toBeLessThan(4.5);
     expect(jumped).toBe(false);
-    // Down again once it ends (it counts the floater's own inputs, as client prediction does), and no fall damage.
+    // Down again once it ends (it counts the floater's own inputs, as client prediction does), and the landing costs 5
+    // health (inverterLanding.test.ts).
     d.run(120, () => {
       d.input(t, {});
       aim();
     });
     expect(t.float).toBeUndefined();
     expect(t.move.grounded).toBe(true);
-    expect(t.health).toBe(PLAYER.maxHealth);
+    expect(t.health).toBeCloseTo(PLAYER.maxHealth - 5, 3);
     expect((match as unknown as { projectiles: unknown[] }).projectiles.length).toBe(0);
   });
 
-  it('a Gravity Inverter lifts the one who laid it too', () => {
+  it('a Gravity Inverter leaves the one who laid it on the ground (owner, 2026-12-27)', () => {
     const { match, d, a, aim } = duel([[20, 0, 4]], 'core.pistol');
     a.throwable = { kind: 'inverter', count: 1 };
     d.run(2, () => aim({ pitch: -0.4, buttons: BUTTON_THROW }));
@@ -536,8 +537,8 @@ describe('extended arsenal', () => {
     const mine = (match as unknown as { projectiles: { pos: { x: number; z: number } }[] }).projectiles[0]!;
     a.move = { pos: { x: mine.pos.x, y: 0, z: mine.pos.z }, velY: 0, grounded: true };
     const ev = d.run(30, () => aim());
-    expect(ev.some((e) => e.e === 'float' && e.t.includes(a.slot))).toBe(true);
-    expect(a.move.pos.y).toBeGreaterThan(1);
+    expect(ev.some((e) => e.e === 'float')).toBe(false);
+    expect(a.move.pos.y).toBeLessThan(0.1);
   });
 
   it('planted mines pop when shot: a Proximity Mine goes off, a Gravity Inverter breaks and lifts no one', () => {

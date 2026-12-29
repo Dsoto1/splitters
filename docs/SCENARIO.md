@@ -18,9 +18,19 @@ Try it: main menu → **Play The Vault**, or MapMaker → Open… → **The Vaul
 | **Trigger Zone** | Invisible box (drawn in MapMaker only). Fires "Players enter zone" / "Player leaves zone". | Size; fires for any player, once N players are inside, or once every living player is inside; team only |
 | **Lift / Sliding Wall / Drawbridge** | A **mover** with the block it carries (v20): see *Movers* below. | Mode, speed, turn speed, wait, points, carried blocks |
 
+How a door's leaves move is one table (`sim/scenarioDefs.ts` `doorMotion`): slide, swing or rise. A leaf that swings is
+a wall while it is shut; once it moves it stops shots and sight wherever it stands and never a body, so nobody is caught
+by it; the doorway itself stops bodies until the
+door is half open. One that opens `away` goes to the other side from whoever opened it, and keeps that side until it is
+shut; the side is part of the door's state. The five looks made of parts swing (`map/doorMakes.ts`); no map uses one yet.
+
+A door by hand (its own opening off): one press of Use opens it and it stays open, one more shuts it. It never shuts on
+somebody in its doorway: it waits, and shuts once they are out; pressed again meanwhile, it stays open. The prompt says what
+Use will do. Each look sounds like its material (`game/doorSounds.ts`).
+
 Buttons, doors and zones take an optional **Team only** (v20): only that team
 (or NPC faction, or `players` in co-op) can press the button, opens the door by
-walking up or pressing E, or counts in the zone ("every living player" then
+walking up or pressing Use (F), or counts in the zone ("every living player" then
 means all of that team). Logic still opens a team door for everyone. Bots of
 other teams path round a team door as if it were locked.
 
@@ -137,7 +147,8 @@ they are on). "Mover arrives" fires at each point; "Mover parked at point" is
 a condition.
 
 Players standing on a carried block ride it: each tick the server moves the
-movers first, then carries everyone standing on top of a carried block by that
+movers first, then carries everyone standing on top of a carried block, or in
+the air inside a car (one of its blocks under them, another over them), by that
 spot's own motion (turning with it on a drawbridge), then moves everyone as
 usual. Client prediction does the same thing at the same ticks, because a
 mover's pose is a pure function of its current leg (from, to, start tick) and

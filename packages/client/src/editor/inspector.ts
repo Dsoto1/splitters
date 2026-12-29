@@ -1,6 +1,7 @@
 import { breakWallPanel } from './breakWallPanel.ts';
 import { perfOn } from '../game/perfSwitches.ts';
 import {
+  addGroupsCommand,
   buildOccupancy,
   edgeKey,
   localSide,
@@ -13,13 +14,15 @@ import {
   CORNER_LABELS,
   CORNERS,
   DRESS_DENSITIES,
+  dressable,
+  dressedGroup,
   dressRoom,
   dressSpace,
+  dressTag,
   EDGE_STYLE_LABELS,
   EDGE_STYLES,
   edgeChoiceAt,
   edgeGlassAt,
-  ENV_SPECIES,
   FACADE_LABELS,
   FACADES,
   FLOOR_INSERT_LABELS,
@@ -29,10 +32,10 @@ import {
   GLASS_KIND_LABELS,
   GLASS_KINDS,
   guessRoomType,
+  isBuilding,
   levelName,
   modelBudget,
   moverGroupOf,
-  paintCommand,
   piecesFor,
   replacePropsCommand,
   resolveSurface,
@@ -45,10 +48,11 @@ import {
   setPieceMirrorRefusal,
   setUpperFloorsCommand,
   SIDES,
+  standsAtAnyHeight,
   SURFACE_SLOT_LABELS,
   SURFACE_SLOTS,
   takesGround,
-  tileHasMetal,
+  tileSlots,
   updateTileCommand,
   upperFloorLevels,
   type DressDensity,
@@ -57,25 +61,26 @@ import {
   type GlassKind,
   type MapDocument,
   type MapEntity,
+  type MapGroup,
   type PaintScope,
-  type ReplaceSize,
   type RoomOptions,
   type RoomType,
   type SurfaceSlot,
   type SurfaceStyle,
   type TilePlacement,
-  getKitFamily,
 } from '@tiletrigger/shared';
+import { copyCard } from './copyCard.ts';
 import type { EditorApp } from './editorApp.ts';
 import { emptyLine, modeSection } from './modeInspector.ts';
 import { PART_PICK_HELP, PART_PICK_HINT, boxPartsSection, partSection } from './partPick.ts';
-import { $, button, fillWhenOpened, h2, numberInput, plural, row, small, text, type ChoiceGroups } from './editorDom.ts';
-import { dressable, dressTag } from './editorParts.ts';
+import { $, button, h2, idLine, numberInput, plural, row, small, text } from './editorDom.ts';
 import { groupSection, type GroupHost } from './groupPanel.ts';
 import { rebuildKeepingEdit } from './inspectorKeep.ts';
-import { REPLACEMENTS, offeredProps } from './paletteCatalog.ts';
+import { offeredTiles } from './paletteCatalog.ts';
+import { thingsRepeatRow } from './repeatRows.ts';
+import { replaceRows } from './replaceRows.ts';
 import { quickFacings } from './quickFacings.ts';
-import { buildPartsSection, groundFitSection } from './groundFitPanel.ts';
+import { buildPartsSection, groundFitSection, settleNames } from './groundFitPanel.ts';
 import { replaceTilePanel } from './retiredTiles.ts';
 import { tileOptionPanel } from './tileOptionPanel.ts';
 import { tunnelPanel } from './tunnelPanel.ts';
@@ -92,6 +97,7 @@ export class Inspector {
     run: (label, cmd) => this.app.run(label, cmd),
     group: () => this.app.edits.group(),
     ungroup: () => this.app.edits.ungroup(),
+    saveAsPropGroup: () => this.app.propGroups.saveDialog(),
   };
 
   /**
@@ -135,7 +141,7 @@ export class Inspector {
    */
   private emptyStands(): boolean {
     const b = this.built;
-    if (this.app.designer.on) return false;
+    if (this.app.designer.on || this.app.tool.kind === 'dressroom') return false;
     if (!b || this.app.selCount() !== 0 || this.app.hints.selected()) return false;
     const doc = this.app.doc;
     if (this.app.modeKey !== b.ws) return false;
@@ -164,6 +170,8 @@ export class Inspector {
     const { tiles, entities } = this.app.selection;
     const pieces = this.app.selPieces();
     const doc = this.app.doc;
+    // Dress a room in hand: the room it picked, and what to furnish it as.
+    if (this.app.selCount() === 0 && this.app.tool.kind === 'dressroom') return void el.append(this.app.dress.card());
     if (this.app.selCount() === 0) {
       markWallPick(this.app, null);
       // Only what's selected (MapMaker UI spec §3, the owner's answer 3): one line that opens Map settings, then the
@@ -174,6 +182,11 @@ export class Inspector {
       this.built = { doc, ws: this.app.modeKey, placed: this.placedKey(doc) };
       return;
     }
+    // A linked copy: whom a change to it goes to, and what it has of its own, over everything that changes it (copyCard.ts).
+    const picked = pieces.length === 1 && tiles.length + entities.length === 0 ? this.app.placementOf(pieces[0]!) : undefined;
+    const pickedDef = picked && this.app.pieceDef(picked.piece);
+    const linked = picked && isBuilding(pickedDef) ? copyCard(this.app, picked, pickedDef) : null;
+    if (linked) el.append(linked);
     // One part of a building picked with Alt-click: what it is and its Delete first (partPick.ts).
     const part = this.app.partPick && pieces.includes(this.app.partPick.placement) ? this.app.partPick : null;
     if (part) el.append(partSection(this.app, part));
@@ -193,12 +206,20 @@ export class Inspector {
         hint.id = 'ed-part-hint';
         el.append(hint);
       }
+      // A room of it: picked, or drawn, with Dress a room (a piece of blocks alone, a bridge or a wall, has none).
+      const def = placed && this.app.pieceDef(placed.piece);
+      if (!part && !boxParts && def && (isBuilding(def) || !standsAtAnyHeight(def))) {
+        const dress = button('Dress a room…', () => this.app.setTool({ kind: 'dressroom' }));
+        dress.id = 'ed-insp-dress-room';
+        dress.title = 'Furnish one of its rooms in one step: click the room, or drag a rectangle in it';
+        el.append(dress);
+      }
       // A buried set piece (a Lit Tunnel Run): its Family (format v44) and a portal or a Dead End on each of its open ends, as for buried tiles.
       const parts = [...this.app.expansion.partOf].filter(([, piece]) => piece === pieces[0]).map(([id]) => id);
       const tunnel = parts.length ? tunnelPanel(doc, parts, (label, cmd) => this.app.run(label, cmd), pieces[0], () => this.app.doc) : null;
       if (tunnel) el.append(tunnel);
       // (A copy's breakable walls are the map's, copy by copy: not in the Structure Designer, whose Save doesn't take them.)
-      const breakWalls = this.app.designer.on ? null : breakWallPanel(doc, [], pieces, (label, cmd) => this.app.run(label, cmd));
+      const breakWalls = this.app.designer.on ? null : breakWallPanel(this.app, [], pieces);
       if (breakWalls) el.append(breakWalls);
     } else if (tiles.length === 1 && entities.length === 0 && !pieces.length) {
       this.tileInspector(el, doc.classicStructure.tiles.find((x) => x.id === tiles[0])!);
@@ -217,7 +238,7 @@ export class Inspector {
       if (tileOpts) el.append(tileOpts);
       const tunnel = tiles.length ? tunnelPanel(doc, tiles, (label, cmd) => this.app.run(label, cmd), undefined, () => this.app.doc) : null;
       if (tunnel) el.append(tunnel);
-      const breakWalls = breakWallPanel(doc, tiles, this.app.designer.on ? [] : pieces, (label, cmd) => this.app.run(label, cmd));
+      const breakWalls = breakWallPanel(this.app, tiles, this.app.designer.on ? [] : pieces);
       if (breakWalls) el.append(breakWalls);
       // Groups (MapMaker overhaul Phase 3 item 3): its name and Ungroup, or Group.
       el.append(groupSection(this.groupHost));
@@ -244,11 +265,13 @@ export class Inspector {
     mirrorMore.id = 'ed-insp-mirror-dialog';
     buttons.append(button('Duplicate', () => this.app.edits.duplicate()), mirrorMore, button('Delete', () => this.app.edits.deleteSelection()), button('Focus (F)', () => this.app.focusSelection()));
     el.append(buttons);
+    // Repeat beside Duplicate: not on a part of a building, nor on a building in the Structure Designer (all it holds is one structure).
+    if (!part && !boxParts && !(this.app.designer.on && (tiles.length || pieces.length))) el.append(thingsRepeatRow(this.app));
     if (doc.terrain && entities.some((id) => doc.entities.find((x) => x.id === id)?.kind === 'prop')) {
-      const settle = button('Settle on ground', () => this.app.edits.settleProps(entities));
+      const settle = button(settleNames(this.app.selCount()).props, () => this.app.edits.settleProps(entities));
       settle.id = 'ed-settle';
-      settle.title = 'Bed the selected props into the terrain under them (no floating corners on slopes)';
-      el.append(settle);
+      settle.title = 'Set the selected props down on what is under them: the ground (no floating corners on slopes), a floor, a block or another prop';
+      buttons.append(settle);
     }
     // Fit ground to this / Settle onto the ground (groundFitPanel.ts).
     if (tiles.length || pieces.length || entities.some((id) => doc.entities.find((x) => x.id === id)?.kind === 'block')) el.append(buildPartsSection(this.app));
@@ -261,7 +284,7 @@ export class Inspector {
       el.append(h2(coreCatalog.get(t.tile)?.displayName ?? t.tile));
     el.append(replaceTilePanel(doc, t.tile, [...piecesFor(doc, this.app.setPieceLib).values()], (tile, piece) => this.app.pieces.replaceTiles(tile, piece)));
     const type = document.createElement('select');
-    for (const def of coreCatalog.all()) type.append(new Option(def.displayName, def.id, false, def.id === t.tile));
+    for (const def of offeredTiles(t.tile)) type.append(new Option(def.displayName, def.id, false, def.id === t.tile));
     type.addEventListener('change', () => this.app.run('Replace tile', updateTileCommand(doc, t, { ...t, tile: type.value })));
     el.append(row('Type', type), ...this.cellFields(t.id, [t.x, t.y, t.z], 'Move tile'), row('Rotation', text(`${t.rotation * 90}°`)), this.quickFacings(t.id, (t.rotation * Math.PI) / 2));
     const def = coreCatalog.get(t.tile);
@@ -306,34 +329,31 @@ export class Inspector {
     if (tileOpts) el.append(tileOpts);
     const tunnel = tunnelPanel(doc, [t.id], (label, cmd) => this.app.run(label, cmd), undefined, () => this.app.doc);
     if (tunnel) el.append(tunnel);
-    const breakWalls = breakWallPanel(doc, [t.id], [], (label, cmd) => this.app.run(label, cmd));
+    const breakWalls = breakWallPanel(this.app, [t.id], []);
     if (breakWalls) el.append(breakWalls);
     this.upperFloorsPanel(el, t);
-    if (def && dressable(def)) this.dressPanel(el, t);
+    // Dress room (dressTool.ts), storey by storey.
+    const storeys = [...new Set((def?.cells ?? []).map((c) => c[2]))].sort((a, b) => a - b);
+    if (dressable(def)) el.append(...this.app.dress.section(storeys.map((level) => ({ label: level === 0 ? 'Ground floor' : `Floor ${level + 1}`, room: { tile: t, level } }))));
     const h3 = document.createElement('h3');
     h3.textContent = 'Surfaces';
     el.append(h3);
     // Structure paint's own "Apply to", shared: a change here is a change there.
     const scope = document.createElement('select');
     scope.id = 'ed-insp-scope';
-    for (const [v, label] of [['surface', 'This surface'], ['sameType', 'Same piece type'], ['level', 'Whole level'], ['all', 'Whole map']] as const) scope.append(new Option(label, v, false, v === this.app.paint.paintScope));
-    scope.addEventListener('change', () => {
-      this.app.paint.paintScope = scope.value as PaintScope;
-      $<HTMLSelectElement>('ed-scope').value = scope.value;
-    });
+    for (const [v, label] of [['surface', 'This surface'], ['sameType', 'Same piece type'], ['level', 'Whole level'], ['all', 'Whole map'], ['finish', 'Every surface with this finish']] as const) scope.append(new Option(label, v, false, v === this.app.paint.paintScope));
+    scope.addEventListener('change', () => this.app.paint.setScope(scope.value as PaintScope));
     el.append(row('Apply to', scope));
-    // The roof's top only where the room has a roof (room option Ceiling).
-    const roofed = !!t.options?.ceiling && t.options.ceiling !== 'open';
-    // Metal (bars, barred gates) only where the tile has some.
-    const metal = !!t.surfaces?.metal || tileHasMetal(coreCatalog.get(t.tile), t);
-    for (const slot of SURFACE_SLOTS) if ((slot !== 'roof' || roofed || t.surfaces?.roof) && (slot !== 'metal' || metal)) el.append(this.surfaceRow(t, slot));
-    el.append(small(`ID ${t.id}`));
+    // What this tile shows paint on, no more (a platform has no walls), and what is painted already, so it can be taken off.
+    const shown = tileSlots(doc, t);
+    for (const slot of SURFACE_SLOTS) if (shown.includes(slot) || t.surfaces?.[slot]) el.append(this.surfaceRow(t, slot));
+    el.append(idLine(t.id));
   }
 
   /**
    * "Replace all": every prop placed as `model` becomes another prop or an environment species' variant, keeping each
-   * one's position, facing, name and tint, and its height (or its scale number); one undo step (replacePropsCommand).
-   * A retired piece offers the species that replaced it first (REPLACEMENTS).
+   * one's position, facing, name and tint, and its height (or what Size says); one undo step (replacePropsCommand).
+   * A retired piece offers the species that replaced it first (replaceRows.ts).
    */
   replaceAllSection(el: HTMLElement, model: string): void {
     const count = this.app.doc.entities.filter((x) => x.kind === 'prop' && x.model === model).length;
@@ -341,47 +361,12 @@ export class Inspector {
     const head = document.createElement('h3');
     head.textContent = `Replace all ${count} ${name}`;
     el.append(head);
-    const target = document.createElement('select');
-    target.id = 'ed-replace-with';
-    const suggested = REPLACEMENTS[model];
-    // Every prop and every look of it, by group, in the list's order: [label, value] pairs.
-    const groups: ChoiceGroups = [];
-    const species: [string, string][] = [];
-    for (const s of ENV_SPECIES)
-      for (const v of s.variants) {
-        const value = v.index ? `${s.id}#${v.index}` : s.id;
-        if (value !== model) species.push([`${s.displayName} (${v.name})`, value]);
-      }
-    groups.push(['Our species', species]);
-    for (const [category, props] of offeredProps()) {
-      const group: [string, string][] = [];
-      for (const def of props.filter((d) => d.id !== model)) {
-        group.push([def.displayName, def.id]);
-        // A kit family's other looks (content/kitProps.ts), each its own choice: a retired piece's replacement can
-        // be one of them (the striped barrier, the blue container).
-        for (const v of getKitFamily(def.id)?.variants ?? []) {
-          if (v.index) group.push([`${def.displayName} (${v.name.replace(/_/g, ' ')})`, `${def.id}#${v.index}`]);
-        }
-      }
-      if (group.length) groups.push([category, group]);
-    }
-    fillWhenOpened(target, groups, suggested);
-    el.append(row('With', target));
-    const size = document.createElement('select');
-    size.id = 'ed-replace-size';
-    size.append(new Option('Keep height', 'height', true, true), new Option('Keep scale', 'scale'), new Option('Keep length', 'length'));
-    size.title = 'Keep length: the longest side across the ground stays as it was (rows of hedges or walls stay closed)';
-    el.append(row('Size', size));
-    const turn = document.createElement('select');
-    turn.id = 'ed-replace-turn';
-    turn.title = 'Turn every new piece by this much (for a piece modelled along the other axis)';
-    turn.append(new Option('As placed', '0', true, true), new Option('+90°', '1'), new Option('180°', '2'), new Option('−90°', '3'));
-    el.append(row('Turn', turn));
+    const chosen = replaceRows(el, model, 'ed-replace');
     const go = button(`Replace all ${count}`, () => {
-      const cmd = replacePropsCommand(this.app.doc, model, target.value, size.value as ReplaceSize, Number(turn.value));
+      const cmd = replacePropsCommand(this.app.doc, model, chosen.to(), chosen.size(), chosen.turn(), this.app.viewDoc);
       const n = cmd.kind === 'updateEntities' ? cmd.after.length : 0;
       if (!n) return this.app.toast('Nothing to replace');
-      const label = target.selectedOptions[0]?.textContent ?? target.value;
+      const label = chosen.name();
       if (this.app.run(`Replace all ${name}`, cmd)) this.app.toast(`Replaced ${n} ${name} with ${label}`);
     });
     go.id = 'ed-replace-all';
@@ -427,94 +412,12 @@ export class Inspector {
     });
   }
 
-  /** Room type, density and re-roll count last used per room storey (by dressing tag). */
-  readonly dressChoices = new Map<string, { type: RoomType; density: DressDensity; roll: number }>();
-
-  /**
-   * "Dress room as…": furnish the room for a room type (shared/map/dressing.ts).
-   * The props are ordinary prop entities (IDs starting with the room's dressing
-   * tag), added in one undoable step; dressing again or re-rolling replaces
-   * them, so creators can dress, tweak and re-roll.
-   */
-  dressPanel(el: HTMLElement, t: TilePlacement): void {
-    const def = coreCatalog.get(t.tile)!;
-    const levels = [...new Set(def.cells.map((c) => c[2]))].sort((a, b) => a - b);
-    const head = document.createElement('h3');
-    head.textContent = 'Dress room';
-    el.append(head);
-    let level = levels[0] ?? 0;
-    const tag = () => dressTag(t.id, level);
-    const choice = () => this.dressChoices.get(tag());
-    const type = document.createElement('select');
-    type.id = 'ed-dress-type';
-    for (const r of ROOM_TYPES) type.append(new Option(ROOM_TYPE_LABELS[r], r));
-    const density = document.createElement('select');
-    density.id = 'ed-dress-density';
-    for (const d of DRESS_DENSITIES) density.append(new Option(d[0]!.toUpperCase() + d.slice(1), d));
-    const dressed = () => this.app.doc.entities.filter((e) => e.kind === 'prop' && e.id.startsWith(`${tag()}_`));
-    const clear = button('Clear', () => {
-      const old = dressed();
-      if (old.length) this.app.run('Clear room dressing', { kind: 'removeEntities', entities: old });
-    });
-    clear.id = 'ed-dress-clear';
-    const sync = () => {
-      const now = choice();
-      type.value = now?.type ?? guessRoomType(dressSpace(this.app.doc, roomCells(this.app.doc, t.x, t.y, t.z + level)), this.app.doc.classicStructure.theme, seededRandom(tag())());
-      density.value = now?.density ?? 'normal';
-      clear.disabled = !dressed().length;
-    };
-    if (levels.length > 1) {
-      const storey = document.createElement('select');
-      storey.id = 'ed-dress-storey';
-      for (const l of levels) storey.append(new Option(l === 0 ? 'Ground floor' : `Floor ${l + 1}`, String(l)));
-      storey.addEventListener('change', () => {
-        level = Number(storey.value);
-        sync();
-      });
-      el.append(row('Storey', storey));
-    }
-    sync();
-    el.append(row('Dress as', type), row('Density', density));
-    const go = (roll: number) => this.dressRoomAt(t, level, type.value as RoomType, density.value as DressDensity, roll);
-    const dress = button('Dress room', () => go(choice()?.roll ?? 0));
-    dress.id = 'ed-dress';
-    dress.title = 'Furnish the room as this room type (replaces what it was dressed with before)';
-    const reroll = button('Re-roll', () => go((choice()?.roll ?? 0) + 1));
-    reroll.id = 'ed-dress-reroll';
-    reroll.title = 'Dress it again with another arrangement';
-    const buttons = document.createElement('div');
-    buttons.className = 'buttons';
-    buttons.append(dress, reroll, clear);
-    el.append(buttons, small('Furniture backs onto the walls, groups stand in the middle, plants and lamps in the corners; doorways, windows, spawns and pickups stay clear, with a lane between the doorways. The pieces are ordinary props: move or delete them as you like.'));
-  }
-
-  /** Dress (or re-dress) one storey of a room in a single undoable step. */
-  dressRoomAt(t: TilePlacement, level: number, type: RoomType, density: DressDensity, roll: number): void {
-    const tag = dressTag(t.id, level);
-    const doc = this.app.doc;
-    const old = doc.entities.filter((e) => e.kind === 'prop' && e.id.startsWith(`${tag}_`));
-    const base: MapDocument = { ...doc, entities: doc.entities.filter((e) => !old.includes(e)) };
-    const props = dressRoom(dressSpace(base, roomCells(base, t.x, t.y, t.z + level)), type, {
-      seed: `${t.id}:${level}:${roll}`,
-      density,
-      models: modelBudget(base),
-      max: Math.max(0, Math.min(48, 1500 - base.entities.filter((e) => e.kind === 'prop').length)),
-    });
-    this.dressChoices.set(tag, { type, density, roll });
-    if (!props.length) {
-      this.app.toast(`Nothing fits in this room as a ${ROOM_TYPE_LABELS[type].toLowerCase()}`, true);
-      return;
-    }
-    const added = props.map((p, i) => ({ ...p, id: `${tag}_${i}` }) as MapEntity);
-    const commands: EditCommand[] = [...(old.length ? [{ kind: 'removeEntities', entities: old } as EditCommand] : []), { kind: 'addEntities', entities: added }];
-    if (this.app.run(`Dress room: ${ROOM_TYPE_LABELS[type]}`, { kind: 'batch', commands })) this.app.toast(`Dressed as a ${ROOM_TYPE_LABELS[type].toLowerCase()}: ${plural(added.length, 'prop')}`);
-  }
-
   /** Dress every room storey with no props in it yet, as a type guessed from its size and the theme. */
   dressAllRooms(): void {
     let doc = this.app.doc;
     const { cells } = buildOccupancy(doc);
     const added: MapEntity[] = [];
+    const groups: MapGroup[] = [];
     let rooms = 0;
     for (const t of doc.classicStructure.tiles) {
       const def = coreCatalog.get(t.tile);
@@ -530,7 +433,9 @@ export class Inspector {
         const props = dressRoom(space, type, { seed: `${t.id}:${level}:0`, models: modelBudget(doc), max: Math.max(0, Math.min(48, 1500 - doc.entities.filter((e) => e.kind === 'prop').length)) });
         if (!props.length) continue;
         const mine = props.map((p, i) => ({ ...p, id: `${tag}_${i}` }) as MapEntity);
-        this.dressChoices.set(tag, { type, density: 'normal', roll: 0 });
+        const as = { type, density: 'normal' as const, roll: 0 };
+        this.app.dress.choices.set(tag, as);
+        groups.push(dressedGroup(doc, { tile: t, level }, as, mine.map((e) => e.id)));
         added.push(...mine);
         doc = { ...doc, entities: [...doc.entities, ...mine] };
         rooms++;
@@ -540,7 +445,8 @@ export class Inspector {
       this.app.toast('No bare rooms to dress');
       return;
     }
-    if (this.app.run('Dress all rooms', { kind: 'addEntities', entities: added })) this.app.toast(`Dressed ${plural(rooms, 'room')} (${plural(added.length, 'prop')})`);
+    const kept = addGroupsCommand(this.app.doc, groups);
+    if (this.app.run('Dress all rooms', { kind: 'batch', commands: [{ kind: 'addEntities', entities: added }, ...(kept ? [kept] : [])] })) this.app.toast(`Dressed ${plural(rooms, 'room')} (${plural(added.length, 'prop')})`);
   }
 
   /**
@@ -612,7 +518,7 @@ export class Inspector {
     tint.value = current?.tint ?? '#ffffff';
     tint.disabled = !current;
     tint.title = 'Tint';
-    const apply = (style: SurfaceStyle | null) => this.app.run(`Paint ${SURFACE_SLOT_LABELS[slot].toLowerCase()}`, paintCommand(this.app.doc, t.id, slot, style, this.app.paint.paintScope));
+    const apply = (style: SurfaceStyle | null) => this.app.paint.paintTile(t, slot, style);
     mat.addEventListener('change', () => apply(mat.value ? { material: mat.value, tint: current?.tint ?? null } : null));
     tint.addEventListener('change', () => current && apply({ material: current.material, tint: tint.value.toLowerCase() }));
     const wrap = document.createElement('div');

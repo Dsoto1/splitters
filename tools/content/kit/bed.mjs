@@ -12,8 +12,9 @@
 // posts and the two slabs.
 
 import { rng } from '../env/rng.mjs';
-import { Mesh, box, groundShade, hex, pad, quadN, scale3 } from './geom.mjs';
+import { Mesh, box, groundShade, hex, pad, quadN, scale3, triN } from './geom.mjs';
 import { woodTone } from './crate.mjs';
+import { face, stencil, stencilWidth } from './wear.mjs';
 
 /** Bedding: lighter on top, darker at the sides. */
 const linen = (c, k = 1) => (p, n) => scale3(c, k * (n[1] > 0.5 ? 1.08 : Math.abs(n[0]) > 0.5 ? 0.86 : 0.92) * groundShade(p[1], 0.2, 0.9));
@@ -57,7 +58,7 @@ function halfTurn(m) {
 }
 
 /**
- * A bunk bed with a footlocker at its foot (St. John's dorm rooms, owner 2026-11-21: "one black chest with grey edging at
+ * A bunk bed with a footlocker at its foot (St. Jasper's dorm rooms, owner 2026-11-21: "one black chest with grey edging at
  * the foot of each bunk"; folded into the bunk so a room gains no prop). `chest`: [width, height, depth] of the trunk,
  * `chestGap` (m between the bunk's foot and the trunk). The bunk is the plain bunk (`size` less the trunk and the gap
  * along z) at the −z end; the trunk stands on the floor centred on x at +z, its back to the ladder. `look.chest`,
@@ -108,8 +109,44 @@ function bunkChestMesh(seed, size, g, look, level) {
     box(m, [-X - p, ch - e, z1 - e], [X + p, ch + p, z1 + p], edge, ['ny']);
     // Three latches on the front (+z): a plate over the seam each.
     for (const k of [-0.6, 0, 0.6]) box(m, [k * X - 0.035, seam - 0.06, z1 + p], [k * X + 0.035, seam + 0.035, z1 + p + 0.012], latch, ['nz']);
+    if (g.kept) keptThings(m, { X, ch, z0, z1, seam, p });
   }
   return m;
+}
+
+/**
+ * What a cadet keeps at the bunk's foot (`g.kept`; level 0 only): the company stencilled on the trunk's front, a dress cap on its
+ * lid, a pair of polished boots beside it. All inside the bunk's own footprint; nothing of it collides.
+ */
+function keptThings(m, { X, ch, z0, z1, seam, p }) {
+  const white = hex('#d9d6cc');
+  const black = hex('#141518');
+  const h = 0.1;
+  const text = 'CO B'; // short: in a cadet's room the washstand hides one end of the trunk
+  const wide = stencilWidth(text, h);
+  // (Read toward -x: the game turns a kit prop's x round, kit/keepsakes.mjs `letters`.)
+  stencil(m, face([wide / 2, seam * 0.42 - h / 2, z1 + 0.001], [-1, 0, 0], [0, 1, 0], [0, 0, 1], wide, h, () => white), text, 0, 0, h, white, 0, () => 1, 0);
+  // The cap: a white crown, higher at the front, over a maroon band with a gilt cord, a brass badge and a peak that shines a little
+  // (black on the black trunk it would be lost).
+  const [cx, cy, cz] = [X * 0.42, ch + p, (z0 + z1) / 2 - 0.02];
+  const [band, cord, peak] = [hex('#6d1f2b'), hex('#c9a23a'), hex('#3a3c42')];
+  const ring = (r, y, lift = 0, n = 10) => Array.from({ length: n }, (_, i) => [cx + r * Math.sin((i / n) * Math.PI * 2), y + lift * Math.cos((i / n) * Math.PI * 2), cz + r * Math.cos((i / n) * Math.PI * 2)]);
+  const rings = [ring(0.092, cy), ring(0.094, cy + 0.045), ring(0.096, cy + 0.055), ring(0.14, cy + 0.105, 0.022)];
+  const skin = [band, cord, white];
+  for (let i = 0; i < 10; i++) {
+    const j = (i + 1) % 10;
+    const a = ((i + 0.5) / 10) * Math.PI * 2;
+    skin.forEach((c, k) => quadN(m, rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i], [Math.sin(a), k === 2 ? -0.5 : 0.1, Math.cos(a)], c));
+    if (i > 0 && i < 9) triN(m, rings[3][0], rings[3][i], rings[3][i + 1], [0, 1, 0], scale3(white, 1.05));
+  }
+  quadN(m, [cx - 0.085, cy + 0.03, cz + 0.055], [cx + 0.085, cy + 0.03, cz + 0.055], [cx + 0.055, cy + 0.012, cz + 0.155], [cx - 0.055, cy + 0.012, cz + 0.155], [0, 1, 0.3], peak);
+  quadN(m, [cx - 0.022, cy + 0.045, cz + 0.112], [cx + 0.022, cy + 0.045, cz + 0.112], [cx + 0.022, cy + 0.092, cz + 0.137], [cx - 0.022, cy + 0.092, cz + 0.137], [0, -0.3, 1], cord);
+  // The boots, toes out, by the trunk's side.
+  for (const k of [0, 1]) {
+    const x = -X - 0.018 - 0.072 * (k + 0.5);
+    box(m, [x - 0.034, 0, z1 - 0.3], [x + 0.034, 0.075, z1 - 0.02], black, ['ny']);
+    box(m, [x - 0.032, 0.075, z1 - 0.3], [x + 0.032, 0.24, z1 - 0.18], scale3(black, 1.2), ['ny']);
+  }
 }
 
 /**

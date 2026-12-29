@@ -17,8 +17,8 @@ export interface MapTestHost {
   doc(): MapDocument;
   /** The document as a match plays it (paths laid in, terrain under floors, set pieces expanded). */
   played(): MapDocument;
-  /** Errors in the validator's list now (a test can't run with any). */
-  errors(): number;
+  /** Errors in the validator's list now (a test can't run with any); null: the map is checked first after its last edit, and `again` is called then (EditorApp.errorsFor). */
+  errors(again: () => void): number | null;
   /** The exposure warnings changed: the validator's list is drawn again. */
   issuesChanged(): void;
   toast(message: string, error?: boolean): void;
@@ -154,7 +154,8 @@ export class MapTestPanel {
 
   runBots(): void {
     if (this.worker) return;
-    const errors = this.host.errors();
+    const errors = this.host.errors(() => this.runBots());
+    if (errors === null) return;
     if (errors) return this.host.toast(`Fix ${errors} error${errors > 1 ? 's' : ''} before a bot test run`, true);
     const mode = this.$<HTMLSelectElement>('ed-mt-mode').value as GameMode;
     const seconds = Number(this.$<HTMLSelectElement>('ed-mt-length').value);
@@ -248,7 +249,8 @@ export class MapTestPanel {
 
   checkExposure(): void {
     if (this.exposureWorker) return;
-    const errors = this.host.errors();
+    const errors = this.host.errors(() => this.checkExposure());
+    if (errors === null) return;
     if (errors) return this.host.toast(`Fix ${errors} error${errors > 1 ? 's' : ''} before checking spawns`, true);
     const doc = this.host.doc();
     if (!doc.entities.some((e) => e.kind === 'spawn')) return this.host.toast('No spawn points to check', true);

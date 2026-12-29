@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { BUTTON_CROUCH, BUTTON_DODGE, BUTTON_JUMP, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, BUTTON_PRONE, PING } from '@tiletrigger/shared';
+import { BUTTON_ALT, BUTTON_CROUCH, BUTTON_DODGE, BUTTON_FIRE, BUTTON_JUMP, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, BUTTON_PRONE, BUTTON_RESPAWN, BUTTON_THROW, BUTTON_USE, BUTTON_ZOOM, PING } from '@tiletrigger/shared';
 
 beforeAll(() => {
   const g = globalThis as unknown as Record<string, unknown>;
@@ -7,7 +7,7 @@ beforeAll(() => {
   g.document ??= Object.assign(new EventTarget(), { pointerLockElement: null });
 });
 
-const A = 0, B = 1, LT = 6, LEFT = 14, RIGHT = 15;
+const A = 0, B = 1, LT = 6, R3 = 11, DOWN = 13, LEFT = 14, RIGHT = 15;
 
 describe('controller: d-pad lean while aiming, B for crouch and prone', () => {
   let now = 1000;
@@ -132,6 +132,143 @@ describe('controller: d-pad lean while aiming, B for crouch and prone', () => {
     expect(roll & BUTTON_DODGE).toBe(BUTTON_DODGE);
     expect(roll & BUTTON_CROUCH).toBe(BUTTON_CROUCH);
     expect(step(input, 16, LT) & BUTTON_CROUCH).toBe(BUTTON_CROUCH);
+    input.dispose();
+  });
+
+  // PAD-ALT (the owner, 24 December 2026): LT + D-pad down is the second trigger; while aiming the press never asks for a respawn.
+  const EXTRA = BUTTON_RESPAWN | BUTTON_THROW | BUTTON_USE | BUTTON_FIRE;
+
+  it('LT + D-pad down is the second trigger while held, and nothing else', async () => {
+    const input = await make();
+    expect(step(input, 16, LT) & BUTTON_ALT).toBe(0);
+    for (let i = 0; i < 3; i++) expect(step(input, 16, LT, DOWN) & (BUTTON_ALT | BUTTON_ZOOM | EXTRA)).toBe(BUTTON_ALT | BUTTON_ZOOM);
+    // The d-pad let go first: the aim goes on.
+    expect(step(input, 16, LT) & (BUTTON_ALT | BUTTON_ZOOM | EXTRA)).toBe(BUTTON_ZOOM);
+    expect(step(input, 16) & (BUTTON_ALT | BUTTON_ZOOM | EXTRA)).toBe(0);
+    input.dispose();
+  });
+
+  it('LT let go first: the second trigger ends, and the d-pad still down asks for nothing until pressed again', async () => {
+    const input = await make();
+    step(input, 16, LT);
+    step(input, 16, LT, DOWN);
+    for (let i = 0; i < 3; i++) expect(step(input, 16, DOWN) & (BUTTON_ALT | EXTRA)).toBe(0);
+    // Aimed again with it still held: a new press is needed.
+    expect(step(input, 16, LT, DOWN) & (BUTTON_ALT | EXTRA)).toBe(0);
+    step(input, 16, LT);
+    expect(step(input, 16, LT, DOWN) & (BUTTON_ALT | EXTRA)).toBe(BUTTON_ALT);
+    input.dispose();
+  });
+
+  it('both pressed in one reading: aiming, so no respawn', async () => {
+    const { saveCombatPrefs } = await import('../src/game/combatPrefs.ts');
+    for (const aim of ['hold', 'toggle'] as const) {
+      saveCombatPrefs({ aim });
+      const input = await make();
+      expect(step(input, 16, LT, DOWN) & EXTRA, aim).toBe(0);
+      expect(step(input, 16, LT, DOWN) & (BUTTON_ALT | EXTRA), aim).toBe(BUTTON_ALT);
+      input.dispose();
+    }
+    saveCombatPrefs({ aim: 'hold' });
+  });
+
+  it('D-pad down without aiming asks for a respawn as before, also with LT pressed after it', async () => {
+    const input = await make();
+    expect(step(input, 16, DOWN) & (BUTTON_RESPAWN | BUTTON_ALT)).toBe(BUTTON_RESPAWN);
+    expect(step(input, 16, DOWN) & (BUTTON_RESPAWN | BUTTON_ALT)).toBe(0);
+    expect(step(input, 16, LT, DOWN) & (BUTTON_RESPAWN | BUTTON_ALT)).toBe(0);
+    input.dispose();
+  });
+
+  it('a toggled aim: D-pad down alone is the second trigger; with the aim put away again it is the respawn', async () => {
+    const { saveCombatPrefs } = await import('../src/game/combatPrefs.ts');
+    saveCombatPrefs({ aim: 'toggle' });
+    const input = await make();
+    step(input, 16, LT);
+    step(input, 16);
+    expect(step(input, 16, DOWN) & (BUTTON_ALT | BUTTON_ZOOM | EXTRA)).toBe(BUTTON_ALT | BUTTON_ZOOM);
+    // LT puts the aim away with the d-pad still down: over, and no respawn.
+    expect(step(input, 16, LT, DOWN) & (BUTTON_ZOOM | EXTRA)).toBe(0);
+    expect(step(input, 16, DOWN) & (BUTTON_ALT | EXTRA)).toBe(0);
+    step(input, 16);
+    expect(step(input, 16, DOWN) & (BUTTON_ALT | BUTTON_RESPAWN)).toBe(BUTTON_RESPAWN);
+    input.dispose();
+    saveCombatPrefs({ aim: 'hold' });
+  });
+
+  it('a pair, a raised shield or a melee weapon in hand: LT is the second trigger as before, D-pad down adds nothing and asks for no respawn', async () => {
+    for (const pair of [true, false]) {
+      const input = await make();
+      input.altTrigger = true;
+      input.pairTrigger = pair;
+      expect(step(input, 16, LT) & (BUTTON_ALT | EXTRA)).toBe(BUTTON_ALT);
+      expect(step(input, 16, LT, DOWN) & (BUTTON_ALT | EXTRA)).toBe(BUTTON_ALT);
+      expect(step(input, 16, DOWN) & (BUTTON_ALT | EXTRA)).toBe(0);
+      input.dispose();
+    }
+  });
+
+  it('in a vehicle: no second trigger from the d-pad, and no respawn while LT is held', async () => {
+    const input = await make();
+    input.inVehicle = true;
+    step(input, 16, LT);
+    expect(step(input, 16, LT, DOWN) & (BUTTON_ALT | EXTRA)).toBe(0);
+    input.dispose();
+  });
+
+  it('the controller unplugged with the second trigger held: let go, and held again as it comes back it fires nothing', async () => {
+    const input = await make();
+    step(input, 16, LT);
+    step(input, 16, LT, DOWN);
+    input.rebasePad();
+    expect(step(input, 16, LT, DOWN) & (BUTTON_ALT | EXTRA)).toBe(0);
+    expect(step(input, 16, LT, DOWN) & (BUTTON_ALT | EXTRA)).toBe(0);
+    input.dispose();
+  });
+
+  it('R3: a tap is the camera, when let go; held 0.4 s it is the fire mode, once, and no camera', async () => {
+    const input = await make();
+    const views: string[] = [];
+    input.onAction.set('thirdPerson', () => views.push('third'));
+    input.onAction.set('vehicleCamera', () => views.push('vehicle'));
+    step(input, 16, R3);
+    expect(views).toEqual([]);
+    step(input, 100, R3);
+    step(input, 16);
+    expect(views).toEqual(['third']);
+    expect(input.takeFireModeSwitch()).toBe(false);
+    step(input, 16, R3);
+    step(input, 390, R3);
+    expect(input.takeFireModeSwitch()).toBe(false);
+    step(input, 16, R3);
+    expect(input.takeFireModeSwitch()).toBe(true);
+    step(input, 900, R3);
+    step(input, 16);
+    expect(input.takeFireModeSwitch()).toBe(false);
+    expect(views).toEqual(['third']);
+    input.dispose();
+  });
+
+  it('R3 in a vehicle is its camera at once, as before; got in or out with it held, nothing more comes of it', async () => {
+    const input = await make();
+    const views: string[] = [];
+    input.onAction.set('thirdPerson', () => views.push('third'));
+    input.onAction.set('vehicleCamera', () => views.push('vehicle'));
+    input.inVehicle = true;
+    step(input, 16, R3);
+    expect(views).toContain('vehicle');
+    const n = views.length;
+    input.inVehicle = false;
+    step(input, 500, R3);
+    step(input, 16);
+    step(input, 16, R3);
+    input.inVehicle = true;
+    step(input, 16, R3);
+    input.inVehicle = false;
+    step(input, 500, R3);
+    step(input, 16);
+    expect(views.length).toBe(n);
+    expect(input.takeFireModeSwitch()).toBe(false);
     input.dispose();
   });
 

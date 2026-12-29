@@ -27,7 +27,6 @@
     "tracer": "#ffd36b",
     "hold": { "style": "long", "grip": [0, -0.035, -0.172], "support": [0, 0.055, 0.13], "shoulder": [0, 0.03, -0.425] },
     "muzzleAt": [0, 0.1, 0.43],
-    "fallback": "weapons/burst_rifle.glb",
     "sound": "fire.rifle.9"
   },
   "notes": {

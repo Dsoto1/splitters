@@ -157,6 +157,8 @@ export interface RigidStepResult {
 const SUBSTEPS = 2;
 const GRAVITY = PLAYER.gravity;
 const REST_TICKS = 30;
+/** Nobody aboard, on its wheels and slower than this (m/s): its tyres hold it where it is (`held` in stepRigid). */
+const HOLD_SPEED = 1;
 /** Most spin (rad/s) and speed (m/s): a guard against a bad contact flinging it. */
 const MAX_SPIN = 14;
 const MAX_SPEED = 60;
@@ -415,7 +417,7 @@ interface HullHit {
   roll: boolean;
 }
 
-/** Asleep, a look: every wheel still on the ground within 5 mm of where it settled (its hub's ray, as the step casts it). */
+/** Asleep, a look: every wheel still on the ground within 5 mm of where it settled, or hanging as it did (its hub's ray, as the step casts it). */
 function groundHolds(s: RigidState, t: RigidSetup, world: ChassisWorld): boolean {
   const up = rotate(s.q, v3(0, 1, 0));
   const down = scale(up, -1);
@@ -424,7 +426,10 @@ function groundHolds(s: RigidState, t: RigidSetup, world: ChassisWorld): boolean
     const [x, z] = t.points[i]!;
     const a = add(s.pos, rotate(s.q, v3(x, t.hubY + start, z)));
     const h = world.ray(a, down, start + t.radius + t.travel + 0.05);
-    if (!h || h.dist <= 1e-3 || dot(h.normal, up) <= WHEEL_FACING) return false;
+    const ground = h && h.dist > 1e-3 && dot(h.normal, up) > WHEEL_FACING;
+    // (A wheel that hung over a dip hangs there still.)
+    if (s.comp[i] === -t.travel && (!ground || t.radius - (h.dist - start) <= -t.travel)) continue;
+    if (!ground) return false;
     // The hub's distance to the ground along the chassis' down, against the tyre's radius: its compression.
     const comp = t.radius - (h.dist - start);
     if (Math.abs(comp - (s.comp[i] ?? 0)) > 0.005) return false;
@@ -625,6 +630,11 @@ export function stepRigid(s: RigidState, t: RigidSetup, world: ChassisWorld, inp
   const airF = clamp(input.forward - s.airIn[0], -1, 1);
   const airR = clamp(input.right - s.airIn[1], -1, 1);
 
+  // Empty and all but still, it stands on its brake: its tyres carry gravity's pull along the slope (up to their grip).
+  // With only `corner` easing the slip, a slope to its side kept it sliding at that pull over `corner`, 0.14 m/s at
+  // 4 degrees: too fast to fall asleep, so a parked buggy wandered off for as long as the match ran.
+  const held = !input.piloted && target === 0 && s.contact >= n - 1 && s.righting === 0 && len(s.vel) < HOLD_SPEED;
+
   for (let sub_ = 0; sub_ < SUBSTEPS; sub_++) {
     const up = rotate(s.q, v3(0, 1, 0));
     const fwd = rotate(s.q, v3(0, 0, 1));
@@ -735,6 +745,10 @@ export function stepRigid(s: RigidState, t: RigidSetup, world: ChassisWorld, inp
       // Across it: kill the slip, crisper at the front; the rear lets go under the handbrake.
       const corner = (front ? t.corner[0] : rearCorner) * (locked ? 0.35 : 1);
       let fy = -vs * share * Math.min(corner, 0.9 / h);
+      if (held) {
+        fl += (g * ft.y) / s.contact;
+        fy += (g * st.y) / s.contact;
+      }
       // The friction it has: past it the tyre slides, keeping only `slide` of it.
       const most = t.grip * gripMul * load;
       const want = Math.hypot(fl, fy);
@@ -909,8 +923,8 @@ export function stepRigid(s: RigidState, t: RigidSetup, world: ChassisWorld, inp
       s.righting = Math.round(1.4 / dt);
     }
   } else s.tipped = 0;
-  // Resting: nobody aboard, on its wheels and still.
-  if (!input.piloted && contact === n && len(s.vel) < 0.08 && len(s.spin) < 0.08 && input.forward === 0 && s.righting === 0) {
+  // Resting: nobody aboard, on its wheels (one may hang over a dip) and still.
+  if (!input.piloted && contact >= n - 1 && len(s.vel) < 0.08 && len(s.spin) < 0.08 && input.forward === 0 && s.righting === 0) {
     s.rest++;
     // Falling asleep: it stops where it is.
     if (s.rest === REST_TICKS + 1) {

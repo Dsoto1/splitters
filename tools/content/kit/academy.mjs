@@ -24,7 +24,7 @@
 // Level 1 keeps the outline (frame, leaf, straps; desk, hutch and shelves; case and door); level 2 is a few boxes.
 
 import { rng } from '../env/rng.mjs';
-import { Mesh, bar, box, disc, hex, lathe, quad, quadN, scale3, standIn, triN } from './geom.mjs';
+import { Mesh, bar, bare, box, disc, hex, lathe, quad, quadN, scale3, standIn, triN } from './geom.mjs';
 import { woodTone } from './crate.mjs';
 import { seatMesh } from './furniture.mjs';
 
@@ -124,7 +124,12 @@ function rightHandDoorMesh(seed, size, g, look, level) {
     const pts = [[lx, 0, -zf], [hx, 0, -zf], [lx, 0, zf], [hx, 0, zf]].map(T);
     const xs = pts.map((p) => p[0]);
     const zs = pts.map((p) => p[2]);
-    m.boxes = [[Math.min(...xs), 0, Math.min(...zs), Math.max(...xs), y1, Math.max(...zs)]];
+    const leaf = [Math.min(...xs), 0, Math.min(...zs), Math.max(...xs), y1, Math.max(...zs)];
+    // Its ledges stand 3 cm off its far side. And the frame, so that a shot at it strikes it: its head, over everybody's own, and the post the leaf
+    // hangs on, behind the leaf as one walks in. The other post stays drawn only, and a double door's whole frame: they would take from the doorway.
+    leaf[3] += 0.028;
+    m.boxes = [leaf];
+    if (!g.pair) m.boxes.push([-X, h - FRAME, -FRAME_Z - back, X, h, FRAME_Z - back], [X - FRAME, 0, -FRAME_Z - back, X, h - FRAME, FRAME_Z - back]);
   }
   const iron = (p, n) => scale3(ironC, n[1] > 0.5 ? 1.5 : 1);
   if (level >= 2) {
@@ -169,14 +174,14 @@ function rightHandDoorMesh(seed, size, g, look, level) {
       if (kind === 'shop' && i === 1) {
         // One clear pane the leaf's height (drawn as dark glass with the sky's light in its upper part: nothing is seen through a kit prop).
         const pane = hex(look.glass ?? '#4c6672');
-        tbox(m, T, [lx + st, ya, -0.006], [hx - st, yb, 0.006], (p) => scale3(pane, 0.7 + 0.45 * ((p[1] - ya) / (yb - ya))), ['nx', 'px', 'ny', 'py']);
+        bare(m, () => tbox(m, T, [lx + st, ya, -0.006], [hx - st, yb, 0.006], (p) => scale3(pane, 0.7 + 0.45 * ((p[1] - ya) / (yb - ya))), ['nx', 'px', 'ny', 'py']));
         return;
       }
       const glazed = kind === 'glazed' && i === 1;
       if (glazed) {
         // Reeded glass (a pale pane, opaque), a glazing bar down the middle and one across.
         const pane = hex(look.glass ?? '#aebfc0');
-        tbox(m, T, [lx + st, ya, -0.006], [hx - st, yb, 0.006], (p, n) => scale3(pane, 0.9 + 0.1 * Math.sin(p[0] * 90 + p[2] * 90)), ['nx', 'px', 'ny', 'py']);
+        bare(m, () => tbox(m, T, [lx + st, ya, -0.006], [hx - st, yb, 0.006], (p, n) => scale3(pane, 0.9 + 0.1 * Math.sin(p[0] * 90 + p[2] * 90)), ['nx', 'px', 'ny', 'py']));
         const mid = (lx + hx) / 2;
         tbox(m, T, [mid - 0.02, ya, -0.02], [mid + 0.02, yb, 0.02], rail, ['ny', 'py']);
         if (fine) for (const side of [-1, 1]) tbox(m, T, [side < 0 ? lx + st : mid + 0.02, (ya + yb) / 2 - 0.02, -0.02], [side < 0 ? mid - 0.02 : hx - st, (ya + yb) / 2 + 0.02, 0.02], rail, ['nx', 'px']);
@@ -459,7 +464,7 @@ export function closetFrontMesh(seed, size, g, look, level) {
 // ---------------------------------------------------------------- the conical roof
 
 /**
- * A turret's conical roof (St. John's step 3; docs/map-briefs/st_johns): a shingled cone over a short eaves skirt, a
+ * A turret's conical roof (St. Jasper's step 3; docs/map-briefs/st_johns): a shingled cone over a short eaves skirt, a
  * finial on top. It fills its bounds: [-w/2, w/2] × [0, h] × [-d/2, d/2], round in plan (w = d), the eaves' ring
  * touching the box's sides. Settings `g`: `segments` per level, `eaves` (the skirt's height, m), `finial` (its height,
  * m). `look`: `roof` (hex: the shingles), `trim` (hex: the finial), `jitter` (shingle courses' tone), `grime`.
@@ -597,7 +602,7 @@ function placeMesh(m, sub, turn, at) {
 }
 
 /**
- * A dorm room's two desks with hutches side by side along a wall, a chair pushed in at each (St. John's step 4: one
+ * A dorm room's two desks with hutches side by side along a wall, a chair pushed in at each (St. Jasper's step 4: one
  * prop where there were four, so a room costs fewer of the map's 4,096 entities). Its front is +z; the desks are
  * `desk` (the Desk with Hutch's size) at x = ±(w − desk w) / 2 against −z, the chairs `chair` (the Chair's size) in
  * front of them, turned to face the desks, `tuck` m from a desk's middle to its chair's. Settings `g`: the desk's and
@@ -627,7 +632,7 @@ export function deskPairMesh(seed, size, g, look, level) {
 }
 
 /**
- * The two built-in closet fronts either side of a dorm room's doorway (St. John's step 4: one prop where there were
+ * The two built-in closet fronts either side of a dorm room's doorway (St. Jasper's step 4: one prop where there were
  * two): each the Built-in Closet Front (`front`, its size) at x = ±(w − front w) / 2, facing +z, nothing between
  * them. No collision (the wall behind is the closets). Settings `g`: `front`, `frontG` (the front's generator
  * settings), `pulls` ('out': each pull on the side away from the doorway; else both as `frontG.pull`). `look`: the fronts' look.
@@ -692,13 +697,13 @@ export function wallMirrorMesh(seed, size, g, look, level) {
 }
 
 /**
- * A dorm room's sink with its mirror cabinet (St. John's, owner 2026-11-21: "every dorm room had a small mirror cabinet
+ * A dorm room's sink with its mirror cabinet (St. Jasper's, owner 2026-11-21: "every dorm room had a small mirror cabinet
  * above their sinks"; folded into the sink so a room gains no prop): a vanity unit, its back on −z, `vanity` m high
  * under a counter with a white basin let into it and a tap, two doors with pulls; on the wall over it, `mirror`
  * ([width, from, to, depth] m) a small cabinet with a mirror door in a thin frame. Settings `g`: `vanity`, `mirror`,
  * `basin` ([width, depth] m). `look`: `wood` (the carcass), `top` (the counter), `basin`, `metal` (tap and pulls),
  * `frame` (the cabinet), `glass` (the mirror: a pale silver, plain vertex colour with two soft highlights at full detail; it reflects nothing, nothing glows; the family's detail is `glazed`, smooth: no grain on it or the body),
- * `jitter`, `grime`. Collides as the vanity's box (the cabinet, over the counter and out of reach, as nothing).
+ * `jitter`, `grime`. Collides as the vanity's box and the mirror cabinet's over it.
  */
 export function sinkMirrorMesh(seed, size, g, look, level) {
   const [w, , d] = size;
@@ -716,7 +721,8 @@ export function sinkMirrorMesh(seed, size, g, look, level) {
   const r = rng(seed);
   const m = new Mesh();
   const tone = (c, k) => woodTone(c, r, look, seed + k);
-  if (level === 0) m.boxes = [[-X, 0, -Z, X, vh, Z]];
+  // (The mirror's cabinet hangs over the counter: nobody walks there, but a shot strikes it.)
+  if (level === 0) m.boxes = [[-X, 0, -Z, X, vh, Z], [-MX, my0, -Z, MX, my1, -Z + md + 0.02]];
   const ct = 0.04;
   // The vanity: a carcass on a recessed plinth, a counter over it.
   box(m, [-X + 0.01, 0, -Z], [X - 0.01, 0.08, Z - 0.06], scale3(wood, 0.55), ['ny', 'nz']);

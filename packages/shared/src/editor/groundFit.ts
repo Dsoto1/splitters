@@ -1,13 +1,16 @@
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { boxFootprint, buildMapGeometry, type WorldBox } from '../map/geometry.ts';
-import { expandSetPieces, setPiecePartId, type SetPieceLibrary } from '../map/setPieces.ts';
+import { expandSetPieces, piecesFor, setPiecePartId, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { MapDocument, MapEntity, MapPath } from '../map/schema.ts';
 import { terrainHeightAt, type TerrainData } from '../map/terrain.ts';
 import { pathGeometry, pathUses, trackPointAt } from '../map/track.ts';
-import { carriedOn, FLOAT_TOLERANCE, settledPropY, supportBoxes } from '../map/settle.ts';
+import { bedsOn, carriedOn, FLOAT_TOLERANCE, supportBoxes } from '../map/settle.ts';
+import { isBuilding } from './building.ts';
 import type { EditCommand } from './commands.ts';
-import { moveCommand, moveEntitiesCommand, type Selection } from './operations.ts';
+import { standsAt } from './groundFloor.ts';
+import { moveEntitiesCommand } from './moveThings.ts';
+import { moveCommand, type Selection } from './operations.ts';
 import { BAY, STOREY } from './buildingShapes.ts';
 import { PLAYER } from '../sim/constants.ts';
 import { VEHICLE_CLIMB_DEGREES, vehiclesStoppedBy } from '../sim/mountSlopes.ts';
@@ -129,41 +132,54 @@ function builtOn(slab: WorldBox, geo: readonly WorldBox[]): boolean {
 /**
  * What of a selection stands on the ground: its boxes near its base, and the base (the lowest bottom; a thin slab's
  * top instead where it is a foundation, and for Settle every thin slab's top). `lone`: a slab with nothing built on it
- * goes by its underside (Fit).
+ * goes by its underside (Fit). A building goes by where it stands on the ground (groundFloor.ts): its cellar, and the
+ * posts that go down inside the hill under it, are in the ground, not on it. (By the lowest of them, Fit dug the lawn
+ * 4 m deep round a house with a cellar and the hill away under one drawn on it, and Settle set both a level up.)
  */
 function groundedBoxes(doc: MapDocument, sel: Selection, catalog: TileCatalog, library: SetPieceLibrary, lone = false): { boxes: WorldBox[]; base: number } | { error: string } {
   const ids = new Set([...sel.tiles, ...sel.entities]);
   const pieces = sel.setPieces ?? [];
   if (!ids.size && !pieces.length) return { error: 'nothing selected' };
-  const mine = (id: string) => ids.has(id) || pieces.some((p) => id.startsWith(setPiecePartId(p, 0).slice(0, -1)));
+  const partOf = (piece: string, id: string) => id.startsWith(setPiecePartId(piece, 0).slice(0, -1));
+  const mine = (id: string) => ids.has(id) || pieces.some((p) => partOf(p, id));
+  const defs = piecesFor(doc, library);
+  const stands = (doc.setPieces ?? []).flatMap((p) => {
+    const def = pieces.includes(p.id) ? defs.get(p.piece) : undefined;
+    return isBuilding(def) ? [{ id: p.id, at: standsAt(doc.terrain, p, def).y }] : [];
+  });
+  const at = (b: WorldBox) => (stands.length ? stands.find((s) => partOf(s.id, b.sourceId))?.at : undefined) ?? -Infinity;
+  // (What lies under that height, but for a post that goes on up past it.)
+  const inEarth = (b: WorldBox) => (b.min[1] + b.max[1]) / 2 < at(b) - SLAB / 2 - 1e-6 && b.max[1] < at(b) + SLAB / 2;
   const geo = buildMapGeometry(expandSetPieces(doc, library, catalog).map, catalog);
-  const all = geo.filter((b) => b.kind !== 'barrier' && b.kind !== 'trim' && mine(b.sourceId));
+  const all = geo.filter((b) => b.kind !== 'barrier' && b.kind !== 'trim' && mine(b.sourceId) && !inEarth(b));
   if (!all.length) return { error: 'the selection has nothing that stands on the ground (select tiles, a set piece, blocks or props)' };
-  const baseOf = (b: WorldBox) => (b.kind === 'floor' && b.max[1] - b.min[1] <= SLAB && (!lone || builtOn(b, geo)) ? b.max[1] : b.min[1]);
+  // (That post meets the ground there.)
+  const baseOf = (b: WorldBox) => (b.min[1] < at(b) - SLAB / 2 - 1e-6 ? at(b) : b.kind === 'floor' && b.max[1] - b.min[1] <= SLAB && (!lone || builtOn(b, geo)) ? b.max[1] : b.min[1]);
   const base = Math.min(...all.map(baseOf));
   return { boxes: all.filter((b) => baseOf(b) <= base + GROUNDED), base };
 }
 
 /**
- * Props standing on the ground a fit moved, put back on it by the settle rule (the lowest ground under each). A prop
+ * Props standing on the ground a fit moved, put back on it by the settle rule (settle.ts bedsOn, before and after). A prop
  * counts as standing on the ground when it was within the settle tolerance of it before (or a little sunk) and nothing
  * else holds it up; `skip`: what was fitted to. With none, the terrain command as it is; else one batch, one undo step.
  */
 function rebedProps(doc: MapDocument, terrainCmd: EditCommand & { kind: 'setTerrain' }, skip: ReadonlySet<string>, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): { command: EditCommand; rebedded: number } {
-  const was = terrainCmd.before!;
-  const now = terrainCmd.after!;
+  const view = expandSetPieces(doc, library, catalog).map;
+  const was = bedsOn(view, catalog);
+  const now = bedsOn(expandSetPieces({ ...doc, terrain: terrainCmd.after }, library, catalog).map, catalog);
   const moved: { e: MapEntity; from: number; to: number }[] = [];
   for (const e of doc.entities) {
     if (e.kind !== 'prop' || skip.has(e.id)) continue;
-    const from = settledPropY(was, e);
-    const to = settledPropY(now, e);
+    const from = was(e);
+    const to = now(e);
     if (from === null || to === null || Math.abs(to - from) < 0.01) continue;
     const above = e.position[1] - from;
     if (above > FLOAT_TOLERANCE + 0.05 || above < -1.5) continue;
     moved.push({ e, from, to });
   }
   if (!moved.length) return { command: terrainCmd, rebedded: 0 };
-  const boxes = supportBoxes(expandSetPieces(doc, library, catalog).map);
+  const boxes = supportBoxes(view);
   const before: MapEntity[] = [];
   const after: MapEntity[] = [];
   for (const { e, from, to } of moved) {
@@ -225,8 +241,11 @@ export function settleSelectionOnGroundCommand(doc: MapDocument, sel: Selection,
   if ('error' in g) return g;
   // The ground under it: at its corners, and at every terrain point and a grid of its own under its footprint.
   const ground: number[] = [];
+  const gridded = sel.tiles.length > 0 || (sel.setPieces ?? []).length > 0;
+  // (Free things land on the pads buildings level round them too; a building goes by the ground without its own.)
+  const under = gridded ? t : expandSetPieces(doc, library, catalog).map.terrain!;
   const at = (x: number, z: number) => {
-    const h = terrainHeightAt(t, x, z);
+    const h = terrainHeightAt(under, x, z);
     if (h !== null) ground.push(h);
   };
   for (const b of g.boxes) {
@@ -240,7 +259,6 @@ export function settleSelectionOnGroundCommand(doc: MapDocument, sel: Selection,
     }
   }
   if (!ground.length) return { error: 'it is not over the terrain' };
-  const gridded = sel.tiles.length > 0 || (sel.setPieces ?? []).length > 0;
   const { levelHeight } = doc.classicStructure;
   if (gridded) {
     const mean = ground.reduce((a, b) => a + b, 0) / ground.length;

@@ -1,0 +1,28 @@
+// What one player joined to a hosted match is sent, by kind and by field: node --experimental-transform-types net.mts <repo root> <players> <clump|spread> <seconds> [map] [mode]
+import { readFileSync } from 'node:fs';
+const [root, N0, HOW, SEC, MAP = 'frost_basin', MODE = 'core.tdm'] = process.argv.slice(2); const N = Number(N0), seconds = Number(SEC);
+const s: any = await import(root + '/packages/shared/src/index.ts'); const m: any = await import(root + '/packages/shared/src/match.ts');
+const zip: any = await import(root + '/packages/shared/src/net/peerZip.ts');
+await s.initPhysics(); await m.initNavigation();
+const loaded = s.loadMap(readFileSync(`${root}/maps/${MAP}.json`, 'utf8')); if (!loaded.ok) throw new Error('map'); const map = loaded.map;
+const rules = { ...(s.rulesForMode ? s.rulesForMode(map, MODE) : s.DEFAULT_RULES[MODE]), teamSizes: [N / 2, N / 2], scoreLimit: 0, timeLimitSeconds: 0 };
+const match = new m.Match(map, rules, 42); for (let i = 0; i < N; i++) match.addBot(`bot${i}`, s.CORE_BOT_PROFILES[i % s.CORE_BOT_PROFILES.length], s.BOT_DIFFICULTIES.normal);
+match.watchers?.add(0); const step = (n: number) => { for (let i = 0; i < n; i++) match.step(); }; step(60 * 8);
+const clump = (seed: number) => { if (HOW !== 'clump') return; m.clumpInto(match, area, undefined, seed); }; const area = HOW === 'clump' ? m.clumpArea(match, 20) : null; clump(7);
+const stream = new s.SnapshotStream(); const wire = new zip.Zipper(6); const size = (z: any, t: string) => z.pieces(t).reduce((n: number, p: Uint8Array) => n + p.length, 0);
+const kinds: Record<string, (x: any) => any> = { players: (x) => ({ ...x, players: [] }), 'events (ev)': (x) => ({ ...x, ev: undefined }), 'own state (me)': (x) => ({ ...x, me: undefined }), 'projectiles (pr)': (x) => ({ ...x, pr: undefined }), 'vehicles and guns (mt, ms)': (x) => ({ ...x, mt: undefined, ms: undefined }), 'npcs (np)': (x) => ({ ...x, np: undefined }), 'scenario, mode (sc, md)': (x) => ({ ...x, sc: undefined, md: undefined }), 'map changes and things lying about (pk, pw, dw, cv, ld, fs, bp, ab, ic, zn)': (x) => { const y = { ...x }; for (const k of ['pk', 'pw', 'dw', 'cv', 'ld', 'fs', 'bp', 'ab', 'ic', 'zn']) delete y[k]; return y; }, 'scores (score)': (x) => ({ ...x, score: undefined }), 'held-back list, same (hold, same)': (x) => ({ ...x, hold: undefined, same: undefined }) };
+const others = Object.fromEntries(Object.keys(kinds).map((k) => [k, new zip.Zipper(6)])); const less: Record<string, number> = {}; const rawKind: Record<string, number> = {}; const field: Record<string, number> = {}, ev: Record<string, [number, number]> = {}; const fz: Record<string, any> = {}, fl: Record<string, number> = {}; let raw = 0, z = 0, snaps = 0, sent = 0, alive = 0, evz: any = {}; const evl: Record<string, number> = {};
+const EV = process.env.EV?.split(',') ?? []; const PF = ['d', 'yaw', 'pitch', 'vy', 'vx', 'vz', 'fx', 'em', 'st', 'w', 'hp', 'zl', 'sd', 'g', 'dr', 'cl', 'sr', 'ln', 'sn', 'ch'];
+let pending: any[] = [];
+for (let i = 0; i < seconds * 60; i++) { if (i && i % 120 === 0) clump(i); pending.push(...match.step()); if (match.tick % s.SNAPSHOT_INTERVAL_TICKS) continue; const b = match.snapshot(pending); pending = [];
+  const me = match.slots[0]; const text = s.encodeSnapshots(b, [{ slot: 0, ack: match.tick, me: match.privateState(0), stream }])[0]; snaps++; raw += text.length; const n0 = size(wire, text); z += n0; const o = JSON.parse(text); sent += o.players.length; alive += +me.alive;
+  for (const [k, f] of Object.entries(kinds)) { const t = JSON.stringify(f(o)); rawKind[k] = (rawKind[k] ?? 0) + text.length - t.length; less[k] = (less[k] ?? 0) + n0 - size(others[k], t); }
+  for (const p of o.players) for (const [k, v] of Object.entries(p)) { if (p.s === 0) { field['(yourself)'] = (field['(yourself)'] ?? 0) + JSON.stringify({ [k]: v }).length - 1; continue; } const kk = 'p' in p ? '(sent whole)' : k; field[kk] = (field[kk] ?? 0) + JSON.stringify({ [k]: v }).length - 1; }
+  for (const k of PF) { const y = { ...o, players: o.players.map((p: any) => { if (p.s === 0 || 'p' in p) return p; const { [k]: _, ...r } = p; return r; }) }; fl[k] = (fl[k] ?? 0) + n0 - size((fz[k] ??= new zip.Zipper(6)), JSON.stringify(y)); }
+  for (const e of o.ev ?? []) { const q = (ev[e.e] ??= [0, 0]); q[0]++; q[1] += JSON.stringify(e).length + 1; }
+  for (const k of EV) { const y = { ...o, ev: (o.ev ?? []).filter((e: any) => e.e !== k) }; evl[k] = (evl[k] ?? 0) + n0 - size((evz[k] ??= new zip.Zipper(6)), JSON.stringify(y)); }
+}
+const K = (x: number) => (x / 1024 / seconds).toFixed(1).padStart(6); const top = (o: Record<string, number>) => Object.entries(o).sort((a, b) => b[1] - a[1]);
+console.log(`${MAP} ${MODE}, ${N} players, ${HOW}, ${seconds} s: ${K(raw)} KB/s raw, ${K(z)} KB/s on the wire; ${(snaps / seconds).toFixed(1)} snapshots a second, ${(sent / snaps).toFixed(1)} players in each, alive ${Math.round((100 * alive) / snaps)} %`);
+if (process.env.SHORT !== '1') { console.log('  kind: raw KB/s, what the wire would be less without it'); for (const [k] of top(less)) console.log(`   ${K(rawKind[k])} ${K(less[k])}  ${k}`); console.log('  players\' fields: raw, wire less without it'); for (const [k, v] of top(field).slice(0, 16)) console.log(`   ${K(v)} ${fl[k] === undefined ? '     -' : K(fl[k])}  ${k}`); console.log('  events: a second, raw KB/s' + (EV.length ? ', wire less without it' : '')); for (const [k, v] of Object.entries(ev).sort((a, b) => b[1][1] - a[1][1]).slice(0, 12)) console.log(`   ${(v[0] / seconds).toFixed(1).padStart(6)} ${K(v[1])} ${evl[k] === undefined ? '' : K(evl[k])}  ${k}`); }
+process.exit(0);

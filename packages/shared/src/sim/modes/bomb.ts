@@ -3,6 +3,8 @@ import { horizontalDistance, type Vec3, hypot } from '../../math.ts';
 import { BOMB_CARRIED, BOMB_DEFUSED, BOMB_DROPPED, BOMB_EXPLODED, BOMB_PLANTED, type ModeSnapshot } from '../../protocol.ts';
 import { TICK_RATE } from '../constants.ts';
 import type { Combatant } from '../match.ts';
+import { BUTTON_CROUCH, BUTTON_JUMP, BUTTON_PRONE, BUTTON_SPRINT, type PlayerInput } from '../movement.ts';
+import { GuardPosts } from './guardPosts.ts';
 import { attackIndexIn } from './sides.ts';
 import { LAST_ROUND_TEXT, respawnEveryone, roundSecondsLeft } from './roundStart.ts';
 import { teamHome, type BotGoal, type BotTripSpec, type ModeHost, type ModeLogic } from './types.ts';
@@ -20,6 +22,8 @@ const PICKUP_RADIUS = 1.3;
 const DEFUSE_RADIUS = 1.6;
 /** Moving further than this from where you started cancels a plant or defuse. */
 const STEADY = 0.6;
+/** Bots within this of the bomb while one of their side defuses it. */
+const COVER_RADIUS = 6;
 const BLAST = { radius: 14, damage: 400 };
 
 interface Action {
@@ -58,8 +62,14 @@ export class BombMode implements ModeLogic {
   site = -1;
   blowAt = 0;
   private action: Action | null = null;
+  /** The site each defending bot guards this round. */
+  private readonly guards = new GuardPosts();
+
+  /** Bomb sites as [entity index, entity]: made once, a match's map stays as it is. */
+  private readonly sites: readonly (readonly [number, BombsiteEntity])[];
 
   constructor(private readonly host: ModeHost) {
+    this.sites = host.map.entities.flatMap((e, i) => (e.kind === 'bombsite' ? [[i, e] as const] : []));
     this.reset();
   }
 
@@ -83,13 +93,8 @@ export class BombMode implements ModeLogic {
     return team === a?.id ? (b?.id ?? team) : team === b?.id ? (a?.id ?? team) : team;
   }
 
-  /** Bomb sites as [entity index, entity]. */
-  sites(): [number, BombsiteEntity][] {
-    return this.host.map.entities.flatMap((e, i) => (e.kind === 'bombsite' ? [[i, e] as [number, BombsiteEntity]] : []));
-  }
-
   private siteAt(p: Vec3): number {
-    for (const [i, e] of this.sites()) {
+    for (const [i, e] of this.sites) {
       if (hypot(p.x - e.position[0], p.z - e.position[2]) <= e.radius && Math.abs(p.y - e.position[1]) < 3) return i;
     }
     return -1;
@@ -110,6 +115,7 @@ export class BombMode implements ModeLogic {
     this.site = -1;
     this.action = null;
     this.carrier = null;
+    this.guards.clear();
     this.handOut();
   }
 
@@ -297,7 +303,16 @@ export class BombMode implements ModeLogic {
     victim.respawnTick = Infinity;
   }
 
+  /**
+   * Sent back by a Rewind Mine: their planting or defusing is over, wherever they end up (runAction alone only notices
+   * a move sideways). The bomb goes along with its carrier, however long they have had it (owner, 2026-12-24).
+   */
+  rewound(c: Combatant): void {
+    if (this.action?.slot === c.slot) this.action = null;
+  }
+
   onLeave(c: Combatant): void {
+    this.guards.drop(c.slot);
     if (this.carrier === c.slot) this.drop(c);
   }
 
@@ -358,13 +373,27 @@ export class BombMode implements ModeLogic {
     return this.carrier === c.slot;
   }
 
+  /**
+   * The bot carrying the bomb at a site, and one defender within reach of it once it's down, stand still and crouch,
+   * still shooting, until it's done, as a player would (Breakthrough's do the same): kept to their way, bots broke off
+   * nearly every plant and defuse by walking on.
+   */
+  botInput(c: Combatant, input: PlayerInput): void {
+    if (!c.alive || c.mount || this.restartAt !== null) return;
+    const a = this.action;
+    if (a ? a.slot !== c.slot : this.state === BOMB_PLANTED ? !this.canDefuse(c) : this.state !== BOMB_CARRIED || this.carrier !== c.slot || this.siteAt(c.move.pos) < 0) return;
+    input.forward = 0;
+    input.right = 0;
+    input.buttons = (input.buttons & ~(BUTTON_JUMP | BUTTON_SPRINT | BUTTON_PRONE)) | BUTTON_CROUCH;
+  }
+
   /** Each side's way from its spawn to every site (the attackers to plant, the defenders to hold it). */
   botTrips(): readonly BotTripSpec[] {
     const out: BotTripSpec[] = [];
     for (const team of [this.attackers, this.defenders]) {
       const home = teamHome(this.host.spawnPoints, this.spawnTeam(team));
       if (!home) continue;
-      for (const [, e] of this.sites()) out.push({ team, from: home, to: { x: e.position[0], y: e.position[1], z: e.position[2] }, kind: team === this.attackers ? 'attack' : 'defend' });
+      for (const [, e] of this.sites) out.push({ team, from: home, to: { x: e.position[0], y: e.position[1], z: e.position[2] }, kind: team === this.attackers ? 'attack' : 'defend' });
     }
     return out;
   }
@@ -372,10 +401,11 @@ export class BombMode implements ModeLogic {
   /**
    * Attackers: the carrier heads for a site (one per round), the rest go with
    * it or fetch a dropped bomb; after the plant they guard it. Defenders split
-   * between the sites, and rush the bomb once it's down.
+   * between the sites (GuardPosts), and rush the bomb once it's down; with
+   * somebody defusing it, the others cover close by.
    */
   botGoal(c: Combatant): BotGoal | null {
-    const sites = this.sites();
+    const sites = this.sites;
     if (!sites.length) return null;
     const target = sites[this.round % sites.length]![1];
     const targetPos = { x: target.position[0], y: target.position[1], z: target.position[2] };
@@ -385,8 +415,9 @@ export class BombMode implements ModeLogic {
       if (this.carrier === c.slot) return { pos: targetPos, radius: Math.max(1, target.radius * 0.4) };
       return { pos: targetPos, radius: target.radius + 4 };
     }
-    if (this.state === BOMB_PLANTED) return { pos: this.pos, radius: 1 };
-    const guard = sites[c.slot % sites.length]![1];
+    if (this.state === BOMB_PLANTED) return { pos: this.pos, radius: this.action && this.action.slot !== c.slot ? COVER_RADIUS : 1 };
+    const post = this.guards.of(c.slot, sites.map(([i]) => i));
+    const guard = sites.find(([i]) => i === post)![1];
     return { pos: { x: guard.position[0], y: guard.position[1], z: guard.position[2] }, radius: guard.radius + 2 };
   }
 }

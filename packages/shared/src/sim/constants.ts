@@ -52,6 +52,14 @@ export const PLAYER = {
   killY: -40,
 } as const;
 
+/** The bots' navmesh's cell (m; nav/index.ts). */
+export const NAV_CELL = 0.2;
+/**
+ * The steepest ground that players and bots both walk (metres up a metre): PLAYER.maxSlopeDegrees for players; the bots'
+ * navmesh ends earlier (37 degrees), as Recast drops a cell whose neighbours on either side lie more than a step apart.
+ */
+export const WALK_SLOPE = Math.min(Math.tan((PLAYER.maxSlopeDegrees * Math.PI) / 180), PLAYER.maxStepHeight / (2 * NAV_CELL));
+
 /**
  * Hitbox margin (owner, 2026-11-04: generous padding): added to every measured hit shape (sim/hitbox.ts) so players'
  * hit rates and TTK stay about where they were with the old 0.8 m-wide capsule, while each look keeps its own
@@ -124,3 +132,6 @@ export const quantize = (v: number): number => Math.round(v * STATE_QUANTUM) / S
  * CTF map, no map edits: MapMaker warns about such spawns (map/validateScenario.ts, ctf.spawn_near_flag).
  */
 export const CTF_SPAWN_CLEAR = 20;
+
+/** Touching a flag: within this many metres of it (horizontally), and close in height (modes/ctf.ts; the client's ring round a flag to step out of). */
+export const FLAG_TOUCH_RADIUS = 1.3;

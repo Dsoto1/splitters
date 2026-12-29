@@ -8,8 +8,7 @@ import { $, escapeHtml as escape, plural } from './editorDom.ts';
  * follows the theme and will change and what stays (shared editor/paintLayers.ts), then offers:
  * - **Change N things**: the theme changes, and with it everything that follows it;
  * - **Keep current look**: the theme changes for new pieces and the palette, and what is built keeps today's look: a set
- *   piece the style it wears, the rest pinned as your paint. The frames of doors and windows in built walls are always
- *   in the theme's trim, so they change all the same, and the note says so;
+ *   piece the style it wears, the rest pinned as your paint, the frames of doors and windows in built walls too;
  * - **Cancel**: nothing changes (the select that asked goes back).
  * Change and Keep current look are one undo step each. A change that would change nothing built skips the dialog.
  * With a terrain whose Ground theme isn't the new theme's match, a tick box (off; the owner's 4a) changes the Ground
@@ -27,9 +26,9 @@ export function changeStructureTheme(app: EditorApp, to: string, done: () => voi
   // The Ground theme too (Phase 4): offered when the new theme's match isn't the terrain's Ground theme.
   const match = matchingGroundTheme(to);
   const ground = doc.terrain && terrainGroundTheme(doc.terrain).id !== match ? groundThemeImpact(doc, match) : null;
-  if (n === 0 && !ground) {
+  if (n === 0 && !ground && !impact.framesChange) {
     app.run('Change theme', setThemeCommand(doc, to));
-    app.toast(`Structure theme: ${name(to)} (${impact.framesFollow ? 'nothing built follows it but the frames of doors and windows' : 'nothing built follows it, so nothing else changed'})`);
+    app.toast(`Structure theme: ${name(to)} (nothing built follows it, so nothing else changed)`);
     return done();
   }
   const keep = keepCurrentLookCommand(doc, app.setPieceLib, to, boxes);
@@ -41,11 +40,12 @@ export function changeStructureTheme(app: EditorApp, to: string, done: () => voi
   const lines: { cls: string; id: string; html: string }[] = [];
   if (impact.surfacesChange) lines.push({ cls: 'tw-change', id: 'surfaces', html: `<b>${plural(impact.surfacesChange, 'surface')}</b> follow${impact.surfacesChange === 1 ? 's' : ''} the theme and will change.` });
   if (impact.piecesChange) lines.push({ cls: 'tw-change', id: 'pieces', html: `<b>${plural(impact.piecesChange, 'set piece')}</b> use${impact.piecesChange === 1 ? 's' : ''} the theme's look and will change.` });
+  if (impact.framesChange) lines.push({ cls: 'tw-change', id: 'frames', html: `The frames of doors and windows in <b>${plural(impact.framesChange, 'built wall')}</b> follow the theme and will change.` });
   lines.push({ cls: 'tw-stay', id: 'painted', html: `<b>${plural(impact.surfacesPainted, 'surface')} you painted</b> stay${impact.surfacesPainted === 1 ? 's' : ''} as ${impact.surfacesPainted === 1 ? 'it is' : 'they are'}.` });
   if (impact.piecesOwnLook) lines.push({ cls: 'tw-stay', id: 'ownlook', html: `<b>${plural(impact.piecesOwnLook, 'set piece')}</b> with a style of ${impact.piecesOwnLook === 1 ? 'its' : 'their'} own stay${impact.piecesOwnLook === 1 ? 's' : ''}.` });
   if (impact.skyFollows) lines.push({ cls: 'tw-info', id: 'sky', html: 'The sky and backdrop follow the theme too.' });
   const approx = keep.approximate.length;
-  const keepNote = `Keep current look: the theme changes for new pieces and the palette; what is built now keeps today's look (a set piece keeps the style it wears, the rest becomes your paint)${approx ? `, but ${plural(approx, 'block')} that showed two of the theme's materials (top and sides) keep${approx === 1 ? 's' : ''} the one ${approx === 1 ? 'it shows' : 'they show'} most: a block is one material` : ''}.${impact.framesFollow ? " The frames of doors and windows in built walls aren't kept: they take the new theme's trim." : ''} Either way it is one undo step.`;
+  const keepNote = `Keep current look: the theme changes for new pieces and the palette; what is built now keeps today's look (a set piece keeps the style it wears, the rest becomes your paint)${approx ? `, but ${plural(approx, 'block')} that showed two of the theme's materials (top and sides) keep${approx === 1 ? 's' : ''} the one ${approx === 1 ? 'it shows' : 'they show'} most: a block is one material` : ''}. Either way it is one undo step.`;
   dialog.innerHTML = `
     <h2 id="ed-theme-title">Change the Structure theme to ${escape(name(to))}?</h2>
     <p class="ed-note" id="ed-theme-was">Now: ${escape(name(from))}.</p>
@@ -66,9 +66,10 @@ export function changeStructureTheme(app: EditorApp, to: string, done: () => voi
       return g ? { kind: 'batch', commands: [cmd, g] } : cmd;
     };
     if (choice === 'change') app.run(withGround ? 'Change theme and Ground theme' : 'Change theme', both(setThemeCommand(app.doc, to), false));
+    else if (choice === 'keep' && keep.refused) app.toast(`Can't keep the look: ${keep.refused}`, true);
     else if (choice === 'keep') {
       app.run('Change theme, keep the look', both(keep.command, true));
-      app.toast(`Structure theme: ${name(to)}${withGround ? ` and Ground theme: ${groundThemeDef(match).displayName}` : ''} · what is built keeps its look${impact.framesFollow ? ', but for the frames of doors and windows' : ''}`);
+      app.toast(`Structure theme: ${name(to)}${withGround ? ` and Ground theme: ${groundThemeDef(match).displayName}` : ''} · what is built keeps its look`);
     }
     done();
   };

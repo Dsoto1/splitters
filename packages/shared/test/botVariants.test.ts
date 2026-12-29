@@ -103,9 +103,14 @@ describe('random bots wear variant looks', () => {
   });
 
   it('60 bots wear 60 different characters', () => {
-    const list = botsOf(filled(31_337, 60));
-    expect(new Set(list.map((c) => lookBase(c.look))).size).toBe(60);
-    expect(list.some((c) => lookBase(c.look) !== c.look)).toBe(true);
+    // Four matches: one alone can deal no variant at all (about one or two of the 60 bots wear one).
+    let variants = 0;
+    for (const seed of [31_337, 31_338, 31_339, 31_340]) {
+      const list = botsOf(filled(seed, 60));
+      expect(new Set(list.map((c) => lookBase(c.look))).size).toBe(60);
+      variants += list.filter((c) => lookBase(c.look) !== c.look).length;
+    }
+    expect(variants).toBeGreaterThan(0);
   });
 
   it('names and body sizes follow the variant worn', () => {

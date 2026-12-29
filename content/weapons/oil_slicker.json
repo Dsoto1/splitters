@@ -46,7 +46,6 @@
   },
   "view": {
     "model": "guns/cryo_slick_sprayer.glb",
-    "fallback": "weapons/oil_slicker.glb",
     "muzzleAt": [0, 0.075, 0.425],
     "held": { "medium": "guns/cryo_slick_sprayer.medium.glb", "high": "guns/cryo_slick_sprayer.high.glb" },
     "viewOffset": [0.2, -0.2, 0.42],

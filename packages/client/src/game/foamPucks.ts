@@ -77,13 +77,21 @@ function build(gun: TransformNode): Gauge {
   return { pucks, out: [], at: performance.now() };
 }
 
-/** The gauge on `gun` (made at the first call) at `charges`; called every frame the cannon is in your hands. */
-export function showCharges(gun: TransformNode, charges: number): void {
+/**
+ * The gauge on `gun` (made at the first call) at `charges`; called every frame the cannon is in your hands. Null: dark,
+ * telling nothing (an EMP has your display: empOut.ts); it is gone at once, and back at once as it then is.
+ */
+export function showCharges(gun: TransformNode, charges: number | null): void {
   let g = gauges.get(gun);
   if (!g) gauges.set(gun, (g = build(gun)));
   const now = performance.now();
   const step = Math.max(0, (now - g.at) / 1000) / MOVE_SECONDS;
   g.at = now;
+  if (charges === null) {
+    for (const p of g.pucks) p.setEnabled(false);
+    g.out.length = 0;
+    return;
+  }
   g.pucks.forEach((p, i) => {
     const want = i < charges ? 1 : 0;
     const had = g.out[i] ?? want;

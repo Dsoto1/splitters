@@ -19,6 +19,7 @@ import { RegisterKHR_materials_transmission } from '@babylonjs/loaders/glTF/2.0/
 import { RegisterKHR_texture_basisu } from '@babylonjs/loaders/glTF/2.0/Extensions/KHR_texture_basisu.pure';
 import { KhronosTextureContainer2 } from '@babylonjs/core/Misc/khronosTextureContainer2';
 import { versioned } from '../assetUrl.ts';
+import { decoderPool } from './ktx2Workers.ts';
 
 // GPU-compressed maps (KTX2 with Basis Universal: the characters' colour and normal maps, tools/content/ktx2.mjs).
 // Babylon's decoder transcodes each to what the GPU takes (BC7 on desktops, ASTC or ETC on phones; plain RGBA where
@@ -38,6 +39,9 @@ KhronosTextureContainer2.URLConfig = {
   wasmMSCTranscoder: KTX2('msc_basis_transcoder.wasm'),
   wasmZSTDDecoder: KTX2('zstddec.wasm'),
 };
+// (One at least: on a device that says it has a single core Babylon has none, and ktx2Uploads.ts' gate lets as many through at once as there are.)
+KhronosTextureContainer2.DefaultNumWorkers = Math.max(1, KhronosTextureContainer2.DefaultNumWorkers);
+if (typeof Worker === 'function') KhronosTextureContainer2.WorkerPool = decoderPool(KhronosTextureContainer2.URLConfig, KhronosTextureContainer2.DefaultNumWorkers);
 
 // First the on-demand factories for all of them, then the eager ones replace theirs (order matters).
 registerBuiltInGLTFExtensions();

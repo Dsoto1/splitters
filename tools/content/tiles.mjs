@@ -88,7 +88,7 @@ function schemas(root, materials, edgeIds = []) {
   const segment = obj({ u: pair, y: pair, 't?': num, 'repeat?': repeat });
   const trimPiece = obj({
     'base?': pair, 'cornice?': pair, 'frame?': obj({ half: num, top: num }), 'window?': obj({ u: tup(2), y: tup(2) }),
-    'arch?': obj({ u: tup(2), y: tup(2), count: int, band: num, 'key?': num, 'depth?': num, 'keyDepth?': num }),
+    'arch?': obj({ u: tup(2), y: tup(2), count: int, band: num, 'key?': num, 'depth?': num, 'keyDepth?': num, 'pointed?': bool, 'closed?': bool }),
     'u?': pair, 'y?': pair, 'depth?': num, 'v?': tup(2), 'repeat?': repeat, 'outside?': bool,
     'surface?': obj({ material: en(materials), 'tint?': str }),
   });
@@ -119,7 +119,7 @@ function schemas(root, materials, edgeIds = []) {
   };
   const part = obj({
     ...Object.fromEntries(Object.entries(builders).map(([k, s]) => [`${k}?`, s])),
-    'kind?': en(['solid', 'wall', 'floor', 'trim', 'prop']), 'yaw?': num, 'pitch?': num, 'roll?': num, 'tex?': num, 'surface?': surface,
+    'kind?': en(['solid', 'wall', 'floor', 'trim', 'prop']), 'yaw?': num, 'pitch?': num, 'roll?': num, 'tex?': num, 'surface?': surface, 'paint?': en(['solids']),
   });
   // Builders that hold parts or name an edge style (map/catalog.ts TurnedPart, WallRunPart): a turned group of any
   // parts (itself a part, so groups nest) and a wall run of an edge style along any segment.
@@ -134,7 +134,9 @@ function schemas(root, materials, edgeIds = []) {
   const port = obj({ 'side?': en(sides), 'level?': int, 'cell?': tup(2, int), 'bore?': en(['S', 'L']), 'family?': str, 'allSides?': int, 'perimeter?': tup(2, int), 'levels?': arr(int, 1) });
   const tile = obj({
     id: str, displayName: str, category: en(categories), 'blurb?': str, 'cells?': arr(tup(3, int), 1), 'footprint?': arr(int, 2),
-    floors: arr(int), ports: arr(port), 'open?': bool, 'edgeDefault?': str, 'edgeDefaults?': map(str), 'configurable?': bool,
+    floors: arr(int), ports: arr(port), 'open?': bool, 'edgeDefault?': str, 'edgeDefaults?': map(str), 'configurable?': bool, 'unlisted?': bool,
+    // The side the palette's picture shows (map/catalog.ts): seen from -z, or, where its wall stands there, from +z.
+    'pictured?': en(['back']),
     'model?': obj({ file: str, 'lift?': num }), 'solids?': arr(part), 'extraFloors?': arr(part), 'notes?': notes,
     // MapMaker's tile options that are tiles of their own (map/catalog.ts TILE_OPTIONS): this tile is `tile` with `option` on.
     'optionOf?': obj({ tile: str, option: en(['sideWalls', 'underGround', 'gate', 'openUnder', 'belowGround']) }),
@@ -177,15 +179,30 @@ function checkValue(v, s, path, out = []) {
 
 // ---------------------------------------------------------------- references
 
+/** Every tile and edge style a map's JSON names: [kind, id]. A side is a style, or { style, anchor, door } (map/schema.ts, BuildingEdge). */
+export function namedInMap(value, out = []) {
+  if (Array.isArray(value)) for (const v of value) namedInMap(v, out);
+  else if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) {
+      if (k === 'tile' && typeof v === 'string') out.push(['tile', v]);
+      else if (k === 'edges' && v && typeof v === 'object' && !Array.isArray(v)) {
+        for (const side of Object.values(v)) {
+          const style = typeof side === 'string' ? side : side?.style;
+          if (typeof style === 'string') out.push(['edge', style]);
+        }
+      } else namedInMap(v, out);
+    }
+  }
+  return out;
+}
+
 /** Tile ids and edge styles the maps and the Style Packs name: [kind, id, where]. */
 function namedElsewhere(root) {
   const named = [];
   const maps = join(root, 'maps');
   if (existsSync(maps)) {
     for (const f of readdirSync(maps).filter((x) => x.endsWith('.json')).sort()) {
-      const text = readFileSync(join(maps, f), 'utf8');
-      for (const m of text.matchAll(/"tile":\s*"([^"]+)"/g)) named.push(['tile', m[1], `maps/${f}`]);
-      for (const m of text.matchAll(/"edges":\s*\{([^}]*)\}/g)) for (const e of m[1].matchAll(/:\s*"([^"]+)"/g)) named.push(['edge', e[1], `maps/${f}`]);
+      for (const [kind, id] of namedInMap(JSON.parse(readFileSync(join(maps, f), 'utf8')))) named.push([kind, id, `maps/${f}`]);
     }
   }
   const packs = 'packages/shared/src/editor/stylePacks.ts';
@@ -285,7 +302,8 @@ export function build(content, root = ROOT) {
         if (!(a.u[0] < a.u[1])) problems.push(`${where}: ${path}.arch.u: the springing points [u0, u1] with u0 < u1`);
         if (!(a.y[0] < a.y[1])) problems.push(`${where}: ${path}.arch.y: [springing, crown] with the crown higher`);
         if (!(a.count >= 1) || !(a.band > 0)) problems.push(`${where}: ${path}.arch: count at least 1 and band (the voussoirs' depth, m) above 0`);
-        if (a.y[1] - a.y[0] > (a.u[1] - a.u[0]) / 2) problems.push(`${where}: ${path}.arch: a segmental arch rises at most half its span`);
+        if (!a.pointed && a.y[1] - a.y[0] > (a.u[1] - a.u[0]) / 2 + 1e-9) problems.push(`${where}: ${path}.arch: a segmental arch rises at most half its span`);
+        if (a.pointed && (a.count % 2 || a.y[1] - a.y[0] <= (a.u[1] - a.u[0]) / 2)) problems.push(`${where}: ${path}.arch: a pointed arch rises more than half its span, with an even count of stones`);
         if (a.keyDepth !== undefined && !(a.keyDepth >= 0)) problems.push(`${where}: ${path}.arch.keyDepth (how much prouder the keystone stands, m) must be 0 or more`);
         return { arch: a, ...(t.outside ? { outside: true } : {}), ...own };
       }

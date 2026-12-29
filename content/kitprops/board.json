@@ -8,7 +8,7 @@
       "category": "Furniture",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 5): a 3 x 1.2 m wall chalkboard in a wooden frame with a chalk ledge, chalk and a duster; its back on -z, hung 0.85 m up in the classroom bays. Collides as nothing (thinner than the wall it hangs on). Variants: green slate, black slate, a white board in a metal frame."
+        "1": "First version (St. Jasper's step 5): a 3 x 1.2 m wall chalkboard in a wooden frame with a chalk ledge, chalk and a duster; its back on -z, hung 0.85 m up in the classroom bays. Collides as nothing (thinner than the wall it hangs on). Variants: green slate, black slate, a white board in a metal frame."
       },
       "size": [
         3.0,
@@ -86,7 +86,7 @@
       "category": "Furniture",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 5): a pull-down screen 2.4 m wide, its roller case under the ceiling and the sheet pulled part way down (0.8 m), a weighted bar and a pull cord; its back on -z. Collides as nothing. A plain matt sheet: nothing glows."
+        "1": "First version (St. Jasper's step 5): a pull-down screen 2.4 m wide, its roller case under the ceiling and the sheet pulled part way down (0.8 m), a weighted bar and a pull cord; its back on -z. Collides as nothing. A plain matt sheet: nothing glows."
       },
       "size": [
         2.4,
@@ -144,7 +144,7 @@
       "category": "Town & Market",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 5, photo 19): an outdoor notice board 2 m wide on two posts, a cork board 0.9 to 1.9 m up with blank sheets pinned on both faces, under a small gabled roof of shingles to 2.6 m. Collides as its box."
+        "1": "First version (St. Jasper's step 5, photo 19): an outdoor notice board 2 m wide on two posts, a cork board 0.9 to 1.9 m up with blank sheets pinned on both faces, under a small gabled roof of shingles to 2.6 m. Collides as its box."
       },
       "size": [
         2.0,
@@ -210,7 +210,7 @@
       "category": "Furniture",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 5b): a 7 m string of triangular pennants (0.28 m wide, 0.36 m drop) sagging 0.1 m along x, to hang along a wall under the ceiling; its top is the prop's top. Both faces drawn; plain colours, no marks. Collides as nothing. Variants: school (royal purple, white, red: St. John's colours), bright."
+        "1": "First version (St. Jasper's step 5b): a 7 m string of triangular pennants (0.28 m wide, 0.36 m drop) sagging 0.1 m along x, to hang along a wall under the ceiling; its top is the prop's top. Both faces drawn; plain colours, no marks. Collides as nothing. Variants: school (royal purple, white, red: St. Jasper's colours), bright."
       },
       "size": [
         7.0,
@@ -268,7 +268,7 @@
       "category": "Furniture",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): four flags hung out over a hall from a wall or a beam, 1.75 m apart: each on a pole sloping down and out, the flag hanging under it across the hall's length, both faces drawn. Colour fields of our own (bands, pales, quarters, a border, a chevron, a bar) in seven colours picked by the seed: no country's flag and no school's. They hang still. Its top is where the poles are fixed. Collides as nothing."
+        "1": "First version (St. Jasper's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): four flags hung out over a hall from a wall or a beam, 1.75 m apart: each on a pole sloping down and out, the flag hanging under it across the hall's length, both faces drawn. Colour fields of our own (bands, pales, quarters, a border, a chevron, a bar) in seven colours picked by the seed: no country's flag and no school's. They hang still. Its top is where the poles are fixed. Collides as nothing."
       },
       "size": [
         7.0,

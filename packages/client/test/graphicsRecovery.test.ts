@@ -149,6 +149,50 @@ describe('after a lost WebGL context comes back (GR01)', () => {
     expect(engine.onContextRestoredObservable.observers.length).toBe(before);
   });
 
+  it('the loading gate makes one set of the shadow squares that came in one burst after another', async () => {
+    const { engine } = recordingEngine();
+    let t = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => t);
+    const s = new Scene(engine);
+    const cam = new FreeCamera('cam', new Vector3(0, 2, -10), s);
+    s.activeCamera = cam;
+    const sun = new DirectionalLight('sun', new Vector3(-0.3, -1, 0.2), s);
+    const atmosphere = new Atmosphere(s, cam, sun, new TransformNode('view', s), 'medium');
+    const wall = async (x: number) => {
+      const box = CreateBox(`wall${x}`, { width: 4, height: 3, depth: 0.5 }, s);
+      box.material = new StandardMaterial(`wall_mat${x}`, s);
+      box.position.set(x, 1.5, 10);
+      box.freezeWorldMatrix();
+      await new Promise((r) => setTimeout(r, 0));
+      return box;
+    };
+    // Three bursts, a second apart: three sets, the same square three times over.
+    const walls = [];
+    for (const x of [6, 14, 22]) {
+      walls.push(await wall(x));
+      s.render();
+      t += 1000;
+      s.render();
+    }
+    expect(atmosphere.proxyStats).toEqual({ proxies: 3, sources: 3 });
+    // And one that has only just come in.
+    walls.push(await wall(30));
+    atmosphere.joinStatic();
+    expect(atmosphere.proxyStats).toEqual({ proxies: 1, sources: 4 });
+    const map = sun.getShadowGenerator()!.getShadowMap()!;
+    const proxies = () => map.renderList!.filter((m) => (m.metadata as { shadowProxy?: boolean } | null)?.shadowProxy);
+    expect(proxies().map((m) => m.getTotalIndices())).toEqual([4 * 36]);
+    for (const w of walls) expect(map.renderList).not.toContain(w);
+    // Nothing new: left alone. One goes: the set is made again without it.
+    const [set] = proxies();
+    atmosphere.joinStatic();
+    expect(proxies()).toEqual([set]);
+    walls[1]!.dispose();
+    s.render();
+    expect(proxies().map((m) => m.getTotalIndices())).toEqual([3 * 36]);
+    atmosphere.dispose();
+  });
+
   it('the static shadow proxies are made again from their sources, after two losses', async () => {
     const { engine, uploads } = recordingEngine();
     let t = 1000;
@@ -289,7 +333,7 @@ describe('after a lost WebGL context comes back: the static shadow cache', () =>
     const internals = gen as unknown as { _renderSubMeshForShadowMap: (sub: unknown) => void; isReady: (sub: unknown, i: boolean, t: boolean) => boolean };
     internals._renderSubMeshForShadowMap = (sub) => void internals.isReady(sub, false, false);
     // The cache as Atmosphere attaches it, with a depth copy that needs no WebGL2 here.
-    const depth = { copy: () => {}, dispose: () => {} };
+    const depth = { copy: () => true, dispose: () => {} };
     const cache = new (ShadowCache as unknown as new (...a: unknown[]) => ShadowCache)(s, gen, null, depth, 1);
     // As after a restore: the static casters drawn again, the leaves' map not in yet.
     cache.invalidate();

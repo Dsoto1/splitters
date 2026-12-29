@@ -15,6 +15,9 @@
 // packages/shared/src/content/kitProps.generated.ts (the families as PropDefinitions, their variants' files, the aliases).
 // Deterministic: only seeded random numbers (env/rng.mjs), vertex data rounded before writing.
 
+import { blockWallMesh, foxMesh, rockSpireMesh, roundArchMesh, signpostMesh, stagMesh, tallColumnMesh, timberSupportMesh, wallPierMesh } from './kit/garden.mjs';
+import { canisterRackMesh, generatorMesh, graveMoundMesh, oldBookcaseMesh, pipeRackMesh, poleFlagMesh, pumpkinMesh, roundShieldMesh, slopedSkipMesh, stationTableMesh, townSkipMesh } from './kit/oddments.mjs';
+import { brickRubbleMesh, brokenBarrierMesh, castBlockMesh, hangingMossMesh, rubbleMesh, stoneAltarMesh, stoutColumnMesh } from './kit/ruins.mjs';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -24,12 +27,13 @@ import { formatLock, readLock } from './lockfile.mjs';
 import { surfaceTypeIds } from './surface-types.mjs';
 import { loadPropManifest } from './props-manifest.mjs';
 import { writeKitModel } from './kit/glb.mjs';
-import { farLevel } from './kit/farLook.mjs';
+import { coloursLike, farLevel } from './kit/farLook.mjs';
 import { FILE as WEAR_FILE, MACRO as WEAR_MACRO, TILE as WEAR_TILE, weatheringTexture } from './kit/weathering.mjs';
 import { binMesh, crateMesh, framedCrateMesh } from './kit/crate.mjs';
 import { drumMesh } from './kit/drum.mjs';
 import { cartonMesh } from './kit/carton.mjs';
 import { barrierMesh, chainlinkMesh, fenceMesh, railingMesh, stoneWallMesh } from './kit/fence.mjs';
+import { tennisCourtMesh } from './kit/court.mjs';
 import { containerMesh } from './kit/container.mjs';
 import { ammoCratesMesh, armyCrateMesh, castBarrierMesh, crateStackMesh, plankCrateMesh, waterBarrierMesh } from './kit/cargo.mjs';
 import { bookcaseMesh, officeChairMesh, roundTableMesh, seatMesh, tableMesh } from './kit/furniture.mjs';
@@ -43,14 +47,40 @@ import { consoleMesh, valveMesh } from './kit/plant.mjs';
 import { cogMesh, hopperMesh, leverMesh, machineMesh, pistonMesh, scannerMesh, tallHopperMesh, windowMachineMesh } from './kit/machines.mjs';
 import { anvilMesh, coneMesh, glassPipeMesh, pipeStubMesh, workbenchMesh } from './kit/yard.mjs';
 import { coolantPipeMesh, pipeJunctionMesh } from './kit/pipes.mjs';
-import { bannerPostMesh, cairnMesh, chainPostMesh, courtMesh, fieldWallMesh, guardPostMesh, islandBedMesh, markerMesh, pierMesh, stoneBenchMesh, volleyNetMesh } from './kit/grounds.mjs';
+import { bannerPostMesh, cairnMesh, chainPostMesh, courtMesh, fieldWallMesh, fountainCornerMesh, guardPostMesh, islandBedMesh, markerMesh, parkingRowMesh, pierMesh, stoneBenchMesh, volleyNetMesh } from './kit/grounds.mjs';
+import { doorHardwareMesh, doorLeafMesh } from './kit/doors.mjs';
 import { closetFrontMesh, closetMesh, closetPairMesh, deskHutchMesh, deskPairMesh, doorMesh, sinkMirrorMesh, spireMesh, wallMirrorMesh } from './kit/academy.mjs';
 import { chalkboardMesh, clockFaceMesh, noticeBoardMesh, pennantMesh, schoolDesksMesh, screenMesh } from './kit/school.mjs';
-import { archLeavesMesh, altarMesh, bleacherMesh, courtLinesMesh, crestMesh, fittingsMesh, honoursMesh, hoopMesh, organMesh, pewMesh, poolLanesMesh, stainedGlassMesh, trophyCaseMesh, vaultBayMesh } from './kit/campus.mjs';
+import { archLeavesMesh, altarMesh, bleacherMesh, courtLinesMesh, crestMesh, fittingsMesh, gatewaySignMesh, honoursMesh, hoopMesh, organMesh, pewMesh, poolLanesMesh, schoolFittingsMesh, stainedGlassMesh, trophyCaseMesh, vaultBayMesh } from './kit/campus.mjs';
 import { birdMesh, facetRoofMesh, globeMesh, lanternMesh, leadedMesh, parabolaArchMesh, pressMesh, ridgeRoofMesh, roundRoofMesh, rugMesh } from './kit/library.mjs';
+import { layersApart, onePlane } from './kit/coplanar.mjs';
 import { awningMesh, bikeRackMesh, bollardMesh, busStopMesh, mailboxMesh, newsBoxMesh, spoolMesh } from './kit/street.mjs';
 import { arcadeMesh, bellStandMesh, chandelierMesh, drinkStationMesh, fireplaceMesh, flagRowMesh, lecternMesh, messTableMesh, panelWindowMesh, servingLineMesh, timberCeilingMesh, walkInDoorMesh } from './kit/messhall.mjs';
+import { classStoneMesh, mulchBedMesh } from './kit/classstones.mjs';
+import { gravestonesMesh, obeliskMesh } from './kit/graves.mjs';
+import { flagpoleMesh } from './kit/flagpole.mjs';
+import { lampPostMesh, lanternPostMesh } from './kit/lamps.mjs';
+import { barrelMesh, brokenPotMesh, fountainMesh, potMesh, smallPlantMesh } from './kit/vessel.mjs';
+import { bannerMesh, campfireMesh, handCartMesh, lanternMesh as tinLanternMesh, leanToMesh, logMesh, longTentMesh, rowboatMesh, shelterMesh, stumpMesh } from './kit/camp.mjs';
+import { candlesMesh, chestMesh, coffinMesh, coinBagMesh, coinsMesh, skullMesh } from './kit/tomb.mjs';
+import { nameSignMesh, powerLineMesh, roadLightMesh, signGantryMesh, trafficLightMesh } from './kit/roads.mjs';
+import { flatwagonMesh, locomotiveMesh } from './kit/train.mjs';
+import { armyTruckMesh, floodMastMesh, fuelTankMesh, guardFrameMesh, palletMesh, storageTankMesh, waterTowerMesh, yardLampMesh } from './kit/depot.mjs';
+import { guidewayMesh, skypierMesh, skypylonMesh, skytrainMesh } from './kit/skytrain.mjs';
+import { canisterMesh, cargocrateMesh, computerbankMesh, globetableMesh, maptableMesh, oreskipMesh, powerunitMesh, standconsoleMesh, stationchairMesh, stationdeskMesh, supplychestMesh, terminalMesh, walldisplayMesh, wideconsoleMesh } from './kit/station.mjs';
+import { hopperwagonMesh, passengerMesh, trackMesh } from './kit/wagons.mjs';
+import { containercarMesh, dieselMesh, lightwagonMesh, metrocarMesh, tankcarMesh, tramMesh } from './kit/stock.mjs';
 import { domeArchMesh, domeCapMesh, domeDrumMesh, domeMesh, domePanelMesh, domeTrimMesh } from './kit/dome.mjs';
+import { setMesh } from './kit/set.mjs';
+import { pottedMesh } from './kit/potted.mjs';
+import { bedsteadMesh, bunkBedMesh, crewBunkMesh, drawersMesh } from './kit/bedroom.mjs';
+import { viewportMesh, itemStandMesh, airlockMesh, cablesMesh, floorFanMesh, floorLightMesh, floorPlateMesh, floorVentMesh, floorWindowMesh, frameworkMesh, hullColumnMesh, hullDoorwayMesh, hullSectionMesh, hullWallMesh, lightGlobeMesh, pipeColumnMesh, platformMesh } from './kit/hull.mjs';
+import { barStoolMesh, clubSofaMesh, columnPlantMesh, deskLampMesh, floorLampMesh, glassChandelierMesh, kitchenUnitMesh, leafyPlantMesh, openShelfMesh, pedestalTableMesh, rolledSofaMesh, roundBinMesh, slimFridgeMesh, slimOvenMesh } from './kit/house.mjs';
+import { cookPotMesh, fireRingMesh, forkedLogMesh, gasBottleMesh, ironSheetMesh, litCampfireMesh, loosePlanksMesh, parasolMesh, petrolCanMesh, pottedPlantMesh, powderKegMesh, radioMesh, rucksackMesh, shovelMesh, torchMesh, wheelieBinMesh } from './kit/supply.mjs';
+import { cornerDeskMesh, pailMesh, tavernTableMesh, televisionMesh, wideRugMesh } from './kit/living.mjs';
+import { backedBenchMesh, bareTreeMesh, brokenStoneMesh, carvedChairMesh, clusterPedestalMesh, crossStoneMesh, deskComputerMesh, fireBowlMesh, hayBaleMesh, hungBannerMesh, openCoffinMesh, roundStoneMesh, shortColumnMesh, stonePillarMesh, swordRackMesh, trestleTableMesh, wallTorchMesh } from './kit/hall.mjs';
+import { bottleCrateMesh, coatRackMesh, firstAidMesh, homeFireMesh, longTableMesh, openCartonMesh, palmMesh, roundRugMesh, speakerMesh } from './kit/home.mjs';
+import { basinMesh, showerMesh, sinkUnitMesh, toiletMesh, tubMesh } from './kit/washroom.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const MANIFEST = 'content/kitprops.json';
@@ -60,8 +90,8 @@ const OUT = 'packages/client/public/kit';
 const SHARED = 'packages/shared/src/content/kitProps.generated.ts';
 
 /** Generator kinds and what makes each. */
-export const KINDS = { crate: crateMesh, framed: framedCrateMesh, bin: binMesh, drum: drumMesh, carton: cartonMesh, fence: fenceMesh, railing: railingMesh, stonewall: stoneWallMesh, barrier: barrierMesh, container: containerMesh, table: tableMesh, seat: seatMesh, bookcase: bookcaseMesh, shelf: shelfMesh, wallshelf: wallShelfMesh, stall: stallMesh, counter: counterMesh, wastebin: wasteBinMesh, sofa: sofaMesh, cabinet: cabinetMesh, appliance: applianceMesh, roundtable: roundTableMesh, officechair: officeChairMesh, bed: bedMesh, cornersofa: cornerSofaMesh, yokecrate: yokeCrateMesh, sign: signMesh, conveyor: conveyorMesh, freezer: freezerMesh, cart: cartMesh, bakery: bakeryMesh, checkout: checkoutMesh, chestfreezer: chestFreezerMesh, bottlereturn: bottleReturnMesh, produce: produceMesh, console: consoleMesh, valve: valveMesh, machine: machineMesh, windowmachine: windowMachineMesh, hopper: hopperMesh, tallhopper: tallHopperMesh, piston: pistonMesh, scanner: scannerMesh, lever: leverMesh, cog: cogMesh, glasspipe: glassPipeMesh, pipestub: pipeStubMesh, workbench: workbenchMesh, cone: coneMesh, anvil: anvilMesh, coolantpipe: coolantPipeMesh, pipejunction: pipeJunctionMesh, dome: domeMesh, domecap: domeCapMesh, domepanel: domePanelMesh, domedrum: domeDrumMesh, dometrim: domeTrimMesh, domearch: domeArchMesh, door: doorMesh, archleaves: archLeavesMesh, spire: spireMesh, deskhutch: deskHutchMesh, closet: closetMesh, closetfront: closetFrontMesh, deskpair: deskPairMesh, closetpair: closetPairMesh, sinkmirror: sinkMirrorMesh, wallmirror: wallMirrorMesh, cairn: cairnMesh, chainpost: chainPostMesh, pier: pierMesh, fieldwall: fieldWallMesh, bannerpost: bannerPostMesh, marker: markerMesh, stonebench: stoneBenchMesh, islandbed: islandBedMesh, guardpost: guardPostMesh, volleynet: volleyNetMesh, court: courtMesh, awning: awningMesh, bollard: bollardMesh, bikerack: bikeRackMesh, mailbox: mailboxMesh, newsbox: newsBoxMesh, busstop: busStopMesh, spool: spoolMesh, chainlink: chainlinkMesh, chalkboard: chalkboardMesh, screen: screenMesh, noticeboard: noticeBoardMesh, schooldesks: schoolDesksMesh, pennants: pennantMesh, clockface: clockFaceMesh, pew: pewMesh, stainedglass: stainedGlassMesh, altar: altarMesh, organ: organMesh, crest: crestMesh, trophycase: trophyCaseMesh, honours: honoursMesh, vaultbay: vaultBayMesh, bleacher: bleacherMesh, courtlines: courtLinesMesh, hoop: hoopMesh, poollanes: poolLanesMesh, fittings: fittingsMesh, timberceiling: timberCeilingMesh, arcade: arcadeMesh, messtable: messTableMesh, servingline: servingLineMesh, drinkstation: drinkStationMesh, lectern: lecternMesh, bellstand: bellStandMesh, chandelier: chandelierMesh, flagrow: flagRowMesh, fireplace: fireplaceMesh, panelwindow: panelWindowMesh, walkindoor: walkInDoorMesh, facetroof: facetRoofMesh, roundroof: roundRoofMesh, ridgeroof: ridgeRoofMesh, press: pressMesh, globe: globeMesh, rug: rugMesh, lantern: lanternMesh, leaded: leadedMesh, parabolaarch: parabolaArchMesh, bird: birdMesh, plankcrate: plankCrateMesh, cratestack: crateStackMesh, armycrate: armyCrateMesh, ammocrates: ammoCratesMesh, castbarrier: castBarrierMesh, waterbarrier: waterBarrierMesh };
-const { num, int, str, en, tup, arr, obj, map } = shape;
+export const KINDS = { rubble: rubbleMesh, brickrubble: brickRubbleMesh, castblock: castBlockMesh, brokenbarrier: brokenBarrierMesh, stonealtar: stoneAltarMesh, stoutcolumn: stoutColumnMesh, hangingmoss: hangingMossMesh, television: televisionMesh, widerug: wideRugMesh, pail: pailMesh, cornerdesk: cornerDeskMesh, taverntable: tavernTableMesh, piperack: pipeRackMesh, oldbookcase: oldBookcaseMesh, fusiongenerator: generatorMesh, slopedskip: slopedSkipMesh, townskip: townSkipMesh, canisterrack: canisterRackMesh, stationtable: stationTableMesh, poleflag: poleFlagMesh, gravemound: graveMoundMesh, pumpkin: pumpkinMesh, roundshield: roundShieldMesh, stag: stagMesh, fox: foxMesh, blockwall: blockWallMesh, signpost: signpostMesh, tallcolumn: tallColumnMesh, wallpier: wallPierMesh, roundarch: roundArchMesh, rockspire: rockSpireMesh, timbersupport: timberSupportMesh, toilet: toiletMesh, basin: basinMesh, showerstall: showerMesh, sinkunit: sinkUnitMesh, bathtub: tubMesh, walltorch: wallTorchMesh, firebowl: fireBowlMesh, shortcolumn: shortColumnMesh, clusterpedestal: clusterPedestalMesh, stonepillar: stonePillarMesh, crossstone: crossStoneMesh, brokenstone: brokenStoneMesh, roundstone: roundStoneMesh, backedbench: backedBenchMesh, haybale: hayBaleMesh, baretree: bareTreeMesh, hungbanner: hungBannerMesh, trestletable: trestleTableMesh, carvedchair: carvedChairMesh, swordrack: swordRackMesh, opencoffin: openCoffinMesh, deskcomputer: deskComputerMesh, pottedplant: pottedPlantMesh, petrolcan: petrolCanMesh, wheeliebin: wheelieBinMesh, parasoltable: parasolMesh, gasbottle: gasBottleMesh, rucksack: rucksackMesh, standtorch: torchMesh, ironsheet: ironSheetMesh, forkedlog: forkedLogMesh, portradio: radioMesh, powderkeg: powderKegMesh, looseplanks: loosePlanksMesh, litcampfire: litCampfireMesh, firering: fireRingMesh, digshovel: shovelMesh, cookpot: cookPotMesh, desklamp: deskLampMesh, floorlamp: floorLampMesh, openshelf: openShelfMesh, columnplant: columnPlantMesh, leafyplant: leafyPlantMesh, kitchenunit: kitchenUnitMesh, slimoven: slimOvenMesh, slimfridge: slimFridgeMesh, clubsofa: clubSofaMesh, rolledsofa: rolledSofaMesh, barstool: barStoolMesh, roundbin: roundBinMesh, pedestaltable: pedestalTableMesh, glasschandelier: glassChandelierMesh, viewport: viewportMesh, itemstand: itemStandMesh, airlock: airlockMesh, hullsection: hullSectionMesh, hullcolumn: hullColumnMesh, pipecolumn: pipeColumnMesh, framework: frameworkMesh, hullwall: hullWallMesh, hulldoorway: hullDoorwayMesh, floorplate: floorPlateMesh, floorfan: floorFanMesh, floorlight: floorLightMesh, floorvent: floorVentMesh, cables: cablesMesh, platform: platformMesh, floorwindow: floorWindowMesh, lightglobe: lightGlobeMesh, terminal: terminalMesh, stationdesk: stationdeskMesh, standconsole: standconsoleMesh, wideconsole: wideconsoleMesh, computerbank: computerbankMesh, walldisplay: walldisplayMesh, globetable: globetableMesh, maptable: maptableMesh, powerunit: powerunitMesh, stationchair: stationchairMesh, supplychest: supplychestMesh, cargocrate: cargocrateMesh, canister: canisterMesh, oreskip: oreskipMesh, skytrain: skytrainMesh, guideway: guidewayMesh, skypylon: skypylonMesh, skypier: skypierMesh, guardframe: guardFrameMesh, floodmast: floodMastMesh, yardlamp: yardLampMesh, pallet: palletMesh, fueltank: fuelTankMesh, storagetank: storageTankMesh, watertower: waterTowerMesh, armytruck: armyTruckMesh, roadlight: roadLightMesh, trafficlight: trafficLightMesh, namesign: nameSignMesh, signgantry: signGantryMesh, powerline: powerLineMesh, crate: crateMesh, framed: framedCrateMesh, bin: binMesh, drum: drumMesh, carton: cartonMesh, fence: fenceMesh, railing: railingMesh, stonewall: stoneWallMesh, barrier: barrierMesh, container: containerMesh, table: tableMesh, seat: seatMesh, bookcase: bookcaseMesh, shelf: shelfMesh, wallshelf: wallShelfMesh, stall: stallMesh, counter: counterMesh, wastebin: wasteBinMesh, sofa: sofaMesh, cabinet: cabinetMesh, appliance: applianceMesh, roundtable: roundTableMesh, officechair: officeChairMesh, bed: bedMesh, cornersofa: cornerSofaMesh, yokecrate: yokeCrateMesh, sign: signMesh, conveyor: conveyorMesh, freezer: freezerMesh, cart: cartMesh, bakery: bakeryMesh, checkout: checkoutMesh, chestfreezer: chestFreezerMesh, bottlereturn: bottleReturnMesh, produce: produceMesh, console: consoleMesh, valve: valveMesh, machine: machineMesh, windowmachine: windowMachineMesh, hopper: hopperMesh, tallhopper: tallHopperMesh, piston: pistonMesh, scanner: scannerMesh, lever: leverMesh, cog: cogMesh, glasspipe: glassPipeMesh, pipestub: pipeStubMesh, workbench: workbenchMesh, cone: coneMesh, anvil: anvilMesh, coolantpipe: coolantPipeMesh, pipejunction: pipeJunctionMesh, dome: domeMesh, domecap: domeCapMesh, domepanel: domePanelMesh, domedrum: domeDrumMesh, dometrim: domeTrimMesh, domearch: domeArchMesh, door: doorMesh, archleaves: archLeavesMesh, spire: spireMesh, deskhutch: deskHutchMesh, closet: closetMesh, closetfront: closetFrontMesh, deskpair: deskPairMesh, closetpair: closetPairMesh, sinkmirror: sinkMirrorMesh, wallmirror: wallMirrorMesh, cairn: cairnMesh, chainpost: chainPostMesh, pier: pierMesh, fieldwall: fieldWallMesh, bannerpost: bannerPostMesh, marker: markerMesh, stonebench: stoneBenchMesh, islandbed: islandBedMesh, guardpost: guardPostMesh, volleynet: volleyNetMesh, court: courtMesh, awning: awningMesh, bollard: bollardMesh, bikerack: bikeRackMesh, mailbox: mailboxMesh, newsbox: newsBoxMesh, busstop: busStopMesh, spool: spoolMesh, chainlink: chainlinkMesh, tenniscourt: tennisCourtMesh, chalkboard: chalkboardMesh, screen: screenMesh, noticeboard: noticeBoardMesh, schooldesks: schoolDesksMesh, pennants: pennantMesh, clockface: clockFaceMesh, pew: pewMesh, stainedglass: stainedGlassMesh, altar: altarMesh, organ: organMesh, crest: crestMesh, trophycase: trophyCaseMesh, honours: honoursMesh, vaultbay: vaultBayMesh, bleacher: bleacherMesh, courtlines: courtLinesMesh, hoop: hoopMesh, poollanes: poolLanesMesh, fittings: fittingsMesh, timberceiling: timberCeilingMesh, arcade: arcadeMesh, messtable: messTableMesh, servingline: servingLineMesh, drinkstation: drinkStationMesh, lectern: lecternMesh, bellstand: bellStandMesh, chandelier: chandelierMesh, flagrow: flagRowMesh, fireplace: fireplaceMesh, panelwindow: panelWindowMesh, walkindoor: walkInDoorMesh, facetroof: facetRoofMesh, roundroof: roundRoofMesh, ridgeroof: ridgeRoofMesh, press: pressMesh, globe: globeMesh, rug: rugMesh, lantern: lanternMesh, leaded: leadedMesh, parabolaarch: parabolaArchMesh, bird: birdMesh, plankcrate: plankCrateMesh, cratestack: crateStackMesh, armycrate: armyCrateMesh, ammocrates: ammoCratesMesh, castbarrier: castBarrierMesh, waterbarrier: waterBarrierMesh, set: setMesh, schoolfittings: schoolFittingsMesh, potted: pottedMesh, gravestones: gravestonesMesh, obelisk: obeliskMesh, flagpole: flagpoleMesh, gatewaysign: gatewaySignMesh, pot: potMesh, brokenpot: brokenPotMesh, barrel: barrelMesh, shelter: shelterMesh, campfire: campfireMesh, smallplant: smallPlantMesh, tinlantern: tinLanternMesh, polebanner: bannerMesh, leanto: leanToMesh, coins: coinsMesh, coinbag: coinBagMesh, skull: skullMesh, candles: candlesMesh, coffin: coffinMesh, chest: chestMesh, stump: stumpMesh, log: logMesh, longtent: longTentMesh, handcart: handCartMesh, rowboat: rowboatMesh, fountain: fountainMesh, lamppost: lampPostMesh, lanternpost: lanternPostMesh, locomotive: locomotiveMesh, passenger: passengerMesh, hopperwagon: hopperwagonMesh, railtrack: trackMesh, containercar: containercarMesh, tankcar: tankcarMesh, lightwagon: lightwagonMesh, diesel: dieselMesh, metrocar: metrocarMesh, tram: tramMesh, flatwagon: flatwagonMesh, bedstead: bedsteadMesh, bunkbed: bunkBedMesh, drawers: drawersMesh, crewbunk: crewBunkMesh, coatrack: coatRackMesh, homefire: homeFireMesh, palm: palmMesh, bottlecrate: bottleCrateMesh, speaker: speakerMesh, roundrug: roundRugMesh, longtable: longTableMesh, opencarton: openCartonMesh, firstaid: firstAidMesh, parkingrow: parkingRowMesh, fountaincorner: fountainCornerMesh, classstone: classStoneMesh, mulchbed: mulchBedMesh, doorleaf: doorLeafMesh, doorhardware: doorHardwareMesh };
+const { num, int, str, bool, en, tup, arr, obj, map } = shape;
 const ID = /^kit\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/;
 const mm = (v) => Math.round(v * 1000) / 1000;
 const sha = (b) => createHash('sha256').update(b).digest('hex').slice(0, 16);
@@ -73,6 +103,15 @@ export function load(root = ROOT) {
   return { manifest, types };
 }
 
+/** A family's variant as a set takes it (kit/set.mjs): its levels as its generator makes them, and what it collides as. */
+const pieceOf = (f, index) => {
+  const v = f.variants.find((x) => x.index === index);
+  const levels = f.lods.map((_, i) => KINDS[f.generator.kind](v.seed, f.size, { ...f.generator, ...(v.set ?? {}) }, v.look, i));
+  return { levels, boxes: boxesOf(f, levels[0]) };
+};
+/** A family's collision boxes (m, in its own frame): its generator's finer ones, its whole size, or none. */
+const boxesOf = (f, mesh) => (mesh.boxes?.length ? mesh.boxes : f.collide === 'none' ? [] : [[-f.size[0] / 2, 0, -f.size[2] / 2, f.size[0] / 2, f.size[1], f.size[2] / 2]]).map((b) => b.map(mm));
+
 /** Check the content's shape and references: { problems, families }. */
 export function validate(content, root = ROOT) {
   const problems = [];
@@ -81,7 +120,7 @@ export function validate(content, root = ROOT) {
   const catalogue = loadPropManifest();
   const categories = new Set(catalogue.props.map((p) => p.category));
   const m = content.manifest;
-  problems.push(...check(m, obj({ $comment: str, generatorVersion: int, pack: obj({ id: str, title: str, creator: str, url: str, license: str, licenseFile: str }), budgets: obj({ maxBytes: int, 'maxBytesByKind?': map(int), triangles: map(arr(int, 1)) }), 'farLooks?': arr(str, 1), aliases: map(obj({ model: str, variant: int, scale: num, 'ownSize?': en([true]) })) }), MANIFEST));
+  problems.push(...check(m, obj({ $comment: str, generatorVersion: int, pack: obj({ id: str, title: str, creator: str, url: str, license: str, licenseFile: str }), budgets: obj({ maxBytes: int, 'maxBytesByKind?': map(int), triangles: map(arr(int, 1)) }), 'farLooks?': arr(str, 1), aliases: map(obj({ model: str, variant: int, scale: num, 'ownSize?': en([true]), 'why?': str })) }), MANIFEST));
   for (const k of Object.keys(m.budgets?.maxBytesByKind ?? {})) if (!KINDS[k]) problems.push(`${MANIFEST}: budgets.maxBytesByKind.${k}: not a generator kind`);
   for (const k of Object.keys(m.budgets?.triangles ?? {})) if (!KINDS[k]) problems.push(`${MANIFEST}: budgets.triangles.${k}: not a generator kind (${Object.keys(KINDS).join(', ')})`);
   const families = [];
@@ -89,16 +128,16 @@ export function validate(content, root = ROOT) {
   for (const { file, data } of content.types) {
     for (const k of Object.keys(data)) if (!['$comment', 'type', 'props'].includes(k)) problems.push(`${file}: unknown field "${k}"`);
     const spec = obj({
-      id: str, displayName: str, category: str, assetVersion: int, notes: map(str), size: tup(3), 'bounds?': en(['within']), 'collide?': en(['none']), 'passage?': obj({ frame: num }), surface: str, detail: str, 'wear?': en(['steel']),
-      'breakable?': obj({ health: num, debris: str, 'blast?': obj({ radius: num, damage: num, edge: num }) }),
+      id: str, displayName: str, category: str, 'pictured?': en(['back']), assetVersion: int, notes: map(str), size: tup(3), 'bounds?': en(['within']), 'collide?': en(['none']), 'passage?': obj({ frame: num }), surface: str, detail: str, 'wear?': en(['steel']), 'panes?': str, 'flame?': obj({ fx: en(['brazier', 'torch', 'candle', 'campfire']), at: tup(3), size: num }),
+      'breakable?': obj({ health: num, debris: str, 'blast?': obj({ radius: num, damage: num, edge: num }) }), 'unbreakable?': bool,
       generator: obj({ kind: en(Object.keys(KINDS)) }),
       lods: arr(obj({ distance: num }), 1),
-      variants: arr(obj({ index: int, name: str, seed: int, look: map(str), 'set?': map(str) }), 1),
+      variants: arr(obj({ index: int, name: str, seed: int, look: map(str), 'set?': map(str), 'grain?': num }), 1),
     });
     for (const [i, p] of (data.props ?? []).entries()) {
       const where = `${file}: props[${i}] (${p?.id})`;
       // Generator settings are the generator's own (checked by what it reads); the rest is strict.
-      const bad = check({ ...p, generator: { kind: p?.generator?.kind }, variants: (p?.variants ?? []).map((v) => ({ index: v?.index, name: v?.name, seed: v?.seed, look: {}, ...(v?.set ? { set: {} } : {}) })) }, spec, where);
+      const bad = check({ ...p, generator: { kind: p?.generator?.kind }, variants: (p?.variants ?? []).map((v) => ({ index: v?.index, name: v?.name, seed: v?.seed, look: {}, ...(v?.set ? { set: {} } : {}), ...(v?.grain === undefined ? {} : { grain: v.grain }) })) }, spec, where);
       problems.push(...bad);
       if (bad.length) continue;
       if (!ID.test(p.id) || p.id.split('.')[1] !== data.type) problems.push(`${where}: id must be kit.${data.type}.<name> (lower case, digits, _)`);
@@ -111,17 +150,47 @@ export function validate(content, root = ROOT) {
       if (p.size.some((v) => !(v > 0))) problems.push(`${where}: size must be above 0 on every axis`);
       if (p.bounds === 'within' && p.breakable) problems.push(`${where}: a part with bounds "within" cannot be breakable (its debris would be its whole box)`);
       if (p.breakable && !/^#[0-9a-f]{6}$/.test(p.breakable.debris)) problems.push(`${where}: breakable.debris must be #rrggbb`);
+      if (p.panes !== undefined && (!/^#[0-9a-f]{6}$/.test(p.panes) || p.wear)) problems.push(`${where}: panes (the colour a lamp's glass shines in at night) must be #rrggbb, on a family without wear`);
+      if (p.unbreakable !== undefined && (p.generator.kind !== 'set' || p.breakable)) problems.push(`${where}: "unbreakable" is the word of a set whose pieces can break and which can't itself; any other family that doesn't break has no "breakable"`);
       const idx = p.variants.map((v) => v.index);
       if (new Set(idx).size !== idx.length || idx.some((v) => v < 0 || v > 255)) problems.push(`${where}: variant indices must be distinct, 0–255`);
       if (p.variants[0]?.index !== 0) problems.push(`${where}: the first variant must be index 0 (the default)`);
+      if (p.variants.some((v) => v.grain !== undefined && (!(v.grain >= 0 && v.grain < 1) || !details.get(p.detail)?.detail))) problems.push(`${where}: a variant's grain (how much of its detail's colour a coat of paint leaves) must be 0 or more and under 1, on a detail with a picture`);
       const names = p.variants.map((v) => v.name);
       if (new Set(names).size !== names.length || names.some((n) => !/^[a-z][a-z0-9_]*$/.test(n))) problems.push(`${where}: variant names must be distinct lower-case words`);
       if (p.lods[0].distance !== 0 || p.lods.some((l, j) => j && l.distance <= p.lods[j - 1].distance)) problems.push(`${where}: lods must start at 0 m and increase`);
       families.push({ ...p, type: data.type, file, detailSpec: details.get(p.detail) });
     }
   }
-  // Aliases: a catalogue prop (still there: its file stays until no map needs it) → a family and one of its variants.
   const byId = new Map(families.map((f) => [f.id, f]));
+  // Sets (kit/set.mjs): several kit pieces as one prop, each a family that stands here, with the set's surface and detail.
+  for (const f of families) {
+    if (f.generator.kind !== 'set') continue;
+    // A piece that can be shot to pieces as a prop of its own stands for good in a set that can't: the set says so.
+    const breaks = [...new Set(f.variants.flatMap((v) => (Array.isArray(v.set?.of) ? v.set.of : []).map((p) => p?.prop)))].filter((id) => byId.get(id)?.breakable);
+    if (breaks.length && !f.breakable && f.unbreakable !== true) problems.push(`${f.file}: ${f.id}: ${breaks.join(', ')} can be shot to pieces, the set can't: "unbreakable": true if that is meant, else a "breakable" of its own`);
+    if (!breaks.length && f.unbreakable !== undefined) problems.push(`${f.file}: ${f.id}: none of its pieces breaks, so it needs no "unbreakable"`);
+    for (const v of f.variants) {
+      const where = `${f.file}: ${f.id}#${v.name}`;
+      const bad = check(v.set, obj({ of: arr(obj({ prop: str, variant: int, at: tup(3), 'turn?': int }), 2) }), where);
+      problems.push(...bad);
+      if (bad.length) continue;
+      for (const p of v.set.of) {
+        const part = byId.get(p.prop);
+        if (!part) problems.push(`${where}: no kit family ${p.prop}`);
+        else if (part.generator.kind === 'set') problems.push(`${where}: ${p.prop} is a set itself`);
+        else if (!part.variants.some((x) => x.index === p.variant)) problems.push(`${where}: ${p.prop} has no variant ${p.variant}`);
+        else if (part.surface !== f.surface || part.detail !== f.detail) problems.push(`${where}: ${p.prop} is ${part.surface} with the detail ${part.detail}, the set ${f.surface} with ${f.detail} (one material a model)`);
+        else if (part.wear) problems.push(`${where}: ${p.prop} is weathered: it stays a prop of its own`);
+        // (A doorway's link for the bots runs along its prop's own z: the set has to say the same one, or the way through is lost.)
+        else if (part.passage && !(f.passage && !p.turn && p.at[0] === 0 && p.at[1] === 0 && Math.abs(p.at[2] + part.passage.frame - f.passage.frame) < 0.005)) problems.push(`${where}: ${p.prop} is a doorway: it stays a prop of its own, or the set says its "passage" where it stands (frame ${(p.at[2] + part.passage.frame).toFixed(2)}, unturned, at x 0)`);
+      }
+    }
+    // Its pieces come with it (`set.parts`), as their own generators make them, so a set is made like any other family
+    // (`KINDS[kind](seed, size, { ...generator, ...set }, look, level)`); `build` hands in their finished levels instead.
+    if (!problems.length) f.variants = f.variants.map((v) => ({ ...v, set: { ...v.set, parts: v.set.of.map((p) => ({ ...pieceOf(byId.get(p.prop), p.variant), at: p.at, turn: p.turn ?? 0 })) } }));
+  }
+  // Aliases: a catalogue prop (still there: its file stays until no map needs it) → a family and one of its variants.
   const known = new Set(catalogue.props.map((p) => `prop.${p.id}`));
   for (const [from, a] of Object.entries(m.aliases ?? {})) {
     const f = byId.get(a.model);
@@ -135,6 +204,13 @@ export function validate(content, root = ROOT) {
     if (a.ownSize && (was?.collide !== 'none' || f?.collide !== 'none')) problems.push(`${MANIFEST}: aliases.${from}: ownSize only for a prop and a family that both collide as nothing (collide: "none")`);
   }
   return { problems, families };
+}
+
+/** A variant's detail: under paint (`grain`) most of the picture's colour is covered, its relief stays. */
+function detailOf(f, v) {
+  if (v.grain === undefined) return f.detailSpec;
+  const d = f.detailSpec.detail;
+  return { ...f.detailSpec, detail: { ...d, albedo: +(d.albedo * v.grain).toFixed(3), roughness: +(d.roughness * v.grain).toFixed(3) } };
 }
 
 /** Build every output in memory: { files, lock, lockFiles, shared, families, report }. */
@@ -157,7 +233,14 @@ export async function build(content, families) {
     if (was !== undefined) aliasCap.set(k, Math.min(aliasCap.get(k) ?? Infinity, was));
   }
   const kept = new Map(existsSync(join(ROOT, LOCK)) ? readLock(join(ROOT, LOCK)).files.filter((x) => x.far).map((x) => [x.src, x.far]) : []);
-  for (const f of families) {
+  // A set (kit/set.mjs) is put together from its pieces' finished levels: they are built first (the lists below stay in
+  // the families' own order).
+  const inSets = new Map(families.filter((f) => f.generator.kind === 'set').flatMap((f) => f.variants.flatMap((v) => v.set.of.map((p) => [`${p.prop}#${p.variant}`, null]))));
+  const order = new Map(families.map((f, i) => [f.id, i]));
+  // Every variant's finished levels, as they are written (for the tests).
+  const meshes = new Map();
+  const drawn = new Map(); // (The levels' corners before their layers were moved apart, for the test.)
+  for (const f of [...families].sort((a, b) => (a.generator.kind === 'set') - (b.generator.kind === 'set'))) {
     const make = KINDS[f.generator.kind];
     const [, type, name] = f.id.split('.');
     const variants = [];
@@ -167,13 +250,14 @@ export async function build(content, families) {
     let boxes;
     for (const v of f.variants) {
       const g = { ...f.generator, ...(v.set ?? {}) };
+      if (f.generator.kind === 'set') g.parts = v.set.of.map((p) => ({ ...inSets.get(`${p.prop}#${p.variant}`), at: p.at, turn: p.turn ?? 0 }));
       const levels = f.lods.map((l, i) => ({ distance: l.distance, mesh: make(v.seed, f.size, g, v.look, i) }));
       let far;
       const made = levels.map((l) => l.mesh);
       // (A weathered level 0 gives the colours its rust makes from afar, `farC`, for the lighter levels to bake from.)
       const full = made[0].farC ? Object.assign(Object.create(Object.getPrototypeOf(made[0])), made[0], { C: made[0].farC }) : made[0];
       const wear = f.wear ? { map: WEAR_FILE, tile: WEAR_TILE, macro: WEAR_MACRO } : null;
-      // `tight`: a variant whose file came out over the byte budget keeps every lighter level within the generator's own
+      // `tight`: a variant whose file came out over the budget (bytes, or its kind's triangles) keeps every lighter level within the generator's own
       // triangles (recoloured at most: a whole dome's level 1 grew to 900 triangles); remembered in the lock.
       const bake = (was, tight) => {
         const plans = [];
@@ -186,11 +270,16 @@ export async function build(content, families) {
         }
         return plans;
       };
-      if (farTypes.has(type)) {
-        const was = kept.get(`${f.id}#${v.name}`) ?? [];
+      // (A lamp's lighter levels stay its own: baked ones have no first texture coordinates, so its glass would go out from afar.)
+      if (farTypes.has(type) && f.panes) far = made.slice(1).map(() => ({ key: 'own', how: 'own' }));
+      else if (farTypes.has(type)) {
+        // (A record of another number of levels is of an earlier piece: found anew.)
+        const before = kept.get(`${f.id}#${v.name}`) ?? [];
+        const was = before.length === levels.length - 1 ? before : [];
         // A variant kept at its own levels for its bytes (below) stays so without searching again.
         far = was[0]?.key === 'own' ? was.map((p) => ({ ...p })) : bake(was, !!was[0]?.tight);
-        const over = async () => (await writeKitModel(`${type}_${name}_${v.name}`, levels, f.detailSpec, wear)).length > maxBytesOf(m.budgets, f.generator.kind);
+        const most = m.budgets.triangles[f.generator.kind] ?? [];
+        const over = async () => levels.some((l, i) => l.mesh.triangles > (most[i] ?? Infinity)) || (await writeKitModel(`${type}_${name}_${v.name}`, levels, detailOf(f, v), wear, f.panes)).length > maxBytesOf(m.budgets, f.generator.kind);
         if (!was[0]?.tight && was[0]?.key !== 'own' && (await over())) far = bake([], true);
         // Still over: the generator's own levels as they were.
         if (far.some((p) => p.how !== 'own') && (await over())) {
@@ -198,8 +287,23 @@ export async function build(content, families) {
           far = far.map(() => ({ key: 'own', how: 'own', tight: true }));
         }
       }
+      // The farthest level's fields have the colours the one before shows there (kit/farLook.mjs). From far away the depth buffer can't tell a pane from its
+      // frame: the lighter levels' layers stand further apart (kit/coplanar.mjs). Where the first left two colours in one plane (lines of a court that cross),
+      // the level keeps its own colours.
+      const reaches = f.lods.map((l) => l.distance);
+      const plain = levels.map((l) => [Array.from(l.mesh.P), Array.from(l.mesh.C)]);
+      const mended = levels.map((l, i) => i > 1 && coloursLike(l.mesh, levels[i - 1].mesh) > 0);
+      drawn.set(`${f.id}#${v.name}`, levels.map((l) => Float64Array.from(l.mesh.P)));
+      for (let i = 1; i < levels.length; i++) {
+        levels[i].mesh = layersApart(levels[i].mesh, reaches, i, f.size);
+        if (!mended[i] || !onePlane(levels[i].mesh).length) continue;
+        [levels[i].mesh.P, levels[i].mesh.C] = plain[i];
+        levels[i].mesh = layersApart(levels[i].mesh, reaches, i, f.size);
+      }
+      meshes.set(`${f.id}#${v.name}`, levels.map((l) => l.mesh));
       const t = levels.map((l) => l.mesh.triangles);
       const own = levels[0].mesh.boxes?.length ? levels[0].mesh.boxes.map((b) => b.map(mm)) : null;
+      if (inSets.has(`${f.id}#${v.index}`)) inSets.set(`${f.id}#${v.index}`, { levels: levels.map((l) => l.mesh), boxes: boxesOf(f, levels[0].mesh) });
       if (own && f.collide === 'none') throw new Error(`${f.id}#${v.name}: gives collision boxes, but its family has no collision (collide: "none")`);
       if (f.bounds === 'within' && !own && f.collide !== 'none') throw new Error(`${f.id}#${v.name}: bounds "within" needs its own collision boxes (it does not fill its size), or collide: "none"`);
       if (v === f.variants[0]) boxes = own;
@@ -217,16 +321,17 @@ export async function build(content, families) {
       tris ??= t.map(() => 0);
       t.forEach((n, i) => (tris[i] = Math.max(tris[i], n)));
       const file = `kit/${type}.${name}.${v.name}.glb`;
-      const glb = await writeKitModel(`${type}_${name}_${v.name}`, levels, f.detailSpec, wear);
+      const glb = await writeKitModel(`${type}_${name}_${v.name}`, levels, detailOf(f, v), wear, f.panes);
       files.set(file, glb);
       lockFiles.push({ file, sha256: sha(glb), bytes: glb.length, triangles: t[0], lodTriangles: t, source: m.pack.id, ...(m.budgets.maxBytesByKind?.[f.generator.kind] ? { budget: f.generator.kind } : {}), src: `${f.id}#${v.name}`, generatorVersion: m.generatorVersion, assetVersion: f.assetVersion, bounds: boundsOf(levels[0].mesh), ...(far ? { far } : {}) });
       variants.push({ index: v.index, name: v.name, file });
       report.push(`${f.id}#${v.name}: ${t.join(' / ')} triangles, ${glb.length} B`);
     }
     const size = f.size.map(mm);
-    props.push({ id: f.id, file: variants[0].file, displayName: f.displayName, category: f.category, size, collision: f.collide === 'none' ? null : size, ...(boxes ? { boxes } : {}), ...(f.breakable ? { breakable: { health: f.breakable.health, ...(f.breakable.blast ? { blast: { radius: f.breakable.blast.radius, damage: f.breakable.blast.damage, edge: f.breakable.blast.edge } } : {}), debris: f.breakable.debris } } : {}) });
+    props.push({ id: f.id, file: variants[0].file, displayName: f.displayName, category: f.category, ...(f.pictured ? { pictured: f.pictured } : {}), size, collision: f.collide === 'none' ? null : size, ...(boxes ? { boxes } : {}), ...(f.breakable ? { breakable: { health: f.breakable.health, ...(f.breakable.blast ? { blast: { radius: f.breakable.blast.radius, damage: f.breakable.blast.damage, edge: f.breakable.blast.edge } } : {}), debris: f.breakable.debris } } : {}), ...(f.flame ? { flame: { fx: f.flame.fx, at: f.flame.at, size: f.flame.size } } : {}) });
     render.push({ id: f.id, kind: f.generator.kind, assetVersion: f.assetVersion, surface: f.surface, lods: f.lods.map((l) => l.distance), triangles: tris, variants, ...(f.bounds === 'within' ? { within: true } : {}), ...(f.passage ? { passage: { frame: f.passage.frame } } : {}) });
   }
+  for (const list of [props, render]) list.sort((a, b) => order.get(a.id) - order.get(b.id));
   // The kit's shared weathering picture (kit/weathering.mjs), once, for every weathered family.
   if (families.some((f) => f.wear)) {
     const tex = await weatheringTexture();
@@ -237,7 +342,7 @@ export async function build(content, families) {
   const aliases = Object.entries(m.aliases ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)).map(([from, a]) => ({ from, model: a.model, variant: a.variant, scale: a.scale, ...(a.ownSize ? { ownSize: true } : {}) }));
   const lock = formatLock({ $comment: 'Generated by tools/content/kitprops.mjs from content/kitprops.json and content/kitprops/*.json. Do not edit by hand.', generatorVersion: m.generatorVersion, files: lockFiles });
   const within = new Set(families.filter((f) => f.bounds === 'within').map((f) => f.id));
-  return { files, lock, lockFiles, shared: renderShared(m, props, render, aliases), props, render, aliases, report, within };
+  return { files, lock, lockFiles, shared: renderShared(m, props, render, aliases), props, render, aliases, report, within, meshes, drawn };
 }
 
 /** A file's byte budget: its generator kind's own (`maxBytesByKind`; the lock names it as the file's `budget`), else the shared one. */
@@ -277,8 +382,8 @@ function renderShared(m, props, render, aliases) {
 
 /**
  * Budgets: bytes per file, triangles per level by generator kind, and against what each alias replaces: from its
- * first lighter level on, a variant has no more triangles than the retired prop had (content/props.lock.json), and
- * the family's size × the alias's scale is the retired prop's (its collision is unchanged as played).
+ * first lighter level on, a variant has no more triangles than the retired prop had (content/props.lock.json) or LIGHT, and
+ * the family's size × the alias's scale is the retired prop's, unless the alias says `why` it is not.
  */
 export function budgetProblems(content, out, root = ROOT) {
   const problems = [];
@@ -309,6 +414,9 @@ export function budgetProblems(content, out, root = ROOT) {
       } else if (bb.some((x, i) => Math.abs(x - want[i]) > 0.002)) problems.push(`${v.file}: bounds ${JSON.stringify(bb)} are not the family's size ${JSON.stringify(p.size)} (collision is that box)`);
     }
   }
+  // (Many old pieces were blocks of 4 to 100 triangles. A piece of ours may have this many from its first lighter level on, whatever the old one had:
+  // measured on every map with 192 kinds swapped at once, docs/coordination/2026-12-29-kit-swap.md.)
+  const LIGHT = 610;
   const old = readLock(join(root, 'content/props.lock.json'));
   const oldTris = new Map(old.files.map((f) => [f.file, f.triangles]));
   const catalogue = new Map(loadPropManifest().props.map((p) => [`prop.${p.id}`, p]));
@@ -320,9 +428,9 @@ export function budgetProblems(content, out, root = ROOT) {
     const was = oldTris.get(`props/${a.from.slice(5)}.glb`);
     const v = r.variants.find((x) => x.index === a.variant);
     const t = byFile.get(v.file).lodTriangles;
-    if (was !== undefined && t.length > 1 && t[1] > was) problems.push(`${a.from} → ${a.model}#${v.name}: ${t[1]} triangles from ${r.lods[1]} m, more than the ${was} of the prop it replaces`);
+    if (was !== undefined && t.length > 1 && t[1] > Math.max(was, LIGHT)) problems.push(`${a.from} → ${a.model}#${v.name}: ${t[1]} triangles from ${r.lods[1]} m, more than the ${was} of the prop it replaces and more than ${LIGHT}`);
     const oldSize = sizes.get(a.from);
-    if (oldSize && !a.ownSize && p.size.some((s, i) => Math.abs(s * a.scale - oldSize[i]) > 0.005)) problems.push(`${a.from} → ${a.model}: size ${JSON.stringify(p.size.map((s) => mm(s * a.scale)))} is not the retired prop's ${JSON.stringify(oldSize)} (its collision would change as played: list it, or match it)`);
+    if (oldSize && !a.ownSize && !content.manifest.aliases[a.from].why && p.size.some((s, i) => Math.abs(s * a.scale - oldSize[i]) > 0.005)) problems.push(`${a.from} → ${a.model}: size ${JSON.stringify(p.size.map((s) => mm(s * a.scale)))} is not the retired prop's ${JSON.stringify(oldSize)} (its collision would change as played: list it, or match it)`);
   }
   return problems;
 }

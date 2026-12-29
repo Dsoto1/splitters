@@ -137,6 +137,12 @@ is still a corpse when it respawns (corpses stay up to 32, sinking after some se
 play two bodies a look are not always that look's. The allocation rate moves with how many bodies a run builds and
 with the match; compare the build counts, not the totals.
 
+**Corrected 2026-12-28** (docs/perf/2026-12-28-stj-lasting). The 13 MB above compared two different matches. Measured inside
+one frozen moment, letting 39 to 45 kept bodies go frees 3.6 MB: about 0.09 MB each, so 16 more are about 1.5 MB. The
+builds that were left were not new looks: the full pool threw out a look's only spare. It now lets a look's second one go
+first, and on a computer keeps three for every four players, up to 48; phones, tablets, computers short of memory and
+Roulette keep 32.
+
 ## Snapshot format (2026-11-19)
 
 The last leftover: the match worker's snapshots, structured-cloned into new objects on the page 30 times a second

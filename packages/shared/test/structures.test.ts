@@ -27,6 +27,7 @@ import {
   seatCommand,
   serializeMap,
   snapHeight,
+  standsAtAnyHeight,
   structureCopyRows,
   structureDatum,
   structureIssues,
@@ -180,6 +181,36 @@ describe('placing: Snap and Free', () => {
     expect(structureDatum(doc.setPieces![0]!)).toBe(20);
     doc = applyCommand(doc, ok(seatCommand(doc, p.id, { mode: 'snap', at: 'average' }, undefined, lib)));
     expect(structureDatum(doc.setPieces![0]!)).toBeCloseTo(snapHeight(doc.terrain!, doc.setPieces![0]!, gatehouse() as never, 'average')!.datum, 1);
+  });
+});
+
+describe('a placed piece that is no building, at a height of its own', () => {
+  const at = (piece: string): MapDocument => ({ ...newMapDocument('Heights'), setPieces: [{ id: 'placed_1', piece, x: 2, y: 2, z: 0, rotation: 1, mirror: false }] });
+  const parts = (doc: MapDocument) => {
+    const x = expandSetPieces(doc, lib);
+    const mine = (q: { id: string }) => x.partOf.get(q.id) === 'placed_1';
+    return { tiles: x.map.classicStructure.tiles.filter(mine), entities: x.map.entities.filter(mine) };
+  };
+
+  it('every shipped piece without a tile rises whole: each part by the same, on a slope or in a dip', () => {
+    const whole = [...lib.pieces.values()].filter(standsAtAnyHeight);
+    expect(whole.map((d) => d.id)).toEqual(expect.arrayContaining(['setpiece.porch', 'setpiece.bandstand', 'setpiece.corner_tower_square']));
+    for (const def of whole)
+      for (const y of [-1.1, 0.35, 6.2]) {
+        const doc = at(def.id);
+        const after = applyCommand(doc, ok(seatCommand(doc, 'placed_1', { mode: 'free' }, y, lib)));
+        expect(structureDatum(after.setPieces![0]!)).toBeCloseTo(y, 6);
+        const [was, now] = [parts(doc), parts(after)];
+        expect(was.tiles).toEqual([]);
+        expect(now.entities.map((e) => [e.id, Math.round((e.position[1] - y) * 1e4) / 1e4 + 0])).toEqual(was.entities.map((e) => [e.id, Math.round(e.position[1] * 1e4) / 1e4 + 0]));
+      }
+  });
+
+  it('one with rooms or stairs stays on its level (its tiles would stay behind), and only a building snaps to the ground', () => {
+    const tiled = [...lib.pieces.values()].filter((d) => !standsAtAnyHeight(d));
+    expect(tiled.length).toBeGreaterThan(50);
+    for (const def of tiled.slice(0, 8)) expect(seatCommand(at(def.id), 'placed_1', { mode: 'free' }, 0.35, lib)).toEqual({ error: expect.stringContaining('whole levels') });
+    for (const how of ['average', 'lowest'] as const) expect(seatCommand({ ...at('setpiece.porch'), terrain: hill() }, 'placed_1', { mode: 'snap', at: how }, undefined, lib)).toEqual({ error: expect.stringContaining('only a building') });
   });
 });
 
@@ -341,6 +372,44 @@ describe('linked copies', () => {
     const inPlace = applyCommand(doc, ok(roomCommand(doc, { x0: ex, y0: ey, x1: ex + 1, y1: ey + 1 }, 0, 'room', lib, { inPlace: a.id })).command);
     expect(buildingsOn(inPlace, lib)).toHaveLength(1);
     expect(inPlace.setPieceDefs!.find((d) => d.id === 'local.gatehouse')!.building!.storeys.find((s) => s.z === 0)!.bays.length).toBeGreaterThan(6);
+  });
+
+  // IN-PLACE-JOIN: a room between a copy edited in place and a building drawn by hand makes one building of them, and which
+  // of the two stayed was the map's order: with the drawn building first the copy went into it and was gone from the map,
+  // the structure unchanged on the others.
+  describe.each([
+    ['the building drawn by hand', true],
+    ['the copy', false],
+  ])('edited in place beside a building drawn by hand, %s first in the map', (_first, drawnFirst) => {
+    const flat = { seat: { mode: 'free' }, datum: 0, ground: 'none' } as const;
+    /** Two Gatehouses, and north of the first, two bays off, a building drawn by hand. */
+    const beside = () => {
+      const a = place(hillMap(), { x: 0, y: 0, ...flat });
+      const b = place(a.doc, { x: 6, y: 6, ...flat });
+      const [x, y] = toMap(a.p, 0, 2);
+      const drawn = ok(roomCommand(b.doc, { x0: x, y0: y + 2, x1: x + 1, y1: y + 3 }, 0, 'room', lib));
+      const map = applyCommand(b.doc, drawn.command);
+      const own = map.setPieces!.find((p) => p.id === drawn.placement)!;
+      return { map: { ...map, setPieces: drawnFirst ? [own, a.p, b.p] : [a.p, b.p, own] }, a: a.p, b: b.p, own, x, y };
+    };
+    const ground = (doc: MapDocument, piece: string) => doc.setPieceDefs!.find((d) => d.id === piece)!.building!.storeys.find((s) => s.z === 0)!.bays.length;
+
+    it.each(['room', 'floor'] as const)('a %s touching both goes into the structure with that building, on every copy', (kind) => {
+      const { map, a, b, x, y } = beside();
+      const r = ok(roomCommand(map, { x0: x, y0: y, x1: x + 1, y1: y + 1 }, 0, kind, lib, { inPlace: a.id }));
+      const after = applyCommand(map, r.command);
+      expect(r.placement).toBe(a.id);
+      expect(after.setPieces!.map((p) => [p.id, p.piece])).toEqual([[a.id, 'local.gatehouse'], [b.id, 'local.gatehouse']]);
+      expect([ground(map, 'local.gatehouse'), ground(after, 'local.gatehouse')]).toEqual([6, 6 + 4 + 4]);
+      expect(after.setPieceDefs!.map((d) => d.id)).toEqual(['local.gatehouse']);
+    });
+
+    it('what touches only that building joins it, as on the map', () => {
+      const { map, a, own, x, y } = beside();
+      const r = ok(roomCommand(map, { x0: x, y0: y + 4, x1: x + 1, y1: y + 4 }, 0, 'room', lib, { inPlace: a.id }));
+      expect(r.placement).toBe(own.id);
+      expect(ground(applyCommand(map, r.command), 'local.gatehouse')).toBe(6);
+    });
   });
 
   it('a building drawn by hand is not a placed copy (it joins as before); one placed or shared is', () => {

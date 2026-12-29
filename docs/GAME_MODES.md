@@ -8,6 +8,7 @@
 | Capture the Flag | `core.ctf` | 2 | captures (default 3) | a **Flag Base** per team |
 | King of the Hill | `core.koth` | 2–8 | seconds on the hill (default 120) | one or more **Hills** |
 | Elimination | `core.elim` | 2–8 | rounds won (default 5) | what TDM needs |
+| Last Man Standing | `core.lastman` | none | rounds won (default 2 up to 16 players, 1 above) | what Deathmatch needs |
 | Co-op | `core.coop` | players vs NPCs | none (logic ends it) | NPC encounters |
 | Fort Wars | `core.forts` | 2 | captures (default 3) | a **Flag Base** per team (any CTF map) |
 | Disc Arena | `core.discs` | none | knock-offs (Match Setup suggests them by the players: 10 with 2, 20 with 6, 30 with 12) | listed in the map's modes (decks over a void) |
@@ -39,7 +40,7 @@ tick's kills (nothing later in the tick can change it).
 ## Spawns, protection and awards
 
 Every mode spawns people and bots by one rule (docs/BOTS.md, "Spawning"): each spawn point is scored for its
-distance to the nearest enemy, enemy sight lines to it and fresh deaths near it (team modes on shared spawns: living
+distance to the nearest enemy, enemy sight lines to it, fresh deaths near it and armed mines it stands on (team modes on shared spawns: living
 teammates near it and each side's own end of the map, so the sides don't swap ends; spawning beside a teammate picks
 one no enemy can see), and one is picked at random
 among the safest few. A point nobody has looked at for enemies in sight is never given: where
@@ -219,14 +220,19 @@ ended (12 s vote, 3 s winner, the map's load and the start countdown). Nobody is
 **Party presets** (Match setup, under the size presets; `PARTY_PRESETS`): Lunar Roulette, Spear Fight and **Fireteams**
 (Team Deathmatch where every person leads a squad of bots, squads sized to the map's teams; on a map without Team
 Deathmatch or under 8 a side it moves to one that suits: docs/FIRETEAMS_PLAN.md, "Part 3"). Host online and the invite
-link below bring a party in on one side.
+link below bring a party in, on one side while bots make room for them.
 
 **Parties** (`net/party.ts`): a party is a random tag a tab keeps (sessionStorage). Invite links carry it
 (`?join=CODE&party=TAG`: the host's in the Host tab, and anyone's who joined by code in the Match tab), so whoever
 follows one is in your party. `hello` carries the tag; a host keeps it on the player (`Combatant.party`, the roster's
 `py`), and **in team modes a joining member takes a bot's place on the team most of their party is on**
-(`Match.takeOverBot`, `partyTeam`), while it has a bot to give way; else the usual balance. Travelling (the vote,
-the rotation, Change map) everyone rejoins the next match with the same tag, so the party lands on one side again. Bots fill and leave as people join and leave, as
+(`Match.takeOverBot`, `partyTeam`), while it has a bot to give way; **else the usual balance, and the party's team only
+where no other is filled less, each against its own size** (`partySide`): four friends in a match without bots play two
+against two, and in Breakthrough the first friend comes against the host, so the round begins. Random and fixed sides
+(Match setup) are drawn as for anyone then. The players of one screen stand beside its first player as long as there
+is a bot there to make room, or no bot at all (docs/SPLIT_SCREEN.md, question 6). Travelling (the vote, the rotation,
+Change map) everyone rejoins the next match with the same tag, by the same rule; the host's own screen sits down first,
+all its players together, however early the friends are back (`MatchHost.start`, `seats`). Bots fill and leave as people join and leave, as
 before; **a join beyond the map's player cap for the mode is refused** ("match full: <map> takes N players"), a
 player coming back to a kept place excepted. Online → Join a friend's game takes a code or a pasted invite link, and
 offers **Rejoin your last friend's game** for six hours.
@@ -408,7 +414,7 @@ the forts (`sim/modes/forts.ts`, pieces and placement rules in
   rolling meadow with the bases 84 m apart on flat greens, a low ridge with
   two saddles across the middle and knolls on the flanks. Of the other CTF
   maps, the open ones work well: in a 40 s build test bots put up most of
-  their template on St John's, Twin Spires, Canyon, Elm Grove and Ridge
+  their template on St Jasper's, Twin Spires, Canyon, Elm Grove and Ridge
   Camp. Bases indoors or on narrow ground leave little room (Temple, Step
   Temple, Void Yard), and the huge maps (Blood Gulch, Frost Basin)
   keep their bases on structures and are too big for the navmesh rebuild.
@@ -436,6 +442,26 @@ the forts (`sim/modes/forts.ts`, pieces and placement rules in
   limit counts rounds won.
 - While only one team has players (warm-up), the dead respawn as normal.
 - After 30 s in a round, bots stop roaming and hunt the nearest enemy.
+
+## Last Man Standing
+
+Everyone for themselves, one life a round (`packages/shared/src/sim/modes/lastMan.ts`; owner, 2026-12-28;
+docs/plans/last-man-standing.md).
+
+- The last player alive wins the round; 3 s later the next one starts everybody afresh. The fallen, and whoever joins
+  during a round, watch until then. One round is the whole match from 17 players (the setting "rounds to win").
+- A round runs 120 s, 150 s from 24 players. Out of time it goes to whoever has the most kills in it among the living;
+  level, nobody wins it. When the match's own clock runs out, the round in play goes on to its end and is the last.
+- Rounds won are the player's objective plays (`Combatant.objective`), so they stay with them when they leave and come
+  back. After a change of host the round in play goes on: who is out stays out (the checkpoint's `ls`).
+- Alone in the match, the dead respawn as ever.
+- Every weapon set and Chaos play in it. No shrinking area, scavenging or teams.
+- Bots begin to hunt after 30 s (the boldest) to 60 s (the most careful), and mind their one life
+  (`BotWorldView.lastLife`): hurt counts sooner, they break off without a teammate to go to, and an aggressive one goes
+  on after whom it wounded.
+- On the HUD: how many are left, the round and its clock; on the list, rounds won, then kills. The announcer calls no lead.
+  The death card goes after 6 s of watching; with several players on a screen the strip counts rounds won too.
+- A page older than the mode is told so when it joins (`modeRefusal`).
 
 ## Bomb and Hostage Rescue
 

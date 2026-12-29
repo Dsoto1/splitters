@@ -230,6 +230,70 @@ export const FX_MAP = {
         "scale": 0.1
       }
     },
+    "cast_iron": {
+      "sparks": 10,
+      "dust": "#8e8a84",
+      "dustSize": 0.4,
+      "accent": {
+        "pack": "hit_fx",
+        "effect": "vfx_strike_01",
+        "scale": 0.1
+      }
+    },
+    "planks_as_sheet": {
+      "dust": "#8a6a45",
+      "dustSize": 0.9,
+      "chips": 4,
+      "chip": "#a07a4a",
+      "accent": null
+    },
+    "planks_as_concrete": {
+      "dust": "#8a6a45",
+      "dustSize": 0.9,
+      "chips": 4,
+      "chip": "#a07a4a",
+      "accent": null
+    },
+    "metal_as_concrete": {
+      "sparks": 8,
+      "dust": "#8e8a84",
+      "dustSize": 0.5,
+      "accent": {
+        "pack": "hit_fx",
+        "effect": "vfx_strike_01",
+        "scale": 0.1
+      }
+    },
+    "metal_as_wood": {
+      "sparks": 8,
+      "dust": "#8e8a84",
+      "dustSize": 0.5,
+      "accent": {
+        "pack": "hit_fx",
+        "effect": "vfx_strike_01",
+        "scale": 0.1
+      }
+    },
+    "metal_as_thin_wood": {
+      "sparks": 8,
+      "dust": "#8e8a84",
+      "dustSize": 0.5,
+      "accent": {
+        "pack": "hit_fx",
+        "effect": "vfx_strike_01",
+        "scale": 0.1
+      }
+    },
+    "metal_as_glass": {
+      "sparks": 8,
+      "dust": "#8e8a84",
+      "dustSize": 0.5,
+      "accent": {
+        "pack": "hit_fx",
+        "effect": "vfx_strike_01",
+        "scale": 0.1
+      }
+    },
     "energy": {
       "sparks": 4,
       "accent": null
@@ -786,12 +850,6 @@ export const FX_MAP = {
       "effect": "lift_area_vfx_02",
       "scale": 0.7,
       "fixture": true
-    },
-    "mine.inverter": {
-      "pack": "magic_area_fx",
-      "effect": "lift_area_vfx_02",
-      "scale": 0.7,
-      "tint": "#e8a860"
     },
     "area.light.glow": {
       "pack": "magic_area_fx",

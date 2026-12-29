@@ -85,4 +85,16 @@ describe('what the audit asks for', () => {
     expect(order).toContain('live');
     expect(order.filter((o) => o === 'live')).toHaveLength(1);
   });
+
+  it('VEIL-DRAWS: a moment without a frame lets one go too, and the usual frame time stays what it was', () => {
+    const t = new BuildTurns(0);
+    void waiting(960, t);
+    let now = 0;
+    for (let i = 0; i < 10; i++) t.frame((now += 600));
+    const left = t.size;
+    expect([t.between(), t.between(), t.between()]).toEqual([1, 1, 1]);
+    expect(t.size).toBe(left - 3);
+    // (Still the slow page it is: the next frame lets several go.)
+    expect(t.frame((now += 600))).toBeGreaterThan(1);
+  });
 });

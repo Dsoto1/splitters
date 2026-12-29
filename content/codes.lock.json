@@ -101,7 +101,8 @@
     "core.stormvolt": 98,
     "core.lumen": 99,
     "core.repulsion": 100,
-    "core.barrier_foam": 101
+    "core.barrier_foam": 101,
+    "core.emp": 102
   },
   "throwables": {
     "frag": 0,
@@ -118,7 +119,8 @@
     "dynamite": 11,
     "smoke": 12,
     "ammo_box": 13,
-    "inverter": 14
+    "inverter": 14,
+    "rewind": 15
   },
   "classes": {
     "runner": 0,

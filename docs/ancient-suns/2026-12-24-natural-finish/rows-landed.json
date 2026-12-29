@@ -1,0 +1,556 @@
+[
+ {
+  "at": "0.1 min",
+  "step": "a fresh guest",
+  "saves": {
+   "matches": 0,
+   "wins": 0,
+   "maps": [],
+   "characters": []
+  },
+  "sector": {
+   "status": "○Available",
+   "buttons": [
+    "runway_nine: Launch",
+    "iron_tide: Locked (locked)",
+    "ironhold_prison: Locked (locked)"
+   ],
+   "focus": ""
+  }
+ },
+ {
+  "at": "11.8 min",
+  "step": "1-lost",
+  "start": {
+   "map": "runway_nine",
+   "mode": "core.tdm",
+   "limit": 150,
+   "seconds": 900,
+   "left": 877
+  },
+  "took": "10.5 min",
+  "match": {
+   "points": [
+    [
+     "Response",
+     4
+    ],
+    [
+     "Hijackers",
+     150
+    ]
+   ],
+   "tick": 42078
+  },
+  "board": {
+   "says": "Hijackers wins the match",
+   "text": "HIJACKERS WINS THE MATCH FINAL · RUNWAY NINE · TEAM DEATHMATCH RESPONSE 4 PLAYER K A D Lancer Mei 1 2 32 Flt. Lt. Ember 1 1 25 Shiba 1 0 10 D-Newts 1 0 11 Chef Basile 0 1 32 Tester YOU 0 0 2 Count Bonesworth 0 0 8 Elder Tomo 0 0 9 Cai 0 0 9 Hazmat Joe 0 0 14 H",
+   "scores": [
+    {
+     "s": 0,
+     "k": 0,
+     "d": 2
+    },
+    {
+     "s": 1,
+     "k": 25,
+     "a": 12,
+     "d": 1
+    },
+    {
+     "s": 2,
+     "k": 1,
+     "d": 11
+    },
+    {
+     "s": 3,
+     "k": 16,
+     "a": 23,
+     "d": 0
+    },
+    {
+     "s": 4,
+     "k": 0,
+     "d": 9
+    },
+    {
+     "s": 5,
+     "k": 19,
+     "a": 15,
+     "d": 0
+    },
+    {
+     "s": 6,
+     "k": 1,
+     "a": 1,
+     "d": 25
+    },
+    {
+     "s": 7,
+     "k": 11,
+     "a": 16,
+     "d": 0
+    },
+    {
+     "s": 8,
+     "k": 1,
+     "a": 2,
+     "d": 32
+    },
+    {
+     "s": 9,
+     "k": 19,
+     "a": 21,
+     "d": 0
+    },
+    {
+     "s": 10,
+     "k": 0,
+     "d": 8
+    },
+    {
+     "s": 11,
+     "k": 15,
+     "a": 23,
+     "d": 1
+    },
+    {
+     "s": 12,
+     "k": 0,
+     "d": 9,
+     "x": 1
+    },
+    {
+     "s": 13,
+     "k": 7,
+     "a": 12,
+     "d": 1
+    },
+    {
+     "s": 14,
+     "k": 0,
+     "d": 14,
+     "x": 1
+    },
+    {
+     "s": 15,
+     "k": 18,
+     "a": 8,
+     "d": 0
+    },
+    {
+     "s": 16,
+     "k": 0,
+     "a": 1,
+     "d": 32
+    },
+    {
+     "s": 17,
+     "k": 14,
+     "a": 14,
+     "d": 0
+    },
+    {
+     "s": 18,
+     "k": 1,
+     "d": 10
+    },
+    {
+     "s": 19,
+     "k": 6,
+     "a": 21,
+     "d": 1
+    }
+   ]
+  },
+  "card": {
+   "says": "Mission lostResponse 4Hijackers 150",
+   "buttons": [
+    "am-again",
+    "am-story",
+    "am-edit"
+   ],
+   "focus": "am-again",
+   "unlocked": [],
+   "vote": false
+  },
+  "saves": {
+   "matches": 1,
+   "wins": 0,
+   "maps": [],
+   "characters": []
+  }
+ },
+ {
+  "at": "20.4 min",
+  "step": "2-won",
+  "start": {
+   "map": "runway_nine",
+   "mode": "core.tdm",
+   "limit": 150,
+   "seconds": 900,
+   "left": 898
+  },
+  "took": "7.8 min",
+  "match": {
+   "points": [
+    [
+     "Response",
+     150
+    ],
+    [
+     "Hijackers",
+     2
+    ]
+   ],
+   "tick": 30696
+  },
+  "board": {
+   "says": "Response wins the match",
+   "text": "RESPONSE WINS THE MATCH FINAL · RUNWAY NINE · TEAM DEATHMATCH RESPONSE 150 PLAYER K A D Lancer Mei 24 18 0 Flt. Lt. Ember 20 17 0 Count Bonesworth 20 10 0 Chef Basile 18 21 0 D-Newts 17 18 0 Shiba 14 13 0 Cai 13 23 0 Elder Tomo 13 17 0 Hazmat Joe 11 19 0 Teste",
+   "scores": [
+    {
+     "s": 0,
+     "k": 0,
+     "d": 2
+    },
+    {
+     "s": 1,
+     "k": 0,
+     "d": 14
+    },
+    {
+     "s": 2,
+     "k": 17,
+     "a": 18,
+     "d": 0
+    },
+    {
+     "s": 3,
+     "k": 1,
+     "d": 18
+    },
+    {
+     "s": 4,
+     "k": 13,
+     "a": 17,
+     "d": 0
+    },
+    {
+     "s": 5,
+     "k": 0,
+     "d": 15
+    },
+    {
+     "s": 6,
+     "k": 20,
+     "a": 17,
+     "d": 0
+    },
+    {
+     "s": 7,
+     "k": 0,
+     "a": 1,
+     "d": 11
+    },
+    {
+     "s": 8,
+     "k": 24,
+     "a": 18,
+     "d": 0
+    },
+    {
+     "s": 9,
+     "k": 0,
+     "d": 26
+    },
+    {
+     "s": 10,
+     "k": 20,
+     "a": 10,
+     "d": 0
+    },
+    {
+     "s": 11,
+     "k": 0,
+     "d": 9
+    },
+    {
+     "s": 12,
+     "k": 13,
+     "a": 23,
+     "d": 0
+    },
+    {
+     "s": 13,
+     "k": 1,
+     "d": 7
+    },
+    {
+     "s": 14,
+     "k": 11,
+     "a": 19,
+     "d": 0
+    },
+    {
+     "s": 15,
+     "k": 0,
+     "d": 10
+    },
+    {
+     "s": 16,
+     "k": 18,
+     "a": 21,
+     "d": 0
+    },
+    {
+     "s": 17,
+     "k": 0,
+     "d": 29
+    },
+    {
+     "s": 18,
+     "k": 14,
+     "a": 13,
+     "d": 0
+    },
+    {
+     "s": 19,
+     "k": 0,
+     "d": 11
+    }
+   ]
+  },
+  "card": {
+   "says": "Mission wonResponse 150Hijackers 2",
+   "buttons": [
+    "am-story",
+    "am-again",
+    "am-edit"
+   ],
+   "focus": "am-story",
+   "unlocked": [
+    "Pvt. Hank Dowling"
+   ],
+   "vote": false
+  },
+  "saves": {
+   "matches": 2,
+   "wins": 1,
+   "maps": [
+    "lockdown/runway_nine"
+   ],
+   "characters": [
+    "core.usgrunt"
+   ]
+  }
+ },
+ {
+  "at": "20.5 min",
+  "step": "back from the card",
+  "sector": {
+   "status": "»In Progress",
+   "buttons": [
+    "runway_nine: Replay",
+    "iron_tide: Launch",
+    "ironhold_prison: Locked (locked)"
+   ],
+   "focus": "story-launch-iron_tide"
+  }
+ },
+ {
+  "at": "29.2 min",
+  "step": "3-won-again",
+  "start": {
+   "map": "runway_nine",
+   "mode": "core.tdm",
+   "limit": 150,
+   "seconds": 900,
+   "left": 891
+  },
+  "took": "7.8 min",
+  "match": {
+   "points": [
+    [
+     "Response",
+     150
+    ],
+    [
+     "Hijackers",
+     null
+    ]
+   ],
+   "tick": 31082
+  },
+  "board": {
+   "says": "Response wins the match",
+   "text": "RESPONSE WINS THE MATCH FINAL · RUNWAY NINE · TEAM DEATHMATCH RESPONSE 150 PLAYER K A D Lancer Mei 27 20 0 Chef Basile 20 15 0 Flt. Lt. Ember 19 23 0 Elder Tomo 17 27 0 Hazmat Joe 16 15 0 Cai 15 32 0 Shiba 15 8 0 Count Bonesworth 12 11 0 D-Newts 9 16 0 Tester ",
+   "scores": [
+    {
+     "s": 0,
+     "k": 0,
+     "d": 0
+    },
+    {
+     "s": 1,
+     "k": 0,
+     "d": 16
+    },
+    {
+     "s": 2,
+     "k": 9,
+     "a": 16,
+     "d": 0
+    },
+    {
+     "s": 3,
+     "k": 0,
+     "d": 20
+    },
+    {
+     "s": 4,
+     "k": 17,
+     "a": 27,
+     "d": 0
+    },
+    {
+     "s": 5,
+     "k": 0,
+     "d": 16
+    },
+    {
+     "s": 6,
+     "k": 19,
+     "a": 23,
+     "d": 0
+    },
+    {
+     "s": 7,
+     "k": 0,
+     "d": 12
+    },
+    {
+     "s": 8,
+     "k": 27,
+     "a": 20,
+     "d": 0
+    },
+    {
+     "s": 9,
+     "k": 0,
+     "d": 27
+    },
+    {
+     "s": 10,
+     "k": 12,
+     "a": 11,
+     "d": 0
+    },
+    {
+     "s": 11,
+     "k": 0,
+     "d": 5
+    },
+    {
+     "s": 12,
+     "k": 15,
+     "a": 32,
+     "d": 0
+    },
+    {
+     "s": 13,
+     "k": 0,
+     "d": 8
+    },
+    {
+     "s": 14,
+     "k": 16,
+     "a": 15,
+     "d": 0
+    },
+    {
+     "s": 15,
+     "k": 0,
+     "d": 11
+    },
+    {
+     "s": 16,
+     "k": 20,
+     "a": 15,
+     "d": 0
+    },
+    {
+     "s": 17,
+     "k": 0,
+     "d": 30
+    },
+    {
+     "s": 18,
+     "k": 15,
+     "a": 8,
+     "d": 0
+    },
+    {
+     "s": 19,
+     "k": 0,
+     "d": 5
+    }
+   ]
+  },
+  "card": {
+   "says": "Mission wonResponse 150Hijackers 0",
+   "buttons": [
+    "am-story",
+    "am-again",
+    "am-edit"
+   ],
+   "focus": "am-story",
+   "unlocked": [],
+   "vote": false
+  },
+  "saves": {
+   "matches": 3,
+   "wins": 2,
+   "maps": [
+    "lockdown/runway_nine"
+   ],
+   "characters": [
+    "core.usgrunt"
+   ]
+  }
+ },
+ {
+  "at": "29.3 min",
+  "step": "the browser closed and opened again",
+  "saves": {
+   "matches": 3,
+   "wins": 2,
+   "maps": [
+    "lockdown/runway_nine"
+   ],
+   "characters": [
+    "core.usgrunt"
+   ]
+  },
+  "sector": {
+   "status": "»In Progress",
+   "buttons": [
+    "runway_nine: Replay",
+    "iron_tide: Launch",
+    "ironhold_prison: Locked (locked)"
+   ],
+   "focus": ""
+  },
+  "errors": []
+ },
+ {
+  "at": "31.0 min",
+  "step": "the next mission starts",
+  "is": {
+   "map": "iron_tide",
+   "mode": "core.deathmatch",
+   "story": "lockdown"
+  },
+  "errors": []
+ }
+]

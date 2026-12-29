@@ -153,6 +153,7 @@ export class SpectatorCam {
     this.killCamEnd = null;
     this.free = false;
     this.freePos = null;
+    this.alone = false;
   }
 
   /**
@@ -216,9 +217,24 @@ export class SpectatorCam {
     return { pos: { x: at.x + dir.x * d, y: at.y + dir.y * d, z: at.z + dir.z * d }, yaw: watch.yaw, pitch: -0.2 };
   }
 
+  /** It flies because there was nobody to follow, and the player hasn't flown it since. */
+  private alone = false;
+
+  /**
+   * Nobody to follow (`some` false): the free camera flies by itself, from `from`. When there is somebody (whoever comes in
+   * while down has seen nobody in the first frames), it follows them, unless the player has flown it meanwhile.
+   */
+  freeAlone(some: boolean, from: Vec3): void {
+    if (!some && !this.free) {
+      this.setFree(true, from);
+      this.alone = true;
+    } else if (some && this.free && this.alone) this.setFree(false, from);
+  }
+
   /** Start (or stop) the free camera, from `from` (the view as it is). */
   setFree(on: boolean, from: Vec3): void {
     this.free = on;
+    this.alone = false;
     this.freePos = on ? { ...from } : null;
   }
 
@@ -234,6 +250,7 @@ export class SpectatorCam {
   moveFree(dt: number, forward: number, right: number, up: number, yaw: number, pitch: number, fast: boolean, bounds: FreeBounds | null): boolean {
     const p = this.freePos;
     if (!p || (!forward && !right && !up)) return false;
+    this.alone = false;
     const speed = (fast ? FREE_CAM_FAST : FREE_CAM_SPEED) * dt;
     const f = viewDirection(yaw, pitch);
     const r = { x: Math.cos(yaw), z: -Math.sin(yaw) };
@@ -258,4 +275,41 @@ export function followable(poses: readonly Watchable[], me: number, rule: Specta
   return poses
     .filter((p) => p.alive && p.slot !== me && p.slot < npcBase && (!rule.teamOnly || (mine !== undefined && teamOf(p.slot) === mine)))
     .sort((a, b) => a.slot - b.slot);
+}
+
+/** What the line under whom you watch says: `more` players to go to, `freeCam` allowed, `joins`: a spectator by choice. */
+export interface WatchHint {
+  free: boolean;
+  more: boolean;
+  freeCam: boolean;
+  joins: boolean;
+  /** Played by touch: the buttons that are there (touchControls.ts) instead of keys. */
+  touch: boolean;
+  key: (action: string) => string;
+  move: string;
+}
+
+export function watchHint({ free, more, freeCam, joins, touch, key, move }: WatchHint): string {
+  const next = free ? (touch ? '' : `${move} fly · ${key('freeUp')}/${key('freeDown')} up and down · ${key('freeFast')} faster`) : more ? (touch ? '◀ ▶: next player' : `Click or ${key('specPrev')}/${key('specNext')}: next player`) : '';
+  const camera = freeCam ? `${touch ? 'Camera' : key('specCamera')}: ${free ? 'follow players' : 'free camera'}` : '';
+  return [next, camera, joins ? `${touch ? 'Join' : key('joinGame')}: join the game` : ''].filter(Boolean).join(' · ');
+}
+
+/** How long the death card stays once you watch, in a mode where you are out for the rest of the round (s). */
+export const CARD_WATCH_SECONDS = 6;
+
+/** The death card's time: `shown` at each death; `over` is true once, when it has been watched long enough. */
+export class CardStay {
+  private left = 0;
+
+  shown(): void {
+    this.left = CARD_WATCH_SECONDS;
+  }
+
+  /** `watching`: the kill cam is over. */
+  over(dt: number, watching: boolean): boolean {
+    if (this.left <= 0 || !watching) return false;
+    this.left -= dt;
+    return this.left <= 0;
+  }
 }

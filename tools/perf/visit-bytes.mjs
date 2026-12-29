@@ -5,8 +5,12 @@
 // Usage: pnpm build && node tools/perf/visit-bytes.mjs [dist dir]   (CHROMIUM=<path> for another browser)
 //   VISIT_PORT=4297, VISIT_SITE=<site.ts>, VISIT_STALE=1: the return visit as if more than an hour had passed (every un-hashed file
 //   past its max-age: revalidated with If-None-Match, or downloaded again without validators).
+//   VISIT_MAP=st_johns: the match on this map (else the one the menu has picked).
+//   VISIT_NEXT=<dist dir>: the site was updated between the two visits: the return visit gets this build.
+import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
 
 // VISIT_SITE=<path to a site.ts>: measure another version of the hub's file serving (e.g. before a change).
@@ -15,7 +19,8 @@ const { siteHandler } = await import(process.env.VISIT_SITE ? resolve(process.en
 const dir = resolve(process.argv[2] ?? 'packages/client/dist');
 const PORT = Number(process.env.VISIT_PORT ?? 4297);
 const STALE = process.env.VISIT_STALE === '1';
-const handle = siteHandler(dir);
+let handle = siteHandler(dir);
+const NEXT = process.env.VISIT_NEXT ? resolve(process.env.VISIT_NEXT) : null;
 const server = createServer((req, res) => {
   // Stale: un-hashed files are sent as no-cache on both visits, so on the return visit the browser treats them
   // as expired (as after an hour away): it revalidates them (a 304 with an ETag) or downloads them again.
@@ -27,8 +32,14 @@ const server = createServer((req, res) => {
 });
 await new Promise((ok) => server.listen(PORT, ok));
 const executablePath = process.env.CHROMIUM || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-const browser = await chromium.launch({ executablePath, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+// A profile on disk, as a player has: a context of Playwright's own is a private window, whose small cache in memory had
+// dropped every file of the first visit by the second.
+const profile = mkdtempSync(join(tmpdir(), 'tt-visit-'));
+const ctx = await chromium.launchPersistentContext(profile, {
+  executablePath,
+  viewport: { width: 1280, height: 720 },
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disk-cache-size=1000000000'],
+});
 
 const kind = (url) => {
   const p = new URL(url).pathname;
@@ -55,7 +66,10 @@ async function visit(label, stale) {
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: 300000 });
   await page.click('#nav-play', { timeout: 300000 });
   await page.waitForSelector('#arcade-start', { timeout: 300000 });
-  const map = await page.evaluate(() => document.querySelector('#arcade-map-pick b')?.textContent ?? '');
+  if (process.env.VISIT_MAP) await page.evaluate((id) => window.__front.pickMap(id), process.env.VISIT_MAP);
+  if (process.env.VISIT_MAP) await page.waitForFunction((id) => window.__front.setup.map === id, process.env.VISIT_MAP);
+  await new Promise((r) => setTimeout(r, 500));
+  const map = await page.evaluate(() => document.querySelector('#setup-map-name')?.textContent ?? '');
   await page.click('#arcade-start', { timeout: 300000 });
   await page.waitForFunction(() => window.__cs && document.getElementById('loading-screen').hidden && !document.getElementById('hud').hidden, null, { timeout: 600000 });
   // Let late loads (sounds, far looks) finish: wait until the network is quiet for 3 s.
@@ -78,10 +92,15 @@ async function visit(label, stale) {
   const total = rows.reduce((a, r) => a + r.bytes, 0);
   console.log(`\n${label}${stale ? ' (more than an hour later)' : ''}${map ? `, map: ${map}` : ''}: ${(total / 1e6).toFixed(2)} MB over the wire, ${rows.length} requests`);
   for (const [k, v] of Object.entries(sum)) console.log(`  ${k.padEnd(7)} ${String(v.requests).padStart(4)} requests  ${(v.bytes / 1e6).toFixed(2).padStart(8)} MB  (from cache ${v.fromCache}, 304 ${v.notModified})`);
+  // The guns apart (the first few that came over the wire by name).
+  const guns = rows.filter((r) => /\/models\/guns\//.test(r.url));
+  console.log(`  guns    ${String(guns.length).padStart(4)} requests  ${(guns.reduce((a, r) => a + r.bytes, 0) / 1e6).toFixed(2).padStart(8)} MB  (over the wire ${guns.filter((r) => r.bytes > 1000).map((r) => r.url.split('/').pop()).slice(0, 6).join(', ') || 'none'})`);
   return total;
 }
 
 await visit('first');
-await visit('return', STALE);
-await browser.close();
+if (NEXT) handle = siteHandler(NEXT);
+await visit(NEXT ? 'return after an update' : 'return', STALE);
+await ctx.close();
+rmSync(profile, { recursive: true, force: true });
 server.close();

@@ -47,14 +47,17 @@ const inLook = (doc: MapDocument, pack: string): MapDocument => applyCommand(doc
 type BlockPart = Extract<SetPiecePart, { kind: 'block' }>;
 const roleOf = (p: SetPiecePart): string => ((p as BlockPart).material as { role: string }).role;
 const tilted = (p: SetPiecePart): boolean => !!((p as BlockPart).pitch || (p as BlockPart).roll);
-/** The roof rule's parts of a building, by what they are: the fill's courses, the sloped skins, the boards and cap. */
+/** The roof rule's parts of a building, by what they are: the fill's courses, the sloped skins, the lining under them, the boards and cap. */
 const roofParts = (b: BuildingData) => {
   const d = deriveBuilding(b);
   const parts = d.parts.filter((_, i) => d.rules[i] === 'roof');
+  const sloped = parts.filter((p) => tilted(p) && roleOf(p) !== 'trim') as BlockPart[];
   return {
     all: parts,
     courses: parts.filter((p) => !tilted(p) && roleOf(p) !== 'trim'),
-    skins: parts.filter((p) => tilted(p) && roleOf(p) !== 'trim'),
+    // A skin is a quarter of a metre thick, the lining under it (GABLE-STEPS, roofEnds.test.ts) as deep as a course.
+    skins: sloped.filter((p) => p.size[1] < 0.3),
+    linings: sloped.filter((p) => p.size[1] >= 0.3),
     trim: parts.filter((p) => roleOf(p) === 'trim'),
   };
 };
@@ -73,6 +76,8 @@ describe('a pitched roof’s ends', () => {
       expect(roles(r.courses), roof).toEqual(['stone']);
       expect(r.skins.length, roof).toBe(roof === 'gable' ? 2 : 1);
       expect(roles(r.skins), roof).toEqual(['roof']);
+      expect(r.linings.length, roof).toBe(r.skins.length);
+      expect(roles(r.linings), roof).toEqual(['stone']);
       // Barge boards over the courses' steps at each end (and a gable's ridge cap): trim, as before.
       expect(r.trim.length, roof).toBe(roof === 'gable' ? 5 : 2);
     }
@@ -83,6 +88,7 @@ describe('a pitched roof’s ends', () => {
     expect(hip.courses.length).toBeGreaterThan(3);
     expect(roles(hip.courses)).toEqual(['roof']);
     expect(roles(hip.skins)).toEqual(['roof']);
+    expect(hip.linings).toEqual([]);
     const dome = roofParts(only(house('cone')).def.building!);
     expect(roles(dome.all)).not.toContain('stone');
   });

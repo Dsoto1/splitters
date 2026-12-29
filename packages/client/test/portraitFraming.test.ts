@@ -87,4 +87,30 @@ describe('portrait framing in the renderer', () => {
     const tried: PortraitFraming = { yaw: 40, pitch: -5, distance: 1.5, offset: [0, 0, 0], pose: 'idle' };
     expect((await shot('core.dale', tried)).framing).toEqual(tried);
   }, 120_000);
+
+  it("the character page's close-ups: framed as the portrait, in a scene of their own that goes after six of them and with the page", async () => {
+    const drawn = vi.spyOn(Object.getPrototypeOf(renderer) as { wide: () => Promise<Blob> }, 'wide').mockImplementation(async () => new Blob(['x']));
+    const scenes = () => [...engine.scenes];
+    const own = scenes();
+    const still = (look: string) => renderer.still(look, () => true);
+    expect(await still('core.abe')).toBeInstanceOf(Blob);
+    expect(placed!.framing).toEqual(SAVED);
+    const first = scenes().filter((s) => !own.includes(s));
+    expect(first.length).toBe(1);
+    // The next ones share it, the seventh has a new one.
+    for (let i = 2; i <= 6; i++) await still('core.dale');
+    expect(scenes()).toEqual([...own, ...first]);
+    await still('core.dale');
+    expect(first[0]!.isDisposed).toBe(true);
+    expect(scenes().length).toBe(own.length + 1);
+    // Nobody wants it any more: nothing drawn. The page goes, and its scene with it; the portraits' own stays.
+    drawn.mockClear();
+    expect(await renderer.still('core.abe', () => false)).toBeNull();
+    expect(drawn).not.toHaveBeenCalled();
+    renderer.rest();
+    await renderer.still('core.abe', () => false);
+    expect(scenes()).toEqual(own);
+    expect(await still('core.abe')).toBeInstanceOf(Blob);
+    renderer.rest();
+  }, 120_000);
 });

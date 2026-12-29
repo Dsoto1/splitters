@@ -1,16 +1,19 @@
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { borderEdges, borderFloor, borderGround, buildMapGeometry, coastHeightAt, coastSides, loadMap, newTerrain, type MapDocument } from '@tiletrigger/shared';
 import { BorderVisuals } from '../src/borderVisuals.ts';
+import type { ModelLibrary } from '../src/content/models.ts';
+import { EnvScatter } from '../src/environment/envScatter.ts';
 import type { MapStyler } from '../src/mapMeshes.ts';
 import { makeMap } from '../../shared/test/helpers.ts';
 
 const engines: NullEngine[] = [];
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const e of engines.splice(0)) e.dispose();
 });
 
@@ -33,11 +36,11 @@ function bumpy(spacing: number): MapDocument {
   return m;
 }
 
-async function drawn(doc: MapDocument): Promise<Scene> {
+async function drawn(doc: MapDocument, models?: ModelLibrary): Promise<Scene> {
   const engine = new NullEngine();
   engines.push(engine);
   const s = new Scene(engine);
-  const border = new BorderVisuals(s, styler(s));
+  const border = new BorderVisuals(s, styler(s), models);
   border.update(doc, buildMapGeometry(doc));
   await border.ready;
   return s;
@@ -107,15 +110,17 @@ describe('the shore past a coast side', () => {
     expect(got.notUp).toBe(0);
   });
 
-  it("the forest's dark band comes down to the ground where the forest ends at the shore", async () => {
+  it("a sand forest's low band comes down to the ground where the forest ends at the shore", async () => {
+    vi.spyOn(EnvScatter.prototype, 'set').mockResolvedValue(undefined as never);
     const doc = ironCoast();
-    const s = await drawn(doc);
+    doc.backdrop = { ...doc.backdrop!, ground: 'sand' };
+    const s = await drawn(doc, {} as ModelLibrary);
     const sides = coastSides(doc, borderFloor(doc, buildMapGeometry(doc)));
     let ends = 0;
     for (const c of sides) {
       // The band's last points towards the sea (south), past this side only.
       const points: [number, number, number][] = [];
-      for (const m of s.meshes.filter((x) => x.name === 'border_canopy')) {
+      for (const m of s.meshes.filter((x) => x.name === 'border_shade')) {
         const p = m.getVerticesData('position')!;
         const mine: [number, number, number][] = [];
         for (let i = 0; i < p.length; i += 3) if ((p[i]! - c.edge.a[0]) * c.edge.out[0] > 5) mine.push([p[i]!, p[i + 1]!, p[i + 2]!]);
@@ -133,9 +138,26 @@ describe('the shore past a coast side', () => {
           ends++;
         }
       }
-      // Along the forest it is still a wall.
-      expect(Math.max(...points.map(([x, y, z]) => y - (coastHeightAt(sides, x, z) ?? y)))).toBeGreaterThan(10);
+      // Along the forest it closes the view.
+      expect(Math.max(...points.map(([x, y, z]) => y - (coastHeightAt(sides, x, z) ?? y)))).toBeGreaterThan(5);
     }
     expect(ends).toBeGreaterThanOrEqual(100);
+  });
+
+  it('the forest behind it stands on its own land all along', async () => {
+    const doc = ironCoast();
+    const s = await drawn(doc);
+    const sides = coastSides(doc, borderFloor(doc, buildMapGeometry(doc)));
+    // (The coast's trees and the north side's, cones without a model library; the coast's reach further south.)
+    const woods = s.meshes.filter((m) => m.name === 'border_trees_far').map((m) => (m as Mesh).thinInstanceGetWorldMatrices().map((w) => w.getTranslation()));
+    const coast = woods.sort((a, b) => Math.min(...a.map((p) => p.z)) - Math.min(...b.map((p) => p.z)))[0]!;
+    for (const c of sides) {
+      const mine = coast.filter((p) => (p.x - c.edge.a[0]) * c.edge.out[0] > 0);
+      expect(mine.length).toBeGreaterThan(200);
+      // (A front tree's foot 15 cm in the ground, a far one's 30 cm.)
+      const deep = mine.map((p) => coastHeightAt(sides, p.x, p.z)! - p.y);
+      expect(Math.min(...deep)).toBeGreaterThan(0.149);
+      expect(Math.max(...deep)).toBeLessThan(0.301);
+    }
   });
 });

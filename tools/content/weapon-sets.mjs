@@ -22,7 +22,7 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const FILE = 'content/weapon-sets.json';
 const GENERATED = 'packages/shared/src/content/weaponSets.generated.ts';
 
-const { str, bool, arr, obj, notes } = shape;
+const { str, bool, arr, obj, notes, int } = shape;
 
 const readJson = (root, rel) => JSON.parse(readFileSync(join(root, rel), 'utf8'));
 
@@ -51,7 +51,7 @@ export function build(content) {
     return { problems, out: { sets: [] } };
   }
   // ("weapons" and "throwables" are a list or the word "all": checked by hand below.)
-  const setShape = obj({ id: str, name: str, blurb: str, 'spawn?': arr(str, 1), 'randomGun?': bool, 'sniper?': str, 'notes?': notes });
+  const setShape = obj({ id: str, name: str, blurb: str, 'spawn?': arr(str, 1), 'randomGun?': bool, 'sniper?': str, 'rare?': obj({ kind: str, every: int, 'fuseSeconds?': int }), 'notes?': notes });
   // Weapon pickups by weapon (drops and the match find a weapon's pickup as core.weapon_<name>), grenade pickups by kind.
   const weaponPickup = new Set(content.pickups.filter((p) => p.effect?.kind === 'weapon' && p.id === `core.weapon_${p.effect.weapon.replace(/^core\./, '')}`).map((p) => p.effect.weapon));
   const throwablePickup = new Set(content.pickups.filter((p) => p.effect?.kind === 'throwable').map((p) => p.effect.throwable));
@@ -111,6 +111,8 @@ export function build(content) {
         }
       }
     }
+    if (s.rare && !(Array.isArray(s.throwables) && s.throwables.length > 1 && s.throwables.includes(s.rare.kind))) problems.push(`${where}: "rare" names one of the set's own throwables, beside others`);
+    if (s.rare && s.rare.every < 3) problems.push(`${where}: "rare" comes once in 3 deals or more`);
     sets.push({ ...s, notes: s.notes });
   }
   // The default (maps without a set, setups and servers that leave it out): Standard plays as before.

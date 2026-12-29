@@ -47,10 +47,10 @@ const hidesTo = (gap: number, b: Plane, a: Omit<Plane, 'y'>): number => FAR.filt
 const path = (id: string, points: MapPath['points'], style: MapPath['style'], width: number, uses: MapPath['uses'] = ['road']): MapPath =>
   ({ id, points, closed: false, uses, width, style, layIntoTerrain: true, speed: 1, race: null }) as unknown as MapPath;
 
-/** Level ground with a disc of sand on it, a walk, a road across it, and what they are drawn with. */
+/** Level ground with a disc of sand on it, a walk, a road across it, another half over that one, and what they are drawn with. */
 const drawn = (() => {
   const t = applyBrush(newTerrain(80, 2), { brush: 'paint', x: 0, z: 0, radius: 9, strength: 1, ground: 'core.pbr_sand' });
-  const doc: MapDocument = { ...newMapDocument('Depth'), terrain: t, paths: [path('walk', [[-30, 0, 0], [30, 0, 0]], 'cobble', 3), path('first', [[-10, 0, -30], [-10, 0, 30]], 'asphalt', 6), path('second', [[-30, 0, 10], [30, 0, 10]], 'asphalt', 6)] };
+  const doc: MapDocument = { ...newMapDocument('Depth'), terrain: t, paths: [path('walk', [[-30, 0, 0], [30, 0, 0]], 'cobble', 3), path('first', [[-10, 0, -30], [-10, 0, 30]], 'asphalt', 6), path('second', [[-13, 0, -30], [-7, 0, 30]], 'asphalt', 6)] };
   const scene = new Scene(new NullEngine());
   const styler = new MapStyler(scene);
   styler.buildTerrain(doc, 't');
@@ -97,7 +97,7 @@ describe('walks and roads, and what lies over and under them', () => {
     for (const p of [race.surface, race.line]) hides(race.start, p);
   });
 
-  it('where two roads cross, the one on top hides the other with its lines', () => {
+  it('where two roads lie over one another, the one on top hides the other with its lines', () => {
     const [low, high] = [...roads].sort((a, b) => a.surface.y - b.surface.y);
     expect(high!.surface.y).toBeGreaterThan(low!.surface.y);
     hides(high!.surface, low!.surface);

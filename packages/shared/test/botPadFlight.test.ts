@@ -93,4 +93,29 @@ describe('a bot a jump pad throws', () => {
       expect(bot.alive).toBe(true);
     }
   });
+
+  // A hop (or a step wide of it) over the pad its route goes by, never touching it: the pad's corner counted as passed,
+  // and the next, across the void, was walked to (Void Yard: four of the five walk-offs left in twelve matches).
+  it('hops over the pad of its route without touching it: back onto the pad, not on toward the landing across the gap', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const { match, enemy, bot } = duel(seed);
+      place(enemy, { x: -27, y: 4, z: 15 }, Math.PI);
+      const brain = (bot as Any).bot;
+      place(bot, { x: -12.4, y: 0, z: -1.7 }, -0.8);
+      run(match, enemy, 1);
+      const goal = brain.goal ?? { x: -27, y: 4.1, z: 14 };
+      bot.move = { ...bot.move, pos: { x: -12.6, y: 1, z: 2.3 }, velY: -2.7, grounded: false };
+      brain.path = [{ x: -12.4, y: 0.1, z: -2.2 }, { x: -12.4, y: 0.1, z: 2 }, { x: -26.7, y: 4.1, z: 12.8 }, { ...goal }];
+      brain.pathIndex = 1;
+      brain.goal = { ...goal };
+      brain.lastPathTick = match.tick;
+      let skipped = false;
+      run(match, enemy, TICK_RATE * 4, () => {
+        const c = brain.path[brain.pathIndex];
+        if (!brain.padFlight && bot.move.pos.y < 2 && c && c.x < -20) skipped = true;
+        return !bot.alive;
+      });
+      expect({ seed, skipped, alive: bot.alive }).toEqual({ seed, skipped: false, alive: true });
+    }
+  });
 });

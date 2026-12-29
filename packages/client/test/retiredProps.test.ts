@@ -8,8 +8,10 @@ import { describe, expect, it } from 'vitest';
 import {
   CORE_PROPS,
   ENV_PRESETS,
+  ENV_SPECIES,
   KIT_ALIASES,
   LEGACY_PACK_PROPS,
+  LEGACY_PACK_TILES,
   MAP_TEMPLATES,
   MapActions,
   ROOM_TYPES,
@@ -18,9 +20,12 @@ import {
   STYLE_PACKS,
   applyCommand,
   builtInSetPieces,
+  coreCatalog,
   explodeSetPieceCommand,
   getProp,
   isKitModel,
+  isListedTile,
+  isTileOptionTwin,
   loadMap,
   newMapDocument,
   newScenarioEntities,
@@ -30,7 +35,7 @@ import {
   type ScenarioPaletteKey,
 } from '@tiletrigger/shared';
 import { beltModels } from '../src/backdrop.ts';
-import { REPLACEMENTS, RETIRED_CARDS, RETIRED_PROPS, isDoorLeaf, offeredProps } from '../src/editor/paletteCatalog.ts';
+import { REPLACEMENTS, RETIRED_PROPS, isDoorLeaf, offeredProps, offeredTiles, pictureKeys } from '../src/editor/paletteCatalog.ts';
 
 const ROOT = new URL('../../../', import.meta.url);
 const aliases = JSON.parse(readFileSync(new URL('content/kitprops.json', ROOT), 'utf8')).aliases as Record<string, { model: string }>;
@@ -54,8 +59,12 @@ describe('retired props', () => {
     for (const p of STYLE_PACKS) named[`Style Pack ${p.id}`] = [...p.props];
     named['scenery belt'] = beltModels();
 
-    const hits = Object.entries(named).flatMap(([where, models]) => models.filter((m) => retired.has(m)).map((m) => `${where}: ${m} (now ${aliases[m]!.model})`));
-    expect(hits).toEqual([]);
+    // One does, for now: the refectory bay's old banner plays as the red Wall Banner on every map (2026-12-28). Whether St. Jasper's hangs the
+    // academy's purple there is the owner's to say; the set piece names one of ours when that is settled, and leaves this list.
+    const settled = new Set(['content/setpieces/academy.json setpiece.refectory_bay: prop.dg_banner', 'built set piece setpiece.refectory_bay: prop.dg_banner']);
+    const hits = Object.entries(named).flatMap(([where, models]) => models.filter((m) => retired.has(m)).map((m) => `${where}: ${m}`));
+    expect(hits.filter((h) => !settled.has(h)).map((h) => `${h} (now ${aliases[h.split(': ')[1]!]!.model})`)).toEqual([]);
+    expect(hits.length, 'the refectory bay names its old banner still').toBe(settled.size);
 
     const all = Object.values(named).flat();
     expect(all.length).toBeGreaterThan(1000);
@@ -65,6 +74,18 @@ describe('retired props', () => {
     }
     // Every prop or kit family named exists (the plants of the belt are species, `env.…`).
     for (const m of new Set(all)) if (!m.startsWith('env.')) expect(getProp(m), m).toBeTruthy();
+  });
+
+  it('the scenery belt: every species and look it names exists, and its rocks and logs are our own', () => {
+    const models = beltModels();
+    const missing = models.filter((m) => {
+      if (!m.startsWith('env.')) return false;
+      const [id, look] = m.split('#');
+      return !ENV_SPECIES.find((s) => s.id === id)?.variants.some((v) => v.index === Number(look ?? 0));
+    });
+    expect(missing).toEqual([]);
+    expect(models.filter((m) => /^prop\.(rock|cliff|debris|log)/.test(m))).toEqual([]);
+    expect(models.filter((m) => /^env\.(rock|deadwood)\./.test(m)).length).toBeGreaterThan(8);
   });
 
   // Everything the palette no longer offers (the plants our species replaced as well as the kit aliases): a pack that
@@ -82,26 +103,21 @@ describe('retired props', () => {
 });
 
 /**
- * The 14 stock set pieces that still hold old pieces, and which: a known exception until each is rebuilt with pieces of
+ * The nine stock set pieces that still hold an old piece (14 until 29 December 2026), and which: a known exception until each is rebuilt with pieces of
  * ours, when it leaves this list. MapMaker offers these set pieces as before, so placing one, or "Explode to tiles" on it,
  * is one way an old piece still gets onto a map anew. The other: copy, paste and duplicate of what a map has, and a
  * player's own saved set piece that holds some (packages/shared/test/legacyPieces.test.ts).
  */
 const HOLD_OLD_PIECES: Record<string, string[]> = {
-  'setpiece.concrete_frame': ['prop.pallet'],
-  'setpiece.crossroads_plaza': ['prop.yard_lamp'],
   'setpiece.dorm_bay_end': ['prop.hm_shower'],
-  'setpiece.dorm_corner_bay': ['prop.hm_armchair', 'prop.hm_couch_large', 'prop.hm_fireplace', 'prop.hm_houseplant_tall', 'prop.hm_rug_round', 'prop.hm_shower', 'prop.hm_toilet'],
-  'setpiece.dorm_entry_bay': ['prop.hm_houseplant_tall', 'prop.hm_rug'],
   'setpiece.dorm_office_bay': ['prop.hm_shower', 'prop.hm_toilet'],
+  'setpiece.dorm_corner_bay': ['prop.hm_shower', 'prop.hm_toilet'],
+  'setpiece.refectory_bay': ['prop.dg_banner'],
   'setpiece.gym_front': ['prop.hm_toilet'],
-  'setpiece.hall_centre': ['prop.hm_houseplant_tall', 'prop.hm_rug'],
-  'setpiece.loading_dock': ['prop.pallet', 'prop.supply_truck'],
   'setpiece.pool_locker_wing': ['prop.hm_shower', 'prop.hm_toilet'],
-  'setpiece.power_core_hall': ['prop.os_terminal'],
-  'setpiece.reactor_room': ['prop.computer', 'prop.computer_bank', 'prop.computer_wide', 'prop.os_generator'],
-  'setpiece.refectory_bay': ['prop.dg_banner', 'prop.dg_table_long', 'prop.hm_chandelier'],
-  'setpiece.server_vault': ['prop.computer', 'prop.computer_bank'],
+  'setpiece.loading_dock': ['prop.supply_truck'],
+  'setpiece.crossroads_plaza': ['prop.yard_lamp'],
+  'setpiece.reactor_room': ['prop.os_generator'],
 };
 
 /**
@@ -113,7 +129,7 @@ const HOLD_OLD_PIECES: Record<string, string[]> = {
 describe("the two old asset packs' props", () => {
   const old = new Set(LEGACY_PACK_PROPS);
 
-  it('are held by 14 stock set pieces and no other', () => {
+  it('are held by nine stock set pieces and no other', () => {
     const held = [...builtInSetPieces().pieces].flatMap(([id, def]) => {
       const models = [...new Set(def.parts.flatMap((q) => (q.kind === 'prop' && old.has(q.model) ? [q.model] : [])))].sort();
       return models.length ? [[id, models] as const] : [];
@@ -184,16 +200,63 @@ describe("the two old asset packs' props", () => {
     const gone = (model: string) => old.has(model) || RETIRED_PROPS.has(model);
     const doc = newMapDocument('Cards');
     const puts = (key: ScenarioPaletteKey) => newScenarioEntities(key, [0, 0, 0], 0, doc).flatMap((e) => (e.kind === 'prop' ? [e.model] : []));
-    const cards = SCENARIO_PALETTE.map((c) => c.key).filter((k) => !isDoorLeaf(k) && !RETIRED_CARDS.has(k));
+    const cards = SCENARIO_PALETTE.map((c) => c.key).filter((k) => !isDoorLeaf(k));
     expect(cards.length).toBeGreaterThan(80);
     expect(cards.flatMap((k) => puts(k).filter(gone).map((m) => `${k}: ${m}`))).toEqual([]);
-    // A card stays off the palette only while it needs an old piece: with a train of our own, this says to bring it back.
-    for (const k of RETIRED_CARDS) expect(puts(k as ScenarioPaletteKey).some(gone), k).toBe(true);
+    // The Steam Train was off the palette while its locomotive and wagons were the old pack's (23 to 28 Dec 2026).
+    expect([...new Set(puts('mover:train'))]).toEqual(['kit.train.locomotive', 'kit.train.flatcar']);
     expect(Object.entries(SCATTER_SETS).flatMap(([id, set]) => set.models.filter(([m]) => gone(m.split('#')[0]!)).map(([m]) => `${id}: ${m}`))).toEqual([]);
     expect(Object.entries(ENV_PRESETS).flatMap(([id, set]) => set.species.filter(([m]) => gone(m)).map(([m]) => `${id}: ${m}`))).toEqual([]);
     for (const { id } of MAP_TEMPLATES) {
       const map = JSON.parse(readFileSync(new URL(`maps/templates/${id}.json`, ROOT), 'utf8')) as MapDocument;
       expect(map.entities.flatMap((e) => (e.kind === 'prop' && gone(e.model) ? [e.model] : [])), id).toEqual([]);
     }
+  });
+});
+
+/**
+ * The tiles drawn with a model of the two (the city's buildings and streets, Neon Megacity's towers): Phase 0 took the
+ * props out of MapMaker's offer and left these in it (OLD-TILES-OFFERED, 2026-12-25). A map that has one keeps it.
+ */
+describe("the two old asset packs' tiles", () => {
+  const files = new Set(Object.values((JSON.parse(readFileSync(new URL('content/legacy-packs.json', ROOT), 'utf8')) as { packs: Record<string, string[]> }).packs).flat());
+  const all = coreCatalog.all();
+  const ids = (defs: readonly { id: string }[]) => defs.map((d) => d.id).sort();
+  const old = ids(all.filter((d) => d.model && files.has(d.model.file)));
+
+  it('are the ones the game goes by: every tile drawn with a model on the list', () => {
+    expect([...LEGACY_PACK_TILES]).toEqual(old);
+    // One that gets a model of ours leaves the list and is offered again by itself: lower this with it.
+    expect(old).toHaveLength(11);
+  });
+
+  it('have no card and no picture in the palette; every other tile is offered as before', () => {
+    const offered = all.filter(isListedTile);
+    expect(ids(offered).filter((id) => old.includes(id))).toEqual([]);
+    expect([...ids(offered), ...old, ...ids(all.filter((d) => d.unlisted || isTileOptionTwin(d)))].sort()).toEqual(ids(all));
+    const pictured = new Set(pictureKeys().map((k) => k.key));
+    expect(old.filter((id) => pictured.has(`tile:${id}`))).toEqual([]);
+  });
+
+  it("are in the inspector's Type list only as the tile's own", () => {
+    const usual = ids(offeredTiles());
+    expect(usual).toEqual(ids(all.filter((d) => !d.unlisted && !old.includes(d.id))));
+    for (const own of old) expect(ids(offeredTiles(own)), own).toEqual([...usual, own].sort());
+    expect(ids(offeredTiles('core.room'))).toEqual(usual);
+    expect(ids(offeredTiles('core.room_pair'))).toEqual([...usual, 'core.room_pair'].sort());
+  });
+
+  it('are listed by no Style Pack', () => {
+    expect(STYLE_PACKS.flatMap((p) => p.tiles.filter((t) => old.includes(t)).map((t) => `${p.id}: ${t}`))).toEqual([]);
+    // A pack that has a street in its words has one in its list.
+    for (const id of ['neon', 'urban']) expect(STYLE_PACKS.find((p) => p.id === id)!.tiles).toEqual(expect.arrayContaining(['core.street', 'core.intersection']));
+  });
+
+  it('stand on no starter layout and in no set piece', () => {
+    for (const { id } of MAP_TEMPLATES) {
+      const map = JSON.parse(readFileSync(new URL(`maps/templates/${id}.json`, ROOT), 'utf8')) as MapDocument;
+      expect(map.classicStructure.tiles.map((t) => t.tile).filter((t) => old.includes(t)), id).toEqual([]);
+    }
+    expect([...builtInSetPieces().pieces].flatMap(([id, def]) => def.parts.flatMap((q) => (q.kind === 'tile' && old.includes(q.tile) ? [`${id}: ${q.tile}`] : [])))).toEqual([]);
   });
 });

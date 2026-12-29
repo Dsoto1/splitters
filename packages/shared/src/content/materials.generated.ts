@@ -106,6 +106,8 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
   { id: 'core.pbr_concrete_dark', displayName: 'Dark Concrete', category: 'Stone', pattern: 'plain', base: '#6c6964', accent: '#6c6964', scale: 4, shine: 0.08, texture: 'Concrete042A', surface: 'concrete' },
   { id: 'core.pbr_plaster', displayName: 'Rough Plaster', category: 'Stone', pattern: 'plain', base: '#d8d4cc', accent: '#d8d4cc', scale: 3, shine: 0.08, texture: 'Plaster001', surface: 'plaster' },
   { id: 'core.pbr_plaster_white', displayName: 'White Plaster', category: 'Stone', pattern: 'plain', base: '#d2d0cb', accent: '#d2d0cb', scale: 3, shine: 0.08, texture: 'PaintedPlaster017', surface: 'plaster' },
+  // design: White Plaster's own picture on masonry: it stops bullets as stone does, for a landing or a wall that has to be cover.
+  { id: 'core.pbr_plaster_on_stone', displayName: 'White Plaster on Stone', category: 'Stone', pattern: 'plain', base: '#d2d0cb', accent: '#d2d0cb', scale: 3, shine: 0.08, texture: 'PaintedPlaster017', surface: 'plaster', ballistic: 'stone' },
   { id: 'core.pbr_rock', displayName: 'Mossy Rock', category: 'Stone', pattern: 'plain', base: '#76765a', accent: '#76765a', scale: 3, shine: 0.08, texture: 'Rock064', surface: 'rock' },
   { id: 'core.pbr_marble_black', displayName: 'Black Marble', category: 'Stone', pattern: 'plain', base: '#2a2826', accent: '#2a2826', scale: 3, shine: 0.6, texture: 'Marble006', surface: 'stone' },
   { id: 'core.pbr_onyx', displayName: 'Onyx Swirl', category: 'Stone', pattern: 'plain', base: '#bdbab6', accent: '#bdbab6', scale: 3, shine: 0.5, texture: 'Onyx015', surface: 'stone' },
@@ -165,8 +167,8 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
   { id: 'core.pbr_limestone', displayName: 'Dressed Limestone', category: 'Stone', pattern: 'plain', base: '#c9b8a2', accent: '#c9b8a2', scale: 3, shine: 0.08, texture: 'Tiles139', surface: 'stone' },
   { id: 'core.pbr_white_marble', displayName: 'White Marble', category: 'Stone', pattern: 'plain', base: '#c9ccd2', accent: '#c9ccd2', scale: 3, shine: 0.5, texture: 'Marble012', surface: 'stone' },
   { id: 'core.pbr_opus_incertum', displayName: 'Roman Rubblework', category: 'Brick', pattern: 'plain', base: '#8f8068', accent: '#8f8068', scale: 2.5, shine: 0.08, texture: 'Bricks075A', surface: 'brick' },
-  // design: St. John's halls (the Collegiate stone facade and the collegiate pack's stone; owner, 2026-11-15: "roman rubblework"): Roman Rubblework's photo laid round corners (no restart at a buttress or a wall's corner) and lifted a little in shade. Category Stone, so it stops bullets as the Grey Stone Blocks it replaced did.
-  { id: 'core.pbr_collegiate_rubble', displayName: 'Collegiate Rubble', category: 'Stone', pattern: 'plain', base: '#8f8068', accent: '#8f8068', scale: 2.5, shine: 0.08, texture: 'Bricks075A', surface: 'stone', wrap: true, shadeLift: 0.12 },
+  // design: St. Jasper's halls (the Collegiate stone facade and the collegiate pack's stone; owner, 2026-11-15: "roman rubblework"): Roman Rubblework's photo laid round corners (no restart at a buttress or a wall's corner) and lifted in shade, so that a hall's north side reads as stone at noon. Category Stone, so it stops bullets as the Grey Stone Blocks it replaced did.
+  { id: 'core.pbr_collegiate_rubble', displayName: 'Collegiate Rubble', category: 'Stone', pattern: 'plain', base: '#8f8068', accent: '#8f8068', scale: 2.5, shine: 0.08, texture: 'Bricks075A', surface: 'stone', wrap: true, shadeLift: 0.24, dressing: { material: 'core.collegiate_trim', tint: '#e0dbcc' } },
   // section: Style Pack 09 Sands of Egypt
   { id: 'core.pbr_sandstone_blocks', displayName: 'Sandstone Blocks', category: 'Stone', pattern: 'plain', base: '#d8b88e', accent: '#d8b88e', scale: 3, shine: 0.08, texture: 'Tiles142', surface: 'stone' },
   { id: 'core.pbr_rough_sandstone', displayName: 'Rough Sandstone', category: 'Brick', pattern: 'plain', base: '#b0a27a', accent: '#b0a27a', scale: 2.5, shine: 0.08, texture: 'Bricks083', surface: 'stone' },
@@ -194,6 +196,13 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
   // section: ART02 Architecture & Interiors
   // design: Ivory tiles 0.5 m square in rows offset half a tile, each with a seven-blade lapis fan opening upward from its foot. Meant for a band (trim or accent role) over and inside a doorway; as a whole wall it is the loudest thing in a room and as a floor it competes with the walking strip, so styles use it as the band only (study 3.5, ART02-Q5). Painted in-house at 128 px. Base: the ivory (#F1DAB2); accent: the lapis (#204584), both PLAN.md, ART02 Sunken Dynasty (docs/design/art/2026-12-19-art02-art03-study.md, 3.3; 2026-12-21-art02-prep.md).
   { id: 'core.lapis_fan', displayName: 'Lapis Fan Tile', category: 'Tile', pattern: 'fan_tile', base: '#f1dab2', accent: '#204584', scale: 1, shine: 0.5, surface: 'stone' },
+  // design: The Rappelling Tower's wall: red paint rubbed through where boots and ropes ran. Base: the paint; accent: the wood.
+  { id: 'core.worn_red_boards', displayName: 'Worn Red Boards', category: 'Wood', pattern: 'worn_boards', base: '#96483a', accent: '#94795e', scale: 8, shine: 0.05, surface: 'thin_wood' },
+  // design: The dressed stone of St. Jasper's halls (the collegiate pack's trim; the Collegiate facades' plinths, courses, sills and hoods): Dressed Stone, lifted in shade as much as Collegiate Rubble, so that the two keep their difference there.
+  { id: 'core.collegiate_trim', displayName: 'Collegiate Trim', category: 'Stone', pattern: 'noise', base: '#cfc8ba', accent: '#b9b2a4', scale: 2, shine: 0.05, surface: 'stone', shadeLift: 0.24 },
+  { id: 'core.mown_lawn', displayName: 'Mown Lawn', category: 'Ground', pattern: 'plain', base: '#617833', accent: '#617833', scale: 3, shine: 0.08, texture: 'Grass005', surface: 'grass' },
+  // design: An old floor of staggered limestone slabs, stained and rubbed (St. Jasper's chapel). Its photo is no brighter than the floor should look, so it is right under any light: a floor under open windows gets more than full light, where a tint does nothing.
+  { id: 'core.worn_flagstones', displayName: 'Worn Flagstones', category: 'Tile', pattern: 'plain', base: '#a0927f', accent: '#a0927f', scale: 4, shine: 0.1, texture: 'Tiles143', surface: 'stone' },
 ];
 
 /** Themes: each surface slot's default material and tint, and the sky colour. */
@@ -249,6 +258,7 @@ export const GROUND_THEMES: readonly GroundThemeDefinition[] = [
   { id: 'ground.urban', displayName: 'Urban', base: 'core.pbr_asphalt', grounds: ['core.pbr_asphalt', 'core.pbr_wet_asphalt', 'core.parking_bays', 'core.pbr_hex_paving', 'core.pbr_dusty_road', 'core.pbr_gravel', 'core.pbr_grass'], suits: ['core.lab', 'core.station', 'core.neon', 'core.city', 'core.orbital', 'core.neon_megacity'] },
   { id: 'ground.volcanic', displayName: 'Volcanic', base: 'core.pbr_wet_asphalt', grounds: ['core.pbr_wet_asphalt', 'core.pbr_lava', 'core.pbr_rock', 'core.shingle', 'core.pbr_gravel', 'core.packed_dirt'], suits: ['core.volcano'] },
   { id: 'ground.coastal', displayName: 'Coastal', base: 'core.shingle', grounds: ['core.shingle', 'core.pbr_sand', 'core.sea_bed', 'core.pbr_grass', 'core.pbr_gravel', 'core.pbr_rock'], suits: ['core.harbour', 'core.coastal'] },
+  { id: 'ground.lawn', displayName: 'Lawn', base: 'core.mown_lawn', grounds: ['core.mown_lawn', 'core.pbr_grass', 'core.pbr_moss', 'core.pbr_forest', 'core.packed_dirt', 'core.pbr_dusty_road', 'core.pbr_gravel'], suits: ['core.prototype', 'core.castle', 'core.garden', 'core.medieval', 'core.suburban'] },
 ];
 
 /** Curated tint swatches offered first in the UI; any #rrggbb is also allowed. */

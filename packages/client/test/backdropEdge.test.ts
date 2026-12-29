@@ -49,7 +49,7 @@ function outside(doc: MapDocument): Outside {
   const s = new Scene(engine);
   const backdrop = new BackdropVisuals(s, styler(s));
   backdrop.build(doc, buildMapGeometry(doc));
-  const inner = backdrop as unknown as { ground: { per: [number, number][] }; heightAt(i: number, x: number, z: number, d: number): number };
+  const inner = backdrop as unknown as { ground: { per: [number, number][] }; drawnAt(x: number, z: number): number };
   const mesh = s.getMeshByName('backdrop_ground')!;
   const p = mesh.getVerticesData('position')!;
   const ix = mesh.getIndices()!;
@@ -70,7 +70,7 @@ function outside(doc: MapDocument): Outside {
       const l = Math.hypot(x, z);
       const px = x + (x / l) * d;
       const pz = z + (z / l) * d;
-      return { x: px, z: pz, y: inner.heightAt(i, px, pz, d) };
+      return { x: px, z: pz, y: inner.drawnAt(px, pz) };
     },
     /** The highest place of the outside ground straight over or under (x, z), or null where there is none. */
     at(x, z) {
@@ -215,10 +215,13 @@ describe('the ground past the edge of a map meets the map', () => {
       const out = outside(bumpy(spacing));
       let worst = 0;
       for (let i = 0; i < out.places; i++) {
-        const p = out.stands(i, 10);
-        worst = Math.max(worst, Math.abs(p.y - out.at(p.x, p.z)!));
+        // (Between the ground's rings too, 30 m apart where the last trees stand: on the curve they lie on, a tree stood off it.)
+        for (const d of [1, 3, 5, 10, 14, 23, 34, 48, 68, 95, 112]) {
+          const p = out.stands(i, d);
+          worst = Math.max(worst, Math.abs(p.y - out.at(p.x, p.z)!));
+        }
       }
-      expect(worst, `points ${spacing} m apart`).toBeLessThan(0.05);
+      expect(worst, `points ${spacing} m apart`).toBeLessThan(0.001);
     }
   });
 });

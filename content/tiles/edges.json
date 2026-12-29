@@ -160,7 +160,7 @@
       "facade": true,
       "dressing": { "kind": "door", "span": 3.2 },
       "notes": {
-        "design": "A Roman round arch 3.2 m wide: a semicircle springing at 1.4 m to its crown at 3 m, just under a vaulted ceiling's springing (3.02 m), so it goes in any wall a vault springs from. Its collision steps over the curve and never dips below it (10° steps, the stone at most 0.28 m over the curve near the springing, where the voussoirs cover it); eleven voussoirs and a keystone dress both faces (the outer one where nothing is built beyond the side), with impost blocks at the springing and a soffit under the steps. Arena galleries, vomitoria, tunnels, shopfronts (docs/SET_PIECES_PLAN.md, part 3). A facade dresses the wall round it (St. John's, owner 2026-11-22: the mess hall's door bays clad in the wall's stone), as round the Arched window; the arch keeps its own voussoirs."
+        "design": "A Roman round arch 3.2 m wide: a semicircle springing at 1.4 m to its crown at 3 m, just under a vaulted ceiling's springing (3.02 m), so it goes in any wall a vault springs from. Its collision steps over the curve and never dips below it (10° steps, the stone at most 0.28 m over the curve near the springing, where the voussoirs cover it); eleven voussoirs and a keystone dress both faces (the outer one where nothing is built beyond the side), with impost blocks at the springing and a soffit under the steps. Arena galleries, vomitoria, tunnels, shopfronts (docs/SET_PIECES_PLAN.md, part 3). A facade dresses the wall round it (St. Jasper's, owner 2026-11-22: the mess hall's door bays clad in the wall's stone), as round the Arched window; the arch keeps its own voussoirs."
       }
     },
     {
@@ -219,7 +219,7 @@
       "facade": true,
       "dressing": { "kind": "door", "span": 6.2 },
       "notes": {
-        "design": "Two round arches side by side on a middle pier: a main entrance in one side of a cell (St. John's step 7a, the mess hall's door from the court: docs/map-briefs/st_johns; map format v49). Each arch 2.8 m wide, a semicircle springing at 1.8 m to its crown at 3.2 m; the middle pier 0.6 m, the end piers 0.9 m, so a facade's buttresses stand clear. One storey: it goes under any floor (not a tall style). Collision steps over each curve and never dips below it (10° steps, as the Round arch); nine voussoirs and a keystone dress both faces of each arch (the outer one where nothing is built beyond the side), their 0.3 m bands meeting over the middle pier, with impost blocks at the springing on the three piers and a soffit under the steps. Each arch leaves bots a lane (2.8 m less 0.8 m either side). A facade dresses the wall round them (St. John's, owner 2026-11-22), as round the Arched window; the arches keep their own voussoirs."
+        "design": "Two round arches side by side on a middle pier: a main entrance in one side of a cell (St. Jasper's step 7a, the mess hall's door from the court: docs/map-briefs/st_johns; map format v49). Each arch 2.8 m wide, a semicircle springing at 1.8 m to its crown at 3.2 m; the middle pier 0.6 m, the end piers 0.9 m, so a facade's buttresses stand clear. One storey: it goes under any floor (not a tall style). Collision steps over each curve and never dips below it (10° steps, as the Round arch); nine voussoirs and a keystone dress both faces of each arch (the outer one where nothing is built beyond the side), their 0.3 m bands meeting over the middle pier, with impost blocks at the springing on the three piers and a soffit under the steps. Each arch leaves bots a lane (2.8 m less 0.8 m either side). A facade dresses the wall round them (St. Jasper's, owner 2026-11-22), as round the Arched window; the arches keep their own voussoirs."
       }
     },
     {
@@ -667,6 +667,693 @@
       "street": true,
       "dressing": { "kind": "door", "span": 2 },
       "notes": { "design": "A room's doorway, 2 m wide and 2.6 m high, in an oak frame (a library material of its own on the frame, whatever the theme's trim). 2 m, not 1 m: bots keep 0.8 m off walls (NAV_RADIUS_CELLS, 4 cells of 0.2 m), so a narrower door is closed to them. The Oak Door kit props (kit.door.oak, shut; kit.door.oak_ajar; kit.door.oak_open) fit it." }
+    },
+    {
+      "id": "door_gothic",
+      "label": "Pointed doorway",
+      "segments": [
+        {
+          "u": [
+            "-half",
+            -1.5
+          ],
+          "y": [
+            0,
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.5,
+            "half"
+          ],
+          "y": [
+            0,
+            "height"
+          ]
+        },
+        {
+          "u": [
+            0.0,
+            0.3
+          ],
+          "y": [
+            "min(3.2,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -0.3,
+            -0.0
+          ],
+          "y": [
+            "min(3.2,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            0.3,
+            0.52
+          ],
+          "y": [
+            "min(3.06,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -0.52,
+            -0.3
+          ],
+          "y": [
+            "min(3.06,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            0.52,
+            0.7
+          ],
+          "y": [
+            "min(2.92,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -0.7,
+            -0.52
+          ],
+          "y": [
+            "min(2.92,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            0.7,
+            0.85
+          ],
+          "y": [
+            "min(2.78,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -0.85,
+            -0.7
+          ],
+          "y": [
+            "min(2.78,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            0.85,
+            0.98
+          ],
+          "y": [
+            "min(2.63,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -0.98,
+            -0.85
+          ],
+          "y": [
+            "min(2.63,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            0.98,
+            1.09
+          ],
+          "y": [
+            "min(2.48,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.09,
+            -0.98
+          ],
+          "y": [
+            "min(2.48,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.09,
+            1.18
+          ],
+          "y": [
+            "min(2.34,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.18,
+            -1.09
+          ],
+          "y": [
+            "min(2.34,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.18,
+            1.26
+          ],
+          "y": [
+            "min(2.19,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.26,
+            -1.18
+          ],
+          "y": [
+            "min(2.19,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.26,
+            1.33
+          ],
+          "y": [
+            "min(2.04,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.33,
+            -1.26
+          ],
+          "y": [
+            "min(2.04,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.33,
+            1.39
+          ],
+          "y": [
+            "min(1.89,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.39,
+            -1.33
+          ],
+          "y": [
+            "min(1.89,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.39,
+            1.43
+          ],
+          "y": [
+            "min(1.72,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.43,
+            -1.39
+          ],
+          "y": [
+            "min(1.72,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.43,
+            1.47
+          ],
+          "y": [
+            "min(1.58,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.47,
+            -1.43
+          ],
+          "y": [
+            "min(1.58,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.47,
+            1.49
+          ],
+          "y": [
+            "min(1.38,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.49,
+            -1.47
+          ],
+          "y": [
+            "min(1.38,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.49,
+            1.5
+          ],
+          "y": [
+            "min(1.22,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.5,
+            -1.49
+          ],
+          "y": [
+            "min(1.22,height)",
+            "height"
+          ]
+        }
+      ],
+      "trim": [
+        {
+          "base": [
+            "-half",
+            -1.66
+          ]
+        },
+        {
+          "base": [
+            1.66,
+            "half"
+          ]
+        },
+        {
+          "cornice": [
+            "-half",
+            "half"
+          ]
+        },
+        {
+          "u": [
+            -1.77,
+            -1.5
+          ],
+          "y": [
+            0.85,
+            1.0
+          ],
+          "depth": 0.08,
+          "outside": true
+        },
+        {
+          "u": [
+            1.5,
+            1.77
+          ],
+          "y": [
+            0.85,
+            1.0
+          ],
+          "depth": 0.08,
+          "outside": true
+        },
+        {
+          "arch": {
+            "u": [
+              -1.5,
+              1.5
+            ],
+            "y": [
+              1.0,
+              3.2
+            ],
+            "count": 14,
+            "band": 0.24,
+            "key": 0.04,
+            "pointed": true,
+            "closed": true
+          },
+          "outside": true
+        }
+      ],
+      "openings": [
+        [
+          -1.5,
+          1.5,
+          0,
+          3.2
+        ]
+      ],
+      "facade": true,
+      "dressing": {
+        "kind": "door",
+        "span": 3
+      },
+      "notes": {
+        "design": "The Chapel door's second shape (MODULAR-DOORS, docs/design/2026-12-28-modular-doors.md; format v82): 3 m wide, two arcs of 2.36 m from 1.0 m up to a point at 3.2 m, each about a centre 0.86 m past the middle. Its collision steps over the curve and never dips below it; a closed ring of stones with a keystone on two foot stones dresses both faces, all of it under a storey's ceiling."
+      }
+    },
+    {
+      "id": "door_round",
+      "label": "Round doorway",
+      "segments": [
+        {
+          "u": [
+            "-half",
+            -1.5
+          ],
+          "y": [
+            0,
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.5,
+            "half"
+          ],
+          "y": [
+            0,
+            "height"
+          ]
+        },
+        {
+          "u": [
+            0.0,
+            0.4
+          ],
+          "y": [
+            "min(3.2,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -0.4,
+            0.0
+          ],
+          "y": [
+            "min(3.2,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            0.4,
+            0.74
+          ],
+          "y": [
+            "min(3.15,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -0.74,
+            -0.4
+          ],
+          "y": [
+            "min(3.15,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            0.74,
+            0.95
+          ],
+          "y": [
+            "min(3.01,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -0.95,
+            -0.74
+          ],
+          "y": [
+            "min(3.01,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            0.95,
+            1.1
+          ],
+          "y": [
+            "min(2.87,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.1,
+            -0.95
+          ],
+          "y": [
+            "min(2.87,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.1,
+            1.22
+          ],
+          "y": [
+            "min(2.72,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.22,
+            -1.1
+          ],
+          "y": [
+            "min(2.72,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.22,
+            1.31
+          ],
+          "y": [
+            "min(2.58,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.31,
+            -1.22
+          ],
+          "y": [
+            "min(2.58,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.31,
+            1.38
+          ],
+          "y": [
+            "min(2.44,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.38,
+            -1.31
+          ],
+          "y": [
+            "min(2.44,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.38,
+            1.44
+          ],
+          "y": [
+            "min(2.29,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.44,
+            -1.38
+          ],
+          "y": [
+            "min(2.29,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.44,
+            1.48
+          ],
+          "y": [
+            "min(2.12,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.48,
+            -1.44
+          ],
+          "y": [
+            "min(2.12,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.48,
+            1.5
+          ],
+          "y": [
+            "min(1.95,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.5,
+            -1.48
+          ],
+          "y": [
+            "min(1.95,height)",
+            "height"
+          ]
+        }
+      ],
+      "trim": [
+        {
+          "base": [
+            "-half",
+            -1.66
+          ]
+        },
+        {
+          "base": [
+            1.66,
+            "half"
+          ]
+        },
+        {
+          "cornice": [
+            "-half",
+            "half"
+          ]
+        },
+        {
+          "u": [
+            -1.77,
+            -1.5
+          ],
+          "y": [
+            1.55,
+            1.7
+          ],
+          "depth": 0.08,
+          "outside": true
+        },
+        {
+          "u": [
+            1.5,
+            1.77
+          ],
+          "y": [
+            1.55,
+            1.7
+          ],
+          "depth": 0.08,
+          "outside": true
+        },
+        {
+          "arch": {
+            "u": [
+              -1.5,
+              1.5
+            ],
+            "y": [
+              1.7,
+              3.2
+            ],
+            "count": 15,
+            "band": 0.24,
+            "key": 0.04,
+            "closed": true
+          },
+          "outside": true
+        }
+      ],
+      "openings": [
+        [
+          -1.5,
+          1.5,
+          0,
+          3.2
+        ]
+      ],
+      "facade": true,
+      "dressing": {
+        "kind": "door",
+        "span": 3
+      },
+      "notes": {
+        "design": "The Chapel door's round shape (MODULAR-DOORS, docs/design/2026-12-28-modular-doors.md; format v82): 3 m wide, a semicircle springing at 1.7 m to its crown at 3.2 m, so that the whole arch stands under a storey's ceiling: the Arched doorway's crown, at 3.6 m, is cut off there, its topmost stones with it. Its collision steps over the curve and never dips below it; a closed ring of fifteen stones with a keystone on two foot stones dresses both faces."
+      }
     },
     {
       "id": "shopfront",

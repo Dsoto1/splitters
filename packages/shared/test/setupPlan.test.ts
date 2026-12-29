@@ -29,7 +29,7 @@ import {
 } from '../src/index.ts';
 import { makeMap } from './helpers.ts';
 
-/** A map like St. John's: made for 8–32, its own layout 12v12, 41 spawn points (12 a side, 17 shared). */
+/** A map like St. Jasper's: made for 8–32, its own layout 12v12, 41 spawn points (12 a side, 17 shared). */
 function stJohns(): MapDocument {
   const at: [number, number, number][] = Array.from({ length: 41 }, (_, i) => [(i % 8) * 6, 0, Math.floor(i / 8) * 6]);
   const map = makeMap([], at);

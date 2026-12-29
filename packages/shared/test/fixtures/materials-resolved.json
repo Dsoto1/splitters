@@ -2551,6 +2551,37 @@
   },
   {
    "material": {
+    "id": "core.pbr_plaster_on_stone",
+    "displayName": "White Plaster on Stone",
+    "category": "Stone",
+    "pattern": "plain",
+    "base": "#d2d0cb",
+    "accent": "#d2d0cb",
+    "scale": 3,
+    "shine": 0.08,
+    "texture": "PaintedPlaster017",
+    "surface": "plaster",
+    "ballistic": "stone"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "texture",
+    "surface",
+    "ballistic"
+   ],
+   "found": true,
+   "ballistic": "stone",
+   "terrain": "snow"
+  },
+  {
+   "material": {
     "id": "core.pbr_rock",
     "displayName": "Mossy Rock",
     "category": "Stone",
@@ -4167,7 +4198,11 @@
     "texture": "Bricks075A",
     "surface": "stone",
     "wrap": true,
-    "shadeLift": 0.12
+    "shadeLift": 0.24,
+    "dressing": {
+     "material": "core.collegiate_trim",
+     "tint": "#e0dbcc"
+    }
    },
    "keys": [
     "id",
@@ -4181,7 +4216,8 @@
     "texture",
     "surface",
     "wrap",
-    "shadeLift"
+    "shadeLift",
+    "dressing"
    ],
    "found": true,
    "ballistic": "stone",
@@ -4491,6 +4527,120 @@
    "found": true,
    "ballistic": "stone",
    "terrain": "sand"
+  },
+  {
+   "material": {
+    "id": "core.worn_red_boards",
+    "displayName": "Worn Red Boards",
+    "category": "Wood",
+    "pattern": "worn_boards",
+    "base": "#96483a",
+    "accent": "#94795e",
+    "scale": 8,
+    "shine": 0.05,
+    "surface": "thin_wood"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "surface"
+   ],
+   "found": true,
+   "ballistic": "thin_wood",
+   "terrain": "dirt"
+  },
+  {
+   "material": {
+    "id": "core.collegiate_trim",
+    "displayName": "Collegiate Trim",
+    "category": "Stone",
+    "pattern": "noise",
+    "base": "#cfc8ba",
+    "accent": "#b9b2a4",
+    "scale": 2,
+    "shine": 0.05,
+    "surface": "stone",
+    "shadeLift": 0.24
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "surface",
+    "shadeLift"
+   ],
+   "found": true,
+   "ballistic": "stone",
+   "terrain": "sand"
+  },
+  {
+   "material": {
+    "id": "core.mown_lawn",
+    "displayName": "Mown Lawn",
+    "category": "Ground",
+    "pattern": "plain",
+    "base": "#617833",
+    "accent": "#617833",
+    "scale": 3,
+    "shine": 0.08,
+    "texture": "Grass005",
+    "surface": "grass"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "texture",
+    "surface"
+   ],
+   "found": true,
+   "ballistic": "soil",
+   "terrain": "grass"
+  },
+  {
+   "material": {
+    "id": "core.worn_flagstones",
+    "displayName": "Worn Flagstones",
+    "category": "Tile",
+    "pattern": "plain",
+    "base": "#a0927f",
+    "accent": "#a0927f",
+    "scale": 4,
+    "shine": 0.1,
+    "texture": "Tiles143",
+    "surface": "stone"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "texture",
+    "surface"
+   ],
+   "found": true,
+   "ballistic": "stone",
+   "terrain": "stone"
   }
  ],
  "palette": [
@@ -4587,6 +4737,7 @@
   "core.pbr_concrete_dark",
   "core.pbr_plaster",
   "core.pbr_plaster_white",
+  "core.pbr_plaster_on_stone",
   "core.pbr_rock",
   "core.pbr_marble_black",
   "core.pbr_onyx",
@@ -4653,7 +4804,11 @@
   "core.red_clay",
   "core.river_silt",
   "core.jade_band",
-  "core.lapis_fan"
+  "core.lapis_fan",
+  "core.worn_red_boards",
+  "core.collegiate_trim",
+  "core.mown_lawn",
+  "core.worn_flagstones"
  ],
  "themes": [
   {

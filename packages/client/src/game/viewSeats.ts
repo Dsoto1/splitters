@@ -40,15 +40,29 @@ export function cameraMask(i: number, n: number): number {
   return n <= 1 ? DEFAULT_MASK : (DEFAULT_MASK & ~hideMask(i)) | ownMask(i);
 }
 
+/**
+ * The layer mask of `slot`'s marker with `n` seats, `seen` the fighter each of them plays or watches (view.ts
+ * fightersSeen): every view but theirs. The default where that is all of them, 0 where none is left.
+ */
+export function markerMask(n: number, slot: number, seen: readonly number[]): number {
+  let mask = 0;
+  let out = false;
+  for (let i = 0; i < n; i++) {
+    if (seen[i] === slot) out = true;
+    else mask |= ownMask(i);
+  }
+  return out ? mask : DEFAULT_MASK;
+}
+
 /** Whether a camera with layer mask `camera` draws a mesh with layer mask `mesh` (Babylon's own test). */
 export function drawnBy(mesh: number, camera: number): boolean {
   return (mesh & camera) !== 0;
 }
 
-/** Each seat's part of the screen with `n` seats, as fractions from the top left: two top and bottom, three and four quarters. */
-export function seatBoxes(n: number): { x: number; y: number; w: number; h: number }[] {
+/** Each seat's part of the screen with `n` seats, as fractions from the top left: two top and bottom, three and four quarters; `side`: two side by side. */
+export function seatBoxes(n: number, side = false): { x: number; y: number; w: number; h: number }[] {
   // (Babylon's viewports count from the bottom left.)
-  return viewRects(seatCountFor(n)).map((v) => ({ x: v.x, y: 1 - v.y - v.height, w: v.width, h: v.height }));
+  return viewRects(seatCountFor(n), side).map((v) => ({ x: v.x, y: 1 - v.y - v.height, w: v.width, h: v.height }));
 }
 
 interface Point {

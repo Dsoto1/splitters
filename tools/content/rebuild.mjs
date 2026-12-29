@@ -8,8 +8,10 @@
 //   2. tables  tools/content/surfaces.mjs            the prop surface pictures and content/surfaces.lock.json
 //              tools/content/prepare-props.mjs       props.generated.ts and props.lock.json from
 //                                                     content/props/*.json (packs from downloads kept as built)
-//              tools/content/legacy-packs.mjs        legacyPacks.generated.ts: the old packs' props, from content/legacy-packs.json
+//              tools/content/legacy-packs.mjs        legacyPacks.generated.ts: the old packs' props and tiles, from content/legacy-packs.json
 //              tools/content/character-manifests.mjs characters.generated.ts from content/characters/*.json
+//              tools/content/character-art.mjs       homeArt.generated.ts, characterArt.generated.ts: the painted characters' pictures and crops, from
+//                                                     content/character-art.json (after the manifests: it reads whose look is in play)
 //              tools/content/weapons.mjs             weapons.generated.ts, equipment.generated.ts, weaponFamilies.generated.ts, codes.lock.json
 //              tools/content/vehicles.mjs            mounts.generated.ts from content/vehicles/*.json
 //              tools/content/npcs.mjs                npcRoles.generated.ts and codes.lock.json (npcRoles) from content/npcs.json
@@ -22,13 +24,15 @@
 //              tools/content/weapon-sets.mjs         weaponSets.generated.ts from content/weapon-sets.json (after the
 //                                                     weapons and pickups it names)
 //              tools/content/roulette.mjs            roulette.generated.ts from content/roulette.json (Roulette's signatures and odds)
+//              tools/content/match-play.mjs          matchPlay.generated.ts from content/match-play.json (spawn protection and awards by mode)
 //              tools/content/materials.mjs           materials.generated.ts from content/materials.json
 //              tools/content/surface-types.mjs       surfaceTypes.generated.ts from content/surface-types.json and the props' `surface`
 //              tools/content/tiles.mjs               kitTiles.generated.ts and edgeStyles.generated.ts from content/tiles/
-//              tools/content/setpieces.mjs           setPieces.generated.ts from content/setpieces/ (after the tiles: it
-//                                                     expands every piece with them)
 //              tools/content/environment.mjs         the environment species (public/env/), environment.lock.json and both environment.generated.ts
 //              tools/content/kitprops.mjs            the kit-prop families (public/kit/), kitprops.lock.json and kitProps.generated.ts
+//              tools/content/setpieces.mjs           setPieces.generated.ts from content/setpieces/ (after the tiles, the
+//                                                     environment and the kit props: it expands every piece with the
+//                                                     game's own tables, so a model made in the same change is known)
 //   3. atlas   tools/content/build-palette-atlas.mjs --offline: the palette atlases from the pictures
 //                                                     already made (any old atlas, either side of a conflict)
 //      only when a piece has no picture yet (new or changed model):
@@ -83,18 +87,21 @@ node('tools/content/surfaces.mjs');
 node('tools/content/prepare-props.mjs');
 node('tools/content/legacy-packs.mjs');
 node('tools/content/character-manifests.mjs');
+node('tools/content/character-art.mjs');
 node('tools/content/weapons.mjs');
 node('tools/content/vehicles.mjs');
 node('tools/content/npcs.mjs');
 node('tools/content/pickups.mjs');
 node('tools/content/weapon-sets.mjs');
 node('tools/content/roulette.mjs');
+node('tools/content/match-play.mjs');
 node('tools/content/materials.mjs');
 node('tools/content/surface-types.mjs');
 node('tools/content/tiles.mjs');
-node('tools/content/setpieces.mjs');
 node('tools/content/environment.mjs');
 node('tools/content/kitprops.mjs');
+// The set pieces after every table their check reads (tools/content/test/rebuild-order.test.mjs).
+node('tools/content/setpieces.mjs');
 // Hit shapes measured from the character models (after the looks: it reads them).
 node('tools/content/hitboxes.mjs');
 // Props' contact faces, measured from the built prop models (after prepare-props).
@@ -105,6 +112,8 @@ node('tools/content/sight-fit.mjs');
 node('tools/content/optics.mjs');
 // Which attachments each gun takes and where they go on it (content/attachments.json; after the weapons and gun models).
 node('tools/content/attachments.mjs');
+// Where the stocks and charms of our own sit, and which guns take a finish (content/gun-pieces.json).
+node('tools/content/gun-pieces.mjs');
 
 step('palette atlas');
 let pending = all;

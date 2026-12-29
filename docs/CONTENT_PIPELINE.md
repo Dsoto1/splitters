@@ -371,7 +371,8 @@ interim fix. Every character body built from its download now ships:
   | metal-roughness 512 | ETC1S | | |
 
   `--testrun` keeps the bytes the same for the same picture (no tool version or date), so a rebuild is reproducible.
-- **The first-person arms** (`<id>_fparms.glb`, unused by the game since the universal arms) keep their JPEGs.
+- **The first-person arms** (`<id>_fparms.glb`, unused by the game since the universal arms) keep their JPEGs. The built site leaves them out
+  (packages/client/unwornArmsPlugin.ts) unless the manifest says `firstPerson.arms: own`.
 - **Characters without a download here** (the Meshy rig tasks, downloads no longer on the owner's Drive):
   `node tools/content/ktx2-built.mjs` turns the built maps to KTX2 at their size (1024), for the memory.
 - Tools that read a built character's pictures go through `readPicture` (ktx2.mjs decodes KTX2 with `ktx extract`):
@@ -385,6 +386,13 @@ its transcoders (`msc_basis_transcoder`, `uastc_*`, `zstddec`, from Babylon.js 9
 `packages/tools/babylonServer/public`) are served from `packages/client/public/ktx2/` (Apache-2.0, licence beside them):
 Babylon's default is its CDN, and the game loads nothing from other hosts. When `@babylonjs/core` moves to a new
 release, copy that release's files in.
+
+The page fetches the decoder's script itself, once, asks again where it doesn't come, and starts every worker from
+memory (`content/ktx2Workers.ts`, 2026-12-27). Babylon's own workers each fetch it as they start, and each ends after a
+second without work, so they start again all the time. With the connection away at such a moment that texture never
+came, the worker's place was lost for as long as the page lived (after as many as there are workers nobody showed any
+more, in the menu or in a match), and the crash panel opened. Now such a texture fails, its model is asked for again
+(LOADING.md, "Failed loads are tried again"), and a worker that failed at one is ended.
 
 **Memory and download** (`node tools/content/texture-memory.mjs`: maps as uploaded, mip chains included, KTX2 at
 1 byte a texel (BC7/ASTC), JPEG/PNG at 4):
@@ -452,8 +460,10 @@ there are.
 5. **Numbers:** time is in ticks (60 a second: `fireIntervalTicks` 6 is 600 RPM, `reloadTicks` 90 is 1.5 s).
    Damage is per pellet. `projectile` for anything that flies (its fields are in `ProjectileSpec`, sim/weapons.ts),
    `heat` for a weapon without ammunition, `alt` for a second trigger.
-6. **Presentation:** `view.model` and `view.fallback` must exist under `packages/client/public/models` (or be a
-   `procedural/` model), `view.sound` in `content/sounds.json` (default `fire.<name>`), `view.reloadSound` too
+6. **Presentation:** `view.model` must exist under `packages/client/public/models` (or be a `procedural/` model).
+   Leave `view.fallback` out: while the model can't be had, a shape made from the weapon's own grip, support, shoulder
+   and `muzzleAt` stands for it (standInShapes.ts), and goes once the model is in (ModelLibrary.whenRight). Also
+   `view.sound` in `content/sounds.json` (default `fire.<name>`), `view.reloadSound` too
    (default `reload.start`, every weapon's). Holds (`view.hold`) are set with the grip tool, not by hand or in the
    Workbench. `"hidden": true` hides a weapon (the owner's Weapon Manager; docs/FEATURES.md, "Weapon Manager"): out
    of random pickups, sets, class loadouts, Roulette and MapMaker's palette, still spawning where a map places it;
@@ -469,11 +479,12 @@ there are.
    one's numbers also changes `packages/shared/test/fixtures/weapons-resolved.json` (rewrite it with
    `UPDATE_WEAPON_FIXTURE=1 pnpm vitest run packages/shared/test/weaponsData.test.ts` and read the diff: only the
    weapon you meant to change may move). A new weapon is added to the fixture the same way.
-10. **Pictures:** its icon comes from the "Capture portraits" workflow (`tools/content/capture-weapon-icons.mjs`);
-   a weapon given a new model needs it too. For a few, against a served build: `node tools/content/capture-weapon-icons.mjs
-   http://localhost:4799 guns/<model>.glb` (CHROMIUM=<path> for another browser build); it also drops icons of models no
-   weapon uses any more. The unit test `packages/client/test/weaponIcons.test.ts` fails while a weapon has none (the
-   Weapon Manager would show "no picture", and the kill feed would build the model mid-match).
+10. **Pictures:** its icon and, for one the Armory lists, its larger picture there come from the "Capture portraits" workflow
+   (`tools/content/capture-weapon-icons.mjs`); a weapon given a new model needs them too. For a few, against a served build:
+   `node tools/content/capture-weapon-icons.mjs http://localhost:4799 guns/<model>.glb` takes both (`--small` or `--large`: only
+   that one; CHROMIUM=<path> for another browser build); it also drops pictures of models no weapon uses any more. The unit test
+   `packages/client/test/weaponIcons.test.ts` fails while a weapon has none (the Weapon Manager would show "no picture", the
+   kill feed would build the model mid-match, and the Armory would show the small one).
 
 A throwable or class is added the same way in its file, with the next code: their codes run 0, 1, 2... without
 gaps (clients read them by position). A class ability is code first (`sim/classes.ts`), then its numbers go in
@@ -526,8 +537,8 @@ in JSON, the behaviour in code (driving, suspension, flying, sentry aim and the 
    rider's `legDrop` is the floor under the cushion and `straddle` (radians) turns the thighs out either side of a
    saddle (the snowmobile).
 4. **Model:** `model` (and `wheels.model`) must exist under `packages/client/public/models` (content/models.json or
-   guns.json builds it). The palette picture comes from `pnpm content:rebuild`. `fallback` names the model drawn if
-   `model` fails to load (the one it replaced: the Tank's Quaternius model). A guns.json `lod` level is drawn on
+   guns.json builds it). The palette picture comes from `pnpm content:rebuild`. While `model` can't be
+   had, a plain hull made from `half` and the seats stands for it (standInShapes.ts); leave `fallback` out. A guns.json `lod` level is drawn on
    vehicles too, per part (ModelLibrary.attachLods).
    **A gun that turns on a vehicle** (the Tank): build the model in parts (guns.json `parts`, prepare-guns.mjs
    `splitParts`: boxes in the built frame cut it into `hull`, `turret` and `barrel` on pivot nodes, with a `cap` disc
@@ -675,7 +686,7 @@ maps and stay in code.
 
 | File | Holds |
 |---|---|
-| `content/materials.json` `materials` | every material, in MapMaker's palette order: `id`, `displayName`, `category` (palette group: `MATERIAL_CATEGORIES`), either a procedural `pattern` (`PATTERN_IDS`) with `base` and `accent` colours, or a scanned `texture` set with `base` (its average colour, for minimaps and icons); `scale` (metres one repeat covers), `shine` (0 matte to 1 glossy), `emissive` (glows whatever the light), optional `surface` (a type in `content/surface-types.json`) and `ballistic` (a class in `BALLISTIC_MATERIALS`), optional `wrap` (upright faces lay the texture along x + z, unbroken round corners and buttresses; for irregular textures that hide the mirroring) and `shadeLift` (0-0.5: that share of its colour added to the light, so its shaded faces still read), `notes` |
+| `content/materials.json` `materials` | every material, in MapMaker's palette order: `id`, `displayName`, `category` (palette group: `MATERIAL_CATEGORIES`), either a procedural `pattern` (`PATTERN_IDS`) with `base` and `accent` colours, or a scanned `texture` set with `base` (its average colour, for minimaps and icons); `scale` (metres one repeat covers), `shine` (0 matte to 1 glossy), `emissive` (glows whatever the light), optional `surface` (a type in `content/surface-types.json`) and `ballistic` (a class in `BALLISTIC_MATERIALS`), optional `wrap` (upright faces lay the texture along x + z, unbroken round corners and buttresses; for irregular textures that hide the mirroring) and `shadeLift` (0-0.5: that share of its colour added to the light, so its shaded faces still read; docs/LOOK.md, "What a colour shows as"), optional `dressing` (`material` and `tint`: what a built wall of this finish has round its doorways and windows, in place of the theme's trim and of the plain Dressed Stone round an arched window; Collegiate Rubble's pale stone), `notes` |
 | `content/materials.json` `themes` | every theme: `id`, `displayName`, `sky` colour and `slots` (`floor`, `walls`, `solids`, `underside`, `trim`: each a `material` and optional `tint`) |
 | `content/materials.json` `tintSwatches` | the tints MapMaker offers first (any #rrggbb is allowed) |
 
@@ -722,6 +733,7 @@ painter to 5 ms (`docs/perf/2026-12-18-art-budget/paint-times.test.ts`).
 | Rippled Sand (`core.rippled_sand`) | `ripples`, 128 px over 3 m | `sand` (soil; sand's footsteps and impacts; behaviour kind sand) | Desert | Eight asymmetric wind ripples a repeat, wandering crests, fine grain. Base `#b98f56`: a step darker than pale limestone paving, so a path across it is the lightest ground in greyscale. Static. Tests: `packages/shared/test/art01Grounds.test.ts`, `packages/client/test/patternsArt01.test.ts`; pictures `docs/pictures/art01-rippled-sand-{mapmaker,high,low,phone}.jpg`. |
 | Red Clay (`core.red_clay`) | `clay`, 128 px over 6 m | `dirt` (soil; dirt's footsteps and impacts, no red dust; behaviour kind dirt) | Desert, Moorland, Woodland | Dry clay: a mottle paler and darker than the base, drying cracks in patches over about a third of the tile (never a closed net, so it doesn't read as paving), each with a pale lip, pale and dark grit. The study's round-three painter (lane B's near patch: greyscale sd 0.028 to 0.037, mean at its control's). Static. The cell points behind the cracks come from a table made once (`pointsOf`). Laid over 6 m, not the study's 4 m (data only, the pixels unchanged): from above every painted ground shows its repeat (`docs/pictures/art01b-grounds-from-above.jpg`), clay's cracks most plainly; 6 m thins the grid while the cracks still read at player height, 8 m blurs them (`art01b-clay-scale-*.jpg`). |
 | River Silt (`core.river_silt`) | `silt`, 128 px over 4 m | `sand` (soil; sand's footsteps and impacts; behaviour kind sand) | Desert, Moorland | Smooth wet mud: two sets of faint crossing flow lines, fine grain, a few pebbles; shine 0.12. Calm on purpose (lane B's clean patch: sd 0.009 to 0.014): it parts from sand and clay by being darker and by its shine, not by pattern. Static. |
+| Mown Lawn (`core.mown_lawn`) | the photo Grass005, 3 m | `grass` (soil; grass's footsteps, impacts and plants; behaviour kind grass) | Lawn, its base | A cut lawn as it looks at noon, a clear step lighter than Grass. Calmed with `gain` (.96, .917, 1.18; content/textures.json). The land past the border follows it. docs/LOOK.md, "The lawn"; tests `art01Grounds.test.ts`, `groundLayersV45.test.ts`. |
 
 The clay and silt tests pin each tile's greyscale mean and standard deviation to the study's (`patternsArt01.test.ts`): a change that moves them is a different ground from the one measured, and needs its pictures and lane B's readout again. Pictures: `docs/pictures/art01b-*.jpg`.
 
@@ -749,7 +761,7 @@ look is its model).
 The types (2026-11-04): `concrete`, `stone`, `rock` (boulders, cliffs; stone class), `brick`, `plaster` (drywall),
 `wood`, `thin_wood`, `bark` (trunks, stumps, logs; class `heavy_wood`, full cover), `foliage` (bushes; class
 `foliage`, pass-through), `metal`, `sheet_metal` (thin_metal), `glass`, `dirt`, `grass`, `sand`, `gravel`, `snow`
-(all soil), `ice` (2026-11-26: the three ice materials; class stone, the floor ices keep their `soil` override, so nothing shoots differently; no sparks, shards and a hard glassy knock), `water`, `flesh`, `fabric` and `plastic` (drywall), `armor`, `energy`.
+(all soil), `ice` (2026-11-26: the three ice materials; class stone, the floor ices keep their `soil` override, so nothing shoots differently; no sparks, shards and a hard glassy knock), `water`, `flesh`, `fabric` and `plastic` (drywall), `armor`, `cast_iron` (2026-12-27: the cast-iron lamp posts; class `energy`, so every round stops and none glances off, as at the posts they stand in for, with plate's mark, sparks and sound), `planks_as_sheet` and `planks_as_concrete` (2026-12-28: wood that stands in for a piece with another class and keeps what that did to a round, `thin_metal` or `concrete`; mark, splinters, sound and steps are `wood`'s; the hand cart and the rowing boat; a third class gets its own type the same way), `metal_as_concrete`, `metal_as_wood`, `metal_as_thin_wood` and `metal_as_glass` (2026-12-29: the same for metal, for the pieces that take over from the old packs' consoles, crates, tables and gas tanks; mark, sparks, sound and steps are `metal`'s; the names are never sent, each page looks a piece's type up itself), `energy`.
 
 **How a hit is drawn by material** (impact effects by material, 2026-11-26; `game/impactVisuals.ts`): the hole takes its surface's look (`propHoles.ts holeLook`, by sound family: wood warm, metal small and bright, stone and brick wide, glass and ice small and frosted, soft ground dark and wide), in the level as in props and blocks (a per-hole tint on the level's one hole mesh); chips take their shape and flight from the type's `debris` (long thin splinters that spin, flat leaves that drift down slowly, chunky grit that drops, clods, thin shards for glass and ice); sparks only where `debris` lists them, a third of them (smaller, shorter) under Reduce flashing, which also leaves out the metal strike accent. Spark, chip and dust records are reused, so a burst into a wall makes no new objects.
 
@@ -946,7 +958,7 @@ shrubs, grass, boulders and cliff faces generated in code from seeds, owned, not
   - **Alpine reads lighter.** The Mountain Pine (on no map) is assetVersion 2: a brighter, warmer green, a bare trunk
     under its lowest live whorl, more open whorls, smaller far sprays and leader. The Spruce gains a third look,
     `alpine` (a lighter green; the same model, so it shares the summer spruce's batches); its summer and snow models are
-    unchanged (St. John's and the other maps look as before). The Alpine preset paints fewer spruces, in that look, fewer
+    unchanged (St. Jasper's and the other maps look as before). The Alpine preset paints fewer spruces, in that look, fewer
     tall pines, more mountain pines and larches, a little less densely: the dark spruces were the "solid cones with no
     trunk" in the painted preset.
   - **A season across the whole map:** the Environment pane's **Season (whole map)**, Summer / Autumn / Snow-dusted /
@@ -979,7 +991,7 @@ barrels and boxes first; fences and walls, then containers, come next.
 - **Sources:** `content/kitprops.json` (generator version, pack provenance, budgets by generator kind, `aliases`) and
   `content/kitprops/<type>.json` (families: id `kit.<type>.<name>`, display name, palette `category` (an existing prop
   category), `assetVersion` with a note per version, `size` (the box it fills), `surface` (a surface type: impacts and
-  ballistics), `detail` (the content/surfaces.json picture drawn on it), optional `breakable` (`health`, `debris`, and
+  ballistics), `detail` (the content/surfaces.json picture drawn on it; a variant's `grain`, 0 to under 1, says how much of its colour a coat of paint leaves, its relief stays), optional `breakable` (`health`, `debris`, and
   `blast` for a piece that explodes: the pipe valve), optional `collide: "none"` (a family that replaces a prop
   nothing collided with: the traffic cones; every other family collides), optional `bounds: "within"` (a part of a
   larger build drawn where it stands in it: the dome kit, below), the generator's kind and
@@ -1006,7 +1018,7 @@ barrels and boxes first; fences and walls, then containers, come next.
   the lever panel, the giant cog), `yard.mjs` (the glass pipe, the capped pipe riser, the workbench, the traffic
   cone, the anvil on its timber block; all but the cone collide as finer boxes written in their generators),
   `pipes.mjs` (the station's coolant pipe and its pipe junction: pipes along z, the bore open from end to end),
-  `messhall.mjs` (the mess hall's pieces, St. John's step 7d: "The mess hall's kit" below),
+  `messhall.mjs` (the mess hall's pieces, St. Jasper's step 7d: "The mess hall's kit" below),
   `dome.mjs` (the Desert City dome kit: "The dome kit" below), `academy.mjs` (the dormitory pieces: the Oak Door
   in its frame, shut, ajar and open as three families, since a family has one collision; the desk with a hutch; the
   slim closet, and the front of a closet built into a wall, 12 mm thick, no collision: the wall is the closet:
@@ -1014,7 +1026,9 @@ barrels and boxes first; fences and walls, then containers, come next.
   Awning, no collision; the Street Bollard, the Street Mailbox, the Newspaper Box and the Cable Spool, each colliding as
   its box; the Bike Rack, colliding as its hoops only), `fence.mjs` `chainlinkMesh` (the Chain-link Fence, the
   Chain-link Gate and the Site Fence Panel on feet: each collides as its posts, rails, frames and feet and an upright
-  bar every 0.25 m across the mesh, as the Iron Fence does, so nobody walks through and most rounds pass), `glb.mjs`
+  bar every 0.25 m across the mesh, as the Iron Fence does, so nobody walks through and most rounds pass), `court.mjs`
+  (the Tennis Court Fence and Net: a whole court's fence, two gateways and net as one piece, colliding as posts and
+  upright bars: a body in the air steps onto a level rail and climbs from one to the next), `glb.mjs`
   (the writer).
   `geom.mjs` also has square bars between any two points, wire panels (flat strips seen from both sides), and
   cylinders and rings along any axis.
@@ -1022,7 +1036,8 @@ barrels and boxes first; fences and walls, then containers, come next.
 - **Outputs:** `packages/client/public/kit/<type>.<name>.<variant>.glb`: one material (the family's surface: roughness,
   metalness and material extras `{ surface, tile, uv, detail }` that `client/content/propSurfaces.ts` turns into the
   shared detail map, as for the Kenney props), vertex colours for everything else, box-projected detail coordinates in
-  TEXCOORD_1 (whole millimetres), lighter levels as nodes with glTF extras `{ lod, distance }` (ModelLibrary and the prop
+  TEXCOORD_1 (whole millimetres; glass and the like in a wooden piece all read one spot without grain: the generator
+  draws it inside `bare(m, …)` and the surface names the spot, `even` in content/surfaces.json), lighter levels as nodes with glTF extras `{ lod, distance }` (ModelLibrary and the prop
   batches read them; one material keeps every level one mesh). `content/kitprops.lock.json` (sha, bytes, triangles per
   level, bounds, generator and asset versions) and `packages/shared/src/content/kitProps.generated.ts` (`KIT_PROPS`:
   each family as a PropDefinition; `KIT_FAMILIES`: surface, level distances, each variant's file; `KIT_ALIASES`).
@@ -1030,7 +1045,7 @@ barrels and boxes first; fences and walls, then containers, come next.
   collision, settling, footing, budgets, breaking, the palette and the inspector need nothing new. Its collision is its
   box: every variant's level 0 fills `size` to 2 mm and no level leaves it (the build and
   `tools/content/test/kitprops.test.mjs` check). A family with `bounds: "within"` only has to stay inside `size`;
-  it collides as its generator's boxes, or not at all. Variants (`PropEntity.variant`) share the size, collision, surface and
+  it collides as its generator's boxes, or not at all. **The boxes hold what is drawn**: a shot counts only on drawn faces inside them, so a wall outside its box (2 cm are enough) lets every bullet through; a round body gets nested boxes round its circle, never boxes inside it. `node tools/content/outside-boxes.mjs <type> <piece>` says what no box holds and where; `tools/content/test/outsideBoxes.test.mjs` allows 8 % (rods, wires, fittings). Variants (`PropEntity.variant`) share the size, collision, surface and
   breakable data and change only the drawn file (`kitModelFile`; client game/propVisuals.ts). MapMaker offers each
   family in its category; the prop inspector picks a variant, Randomise rolls one.
 - **Budgets:** triangles per level by kind (`budgets.triangles`), bytes per file; and against what each alias
@@ -1055,7 +1070,8 @@ barrels and boxes first; fences and walls, then containers, come next.
   opening of 12 cm that wasn't there, 15 % of the area that stops a rifle, another material). A limit is a flag, not a
   verdict: the reason goes beside the swap, and the ways round the piece, its material and its cover are looked at on
   the maps it stands on all the same. The 77 pieces replaced so far, with their flags:
-  [coordination/2026-12-23-replaced-pieces.md](coordination/2026-12-23-replaced-pieces.md).
+  [coordination/2026-12-23-replaced-pieces.md](coordination/2026-12-23-replaced-pieces.md). The 23 camp and
+  vessel pieces and the old wall banner came after them: [coordination/2026-12-28-kit-takes-over.md](coordination/2026-12-28-kit-takes-over.md).
   **The next vehicle that goes** follows the same rule: its old data (`content/vehicles/<id>.json`, its model) stays
   in the build for one release after the swap, and as long as this build has it, `mapAsSent` leaves that vehicle on a
   match's map as the host sent it. Only a vehicle this build has none of any more becomes its replacement there, as the
@@ -1087,6 +1103,17 @@ weathered family shares one material and one texture.
   with no masks (the baked far levels) takes only the grime. Low graphics draw none of it (the vertex tint remains).
 - **Calibration:** `rustAt` and `coverage` repeat the client's sum in JavaScript; a generator scales its rust masks
   until `coverage` (area-weighted over the outside) is the share it wants.
+
+#### Glass that shines at night
+
+A street lamp's glass is part of its one mesh and one material, so its lighter levels and its merged squares work as any
+kit piece's do (CAMPUS-LAMPS, 2026-12-27; `tools/content/kit/lamps.mjs`). A family that has such glass names the light's
+colour, `"panes": "#ffbf78"`; its generator gives every corner of the glass its share of that light as the first texture
+coordinate (glTF TEXCOORD_0, x: 0 iron, 1 the glass's brightest place; `m.vertex(p, n, [share, 0.5], colour)`), and the
+build writes the colour into the material's extras. The game reads the two as a glow turned up at dusk and down at dawn
+(docs/LOOK.md, "Lamps' glass"). All lamps of one light share one material, whatever their paint: one draw more in a
+square that has lamps. Their lighter levels are the generator's own, not baked from the first (a baked level has no first
+coordinates, and its glass would go out from afar), and such a family can't be weathered too.
 
 #### The containers (in place of the Meshy set, 2026-12-13)
 
@@ -1164,7 +1191,7 @@ frame, size and collision (the open one: its leaf, and a passage) as the Oak Doo
 one tall pane, an upright pull bar). Generator settings `leaf: 'framed' | 'shop'` and `handle: 'knob' | 'pull'`.
 A door that opens by itself is still the Door entity; a new door style there would be a schema change.
 
-**Slim Oak Doors** (St. John's step 3; owner, 2026-11-15: the room doors were a bit wide): `kit.door.oak_slim`
+**Slim Oak Doors** (St. Jasper's step 3; owner, 2026-11-15: the room doors were a bit wide): `kit.door.oak_slim`
 (shut), `kit.door.oak_slim_ajar` and `kit.door.oak_slim_open`, the same door and leaves 1.5 m wide (sizes 1.5 × 2.6 ×
 0.16, × 1.3 and × 1.5 m; the open one's frame 0.67 m behind its centre). They stand in a doorway brought in to 1.5 m
 (the dorm pieces' Room doors option, Slim: the piers either side 0.25 m wider). They were 1.2 m until 2026-11-20 (owner:
@@ -1180,7 +1207,7 @@ a shingled cone 3.4 m across and 4.6 m to its finial's tip over a short eaves sk
 and `red`; collides as three stacked boxes. It caps the Round Corner Turret (`setpiece.corner_turret_round`) or any
 round tower.
 
-**Paired dorm furniture** (St. John's step 4: a map as played holds at most 4,096 entities, and a dorm room was 9
+**Paired dorm furniture** (St. Jasper's step 4: a map as played holds at most 4,096 entities, and a dorm room was 9
 props): `kit.table.desk_hutch_pair` (generator kind `deskpair`: two Desks with Hutches side by side 0.15 m apart, a
 Chair pushed in at each, built from the desk's and the chair's own generators and seeds so it looks as the separate
 pieces did; it collides as the two desks' four boxes, `bounds: "within"`, the chairs not at all, as the separate
@@ -1190,14 +1217,20 @@ Centre has a set piece option **Room furniture**: Paired (the default) or Separa
 part indices, so `overrides.hide` on them still works with Separate). A room is then 5 props: door, desk pair, closet
 pair, sink, bunk. `setPiecesAcademy.test.ts` checks that Paired collides exactly as Separate in every piece and turn.
 
-**The grounds** (`tools/content/kit/grounds.mjs`; St. John's step 4). Fieldstone is laid by `fieldFace`: rows of
+**The grounds** (`tools/content/kit/grounds.mjs`; St. Jasper's step 4). Fieldstone is laid by `fieldFace`: rows of
 rounded stones of mixed colour, each a pillow (its foot on a dark mortar ground, its face smaller and a few centimetres
 proud, the sides sloping between on shared corners so it shades round); lighter levels lay the stones flat, the
 farthest only the ground. Flat-shaded triangles cost about 90 bytes each in a GLB, so the 140 kB a file allows is about
 1,500 triangles: the stones are kept large. Families: `kit.monument.cairn` (a 5.5 m cairn on a dressed plinth with a
 pointed-arched niche on its +z face; collides as the plinth and three steps), `kit.monument.island_bed` (an oval kerbed
 bed 6 × 9 m with a fieldstone wall 0.4 m high, mulch and flower clumps; three stepped boxes, a step up),
-`kit.monument.marker` (a dark marker stone, a border and a plain star cut in it), `kit.wall.fieldstone` (4 m) and
+`kit.monument.marker` (a dark marker stone, a border and a plain star cut in it), `kit.monument.class_stone` (a school class's
+stone: ten outlines, each with its year and six made-up names in engraved letters, `tools/content/kit/classstones.mjs` and
+`kit/lettering.mjs`), `kit.monument.mulch_bed` (a low bed in a stone edge), `kit.monument.class_bed` (a set: the stone
+between two stone benches in the bed), `kit.monument.headstones` (three
+weathered headstones in a row, 4.2 m, one prop for three graves: `tools/content/kit/graves.mjs`, five outlines, three
+looks, plain cut lines and no words; everybody walks between them. On a slope let it into the lawn by its lower end, or
+turn the row along the hill), `kit.monument.obelisk` (3.2 m on two steps, in the same weathered stone), `kit.wall.fieldstone` (4 m) and
 `kit.wall.fieldstone_short` (2 m; variants fieldstone and limestone), `kit.wall.pier` and `kit.wall.pier_lamp` (a
 gate pier with a blank bronze plaque; the lamp's globe in an iron cage is paint: stand a light by it),
 `kit.lamp.post_banner` (a black lamp post with a lantern and a banner of plain colours and a chevron on an arm reaching
@@ -1211,7 +1244,7 @@ with its top at 2.43 m; collides as its posts and the net's band, a lattice to s
 bed 15 × 24 m and 4 cm deep with the lines of a 9 × 18 m court and a centre line across; no collision, so lay it on
 ground made flat with the Terrain tab's Flatten and stand the net across its middle, turned as the court is).
 
-**The classroom** (`tools/content/kit/school.mjs`; St. John's step 5). Family type `board`: `kit.board.chalk` (a
+**The classroom** (`tools/content/kit/school.mjs`; St. Jasper's step 5). Family type `board`: `kit.board.chalk` (a
 3 × 1.25 m wall chalkboard in a wooden frame with a chalk ledge, chalk and a duster, a few pale strokes and no words;
 variants green, black, and a white board), `kit.board.screen` (a pull-down projector screen, its case under the
 ceiling and the sheet 0.8 m down); both hang on a wall (back on −z; place them at the height they hang) and collide as
@@ -1220,12 +1253,12 @@ faces; collides as its box). `kit.table.school_desks`: four single desks in a ro
 chair pushed in at each on +z (one prop where there would be eight); collides as the four desks, the chairs do not;
 variant empty without chairs. The wall style Classroom windows (`windows_school`) and the set piece Classroom Bay
 (`setpiece.classroom_bay`, option East end) use them; the facade Collegiate fieldstone (`collegiate_fieldstone`)
-is St. John's Stangeland / Cord's. Map format v46 names the style and the facade. Nothing glows or blinks.
+is St. Jasper's Brennock's. Map format v46 names the style and the facade. Nothing glows or blinks.
 Step 5b: `kit.board.pennants` (Pennant String: a 7 m string of triangular pennants sagging a little, both faces drawn, plain colours: school or bright; collides as nothing), hung by the Classroom Bay's Pennants option (off by default); the Classroom Entry Bay (`setpiece.classroom_entry_bay`); the 3-floor Stair End Bay's First-floor door option (a slim oak door over the lobby's, for a bridge).
 
-**The mess hall and the clock tower** (St. John's step 6). `kit.sign.clock_face` (Clock Face, `tools/content/kit/school.mjs` `clockface`; family type `sign`): a 2.6 m tower clock face, a round dial in a moulded ring, twelve hour marks (the quarters longer), the hour and minute hands fixed at ten past ten and a boss; its back on −z, hung with its foot at the height given; collides as nothing; variants cream (black hands, stone ring) and black (gilt marks and hands). No numerals or maker's name; nothing moves, glows or blinks. The tile **Clock Tower** (`gothic.clock_tower`, `map/packTiles2.ts`, in the Gothic Estate pack): a square stone tower, 1 cell and 6 levels (24 m): a door south, a stair of 0.25 m steps switching back round a solid stone core (2.4 m flights east and west, full-width landings north and south) to a belfry gallery 17.5 m up along the south wall, paired openings on all four sides with sills a metre up (a perch), a plain stage under the belfry for clock faces, string courses, a roof at 21.8 m with a crenellated parapet and pinnacles; tile boxes only, painted by the placement's surfaces. The set pieces **Clock Tower** (`setpiece.clock_tower`: the tile in its pack's stone and trim, four Clock Faces centred 15.3 m up, a light on the stair; option Clock faces: cream, black, none) and **Refectory Bay** (`setpiece.refectory_bay`: 8 m of a mess hall 16 m across, 1 × 2 cells with no wall between them, dressed stone walls, a beamed timber ceiling, a stone pier at the bay's west end against each long wall, two Long Tables with Benches either side, a Chandelier with one light, a Banner; option Long walls: Arched windows (default), a round-arched door south, north or both, or a solid wall with a fireplace of blocks (a cold hearth) north or south).
+**The mess hall and the clock tower** (St. Jasper's step 6). `kit.sign.clock_face` (Clock Face, `tools/content/kit/school.mjs` `clockface`; family type `sign`): a 2.6 m tower clock face, a round dial in a moulded ring, twelve hour marks (the quarters longer), the hour and minute hands fixed at ten past ten and a boss; its back on −z, hung with its foot at the height given; collides as nothing; variants cream (black hands, stone ring) and black (gilt marks and hands). No numerals or maker's name; nothing moves, glows or blinks. The tile **Clock Tower** (`gothic.clock_tower`, `map/packTiles2.ts`, in the Gothic Estate pack): a square stone tower, 1 cell and 6 levels (24 m): a door south, a stair of 0.25 m steps switching back round a solid stone core (2.4 m flights east and west, full-width landings north and south) to a belfry gallery 17.5 m up along the south wall, paired openings on all four sides with sills a metre up (a perch), a plain stage under the belfry for clock faces, string courses, a roof at 21.8 m with a crenellated parapet and pinnacles; tile boxes only, painted by the placement's surfaces. The set pieces **Clock Tower** (`setpiece.clock_tower`: the tile in its pack's stone and trim, four Clock Faces centred 15.3 m up, a light on the stair; option Clock faces: cream, black, none) and **Refectory Bay** (`setpiece.refectory_bay`: 8 m of a mess hall 16 m across, 1 × 2 cells with no wall between them, dressed stone walls, a beamed timber ceiling, a stone pier at the bay's west end against each long wall, two Long Tables with Benches either side, a Chandelier with one light, a Banner; option Long walls: Arched windows (default), a round-arched door south, north or both, or a solid wall with a fireplace of blocks (a cold hearth) north or south).
 
-**The mess hall's main entrance** (St. John's step 7a). The wall style **Twin arches** (`arch_twin`,
+**The mess hall's main entrance** (St. Jasper's step 7a). The wall style **Twin arches** (`arch_twin`,
 `content/tiles/edges.json`; map format v49 names it): two round arches side by side in one side of a cell, each 2.8 m
 wide, a semicircle springing at 1.8 m to its crown at 3.2 m, on a middle pier 0.6 m wide, the end piers 0.9 m; one
 storey, so it goes under any floor (not a tall style). Collision steps over each curve as the Round arch's; nine
@@ -1235,12 +1268,12 @@ walls gained **Main entrance north** and **Main entrance south** (the Twin arche
 opposite). The bay's banner hangs on the south wall for every choice but Main entrance south: its `when` lists the
 choices it is in for (below, "Options"). Data only: no entities, no new models.
 
-**DeKoven's pieces** (St. John's step 7b; data only, no map format change). Tiles (`content/tiles/core.json`):
+**DeVarne's pieces** (St. Jasper's step 7b; data only, no map format change). Tiles (`content/tiles/core.json`):
 **Basement Stairwell** (`core.stairwell_basement`) and **Basement Room** (`core.room_basement`): the Stairwell and the
 Room with the ground's surface cut out of their own cell (`bore.cut`, as a tunnel piece's; `sky`, so no portal is
 offered), for rooms under a building. Why: under a building the ground as played lies 2 cm under the ground floor's
 slab, within reach (`settle.ts` `FLOOR_REACH`, 3 m) of anything with a top in the room below; where a point of the
-ground's grid falls on a partition or a wainscot the ground steps down it and lies across the basement (St. John's 2.5 m
+ground's grid falls on a partition or a wainscot the ground steps down it and lies across the basement (St. Jasper's 2.5 m
 grid does, on the Admin Bay's corridor wall), and across a stair's flights in any case (a basement floor is 4 m down).
 Cut ground to floors would dig the whole basement out and leave a ditch along the outside walls. Close a basement's
 outside walls: a Basement Room's side left open into the ground is reported like a tunnel's (`tunnel.mouth_buried`).
@@ -1253,9 +1286,9 @@ Bay (Reception)** (`setpiece.admin_entry_bay`, campus: the Admin Bay's south hal
 stone walls, our Crest Roundel in the corridor floor, the Crest Shield opposite the way in, a Trophy Case, an Honours
 Board, a Desk and Office Chair; option Offices). The **Admin Bay** gained Outer walls (Twin sash windows, or Solid: no
 windows, no facade, Basement Rooms) and East end (Open, Closed: a hall's last bay). Walks in every turn:
-`setPiecesAcademy.test.ts` (and "DeKoven Hall's shape", on a 2 m and a 2.5 m ground grid), `setPiecesCampus.test.ts`.
+`setPiecesAcademy.test.ts` (and "DeVarne Hall's shape", on a 2 m and a 2.5 m ground grid), `setPiecesCampus.test.ts`.
 
-**The corner's pieces** (St. John's step 7c; data only, no map format change, one new prop model). Set pieces
+**The corner's pieces** (St. Jasper's step 7c; data only, no map format change, one new prop model). Set pieces
 (`content/setpieces/academy.json`): **Entrance Porch (pointed arch)** (`setpiece.entrance_porch`, 1 cell, against a
 doorway on its north side: 5 m wide, 3.5 m out, a pointed arch 3.2 m wide between stepped buttresses, a stepped head,
 our Crest Shield either side, one light) and **Gate Tower Front (twin stairs)** (`setpiece.gate_tower_front`, 3 × 1
@@ -1280,18 +1313,21 @@ door (None, or At the landing room: a 2 m oak doorway in the top floor's west wa
 corner on an upper floor: the Stair End Bay's First-floor door or Top-floor door on one side, a Dorm Entry Bay turned
 to it with Way in: Open on the other. Walks: `setPiecesAcademy.test.ts` ("two halls joined at a corner").
 
-**The campus kit** (`tools/content/kit/campus.mjs`, set pieces `content/setpieces/campus.json`; St. John's steps 7-10,
-built ahead of the halls: DeKoven, Memorial Hall, the chapel, the gym and pool). All generated in code, no downloads,
+**The campus kit** (`tools/content/kit/campus.mjs`, set pieces `content/setpieces/campus.json`; St. Jasper's steps 7-10,
+built ahead of the halls: DeVarne, Lantern Hall, the chapel, the gym and pool). All generated in code, no downloads,
 no real school's crest or flag; nothing glows, flickers or moves (the stained glass is plain vertex colour).
 Props: `kit.seat.pew` and `kit.seat.pew_rows` (seven pews as one prop, collides as the seven boxes),
+`kit.seat.pew_pair` and `kit.seat.pew_pair_long` (two rows 1.8 m apart, 3.6 and 7.2 m long: rows every body size walks
+along; the next pair stands 3.6 m behind, a cross way for bots is 2.1 m or more),
 `kit.seat.bleacher` (four tiers of 0.28 m, walked up as stairs), `kit.window.stained` (a pointed two-light window
 2.2 × 6.1 m) and `kit.window.rose` (a 3.2 m wheel), both drawn on both faces of the 0.5 m wall they are set in (the wall
 stays solid: a window to look at, not through; a prop that collides as nothing may stand 5 cm past a set piece's
-footprint, `map/setPieceCheck.ts`), `kit.table.altar` (altar and reredos), `kit.cabinet.organ`, `kit.cabinet.trophy`,
+footprint, `map/setPieceCheck.ts`), `kit.window.rose_arch` (that rose from inside; from outside a wider wheel of twelve
+petals in a ring of dressed stones under a tall pointed arch, 8.8 × 9 m: a great chapel's end wall), `kit.table.altar` (altar and reredos), `kit.cabinet.organ`, `kit.cabinet.trophy`,
 `kit.sign.crest_floor` / `kit.sign.crest_wall` (the game's own crest: a shield, two gold stars on royal purple over a
 gold chevron, an open book on silver; Q12), `kit.sign.honours` (a faceless portrait between two bronze plaques),
 `kit.roof.vault_bay` (an 8 m bay of a barrel vault 24 m across on a steel bowstring truss, a sheet roof over its
-boards, four pendant lamp shades; variant end closes its gable), `kit.sport.court_lines`, `kit.sport.hoop_wall`,
+boards, four pendant lamp shades; variant end closes its gable, the arched ends hold a half-round window whose bars stand in front of its glass on both faces), `kit.sport.court_lines`, `kit.sport.hoop_wall`,
 `kit.sport.pool_lanes`. Tiles (`content/tiles/core.json`): `core.stair_spiral` (Spiral Stair: 16 treads in one full
 turn round a newel in a round stone shaft against the cell's south wall, doors north on both floors; the kit's new
 `spiral` builder in `map/catalog.ts`; no tread over another, which kept the navmesh whole), `core.hall_tall` (Tall
@@ -1300,9 +1336,16 @@ Admin Bay, Library Bay, Library Porch, Chapel Nave Bay, Chapel Chancel, Chapel N
 gallery), Gym Bay, Gym Entrance, Pool Hall (its water is a set piece part: `water` parts, shipped pieces only;
 MapMaker's Make set piece leaves water out, so maps carry none). Walks in every turn: `setPiecesCampus.test.ts`. No map
 format change.
+Rooms as one model (`content/kitprops/room.json`, `tools/content/kit/set.mjs`): a family of the generator `set` is other
+kit pieces put together, each with its place in the room, so a furnished room is one prop and one draw; its pieces share
+one material, and all its variants collide as the first one's boxes. `kit.room.cadet` (a cadets' room) and
+`kit.room.office` (an office 8 m wide: a desk with two chairs before it and a long table with six, the chalkboard over
+its end; variants duty desk, planning, registry, each with its own wall behind the desk). Every body size walks round
+both. Its two groups stand by themselves too: `kit.school.desk_group`, `kit.school.table_group`
+(`tools/content/kit/office.mjs`). The Barracks Centre's option Offices and landings uses them.
 
-**The mess hall's kit** (`tools/content/kit/messhall.mjs`, set pieces in `content/setpieces/academy.json`; St. John's
-step 7d, built ahead of Welles's mess hall as the owner drew it; `docs/map-briefs/st_johns/MESS_HALL_PLACEMENT.md`
+**The mess hall's kit** (`tools/content/kit/messhall.mjs`, set pieces in `content/setpieces/academy.json`; St. Jasper's
+step 7d, built ahead of Wexcombe's mess hall as the owner drew it; `docs/map-briefs/st_johns/MESS_HALL_PLACEMENT.md`
 says what goes where). All generated in code, no downloads, no real school's crest, no real flag; nothing glows,
 flickers or moves (a bowl, a window's glass and a hearth are plain vertex colour; each bay has one steady light).
 No map format change.
@@ -1323,6 +1366,16 @@ chairs do not), `kit.shop.serving_line` (tray rail, hot wells, sneeze guard), `k
 `kit.wall.fireplace` (a stone fireplace with a gilt frame over it: a faceless portrait or a landscape, both ours; a
 cold hearth), `kit.wall.panel_window` (dark panelling with a tall narrow window standing in it, drawn on a solid wall; variant plain),
 `kit.door.walk_in` (a walk-in cooler's door, a still prop).
+**Doors made of parts** (`tools/content/kit/doors.mjs`, docs/design/2026-12-28-modular-doors.md; pictures docs/verify/2026-12-28-door-leaves):
+seven **leaves** without a frame, `kit.door.leaf_{dorm,panel,utility}` (1.88 × 2.54 m), `leaf_{entrance,gym}` (1.44 × 2.94),
+`leaf_chapel` (1.5 wide, its top on a round arch from 1.7 m at the hinge to 3.2 in the middle) and `leaf_gothic` (the same under
+a pointed arch: from 1 m to 3.2, an arc of 2.36 m, so the doorway's ring of stones still fits under a 3.5 m ceiling), and eight pieces of **hardware**,
+`kit.hardware.{straps,straps_chapel,straps_gothic,knob,lever,ring,pull,push_bar}`, in iron, brass and steel. A leaf is centred on x like every
+piece (hinge edge at −w/2, latch edge at +w/2), 8 cm thick and alike on both faces, so one model hangs on either post. The
+hardware's x = 0 is the leaf's edge: straps reach in from the hinge edge (+x), handles from the latch edge (−x), so any
+handle fits any leaf. Its y = 0 is the door's foot. It is never placed by itself, so the palette doesn't offer it
+(`content/retiredProps.ts`). The rail from 1.68 to 1.86 m on the dorm and the painted leaf is left plain for a room's number.
+`tools/content/test/doorLeaves.test.mjs` holds all this.
 Set pieces: the **Refectory Bay** gained seven options, each starting at the bay as it was (so placements made before
 keep their look): **Floor** (Level, Sunk 0.5 m: Sunk Rooms with a polished reddish-brown floor, a footing under each long wall whose top is the doorways'
 threshold, a step of 0.25 m inside every doorway, furniture half a metre lower: a floor-standing part is listed once a
@@ -1337,7 +1390,7 @@ shelving, the walk-in door; Floor, East end Wall or Back door). A set piece part
 lowest floor (`map/setPieceCheck.ts`). Walks in every turn, mirrored and not, on a 2 m and a 2.5 m ground grid:
 `setPiecesAcademy.test.ts`, "a mess hall's kit".
 
-**The library kit** (`tools/content/kit/library.mjs`; St. John's step 8b, Memorial Hall to the owner's direction and
+**The library kit** (`tools/content/kit/library.mjs`; St. Jasper's step 8b, Lantern Hall to the owner's direction and
 photos: two storeys, a faceted end under a spire, an arch in its wall, alcoves below and rows of bookcases above under
 an open timber roof). All generated in code, no downloads, no real school's or college's mark; nothing glows, flickers
 or moves (a lantern's panes and a window's lights are plain vertex colour). Props: `kit.roof.spire_faceted` (a steep
@@ -1353,7 +1406,8 @@ collides as the case and the bench), `kit.bookcase.double` (a freestanding doubl
 1.5 m, and a wide cream-framed one, 3 × 1.3 m, drawn on both faces of the 0.5 m wall they are set in: windows to look
 at, not through, as the stained glass), `kit.wall.arch_parabola` (a pale smooth stone arch of a low parabola's shape,
 5.6 × 3.7 m, its opening 4.5 m wide at the ground; collides as nothing: the wall it stands in is stepped inside its
-band), `kit.lamp.lantern_hanging`, `kit.library.globe`, `kit.library.rug`, `kit.library.runner`, `kit.monument.bird`
+band), `kit.wall.banner` (a cloth banner in folds on a pole, 1.55 × 2.5 m, its back at the wall: purple and white, deep red or undyed linen; no crest, no
+letters; the size and origin of the old dungeon banner; collides as nothing), `kit.lamp.lantern_hanging`, `kit.library.globe`, `kit.library.rug`, `kit.library.runner`, `kit.monument.bird`
 (a bronze bird on a stone pedestal). Tiles (`content/tiles/core.json`): `core.hall_end_faceted` and
 `core.hall_end_faceted_stair` (half an octagon 16 m across, two storeys, the hall on its south side; the ground
 storey's walls are `wall` and the upper storey's `solid`, so a set piece gives the two storeys two materials; the
@@ -1369,9 +1423,9 @@ one material on both faces, so the upper rooms are lined with plaster: "The camp
 eaves may overhang a set piece's footprint: a prop that collides as nothing and stands a storey or more over the piece's
 lowest floor may reach 0.75 m past it (`map/setPieceCheck.ts`, `EAVE`). The roofs collide as nothing (nobody reaches
 them; a grenade thrown high leaves through them). Walked: `setPiecesCampus.test.ts` (every piece, every turn, each Arch
-porch) and `setPiecesAcademy.test.ts`, "Memorial Hall's shape" (on a 2 m and a 2.5 m ground grid). No map format change.
+porch) and `setPiecesAcademy.test.ts`, "Lantern Hall's shape" (on a 2 m and a 2.5 m ground grid). No map format change.
 
-**The library kit, rounded (the Memorial Hall pass, owner 2026-11-23; PLAN 4q).** Tiles (`content/tiles/core.json`,
+**The library kit, rounded (the Lantern Hall pass, owner 2026-11-23; PLAN 4q).** Tiles (`content/tiles/core.json`,
 made by a script from their dimensions): **Hall Bay (two storeys)** and **Hall Bay (two storeys, east side open
 below)** (a bay 16 m across: side walls with real openings, a square one below at sill 1.23 m and two wide ones above at
 sill 5.97 m), **Rounded Hall End**, **Rounded Hall End (doorway)** (2 m in the end's middle) and **Rounded Hall End
@@ -1383,7 +1437,7 @@ corners rounded 4.7 m at the eave: each corner a cone between two flat faces; va
 and `kit.roof.hip_round` (the −z half of such a pyramid with a Ridge Roof Bay's span, rise and flare: a hall's hipped
 end that meets the bay in one line; generator `roundroof`), `kit.bookcase.press_tall` (3.15 m) and
 `kit.bookcase.double_tall` (3.2 m), six rows of books a face. Ridge roofs (`ridgeroof`) close a gable's verge with a
-barge board 0.45 m deep (the slopes were a skin with open ends; a slit showed along every gable). Light seams (St. John's 12, 2026-11-24): a ridge roof's eave hollow is closed from below from the wall plate out to the
+barge board 0.45 m deep (the slopes were a skin with open ends; a slit showed along every gable). Light seams (St. Jasper's 12, 2026-11-24): a ridge roof's eave hollow is closed from below from the wall plate out to the
 soffit, so a wall thinner than 0.5 m under it shows no sky along its top; an `open` leaded window's four bars are boxes
 through the wall's depth (the lining had stood 2 cm inside the wall's cut, a channel open to the sky at its outer end).
 Dorm furniture: `kit.bed.bunk_chest` (Bunk Bed with Footlocker: the bunk with a black trunk with grey edging and three
@@ -1397,7 +1451,7 @@ doorway end) and **Window bench** (a seat 1.2 m deep, 1 m up three steps of 0.25
 upper wall under its windows); **Gable Annex (into the building behind)**: the Small Stucco Wing centred on two cells,
 its back open in a doorway, two steps down inside. Academy: the **Dorm Bay End**'s **Room** option (Dorm room /
 Washroom: two toilet stalls, two showers, two sinks with mirrors / Closed: walled and filled). Walked: `setPiecesCampus.test.ts` (each new option, every turn; every pane fills a clear
-opening) and `setPiecesAcademy.test.ts` ("Memorial Hall with rounded corners and its annex", "the Dorm Bay End's Room
+opening) and `setPiecesAcademy.test.ts` ("Lantern Hall with rounded corners and its annex", "the Dorm Bay End's Room
 option"); the verge and the hip's join in `tools/content/test/kitprops.test.mjs`. No map format change.
 
 **The campus pieces' shells (St. Jasper's requests 2 to 7, 2026-12-22).** What each academy and campus piece owes whoever
@@ -1463,6 +1517,50 @@ size (`k`), so a build makes each level once: the whole kit builds in about 13 s
 The catalogue packs have no flat blocks: 35 of 1,378 props (hero pieces) have a lighter level, and it is their own
 model simplified (`prepare-props.mjs` `HERO_LOD`); the rest are drawn whole. The environment's trees end on a picture
 card already rendered from the tree.
+
+#### The railway (28 December 2026, in place of the old pack's)
+
+`content/kitprops/train.json`: `tools/content/kit/train.mjs` draws the locomotive and the flat wagon, `wagons.mjs` the passenger
+car, the hopper, ore and timber wagons, two widths of track and bare rails, `stock.mjs` the container and tank wagon, the tub, log
+wagon and trolley of the narrow track, the diesel shunter, the metro car and the tram. Every piece looks towards −z with its wheels on
+y = 0 and has the old piece's size, so *Replace all* swaps them in place. `underframe`, `trucks`, `couplers` and `brakeWheel`
+(`train.mjs`) are shared: a new wagon is a body on them. A wheel with few sides needs a corner at the bottom at every level,
+or the whole level sinks when it is set on y = 0. `slab` (`stock.mjs`) lays panes, doors and stripes on an upright wall from one
+corner to another. Pictures and numbers: docs/verify/2026-12-28-steam-train/. MapMaker's
+**Steam Train** card (`mover:train`, `packages/shared/src/editor/operations.ts`) hides steel blocks in the drawn train, because
+a mover's props never collide; change a piece's shape and those blocks want another look.
+
+**Layers stand further apart from far away.** The depth buffer tells two faces apart only when they are d² × 6e-7 m apart (5 mm at 95 m,
+22 mm at 190 m; docs/LOOK.md, "Depth buffer"). A pane 6 mm in front of its frame is right up close and goes black and light again from there.
+The build therefore moves the layers of every piece's middle and far level out, each off the one under it, by what the level's whole range needs
+(`layersApart` in `kit/coplanar.mjs`, on the finished level; the game's own range, by size: a large piece's middle level is drawn to 173 m), and keeps
+the piece inside its size. A generator need not do anything; `kitprops.test.mjs` measures every look. What is too thin for it, and what is left:
+docs/coordination/2026-12-28-layers-apart.md.
+
+#### Streets and yards (28 December 2026, in place of the old pack's)
+
+`content/kitprops/street.json` and `depot.json`: `tools/content/kit/roads.mjs` draws the street lights, the traffic lights, the
+street name sign, the overhead sign gantry and the power line; `depot.mjs` the square guard frames, the floodlight mast, the yard lamp, the
+pallet, the fuel and the storage tank, the steel water tower and the lorry (one `armytruck`, with a cover or a flat bed). Each has the old piece's
+size, so *Replace all* swaps them in place. Shared parts: `stack` turns a pole's rows round an upright axis, `shell` thickens a sheet, `plate`
+is a sign with a border and marks that read as lettering from a distance without being any, `prism` pushes an outline along an axis.
+**Lamps that shine:** `lit` gives a lamp's glass the share of the glow each corner has, and the family names the colour (`panes`); it
+shines at night and dusk, steadily, and lights nothing round it (`packages/client/src/content/lampPanes.ts`). **A tank's hoops are rings
+of their own round a wall that runs on behind them:** hoops as steps in the wall's outline let the sun through at each step.
+**The elevated line** (`skytrain.json`, `skytrain.mjs`): a train that rides astride its beam, so its skirts hang to y = 0 and its floor lies
+0.62 m up: on a beam (1.04 m high) it stands 42 cm above the beam's foot. Cars couple 5 m apart, beams run into each other every 8 m and lie
+on the pylon's upper ring, 7.06 m up. The body is `loft`, rings from back to front, and its collision boxes are cut from the same rings, a new
+set for every 20 cm of the raked nose. Numbers and
+pictures: docs/verify/2026-12-28-streets-and-yards/.
+
+#### The station (28 December 2026, in place of the old packs')
+
+`content/kitprops/station.json`, drawn by `tools/content/kit/station.mjs`: consoles, a computer bank, a wall display, two tables that show things, a power
+unit, a chair, and what a hold keeps (chest, crate, canisters, barrel, ore skip), in the old pieces' sizes. A machine is put together on `face(origin,
+along, up)`, a flat of its own on which `strip`, `pad`, `vents`, `keys` and `display` lie by their place on it, so a leaning screen is drawn as a straight one.
+Round pieces are `rise`: rings from the foot up, each skin run 2.5 cm past every inward fold, so no sun comes through where two meet. Their
+collision boxes come from the same rings (`round`). Screens are `panes` as lamps are. A one-sided piece stands as the old one stood: `swapped`
+turns the left and the right about. Numbers and pictures: docs/verify/2026-12-28-station/.
 
 #### Crates and barriers (in place of the Meshy set, 2026-12-13)
 
@@ -1593,7 +1691,12 @@ floor): `box` [x0, y0, z0, x1, y1, z1] (with `yaw`), `flight` (steps of 0.25 m: 
 barrel vault in tilted strips: `axis`, `span`, `along`, `spring`, `crown`), `block` (a model's collision, centred on the
 footprint). `kind` says what paints it: `solid` (default; the theme's solids slot), `wall`,
 `floor`, `trim` (drawn, never collides) or `prop` (collides, invisible: a model is drawn); `surface` gives every box
-a part builds (a box, a flight's steps) a library material of its own. Edge values are metres or `half`, `-half`, `half-0.75`, `-half+0.75`, `height`,
+a part builds (a box, a flight's steps) a library material of its own. `"paint": "solids"` on a plain `trim` box
+draws it in the tile's paint for solids instead of its trim's: a skin in one side of an inner wall gives that side a
+paint of its own, and the wall behind keeps its material for shots and bodies (Two Small Rooms' side to the hall: one
+click in MapMaker paints a hall and leaves the rooms behind it white). Such a skin lies level with the wall, 0.05 mm
+before it, so that no edge shows where a plain wall goes on, and its end reaches 2 cm into a slab: a box wholly inside
+another isn't drawn. Edge values are metres or `half`, `-half`, `half-0.75`, `-half+0.75`, `height`,
 `height*2`, `height-0.15`, `height*2-0.2`, `min(3.5,height)`.
 
 #### How to add a tile or an edge style
@@ -1644,7 +1747,7 @@ MapMaker read them (`map/setPieceLibrary.ts`, through `loadMap`): the menu's fir
 
 | File | Holds |
 |---|---|
-| `content/setpieces/<family>.json` | `family` (the file's name) and `pieces`: `id` (`setpiece.<name>`), `displayName`, `category` (MapMaker's Set pieces tab group), `blurb`, `packs` (the role packs it suits), `footprint` (`cells` [dx, dy] and `levels` [dz min, dz max]: what it claims on the grid), `mirror` (`free`, or `none` for a piece with a tile that isn't its own mirror image), `roles` (its own value for a role no pack gives), `ports` (`side`, `cell`, `level`, `kind` `door` or `opening`: where it meets what is built round it, facing out of the footprint), `parts`, `markers` (`doorPair`, `spot`: notes for logic and MapMaker, inert in play), `notes` |
+| `content/setpieces/<family>.json` | `family` (the file's name) and `pieces`: `id` (`setpiece.<name>`), `displayName`, `category` (MapMaker's Set pieces tab group), `blurb`, `packs` (the role packs it suits), `footprint` (`cells` [dx, dy] and `levels` [dz min, dz max]: what it claims on the grid), `mirror` (`free`, or `none` for a piece with a tile that isn't its own mirror image), `pictured` (`back`: the side one knows it by lies at +z, away from where the palette pictures look from, so its card shows it turned half round; the palette's only, not in the definition), `roles` (its own value for a role no pack gives), `ports` (`side`, `cell`, `level`, `kind` `door` or `opening`: where it meets what is built round it, facing out of the footprint), `parts`, `markers` (`doorPair`, `spot`: notes for logic and MapMaker, inert in play), `notes` |
 | `content/setpieces/aliases.json` `tiles` | Retired tiles: `tile` (a catalog tile kept loadable, out of MapMaker's palette), `piece` (the set piece that replaces it: it must cover exactly the tile's cells and levels unturned), `since`, `notes`. Generated into `SET_PIECE_TILE_ALIASES`; a map that places the tile plays the piece in its place (`map/setPieceAliases.ts`) and MapMaker's tile inspector offers Replace all. An entry is never removed. |
 | `content/styles/<id>.json` | `order` (its place in the list: the first style that lists a theme is the theme's), `building` (optional, look only: `posts`, the post look a Build-tool building in this style takes), `id`, `displayName`, `stylePack` (the Style Pack it goes with), `themes` (maps in these themes take it when a placement names no pack; a theme has one pack at most), `roles`: `stone`, `trim`, `floor`, `paving`, `roof`, `wood`, `metal` (a library material and optional tint), `facade` (a room facade), `door` (a door style), `glass` (`breakable`, `reinforced` or `none`) |
 
@@ -1706,6 +1809,17 @@ selection in MapMaker), so it plays anywhere.
    piece up; add a case for what is new about it. Look at it in the game (MapMaker
    → TEST): nothing floating, upside down, flickering or blocking an opening.
 
+#### How to add a prop group
+
+`content/setpieces/groups.json` holds the prop groups MapMaker ships (docs/MAPMAKER_BLOCKS.md, section 2). One is written
+like a set piece of loose parts, but it is never placed as one: its things go on the map, in a group of its name.
+
+- Its parts are kit pieces of ours only (`kit.*`; a test asks), two or more. Its back, the side that goes to the wall, is
+  at −Z, its floor at 0; nothing of it stands in another of its things.
+- The quickest way: set it out in MapMaker, Save as prop group…, then Export… and copy the parts.
+- `node tools/content/setpieces.mjs`, then the card's picture (`pnpm content:rebuild`), and look at it in MapMaker.
+  `packages/shared/test/propGroups.test.ts` puts each one down at a wall.
+
 The map as played (hand-placed pieces and parts together) holds at most 4096 tiles and 8192 entities (4096 before map format v48) and 3 MB of JSON (2 MB before 2026-11-22),
 the schema's own caps: it is what a joining player's welcome carries and every client loads it again. The file's caps
 count what it stores (a placement is one entry, at most 1024).
@@ -1736,13 +1850,18 @@ count what it stores (a placement is one entry, at most 1024).
     a wall, blank sky or one material lose). Look at the pictures afterwards. Where the choice is poor, set
     the card camera in MapMaker: Map properties → **Card shot** (eye level by default, seen in the card's
     frame; stored as `metadata.cardCamera`, format v30), export the map, and the tool renders from it as is.
-    (An older fixed camera, `metadata.thumbnailCamera`, is used when there is no card camera.)
+    (An older fixed camera, `metadata.thumbnailCamera`, is used when there is no card camera; `SHOT_CHOOSE=1` leaves both
+    out, for a map where a prop has come to stand before its own.)
   - **Card picture:** Match Setup's map cards show a small copy of the shot,
     `packages/client/public/maps/cards/<id>.webp` (480 × 270 WebP, about 10 KB; 674 KB for all 70 against 1.9 MB of
     shots), loaded lazily as a card nears the view. `node tools/content/map-cards.mjs` makes the missing or stale ones
     (`cards.lock.json` records each card's shot) and drops cards of maps no longer shipped; `pnpm content:check`
-    fails when a shipped map has no shot or no up-to-date card. **A new map:** capture its shot (above), then run
-    `map-cards.mjs`.
+    fails when a shipped map has no shot or no up-to-date card. **A new map:** capture its shot (above); the tool makes
+    the card at its end.
+  - **Story's picture:** a map of the Story campaign (`content/campaign.json`) has a larger one of the same view,
+    `packages/client/public/maps/story/<id>.webp` (1280 × 720 WebP, at most 160 KB), which Story's page alone loads,
+    behind the chosen mission. The same command takes it with the shot; `pnpm content:check` wants one for each map of
+    the campaign and nothing else there (`tools/content/story-maps.mjs`; docs/design/MENU_REDESIGN.md, "Story").
 - **Map categories** (map format v51; owner, 2026-11-24, "one tab per map"): MapMaker → Map properties → **Category**,
   one pick of Modern, Historic, Future & Space or Weird (shared `map/categories.ts`), stored as `metadata.category`.
   Match Setup lists the map under that tab only; Custom (your own and community maps) is worked out. v50's
@@ -1761,6 +1880,35 @@ count what it stores (a placement is one entry, at most 1024).
     automatic picture; **Clear** goes back to it. There is no way to pick an image file: players can't
     upload assets.
 
+### Painted characters (the Characters page)
+
+226 looks, nearly everyone, have a painting behind their live figure (docs/design/MENU_REDESIGN.md, "Characters (the second landing)"), by hand-off (a pack each in the
+manifest, with its licence text in `assets-src/<pack>/`): Balam (`astra-character-art`, five paintings; the owner chose them on 2026-12-23), Ziggy with his ten
+variants (`astra-ziggy`; approved on 2026-12-27), and 214 of everyone else (`astra-paintings`; the whole set approved on 2026-12-27), the second versions of Juno,
+Rio, T-350 and Quartzanox among them, because the first ones all stood before Balam's moon. Astra (GPT) made them for the owner with OpenAI image generation. The
+paintings themselves never ship and lie in no folder here, only in the repository's history (commits 266e854186, d959f46593 and 0c160b0408; a hand-off's branch is
+never merged). The third hand-off holds full-size WebP copies (quality 94) in place of the PNGs: they are read as they are, and the sha256 on the list is the copy's.
+Everyone else has their portrait, and a dim close-up of their model behind them; so has a painted look whose file doesn't come.
+
+- `content/character-art.json`: each painting's pack, its sha256 and its crops (`grid`, `backdrop`, `phone`), as CSS says them for a
+  background: position x and y, and width, in %; `from`, where the face begins. `backdrop` is what a phone on its side shows and `phone` an upright one; in every other window one
+  rule (`STAGE` in the importer) places the painting by the face, from `grid` and `from`: no crop by hand.
+- `node tools/content/character-art.mjs <folder with the paintings>` makes of each a backdrop (WebP, 1672 px wide, at most 150 kB) and a square tile
+  (256 px, at most 20 kB) in `packages/client/public/art/characters/`, and `content/character-art.lock.json`. Each gets the best quality that stays within
+  its bytes; a painting too full of detail for quality 55 (a jungle, foliage) is packed as tightly as WebP can, with a lower one, 20 at the least; what still doesn't fit then
+  (seven paintings) may take up to 180 kB at that: look at it beside the painting at the size the page shows. A look whose painting isn't in the folder keeps the pictures it has, so a new hand-off brings its own only. Its
+  header says how to fetch the paintings. Without a folder (as `pnpm content:rebuild`
+  runs it) it only writes the two tables in `frontend/design/`: `homeArt.generated.ts` (whose painting Home stands on, in the menu's first load) and
+  `characterArt.generated.ts` (where each shows on the Characters page, which brings it along): after a change to `STAGE`, `from`, a `backdrop` or a `phone` crop; a `grid` crop is cut into the tile and needs the paintings.
+- `held` on a look, with why, keeps its painting back: no picture of it is made and the character keeps their portrait. (Five waited like that until their
+  second paintings came, without the real marks the first ones had: the owner, 2026-12-27.) To bring a new painting in, put its sha256 and crops on the list,
+  take the `held` line out, and run the importer on a folder with the painting.
+- The figure stands on the right in all of them, clear of Home's list and of the grid's edge on the stage. A painting with its figure at the left gets
+  `mirror: true`: every picture made of it is turned round, and its crops are those of the turned one. Look at it at full size first, for anything that reads
+  wrong then (letters, flags, emblems); with something written on it, it can't be used so. `content:check` names a painting whose face is at the left.
+- `pnpm content:check` fails for a look that isn't in play, a crop that shows past the painting's edge, a picture made from
+  another painting or crop, or one over its size.
+
 ### Palette pictures (MapMaker)
 
 MapMaker's palette shows a picture of every shipped tile, prop and vehicle/turret (about 1,600
@@ -1768,7 +1916,9 @@ pieces) without rendering 3D thumbnails in the browser: they are pre-rendered in
 
 - `packages/client/public/thumbs/<atlas>.<hash>.webp`: one atlas per content source
   (`editor/paletteCatalog.ts` `atlasGroup`): `tiles-<style pack>` (the tile id's prefix: `tiles-core`,
-  `tiles-desert`), `props-<content pack>` (the prop's `content/props/<pack>.json`) and `vehicles`.
+  `tiles-desert`), `props-<content pack>` (the prop's `content/props/<pack>.json`), `kit-<type>` (our own
+  kit's `content/kitprops/<type>.json`) and `vehicles`. An atlas with a new or changed picture is drawn whole
+  (`tools/content/palette-sheets.mjs`): packing the old pictures again would cost them colour each time.
   80 px cells (rendered at 160 px and shrunk), 16 to a row, transparent background, WebP. Two
   branches adding different packs write different files, and the hash in the name keeps two
   versions of one atlas apart, so atlases never conflict in git.
@@ -2020,7 +2170,7 @@ The pass of 2026-11-06 (measured from the built models, before → after):
 | `hh_basin` (Household) | 0.76 → 0.95 m | rim 0.67 → 0.84 m |
 
 The maps followed in MapMaker: 44 Kenney benches at ×2.5, ×2.6 or ×1.5 (Cormorant Isle, Diamond Park,
-Neon Galleria, Riot Junction, Grand Marquee) and St John's 65 dressers at ×0.8 went back to ×1; 7
+Neon Galleria, Riot Junction, Grand Marquee) and St Jasper's 65 dressers at ×0.8 went back to ×1; 7
 monitors and lamps on household desks came down with the desk tops; 27 placements (14 sofas, 6
 armchairs, 6 benches, a basin) moved 0.05–0.32 m clear of the wall, bookcase or plant their new size
 reached into. Listed, not changed:
@@ -2060,6 +2210,12 @@ read by `tools/content/props-manifest.mjs` for every tool:
   next prop with one, those props sit there instead (how a pack's trees sit with the other packs'
   trees). Orders in a file only go up. A new pack takes a number above the highest in use; two
   branches picking the same number still give one order (by pack id) and no merge conflict.
+- **Its front.** A piece faces +z (`yaw` turns it there), and MapMaker's palette pictures it from there, a little from
+  the left and from above. A piece that stands on maps already isn't turned any more: where its front, or what it is
+  known by (a roof's boards, a stair's steps, a dish), stands at −z, `"pictured": "back"` has it pictured from that side.
+  A kit family takes the same word (`content/kitprops/<type>.json`), and so does a tile (`content/tiles/core.json`):
+  tiles are pictured from −z, over their S side, and one with its wall there (the Side Stair) shows its back. Look at the
+  new pictures: what is built into a wall has no back (the Dorm Room Set's closets) and falls apart from there; leave it.
 - **Whose it is.** Nothing by Kenney or Quaternius, CC0 or not (owner, 2026-12-22): `content:check` looks up who made
   every shipped file and refuses a new one of theirs by its maker's name ("Who made it", below). A gap gets a modular
   piece of our own.
@@ -2068,8 +2224,10 @@ read by `tools/content/props-manifest.mjs` for every tool:
 
 **`pnpm content:rebuild`** (`tools/content/rebuild.mjs`) rebuilds every generated content file in
 order, deterministically (run twice, the second run changes nothing): settle and format the lock
-files (`tools/content/lockfile.mjs`) → `prepare-props.mjs` and `character-manifests.mjs` (the prop
-and character tables; packs from downloads kept as built) → the palette atlas offline, and only when
+files (`tools/content/lockfile.mjs`) → the tables, from `prepare-props.mjs` and `character-manifests.mjs`
+(the prop and character tables; packs from downloads kept as built) to the set pieces, which come after
+every table their check reads (so a new model and the piece that uses it can come in one change;
+`tools/content/test/rebuild-order.test.mjs`) → the palette atlas offline, and only when
 a picture is missing `pnpm build`, `vite preview` on a free port (never 4173, 4391 or 4567; stopped by
 its PID) and the atlas tool rendering against it → `content:build` (provenance) → `content:check`.
 
@@ -2103,6 +2261,10 @@ the two, by pack: 695 on 2026-12-23 (544 props, 50 character files, 46 weapon, v
   the browser stops at one with the reason (`MapActions.placeProp`). They read the list through the table it writes,
   `packages/shared/src/content/legacyPacks.generated.ts` (`RETIRED_PROPS`, `editor/paletteCatalog.ts`). A map that has one
   opens, draws, plays, saves and copies it as before.
+- **Nor one of the 11 tiles drawn with a model on the list** (2026-12-25: Brownstone, Midrise, Office Block, City Street,
+  City Crossroads and Neon Megacity's six): no card, not in the tile inspector's Type list but for the tile's own, in no
+  Style Pack, refused in a step list. The same tool finds them (`model` in `content/tiles/*.json`) and writes them beside
+  the props (`LEGACY_PACK_TILES`), so a tile that gets a model of ours is offered again with nothing else to change.
 - **Known exceptions, until a piece of ours stands in the old one's place.** An old piece still gets onto a map anew by
   - 14 stock set pieces that hold some, placed whole or taken apart with "Explode to tiles": Concrete Frame, Crossroads
     Plaza, Dorm Bay End (as a washroom), Dorm Corner Bay, Dorm Entry Bay, Dorm Office Bay, Gym Front, Hall Centre,

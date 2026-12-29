@@ -3,6 +3,9 @@ import { BOT_DIFFICULTIES, BUILDER_WEAPON, DEFAULT_RULES, DEFAULT_TEAMS, FORT_BU
 import { BotFiller, Match, initNavigation, placesTaken, type BreakthroughMode, type Combatant, type FortsMode, type KothMode } from '@tiletrigger/shared/match';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { MatchHost, restoreCheckpoint, type MatchHostSink } from '../src/game/matchHost.ts';
+import { EmpOut } from '../src/game/empOut.ts';
+import { EMP_START } from '../../shared/src/sim/emp.ts';
+import { MOUNT_FLAG_OFF, THROWABLE_DEFS, throwableWeaponId } from '@tiletrigger/shared';
 
 /**
  * What a mode has besides its score comes over a change of host (docs/MULTIPLAYER_PROTOCOL.md, "Host leaves"; the owner,
@@ -1102,5 +1105,77 @@ describe('Fort Wars: the forts, the phase and the cycle go on with the next host
     const next = takeOver(old.map, cp);
     for (let t = 0; t < 60 * TICK_RATE && next.m.phase !== 'playing'; t++) run(next.m, 1);
     expect(panel(next)).toEqual([FORT_BUILD, 10, 1, 1, 420, 420, 0, 0, 420]);
+  });
+});
+
+describe('an EMP and a change of host (docs/weapons/2026-12-26-emp-plan.md, "A change of host")', () => {
+  const [A, B] = DEFAULT_TEAMS.map((t) => t.id) as [string, string];
+  type Rt = { offUntil?: number; pos: { x: number; y: number; z: number }; seats: (number | null)[] };
+  type Mine = { offUntil?: number; armAt?: number; stuck?: boolean; spec: unknown };
+  type Inner = { mounts: Rt[]; projectiles: Mine[]; nextProjectileId: number; enterMount(c: Combatant): boolean; pulse(p: unknown, at: unknown): void };
+  const inner = (h: Hosting) => h.m as unknown as Inner;
+  const off = (h: Hosting) => h.m.snapshot([]).mt!.map((x) => (x[8]! & MOUNT_FLAG_OFF) !== 0);
+
+  it('everything runs on the new host at once: vehicle, turret, a new mine, and the display with its first snapshot', () => {
+    const tiles = [];
+    for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
+    const map = makeMap(tiles, [[0, 0, 0], [30, 0, 30]]);
+    map.entities.forEach((e, i) => e.kind === 'spawn' && (e.faction = i ? B : A));
+    for (const [model, x] of [['gun_jeep', 14], ['turret_mg', 20]] as const) map.entities.push({ id: model, kind: 'mount', model, position: [x, 0, 16], yaw: 0, faction: null, respawnSeconds: null } as Entity);
+    const m = new Match(map, { ...DEFAULT_RULES['core.tdm'], respawnDelayTicks: 100_000, scoreLimit: 0 }, SEED);
+    const old: Hosting = { map, m, bots: new BotFiller(m), fill: 2, me: m.addHuman('Ann', undefined, A)! };
+    const bea = m.addHuman('Bea', undefined, B)!;
+    run(m, 300);
+    expect(m.phase).toBe('playing');
+    const lay = (h: Hosting, c: Combatant): Mine => {
+      const spec = THROWABLE_DEFS.mine.projectile;
+      const mine = { id: inner(h).nextProjectileId++, owner: c.slot, by: c, side: c.faction, spec, weapon: throwableWeaponId('mine'), pos: { x: 17, y: 0.06, z: 14 }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 100_000, age: 100, stuck: true, armAt: h.m.tick };
+      inner(h).projectiles.push(mine);
+      return mine;
+    };
+    const lain = lay(old, bea);
+    put(bea, 21, 16);
+    expect(inner(old).enterMount(bea)).toBe(true);
+    const at = { x: 17, y: 2, z: 16 };
+    inner(old).pulse({ owner: old.me.slot, by: old.me, side: A, weapon: 'core.laser_rifle', spec: { emp: { ...EMP_START, radius: 6 } } }, at);
+    expect([off(old), lain.offUntil! > m.tick, m.privateState(bea.slot)!.eu! > m.tick, m.privateState(bea.slot)!.eo! > m.tick]).toEqual([[true, true], true, true, true]);
+    // Bea's page, told by the old host.
+    const list = new Set<string>();
+    const root = { classList: { contains: (c: string) => list.has(c), toggle: (c: string, v: boolean) => void (v ? list.add(c) : list.delete(c)) } } as unknown as HTMLElement;
+    const page = new EmpOut(root, () => null);
+    page.told(m.privateState(bea.slot)!.eu, m.tick, 0);
+    expect(page.out).toBe(true);
+
+    const { cp, text } = recordOf(old, 'Bea');
+    expect(text).not.toMatch(/"(eu|eo|offUntil|emp)":/);
+    const next = takeOver(map, cp);
+    // Its very first word, before a tick has run.
+    const first = next.m.privateState(who(next.m, 'Bea').slot);
+    page.told(first?.eu, next.m.tick, 100);
+    page.frame(100);
+    expect([page.out, list.has('emp'), first?.eo]).toEqual([false, false, undefined]);
+    expect(off(next)).toEqual([false, false]);
+    // Vehicles and turrets stand empty and run, lying mines are gone (as after every change of host), and a new one arms in its usual time.
+    expect(inner(next).projectiles).toEqual([]);
+    expect(inner(next).mounts.map((r) => [r.offUntil, r.seats.every((x) => x === null)])).toEqual([[undefined, true], [undefined, true]]);
+    const fresh = lay(next, who(next.m, 'Bea'));
+    run(next.m, 10);
+    expect([off(next), fresh.offUntil, fresh.armAt! <= next.m.tick]).toEqual([[false, false], undefined, true]);
+    // And whoever joins it hears of nothing either.
+    const cid = next.m.addHuman('Cid', undefined, A)!;
+    expect([next.m.privateState(cid.slot)?.eu, next.m.privateState(cid.slot)?.eo]).toEqual([undefined, undefined]);
+  });
+
+  it('whoever joins while something is off is told so by what everybody sees, and their own display is whole', () => {
+    const map = makeMap([{ id: 'y', tile: 'core.yard', x: 0, y: 0, z: 0, rotation: 0 as const }], [[0, 0, 0], [3, 0, 3]]);
+    map.entities.push({ id: 'jeep', kind: 'mount', model: 'gun_jeep', position: [0, 0, 0], yaw: 0, faction: null, respawnSeconds: null } as Entity);
+    const m = new Match(map, { ...DEFAULT_RULES['core.deathmatch'], scoreLimit: 0 }, SEED);
+    const h: Hosting = { map, m, bots: new BotFiller(m), fill: 0, me: m.addHuman('Ann')! };
+    run(m, 5);
+    inner(h).pulse({ owner: h.me.slot, by: h.me, side: null, weapon: 'core.laser_rifle', spec: { emp: EMP_START } }, { x: 0, y: 3, z: 0 });
+    const bo = m.addHuman('Bo')!;
+    expect([off(h), m.privateState(bo.slot)?.eu]).toEqual([[true], undefined]);
+    run(m, EMP_START.vehicle * TICK_RATE + 1);
+    expect(off(h)).toEqual([false]);
   });
 });

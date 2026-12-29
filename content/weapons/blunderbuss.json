@@ -27,7 +27,6 @@
   "view": {
     "model": "guns/pirate_blunderbuss.glb",
     "held": { "medium": "guns/pirate_blunderbuss.medium.glb", "high": "guns/pirate_blunderbuss.high.glb" },
-    "fallback": "weapons/sawed_off.glb",
     "viewOffset": [0.21, -0.21, 0.5],
     "tracer": "#ffb38a",
     "hold": { "style": "long", "grip": [0, 0.01, -0.2], "support": [0, 0.01, 0.1], "shoulder": [0, -0.03, -0.36] },

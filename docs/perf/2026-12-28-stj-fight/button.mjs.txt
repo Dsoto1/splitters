@@ -1,0 +1,12 @@
+import { spawn } from 'node:child_process'; import { setTimeout as sleep } from 'node:timers/promises'; import { chromium } from 'playwright';
+const [DIST, OUT] = process.argv.slice(2), PORT = String(5300 + Math.floor(Math.random() * 90));
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1', '--outDir', DIST], { stdio: 'ignore', detached: true }); process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 240 && !(await fetch(`http://127.0.0.1:${PORT}`).then((r) => r.ok, () => false)); i++) await sleep(250);
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl-developer-extensions'], executablePath: process.env.CHROMIUM });
+const ctx = await b.newContext({ viewport: { width: 1100, height: 700 }, deviceScaleFactor: 2 }); await ctx.addInitScript(() => localStorage.setItem('tiletrigger.graphics', 'low'));
+const page = await ctx.newPage(); page.setDefaultTimeout(240000);
+await page.goto(`http://127.0.0.1:${PORT}/?offline=cedar_lane&gamemode=core.tdm&test=1&seed=1&god=1&bots=1`); await page.waitForFunction(() => window.__cs?.view?.prewarmed && __cs.phase() === 'playing');
+await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }))); await page.waitForFunction(() => !document.getElementById('pause').hidden);
+await page.locator('#pause').getByText('Settings', { exact: true }).first().click().catch((e) => console.log('tab', e.message.slice(0, 200)));
+const sum = page.locator('#pause-advanced summary').first(); await sum.scrollIntoViewIfNeeded().catch((e) => console.log(e.message.slice(0, 200))); await sum.click({ timeout: 20000 }).catch((e) => console.log('sum', e.message.slice(0, 300)));
+const btn = page.locator('#perf-compare'); await btn.scrollIntoViewIfNeeded({ timeout: 20000 }).catch((e) => console.log('btn', e.message.slice(0, 300))); console.log('seen', await btn.isVisible()); await page.screenshot({ path: OUT }); await b.close(); process.exit(0);

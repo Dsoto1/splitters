@@ -8,6 +8,7 @@
  *   style (or the copy's own) paints them. Paint on one part of one copy (`overrides.paint`) still wins over it.
  * - "Make option from parts": the chosen parts go under a new named option, on by default, so each copy's inspector
  *   can switch them off together (removable ornament). A copy that says nothing keeps every part.
+ * - "Replace": a prop the piece is made of becomes another one, as Replace all does it for the props on the map.
  * - "Use your library's version": the map's version replaced by the one in the player's library, where that is another
  *   one. Placing a copy never does it: the map's version is the one that is shown, checked and placed.
  *
@@ -22,7 +23,7 @@ import type { SetPieceLibrary } from '../map/setPieces.ts';
 import { isBuilding } from './building.ts';
 import { copyInPlace, structureCopies } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
-import { checkLayout, levelName } from './operations.ts';
+import { checkLayout, levelName, propSwap, type ReplaceSize } from './operations.ts';
 
 /** A material given as itself (not a role): a library material and its tint. */
 export interface LiteralMaterial {
@@ -171,6 +172,35 @@ export function makeOptionCommand(doc: MapDocument, defId: string, parts: readon
   return 'error' in command ? command : { command, option };
 }
 
+/** The props a piece is made of: each model with its parts, the most parts first. */
+export function definitionProps(def: Pick<SetPieceDefinition, 'parts'>): { model: string; parts: number[] }[] {
+  const out = new Map<string, number[]>();
+  def.parts.forEach((part, i) => part.kind === 'prop' && out.set(part.model, [...(out.get(part.model) ?? []), i]));
+  return [...out].map(([model, parts]) => ({ model, parts })).sort((a, b) => b.parts.length - a.parts.length);
+}
+
+/**
+ * "Replace all" for a prop inside the map's own piece `defId`: every part of model `from` (only those of `parts`, when
+ * given) becomes `to`, where it stands, turned and sized by the rules of the map's own (operations.ts
+ * replacePropsCommand). Every copy follows, and keeps what is its own: a part it leaves out stays left out.
+ */
+export function replacePiecePropsCommand(doc: MapDocument, defId: string, from: string, to: string, size: ReplaceSize = 'height', turn = 0, parts?: readonly number[]): EditCommand | { error: string } {
+  const why = definitionEditRefusal(doc, defId);
+  if (why) return { error: why };
+  const swap = propSwap(from, to, size, turn);
+  if (!swap) return { error: 'choose another prop to put in its place' };
+  const def = doc.setPieceDefs!.find((d) => d.id === defId)!;
+  const only = parts ? new Set(parts) : null;
+  let changed = 0;
+  const next = def.parts.map((part, i): SetPiecePart => {
+    if (part.kind !== 'prop' || part.model !== from || (only && !only.has(i))) return part;
+    changed++;
+    return swap(part);
+  });
+  if (!changed) return { error: only ? 'none of the chosen parts is that prop' : 'the piece has no such prop' };
+  return replaceDef(doc, { ...def, parts: next });
+}
+
 // ---------------------------------------------------------------- your library's version
 
 /** A definition's content as text, whatever order its keys are in (once per definition: an edit makes a new one). */
@@ -220,7 +250,7 @@ function heldInVersion(p: SetPiecePlacement, now: readonly (number | undefined)[
   if (!p.overrides) return p;
   const { overrides, ...rest } = p;
   const { hide: _hide, paint: _paint, options: _options, ...kept } = overrides;
-  const hide = (overrides.hide ?? []).flatMap((i) => now[i] ?? []).sort((a, b) => a - b);
+  const hide = (overrides.hide ?? []).flatMap((i) => (typeof i === 'number' ? (now[i] ?? []) : [])).sort((a, b) => a - b);
   const paint = Object.entries(overrides.paint ?? {}).flatMap(([i, style]) => (now[Number(i)] === undefined ? [] : [[String(now[Number(i)]), style] as const]));
   const options = Object.entries(overrides.options ?? {}).filter(([name, value]) => def.options?.some((o) => o.name === name && o.choices.some((c) => c.value === value)));
   const next = { ...kept, ...(hide.length ? { hide } : {}), ...(paint.length ? { paint: Object.fromEntries(paint) } : {}), ...(options.length ? { options: Object.fromEntries(options) } : {}) };

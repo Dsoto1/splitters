@@ -198,7 +198,7 @@ through the wind-up and a ball of its colour grows over the gun where the arc st
 the warning sound (`trap.warn`) plays as a wind-up starts; each hit is an `arc` event with the mount's index
 (`m`), drawn in its colour and heard as a crackle a few times a second. Bots treat it as the Sentry Gun: a target
 they shoot back at (`hostileSentries`). Unit tests: `packages/shared/test/arcSentry.test.ts`; e2e: the vehicles
-flow's `arcTurretChecks`. Not placed on any official map (the owner decides where).
+flow's `arcTurretChecks` (`vehiclekinds` since 2026-12-26). Not placed on any official map (the owner decides where).
 
 ## In-house cockpits
 
@@ -393,7 +393,7 @@ depends only on the match clock, so it costs nothing on the wire beyond the
 usual mount snapshot. It can't be hurt and doesn't block anything.
 
 Players ride it on 24 benches (passengers with a chase camera, unable
-to shoot) and **jump out with E or Space** at any time: out of the tail with
+to shoot) and **jump out with F or Space** at any time: out of the tail with
 half the plane's speed, the parachute opener armed. **Air drop** decides who
 starts aboard: *Off* (it just flies over), *Round start* (everyone's first
 spawn of each round is in the plane: a battle-royale start) or *Every spawn*.

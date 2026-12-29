@@ -10,13 +10,17 @@
  *   that casts today (a far cascade's texel is a quarter metre: the full detail is lost in it).
  * - **Props with levels of detail cast through the shadow proxies at full detail** (game/shadowProxy.ts,
  *   game/propBatches.ts): the props on the map in fewer copies than a batch takes (GPU instances of a model with levels:
- *   St. John's kit walls, piers, lamp posts) and the batched ones with levels were each their own caster every frame,
+ *   St. Jasper's kit walls, piers, lamp posts) and the batched ones with levels were each their own caster every frame,
  *   at whatever level the camera picked. Their full-detail triangles go into the merged proxies instead (one mesh per
  *   48 m square), drawn only when a cascade moves. A shadow never changes with a prop's level of detail any more.
  * - **Small clutter's near shadows with a band** (game/atmosphere.ts, game/propBatches.ts): small things cast within
  *   SMALL_REACH_IN of the camera and stop past SMALL_REACH_OUT (hysteresis: no shadow blinking on and off at the line),
  *   so nothing within 20 m pops.
  */
+import { squareIn, type Span } from '../squares.ts';
+
+/** How far ahead of the camera the sun's shadows reach on High (m, along the way it looks). */
+export const SHADOWS_END = 120;
 
 /** Small clutter starts casting within this many metres of the camera (its shadow is a speck further off). */
 export const SMALL_REACH_IN = 20;
@@ -70,24 +74,52 @@ export function envShadowSets(levels: readonly { crossed: boolean }[], small = f
   ];
 }
 
+/**
+ * The static sets of a map's forest border. A tree of the front row (`front` true: its crown hangs over the edge, and its
+ * shadow lies on the wall beside you) casts as the map's own trees do. All behind it are far or half hidden: they cast
+ * their lightest casting level in every cascade, so that a redraw of the static cache stays light. A set without `front`
+ * is everybody's.
+ */
+export function borderShadowSets(levels: readonly { crossed: boolean }[], small = false): { level: number; mask: number; front?: boolean }[] {
+  const sets = envShadowSets(levels, small);
+  if (small || sets.length < 2) return sets;
+  return [...sets.map((s) => ({ ...s, front: true })), { level: sets[sets.length - 1]!.level, mask: ALL_CASCADES, front: false }];
+}
+
+/**
+ * Split screen on High: this frame's casters for the first view's map and for the further views' (metadata `shadowView`:
+ * 'first' or 'further' casts into those alone, none into all). `all` is left with the first view's; the further views' come
+ * back in `further`, or as `all` itself when nothing is marked.
+ */
+export function byView<T extends { metadata: unknown }>(all: T[], further: T[]): T[] {
+  // (Written over from the front: emptied first, `further` would grow a new store in every picture.)
+  let marked = false;
+  let n = 0;
+  let k = 0;
+  for (const m of all) {
+    const view = (m.metadata as { shadowView?: 'first' | 'further' } | null)?.shadowView;
+    if (view) marked = true;
+    if (view !== 'first') further[k++] = m;
+    if (view !== 'further') all[n++] = m;
+  }
+  all.length = n;
+  further.length = k;
+  return marked ? further : all;
+}
+
 /** The shadow sets' squares (m): the near set's are small (the near cascades are), the far set's wide (fewer draws). */
 export function envShadowSector(mask: number): number {
   return mask === FAR_CASCADES ? 256 : 64;
-}
-
-/** A copy's square of side `size` as a key. */
-export function squareKey(x: number, z: number, size: number): string {
-  return `${Math.floor(x / size)}:${Math.floor(z / size)}`;
 }
 
 /**
  * Sort copies (world positions) into squares of side `size`: one static shadow batch per square. Every copy is in
  * exactly one square, so no copy casts twice and none is left out.
  */
-export function bySquare<T extends { x: number; z: number }>(copies: readonly T[], size: number): Map<string, T[]> {
+export function bySquare<T extends { x: number; z: number }>(copies: readonly T[], size: number, span: Span | null = null): Map<string, T[]> {
   const out = new Map<string, T[]>();
   for (const c of copies) {
-    const k = squareKey(c.x, c.z, size);
+    const k = squareIn(c.x, c.z, size, span);
     let list = out.get(k);
     if (!list) out.set(k, (list = []));
     list.push(c);

@@ -56,9 +56,53 @@ export function setPropLodReach(r: number): void {
   reach = r > 0 ? r : 1;
 }
 
-/** A copy's distance as the level choice reads it: farther by 1 / reach while the screen is split. */
-export function reachDistance(d: number): number {
-  return reach === 1 ? d : d / reach;
+/**
+ * Through a scope (docs/perf/2026-12-26-scope-far-models): the props' levels were chosen for the game's own field of
+ * view, so at four times the size a stall 70 m away had lost its stripes and a container its doors. A view that magnifies
+ * this much or more keeps their detail that many times farther. Plain iron sights (1.51) stay under it: nothing changes
+ * as you aim them; the weakest scope is 2.
+ */
+export const SCOPE_FROM = 1.6;
+/** What an optic that eases in is taken for from its first moment on (the strongest is 3.6): one change of levels on its way up. */
+export const SCOPE_EASED = 3.6;
+/** A view that changes its magnification by this factor from one frame to the next snapped: the picture is another one. */
+const SNAP = 1.4;
+
+/** How many times farther props keep their detail now (1: not through a scope). */
+let zoomReach = 1;
+/** The view's magnification last frame. */
+let zoomWas = 1;
+
+/**
+ * How much the view magnifies (1 unzoomed), each frame. Says whether the props' levels are to be looked at again:
+ * 'now' where the view snapped (the models change in the same frame, unseen), 'ease' where it eases, null: as they are.
+ */
+export function setPropLodZoom(zoom: number): 'now' | 'ease' | null {
+  const snapped = Math.max(zoom / zoomWas, zoomWas / zoom) > SNAP;
+  zoomWas = zoom;
+  const want = zoom < SCOPE_FROM ? 1 : snapped ? zoom : zoom > zoomReach * 1.01 ? Math.max(SCOPE_EASED, zoom) : zoomReach;
+  if (want === zoomReach) return null;
+  zoomReach = want;
+  return snapped ? 'now' : 'ease';
+}
+
+/** How many times farther props keep their detail now, through a scope (1: not through one). */
+export function propLodZoom(): number {
+  return zoomReach;
+}
+
+/** A copy's distance as the level choice reads it: farther by 1 / reach while the screen is split, nearer through a scope. */
+export function reachDistance(d: number, zoom = 1): number {
+  return d / (reach * Math.max(zoomReach, zoom));
+}
+
+/**
+ * How many times farther one view keeps its detail by its own field of view (1: no scope). For what's looked at through
+ * scopes on a shared screen too (guns in others' hands), where the props' own reach stays 1 (`setPropLodZoom`).
+ */
+export function viewZoom(camera: Camera): number {
+  const zoom = TAN_HALF_FOV / Math.tan(camera.fov / 2);
+  return zoom < SCOPE_FROM ? 1 : zoom;
 }
 
 /**
@@ -109,9 +153,10 @@ export function pickPropLevel(d: number, edges: readonly number[], prev: number)
  * Give a GPU-instance source mesh (ModelLibrary.mergeModel) a level choice with hysteresis: Babylon's own picks each
  * instance's level from its distance alone, every frame, so a copy standing near the line flickered between the two
  * as the view bobbed. Each copy (by its bounding sphere, one per instance) keeps the level it drew last until it is
- * PROP_LOD_HYSTERESIS past the line. The levels' distances are the source's (`addLODLevel`, already by size).
+ * PROP_LOD_HYSTERESIS past the line. The levels' distances are the source's (`addLODLevel`, already by size). `zoomOf`:
+ * a view's own magnification, where that counts besides the props' reach.
  */
-export function lodWithHysteresis(src: Mesh): void {
+export function lodWithHysteresis(src: Mesh, zoomOf?: (camera: Camera) => number): void {
   const plain = src.getLOD.bind(src);
   const last = new WeakMap<BoundingSphere, number>();
   let asc: { distanceOrScreenCoverage: number; mesh: Nullable<Mesh> }[] = [];
@@ -129,7 +174,7 @@ export function lodWithHysteresis(src: Mesh): void {
     const c = bs.centerWorld;
     const p = camera.globalPosition;
     const d = Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z);
-    const level = pickPropLevel(reachDistance(d), edges, last.get(bs) ?? -1);
+    const level = pickPropLevel(reachDistance(d, zoomOf?.(camera)), edges, last.get(bs) ?? -1);
     last.set(bs, level);
     if (level === 0) return src;
     const mesh = asc[level - 1]!.mesh;

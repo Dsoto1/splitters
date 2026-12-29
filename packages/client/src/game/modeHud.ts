@@ -19,6 +19,7 @@ import {
   FLAG_CARRIED,
   FLAG_DROPPED,
   FLAG_HOME,
+  FLAG_TOUCH_RADIUS,
   breakthroughSectors,
   sectorLetter,
   type Faction,
@@ -29,8 +30,10 @@ import {
   type Vec3,
 } from '@tiletrigger/shared';
 import { BT_COLORS, ModeVisuals } from './flagVisuals.ts';
+import { sharedMarks } from './sharedMap.ts';
 import { HillCalls } from './hillCalls.ts';
 import { OUT_THIS_ROUND, type Hud } from './hud.ts';
+import { hudTeams, type HudTeam } from './teamInk.ts';
 import { teamSymbolSvg } from './teamSymbols.ts';
 import type { RemotePose } from './interpolation.ts';
 import type { MinimapBlip } from './minimap.ts';
@@ -54,23 +57,31 @@ export const HOSTAGE_SLOT_BASE = 900_000;
 /** Seconds as 1:07. */
 const clockText = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
+/** Last Man Standing, one round to the match. */
+const OUT_THIS_MATCH = 'Out until the next match';
+
 export class ModeHud {
   private md: ModeSnapshot | undefined;
   private readonly visuals: ModeVisuals;
   /** Breakthrough: the sectors in order, and the fall-back warning over the crosshair. */
   readonly sectors: SectorInfo[];
+  /** The teams in the shades the HUD writes in (teamInk.ts); what stands in the world has their own colours. */
+  private readonly teams: readonly HudTeam[];
   private warning: HTMLElement | null = null;
 
   constructor(
     private readonly hud: Hud,
     private readonly view: GameView,
     private readonly map: MapDocument,
-    private readonly teams: readonly Faction[],
+    teams: readonly Faction[],
     readonly mode: string,
     private readonly slot: () => number,
     /** Split screen: another seat's mode HUD, whose world visuals (drawn once for everyone) this one reads. */
     private readonly first: ModeHud | null = null,
+    /** Last Man Standing: the rounds that win the match (1: it is over with the round). */
+    private readonly roundsToWin: () => number = () => 0,
   ) {
+    this.teams = hudTeams(teams);
     this.visuals = first?.visuals ?? new ModeVisuals(view.scene, map, teams, mode);
     if (!first) this.visuals.lasting = view.scenario.lasting;
     hud.waitLabel = mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage' ? OUT_THIS_ROUND : 'Respawning…';
@@ -85,7 +96,7 @@ export class ModeHud {
 
   /** Split screen: the mode's HUD for another seat on this screen (same match, same world visuals). */
   forSeat(hud: Hud, slot: () => number): ModeHud {
-    return new ModeHud(hud, this.view, this.map, this.teams, this.mode, slot, this);
+    return new ModeHud(hud, this.view, this.map, this.teams, this.mode, slot, this, this.roundsToWin);
   }
 
   /**
@@ -131,6 +142,11 @@ export class ModeHud {
       const o = this.btObjective(i);
       return [{ x: e.position[0], z: e.position[2], color: state === BT_OBJ_PLANTED ? '#ff4a3a' : BT_COLORS[o.kind], label: o.label }];
     });
+  }
+
+  /** The match's objectives as every player may see them, whichever side they are on (the map three players share: sharedMap.ts). */
+  sharedMarks(): MinimapBlip[] {
+    return sharedMarks({ md: this.md, map: this.map, colors: this.teams.map((t) => t.color), flagHomes: this.flagHomes });
   }
 
   /** Flags drawn (for tests). */
@@ -203,6 +219,9 @@ export class ModeHud {
     // (Read before what happened in the same message: event() goes on from the pool as it was.)
     this.btLeft = this.md?.bt?.[7] === BT_ROUND_PLAYING ? this.md.bt[4]! : null;
     this.md = md;
+    // Last Man Standing: back in the next round, or (one round is the match) not in this match. Between rounds the line
+    // under the clock counts to the next one, and who won stands where this would (over it on a phone).
+    if (md.lm) this.hud.waitLabel = md.lm[1] ? '' : this.roundsToWin() === 1 ? OUT_THIS_MATCH : OUT_THIS_ROUND;
     // Whoever only watches starts afresh when they join a side again: their last death says nothing about that wait. On a
     // side with reinforcements there: a refill goes to the fallen first, and joining takes one, so one of them was yours.
     if (md.bt && !this.myTeam) this.btPaid = null;
@@ -227,6 +246,14 @@ export class ModeHud {
     const me = this.slot();
     const name = (s: number | null) => (s === me ? 'You' : this.hud.name(s));
     this.btWait(ev);
+    // A Rewind Mine under a carrier of under 3 s: the flag stays at the mine (`flag` drop, then `rewind`, in one message).
+    if (ev.e === 'flag' && ev.a === 'drop' && ev.s === me) {
+      this.dropped = ev.team;
+      queueMicrotask(() => (this.dropped = null));
+    } else if (ev.e === 'rewind' && this.dropped !== null && ev.t.some(([slot]) => slot === me)) {
+      this.retake = this.dropped;
+      this.hud.showMessage('Flag dropped: carried under 3 s', 3.5);
+    }
     if (ev.e === 'flag') {
       const ours = ev.team === mine;
       const team = this.teamName(ev.team);
@@ -308,11 +335,31 @@ export class ModeHud {
         const line = ev.team === null ? `Round ${ev.round} drawn` : ev.team === mine ? `Your team wins round ${ev.round}!` : `${this.teamName(ev.team)} win round ${ev.round}`;
         this.hud.showMessage(why ? `${why}: ${ev.team === null || ev.team === mine ? line.charAt(0).toLowerCase() + line.slice(1) : line}` : line, why ? 4 : 3);
       }
+    } else if (ev.e === 'last') {
+      const line = this.lastLine(ev);
+      if (line && !this.once(line.all, line.secs)) this.hud.showMessage(line.own, line.secs);
     } else if (ev.e === 'bt') {
       if ((ev.a === 'round' || ev.a === 'start') && this.once(this.btWatcherLine(ev, null), 4)) return void (ev.a === 'start' && mine && this.hud.showMessage(`You are now ${ev.team === mine ? 'attacking' : 'defending'}`, 4));
       const text = this.btLine(ev, mine);
       if (text) this.hud.showMessage(text, ev.a === 'round' || ev.a === 'sector' ? 4 : 3);
     }
+  }
+
+  /** Last Man Standing: a round begins, or whose it was (null: a match of one round, whose end says it). */
+  private lastLine(ev: Extract<GameEvent, { e: 'last' }>): { own: string; all: string; secs: number } | null {
+    if (ev.a === 'start') return { own: `Round ${ev.round}: fight!`, all: `Round ${ev.round}: fight!`, secs: 2 };
+    const time = ev.why === 'time';
+    if (ev.s === null) {
+      const drawn = `${time ? "Time's up, level" : 'Nobody left'}: round ${ev.round} is drawn`;
+      return { own: drawn, all: drawn, secs: 4 };
+    }
+    const one = this.roundsToWin() === 1;
+    if (one && !time) return null;
+    const what = one ? '' : ` round ${ev.round}`;
+    const who = this.hud.name(ev.s);
+    const all = time ? `Time's up: ${who} wins${what} with the most kills` : `${who} is the last one alive and wins${what}`;
+    if (ev.s !== this.slot()) return { own: all, all, secs: 4 };
+    return { own: time ? `Time's up: you win${what} with the most kills!` : `You are the last one alive:${what} is yours!`, all, secs: 4 };
   }
 
   /**
@@ -400,9 +447,9 @@ export class ModeHud {
     return this.mode === 'core.bomb' || this.mode === 'core.breakthrough' ? (attack ? 'Attack' : 'Defend') : null;
   }
 
-  /** News of the match itself: four players on one screen read it once, at the seam, from the first (false: say it here). */
+  /** News of the match itself: two or four players on one screen read it once, at the seam, from the first (false: say it here). */
   private once(text: string, seconds: number): boolean {
-    if (!this.hud.four) return false;
+    if (!this.hud.compact) return false;
     if (!this.first) this.hud.matchAlert(text, seconds);
     return true;
   }
@@ -433,15 +480,36 @@ export class ModeHud {
     this.onHillHeld?.(ours);
   }
 
+  /** The flag this player just dropped at a Rewind Mine (its team), in this very message; and the one they can't take yet. */
+  private dropped: string | null = null;
+  private retake: string | null = null;
+  private retakeShown = false;
+
+  /**
+   * Whoever dropped the flag at a Rewind Mine and still stands at it (they went back less than a step) must step out of
+   * its reach once before they can take it again (ctf.ts `barred`): a dashed ring round it in their own view, until they
+   * have, or it is somebody else's or home.
+   */
+  private showRetake(eye: Vec3 | null): void {
+    if (this.retake === null && !this.retakeShown) return;
+    const row = this.md?.fl?.find((r) => this.teams[r[0]]?.id === this.retake);
+    const at = row && row[1] === FLAG_DROPPED ? { x: row[2], y: row[3], z: row[4] } : null;
+    if (!at || !eye || Math.hypot(eye.x - at.x, eye.z - at.z) > FLAG_TOUCH_RADIUS) this.retake = null;
+    if (this.retake !== null && !this.retakeShown) this.hud.pickup('Step out of the ring to take the flag again');
+    this.retakeShown = this.retake !== null;
+    this.view.retakeRing(this.slot(), this.retakeShown ? at : null, FLAG_TOUCH_RADIUS);
+  }
+
   /** Per frame: world visuals, the status line and objective markers. */
   frame(poses: readonly RemotePose[], eye: Vec3 | null, yaw: number, now: number): void {
     const md = this.md;
     if (!this.first) this.visuals.update(md, poses, this.slot(), eye ? { x: eye.x, y: eye.y - 1.6, z: eye.z } : null, now);
+    this.showRetake(eye);
     if (!md) return;
     const mine = this.myTeam?.id;
     this.flagsAway = [];
     const parts: string[] = [];
-    // Four players on this screen: only what is this player's or their side's (the rest stands once at the seam: fourStrip.ts).
+    // More players on this screen: only what is this player's or their side's (the rest stands once at the seam: fourStrip.ts).
     const own: string[] = [];
     const markers: Parameters<Hud['setModeMarkers']>[0] = [];
     const mark = (id: string, p: Vec3, color: string, icon: string, label: string) => {
@@ -477,7 +545,7 @@ export class ModeHud {
         const spot = this.map.entities.find((e) => e.kind === 'flag' && e.team === t.id)?.position;
         if (spot) this.flagHomes.set(ti, [spot[0], spot[2]]);
       }
-      if (state !== FLAG_HOME && carrier !== this.slot()) this.flagsAway.push({ x: at.x, z: at.z, color: t.color, label: '⚑' });
+      if (state !== FLAG_HOME && carrier !== this.slot()) this.flagsAway.push({ x: at.x, z: at.z, color: t.color, label: '⚑', live: state === FLAG_CARRIED });
       if (carrier !== this.slot() && (!ours || state !== 0)) mark(`flag_${t.id}`, at, t.color, '⚑', ours ? (state === FLAG_CARRIED ? 'Stop them' : 'Return') : state === FLAG_CARRIED ? 'Escort' : 'Take');
     }
     // Overtime: what decides it if nobody captures (nobody could see it before).
@@ -512,6 +580,11 @@ export class ModeHud {
         const tell = `${md.rs} seconds left: the side with more standing wins the round`;
         if (!this.once(tell, 4)) this.hud.showMessage(tell, 4);
       }
+    }
+    if (md.lm) {
+      const [round, next, left] = md.lm;
+      const clock = md.rs === undefined ? '' : ` · ${clockText(md.rs)}`;
+      parts.push(`<span class="ms" data-left="${left}" style="color:#f2f2f2"><em>${next ? `Next round in ${next}s` : `${left} left${this.roundsToWin() === 1 ? '' : ` · round ${round}`}${clock}`}</em></span>`);
     }
     if (md.hg) {
       const rescuer = mine === this.attackTeam;
@@ -549,7 +622,7 @@ export class ModeHud {
       }
     }
     if (md.bt) this.btFrame(md, parts, own, mark, eye);
-    this.hud.setModeStatus((this.hud.four ? own : parts).join(''));
+    this.hud.setModeStatus((this.hud.compact ? own : parts).join(''));
     // Below the status line, labels uncrowded (markerLayout.ts).
     this.hud.setModeMarkers(layoutMarkers(markers, { below: this.hud.modeStatusBottom() }));
   }
@@ -621,6 +694,7 @@ export class ModeHud {
 
   dispose(): void {
     if (!this.first) this.visuals.dispose();
+    if (this.retakeShown) this.view.retakeRing(this.slot(), null);
     this.warning?.remove();
     this.hud.setModeScores(null);
     this.hud.setModeStatus('');

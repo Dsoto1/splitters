@@ -11,6 +11,7 @@ import {
   GLASS_KIND_LABELS,
   GLASS_KINDS,
   levelName,
+  ownBuilding,
   planFrame,
   planMove,
   planPan,
@@ -19,6 +20,7 @@ import {
   planZoom,
   propBoxes,
   screenToPlan,
+  groupThings,
   selectionOf,
   setPieceFootprint,
   withMoverGroups,
@@ -33,6 +35,7 @@ import { fillBox } from '../frontend/mapPlan.ts';
 import { DEFAULT_TILE_SNAP, TILE_SNAP_STEPS } from './dockPrefs.ts';
 import type { EditorApp } from './editorApp.ts';
 import { numberInput } from './editorDom.ts';
+import { rebuildKeepingEdit } from './inspectorKeep.ts';
 import { planBoxes } from './surfaceBoxes.ts';
 import {
   breadcrumbs,
@@ -395,7 +398,7 @@ export class TileViewPanel {
     // The pointer's place is text beside the plan: a pointer move changes only that, never the drawing.
     this.renderReadout();
     const dk = `${this.app.history.revision}|${this.app.selectionRev}|${this.childId ?? ''}|${this.edge ? edgeName(this.edge.target) : ''}|${this.part?.id ?? ''}|${this.prefs.frame()}|${f.level}`;
-    if (dk !== this.detailKey && !this.detail.contains(document.activeElement)) {
+    if (dk !== this.detailKey) {
       this.detailKey = dk;
       this.renderCrumbs();
       this.renderDetail();
@@ -731,7 +734,7 @@ export class TileViewPanel {
     if (f.kind === 'tile') return { tiles: [f.id], entities: [] };
     if (f.kind === 'setpiece') return { tiles: [], entities: [], setPieces: [f.id] };
     const g = (this.app.doc.groups ?? []).find((x) => x.id === f.id);
-    return g ? selectionOf(this.app.doc, g.members) : { tiles: [], entities: [] };
+    return g ? selectionOf(this.app.doc, groupThings(this.app.doc, g)) : { tiles: [], entities: [] };
   }
 
   private parentSelected(): boolean {
@@ -793,6 +796,10 @@ export class TileViewPanel {
 
   /** The fields under the plan: the picked thing's X / Z / Height / Facing, a side's style and glass, or a part's note. */
   private renderDetail(): void {
+    rebuildKeepingEdit(this.detail, () => this.buildDetail());
+  }
+
+  private buildDetail(): void {
     const el = this.detail;
     el.replaceChildren();
     const f = this.focus;
@@ -874,7 +881,7 @@ export class TileViewPanel {
     const def = f.kind === 'setpiece' && f.id ? app.pieceDef(app.placementOf(f.id)?.piece ?? '') : undefined;
     if (f.id && isBuilding(def)) {
       if (!app.placementOf(f.id)?.mirror) line(`${f.name}: a building of parts. Pick a storey and a bay, then set each of its sides; the Build tool (Shift+O) draws rooms, walls and stairs.`);
-      renderBayInspector(app, el, f.id, def.building, this.bayPick, (p) => (this.bayPick = p), () => {
+      renderBayInspector(app, el, f.id, ownBuilding(def.building, app.placementOf(f.id)!), this.bayPick, (p) => (this.bayPick = p), () => {
         this.detailKey = '';
         this.renderDetail();
         // A storey picked: the plan shows that level.

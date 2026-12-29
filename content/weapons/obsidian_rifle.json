@@ -23,7 +23,6 @@
   "view": {
     "model": "guns/obsidian_rifle.glb",
     "held": { "medium": "guns/obsidian_rifle.medium.glb", "high": "guns/obsidian_rifle.high.glb" },
-    "fallback": "weapons/rifle.glb",
     "viewOffset": [0.21, -0.21, 0.6],
     "tracer": "#9dffb0",
     "hold": { "style": "long", "grip": [0, 0, -0.25], "support": [0, 0.01, 0.05], "shoulder": [0, -0.03, -0.5] },

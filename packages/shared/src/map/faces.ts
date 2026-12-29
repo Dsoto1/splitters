@@ -14,6 +14,8 @@ import { boxQuat, quatRotate, type BoxKind, type Rot, type WorldBox } from './ge
  *   ends at corners, trim and facades flush with walls, pack pieces over core pieces): only one
  *   draws, by a fixed priority (`outranks`).
  * Boxes wholly inside another (the shared wall of two neighbouring rooms) draw nothing.
+ * Boxes turned differently are compared where their faces share a plane (`clipAcrossFrames`), and where a face ends inside
+ * one of them (`clipInOthers`: the joints of a curved wall, a bent road's deck, an arch, a roof's ridge).
  *
  * Rendering only: physics, navigation and every other user of the boxes is untouched.
  */
@@ -51,6 +53,14 @@ export interface CoplanarOverlap {
 
 const EPS = 1e-4;
 /**
+ * Two boxes this near (1.5 mm) touch (FACES-NEAR). A block stands on whole millimetres, so in a turned wall two that are
+ * meant to stand side by side miss each other by up to 1.4 mm. The ends that look at each other across such a hair are
+ * hidden like any two back to back (both were drawn, and the level's depth bias brought them through the wall's face as a
+ * dark line), and a strip of the surface beside them goes on over it (`overHairs`), so nobody sees through. A joint
+ * somebody meant is wider.
+ */
+const HAIR = 1.5e-3;
+/**
  * How far a cut face still reaches under the face that won (0.5 mm): far below a pixel beyond arm's
  * length, so the sliver where both draw never shows, but it covers the joins. Overlaps thinner
  * than SLIVER are not counted as coplanar overlaps.
@@ -64,7 +74,22 @@ export const SLIVER = 1e-3;
  * and rounding on the screen opened a pixel there now and then: a thin dark line flashing as you pass (TRIM-HAIRLINE).
  */
 const JOIN = 4e-4;
+/**
+ * How close under the surface of a box turned another way an edge of a face runs (m), and over what length (m), for that
+ * box to cut the face (HIDDEN-EDGES). The level is drawn behind what lies in its planes by up to a pixel's depth
+ * (LEVEL_DEPTH_BIAS): a surface seen flat is set back further than a face just under it that looks at the viewer, so at
+ * each joint of a curved wall, a bent road's deck, an arch or a ridge the end of one piece came through the next as a
+ * line one pixel wide. 2 cm are a pixel's depth 20 m off (1080 lines); what lies deeper shows from further away only.
+ * Counted in twelve pictures of each of 90 maps: 48,300 such pixels without it, 10,400 with it, and hardly fewer (9,300)
+ * with every hidden part cut.
+ */
+const SHINE = 0.02;
+const SHINE_LONG = 0.1;
 const QUARTER = Math.PI / 2;
+/** An eighth of a degree: what rings and corners are turned by (a ring of 64 stones by 45 of them each). */
+const TURN = QUARTER / 720;
+/** How far a stored turn may be from the one it stands for (radians): maps keep a millionth, some set pieces' stones four decimals. At the end of the longest block (64 m) it is 0.6 mm. */
+const TURN_STORED = 2e-5;
 
 /** Rendered as level geometry (props draw their model, barriers are invisible). */
 export const isDrawnBox = (b: Pick<WorldBox, 'kind'>): boolean => b.kind !== 'prop' && b.kind !== 'barrier';
@@ -125,18 +150,30 @@ interface Group {
 /** Which frame a box is compared in: its key (boxes with the same key share it), its turn within a quarter (t), and whether x and z swap. */
 function boxFrame(b: WorldBox): { key: string; t: number; swap: boolean } {
   // Tilted: only boxes turned and tilted exactly the same way share a frame.
-  if (b.pitch || b.roll) return { key: `t${Math.round((b.yaw ?? 0) * 1e6)},${Math.round(b.pitch! * 1e6 || 0)},${Math.round(b.roll! * 1e6 || 0)}`, t: NaN, swap: false };
+  if (b.pitch || b.roll) return { key: `t${Math.round(turnOf(b.yaw ?? 0) * 1e6)},${Math.round(b.pitch! * 1e6 || 0)},${Math.round(b.roll! * 1e6 || 0)}`, t: NaN, swap: false };
   // Turned: a quarter turn more or less is the same frame with x and z swapped.
   const yaw = b.yaw ?? 0;
   if (!yaw) return UNTURNED;
   let t = ((yaw % QUARTER) + QUARTER) % QUARTER;
-  if (t < 1e-7 || QUARTER - t < 1e-7) t = 0;
+  const n = Math.round(t / TURN);
+  if (Math.abs(t - n * TURN) <= TURN_STORED) t = (n % 720) * TURN;
   const k = (((Math.round((yaw - t) / QUARTER) % 4) + 4) % 4) as 0 | 1 | 2 | 3;
   return { key: `y${Math.round(t * 1e6)}`, t, swap: k % 2 === 1 };
 }
 const UNTURNED = { key: 'y0', t: 0, swap: false } as const;
+/**
+ * The turn a stored one stands for. It is stored rounded, so two pieces set a quarter turn apart differ in its last places
+ * and could end up in two frames (the round towers' rings: strips of their sides drew inside the tower's stones). One that
+ * near a whole eighth of a degree is that turn, whichever box comes first, and for a tilted box as for one upright: else a
+ * ramp and the walkway it runs on from had sides three millionths apart, which 70 m from the middle of the map no longer
+ * counted as one plane, and both drew (Iron Maw's rails).
+ */
+const turnOf = (yaw: number): number => {
+  const n = Math.round(yaw / TURN);
+  return Math.abs(yaw - n * TURN) <= TURN_STORED ? n * TURN : yaw;
+};
 /** The rotation of a frame, from a box in it. */
-const frameQuat = (b: WorldBox, t: number): Rot => (Number.isNaN(t) ? boxQuat(b.yaw, b.pitch, b.roll) : boxQuat(t));
+const frameQuat = (b: WorldBox, t: number): Rot => (Number.isNaN(t) ? boxQuat(turnOf(b.yaw ?? 0), b.pitch, b.roll) : boxQuat(t));
 
 /**
  * The frames of a box list, in the order they first appear in it, each with its rotation (from the first box in it).
@@ -186,10 +223,15 @@ class Grid {
   private readonly seen: Int32Array;
   private stamp = 0;
   private static readonly SIZE = 8;
+  /** Every member's extent side by side (min x, y, z, max x, y, z): most of a cell's are turned away by it. */
+  private readonly extent: Float64Array;
 
   constructor(private readonly members: readonly FrameBox[]) {
     this.seen = new Int32Array(members.length);
+    this.extent = new Float64Array(members.length * 6);
     members.forEach((m, j) => {
+      this.extent.set(m.min, j * 6);
+      this.extent.set(m.max, j * 6 + 3);
       const [x0, x1, z0, z1] = this.range(m.min, m.max);
       if ((x1 - x0 + 1) * (z1 - z0 + 1) > 1024) this.big.push(j);
       else for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) this.bucket(x, z).push(j);
@@ -198,7 +240,7 @@ class Grid {
 
   private range(min: readonly number[], max: readonly number[]): [number, number, number, number] {
     const s = Grid.SIZE;
-    return [Math.floor((min[0]! - EPS) / s), Math.floor((max[0]! + EPS) / s), Math.floor((min[2]! - EPS) / s), Math.floor((max[2]! + EPS) / s)];
+    return [Math.floor((min[0]! - HAIR) / s), Math.floor((max[0]! + HAIR) / s), Math.floor((min[2]! - HAIR) / s), Math.floor((max[2]! + HAIR) / s)];
   }
 
   private bucket(x: number, z: number): number[] {
@@ -208,12 +250,17 @@ class Grid {
     return list;
   }
 
-  /** Members whose x/z extent touches the given box's (each once). */
+  /** Members that touch the given box, or lie beside it by no more than a few hairs (each once). */
   near(min: readonly number[], max: readonly number[], visit: (j: number) => void): void {
     this.stamp++;
     const [x0, x1, z0, z1] = this.range(min, max);
+    const beside = 4 * HAIR;
+    const [ax, ay, az] = [min[0]! - beside, min[1]! - beside, min[2]! - beside];
+    const [bx, by, bz] = [max[0]! + beside, max[1]! + beside, max[2]! + beside];
+    const e = this.extent;
     const go = (j: number) => {
-      if (this.seen[j] === this.stamp) return;
+      const k = j * 6;
+      if (e[k]! > bx || e[k + 3]! < ax || e[k + 1]! > by || e[k + 4]! < ay || e[k + 2]! > bz || e[k + 5]! < az || this.seen[j] === this.stamp) return;
       this.seen[j] = this.stamp;
       visit(j);
     };
@@ -228,6 +275,59 @@ class Grid {
 
 /** A rectangle on a face: [u0, v0, u1, v1] over the face's two in-plane axes. */
 type Rect = [number, number, number, number];
+
+/** Rectangles by the squares of 4 m they lie over: which of them may touch another one, in the list's order. */
+class Squares {
+  private readonly cells = new Map<number, number[]>();
+  private readonly all: number[] = [];
+  /** Those over so many squares that they are asked every time. */
+  private readonly wide: number[] = [];
+  private readonly seen: Int32Array;
+  private stamp = 0;
+
+  constructor(rects: readonly (Rect | undefined)[]) {
+    this.seen = new Int32Array(rects.length);
+    rects.forEach((r, i) => {
+      if (!r) return;
+      this.all.push(i);
+      const [x0, y0, x1, y1] = Squares.over(r);
+      if ((x1 - x0 + 1) * (y1 - y0 + 1) > 1024) this.wide.push(i);
+      else
+        for (let x = x0; x <= x1; x++)
+          for (let y = y0; y <= y1; y++) {
+            const key = Squares.key(x, y);
+            const list = this.cells.get(key);
+            if (list) list.push(i);
+            else this.cells.set(key, [i]);
+          }
+    });
+  }
+
+  private static over(r: Rect): Rect {
+    return [Math.floor((r[0] - EPS) / 4), Math.floor((r[1] - EPS) / 4), Math.floor((r[2] + EPS) / 4), Math.floor((r[3] + EPS) / 4)];
+  }
+
+  private static key(x: number, y: number): number {
+    return (x + 32768) * 65536 + (y + 32768);
+  }
+
+  near(r: Rect): readonly number[] {
+    const [x0, y0, x1, y1] = Squares.over(r);
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) > this.all.length) return this.all;
+    this.stamp++;
+    const found: number[] = [];
+    const take = (list: readonly number[] | undefined) => {
+      for (const i of list ?? []) {
+        if (this.seen[i] === this.stamp) continue;
+        this.seen[i] = this.stamp;
+        found.push(i);
+      }
+    };
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) take(this.cells.get(Squares.key(x, y)));
+    take(this.wide);
+    return found.sort((a, b) => a - b);
+  }
+}
 
 /** `rects` minus `cut`, as rectangles (each piece cut into at most four). */
 function subtract(rects: Rect[], cut: Rect): Rect[] {
@@ -300,6 +400,8 @@ interface Fragment {
   face: number;
   plane: number;
   rect: Rect;
+  /** A strip over a hair, past the box's own edge. */
+  strip?: true;
 }
 
 /**
@@ -341,6 +443,64 @@ function lapJoins(pieces: Rect[], face: Rect, joins: readonly [side: 0 | 1 | 2 |
   });
 }
 
+/** A hair beside a face: at which edge (as Rect orders them), how wide, the box across it, and whether that one goes on in the face's own plane. */
+interface Hair {
+  side: 0 | 1 | 2 | 3;
+  gap: number;
+  o: FrameBox;
+  same: boolean;
+}
+
+/**
+ * The strips of a face that go on over the hairs beside it, JOIN over its own edge and JOIN past the box across. Where
+ * more than two faces of one plane meet (`level`, all but this one), two of them close the gap: a box across counts only
+ * where no other lies nearer (or as near and draws over it), one that only stands up there only where none lies beside,
+ * and of two that end on one line the one that draws. Nothing is drawn where the boxes that stand before the plane
+ * (`front`) leave no more than a hair between them. `over`: whether one box's face draws over another's.
+ */
+function overHairs(m: FrameBox, face: Rect, ua: number, va: number, hairs: readonly Hair[], level: readonly FrameBox[], front: readonly FrameBox[], over: (o: FrameBox, p: FrameBox) => boolean): Rect[] {
+  const out: Rect[] = [];
+  for (const { side, gap, o, same } of hairs) {
+    const [across, along] = side % 2 ? [va, ua] : [ua, va];
+    const k = side % 2 ? 0 : 1;
+    const low = side < 2;
+    // How far past the edge a box begins and ends, and whether it is at the hair at all.
+    const near = (q: FrameBox) => (low ? face[side] - q.max[across]! : q.min[across]! - face[side]);
+    const far = (q: FrameBox) => (low ? face[side] - q.min[across]! : q.max[across]! - face[side]);
+    const there = (q: FrameBox) => near(q) <= gap + HAIR && far(q) >= -HAIR;
+    // The stretches that are closed without it.
+    const shut: [lo: number, hi: number][] = [];
+    for (const q of level) {
+      if (q === o || far(q) < -EPS || (far(q) <= EPS && !over(q, m))) continue;
+      if (same ? near(q) > gap + EPS || (near(q) >= gap - EPS && !over(q, o)) : near(q) >= HAIR) continue;
+      shut.push([q.min[along]!, q.max[along]!]);
+    }
+    const before = front.filter(there);
+    for (const p of before) for (const q of before) if (near(p) <= EPS && far(q) >= gap - EPS && near(q) - far(p) <= HAIR) shut.push([Math.max(p.min[along]!, q.min[along]!), Math.min(p.max[along]!, q.max[along]!)]);
+    // From where to where both run, and on over a hair that crosses there.
+    const [a, z] = [Math.max(face[k], o.min[along]!), Math.min(face[k + 2]!, o.max[along]!)];
+    let [at, end] = [a, z];
+    for (const q of [...level.filter(there), ...before]) {
+      if (a - q.max[along]! <= HAIR) at = Math.min(at, q.max[along]!);
+      if (q.min[along]! - z <= HAIR) end = Math.max(end, q.min[along]!);
+    }
+    const add = (x: number, y: number) => {
+      const from = (low ? face[side] - gap : face[side]) - JOIN;
+      const to = from + gap + 2 * JOIN;
+      if (y - x > JOIN + EPS) out.push(side % 2 ? [x, from, y, to] : [from, x, to, y]);
+    };
+    let lap = 0;
+    for (const [lo, hi] of shut.sort((p, q) => p[0] - q[0])) {
+      if (Math.min(hi, end) - Math.max(lo, at) <= HAIR) continue;
+      add(at - lap, lo + JOIN);
+      at = hi;
+      lap = JOIN;
+    }
+    add(at - lap, end);
+  }
+  return out;
+}
+
 /** The parts of every face of a group that draw. `draw`: which members' faces are wanted (all of them occlude). */
 function clipGroup(boxes: readonly WorldBox[], g: Group, draw: (i: number) => boolean): Fragment[] {
   const grid = new Grid(g.members);
@@ -358,29 +518,43 @@ function clipGroup(boxes: readonly WorldBox[], g: Group, draw: (i: number) => bo
       let rects: Rect[] = [rect];
       // The edges to carry past a join: which (as Rect orders them), and the stretch of it the neighbour runs along.
       const joins: [side: 0 | 1 | 2 | 3, lo: number, hi: number][] = [];
+      // The same over a hair, the boxes near it with a face in this plane that looks the same way, and those that stand before it.
+      const hairs: Hair[] = [];
+      const level: FrameBox[] = [];
+      const front: FrameBox[] = [];
       // Probe only the face's own slab, so far-off boxes in the same grid cell are skipped early.
       const lo: Vec3 = [m.min[0], m.min[1], m.min[2]];
       const hi: Vec3 = [m.max[0], m.max[1], m.max[2]];
       lo[axis] = hi[axis] = plane;
+      // What stands before this face may begin a hair away.
+      const above = plane + (up > 0 ? HAIR : EPS);
+      const below = plane - (up > 0 ? EPS : HAIR);
       grid.near(lo, hi, (b) => {
-        if (b === a || gone.has(b) || !rects.length) return;
+        if (b === a || gone.has(b)) return;
         const o = g.members[b]!;
         if (!solid(o)) return;
         const lo2 = o.min[axis]!;
         const hi2 = o.max[axis]!;
-        if (plane < lo2 - EPS || plane > hi2 + EPS) return;
+        if (lo2 > above || hi2 < below) return;
         const cut: Rect = [Math.max(rect[0], o.min[ua]!), Math.max(rect[1], o.min[va]!), Math.min(rect[2], o.max[ua]!), Math.min(rect[3], o.max[va]!)];
         const same = Math.abs(plane - (up > 0 ? hi2 : lo2)) <= EPS;
+        if (same) level.push(o);
+        else if (up > 0 ? hi2 > plane + HAIR : lo2 < plane - HAIR) front.push(o);
         const du = cut[2] - cut[0];
         const dv = cut[3] - cut[1];
         if (du <= EPS || dv <= EPS) {
-          // Side by side in one plane, along more than a corner: one of the two reaches past the join (`yields`).
-          if (!same || du < -EPS || dv < -EPS || (du <= EPS && dv <= EPS)) return;
+          // Side by side, along more than a corner.
+          if (du < -HAIR || dv < -HAIR || Math.max(du, dv) <= HAIR) return;
           const k = du <= EPS ? 0 : 1;
           const along = k ? ua : va;
-          const lo = o.min[along]!;
-          const hi = o.max[along]!;
-          if (yields(rect[1 - k]!, rect[3 - k]!, lo, hi, m.i > o.i)) joins.push([(o.max[k ? va : ua]! <= rect[k]! + EPS ? k : k + 2) as 0 | 1 | 2 | 3, lo, hi]);
+          const side = (o.max[k ? va : ua]! <= rect[k]! + EPS ? k : k + 2) as 0 | 1 | 2 | 3;
+          const gap = Math.max(-du, -dv);
+          // In one plane, one of the two reaches past the join (`yields`). Over a hair a face also reaches a box that
+          // stands up beside it: they meet in an inside corner, which the hair would leave open.
+          if (same && !yields(rect[1 - k]!, rect[3 - k]!, o.min[along]!, o.max[along]!, m.i > o.i)) return;
+          if (gap > EPS) {
+            if (same || (up > 0 ? lo2 <= plane + EPS && hi2 > plane + EPS : hi2 >= plane - EPS && lo2 < plane - EPS)) hairs.push({ side, gap, o, same });
+          } else if (same) joins.push([side, o.min[along]!, o.max[along]!]);
           return;
         }
         const inside = plane > lo2 + EPS && plane < hi2 - EPS;
@@ -395,6 +569,8 @@ function clipGroup(boxes: readonly WorldBox[], g: Group, draw: (i: number) => bo
         if (cut[2] - cut[0] > EPS && cut[3] - cut[1] > EPS) rects = subtract(rects, cut);
       });
       for (const r of lapJoins(merge(rects), rect, joins)) out.push({ m: a, face, plane, rect: r });
+      // (A hidden face closes the hairs beside it too.)
+      for (const r of overHairs(m, rect, ua, va, hairs, level, front, (o, p) => outranks(boxes, o.i, p.i, face === 2))) out.push({ m: a, face, plane, rect: r, strip: true });
     }
   });
   return out;
@@ -456,9 +632,11 @@ const area2 = (p: readonly P2[]) => {
 };
 
 /** The part of a convex polygon on the left of a→b (side +1) or the right (side -1); points on the line count. */
-function halfPlane(poly: readonly P2[], a: P2, b: P2, side: 1 | -1): P2[] {
+const halfPlane = (poly: readonly P2[], a: P2, b: P2, side: 1 | -1): P2[] => partWhere(poly, (p) => side * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])));
+
+/** The part of a convex polygon where a linear function is 0 or more. */
+function partWhere(poly: readonly P2[], f: (p: P2) => number): P2[] {
   const out: P2[] = [];
-  const f = (p: P2) => side * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]));
   for (let i = 0; i < poly.length; i++) {
     const p = poly[i]!;
     const q = poly[(i + 1) % poly.length]!;
@@ -610,8 +788,9 @@ export function flatNormalOf(b: WorldBox, normal: readonly number[]): Vec3 {
  * Faces of boxes in different frames can still share a plane: the tops of two blocks turned
  * different ways at the same height, the joints of a curved wall's segments. Where they overlap,
  * the face that is outranked is cut away by the other's whole face (less the seam), as polygons.
+ * A strip over a hair (`strips`) lies past its box's own face, all the others are cut by: it gives way to any of them.
  */
-function clipAcrossFrames(boxes: readonly WorldBox[], groups: readonly Group[], faces: RenderFace[], frameOf: Int32Array): RenderFace[] {
+function clipAcrossFrames(boxes: readonly WorldBox[], groups: readonly Group[], faces: RenderFace[], frameOf: Int32Array, strips: ReadonlySet<RenderFace>): RenderFace[] {
   if (groups.length < 2) return faces;
   // Every whole face by plane, to find the planes more than one frame shares.
   const byPlane = new Map<string, WholeFace[]>();
@@ -629,20 +808,28 @@ function clipAcrossFrames(boxes: readonly WorldBox[], groups: readonly Group[], 
   }
   if (!shared.size) return faces;
   // Each shared plane's faces once in 2D (on one basis per plane: it depends on the normal only).
-  const flat2 = new Map<string, { pl: Plane; items: { w: WholeFace; poly: P2[]; bb: [number, number, number, number] }[] }>();
+  const flat2 = new Map<string, { pl: Plane; items: { w: WholeFace; poly: P2[]; bb: Rect }[]; squares: Squares }>();
   for (const [key, list] of shared) {
+    // In the boxes' own order (CUT-ORDER). The frames come in the order of their first box, and an edit far away can take
+    // that one: the same cutters in another order leave the same area in other pieces, so MapMaker's quick pass, which
+    // keeps the pieces from before, no longer matched a full one.
+    list.sort((a, b) => a.box - b.box);
     const pl = planeOf(list[0]!.normal, list[0]!.corners[0]!);
-    flat2.set(key, {
-      pl,
-      items: list.map((w) => {
-        const poly = w.corners.map((p) => to2(pl, p));
-        return { w, poly, bb: bounds2(poly) };
-      }),
+    const items = list.map((w) => {
+      const poly = w.corners.map((p) => to2(pl, p));
+      return { w, poly, bb: bounds2(poly) };
     });
+    flat2.set(key, { pl, items, squares: new Squares(items.map(({ bb }) => bb)) });
   }
+  // A face's plane is looked up by its first corner. Half way between two keys, to the last digit, that corner and its whole
+  // face's round to either side: the face found nothing under its own key, and drew over its neighbour (KEY-EDGE).
+  const planeFor = (n: Vec3, d: number) => {
+    const off = d / EPS - Math.round(d / EPS);
+    return flat2.get(planeKey(n, d)) ?? (Math.abs(off) > 0.499 ? flat2.get(planeKey(n, d + Math.sign(off) * EPS)) : undefined);
+  };
   const out: RenderFace[] = [];
   for (const f of faces) {
-    const plane = flat2.get(planeKey(f.normal, dot(f.normal, f.corners[0]!)));
+    const plane = planeFor(f.normal, dot(f.normal, f.corners[0]!));
     if (!plane) {
       out.push(f);
       continue;
@@ -653,10 +840,13 @@ function clipAcrossFrames(boxes: readonly WorldBox[], groups: readonly Group[], 
     let cut = false;
     const frame = frameOf[f.box]!;
     const top = f.normal[1] > 0.5;
-    for (const { w, poly, bb } of plane.items) {
+    for (const k of plane.squares.near(fb)) {
+      const { w, poly, bb } = plane.items[k]!;
       if (bb[0] >= fb[2] - EPS || bb[2] <= fb[0] + EPS || bb[1] >= fb[3] - EPS || bb[3] <= fb[1] + EPS) continue;
-      if (w.frame === frame || w.box === f.box || Math.abs(dot(w.normal, f.normal) - 1) > 1e-6 || Math.abs(dot(w.normal, w.corners[0]!) - pl.d) > EPS) continue;
-      if (!outranks(boxes, w.box, f.box, top)) continue;
+      // Whether they lie in one plane goes by the cutter's own normal: the plane here is that of whichever face came first in
+      // it, and one turned three millionths more puts two that touch 0.2 mm apart 70 m along the wall.
+      if (w.frame === frame || w.box === f.box || Math.abs(dot(w.normal, f.normal) - 1) > 1e-6 || Math.abs(dot(w.normal, w.corners[0]!) - dot(w.normal, f.corners[0]!)) > EPS) continue;
+      if (!strips.has(f) && !outranks(boxes, w.box, f.box, top)) continue;
       const [x0, y0, x1, y1] = bb;
       const next: P2[][] = [];
       for (const piece of pieces) {
@@ -689,6 +879,271 @@ function clipAcrossFrames(boxes: readonly WorldBox[], groups: readonly Group[], 
   return out;
 }
 
+// ---------------------------------------------------------------- inside a box of another frame
+
+/** One side of a box on a face's plane: a point (x, y) of the plane is c + a·x + b·y inside it (m), `l` how fast that grows (1: the side stands square on the face). */
+interface Side {
+  a: number;
+  b: number;
+  c: number;
+  l: number;
+}
+const depthIn = (s: Side, p: P2): number => s.c + s.a * p[0] + s.b * p[1];
+
+/** A box with its frame and its bounds in the world. */
+interface Placed {
+  m: FrameBox;
+  frame: number;
+  lo: Vec3;
+  hi: Vec3;
+}
+const apart = (alo: Vec3, ahi: Vec3, b: Placed): boolean => b.lo[0] > ahi[0] + EPS || b.hi[0] < alo[0] - EPS || b.lo[1] > ahi[1] + EPS || b.hi[1] < alo[1] - EPS || b.lo[2] > ahi[2] + EPS || b.hi[2] < alo[2] - EPS;
+
+/** The boxes near each box (their bounds in the world touch), in the list's order: those of other frames, and those of its own. */
+function placedNear(groups: readonly Group[], count: number): (box: number) => { others: Placed[]; own: Placed[] } {
+  const at: (Placed | undefined)[] = new Array(count);
+  groups.forEach((g, frame) => {
+    const axes = axesOf(g.q);
+    for (const m of g.members) {
+      if (!solid(m)) continue;
+      const lo: Vec3 = [0, 0, 0];
+      const hi: Vec3 = [0, 0, 0];
+      for (let k = 0; k < 3; k++) {
+        let c = 0;
+        let r = 0;
+        for (let j = 0; j < 3; j++) {
+          c += (axes[j]![k]! * (m.min[j]! + m.max[j]!)) / 2;
+          r += (Math.abs(axes[j]![k]!) * (m.max[j]! - m.min[j]!)) / 2;
+        }
+        lo[k] = c - r;
+        hi[k] = c + r;
+      }
+      at[m.i] = { m, frame, lo, hi };
+    }
+  });
+  const placed = at.filter((p) => p !== undefined);
+  const grid = new Grid(placed.map((p) => ({ i: p.m.i, min: p.lo, max: p.hi })));
+  return (box) => {
+    const others: Placed[] = [];
+    const own: Placed[] = [];
+    const me = at[box];
+    if (me) {
+      const found: number[] = [];
+      grid.near(me.lo, me.hi, (j) => {
+        if (!apart(me.lo, me.hi, placed[j]!)) found.push(j);
+      });
+      // (`placed` is in the list's order.)
+      for (const j of found.sort((a, b) => a - b)) (placed[j]!.frame === me.frame ? own : others).push(placed[j]!);
+    }
+    return { others, own };
+  };
+}
+
+/** A frame's three axes in the world. */
+const axesOf = (q: Rot): [Vec3, Vec3, Vec3] => [rot(q, [1, 0, 0]), rot(q, [0, 1, 0]), rot(q, [0, 0, 1])];
+
+/**
+ * Faces that end inside a box of another frame: the pieces of a curved wall, of a bent road's deck or of an arch reach
+ * into one another at their joints. A face hidden whole by such boxes isn't drawn. One with an edge that runs close under
+ * the surface of such a box, the face going down from there, is cut by it (SHINE). What else of a face is hidden stays: it
+ * shows nowhere, and to cut it all away would cost a big map a fifth more triangles (St. Jasper's has 423,000; this takes
+ * 16,000 off).
+ */
+function clipInOthers(boxes: readonly WorldBox[], groups: readonly Group[], faces: RenderFace[]): RenderFace[] {
+  if (groups.length < 2) return faces;
+  const axes = groups.map((g) => axesOf(g.q));
+  const near = placedNear(groups, boxes.length);
+  const out: RenderFace[] = [];
+  let of = -1;
+  let { others, own } = near(of);
+  for (const f of faces) {
+    if (f.box !== of) ({ others, own } = near((of = f.box)));
+    const cut = others.length ? cutInOthers(f, others, own, axes) : null;
+    if (!cut) {
+      out.push(f);
+      continue;
+    }
+    const b = boxes[f.box]!;
+    for (const corners of cut) out.push({ box: f.box, corners, normal: f.normal, flat: corners.map((p) => flatOf(b, p)), flatNormal: f.flatNormal });
+  }
+  return out;
+}
+
+/** What is left of a face among the boxes of other frames near it: its pieces (none: it is hidden whole), or null where it stays as it is. `own`: the boxes of its own frame near it. */
+function cutInOthers(f: RenderFace, others: readonly Placed[], own: readonly Placed[], axes: readonly (readonly Vec3[])[]): Vec3[][] | null {
+  const lo: Vec3 = [Infinity, Infinity, Infinity];
+  const hi: Vec3 = [-Infinity, -Infinity, -Infinity];
+  for (const p of f.corners) {
+    for (let k = 0; k < 3; k++) {
+      if (p[k]! < lo[k]!) lo[k] = p[k]!;
+      if (p[k]! > hi[k]!) hi[k] = p[k]!;
+    }
+  }
+  const reached = others.filter((o) => !apart(lo, hi, o));
+  if (!reached.length) return null;
+  const pl = planeOf(f.normal, f.corners[0]!);
+  const face = f.corners.map((p) => to2(pl, p));
+  const met = crossing(f.normal, pl, face, reached, axes);
+  // Few faces are hidden whole or cut: what each box takes of one is worked out only where every corner lies in some box,
+  // or an edge runs close under one.
+  const whole = face.every((p) => met.some((sides) => holds(sides, p)));
+  const cutters = met.filter((sides) => runsCloseUnder(face, sides) && hides(sides, face));
+  if (!whole && !cutters.length) return null;
+  const into = met.filter((sides) => hides(sides, face));
+  if (whole && hidden(face, into)) return [];
+  if (!cutters.length) return null;
+  // Each cut stops SEAM short of the side it is made at, so the face still reaches just under the other's surface, and the
+  // pieces of one face lap by JOIN.
+  let pieces: P2[][] = [face];
+  for (const sides of cutters) pieces = pieces.flatMap((p) => outsideOf(p, sides, SEAM, SEAM - JOIN));
+  // What two boxes that meet both leave of it along their joint lies in them all the same (one of them may stand in the
+  // face's own frame).
+  const beside = crossing(f.normal, pl, face, own.filter((o) => !apart(lo, hi, o)), axes);
+  const all = [...into, ...beside.filter((sides) => hides(sides, face))];
+  return pieces.filter((p) => !hidden(p, all)).map((p) => p.map((q) => to3(pl, q)));
+}
+
+/** Whether a point of a face's plane lies in a box (its sides on that plane). */
+const holds = (sides: readonly Side[], p: P2): boolean => sides.every((s) => depthIn(s, p) >= -EPS * s.l);
+
+/** Whether a box (its sides on a face's plane) hides more of the face than a line. */
+function hides(sides: readonly Side[], face: P2[]): boolean {
+  let hit: P2[] = face;
+  for (const s of sides) if (hit.length >= 3) hit = partWhere(hit, (p) => depthIn(s, p));
+  return hit.length >= 3 && width(hit) > EPS;
+}
+
+/** Those of these boxes that a face may run through, by the sides that cross its plane. */
+function crossing(normal: Vec3, pl: Plane, face: P2[], boxes: readonly Placed[], axes: readonly (readonly Vec3[])[]): Side[][] {
+  const found: Side[][] = [];
+  let frame = -1;
+  // The face's plane in a frame's own coordinates, for the first `known` axes: axis k reads c[k] + a[k]·x + b[k]·y there
+  // (from low[k] to high[k] over the face), l[k] is how fast that grows and n[k] how far the face looks along the axis.
+  let known = 0;
+  const a: Vec3 = [0, 0, 0];
+  const b: Vec3 = [0, 0, 0];
+  const c: Vec3 = [0, 0, 0];
+  const l: Vec3 = [0, 0, 0];
+  const n: Vec3 = [0, 0, 0];
+  const low: Vec3 = [0, 0, 0];
+  const high: Vec3 = [0, 0, 0];
+  for (const { m, frame: g } of boxes) {
+    if (g !== frame) {
+      frame = g;
+      known = 0;
+    }
+    // Beside the box, or in the plane of one of its sides: hidden there only if they look at one another (the same way: clipAcrossFrames).
+    let beside = false;
+    for (let k = 0; k < 3 && !beside; k++) {
+      if (k === known) {
+        known++;
+        const axis = axes[g]![k]!;
+        a[k] = dot(axis, pl.u);
+        b[k] = dot(axis, pl.v);
+        l[k] = Math.hypot(a[k]!, b[k]!);
+        n[k] = dot(axis, normal);
+        c[k] = n[k]! * pl.d;
+        low[k] = Infinity;
+        high[k] = -Infinity;
+        for (const p of face) {
+          const at = c[k]! + a[k]! * p[0] + b[k]! * p[1];
+          if (at < low[k]!) low[k] = at;
+          if (at > high[k]!) high[k] = at;
+        }
+      }
+      if (l[k]! >= 1e-6) beside = high[k]! <= m.min[k]! + EPS * l[k]! || low[k]! >= m.max[k]! - EPS * l[k]!;
+      else beside = n[k]! > 0 ? high[k]! > m.max[k]! - EPS || low[k]! < m.min[k]! - EPS : low[k]! < m.min[k]! + EPS || high[k]! > m.max[k]! + EPS;
+    }
+    if (beside) continue;
+    const sides: Side[] = [];
+    for (let k = 0; k < 3; k++) if (l[k]! >= 1e-6) sides.push({ a: -a[k]!, b: -b[k]!, c: m.max[k]! - c[k]!, l: l[k]! }, { a: a[k]!, b: b[k]!, c: c[k]! - m.min[k]!, l: l[k]! });
+    found.push(sides);
+  }
+  return found;
+}
+
+/** Whether these boxes hide a face whole between them (each corner in one of them, to begin with; most often all in one). */
+function hidden(face: P2[], by: readonly (readonly Side[])[]): boolean {
+  if (!face.every((p) => by.some((sides) => holds(sides, p)))) return false;
+  if (by.some((sides) => face.every((p) => holds(sides, p)))) return true;
+  let left: P2[][] = [face];
+  for (const sides of by) left = left.flatMap((p) => outsideOf(p, sides, -EPS, -EPS));
+  return !left.length;
+}
+
+/** Whether an edge of a face runs inside a box (its sides on the face's plane) close under one of these sides, the face going down from it there. */
+function runsCloseUnder(face: readonly P2[], sides: readonly Side[]): boolean {
+  const turn = Math.sign(area2(face));
+  for (let i = 0; i < face.length; i++) {
+    const p = face[i]!;
+    const q = face[(i + 1) % face.length]!;
+    const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (long < SHINE_LONG) continue;
+    // The stretch of it inside the box, as shares of its length.
+    let from = 0;
+    let to = 1;
+    for (const s of sides) {
+      const dp = depthIn(s, p) + EPS * s.l;
+      const dq = depthIn(s, q) + EPS * s.l;
+      if (dp < 0 && dq < 0) to = -1;
+      else if (dp < 0) from = Math.max(from, dp / (dp - dq));
+      else if (dq < 0) to = Math.min(to, dp / (dp - dq));
+    }
+    if ((to - from) * long < SHINE_LONG) continue;
+    // The way into the face from the edge.
+    const inward: P2 = [(-turn * (q[1] - p[1])) / long, (turn * (q[0] - p[0])) / long];
+    for (const s of sides) {
+      if (s.a * inward[0] + s.b * inward[1] < -1e-6) continue;
+      const dp = depthIn(s, p);
+      const dq = depthIn(s, q);
+      const d0 = dp + (dq - dp) * from;
+      const d1 = dp + (dq - dp) * to;
+      const least = Math.min(d0, d1);
+      const most = Math.max(d0, d1);
+      if (least > SHINE) continue;
+      const share = most <= SHINE ? 1 : (SHINE - least) / (most - least);
+      if (share * (to - from) * long >= SHINE_LONG) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * A convex polygon less what lies inside a box (its sides on the polygon's plane), as convex pieces: each goes on `under`
+ * past the side it ends at, the next begins at `rest`. The largest is taken off first: in the sides' own order one that
+ * comes out close to the box's corner left a sliver a millimetre wide beside its main piece.
+ */
+function outsideOf(poly: P2[], sides: readonly Side[], under: number, rest: number): P2[][] {
+  let hit: P2[] = poly;
+  for (const s of sides) if (hit.length >= 3) hit = partWhere(hit, (p) => depthIn(s, p));
+  if (hit.length < 3 || width(hit) <= EPS) return [poly];
+  const pieces: P2[][] = [];
+  let left: P2[] = poly;
+  const open = sides.slice();
+  while (left.length >= 3) {
+    let most = 0;
+    let piece: P2[] = [];
+    let at = -1;
+    for (let i = open.length - 1; i >= 0; i--) {
+      const s = open[i]!;
+      if (left.every((p) => depthIn(s, p) >= -EPS * s.l)) {
+        open.splice(i, 1);
+        if (at > i) at--;
+        continue;
+      }
+      const part = partWhere(left, (p) => under * s.l - depthIn(s, p));
+      const area = part.length < 3 ? 0 : Math.abs(area2(part));
+      if (at < 0 || area > most) [most, piece, at] = [area, part, i];
+    }
+    if (at < 0) break;
+    const s = open[at]!;
+    if (piece.length >= 3 && width(piece) > EPS) pieces.push(piece);
+    left = partWhere(left, (p) => depthIn(s, p) - rest * s.l);
+    open.splice(at, 1);
+  }
+  return pieces;
+}
+
 /**
  * The faces to draw for these boxes (props and barriers draw nothing). `draw`, when given, picks
  * the boxes whose faces are wanted; every drawn box still hides and outranks (MapMaker draws one
@@ -698,6 +1153,7 @@ function clipAcrossFrames(boxes: readonly WorldBox[], groups: readonly Group[], 
  */
 export function visibleFaces(boxes: readonly WorldBox[], draw: (i: number) => boolean = () => true, frames?: FaceFrames): RenderFace[] {
   const out: RenderFace[] = [];
+  const strips = new Set<RenderFace>();
   const groups = frameGroups(boxes, isDrawnBox, frames);
   const frameOf = new Int32Array(boxes.length).fill(-1);
   groups.forEach((g, k) => {
@@ -712,26 +1168,27 @@ export function visibleFaces(boxes: readonly WorldBox[], draw: (i: number) => bo
       const [corners, n] = axisFaces(fb.min, fb.max)[f.face]!;
       if (ident && !b.yaw && !b.pitch && !b.roll) {
         out.push({ box: m.i, corners, normal: n, flat: b.texOrigin ? corners.map((p) => flatOf(b, p)) : corners, flatNormal: n });
-        continue;
+      } else {
+        // Back to world, and into the box's own unturned frame for the texture.
+        const world = ident ? corners : corners.map((p) => rot(g.q, p));
+        const normal = ident ? n : rot(g.q, n);
+        const fn = flatNormalOf(b, normal);
+        out.push({ box: m.i, corners: world, normal, flat: world.map((p) => flatOf(b, p)), flatNormal: fn });
       }
-      // Back to world, and into the box's own unturned frame for the texture.
-      const world = ident ? corners : corners.map((p) => rot(g.q, p));
-      const normal = ident ? n : rot(g.q, n);
-      const fn = flatNormalOf(b, normal);
-      out.push({ box: m.i, corners: world, normal, flat: world.map((p) => flatOf(b, p)), flatNormal: fn });
+      if (f.strip) strips.add(out[out.length - 1]!);
     }
   }
-  return clipAcrossFrames(boxes, groups, out, frameOf);
+  return clipInOthers(boxes, groups, clipAcrossFrames(boxes, groups, out, frameOf, strips));
 }
 
 /**
  * Coplanar overlaps: places where two drawn boxes' faces lie in the same plane, face the same
  * way and overlap by more than SLIVER both ways (each pair of faces once), in any frame. With
  * `faces` (from visibleFaces), the overlaps left among those faces instead: what still draws
- * twice. Smaller than `minArea` (m²) is ignored.
+ * twice. Smaller than `minArea` (m²) is ignored: a dot of 2 mm, where two strips over hairs cross.
  */
 export function coplanarOverlaps(boxes: readonly WorldBox[], o: { faces?: readonly RenderFace[]; minArea?: number } = {}): CoplanarOverlap[] {
-  const minArea = o.minArea ?? 1e-6;
+  const minArea = o.minArea ?? (HAIR + 2 * JOIN) ** 2;
   const out: CoplanarOverlap[] = [];
   const list: readonly { box: number; corners: readonly Vec3[]; normal: Vec3 }[] = o.faces ?? wholeFaces(frameGroups(boxes, isDrawnBox));
   interface Item {

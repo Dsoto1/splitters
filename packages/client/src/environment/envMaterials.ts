@@ -73,7 +73,16 @@ export function rockMaterial(name: string, positions: ArrayLike<number> | null |
   return hi - lo > ENV_ROCK_BIG.from ? ENV_ROCK_TALL : name;
 }
 /** The rock picture is a detail layer round mid grey: this brings its linear mean (about 0.22) back to about 1, so the vertex colour sets the tone. */
-const ROCK_GAIN = (3.1).toFixed(2);
+const ROCK_GAIN = 3.1;
+
+/**
+ * How much of the sun's and the sky's light our plants take (bark, leaves, grass and the far stand-ins). They are
+ * physical materials (PBR), and the engine divides the light on those by pi; walls and ground are plain ones and take it
+ * whole, up to their own colour. So plants had about a third of the light of the lawn they stood on. Twice as much brings
+ * them level with it, by day and by night, on every graphics setting; more, and they outshine it. (Not `environmentIntensity`:
+ * that is the sky's reflection alone, and Low has none.) docs/LOOK.md, "The light on trees".
+ */
+export const PLANT_LIGHT = 2;
 
 /** A trampled plant leans over by up to this much (radians) about its base. */
 const TREAD_LEAN = 1.15;
@@ -643,7 +652,7 @@ var envRough: f32 = uniforms.vReflectivityColor.y;
     + textureSample(envRockAlbedoSampler, envRockAlbedoSamplerSampler, envQ.xy + vec2f(0.13, 0.71)).g * envW.z;
   let envF = textureSample(envRockAlbedoSampler, envRockAlbedoSamplerSampler, fragmentInputs.vPositionW.xz * 0.023 + vec2f(0.5, 0.5)).g;
   let envWarm = mix(vec3f(0.93, 0.95, 1.0), vec3f(1.06, 1.0, 0.92), smoothstep(0.35, 0.65, envF));
-  surfaceAlbedo = surfaceAlbedo * toLinearSpaceVec3(envC.rgb) * ${ROCK_GAIN} * (0.78 + 0.42 * envM) * envWarm;
+  surfaceAlbedo = surfaceAlbedo * toLinearSpaceVec3(envC.rgb) * ${ROCK_GAIN.toFixed(2)} * (0.78 + 0.42 * envM) * envWarm;
   envRough = envC.a;
 #ifdef VERTEXCOLOR
   envRough = mix(envRough, 0.97, clamp((fragmentInputs.vColor.g - fragmentInputs.vColor.r) * 9.0, 0.0, 1.0));
@@ -682,7 +691,7 @@ float envRough = vReflectivityColor.y;
   float envM = texture2D(envRockAlbedoSampler, envQ.zy + vec2(0.37, 0.11)).g * envW.x + texture2D(envRockAlbedoSampler, envQ.xz + vec2(0.61, 0.29)).g * envW.y + texture2D(envRockAlbedoSampler, envQ.xy + vec2(0.13, 0.71)).g * envW.z;
   float envF = texture2D(envRockAlbedoSampler, vPositionW.xz * 0.023 + vec2(0.5)).g;
   vec3 envWarm = mix(vec3(0.93, 0.95, 1.0), vec3(1.06, 1.0, 0.92), smoothstep(0.35, 0.65, envF));
-  surfaceAlbedo *= toLinearSpace(envC.rgb) * ${ROCK_GAIN} * (0.78 + 0.42 * envM) * envWarm;
+  surfaceAlbedo *= toLinearSpace(envC.rgb) * ${ROCK_GAIN.toFixed(2)} * (0.78 + 0.42 * envM) * envWarm;
   envRough = envC.a;
 #ifdef VERTEXCOLOR
   envRough = mix(envRough, 0.97, clamp((vColor.g - vColor.r) * 9.0, 0.0, 1.0));
@@ -702,6 +711,72 @@ float envRough = vReflectivityColor.y;
     };
   }
 }
+
+/**
+ * How thick the haze (the scene's fog density) may be for a plant to take it as the land does: wholly up to `full` (a
+ * map's own haze, mist and weather together stay under it), not at all from `none` (inside smoke, under water), eased
+ * between, so stepping into smoke doesn't step the picture.
+ */
+export const LAND_HAZE = { full: 0.022, none: 0.06 } as const;
+
+/** Put in the place of the engine's power of the haze's share: a comment, as the engine leaves a line alone that is replaced by nothing. */
+const SHARE_KEPT = '// (the share of the haze as it is)';
+
+/**
+ * Far trees in their hill's haze (docs/LOOK.md). Babylon mixes the haze into land and walls (its plain material) as
+ * display values, and into every model (its physical material) in linear light with the share put to the power 2.2
+ * first: a dark tree 300 m off took on 36 % of the haze's colour where its hill took on 5 %. Here trees, bushes, rocks
+ * and grass take it as the land does, mixed as square roots (all but display values, a power fewer than before). People,
+ * vehicles and every other model keep the engine's own, and so does everything inside smoke and under water, where
+ * nobody may be seen further. It replaces the engine's two lines (landHaze.test.ts fails if an update moves them). GLSL
+ * and WGSL.
+ */
+class EnvLandHazePlugin extends MaterialPluginBase {
+  constructor(material: Material) {
+    super(material, 'EnvLandHaze', 230, { ENVLANDHAZE: false });
+    this._enable(true);
+  }
+
+  override getClassName(): string {
+    return 'EnvLandHazePlugin';
+  }
+
+  override isCompatible(shaderLanguage: ShaderLanguage): boolean {
+    return shaderLanguage === ShaderLanguage.GLSL || shaderLanguage === ShaderLanguage.WGSL;
+  }
+
+  override prepareDefines(defines: MaterialDefines): void {
+    defines['ENVLANDHAZE'] = true;
+  }
+
+  override getCustomCode(shaderType: string, shaderLanguage: ShaderLanguage = ShaderLanguage.GLSL): Nullable<{ [pointName: string]: string }> {
+    if (shaderType !== 'fragment') return null;
+    // (The engine's own mixing, with its power, is only worked out where the haze is thicker than any map's.)
+    const [full, none] = [LAND_HAZE.full.toFixed(3), LAND_HAZE.none.toFixed(3)];
+    if (shaderLanguage === ShaderLanguage.WGSL) {
+      return {
+        '!fog=toLinearSpace\\(fog\\);': SHARE_KEPT,
+        '!finalColor= *vec4f\\(mix\\(uniforms\\.vFogColor,finalColor\\.rgb,fog\\),finalColor\\.a\\);': `
+var envHaze: vec3f = mix(sqrt(uniforms.vFogColor), sqrt(max(finalColor.rgb, vec3f(0.0))), fog);
+envHaze *= envHaze;
+if (uniforms.vFogInfos.w > ${full}) { envHaze = mix(envHaze, mix(uniforms.vFogColor, finalColor.rgb, toLinearSpace(fog)), smoothstep(${full}, ${none}, uniforms.vFogInfos.w)); }
+finalColor = vec4f(envHaze,finalColor.a);
+`,
+      };
+    }
+    return {
+      '!fog=toLinearSpace\\(fog\\);': SHARE_KEPT,
+      '!finalColor\\.rgb=mix\\(vFogColor,finalColor\\.rgb,fog\\);': `
+vec3 envHaze = mix(sqrt(vFogColor), sqrt(max(finalColor.rgb, vec3(0.0))), fog);
+envHaze *= envHaze;
+if (vFogInfos.w > ${full}) { envHaze = mix(envHaze, mix(vFogColor, finalColor.rgb, toLinearSpace(fog)), smoothstep(${full}, ${none}, vFogInfos.w)); }
+finalColor.rgb = envHaze;
+`,
+    };
+  }
+}
+
+RegisterClass('BABYLON.EnvLandHazePlugin', EnvLandHazePlugin);
 
 const perScene = new WeakMap<Scene, EnvMaterials>();
 
@@ -837,7 +912,10 @@ export class EnvMaterials {
       m.roughness = 0.86;
       // Medium and high: tri-planar in world space (EnvRockPlugin). Low: the model's box-projected uv, no normals.
       if (this.tier.normals) new EnvRockPlugin(m, this.texture(ENV_TEXTURES.rock), this.texture(ENV_TEXTURES.rockNormal, true), ENV_ROCK_SCALE, name === ENV_ROCK_TALL ? ENV_ROCK_BIG.tall : ENV_ROCK_BIG.height);
-      else m.albedoTexture = this.texture(ENV_TEXTURES.rock);
+      else {
+        m.albedoTexture = this.texture(ENV_TEXTURES.rock);
+        m.albedoColor = new Color3(ROCK_GAIN, ROCK_GAIN, ROCK_GAIN);
+      }
     } else if (name === 'env.grass') {
       m.backFaceCulling = false;
       m.roughness = 0.85;
@@ -847,6 +925,9 @@ export class EnvMaterials {
       const tex = name === 'env.leaf' ? this.texture(ENV_TEXTURES.leaves) : (own as Texture | null);
       if (tex) {
         tex.hasAlpha = true;
+        // A far tree's card shows its picture once, to its very edges. Repeating (as the model's file says), its top row took
+        // in the trunk's foot at the bottom: thin dark strokes in the sky above every far tree.
+        if (name !== 'env.leaf') tex.wrapU = tex.wrapV = Texture.CLAMP_ADDRESSMODE;
         m.albedoTexture = tex;
       }
       // Cut-outs: alpha-tested, never blended (no sorting, no blended overdraw).
@@ -856,13 +937,22 @@ export class EnvMaterials {
       m.backFaceCulling = false;
       m.roughness = 0.8;
     }
-    // Everything sways but rock.
-    if (name !== 'env.rock' && name !== ENV_ROCK_TALL) new EnvWindPlugin(m, this.wind, this.bend);
+    if (name !== 'env.rock' && name !== ENV_ROCK_TALL) {
+      // As light as what they stand on (`?perfoff=plantlight`: as the engine lights them). Their sheen stays as it was.
+      if (perfOn('plantlight')) {
+        m.directIntensity = PLANT_LIGHT;
+        m.specularIntensity = 1 / PLANT_LIGHT;
+      }
+      // Everything sways but rock.
+      new EnvWindPlugin(m, this.wind, this.bend);
+    }
     // Leaves, grass and the far stand-ins let the sun through (`?perfoff=leaflight`: they don't).
     if ((leafy || name === 'env.grass') && perfOn('leaflight')) new EnvBackLightPlugin(m, this.sun);
     // Several looks in one mesh (environment/envLooks.ts): the copy's own colours.
     if (looks > 0) new EnvLooksPlugin(m, looks);
     if (fade) new EnvFadePlugin(m);
+    // The haze as the land behind takes it (`?perfoff=landhaze`: as every other model does).
+    if (perfOn('landhaze')) new EnvLandHazePlugin(m);
     // (A forest border's trees are made anew with every stroke on the edge: with the clouds' shade in their first picture.)
     cloudReady(m);
     this.cache.set(key, m);

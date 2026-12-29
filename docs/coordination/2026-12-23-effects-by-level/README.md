@@ -1,5 +1,39 @@
-# BLAST-DARK: effects by graphics level (a study, nothing to land before the owner has chosen)
+# BLAST-DARK: effects by graphics level (the study, and the build the owner said yes to)
 
+## The build (24 December): `wip/blast-dark`, from main 6a523e4c2. The owner's yes: 17:10 UTC
+
+`build-sheet.jpg`: today and new, by day and at night, on High, Medium and Low; a blast, its smoke, a wreck's fire. On High the fire was cream and is orange. On Medium and Low only the smoke changes, from black to dark grey. Nothing gets brighter on any level.
+
+**New since the fifth round:** a fire's pale core goes most of the way white goes on High, in its own hue (ed7e0d24f, e2a480019); and the sum of 18 terms runs only where something is to be seen (39c198943).
+
+**Cost, main's page against the new one**, frame by frame in turns, night, 1280 x 720, no graphics card (SwiftShader). "Worst" is a vehicle's blast, a barrel and a burning wreck within 3.2 m of the eye. Every run is here, not only the best:
+
+| page | level | moment | main, median / 95th (ms) | new | median of new minus main | middle half (ms) |
+|---|---|---|---|---|---|---|
+| e2a480019, first run (small commands beside it) | High | nothing burning | 605 / 629 | 609 / 670 | +5.1 ms, 0.8 % | -6 to 18 |
+| | High | one grenade, 8 m | 685 / 820 | 689 / 737 | +3.8 ms, 0.6 % | -4 to 16 |
+| | High | worst | 1693 / 2028 | 1868 / 2187 | **+175.9 ms, 10.4 %** | -25 to 330 |
+| e2a480019, second run (alone) | High | worst | 1655 / 1930 | 1803 / 2048 | **+153.3 ms, 9.3 %** | -7 to 288 |
+| | Low | worst | 1514 / 1831 | 1529 / 1773 | +6.0 ms, 0.4 % | -196 to 99 |
+| **39c198943, the final form** (small commands beside the first moment) | High | nothing burning | 673 / 889 | 697 / 850 | +18.1 ms, 2.7 % | -67 to 101 |
+| | High | one grenade, 8 m | 846 / 999 | 860 / 998 | +30.3 ms, 3.6 % | -62 to 105 |
+| | High | worst | 1778 / 1965 | 1896 / 2102 | **+116.3 ms, 6.5 %** | -35 to 221 |
+| 39c198943, second run, the two pages' places in the browser swapped (alone) | High | worst | 1810 / 2010 | 1866 / 2008 | **+44.3 ms, 2.4 %** | -69 to 140 |
+
+60 pairs in the first run, 96 in the last, 64 in the others.
+
+**What it costs now: about 4 % of the worst moment.** The two runs of the final form read 6.5 and 2.4 %, the second with the two pages' places swapped. All 160 pairs together: 2.8 % by the median pair, 3.8 % by the mean, 3.4 to 3.8 % in the quickest quarter of the frames. The goal was about 5 %. With nothing burning or one grenade it is 3 to 4 % by the one run there is, which is within its noise.
+
+Before the last change it was 9 to 10 %, too much; the fifth round had read 6.6 % on and off within one page, and the part that keeps added light as bright as it was had come after that.
+
+**Where the cost sat:** most of a flame's rectangle is empty, and the sum ran there too. One page, High, the worst moment, the shader's forms in turns from frame to frame, 40 rounds: as built 9.3 % over the form without the way back, only where something is to be seen (brightness times cover above 0.002) **1.5 %** (its quickest tenth 2.0 %). Leaving out five of the 18 terms besides brought nothing more, so they stay.
+
+**The same picture:** all 66 effects of the game drawn in both forms, as built and only where something is to be seen, one after another in the same instant (Sandgate, High).
+
+- By day, 11 of the usual ones: where nothing moves, the two are at most 2 of 255 apart. Single pixels are up to 73 apart (at most 0.0011 % of the picture), but the same form drawn twice has more of them (0.0012 to 0.11 %): something small moves in the scene.
+- At night, all 66: more than 2 apart in at most 0.0043 % of the pixels, but for the large bomb: 0.030 %. Drawn again with five others, the bomb was more than 2 apart in 0.0002 %, the same form drawn twice in 0.0004 %: something passing in the scene had been in the first picture. In all six the same form twice was as far apart as the two forms.
+
+---
 ## Fifth round (21:41 UTC): 4d36b0ab1, the lead's three points
 
 **1. When the fit runs.** While the map loads: once, 69 and 77 s before play opened on this machine, 12.5 and 16.9 ms in the page (the 40 ms were Node's first run). Nothing is fitted at the first blast. Starting the first blast took 52.5 and 62.1 ms with the fit and 60.3 ms without it; its first frames 545 and 576 ms against 597 (software drawing). No difference to see; two loads with, one without.

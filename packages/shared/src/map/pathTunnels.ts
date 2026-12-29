@@ -98,6 +98,10 @@ export interface RibbonPlan {
   s: number[];
   /** How far along it each point of a row is, where they differ (at a tunnel's mouth). */
   along?: number[][];
+  /** Which of the points across it each point of a row stands for, where a join's rounded corner lies beyond them (pathJoins.ts). */
+  col?: number[][];
+  /** How far (m) each row lies over the height the ribbon has (a join comes level with the path it meets). */
+  up?: number[];
   /** The rows after which nothing is drawn up to the next one. */
   gaps?: ReadonlySet<number>;
 }
@@ -112,7 +116,7 @@ export function endAtTunnels(plan: RibbonPlan, tunnels: readonly PathTunnel[], w
   const { rows, s } = plan;
   const n = rows.length;
   const lines = Array.from({ length: rows[0]!.length / 2 }, (_, c) => c);
-  const ended = { rows: rows.map((row) => row.slice()), s, along: s.map((v) => lines.map(() => v)), gaps: new Set<number>() };
+  const ended = { ...plan, rows: rows.map((row) => row.slice()), along: s.map((v) => lines.map(() => v)), gaps: new Set<number>() };
   // How far past a mouth, into the tunnel, a line's point is.
   const past = (m: TunnelMouth, r: number, c: number) => (rows[r]![c * 2]! - m.x) * m.dx + (rows[r]![c * 2 + 1]! - m.z) * m.dz;
   /** The rows (going into the tunnel: `way`) where each line's first point past the mouth is; `at`: where the path's own line has it, `end`: as far in as it may be. */

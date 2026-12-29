@@ -65,6 +65,9 @@ export function crateMesh(seed, size, g, look, level) {
   const faces = [
     [2, 1], [2, -1], [0, 1], [0, -1], [1, 1], [1, -1],
   ];
+  // (`core`: a block inside, 4 cm behind the boards: the boards' faces come apart in the sun's shadow map, and without it thin lines of light stand
+  // in the crate's shadow.)
+  if (g.core) box(m, lo.map((v, i) => v + (i === 1 ? 0.012 : t + 0.04)), hi.map((v) => v - t - 0.04), scale3(wood, 0.3), []);
   for (const [k, s] of faces) {
     // In-plane axes (u, v) of the face, and how far each runs.
     const [ua, va] = k === 0 ? [2, 1] : k === 1 ? [0, 2] : [0, 1];
@@ -291,7 +294,10 @@ export function framedCrateMesh(seed, size, g, look, level) {
       ao[k] += s * ins;
       bo[k] += s * ins;
       const em = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
-      quadN(m, a, b, bo, ao, [mid[0] - em[0], mid[1] - em[1], mid[2] - em[2]], rim);
+      const into = [mid[0] - em[0], mid[1] - em[1], mid[2] - em[2]];
+      const l = Math.hypot(...into) / 0.004; // (4 mm in front of the tube's own side.)
+      const off = (p) => p.map((x, i) => x + into[i] / l);
+      quadN(m, off(a), off(b), off(bo), off(ao), into, rim);
     }
     const n = level >= 1 ? 1 : Math.max(2, Math.round((hi[va] - lo[va]) / (g.plank ?? 0.16)));
     for (let i = 0; i < n; i++) {

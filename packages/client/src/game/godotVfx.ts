@@ -8,14 +8,17 @@ import { Constants } from '@babylonjs/core/Engines/constants';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
+import { Buffer } from '@babylonjs/core/Buffers/buffer';
 import { Matrix, Quaternion, Vector2, Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { versioned } from '../assetUrl.ts';
-import { sampleCurve } from './muzzleFlash.ts';
+import { frameWay, type FrameWay } from './frameFit.ts';
+import { AT, GAVE, curveAt, curveNumbers } from './muzzleFlash.ts';
 import { GOVERN_NEAR, farBlastAmount, farBlastShare, governed, governedStride, governor } from './frameGovernor.ts';
 import { Frustum } from '@babylonjs/core/Maths/math.frustum';
 import { Plane } from '@babylonjs/core/Maths/math.plane';
 import { perfOn } from './perfSwitches.ts';
+import { SMOKE_EFFECTS, hidesShading } from './shadingVeil.ts';
 
 /**
  * Plays Binbun's hit and explosion effects (CC0 Godot 4 packs; the full editions, content/vfx.json). The packs
@@ -140,6 +143,13 @@ const gradientOf = (v: unknown): Gradient | null => {
   return { offsets: offsets.length ? offsets : [0, 1], colors: colors.length ? colors : [0, 0, 0, 1, 1, 1, 1, 1] };
 };
 function sampleGradient(g: Gradient, x: number, out: number[]): number[] {
+  curveNumbers[AT] = x;
+  return gradientAt(g, out);
+}
+
+/** The same at `curveNumbers[AT]`. */
+function gradientAt(g: Gradient, out: number[]): number[] {
+  const x = curveNumbers[AT]!;
   const { offsets, colors } = g;
   const n = offsets.length;
   if (x <= offsets[0]!) {
@@ -407,6 +417,162 @@ function pieceOf(base: Mesh, name: string): Mesh {
   mesh.alwaysSelectAsActiveMesh = true;
   mesh.doNotSyncBoundingInfo = true;
   return mesh;
+}
+
+/**
+ * `mesh`'s thin instances from one buffer: Babylon's own matrix buffer (which it sends as far as instances live, fills
+ * again after a lost context and lets go with the mesh) with our two attributes in it as well.
+ */
+function oneBuffer(mesh: Mesh, all: Float32Array, room: number): void {
+  const buffer = new Buffer(mesh.getEngine(), all, true, PIECE_NUMBERS, false, true);
+  for (let i = 0; i < 4; i++) mesh.setVerticesBuffer(buffer.createVertexBuffer(`world${i}`, i * 4, 4));
+  mesh.setVerticesBuffer(buffer.createVertexBuffer('pcolor', 16, 4));
+  mesh.setVerticesBuffer(buffer.createVertexBuffer('pextra', 20, 4));
+  const store = (mesh as unknown as { _thinInstanceDataStorage: { matrixBuffer: Buffer; matrixData: Float32Array; matrixBufferSize: number; instancesCount: number } })._thinInstanceDataStorage;
+  store.matrixBuffer = buffer;
+  store.matrixData = all;
+  store.matrixBufferSize = all.length;
+  store.instancesCount = room;
+}
+
+/** The meshes of one part of a playing effect (a second for Godot's draw_pass_2) and the buffers its pieces are written in. */
+interface Piece {
+  /** What it can be used for again: its base mesh, second pass, and room (PiecePool). */
+  readonly key: string;
+  readonly mesh: Mesh;
+  readonly mesh2: Mesh | null;
+  readonly matrices: Float32Array;
+  readonly colors: Float32Array;
+  readonly extras: Float32Array;
+  /** From one piece to the next in `matrices`, and in `colors` and `extras`: numbers. */
+  readonly step: { matrix: number; rest: number };
+}
+
+/** A piece in one buffer: its matrix (16 numbers), its colour (4) and its extras (4) (PiecePool.together). */
+const PIECE_NUMBERS = 24;
+
+/**
+ * The parts of effects that have ended, kept for the next effect that has them (docs/perf/2026-12-29-effects-reuse): a
+ * part's mesh, its copy of the shape on the card and its instance buffers were made anew at every burst, most of what a
+ * burst costs as it begins. A kept one is out of the scene (Scene.removeMesh), as one disposed is, and comes back at
+ * the end of its list, as a new one does: the picture is drawn in the same order. `?perfoff=fxreuse`: made anew.
+ */
+export class PiecePool {
+  /** Parts kept at most, of every kind together: past it the one ended longest ago goes. */
+  static readonly MAX = 256;
+  /** And of one kind (many parts of many effects are the same quad). */
+  static readonly PER_KIND = 32;
+  readonly on = perfOn('fxreuse');
+  /** A part's matrices, colours and extras in one buffer, sent once a picture and only as far as pieces live; else three. */
+  readonly together = perfOn('fxonebuffer');
+  made = 0;
+  reused = 0;
+  private readonly kept = new Map<string, Piece[]>();
+  /** In the order they ended. */
+  private readonly order = new Set<Piece>();
+
+  constructor(private readonly scene: Scene) {
+    // Babylon makes the buffers of what is in the scene again after a lost graphics context: not these.
+    const engine = scene.getEngine();
+    const drop = () => this.dispose();
+    const lost = engine.onContextLostObservable.add(drop);
+    const back = engine.onContextRestoredObservable.add(drop);
+    // Nor does the scene's end take what isn't in it (the engine is the next match's too).
+    scene.onDisposeObservable.add(() => {
+      lost?.remove();
+      back?.remove();
+      this.dispose();
+    });
+  }
+
+  /** Parts kept now (tests). */
+  get size(): number {
+    return this.order.size;
+  }
+
+  /** A part named `name` with room for `cap` pieces of `base` (and of `base2`), in the scene, off, with nothing in it. */
+  take(base: Mesh, base2: Mesh | null, cap: number, prop: boolean, name: string, name2: string): Piece {
+    // (Room in eights: a far explosion throws fewer pieces by its distance, and every count was a kind of its own.)
+    const room = this.on && !prop ? Math.ceil(cap / 8) * 8 : cap;
+    const key = `${base.uniqueId}/${base2?.uniqueId ?? ''}/${prop ? 'prop' : room}`;
+    const list = this.kept.get(key);
+    const old = list?.pop();
+    if (old) {
+      this.order.delete(old);
+      this.reused++;
+      old.mesh.name = name;
+      if (prop) {
+        // It draws nothing until it has its place (a burst begun after this picture's effects were moved).
+        old.matrices.fill(0);
+        old.extras.fill(0);
+        old.mesh.thinInstanceBufferUpdated('matrix');
+        if (!this.together) old.mesh.thinInstanceBufferUpdated('pextra');
+      }
+      this.scene.addMesh(old.mesh);
+      if (old.mesh2) {
+        old.mesh2.name = name2;
+        this.scene.addMesh(old.mesh2);
+      }
+      return old;
+    }
+    this.made++;
+    const all = this.together ? new Float32Array(room * PIECE_NUMBERS) : null;
+    const matrices = all ? (prop ? all.subarray(0, 16) : all) : new Float32Array(room * 16);
+    const colors = all ? (prop ? all.subarray(16, 20) : all.subarray(16)) : new Float32Array(room * 4);
+    const extras = all ? all.subarray(20) : new Float32Array(room * 4);
+    const make = (from: Mesh, as: string): Mesh => {
+      const mesh = pieceOf(from, as);
+      mesh.metadata = EFFECT;
+      mesh.setEnabled(false);
+      // (A prop's colour is always white.)
+      if (prop) colors.fill(1);
+      if (all) {
+        oneBuffer(mesh, all, room);
+        return mesh;
+      }
+      mesh.thinInstanceSetBuffer('matrix', matrices, 16, false);
+      mesh.thinInstanceSetBuffer('pcolor', colors, 4, prop);
+      mesh.thinInstanceSetBuffer('pextra', extras, 4, false);
+      return mesh;
+    };
+    const mesh = make(base, name);
+    return { key, mesh, mesh2: base2 ? make(base2, name2) : null, matrices, colors, extras, step: all ? { matrix: PIECE_NUMBERS, rest: PIECE_NUMBERS } : { matrix: 16, rest: 4 } };
+  }
+
+  /** The effect has ended: kept, or gone. */
+  give(p: Piece): void {
+    const drop = (x: Piece) => {
+      x.mesh.dispose();
+      x.mesh2?.dispose();
+    };
+    let list = this.kept.get(p.key);
+    if (!this.on || (list && list.length >= PiecePool.PER_KIND) || p.mesh.isDisposed()) {
+      drop(p);
+      return;
+    }
+    for (const m of p.mesh2 ? [p.mesh, p.mesh2] : [p.mesh]) {
+      m.setEnabled(false);
+      this.scene.removeMesh(m);
+    }
+    if (!list) this.kept.set(p.key, (list = []));
+    list.push(p);
+    this.order.add(p);
+    if (this.order.size <= PiecePool.MAX) return;
+    const oldest = this.order.values().next().value!;
+    this.order.delete(oldest);
+    const of = this.kept.get(oldest.key)!;
+    of.splice(of.indexOf(oldest), 1);
+    drop(oldest);
+  }
+
+  dispose(): void {
+    for (const p of this.order) {
+      p.mesh.dispose();
+      p.mesh2?.dispose();
+    }
+    this.order.clear();
+    this.kept.clear();
+  }
 }
 
 function godotMesh(scene: Scene, spec: Json, name: string): Mesh {
@@ -797,7 +963,9 @@ const PORTS: Record<string, ShaderPort> = {
       vec3 N = normalize(normalize(vNormal) + nm * 0.6);
       float light = max(dot(N, -u_sunDir), 0.0);
       if (u_use_stepped_shading > 0.5) light = floor(light * u_shadow_steps) / (u_shadow_steps - 1.0);
-      outColor = albedo * (u_ambient + u_sunColor * light) + albedo * nv * u_emission;`,
+      outColor = albedo * (u_ambient + u_sunColor * light) + albedo * nv * u_emission;
+      // Smoke is dark grey, not black. A floor, so what is brighter already stays as it is.
+      outColor = max(outColor, u_tertiary_color * SMOKE_LIFT * (u_ambient + u_sunColor * light));`,
   },
   explosion_sphere: {
     uniforms: { effect_decay: 0, primary_color: [1, 1, 1], secondary_color: [1, 1, 1], emission: 2, noise_scale: [1, 1], noise_scroll: [-0.2, 0.2], noise_shape: 1, noise_twist: 0.5 },
@@ -848,7 +1016,7 @@ const PORTS: Record<string, ShaderPort> = {
       float noise = texture2D(noise_texture, vUV * 0.5 + vColor.r).r;
       float value = noise - (1.0 - vColor.a) - pow(radius, 4.0);
       outAlpha = clamp(value, 0.0, 1.0);
-      outColor = u_tertiary_color * (u_ambient + u_sunColor * 0.6);`,
+      outColor = u_tertiary_color * SMOKE_LIFT * (u_ambient + u_sunColor * 0.6);`,
   },
 };
 
@@ -1701,9 +1869,14 @@ varying vec4 vExtra;
 varying vec3 vNormal;
 varying vec3 vView;
 varying vec3 vWorld;
+#define SMOKE_LIFT 3.5
 uniform float u_time;
 uniform float u_bright;
 uniform float u_gain;
+// The frame is tone mapped after this (High): the colour to write for the colour to show (frameFit.ts). 0: it isn't,
+// and what is written here is what one sees.
+uniform float u_framed;
+uniform vec3 u_way[18];
 uniform vec3 u_sunDir;
 uniform vec3 u_sunColor;
 uniform vec3 u_ambient;
@@ -1745,14 +1918,48 @@ void main(void) {
 #endif
 #ifdef CUT
   if (outAlpha < CUT) discard;
-  gl_FragColor = vec4(toned, keep);
+#endif
+#ifdef CUT
+  float cover = keep;
 #else
 #ifdef ADDITIVE
-  gl_FragColor = vec4(toned, clamp(outAlpha, 0.0, 1.0));
+  float cover = clamp(outAlpha, 0.0, 1.0);
 #else
-  gl_FragColor = vec4(toned, clamp(outAlpha, 0.0, 1.0) * keep);
+  float cover = clamp(outAlpha, 0.0, 1.0) * keep;
 #endif
 #endif
+  float brightest = max(max(toned.r, toned.g), toned.b);
+  // (Only where there is something to see: light fainter than this is a step or two of 255 on the screen, and may keep the
+  // frame's hue. Most of a flame's rectangle is empty; worked out there too, the colour below cost 9 % of a frame with
+  // fire all over the view on a machine without a graphics card, and 2 % this way.)
+  if (u_framed > 0.5 && brightest * cover > 0.002) {
+    // The same colour as on the levels without the frame's tone map (frameFit.ts, terms), never written brighter than it was.
+    float hi = brightest;
+    float lo = min(min(toned.r, toned.g), toned.b);
+    vec3 kept = u_way[0] * toned.r + u_way[1] * toned.g + u_way[2] * toned.b + u_way[3] * hi + u_way[4] * lo
+      + hi * (u_way[5] * toned.r + u_way[6] * toned.g + u_way[7] * toned.b + u_way[8] * hi + u_way[9] * lo
+      + hi * (u_way[10] * toned.r + u_way[11] * toned.g + u_way[12] * toned.b + u_way[13] * hi + u_way[14] * lo))
+      + u_way[15] * (toned.r * toned.r) + u_way[16] * (toned.g * toned.g) + u_way[17] * (toned.b * toned.b);
+    kept = max(kept, vec3(0.0));
+    kept *= kept;
+    kept *= min(1.0, hi / max(max(max(kept.r, kept.g), kept.b), 0.0001));
+    // Added light, and a layer one sees through, is as bright as it was, whatever floor it falls on: a cloud that
+    // warns must not get fainter. (A solid one hides what is behind it, and keeps the colour worked out above.)
+#ifdef ADDITIVE
+    float light = 1.0;
+#else
+    float light = 1.0 - smoothstep(0.6, 1.0, cover);
+#endif
+    const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
+    kept *= mix(1.0, dot(toned, LUM) / max(dot(kept, LUM), 0.0001), light);
+    // (What added light falls on is already in the frame's own colours: the whole way back came out redder than on
+    // Medium. A quarter less of it matches.)
+#ifdef ADDITIVE
+    kept = mix(kept, toned, 0.25);
+#endif
+    toned = kept;
+  }
+  gl_FragColor = vec4(toned, cover);
 }`;
 
 function glslUniforms(port: ShaderPort): string {
@@ -1782,6 +1989,15 @@ function registerShaders(): void {
   }
 }
 
+/** Which way back (its version) a material has: 0, none, for one that was never given any. */
+const framed = new WeakMap<ShaderMaterial, number>();
+/** Gives a material the way back through the frame's tone map (frameFit.ts), so its colours come out on High as on the other levels. */
+function setFrame(m: ShaderMaterial, w: FrameWay): void {
+  m.setFloat('u_framed', w.version ? 1 : 0);
+  m.setArray3('u_way', w.way);
+  framed.set(m, w.version);
+}
+
 /** Uniform values from the Godot material (and the effect root's shared colours), falling back to the shader's defaults. */
 function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefined, billboardAlign: boolean, key: string, cache: Map<string, ShaderMaterial>, gain = 1, tint?: string): ShaderMaterial | null {
   const portKey = portName(set, String((mat.shader as Json | undefined)?.shader ?? ''));
@@ -1793,7 +2009,7 @@ function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefine
   registerShaders();
   const billboard = billboardAlign || port.billboard === true || (port.billboardUniform === true && bool(mat['shader_parameter/billboard'], false));
   const defines = [...(billboard ? ['#define BILLBOARD'] : []), ...(port.blend === 'cut' || (port.cut !== undefined && port.blend !== 'add') ? [`#define CUT ${(port.cut ?? 0.5) < 0 ? '-1.0' : (port.cut ?? 0.5).toFixed(3)}`] : []), ...(port.lit ? ['#define WORLD_NORMAL'] : []), ...(port.blend === 'add' ? ['#define ADDITIVE'] : []), ...(port.near ? ['#define NEAR_FADE', `#define NEAR_IN ${NEAR_FADE[0].toFixed(2)}`, `#define NEAR_OUT ${NEAR_FADE[1].toFixed(2)}`] : [])];
-  const uniforms = ['world', 'view', 'viewProjection', 'eye', 'u_time', 'u_bright', 'u_gain', 'u_sunDir', 'u_sunColor', 'u_ambient', ...Object.keys(port.uniforms).map((k) => `u_${k}`)];
+  const uniforms = ['world', 'view', 'viewProjection', 'eye', 'u_time', 'u_bright', 'u_gain', 'u_framed', 'u_way', 'u_sunDir', 'u_sunColor', 'u_ambient', ...Object.keys(port.uniforms).map((k) => `u_${k}`)];
   const m = new ShaderMaterial(`gv_${key}`, scene, { vertex: `gv_${shaderName}`, fragment: `gv_${shaderName}` }, {
     attributes: ['position', 'normal', 'uv', 'pcolor', 'pextra'],
     uniforms,
@@ -1807,6 +2023,7 @@ function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefine
   else if (port.blend === 'mix' || port.near) m.alphaMode = Constants.ALPHA_COMBINE;
   // Solid cut-outs write depth, except a blast's: a card at the camera hid everything behind it.
   if (port.blend !== 'cut' || port.near) m.disableDepthWrite = true;
+  if (SMOKE_EFFECTS.has(key.split('/', 2).join('/'))) hidesShading(m);
   const tinted = tint ? hexColor(tint) : null;
   const param = (k: string): unknown => {
     // A tint (content/vfx.json `tint`) takes the effect's own colour: the secondary (and tertiary) one its controller sets.
@@ -1839,6 +2056,7 @@ function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefine
   }
   m.setFloat('u_bright', 0.55);
   m.setFloat('u_gain', gain);
+  setFrame(m, frameWay(scene));
   cache.set(key, m);
   return m;
 }
@@ -2051,6 +2269,8 @@ const sZ = new Vector3();
 const sR = new Vector3();
 const sTrail = new Vector3();
 const sCol: number[] = [1, 1, 1, 1];
+/** The time and the seconds since the last picture, for Emitter.step (muzzleFlash.ts curveNumbers says why not passed). */
+const stepNumbers = new Float64Array(2);
 
 /** Where an emitter's particles put out a sub-emitter's (Godot's sub_emitter_mode: 1 constant, 4 at start). */
 interface SubEmit {
@@ -2065,7 +2285,7 @@ interface SubEmit {
 class Emitter {
   readonly mesh: Mesh;
   /** A second draw pass (Godot's draw_pass_2): another mesh drawn with the same particles. */
-  mesh2: Mesh | null = null;
+  readonly mesh2: Mesh | null;
   /** The playing effect's strength (fading in or out), handed to the shaders as pextra.w. */
   level = 1;
   private readonly proc: Proc;
@@ -2104,14 +2324,16 @@ class Emitter {
   private readonly prevAt = new Vector3();
 
   constructor(
-    base: Mesh,
+    readonly piece: Piece,
     node: Json,
     nodeMatrix: Matrix,
     material: ShaderMaterial,
     sub?: SubEmit,
   ) {
-    this.mesh = base;
+    this.mesh = piece.mesh;
+    this.mesh2 = piece.mesh2;
     this.mesh.material = material;
+    if (this.mesh2) this.mesh2.material = material;
     this.proc = procOf((node.process_material ?? {}) as Json);
     this.amount = Math.max(1, Math.min(256, num(node.amount, 8)));
     this.lifetime = num(node.lifetime, 1);
@@ -2121,15 +2343,17 @@ class Emitter {
     this.trail = bool(node.trail_enabled, false);
     this.node = nodeMatrix;
     if (sub) this.sub = sub;
-    // Sub-emitter targets may hold many more particles than their own amount over a burst.
-    this.cap = this.amount * (node.__subTarget ? 4 : 1);
-    this.matrices = new Float32Array(this.cap * 16);
-    this.colors = new Float32Array(this.cap * 4);
-    this.extras = new Float32Array(this.cap * 4);
-    this.mesh.thinInstanceSetBuffer('matrix', this.matrices, 16, false);
-    this.mesh.thinInstanceSetBuffer('pcolor', this.colors, 4, false);
-    this.mesh.thinInstanceSetBuffer('pextra', this.extras, 4, false);
+    this.cap = Emitter.room(node);
+    this.matrices = piece.matrices;
+    this.colors = piece.colors;
+    this.extras = piece.extras;
     this.mesh.thinInstanceCount = 0;
+    if (this.mesh2) this.mesh2.thinInstanceCount = 0;
+  }
+
+  /** The most particles this node's emitter holds at once. Sub-emitter targets may hold many more than their own amount over a burst. */
+  static room(node: Json): number {
+    return Math.max(1, Math.min(256, num(node.amount, 8))) * (node.__subTarget ? 4 : 1);
   }
 
   /** Starts as if it had been running (VfxOptions.prefill): most of its particles out already, at every age. */
@@ -2163,16 +2387,6 @@ class Emitter {
   /** A lasting effect's one-shot emitter that has finished goes again (Godot's looping emitters). */
   rearm(t: number): void {
     if (this.oneShot && this.emitFrom >= 0 && this.emitTo === Infinity && this.spawned >= this.amount && t >= this.emitFrom + this.lifetime) this.start(t, Infinity);
-  }
-
-  /** Share the particles with a second mesh (draw_pass_2). */
-  addPass(mesh: Mesh, material: ShaderMaterial): void {
-    mesh.material = material;
-    mesh.thinInstanceSetBuffer('matrix', this.matrices, 16, false);
-    mesh.thinInstanceSetBuffer('pcolor', this.colors, 4, false);
-    mesh.thinInstanceSetBuffer('pextra', this.extras, 4, false);
-    mesh.thinInstanceCount = 0;
-    this.mesh2 = mesh;
   }
 
   /** A particle at `pos` (sub-emitters: where the parent is now). */
@@ -2260,7 +2474,9 @@ class Emitter {
     let keep = 0;
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i]!;
-      if (this.step(p, t, dt, pr, g, n, m, q, tmp, col, camView, root)) {
+      stepNumbers[0] = t;
+      stepNumbers[1] = dt;
+      if (this.step(p, pr, g, n, m, q, tmp, col, camView, root)) {
         parts[keep++] = p;
         const age = t - p.born;
         if (age >= 0 && n < this.cap) n++;
@@ -2273,8 +2489,10 @@ class Emitter {
       mesh.thinInstanceCount = n;
       if (n) {
         mesh.thinInstanceBufferUpdated('matrix');
-        mesh.thinInstanceBufferUpdated('pcolor');
-        mesh.thinInstanceBufferUpdated('pextra');
+        if (this.piece.step.rest === 4) {
+          mesh.thinInstanceBufferUpdated('pcolor');
+          mesh.thinInstanceBufferUpdated('pextra');
+        }
       }
       mesh.setEnabled(n > 0);
     }
@@ -2284,25 +2502,34 @@ class Emitter {
    * One particle's frame: moved, and written at slot `n` of the buffers when there is room. False: it has finished.
    * (Whether it took a slot the caller works out the same way: born, and `n` under the cap.)
    */
-  private step(p: Particle, t: number, dt: number, pr: Proc, g: readonly [number, number, number], n: number, m: Matrix, q: Quaternion, tmp: Matrix, col: number[], camView: Matrix | undefined, root: Matrix): boolean {
+  private step(p: Particle, pr: Proc, g: readonly [number, number, number], n: number, m: Matrix, q: Quaternion, tmp: Matrix, col: number[], camView: Matrix | undefined, root: Matrix): boolean {
     {
+      const t = stepNumbers[0]!;
+      const dt = stepNumbers[1]!;
       const age = t - p.born;
       const x = age / p.life;
       if (x >= 1 || age < 0) return age < 0;
+      // (Asked of every curve below.)
+      const num = curveNumbers;
+      num[AT] = x;
       // Motion.
       p.vel.x += g[0] * dt;
       p.vel.y += g[1] * dt;
       p.vel.z += g[2] * dt;
       if (p.radial) {
         const r = sR.copyFrom(p.pos);
-        if (r.lengthSquared() > 1e-8) p.vel.addInPlace(r.normalize().scaleInPlace(p.radial * sampleCurve(pr.radialCurve, x, 1) * dt));
+        if (r.lengthSquared() > 1e-8) {
+          curveAt(pr.radialCurve, 1);
+          p.vel.addInPlace(r.normalize().scaleInPlace(p.radial * num[GAVE]! * dt));
+        }
       }
       if (p.damp) {
         const s = p.vel.length();
         if (s > 0) p.vel.scaleInPlace(Math.max(0, s - p.damp * dt) / s);
       }
       if (pr.orbit && p.orbit) {
-        const w = sampleCurve(pr.orbit, x, 0) * p.orbit * Math.PI * 2 * dt;
+        curveAt(pr.orbit, 0);
+        const w = num[GAVE]! * p.orbit * Math.PI * 2 * dt;
         const c = Math.cos(w);
         const s = Math.sin(w);
         const px = p.pos.x;
@@ -2311,7 +2538,8 @@ class Emitter {
       }
       if (pr.velLimit) {
         // Godot's velocity limit: speed held under the curve over the particle's life.
-        const lim = sampleCurve(pr.velLimit, x, Infinity);
+        curveAt(pr.velLimit, Infinity);
+        const lim = num[GAVE]!;
         const sp = p.vel.length();
         if (sp > lim && sp > 0) p.vel.scaleInPlace(lim / sp);
       }
@@ -2324,13 +2552,23 @@ class Emitter {
       if (this.sub && this.sub.mode === 1 && t >= p.nextSub) {
         p.nextSub = t + 1 / Math.max(1, this.sub.freq);
         this.sub.emitter.spawnAt(t, p.pos);
+        // (One born asks its own colour there.)
+        num[AT] = x;
       }
       if (n >= this.cap) return true;
       // Size.
       const sc = pr.scaleCurve;
-      const sx = p.scale * (sc ? sampleCurve(sc[0], x, 1) : 1);
-      const sy = p.scale * (sc ? sampleCurve(sc[1], x, 1) : 1);
-      const sz = p.scale * (sc ? sampleCurve(sc[2], x, 1) : 1);
+      let sx = p.scale;
+      let sy = p.scale;
+      let sz = p.scale;
+      if (sc) {
+        curveAt(sc[0], 1);
+        sx *= num[GAVE]!;
+        curveAt(sc[1], 1);
+        sy *= num[GAVE]!;
+        curveAt(sc[2], 1);
+        sz *= num[GAVE]!;
+      }
       // Turn: Y along the motion (align_y), about Y (rotate_y), else about Z (camera-facing quads turn in the shader).
       let angle = 0;
       if (pr.alignY || this.align === 2 || this.trail) {
@@ -2366,27 +2604,30 @@ class Emitter {
         m.multiplyToRef(this.node, tmp);
         tmp.multiplyToRef(root, m);
       }
-      m.copyToArray(this.matrices, n * 16);
+      const step = this.piece.step;
+      m.copyToArray(this.matrices, n * step.matrix);
+      const at = n * step.rest;
       // Colour: initial ramp × ramp over life, alpha × the alpha curve (what the shaders read as COLOR).
-      if (pr.ramp) sampleGradient(pr.ramp, x, col);
+      if (pr.ramp) gradientAt(pr.ramp, col);
       else col[0] = col[1] = col[2] = col[3] = 1;
-      this.colors[n * 4] = col[0]! * p.init[0]!;
-      this.colors[n * 4 + 1] = col[1]! * p.init[1]!;
-      this.colors[n * 4 + 2] = col[2]! * p.init[2]!;
-      this.colors[n * 4 + 3] = col[3]! * p.init[3]! * sampleCurve(pr.alpha, x, 1);
-      this.extras[n * 4] = p.id;
-      this.extras[n * 4 + 1] = 0;
-      this.extras[n * 4 + 2] = angle;
-      this.extras[n * 4 + 3] = this.level;
+      this.colors[at] = col[0]! * p.init[0]!;
+      this.colors[at + 1] = col[1]! * p.init[1]!;
+      this.colors[at + 2] = col[2]! * p.init[2]!;
+      curveAt(pr.alpha, 1);
+      this.colors[at + 3] = col[3]! * p.init[3]! * num[GAVE]!;
+      this.extras[at] = p.id;
+      this.extras[at + 1] = 0;
+      this.extras[at + 2] = angle;
+      this.extras[at + 3] = this.level;
       return true;
     }
   }
 
-  dispose(): void {
+  /** It has ended: its particles and its meshes for the next effect. */
+  end(pool: PiecePool): void {
     for (const p of this.parts) retireParticle(p);
     this.parts.length = 0;
-    this.mesh.dispose();
-    this.mesh2?.dispose();
+    pool.give(this.piece);
   }
 }
 
@@ -2402,9 +2643,8 @@ const pM2 = Matrix.Identity();
 /** A MeshInstance3D the animation moves, scales and fades (effect_decay). */
 class Prop {
   readonly mesh: Mesh;
-  readonly matrix = new Float32Array(16);
-  readonly colorBuf = new Float32Array([1, 1, 1, 1]);
-  readonly extraBuf = new Float32Array([0, 0, 0, 1]);
+  readonly matrix: Float32Array;
+  readonly extraBuf: Float32Array;
   scale: [number, number, number] = [1, 1, 1];
   pos: [number, number, number];
   rot: [number, number, number] = [0, 0, 0];
@@ -2416,16 +2656,16 @@ class Prop {
   /** How far shut (pextra.x; VfxHandle.setOpen): 0 open as the pack has it, 1 closed. Read by the portal shaders. */
   shut = 0;
   constructor(
-    mesh: Mesh,
+    readonly piece: Piece,
     readonly name: string,
     readonly base: Matrix,
   ) {
-    this.mesh = mesh;
+    this.mesh = piece.mesh;
+    this.matrix = piece.matrices;
+    this.extraBuf = piece.extras;
     const t = base.getTranslation();
     this.pos = [t.x, t.y, t.z];
-    mesh.thinInstanceSetBuffer('matrix', this.matrix, 16, false);
-    mesh.thinInstanceSetBuffer('pcolor', this.colorBuf, 4, true);
-    mesh.thinInstanceSetBuffer('pextra', this.extraBuf, 4, false);
+    this.extraBuf[3] = 1;
   }
   update(root: Matrix): void {
     // (Scratch, not new objects: big battles step 4.)
@@ -2439,7 +2679,7 @@ class Prop {
     this.extraBuf[1] = this.decay;
     this.extraBuf[3] = this.level * this.alpha;
     this.mesh.thinInstanceBufferUpdated('matrix');
-    this.mesh.thinInstanceBufferUpdated('pextra');
+    if (this.piece.step.rest === 4) this.mesh.thinInstanceBufferUpdated('pextra');
   }
 }
 
@@ -2663,7 +2903,9 @@ export class GodotVfx {
   private sun = { dir: new Vector3(-0.4, -1, 0.3).normalize(), color: new Color3(1, 0.97, 0.9), ambient: new Color3(0.45, 0.45, 0.5) };
   private caps: (typeof QUALITY)[VfxQuality] = QUALITY.medium;
 
-  constructor(private readonly scene: Scene) {}
+  constructor(private readonly scene: Scene) {
+    this.pieces = new PiecePool(scene);
+  }
 
   /** Low graphics plays fewer effects at once and thins the lasting ones; high plays more. */
   set quality(q: VfxQuality) {
@@ -2756,6 +2998,11 @@ export class GodotVfx {
         return !self.playing.includes(p);
       },
     };
+  }
+
+  /** The materials its pieces are drawn with (the comparison of passes leaves them out by these: passCompare.ts). */
+  drawnWith(): Iterable<ShaderMaterial> {
+    return this.materials.values();
   }
 
   /**
@@ -2853,9 +3100,6 @@ export class GodotVfx {
         const material = materialFor(this.scene, matSpec, fx.root, fx.set, align, `${pack}/${effect}/${name}${tk}`, this.materials, 1, opts.tint);
         if (!material) continue;
         if (slow < 1) this.slowed.set(material, slow);
-        const mesh = pieceOf(this.baseMesh(`${pack}/${effect}/${name}`, meshSpec), `gv_${name}_${id}`);
-        mesh.metadata = EFFECT;
-        mesh.setEnabled(false);
         const subName = typeof node.sub_emitter === 'string' ? node.sub_emitter.replace(/^\.\.\//, '') : null;
         const target = subName ? emitters.get(subName) : undefined;
         const freq = num((node.process_material as Json | undefined)?.sub_emitter_frequency, 4);
@@ -2867,17 +3111,13 @@ export class GodotVfx {
         const sub2 = subTargets.has(name);
         const far = share < 1 ? farOf(sub2 ? (parentOf(name) ?? node) : node) : null;
         const fewer = far && !sub2 && far.amount < num(node.amount, 8) ? { amount: far.amount } : {};
-        const e = new Emitter(mesh, { ...(sub2 ? { ...node, __subTarget: true } : node), ...thin, ...fewer }, placeOf(node), material, sub);
-        if (far) e.size = far.size;
+        const own = { ...(sub2 ? { ...node, __subTarget: true } : node), ...thin, ...fewer };
         const pass2 = num(node.draw_passes, 1) > 1 ? (node.draw_pass_2 as Json | undefined) : undefined;
+        const piece = this.pieces.take(this.baseMesh(`${pack}/${effect}/${name}`, meshSpec), pass2 ? this.baseMesh(`${pack}/${effect}/${name}#2`, pass2) : null, Emitter.room(own), false, `gv_${name}_${id}`, `gv_${name}2_${id}`);
+        const e = new Emitter(piece, own, placeOf(node), material, sub);
+        if (far) e.size = far.size;
         if (opts.trail) e.leaveTrail(root);
         if (opts.prefill && loop) e.prefill = true;
-        if (pass2) {
-          const m2 = pieceOf(this.baseMesh(`${pack}/${effect}/${name}#2`, pass2), `gv_${name}2_${id}`);
-          m2.metadata = EFFECT;
-          m2.setEnabled(false);
-          e.addPass(m2, material);
-        }
         if (dim) pieces.push({ meshes: e.mesh2 ? [e.mesh, e.mesh2] : [e.mesh], at: (s) => (s >= GAIN_STEPS ? material : materialFor(this.scene, matSpec, fx.root, fx.set, align, `${pack}/${effect}/${name}${tk}#g${s}`, this.materials, s / GAIN_STEPS, opts.tint)) });
         emitters.set(name, e);
       } else if (node.type === 'MeshInstance3D') {
@@ -2888,11 +3128,12 @@ export class GodotVfx {
         if (!material) continue;
         if (opts.steady) this.still.add(material);
         else if (slow < 1) this.slowed.set(material, slow);
-        const mesh = pieceOf(this.baseMesh(`${pack}/${effect}/${name}`, meshSpec), `gv_${name}_${id}`);
-        mesh.metadata = EFFECT;
+        const piece = this.pieces.take(this.baseMesh(`${pack}/${effect}/${name}`, meshSpec), null, 1, true, `gv_${name}_${id}`, '');
+        const mesh = piece.mesh;
         mesh.material = material;
+        mesh.setEnabled(true);
         if (dim) pieces.push({ meshes: [mesh], at: (s) => (s >= GAIN_STEPS ? material : materialFor(this.scene, matSpec, fx.root, fx.set, false, `${pack}/${effect}/${name}${tk}#g${s}`, this.materials, s / GAIN_STEPS, opts.tint)) });
-        const prop = new Prop(mesh, name, placeOf(node));
+        const prop = new Prop(piece, name, placeOf(node));
         prop.decay = num(matSpec['shader_parameter/effect_decay'], 0);
         props.push(prop);
       }
@@ -2913,6 +3154,7 @@ export class GodotVfx {
     const gain = dim ? Math.max(0, Math.min(1, opts.gain ?? 1)) : 1;
     const p: Playing = { t: 0, length: anim?.length ?? 1, root, emitters, props, tracks, started, speed: (opts.speed ?? 1) * slow, slowed: slow < 1, loop, stopAt: null, level, want: 1, minor: !!opts.minor, gain, fadeIn: dim ? Math.max(0, opts.fadeIn ?? 0) : 0, age: 0, step: GAIN_STEPS, pieces, owed: 0, phase: (((id - this.phaseFrom) % 6) + 6) % 6, moved: false, smooth: blast };
     if (dim) this.applyGain(p);
+    this.settleNew(p);
     this.playing.push(p);
     return p;
   }
@@ -2925,17 +3167,38 @@ export class GodotVfx {
     p.step = step;
     for (const piece of p.pieces) {
       const m = piece.at(step);
-      if (m) for (const mesh of piece.meshes) mesh.material = m;
+      if (!m) continue;
+      if (this.live) this.settle(m, this.clock(), this.litNow(), frameWay(this.scene));
+      for (const mesh of piece.meshes) mesh.material = m;
     }
   }
 
+  /** The parts of effects that have ended, for the next ones. */
+  readonly pieces: PiecePool;
+
+  /** An effect's meshes given back (it has ended). */
+  private end(p: Playing): void {
+    for (const e of p.emitters.values()) e.end(this.pieces);
+    for (const pr of p.props) this.pieces.give(pr.piece);
+  }
+
+  /** Base meshes by what they are made from (`baseMesh`). */
+  private readonly shapes = new Map<string, Mesh>();
+
   private baseMesh(key: string, spec: Json): Mesh {
     let m = this.meshes.get(key);
+    if (m) return m;
+    // (Many parts are the same quad: one base for all of a shape, so that any of them can use an ended one's again.)
+    const shape = this.pieces.on ? JSON.stringify(spec, (k, v: unknown) => (k === 'material' ? undefined : v)) : key;
+    m = this.shapes.get(shape);
     if (!m) {
-      m = godotMesh(this.scene, spec, `gvBase_${this.meshes.size}`);
+      m = godotMesh(this.scene, spec, `gvBase_${this.shapes.size}`);
+      // (No caster of shadows either: a fight's 319 of them stood in the shadow map's list, atmosphere.ts worldly.)
+      m.metadata = EFFECT;
       m.setEnabled(false);
-      this.meshes.set(key, m);
+      this.shapes.set(shape, m);
     }
+    this.meshes.set(key, m);
     return m;
   }
 
@@ -2946,23 +3209,58 @@ export class GodotVfx {
     this.updateMs += performance.now() - t0;
   }
 
+  /** The effects' shader time (s). */
+  private clock(): number {
+    return (performance.now() - this.timeFrom) / 1000;
+  }
+
+  /** `?perfoff=fxlive`: every material ever made is brought up to date every frame. */
+  readonly live = perfOn('fxlive');
+  private readonly used = new Set<ShaderMaterial>();
+
+  /** What a material is drawn with in this frame: the way colours are written, the time, the sun and the eye. */
+  private settle(m: ShaderMaterial, now: number, lit: boolean, way: FrameWay): void {
+    // (The graphics level or the sky's grade may have changed since it was made, or last drawn.)
+    if ((framed.get(m) ?? 0) !== way.version) setFrame(m, way);
+    m.setFloat('u_time', this.still.has(m) ? 0 : (now % 1000) * (this.slowed.get(m) ?? 1));
+    if (!lit || !this.lit.has(m)) {
+      m.setVector3('u_sunDir', this.sun.dir);
+      m.setColor3('u_sunColor', this.sun.color);
+      m.setColor3('u_ambient', this.sun.ambient);
+      if (lit) this.lit.add(m);
+    }
+    m.setVector3('eye', this.scene.activeCamera?.globalPosition ?? Vector3.Zero());
+  }
+
+  /** The same for an effect that has just begun: it may be drawn before the next `frame`. */
+  private settleNew(p: Playing): void {
+    if (!this.live) return;
+    const lit = this.litNow();
+    const way = frameWay(this.scene);
+    const now = this.clock();
+    for (const e of p.emitters.values()) this.settle(e.mesh.material as ShaderMaterial, now, lit, way);
+    for (const pr of p.props) this.settle(pr.mesh.material as ShaderMaterial, now, lit, way);
+  }
+
   private frame(dtMs: number): void {
     const wall = Math.min(0.05, dtMs / 1000);
-    const now = (performance.now() - this.timeFrom) / 1000;
     // The sun's direction and colours are set on a material only when they changed since it last had them (`fxlight`:
     // each set is a lookup through the material's uniform list, five a material a frame for every effect material made;
     // docs/PERF_DRAWS_2026-11-23.md). The time and the eye change every frame.
+    // Only the materials something playing is drawn with (`fxlive`): the loading screen makes some seven hundred, a fight
+    // draws with fifty. One that comes into use later gets all of it there and then (`begin`, `applyGain`).
     const lit = this.litNow();
-    for (const m of this.materials.values()) {
-      m.setFloat('u_time', this.still.has(m) ? 0 : (now % 1000) * (this.slowed.get(m) ?? 1));
-      if (!lit || !this.lit.has(m)) {
-        m.setVector3('u_sunDir', this.sun.dir);
-        m.setColor3('u_sunColor', this.sun.color);
-        m.setColor3('u_ambient', this.sun.ambient);
-        if (lit) this.lit.add(m);
+    const way = frameWay(this.scene);
+    const now = this.clock();
+    if (this.live) {
+      const used = this.used;
+      used.clear();
+      for (const p of this.playing) {
+        for (const e of p.emitters.values()) used.add(e.mesh.material as ShaderMaterial);
+        for (const pr of p.props) used.add(pr.mesh.material as ShaderMaterial);
       }
-      m.setVector3('eye', this.scene.activeCamera?.globalPosition ?? Vector3.Zero());
-    }
+      for (const m of used) this.settle(m, now, lit, way);
+    } else for (const m of this.materials.values()) this.settle(m, now, lit, way);
     const cam = this.scene.activeCamera;
     // While the frame governor cuts (frameGovernor.ts governedStride), effects far off or off screen step every second
     // or third frame, each with the frames' time it missed summed: they keep their timing and end when they would have,
@@ -3084,10 +3382,7 @@ export class GodotVfx {
       // A slowed play's particles live several times longer: once it has faded to nothing (its shaders draw none of
       // it then) it would hold one of the few lasting places for seconds, unseen.
       if (p.slowed && p.loop && p.stopAt !== null && p.level <= 0.001) alive = false;
-      if (!alive) {
-        for (const e of p.emitters.values()) e.dispose();
-        for (const pr of p.props) pr.mesh.dispose();
-      }
+      if (!alive) this.end(p);
       return alive;
     }
   }
@@ -3104,8 +3399,7 @@ export class GodotVfx {
       const i = this.playing.indexOf(p);
       if (i < 0) return;
       this.playing.splice(i, 1);
-      for (const e of p.emitters.values()) e.dispose();
-      for (const pr of p.props) pr.mesh.dispose();
+      this.end(p);
     };
     // `draw`: it plays out of sight (its pieces draw wherever they are) until `end` is called, so each piece's
     // shader, with the particles' instancing as played, is built now (GameView.prewarm: the loading gate waits).
@@ -3132,12 +3426,10 @@ export class GodotVfx {
   }
 
   dispose(): void {
-    for (const p of this.playing) {
-      for (const e of p.emitters.values()) e.dispose();
-      for (const pr of p.props) pr.mesh.dispose();
-    }
+    for (const p of this.playing) this.end(p);
     this.playing = [];
+    this.pieces.dispose();
     for (const m of this.materials.values()) m.dispose();
-    for (const m of this.meshes.values()) m.dispose();
+    for (const m of this.shapes.values()) m.dispose();
   }
 }

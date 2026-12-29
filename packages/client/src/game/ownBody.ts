@@ -1,4 +1,4 @@
-import { angleDelta, thirdPersonAim, type MoveState, type Vec3, type WeaponDefinition } from '@tiletrigger/shared';
+import { angleDelta, thirdPersonAim, thirdPersonOpen, type MoveState, type RoomQuery, type Vec3, type WeaponDefinition } from '@tiletrigger/shared';
 import { reloadDipAmount } from './pairView.ts';
 
 /** The view the vehicle camera gives a rider (VehicleCamera's CameraPose.mode), or null on foot. */
@@ -16,7 +16,7 @@ export interface OwnBodySource {
   readonly reloadTicks2: number;
   readonly reload2: { total: number } | null;
   pairReloading(): [boolean, boolean];
-  readonly physics: { raycastWorld(origin: Vec3, dir: Vec3, maxDist: number): number | null };
+  readonly physics: { raycastWorld(origin: Vec3, dir: Vec3, maxDist: number): number | null; roomWorld: RoomQuery };
 }
 
 /**
@@ -61,13 +61,28 @@ export function ownPose(local: OwnBodySource, at: Vec3, yaw: number, pitch: numb
   };
 }
 
+/** With the third-person camera nearer than this (m) your own body isn't drawn: it would fill the view. */
+export const TP_CLOSE = 1;
+
+/** The query that keeps the third-person camera's near edge clear of walls, for a host that aims from the same camera (`known`: its welcome's `sh`). */
+export function cameraRoom(local: Pick<OwnBodySource, 'physics'>, known: boolean): RoomQuery | undefined {
+  return known ? (at, rot, half, dir, max) => local.physics.roomWorld(at, rot, half, dir, max) : undefined;
+}
+
+/** Whether the third-person camera at `cam` stands close beside something or has room round it (GameView.setCamera `behind`; what is drawn only). */
+export function cameraSpace(local: Pick<OwnBodySource, 'physics'>, cam: Vec3, yaw: number, pitch: number): 'close' | 'open' {
+  return thirdPersonOpen((at, rot, half, dir, max) => local.physics.roomWorld(at, rot, half, dir, max), cam, yaw, pitch) ? 'open' : 'close';
+}
+
 /**
  * Third person: the gun of your drawn character points where your rounds go, at what the crosshair is on (the host
  * aims them from the same camera: shared/sim/thirdPerson.ts), not along the view, beside it: aiming down the sights
  * magnified that miss. `aimYaw`: how far the gun turns from the body's yaw (radians, + to the right).
+ * `side`: the shoulder the camera is over (LocalPlayer.shoulderAt). `room`: the camera keeps clear of walls (cameraRoom).
+ * `reach`: how far out it is by now (LocalPlayer.reachAt).
  */
-export function ownAim(local: Pick<OwnBodySource, 'eye' | 'physics'>, yaw: number, pitch: number): { aimYaw: number; pitch: number } {
-  const aim = thirdPersonAim((o, d, max) => local.physics.raycastWorld(o, d, max), local.eye, yaw, pitch);
+export function ownAim(local: Pick<OwnBodySource, 'eye' | 'physics'>, yaw: number, pitch: number, side = 1, room = false, reach = 1): { aimYaw: number; pitch: number } {
+  const aim = thirdPersonAim((o, d, max) => local.physics.raycastWorld(o, d, max), local.eye, yaw, pitch, undefined, side, cameraRoom(local, room), reach);
   return { aimYaw: angleDelta(yaw, aim.yaw), pitch: aim.pitch };
 }
 

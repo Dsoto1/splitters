@@ -141,6 +141,8 @@ export const PATTERN_IDS = [
   'stepped_band',
   /** ART02 Architecture & Interiors: 2 × 2 offset tiles of the base, each with a seven-blade accent fan opening upward (128 px; `core.lapis_fan`). */
   'fan_tile',
+  /** Painted level boards worn through to the wood (the accent) in ragged lanes running down (512 px over 8 m). */
+  'worn_boards',
 ] as const;
 export type PatternId = (typeof PATTERN_IDS)[number];
 
@@ -183,6 +185,12 @@ export interface MaterialDefinition {
   wrap?: boolean;
   /** A little of its own colour added to the light (0-0.5), so its faces in shade still read as the material. */
   shadeLift?: number;
+  /**
+   * The dressed finish round the openings of a wall in this one (the frames, voussoirs and soffits of a wall block's
+   * doorways, geometry.ts blockDoorwayTrim), as a facade's arches have stones of their own. Absent: the theme's trim,
+   * or the plain Dressed Stone round an arched window.
+   */
+  dressing?: SurfaceStyleDef;
 }
 
 export interface SurfaceStyleDef {
@@ -232,6 +240,12 @@ class Registry<T extends { id: string }> {
 
 export const coreMaterials = new Registry(CORE_MATERIALS);
 export const coreThemes = new Registry(CORE_THEMES);
+
+/** What a wall of `material` is dressed with round its openings, or undefined: with the map theme's trim. */
+export function dressingOf(material: string | null | undefined): { material: string; tint: string | null } | undefined {
+  const d = material ? coreMaterials.get(material)?.dressing : undefined;
+  return d && { material: d.material, tint: d.tint ?? null };
+}
 export const groundThemes = new Registry(GROUND_THEMES);
 export type MaterialCatalog = Registry<MaterialDefinition>;
 export type ThemeCatalog = Registry<ThemeDefinition>;

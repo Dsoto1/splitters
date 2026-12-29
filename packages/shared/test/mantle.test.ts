@@ -1,15 +1,17 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_JUMP, BUTTON_SPRINT, MANTLE, PhysicsWorld, buildMapGeometry, emptyInput, initPhysics, stepMovement, type MoveState, type PlayerInput, type WorldBox } from '../src/index.ts';
+import { BUTTON_JUMP, BUTTON_SPRINT, MANTLE, PLAYER, PhysicsWorld, buildMapGeometry, emptyInput, initPhysics, stepMovement, type MoveState, type PlayerInput, type WorldBox } from '../src/index.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => initPhysics());
 
-/** An open yard with a block in front of the start (facing +z): `h` high, `d` deep, its near face 1.5 m ahead. */
-const yard = (h: number, d = 4) => {
+/** An open yard with a block in front of the start (facing +z): `h` high, `d` deep, its near face 1.5 m ahead; `lean`: degrees it leans out over
+ * the climber; `roof`: a ceiling this high. */
+const yard = (h: number, d = 4, lean = 0, roof?: number) => {
   const tiles = [];
   for (let x = 0; x < 5; x++) for (let y = 0; y < 4; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
-  const block: WorldBox = { min: [12, 0, 9.5], max: [20, h, 9.5 + d], kind: 'wall', sourceId: 'block' };
-  return new PhysicsWorld([...buildMapGeometry(makeMap(tiles)), block]);
+  const block: WorldBox = { min: [12, 0, 9.5], max: [20, h, 9.5 + d], kind: 'wall', sourceId: 'block', ...(lean ? { pitch: (lean * Math.PI) / 180 } : {}) };
+  const over: WorldBox[] = roof ? [{ min: [12, roof, 6], max: [20, roof + 0.3, 16], kind: 'wall', sourceId: 'roof' }] : [];
+  return new PhysicsWorld([...buildMapGeometry(makeMap(tiles)), block, ...over]);
 };
 
 function play(physics: PhysicsWorld, state: MoveState, inputs: Partial<PlayerInput>[]): MoveState {
@@ -57,6 +59,39 @@ describe('mantle and vault', () => {
     const over = play(p, at, [{ ...runJump, buttons: BUTTON_JUMP | BUTTON_SPRINT }, ...repeat({ ...run, buttons: BUTTON_SPRINT }, 50)]);
     expect(over.pos.z).toBeGreaterThan(10.5);
     expect(over.pos.y).toBeLessThan(0.1);
+  });
+
+  // CLIMB-BY-A-HAIR: along a leaning face the body rises a little short of its step, which was taken for a ceiling.
+  it('a wall that leans out a little is climbed like an upright one, from wherever you stand at it', () => {
+    const missed: string[] = [];
+    for (const lean of [0, 0.5, 1, 3, 8])
+      for (const h of [1.7, 1.9]) {
+        const p = yard(h, 0.4, lean);
+        for (let z = 8.2; z < 9; z += 0.07) {
+          let top = 0;
+          let s = play(p, { ...start(), pos: { x: 16, y: 0, z } }, repeat({}, 5));
+          for (let i = 0; i < 40; i++) top = Math.max(top, (s = play(p, s, [runJump])).pos.y);
+          if (top < h) missed.push(`leaning ${lean}, ${h} m, from ${z.toFixed(2)}`);
+        }
+        p.free();
+      }
+    expect(missed).toEqual([]);
+  });
+
+  it('a ceiling over the wall still ends the climb: a head at it rises no further', () => {
+    for (const lean of [0, 3])
+      for (const gap of [0.1, 0.15, 0.2]) {
+        const roof = 1.7 + PLAYER.height + gap;
+        const p = yard(1.7, 4, lean, roof);
+        let s = play(p, { ...start(), pos: { x: 16, y: 0, z: 8.9 } }, repeat({}, 5));
+        for (let i = 0; i < 40 && s.pos.y + PLAYER.height < roof - 0.045; i++) s = play(p, s, [runJump]);
+        expect(s.pos.y + PLAYER.height, `leaning ${lean}, ${gap} m`).toBeGreaterThan(roof - 0.045);
+        expect(s.velY).toBeGreaterThan(1);
+        s = play(p, s, repeat(runJump, 2));
+        expect(s.velY, `leaning ${lean}, ${gap} m`).toBeLessThanOrEqual(0);
+        expect(s.pos.y + PLAYER.height).toBeLessThan(roof);
+        p.free();
+      }
   });
 
   it('steps the same every time (the host and prediction agree)', () => {

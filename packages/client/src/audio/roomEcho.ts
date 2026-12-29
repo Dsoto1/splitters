@@ -1,4 +1,4 @@
-import type { Vec3 } from '@tiletrigger/shared';
+import type { LiquidBox, Vec3 } from '@tiletrigger/shared';
 
 /**
  * Interiors sound like interiors (docs/AUDIO.md, "Interiors sound like interiors"; QUEUE, owner 2026-12-01 "a and b"):
@@ -7,18 +7,25 @@ import type { Vec3 } from '@tiletrigger/shared';
  * roomShape), AudioSystem owns the two convolvers, SessionAudio and the ambience bed read the answers.
  */
 
-/** The two room echoes (AudioSystem's convolvers): a room, an office, a corridor; or a hall, a gym, a hangar. */
-export type RoomSize = 'small' | 'large';
+/**
+ * The room echoes (AudioSystem's convolvers): a room, an office, a corridor; a hall, a gym, a hangar; a high hall of
+ * stone (a chapel, a crypt, a cavern); a pool under a roof.
+ */
+export type RoomSize = 'small' | 'large' | 'nave' | 'pool';
+/** Every echo there is: the rooms', and outdoors a street's and the hills' (far gunfire: audio/surroundings.ts). */
+export type EchoPlace = RoomSize | 'street' | 'hills';
 
 /**
  * A room as the probe measured it: `height`, the roof's (or the floor above's) height over the point; `span`, how far
  * across it is (the geometric mean of its widths along four lines through the point, so a long corridor counts as
- * narrow); `enclosed`, how many of the eight level rays met a wall within ROOM.reach.
+ * narrow); `enclosed`, how many of the eight level rays met a wall within ROOM.reach; `kind`, a room with a sound of its
+ * own whatever its size (naveOf, besidePool).
  */
 export interface RoomShape {
   height: number;
   span: number;
   enclosed: number;
+  kind?: 'nave' | 'pool';
 }
 
 export const ROOM = {
@@ -32,6 +39,14 @@ export const ROOM = {
   /** A roof this high (m) over the point (a head, a muzzle: a room about 6.5 m tall), or a room this wide across, rings in the large echo. */
   largeHeight: 5,
   largeSpan: 14,
+  /** A large room of stone rings like a chapel when it is this high (m, floor to ceiling) here or somewhere within this far (m), and at least this share of its walls (its windows apart) is stone. */
+  naveHeight: 9,
+  naveOut: 8,
+  naveStone: 0.6,
+  /** Water under the same roof, in sight and no farther than this (m) out, and this much above or below the point: a pool hall. */
+  poolOut: 8,
+  poolUp: 3,
+  poolDown: 6,
   /** The listener's room: probed this often (s); the indoor level eases over about a second each way. */
   every: 0.25,
   fadeSeconds: 1,
@@ -41,12 +56,16 @@ export const ROOM = {
   cacheMax: 256,
   /** Sounds farther than this (m) from you aren't given a room (their echo would be lost in the distance; it saves the probes). */
   far: 60,
-  /** The echo send (the convolver's input level) of a sound under a roof, by room: times its group's share (echoShareOf). Both impulses carry the same energy (echoImpulse), so these set how wet each room is. */
-  send: { small: 0.05, large: 0.075 } as Readonly<Record<RoomSize, number>>,
+  /** The echo send (the convolver's input level) of a sound under a roof, by room: times its group's share (echoShareOf). All impulses carry the same energy (echoImpulse), so these set how wet each room is: a chapel's longer ring is no louder than a hall's, only longer. */
+  send: { small: 0.05, large: 0.075, nave: 0.075, pool: 0.075 } as Readonly<Record<RoomSize, number>>,
 } as const;
 
 /** Which echo a room takes. */
-export function roomSizeOf(shape: Pick<RoomShape, 'height' | 'span'>): RoomSize {
+export function roomSizeOf(shape: Pick<RoomShape, 'height' | 'span' | 'kind'>): RoomSize {
+  return shape.kind ?? sizeOf(shape);
+}
+
+function sizeOf(shape: Pick<RoomShape, 'height' | 'span'>): 'small' | 'large' {
   return shape.height >= ROOM.largeHeight || shape.span >= ROOM.largeSpan ? 'large' : 'small';
 }
 
@@ -117,20 +136,34 @@ export function indoorStep(level: number, inside: boolean, dt: number): number {
   return inside ? Math.min(1, level + step) : Math.max(0, level - step);
 }
 
-/** A ray cast into the level's static shapes (the effects world's): the distance, and the level box hit if it was one (not terrain or a tree). */
-export type LevelRay = (from: Vec3, dir: Vec3, maxDist: number) => { dist: number; box?: unknown } | null;
+/** A ray cast into the level's static shapes (the effects world's): the distance, and the level box hit if it was one (not terrain or a tree), or a tree's or a rock's surface. */
+export type LevelRay = (from: Vec3, dir: Vec3, maxDist: number) => LevelHit | null;
+export interface LevelHit {
+  dist: number;
+  box?: unknown;
+  surface?: unknown;
+}
+
+/** What a map's rooms are made of (game/fxMap.ts roomLook): what a level ray struck, and the map's water. */
+export interface RoomLook {
+  wall(hit: LevelHit, from: Vec3, dir: Vec3): 'stone' | 'glass' | 'other';
+  water: readonly LiquidBox[];
+}
 
 const UP: Vec3 = { x: 0, y: 1, z: 0 };
+const DOWN: Vec3 = { x: 0, y: -1, z: 0 };
 /** Eight level directions, in opposite pairs (0 and 4, 1 and 5, …). */
 const AROUND: readonly Vec3[] = Array.from({ length: 8 }, (_, i) => ({ x: Math.cos((i * Math.PI) / 4), y: 0, z: Math.sin((i * Math.PI) / 4) }));
 const rays: (number | null)[] = new Array(8).fill(null);
+const walls: (LevelHit | null)[] = new Array(8).fill(null);
 
 /**
  * The room at `at` (game/view.ts roomShape; null: not indoors): a level box straight overhead within ROOM.up (terrain
  * and trees' limbs aren't a roof) and walls on most of eight level sides within ROOM.reach, or the roof going on
- * ROOM.wideRoof metres all round (a hangar's middle). Nine ray casts, four more only where walls are few.
+ * ROOM.wideRoof metres all round (a hangar's middle). Nine ray casts, four more only where walls are few; with `look`,
+ * up to eight more in a large room of stone and two beside water.
  */
-export function probeRoom(cast: LevelRay, at: Vec3): RoomShape | null {
+export function probeRoom(cast: LevelRay, at: Vec3, look?: RoomLook | null): RoomShape | null {
   const up = cast({ x: at.x, y: at.y + 0.2, z: at.z }, UP, ROOM.up);
   if (!up?.box) return null;
   // Level rays a little above the point (feet, a muzzle, an impact), kept under the roof.
@@ -138,15 +171,68 @@ export function probeRoom(cast: LevelRay, at: Vec3): RoomShape | null {
   for (let i = 0; i < 8; i++) {
     const hit = cast({ x: at.x, y, z: at.z }, AROUND[i]!, ROOM.reach);
     rays[i] = hit ? hit.dist : null;
+    walls[i] = hit;
   }
-  return roomFromRays(up.dist + 0.2, rays, () => {
+  const shape = roomFromRays(up.dist + 0.2, rays, () => {
     for (let i = 0; i < 8; i += 2) {
       const d = AROUND[i]!;
       if (!cast({ x: at.x + d.x * ROOM.wideRoof, y: at.y + 0.2, z: at.z + d.z * ROOM.wideRoof }, UP, ROOM.up)?.box) return false;
     }
     return true;
   });
+  if (shape && look) {
+    if (besidePool(cast, at, look.water)) shape.kind = 'pool';
+    else if (sizeOf(shape) === 'large' && naveOf(cast, { x: at.x, y, z: at.z }, look)) shape.kind = 'nave';
+  }
+  return shape;
 }
+
+/**
+ * A high hall of stone (a chapel, a crypt, a cavern), by the walls the probe just met (`walls`, `rays`) from `from`:
+ * most of them stone (glass says nothing: a chapel has windows, and so has an office tower), and high from floor to
+ * ceiling at the point or a few steps out (under a chapel's side arches or up on its gallery you are still in the chapel).
+ */
+function naveOf(cast: LevelRay, from: Vec3, look: RoomLook): boolean {
+  let met = 0;
+  let stone = 0;
+  for (let i = 0; i < 8; i++) {
+    const hit = walls[i];
+    const of = hit ? look.wall(hit, from, AROUND[i]!) : 'glass';
+    if (of === 'glass') continue;
+    met++;
+    if (of === 'stone') stone++;
+  }
+  if (stone < 3 || stone < met * ROOM.naveStone) return false;
+  for (let i = -1; i < 8; i++) {
+    const out = i < 0 ? 0 : Math.min(ROOM.naveOut, (rays[i] ?? ROOM.reach) * 0.6);
+    const d = AROUND[Math.max(0, i)]!;
+    const at = { x: from.x + d.x * out, y: from.y, z: from.z + d.z * out };
+    const over = cast(at, UP, ROOM.up);
+    if (over?.box && over.dist + (cast(at, DOWN, ROOM.up)?.dist ?? 0) >= ROOM.naveHeight) return true;
+  }
+  return false;
+}
+
+/** Whether a pool lies in the same room as `at`: water near by, nothing between you and the air over it, and a roof over that. */
+function besidePool(cast: LevelRay, at: Vec3, water: readonly LiquidBox[]): boolean {
+  for (const w of water) {
+    const top = w.max.y;
+    if (at.y > top + ROOM.poolDown || at.y < top - ROOM.poolUp) continue;
+    // The nearest place over the water, a little in from its edge.
+    const x = Math.min(w.max.x - inFrom(w.max.x - w.min.x), Math.max(w.min.x + inFrom(w.max.x - w.min.x), at.x));
+    const z = Math.min(w.max.z - inFrom(w.max.z - w.min.z), Math.max(w.min.z + inFrom(w.max.z - w.min.z), at.z));
+    const out = Math.hypot(x - at.x, z - at.z);
+    if (out > ROOM.poolOut) continue;
+    const over = { x, y: top + 0.6, z };
+    if (!cast(over, UP, ROOM.up)?.box) continue;
+    const from = { x: at.x, y: Math.max(at.y, top) + 0.6, z: at.z };
+    const d = { x: over.x - from.x, y: over.y - from.y, z: over.z - from.z };
+    const len = Math.hypot(d.x, d.y, d.z);
+    if (len < 0.1 || !cast(from, { x: d.x / len, y: d.y / len, z: d.z / len }, len)) return true;
+  }
+  return false;
+}
+const inFrom = (width: number): number => Math.min(0.5, width / 2);
 
 /** A probe of the level at a point (game/view.ts roomShape): the room there, or null outside. */
 export type RoomProbe = (at: Vec3) => RoomShape | null;

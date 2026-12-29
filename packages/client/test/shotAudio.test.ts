@@ -1,6 +1,6 @@
 /**
  * Your own full-auto in a big match (owner, 2026-11-18: "gunshots are lagging now… chugging, not natural like
- * before", the Assault Rifle in a 64-player Deathmatch on St. John's). Two things cut and clumped your reports:
+ * before", the Assault Rifle in a 64-player Deathmatch on St. Jasper's). Two things cut and clumped your reports:
  * - the voice limit cut the oldest voice of a sound for each new one, and in that match about 110 bot rifle shots a
  *   second are heard (all inside the far range's 250 m; measured with the match at 63 bots), so your own 0.4 s
  *   report was cut within about 50 ms, every shot (audio.ts voiceToSteal);
@@ -84,6 +84,10 @@ describe('your own shots under a big match\'s sound', () => {
     expect(voiceToSteal(full, 'reload.start', true, 0)).toEqual({ index: full.length - 1, drop: false });
     expect(voiceToSteal(full, 'x', false, 10)).toEqual({ index: full.length - 1, drop: false });
     expect(voiceToSteal(full, 'x', false, 100)).toEqual({ index: -1, drop: true });
+    // One that has rung out by the time the new sound starts (`when`) is in nobody's way, and gives no place either.
+    const out = world.map((w, i) => ({ ...w, ends: i < 2 ? 1 : 2 }));
+    expect(voiceToSteal(out, 'fire.rifle', false, 220, 1)).toEqual({ index: -1, drop: false });
+    expect(voiceToSteal(out, 'fire.rifle', false, 40, 0.9)).toEqual({ index: 1, drop: false });
   });
 
   it('a slow frame\'s shots keep their ticks\' spacing (a 600-rpm rifle at 25 frames a second)', () => {
@@ -124,7 +128,7 @@ describe('long gun reports in a crowd', () => {
   });
 
   it('averaged over where the shooters stand, a 1.5 s report holds a world voice no longer than the old 0.9 s cuts', () => {
-    // Shooters spread evenly from 10 m to the far range's 250 m (a 64-bot match on St. John's).
+    // Shooters spread evenly from 10 m to the far range's 250 m (a 64-bot match on St. Jasper's).
     const n = 1000;
     let sum = 0;
     for (let i = 0; i < n; i++) sum += worldTail(1.5, 10 + (240 * (i + 0.5)) / n, 250);

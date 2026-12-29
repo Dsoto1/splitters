@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, DEFAULT_RULES, TICK_RATE, getWeapon, initPhysics, loadMap, weaponCode, type GameEvent, type MapDocument, type MatchRules, type Vec3 } from '../src/index.ts';
 import { BotBrain, Match, initNavigation, type Combatant, type MineView } from '../src/match.ts';
 import { BUTTON_THROW } from '../src/sim/movement.ts';
+import { THROWABLE_DEFS } from '../src/sim/weapons.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -34,6 +35,54 @@ describe('which mines a bot steps round', () => {
     expect(b.mineAhead(view([mine(1, 4, 2.5, { ours: true })]), 0)).toBeNull();
     // Already on it (it walks on out rather than freeze).
     expect(b.mineAhead(view([mine(1, 0, 0.8, { ours: true })]), 0)).toBeNull();
+  });
+});
+
+describe('sliding into cover under fire', () => {
+  /** A bot at (0, 0) sprinting to cover 6 m on along +z, just shot at: does it slide? (The dice always say yes.) */
+  const slides = (mines: MineView[], prox: Any[] = [], going = 0) => {
+    const b = brain();
+    Object.assign(b, { moveX: Math.sin(going), moveZ: Math.cos(going) });
+    Object.assign(b, { cover: { pos: at(0, 6), yaw: 0, peek: 0 }, underFireTick: 99, rng: () => 0, followPathTo: () => 0 });
+    const v = view(mines);
+    Object.assign(v.self, { grounded: true, sprinting: true, stamina: 1 });
+    return b.inCover({ ...v, prox }, at(0, 30), undefined).stance === 1;
+  };
+  it('not over a mine it knows of: a slide neither stops nor turns', () => {
+    expect(slides([])).toBe(true);
+    // Its side's Gravity Inverter, short of the cover and just past it (a slide goes on for up to 6 m).
+    expect(slides([mine(1, 0, 4, { ours: true })])).toBe(false);
+    expect(slides([mine(1, 1.2, 7, { ours: true })])).toBe(false);
+    // Its side's Rewind Mine, which lifts nobody and reaches 1.5 m; past its reach it slides.
+    const rewind = { ours: true, lifts: false, rewinds: true, reach: 1.5 };
+    expect(slides([mine(1, 0, 4, rewind)])).toBe(false);
+    expect(slides([mine(1, 1.8, 4, rewind)])).toBe(false);
+    expect(slides([mine(1, 2, 4, rewind)])).toBe(true);
+    // Off to the side, behind it, a floor up, and an enemy's it hasn't noticed.
+    expect(slides([mine(1, 3, 4, { ours: true })])).toBe(true);
+    expect(slides([mine(1, 0, -2, { ours: true })])).toBe(true);
+    expect(slides([mine(1, 0, 4, { ours: true, pos: { x: 0, y: 3, z: 4 } })])).toBe(true);
+    expect(slides([mine(1, 0, 4)])).toBe(true);
+    // It goes off the way it is moving, which a turn just taken lags behind: 40 degrees off, and still the other way.
+    const [side, behind] = [mine(1, 2.6, 3.1, { ours: true }), mine(1, 0, -3.5, { ours: true })];
+    expect([slides([side]), slides([side], [], 0.7)]).toEqual([true, false]);
+    expect([slides([behind]), slides([behind], [], Math.PI)]).toEqual([true, false]);
+    // A Proximity Mine that goes off for it.
+    expect(slides([], [{ id: 9, pos: at(0, 4), reach: 1.5, blast: 5 }])).toBe(false);
+    expect(slides([], [{ id: 9, pos: at(4, 4), reach: 1.5, blast: 5 }])).toBe(true);
+  });
+});
+
+describe('a bot just outside a mine\'s reach', () => {
+  it('is stopped from stepping onto it, not from walking away or past (MINE-ABOVE: two stood 39 s and 16 s in Neon Spire)', () => {
+    const b = brain();
+    const mine: MineView = { id: 1, pos: { x: 0, y: 0, z: 0 }, reach: 1.4, ours: true, armed: true, lifts: true, shootable: true } as MineView;
+    // 1.5 m off: within its reach and the body's own radius (1.75 m), where every way was refused.
+    const v: Any = { tick: 0, self: { slot: 4, pos: at(1.5, 0) }, mines: [mine] };
+    expect(b.mineAhead(v, -Math.PI / 2)).toBe(mine);
+    expect(b.mineAhead(v, -Math.PI / 4)).toBe(mine);
+    expect(b.mineAhead(v, Math.PI / 2)).toBeNull();
+    expect(b.mineAhead(v, Math.PI / 4)).toBeNull();
   });
 });
 
@@ -107,7 +156,7 @@ describe('bots and planted mines in a match', () => {
     expect(p.stuck).toBe(true);
     const m = match as unknown as { plantedMines(): Planted[]; minesFor(c: Combatant, l: Planted[]): MineView[] };
     const planted = m.plantedMines();
-    expect(m.minesFor(bot, planted)[0]).toMatchObject({ id: p.id, ours: false, armed: true, shootable: true, lifts: true, reach: 1.4 });
+    expect(m.minesFor(bot, planted)[0]).toMatchObject({ id: p.id, ours: false, armed: true, shootable: true, lifts: true, reach: THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius });
     expect(m.minesFor(enemy, planted)[0]!.ours).toBe(true);
     // (Proximity Mines aren't on the list: every armed one stays in every bot's hazards, as before.)
     match.destroy();
@@ -240,5 +289,62 @@ describe('bots and planted mines in a match', () => {
     const { popped, walkedOut } = hemmed('core.plasma');
     expect(popped).toBeGreaterThan(0);
     expect(walkedOut).toBeGreaterThan(0);
+  });
+
+  /**
+   * A way that passes its own side's Gravity Inverter 2.2 m off, clear of it (1.75 m), and a teammate standing beside it on
+   * the other side, whose nudge turns its step onto the mine: Neon Spire's stair, King of the Hill, seed 7, with rooftop
+   * walls (24 December 2026: seven bots stood there for up to 90 s, their route's own heading clear of it on every tick).
+   */
+  const beside = (seconds: number, whose: 'ours' | 'enemy', mateLeaves = Infinity) => {
+    const match = new Match(yard(), { ...DEFAULT_RULES['core.tdm'], teamSizes: [2, 2], scoreLimit: 0, timeLimitSeconds: 0 }, 1);
+    const enemy = match.addHuman('enemy')!;
+    const team = (match as Any).teams.map((t: Any) => t.id).find((t: string) => t !== enemy.faction);
+    const bot = match.addBot('bot', { ...CORE_BOT_PROFILES[3]!, tags: [] }, BOT_DIFFICULTIES.hard, false, { team })!;
+    const mate = match.addHuman('mate', undefined, team)!;
+    for (let i = 0; i < 3; i++) match.step();
+    give(bot, 'core.rifle');
+    const by = whose === 'ours' ? mate : enemy;
+    (match as Any).projectiles.push({ id: 9100, owner: by.slot, by, side: by.faction, spec: THROWABLE_DEFS.inverter.projectile, weapon: 'core.inverter', pos: { x: 12, y: 0, z: 5.8 }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 1e9, age: 0, stuck: true, armAt: 0 });
+    bot.move = { ...bot.move, pos: at(4, 8), velY: 0 };
+    const brain = bot.bot as Any;
+    const act = brain.act;
+    brain.act = function (v: Any, ...r: Any[]) {
+      const f = this.followPathTo;
+      this.followPathTo = (vv: Any) => f.call(this, vv, at(22, 8), false);
+      try {
+        return act.call(this, { ...v, others: [] }, ...r);
+      } finally {
+        delete this.followPathTo;
+      }
+    };
+    const out = { there: Infinity, poppedAt: Infinity, stood: 0, lifted: false };
+    for (let t = 0; t < TICK_RATE * seconds && out.there === Infinity; t++) {
+      enemy.move = { ...enemy.move, pos: { x: 24, y: 0, z: 90 } };
+      mate.move = { ...mate.move, pos: t < TICK_RATE * mateLeaves ? at(10.6, 9.3) : at(0, 18), velY: 0 };
+      const x = bot.move.pos.x;
+      match.step();
+      if (Math.abs(bot.move.pos.x - x) < 0.002 && t > 30) out.stood++;
+      out.lifted ||= !!bot.float;
+      if (out.poppedAt === Infinity && !(match as Any).projectiles.some((p: Any) => p.id === 9100)) out.poppedAt = t / TICK_RATE;
+      if (bot.move.pos.x > 20) out.there = t / TICK_RATE;
+    }
+    match.destroy();
+    return out;
+  };
+
+  // (Until 27 December 2026 anybody set an Inverter off, and a bot waited 4 s before its own side's, then shot it.)
+  it('its own side\'s never goes off for it: it walks on past or over it, neither waiting nor shooting', () => {
+    for (const leaves of [20, 4]) {
+      const r = beside(20, 'ours', leaves);
+      expect(r.there).toBeLessThan(20);
+      expect([r.lifted, r.poppedAt]).toEqual([false, Infinity]);
+    }
+  });
+
+  it('an enemy\'s in the same place it shoots at once', () => {
+    const r = beside(20, 'enemy');
+    expect(r.poppedAt).toBeLessThan(4);
+    expect(r.there).toBeLessThan(20);
   });
 });

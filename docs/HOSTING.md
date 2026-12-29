@@ -182,8 +182,39 @@ for any hub code change). Step 3 moves the relay to
   | `/lobby*`, `/broker*` (WebSocket), `/api/*`, `/auth-config.js` | the hub's | never cached; every header, cookie and query string passed to the box |
 
   Every static file now carries an **ETag** (its content hash): before, an expired model was downloaded
-  again in full; now it costs a ~200-byte 304. Query strings are part of the cache key (the `?v=` on weapon
-  icons). Error answers are not cached (a box restarting isn't remembered).
+  again in full; now it costs a ~200-byte 304. Query strings are part of the cache key. Error answers are not
+  cached (a box restarting isn't remembered).
+- **An update makes players fetch only what it changed** (2026-12-25). Models, pictures and sounds are asked for as
+  `<file>?v=t<name>`, the name being what the file's folder in `public/` holds: git's id of the folder, read when the
+  site is built (`packages/client/assetFolders.ts`, `src/assetUrl.ts`). It stays the same until something in that folder
+  changes, so browsers and the edge keep their copies from one update to the next. Until then the version was the
+  build's commit, every file had a new address after every update, and a match on St. Jasper's was 81 MB again on a
+  phone; in the two weeks before, main had landed 136 times, and with it the characters had changed once, the guns seven
+  times, our kit four times, the textures never. The box
+  serves its own file whatever the version says; the `t` keeps a version from being taken for a commit.
+  - Measured (`tools/perf/visit-bytes.mjs` with `VISIT_NEXT`, 2026-12-25; the menu and one match on Sandgate, 81 MB the
+    first time), what the next visit fetches: with no update nothing; after an update by commit 76.2 MB; by folder 2.5 MB
+    (the code) if it changed no model, picture or sound, 31.4 MB if it changed one gun: a folder was the grain for the guns
+    too, until they got names of their own (next). (A browser that has thrown its copies away fetches them
+    as ever.)
+  - **Guns have a name each** (2026-12-29): `models/guns/ak47.high.glb?v=t<name>`, made of what that gun's own files hold, all its
+    levels of detail together (`gunNames` in `assetFolders.ts`, `src/content/modelUrl.ts`). The names (157 guns, 3.7 kB, 1.9 kB
+    packed) are a file of their own that comes with the first gun a match or a menu page asks for: Play's fetching ahead
+    from the menu, a match, and the Armory with its code. The menu's first download doesn't have them. Measured on St. Jasper's, the menu
+    and one match (127.7 MB the first time, 29.6 of it guns): after an update with one gun changed 4.4 MB instead of 31.8 (2.3 of
+    guns, the changed one alone); with none changed 2.1 MB. The other folders keep their folder's name.
+  - An old page that hasn't had the names before an update removes their file asks for guns by the folder's version, as before; the
+    match plays on.
+  - A page left open over an update asks for a changed file by its old address and gets the new file. If a later update
+    puts the old content back, that address is right again, and a browser or the edge may still hold the other file
+    under it, for at most an hour after it was fetched (`max-age=3600`, the edge's time counted in; then the ETag sorts
+    it out). It takes a revert within that hour, and landing one alone takes about as long, or
+    `tiletrigger-update --rollback`, which had the same hour with the commit in the address. Left as it is: an hour of a
+    gun's or a fighter's other version, against 74 MB after every update. It holds only while these files are fresh for
+    an hour and no longer: don't raise their `max-age` in `packages/server/src/site.ts` (a test there pins it).
+  - The site job's checkout (one commit deep, `CI`, `VITE_HUB=self`) names the folders as the full history does, and a
+    build there without the names stops. The box installs that build; `--build-here` names them too, and doesn't stop
+    if it can't (every file then has the commit, as before).
 - **The hub and the relay stay on the box:** the hub's paths go through CloudFront uncached (same origin for
   the page, so nothing changes in the game); TURN is on `turn.trigger.toshiroplay.com` (an A record to the
   static IP, made by the stack whenever the CDN is on) and never touches CloudFront.
@@ -290,17 +321,46 @@ the release job publishes that check run's package (kept 14 days), so `main`
 ships the very bytes the check run tested (it builds again only if that
 package has expired).
 
+**The package's size.** Two limits, and the first must never be over the second:
+
+| | Limit | Where |
+|---|---|---|
+| What CI publishes | 1 GiB (1,073,741,824 bytes); a warning from 999 MiB on | `BOX_LIMIT` in `tools/ci/client-release.sh` |
+| What the box takes, from updater revision 2 on | 1.5 GiB (1,610,612,736 bytes) | `ARCHIVE_LIMIT` in `infra/tiletrigger-update.sh` |
+| What the box takes, updaters before that | 1 GiB | curl's `--max-filesize` and cosign's limit there |
+
+`client-release.sh package` refuses a larger package, so a change that would
+outgrow the box goes red on its check branch; `publish` asks again before
+anything is uploaded (main publishes its check run's package without packing it
+again). **`BOX_LIMIT` stays at 1 GiB until the live box runs updater revision 2**
+(`sudo tiletrigger-update --status` says so in its `updater:` line); raising it
+is a later commit of its own.
+
+On 2026-12-29 main's package (`fd0ea6319`) was 1,073,957,396 bytes, 216 kB over,
+and the page could not be updated: the installer stopped at the download (curl
+error 63) and the old page stayed. What cured it: the build leaves out the 234
+characters' own first-person arms (94 MB), which the game stopped asking for when
+everyone got the universal arms (`packages/client/unwornArmsPlugin.ts`).
+
 **On the box** (`sudo tiletrigger-update`, from `infra/tiletrigger-update.sh`):
 
 1. Which commit: `main-latest`'s `build.json` (default), `--release vX.Y.Z`,
    `--channel stable` (the newest release), `--sha <commit>`, or
    `--branch check/<name>` (its head; its build from `check-builds`).
-2. Download `tiletrigger-client-<sha>.tar.gz`, `.json`, `.sha256` and
-   `.sigstore.json` (HTTPS only; 968 MB for 0.12.0 in December 2026, 303 MB for
+2. Check the disk has room for the archive, the unpacked site beside the kept
+   builds and 512 MiB to spare (asked again, with the verified archive's real
+   contents, before unpacking); too little stops it there, saying how much is
+   needed and free. It never deletes a kept build to make room. Then download
+   `tiletrigger-client-<sha>.tar.gz`, `.json`, `.sha256` and
+   `.sigstore.json` (HTTPS only; at most 1.5 GiB for the archive and 1 MiB for
+   each of the others; given up when it stays under 50 kB/s, four tries of a minute, or after 45 minutes. A
+   failed transfer stops there with the reason, and leaves nothing behind; 968 MB for 0.12.0 in December 2026, 303 MB for
    0.10.0 a month before; GitHub takes at most 2 GB a file).
 3. Verify: SHA-256 sums; the build-provenance attestation (made by this
    repository's `ci.yml` on `main`, a `v*` tag or, for `--branch`, a
-   `check/**` branch, for this very commit); only plain files and folders,
+   `check/**` branch, for this very commit; cosign is given the archive's
+   SHA-256, worked out on the box from the file, since it would read the whole
+   file into memory: 3.4 GB for 1.5 GiB); only plain files and folders,
    all inside the site. Anything off: refused, nothing changes.
 4. Unpack into `/opt/tiletrigger-site/releases/<sha>/site` (root-owned; the
    hub can read it, not change it).
@@ -332,10 +392,94 @@ sudo tiletrigger-update --status         # what runs, what is kept, the timer
 sudo tiletrigger-update --build-here     # no CI build: build on the box (slow, ~5 min at full CPU)
 ```
 
+**When an update brings a new map format** (`MAP_FORMAT_VERSION` in packages/shared/src/map/mapKeys.ts; 80 is the first with
+this rule): games opened before the update need their host to reload once. Until then a page loaded after the update isn't
+let into them, nor into a player's own Host Service that hasn't been updated. It says why and what to do, before play, and
+the games list marks them (docs/ADMISSION_COMPATIBILITY.md, section 7). Other updates split nobody. After a rollback to a
+build of the format before, a map published in the new one is played from the version built into the site (a build
+from before format 80 doesn't load such a map: take its published version down, and the built-in one is used again).
+
 Without a published build the updater stops with a message instead of
 building (wait for CI, pick a published build, or pass `--build-here`
 deliberately; `infra/deploy-multiplayer.sh --build-here` also grows the swap
 to the 4 GB such a build needs).
+
+**The updater updates itself** from the commit it installed, for the next run,
+unless that commit's updater is of a lower revision (`UPDATER_REV`): an older
+build or a rollback doesn't bring an old limit back. An updater before revision 2
+doesn't know this: with one of those, installing an older commit does.
+
+#### Refreshing only the updater (once, for the 1.5 GiB limit)
+
+**Not to be run before the owner's own approval for that day.** It is needed only
+if a package over 1 GiB must be installed before the box has installed a commit
+with updater revision 2: installing such a commit the normal way brings the new
+updater by itself.
+
+It changes one file, `/usr/local/bin/tiletrigger-update`. It installs no site and
+doesn't restart the hub. On anything unexpected it stops and leaves the old
+updater in place. `SHA` is a full commit on `main`, `WANT` the SHA-256 of
+`infra/tiletrigger-update.sh` at that commit; the lead fills both in after
+landing (`git show <sha>:infra/tiletrigger-update.sh | sha256sum`). As it stands
+here it refuses to run.
+
+<!-- updater-refresh: infra/test/update-dry-run.sh runs this very block -->
+```bash
+sudo bash <<'REFRESH'
+{
+set -euo pipefail
+umask 077
+SHA=FILL_IN_AFTER_LANDING
+WANT=FILL_IN_AFTER_LANDING
+BIN=/usr/local/bin/tiletrigger-update
+KEPT=/root/tiletrigger-update.before-refresh
+URL="https://raw.githubusercontent.com/Dsoto1/splitters/$SHA/infra/tiletrigger-update.sh"
+stop() { echo "NOT REFRESHED: $*. The updater is still the old one." >&2; exit 1; }
+[[ "$SHA" =~ ^[0-9a-f]{40}$ && "$WANT" =~ ^[0-9a-f]{64}$ ]] || stop "SHA and WANT are not filled in"
+[ -f "$BIN" ] || stop "there is no $BIN on this machine"
+exec 9<>/opt/tiletrigger-site/state/lock || stop "no update lock found"
+flock -n 9 || stop "an update is running; wait for it to end"
+OLD="$(sha256sum < "$BIN" | cut -d' ' -f1)"
+TMP="$(mktemp -d /root/tt-refresh.XXXXXX)"
+trap 'rm -rf "$TMP" "$BIN.new"' EXIT
+curl -fsS --proto '=https' --max-time 60 --max-filesize 1048576 -o "$TMP/new" "$URL" </dev/null || stop "the download failed"
+GOT="$(sha256sum < "$TMP/new" | cut -d' ' -f1)"
+[ "$GOT" = "$WANT" ] || stop "the file's SHA-256 is $GOT, not $WANT"
+bash -n "$TMP/new" || stop "the file isn't a valid script"
+if [ "$OLD" != "$WANT" ]; then
+  install -o root -g root -m 700 "$BIN" "$KEPT" || stop "couldn't keep a copy of the old one"
+  install -o root -g root -m 755 "$TMP/new" "$BIN.new" || stop "couldn't write the new one"
+  [ "$(sha256sum < "$BIN.new" | cut -d' ' -f1)" = "$WANT" ] || stop "the written copy is wrong"
+  mv -fT "$BIN.new" "$BIN" || stop "couldn't put the new one in place"
+fi
+echo "Updater refreshed. No site was installed and the hub was not restarted."
+echo "before: $OLD (kept as $KEPT)"
+echo "now:    $(sha256sum < "$BIN" | cut -d' ' -f1)"
+"$BIN" --status </dev/null || echo "(The refresh is done; only the status above could not be read in full.)"
+}
+REFRESH
+```
+
+To undo it (the old updater back; again no site, no restart):
+
+<!-- updater-undo -->
+```bash
+sudo bash -c 'set -e; install -o root -g root -m 755 /root/tiletrigger-update.before-refresh /usr/local/bin/tiletrigger-update.new; mv -fT /usr/local/bin/tiletrigger-update.new /usr/local/bin/tiletrigger-update; sha256sum /usr/local/bin/tiletrigger-update'
+```
+
+Separate steps, each only with the owner's go for that day: the backup first,
+
+```
+sudo tiletrigger-backup
+```
+
+then the install, pinned to the full commit on `main` (this one switches the site,
+and restarts the hub if its code changed), and the look afterwards:
+
+```
+sudo tiletrigger-update --sha <full commit>
+sudo tiletrigger-update --status
+```
 
 **Automatic updates (off by default).** `sudo systemctl enable --now
 tiletrigger-update.timer` (or `infra/deploy-multiplayer.sh --auto-update on`)
@@ -372,7 +516,14 @@ HTTP, the real hub behind a stand-in `systemctl`): first install, no-op,
 site-only update without a restart, hub restart on hub changes, `--auto`,
 checksum mismatch, missing attestation, unsafe tarball, missing build,
 health-check failure and automatic rollback, `--rollback`, `--release`,
-`--channel stable`, pruning.
+`--channel stable`, pruning. Then the size cases: the 1 GiB updater failing on a
+larger archive as on 2026-12-29, the refresh block above (run as it stands here,
+with its paths, address and two values substituted), that archive installed, the
+next normal update, rollback, an older target, an archive over 1.5 GiB, too
+little disk, and transfers that break, stall, fail or are interrupted.
+`TT_TEST_DIST=tiny` skips packaging the built site five times;
+`TT_TEST_REAL=<folder>` with `TT_TEST_COSIGN` and `TT_TEST_TRUSTED_ROOT` uses a
+real published build over 1 GiB with its real signature.
 
 **Moving the live box to this (once).** Fast-forward `main` to this change
 and wait for its CI run to publish `main-latest` (the release job; the
@@ -863,8 +1014,18 @@ hosting friends), in `BotFiller` (`shared/src/sim/match.ts`, `AWAY`):
 - **Idle** (no moving, turning or pressing anything for `AFK_SECONDS`, 90 by
   default; only while the match is being played): a warning 15 s before, then
   a bot plays their place, shown as "Name (away)": same body, team, score and
-  loadout. Their next real input takes it back. A browser host never does
-  this to its own player.
+  loadout. The page itself says when a hand turned the view (`PlayerInput.sp`:
+  mouse, finger, look keys, right stick) or wrote in the chat, so aim assist, or a car that turns with
+  somebody asleep in it, doesn't count; an older page is gone by its view. Nor does
+  what a page sends by itself: an option that is on (auto-reload, third person,
+  look-to-steer), staying crouched, lying or aiming
+  (the change does), and the turn to a new life's facing. A new button says which
+  kind it is in `sim/inputs.ts` (`PRESS_BUTTONS`, `STATE_BUTTONS`, `OPTION_BUTTONS`).
+  Their next real input takes it back: any key, button or touch in play, or asking for play
+  (Resume). Their own page says so on one line for as long as the bot plays. To
+  everybody else they stay a person (`RosterEntry.aw`, their own name): Mute
+  chat and Kick on their card, and a restart asks first. A browser host never does
+  this to its own player, nor to the others at its screen.
 - **Dropped** (the connection closed, or sent nothing for 20 s: a phone that
   went to sleep, a dead network): a bot plays their place, kept 60 s for them.
   Their next connection from the same account (or, for a guest, the same
@@ -934,15 +1095,20 @@ anything.
 click **Copy my account ID**. In AWS CloudShell, run
 `infra/deploy-multiplayer.sh --owner <account ID>` (it keeps the ID in SSM,
 `/toshiro/trigger/owner-subs`, and gives the box a folder for published maps).
+**That is a whole deployment:** site and server go to the newest build of `main`
+with it. So nobody runs it without a fresh backup, made just before ("Backups"
+above), and the owner's go for that same day.
 
 **Then, any time:** open MapMaker signed in. Open… lists the official maps as
 **Official map** (not "Template"): they open as they are, with their own ID,
-instead of as a remix. Change what you like, then **Publish** (top bar, orange):
+instead of as a remix. Change what you like, then **File → Publish…** (orange):
 it says whether this replaces an official map or adds a new one, refuses a map
 with errors, and lists every version published before with **Restore**. **Go
 back to the built-in version** stops using the published one. A map of your own
-(a new ID) published this way becomes an official map in everyone's list; a
-community map you like can be imported and published the same way.
+(a new ID) published this way becomes an official map in everyone's list, or
+takes the place of one that is there (below, "A new version in an official
+map's place"); a community map you like can be imported and published the same
+way.
 
 What happens:
 - The hub (`packages/server/src/publish.ts`) checks the map itself (it loads,
@@ -988,6 +1154,88 @@ the files (and read the published file's release block when the hub doesn't
 list it). The workflow skips such a map and logs why ("skipped, the
 repository's map is kept (…)"). MapMaker's Publish dialog, and opening the
 official map, say "the game's version is newer than your last publish".
+
+### A new version in an official map's place
+
+For a map of your own that is the next version of an official one (made as a
+remix, or anew): it goes out **under the official map's ID**, its slot, so
+everything that goes by the ID stays with it: favourites, Story's wins and
+unlocks, the rotations and playlists, links, the card's place in the list.
+Publishing it as a new map would add a second map beside the old one.
+The first trilogy's three maps, click by click with pictures: docs/PUBLISH_TRILOGY.md. (They come into the game built in,
+see below; a live publish is for later versions of them.)
+
+1. MapMaker, signed in: **File → Import file…**, the exported file (or **Open…**,
+   your map), then **File → Publish…**.
+2. Under "Publish it" choose **In the place of an official map** and the map.
+   The dialog says what it replaces and checks yours against it: **Would break**
+   (what the slot would lose, or what the tests over our own maps refuse; it
+   asks for a tick to go on), **Look at**, and **Changes**.
+3. **Publish in the place of …**. Your own map stays as it is, its ID and its
+   versions too; MapMaker remembers the place for the next version (in this
+   browser). From then on work on one of the two, your own map or the official
+   one (which now opens as the new version): publishing the other brings its
+   older state back.
+4. To undo it: the same dialog, **Go back to the built-in version**.
+
+What goes out is a copy (`packages/shared/src/map/slot.ts`, `intoSlot`) with the
+official map's ID and a higher revision than any before it, built in or
+published, undone ones too, so rule 3 above picks it on the site, on hosts and in
+the workflow; nothing of your map's own ID or versions is in it. A page that was
+open before keeps the version it had until it is loaded again (another browser
+may keep the hub's list for 30 s); in a match everyone plays the host's version.
+
+If no answer comes back from the hub, look at the list of versions in the dialog
+and press again, also after loading the page anew: the hub has all of a map or
+nothing of it, and one it has already stays the version it is.
+
+"Go back to the built-in version" brings the old map back only while it is still
+the built-in one. Once the daily workflow's commit is on `main` and the site is
+built from it, the new version *is* the built-in one; the old one is then in
+git, and going back to it is a change to `maps/<id>.json` like any other (one
+revision further, or the published one still wins).
+
+**Building a map of yours in without publishing it.** The same version can come with the game instead of from the live
+hub: then nothing is published, and it reaches players with a build of the site, after a check and a landing like any
+change (the first trilogy, owner, 26 December 2026). It is made with the same tools, on a hub of our own on the
+machine at hand, never by editing the file:
+
+1. a hub of our own with a test owner, started from this repository with its data in an empty folder; the site it serves
+   is that tree's build;
+2. MapMaker on it: Import file…, the changes agreed with the owner, Publish… in the place of the official map;
+3. `node tools/ci/publishedMaps.mjs --hub http://127.0.0.1:<port> --maps maps` writes `maps/<id>.json`, as it would
+   from the live hub; `tools/maps/slot-check.ts` against the map it replaces says what changes;
+4. its picture (`tools/content/capture-map-shots.mjs`, then `map-cards.mjs`).
+
+Its revision is one more than the built-in map's, so first look whether the live hub has a newer version of that map
+published: the new one must be the higher of the two (rule 3 above). A live publish afterwards counts on from it.
+
+The check (`slotCheck`, and `sim/slotNav.ts` `slotNavCheck` for what only the
+navmesh knows) says only what the new version brings, a map against itself has
+nothing to say: map format, the validator's errors and warnings, a core map's
+gates, modes lost and gained, players, teams and their starts at the sizes Story
+plays there, fewer objectives, the Experimental tier, category, name, author,
+its own picture, its makers' notes (they go out in the file), set pieces and
+looks of its own, retired pieces, and the bots' map (starts cut off or off the
+ground, traps, jump pads that miss). It changes nothing. For a file, without
+MapMaker:
+
+```
+node --experimental-transform-types --no-warnings tools/maps/slot-check.ts <file> --slot <official map's ID>
+```
+
+**What follows by itself, and what we do after it:**
+
+| | |
+| --- | --- |
+| Name, description, author, players and modes on the card; the plan; the map itself | at once, for whoever loads the page |
+| `maps/<id>.json` in the repository | the daily workflow puts it on `check/published-maps` and runs CI there; lane A's lead then lands that very revision like any branch (it doesn't land by itself) |
+| Its tab and tier, and what is used of it before it has loaded (its match defaults, the players it recommends, its size for the vote on the next map) | with the site's next build after that |
+| Story's mission, rotations, playlists, favourites, unlocks | nothing to do: they go by the ID |
+| The card's picture | us: `tools/content/capture-map-shots.mjs <site> <id>`, then `tools/content/map-cards.mjs` |
+| What our tests have written down of a map by hand: its look (`tools/maps/paint-looks.ts --write`), its sound bed (docs/AUDIO.md), its category (docs/map-briefs/categories/steps.json) | us, or the workflow's check is red; not for a map in `packages/shared/test/ownerSlots.ts` |
+| Where it is said what a map is like: `map/inspirations.ts`, a style pack's demo map (`editor/stylePacks.ts`) | us, if it is no longer true |
+| Measurements made on it (the art baseline, docs/perf) | us, before they are compared again |
 
 ## 2. Official servers (later)
 

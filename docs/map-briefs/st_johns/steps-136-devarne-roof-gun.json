@@ -1,0 +1,4 @@
+{"steps": [
+  {"op": "note", "text": "SEED=1136. The mounted machine gun on DeVarne's roof lookout goes (owner, 29 December). Nothing else there moves: the rifle, its rounds, the stair and the 5 m hill stay"},
+  {"op": "delete", "what": "the mounted machine gun of step 97's lookout", "id": "mount_2862"}
+]}

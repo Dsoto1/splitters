@@ -81,8 +81,9 @@ export function chalkboardMesh(seed, size, g, look, level) {
       box(m, [x, ly, front + 0.01], [x + 0.08, ly + 0.012, front + 0.022], chalk, ['ny']);
     }
     const dx = X * 0.45 + r.range(-0.2, 0.2);
-    box(m, [dx, ly, front + 0.004], [dx + 0.13, ly + 0.035, front + 0.05], tone(hex('#6b4a30'), 3), ['ny']);
-    box(m, [dx, ly, front + 0.004], [dx + 0.13, ly + 0.012, front + 0.05], hex('#4a4c50'), ['ny']);
+    // The duster's back stands on its felt (one inside the other, their sides would share a plane and shimmer).
+    box(m, [dx, ly + 0.012, front + 0.004], [dx + 0.13, ly + 0.035, front + 0.05], tone(hex('#6b4a30'), 3), ['ny']);
+    box(m, [dx, ly, front + 0.004], [dx + 0.13, ly + 0.012, front + 0.05], hex('#4a4c50'), ['ny', 'py']);
     const n = g.strokes ?? 0;
     const faint = scale3(chalk, look.faint ? +look.faint : 0.55);
     for (let i = 0; i < n; i++) {
@@ -199,7 +200,7 @@ export function noticeBoardMesh(seed, size, g, look, level) {
         const sh = r.range(0.28, 0.34);
         const cx = -ix + 0.1 + sw / 2 + ((2 * ix - 0.2 - sw) * (i + r.range(0.1, 0.9))) / n;
         const cy = r.range(b0 + 0.1 + sh / 2, b1 - 0.1 - sh / 2);
-        const z = zf * 0.0415;
+        const z = zf * (0.043 + i * 0.003); // (Sheets overlap: each lies over the one before.)
         const col = colours[(i + (zf > 0 ? 0 : 2)) % colours.length];
         const pts = [[cx - sw / 2, cy - sh / 2, z], [cx + sw / 2, cy - sh / 2, z], [cx + sw / 2, cy + sh / 2, z], [cx - sw / 2, cy + sh / 2, z]];
         if (zf > 0) quad(m, ...pts, col);
@@ -306,7 +307,7 @@ export function schoolDesksMesh(seed, size, g, look, level) {
 // ---------------------------------------------------------------- the pennant string
 
 /**
- * A string of pennants to hang along a classroom wall under the ceiling (St. John's step 5b): a cord sagging a little
+ * A string of pennants to hang along a classroom wall under the ceiling (St. Jasper's step 5b): a cord sagging a little
  * from end to end along x at the top of the prop, triangular pennants hanging from it, both faces drawn. Plain
  * colours, no marks. Settings `g`: `flag` ([width, drop] of one pennant, m), `gap` (between pennants), `sag` (how far
  * the cord dips in the middle). `look`: `colours` (comma-separated hex, in turn), `cord`. Collides as nothing.
@@ -322,13 +323,15 @@ export function pennantMesh(seed, size, g, look, level) {
   const m = new Mesh();
   const yAt = (x) => h - 0.01 - sag * (1 - (x / X) ** 2);
   // The cord: a thin strip, both faces.
-  const segs = level === 0 ? 8 : 2;
+  const segs = [8, 2, 0][level]; // (Far away it is thinner than a pixel.)
   for (let i = 0; i < segs; i++) {
     const xa = -X + (2 * X * i) / segs;
     const xb = -X + (2 * X * (i + 1)) / segs;
-    const pts = [[xa, yAt(xa) - 0.01, 0], [xb, yAt(xb) - 0.01, 0], [xb, yAt(xb) + 0.01, 0], [xa, yAt(xa) + 0.01, 0]];
-    quad(m, ...pts, cord);
-    quad(m, pts[1], pts[0], pts[3], pts[2], cord);
+    // (In front of the pennants sewn to it, on both sides.)
+    const pts = (z) => [[xa, yAt(xa) - 0.01, z], [xb, yAt(xb) - 0.01, z], [xb, yAt(xb) + 0.01, z], [xa, yAt(xa) + 0.01, z]];
+    const [f, b] = [pts(0.004), pts(-0.004)];
+    quad(m, ...f, cord);
+    quad(m, b[1], b[0], b[3], b[2], cord);
   }
   if (level >= 2) {
     // One band of colour where the pennants are.
@@ -358,7 +361,7 @@ export function pennantMesh(seed, size, g, look, level) {
 // ---------------------------------------------------------------- the clock face
 
 /**
- * A wall clock face for a tower (St. John's step 6, the clock tower): a round dial in a moulded ring, twelve hour
+ * A wall clock face for a tower (St. Jasper's step 6, the clock tower): a round dial in a moulded ring, twelve hour
  * marks, the hour and minute hands at a fixed time (`time`, [hours, minutes]; nothing moves or glows), a boss at the
  * middle. It hangs on a wall: its back on the prop's −z face, the dial facing +z; the prop's foot is the ring's foot,
  * so place it at the height it hangs. Collides as nothing (`collide: "none"`): it is thinner than the wall's dressing.

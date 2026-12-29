@@ -112,7 +112,7 @@ export function touchScale(size: TouchSize, height: number): number {
 
 /**
  * Put a layout on the page: `--tc-scale` and `--tc-opacity` on the root (the HUD's ammo panel follows the scale),
- * `tc-left` on it for left-handed and `tc-small` under Medium.
+ * `tc-left` on it for left-handed, `tc-small` under Medium and `tc-big` over it.
  */
 export function applyTouchLayout(root: HTMLElement, layout: Readonly<TouchLayout>, height: number): void {
   root.style.setProperty('--tc-scale', String(touchScale(layout.size, height)));
@@ -120,4 +120,5 @@ export function applyTouchLayout(root: HTMLElement, layout: Readonly<TouchLayout
   root.classList.toggle('tc-left', layout.leftHanded);
   // Under Medium: the HUD's ammo panel moves to clear the smaller cluster (style.css).
   root.classList.toggle('tc-small', touchScale(layout.size, height) < 1);
+  root.classList.toggle('tc-big', touchScale(layout.size, height) > 1);
 }

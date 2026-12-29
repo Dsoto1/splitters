@@ -1,5 +1,7 @@
 import { attachmentMods, bracedMods, fittedWeapon } from '@tiletrigger/shared/attachments';
-import { myOpticsNow } from '../opticPrefs.ts';
+import type { BarrelGive } from './barrelGive.ts';
+import { perfOn } from './perfSwitches.ts';
+import { usedPicks } from '../opticPrefs.ts';
 import {
   noScopeSpread,
   sprayHold,
@@ -8,12 +10,14 @@ import {
   shotSpreadDir,
   SHOT_TRIGGER,
   inHand,
+  inTheAir,
   SHIELD_RAISE_MOVE,
   raisableShield,
   CLASS_DEFS,
   CLASS_IDS,
   BUTTON_ALT,
   BUTTON_AUTO_RELOAD,
+  BUTTON_CAMERA_ROOM,
   BUTTON_THIRD_PERSON,
   BUTTON_FIRE,
   BUTTON_MELEE,
@@ -41,6 +45,7 @@ import {
   gunplayWith,
   clampFireMode,
   fireModeCount,
+  TICK_RATE,
   firingOf,
   nextFireMode,
   type Firing,
@@ -107,13 +112,21 @@ import {
   type ZoneSnapshot,
   type Zipline,
   oneHanded,
+  stepReach,
+  stepShoulder,
+  thirdPersonCamera,
   thirdPersonAim,
   STANDARD_COMBAT,
   feedMagazine,
   type CombatPlay,
   locomotionOf,
   FROZEN_HELD_BUTTONS,
+  liquidAt,
+  stanceOf,
+  stepBreath,
+  wishOf,
 } from '@tiletrigger/shared';
+import { cameraRoom } from './ownBody.ts';
 import type { VehiclePrediction } from './vehiclePrediction.ts';
 
 const MAX_PENDING = 120;
@@ -197,7 +210,7 @@ export function stepEase(off: number, before: MoveState, after: MoveState): numb
 
 export class LocalPlayer {
   /** This player's optic and attachment picks (opticPrefs.ts; a split-screen seat's: theirs from the roster, optics.ts picksFor). */
-  picks: () => Readonly<Record<string, string>> = myOpticsNow;
+  picks: () => Readonly<Record<string, string>> = usedPicks;
   state: MoveState = { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: false };
   alive = false;
   /** This life's start as the host sent it (PrivateState `lf`), once the view has taken its facing: sent back with each input (-1 before the first). */
@@ -221,6 +234,13 @@ export class LocalPlayer {
   scale = 1;
   /** Jetpack fuel units (see JET), or null without a jetpack. */
   jetFuel: number | null = null;
+  /**
+   * Ticks of air you have used with your head under water (sim/liquids.ts stepBreath), as the host counts them (its `br`),
+   * counted on for the inputs it hasn't seen. Null until a host says so: an older one never does, and nothing is shown.
+   */
+  breath: number | null = null;
+  /** Whether your eyes are under water, as the host asks it (Match.stepLiquid). */
+  under = false;
   /** Carrying a glider (canopies open as gliders, as on the server). */
   glider = false;
   /** Seated in a turret or vehicle: the server moves you, so movement isn't predicted. */
@@ -240,6 +260,21 @@ export class LocalPlayer {
   /** A second trigger's own cooldown (AltFire.cooldownTicks), by weapon code: the predicted tick it is ready. */
   private readonly altReady = new Map<number, number>();
 
+  /**
+   * The held gun's second trigger now (touch's Alt button): its own rounds (null: it fires from the magazine or the heat),
+   * whether a press would fire it, and the seconds its own cooldown still runs. Null for one without, on a mounted gun, and
+   * for a melee weapon (the aim button swings that).
+   */
+  altState(): { left: number | null; ready: boolean; wait: number } | null {
+    const def = this.seatGun ? undefined : weaponByCode(this.held);
+    const ammo = this.inventory.get(this.held);
+    if (!def?.alt || !ammo || def.kind === 'melee') return null;
+    const { alt } = def;
+    const wait = alt.cooldownTicks ? Math.max(0, (this.altReady.get(this.held) ?? 0) - this.predTick) / TICK_RATE : 0;
+    const loaded = alt.ammo === 'heat' ? ammo[3] < 100 : (alt.ammo === 'own' ? ammo[2] : ammo[0]) >= alt.cost;
+    return { left: alt.ammo === 'own' ? ammo[2] : null, ready: loaded && wait === 0, wait };
+  }
+
   /** Your body's own speed, jump and stamina (size class and character stats; server values). */
   bodySpeed = 1;
   jump = 1;
@@ -252,14 +287,33 @@ export class LocalPlayer {
    * Moving platforms (map movers): put their colliders where they are at a
    * tick and carry feet standing on them, exactly as the server does.
    */
-  platforms: { poseAt(tick: number): void; carry(feet: Vec3, tick: number): Vec3 | null } | null = null;
+  platforms: { poseAt(tick: number): void; carry(feet: Vec3, tick: number, airborne: boolean): Vec3 | null } | null = null;
+  /** Loose barrels that give way as this player walks into them, ahead of the host (barrelGive.ts); null on a map without any. */
+  barrels: BarrelGive | null = null;
   /** The map's portals, and whether one (entity index) is switched on (replicated scenario state): crossings are predicted like the server's. */
   portals: Portal[] = [];
   portalOn: (entity: number) => boolean = () => true;
   /** View turn (radians) from portals walked through in live prediction, for the session to add to your yaw (replays never turn it again). */
   portalTurn = 0;
+  /**
+   * The shoulder the third-person camera is over (shared/sim/thirdPerson.ts stepShoulder; undefined: first person), stepped
+   * once per input as the host does, and what it was a tick before (shoulderAt draws between them).
+   */
+  shoulder: number | undefined = undefined;
+  private shoulderPrev: number | undefined = undefined;
+  /** How far out that camera is by now, 0 to 1 (stepReach), stepped as the side is, after the input's move; undefined in first person, seated, down, or for a host that doesn't keep it. */
+  cameraReach: number | undefined = undefined;
+  private reachPrev: number | undefined = undefined;
+  /** The life (the input's `lf`) it belongs to: a new one starts as far out as there is room, on the host from the same input. */
+  private reachLife: number | undefined = undefined;
   /** Server tick the latest predicted input will run on (estimate: snapshot tick + inputs not yet acknowledged). */
   predTick = 0;
+  /** The last tick what you sit in is off, stopped by an EMP (PrivateState.eo; 0: it runs). */
+  private offUntil = 0;
+  /** Whether it is off in the tick being predicted. */
+  private get mountOff(): boolean {
+    return this.predTick + 1 <= this.offUntil;
+  }
   /**
    * Gunplay state mirrored exactly from the server (gunplay.ts): the
    * mechanical recoil offset (the camera shows it, and it is where rounds
@@ -404,7 +458,12 @@ export class LocalPlayer {
   lastCorrection = 0;
 
   constructor(readonly physics: PhysicsWorld) {
-    this.collider = physics.createPlayerCollider();
+    this.collider = physics.createPlayerCollider(perfOn('owncapsule'));
+  }
+
+  /** Off this screen for good, the world staying (another player's here): your capsule goes with you. */
+  leave(): void {
+    this.physics.removePlayerCollider(this.collider);
   }
 
   /** Gravity multiple in force (match rules over the map's), so prediction falls like the server. */
@@ -430,6 +489,30 @@ export class LocalPlayer {
     // (The height with the step-up ease: from where it was drawn at the tick's start to where it is drawn at its end.)
     const py = p.y + this.stepOffPrev;
     return { x: p.x + (c.x - p.x) * k, y: py + (c.y + this.stepOff - py) * k, z: p.z + (c.z - p.z) * k };
+  }
+
+  /** The camera's side to draw between ticks, as renderPos; `left`: the side wanted, where it stands before the first tick in third person. */
+  shoulderAt(alpha: number, left: boolean): number {
+    if (this.shoulder === undefined) return left ? -1 : 1;
+    const from = this.shoulderPrev ?? this.shoulder;
+    // (At once: no frame between the two sides.)
+    if (Math.abs(this.shoulder - from) > 1) return this.shoulder;
+    return from + (this.shoulder - from) * Math.min(1, Math.max(0, alpha));
+  }
+
+  /** How far out the camera may be drawn between ticks (thirdPersonCamera's `reach`): in at once, out gliding. */
+  reachAt(alpha: number): number {
+    const to = this.cameraReach ?? 1;
+    const from = this.reachPrev ?? to;
+    return to <= from ? to : from + (to - from) * Math.min(1, Math.max(0, alpha));
+  }
+
+  /** The camera's way out after this input's move (Match.applyInputs). */
+  private stepCameraReach(input: PlayerInput): void {
+    this.reachPrev = input.lf === this.reachLife ? this.cameraReach : undefined;
+    this.reachLife = input.lf;
+    const room = this.alive && !this.mounted && input.buttons & BUTTON_THIRD_PERSON ? cameraRoom(this, (input.buttons & BUTTON_CAMERA_ROOM) !== 0) : undefined;
+    this.cameraReach = room && stepReach(this.reachPrev, thirdPersonCamera((o, d, max) => this.physics.raycastWorld(o, d, max), this.eye, input.yaw, input.pitch, this.shoulder, room).share);
   }
 
   /** The step-up ease (STEP_EASE): how far below your true height you are drawn after the latest predicted tick, and before it. */
@@ -541,7 +624,7 @@ export class LocalPlayer {
    */
   private shotAim(input: PlayerInput): { yaw: number; pitch: number } {
     if (!(input.buttons & BUTTON_THIRD_PERSON) || this.seatGun) return this.aimAngles(input.yaw, input.pitch);
-    const a = thirdPersonAim((o, d, max) => this.physics.raycastWorld(o, d, max), this.eye, input.yaw, input.pitch);
+    const a = thirdPersonAim((o, d, max) => this.physics.raycastWorld(o, d, max), this.eye, input.yaw, input.pitch, undefined, this.shoulder, cameraRoom(this, (input.buttons & BUTTON_CAMERA_ROOM) !== 0), this.cameraReach);
     return this.aimAngles(a.yaw, a.pitch);
   }
 
@@ -566,6 +649,8 @@ export class LocalPlayer {
     this.lastYaw = yaw;
     this.lastPitch = pitch;
     const input: PlayerInput = { seq: ++this.seq, ...sample, yaw, pitch, weapon, viewTick, lf: this.lifeSeen, ...(absorbed ? { rc: absorbed } : {}) };
+    this.shoulderPrev = this.shoulder;
+    this.shoulder = stepShoulder(this.shoulder, input.buttons);
     // The fire mode wanted for the gun that will be in hand (the host sets it after any switch, as here).
     const modeCode = weapon && this.inventory.has(weapon) ? weapon : this.held;
     const modeDef = weaponByCode(modeCode);
@@ -580,6 +665,7 @@ export class LocalPlayer {
     if (this.halted) {
       // The match is over (halt): the input still goes out (the host's idle rules read it), but nothing moves or
       // fires, and nothing is kept to replay (the host won't apply it).
+      this.stepCameraReach(input);
       this.predTick++;
       return { input, shot, shot2, absorbed };
     }
@@ -605,7 +691,7 @@ export class LocalPlayer {
       // (Rapid Fire as the server reads it: its timer before this input's count down, which the move does here.)
       const rapidLeft = this.power.rapid;
       if (!this.mounted) this.state = this.move(this.state, applied, this.predTick + 1, true);
-      else this.vehicle?.step(input);
+      else this.vehicle?.step(input, this.mountOff);
       if (this.fireCooldown > 0) this.fireCooldown--;
       if (this.fireCooldown2 > 0) this.fireCooldown2--;
       const rapid = rapidSteps(rapidLeft, rapidFireRate(this.damageTicks > 0));
@@ -623,10 +709,11 @@ export class LocalPlayer {
       this.keepLocalMove(input.seq);
       this.advanceReload();
       if (rapidSteps(rapidLeft, RAPID_RELOAD) && this.reloadTicks > 0) this.advanceReload();
+      this.stepCameraReach(input);
       [shot, shot2] = this.predictFire(applied);
       if ((shot || shot2) && this.paired) this.pairShots.push([input.seq, this.held, shot && !shot.alt ? 1 : 0, shot2 ? 1 : 0]);
       this.logSeq = 0;
-    }
+    } else this.stepCameraReach(input);
     // (On a mount, out of play or halted nothing rises on foot: what is held back just runs out.)
     this.stepOff = stepEase(this.stepOff, movedFrom, this.alive && !this.mounted ? this.state : movedFrom);
     this.predTick++;
@@ -821,7 +908,7 @@ export class LocalPlayer {
     if (this.platforms) {
       // The server moves platforms, then riders, then everyone's own movement (Match.step).
       this.platforms.poseAt(tick);
-      const ridden = this.platforms.carry(state.pos, tick);
+      const ridden = this.platforms.carry(state.pos, tick, inTheAir(state));
       if (ridden) state = { ...state, pos: ridden };
     }
     // Held in ice: still where the block holds them (Match.step).
@@ -831,6 +918,8 @@ export class LocalPlayer {
     }
     // Frozen solid by chill (the host's status speed 0, not in ice or a seat): no walking, jumping or using (Match.applyInputs).
     if (this.statusSpeed === 0 && !this.mounted) input = { ...input, forward: 0, right: 0, buttons: input.buttons & ~FROZEN_HELD_BUTTONS };
+    this.barrels?.place();
+    const wish = this.barrels && !this.mounted ? wishOf(input) : null;
     const jet = this.jetFuel !== null && this.jetFuel >= JET.burn;
     const before = state;
     // A shield raised (as the host: Match.applyInputs): no sprint, a little slower.
@@ -849,7 +938,11 @@ export class LocalPlayer {
       next = through.state;
       if (live) this.portalTurn += through.turn;
     }
+    // (After the move and any portal, as Match.pushBarrels.)
+    if (wish) this.barrels!.step(next.pos, PLAYER.radius * this.scale, bodyHeightOf(next, this.scale), wish);
     if (this.jetFuel !== null) this.jetFuel = stepJetFuel(this.jetFuel, !!next.jet);
+    this.under = this.liquids.length > 0 && !!liquidAt(this.liquids, eyePoint(next.pos, input.yaw, stanceOf(next), next.lean ?? 0, this.scale));
+    if (this.breath !== null) this.breath = stepBreath(this.breath, this.under);
     if (this.speedTicks > 0) this.speedTicks--;
     tickPowers(this.power);
     // The float counts on, as the host's (Match.step); a fresh object, so a replay from the snapshot starts clean.
@@ -978,8 +1071,10 @@ export class LocalPlayer {
   /** The trigger itself. `fired`: a primary round (or swing) went off, as the server counts it. */
   private trigger(def: WeaponDefinition, ammo: [number, number, number, number], input: PlayerInput, fireDown: boolean, ready: (a: [number, number, number, number]) => number, firing: Firing = firingOf(def), paired: AkimboSpec | null = null): { shot: PredictedShot | null; fired: boolean } {
     const none = { shot: null, fired: false };
+    // As the host: a mounted gun on what an EMP has stopped is dead: no shot, no spin-up, no rest of a burst.
+    const dead = !!this.seatGun && this.mountOff;
     if (def.windupTicks) {
-      const able = fireDown && this.raiseTicks === 0 && this.reloadTicks === 0 && ammo[3] < 100 && (def.magazine === 0 || ready(ammo) > 0);
+      const able = fireDown && !dead && this.raiseTicks === 0 && this.reloadTicks === 0 && ammo[3] < 100 && (def.magazine === 0 || ready(ammo) > 0);
       this.windup = able ? Math.min(def.windupTicks, this.windup + 1) : Math.max(0, this.windup - 2);
     }
     // On a zipline (as the server): one hand on the trolley, so sidearms and blades only.
@@ -987,7 +1082,7 @@ export class LocalPlayer {
     if (this.burstLeft > 0) {
       if (--this.burstTimer > 0) return none;
       // (As Match.spendRound: a gun with no magazine runs on heat, each round of the burst adding its own.)
-      if ((def.magazine > 0 && ready(ammo) === 0) || (def.heat && ammo[3] >= 100) || this.reloadTicks > 0 || this.statusSpeed === 0) {
+      if (dead || (def.magazine > 0 && ready(ammo) === 0) || (def.heat && ammo[3] >= 100) || this.reloadTicks > 0 || this.statusSpeed === 0) {
         this.burstLeft = 0;
         return none;
       }
@@ -1020,7 +1115,7 @@ export class LocalPlayer {
       shot.charge = Math.min(1, held / def.charge.maxTicks);
       return { shot, fired: true };
     }
-    if (this.fireCooldown > 0 || (this.raiseTicks > 0 && !this.seatGun) || this.reloadTicks > 0 || this.statusSpeed === 0) return none;
+    if (dead || this.fireCooldown > 0 || (this.raiseTicks > 0 && !this.seatGun) || this.reloadTicks > 0 || this.statusSpeed === 0) return none;
     if (fireDown || this.fireBuffer > 0) {
       if (this.semiLatch || (def.windupTicks && this.windup < def.windupTicks)) return none;
       this.fireBuffer = 0;
@@ -1142,7 +1237,9 @@ export class LocalPlayer {
     this.armor = server.ar;
     // (After the match's end the host applies nothing more: nothing is kept to replay, halt.)
     this.pending = this.halted ? [] : this.pending.filter((i) => i.seq > ack);
-    if (this.vehicle && me?.vp && me.vp[0] === this.vehicle.mount) this.vehicle.reconcile(me.vp, this.pending);
+    this.offUntil = me?.eo ?? 0;
+    const from = serverTick ?? this.predTick - this.pending.length;
+    if (this.vehicle && me?.vp && me.vp[0] === this.vehicle.mount) this.vehicle.reconcile(me.vp, this.pending, (i) => from + 1 + i <= this.offUntil);
     // The life whose facing the view has taken (the session copies it as the life shows alive, before this runs):
     // echoed in every input from now on (PlayerInput `lf`), so the host takes their facing again.
     if (this.alive && me?.lf !== undefined) this.lifeSeen = me.lf;
@@ -1159,6 +1256,9 @@ export class LocalPlayer {
       this.power = powersFromWire(me.px);
       this.float = me.fl ? { t: me.fl[0], total: me.fl[1], height: me.fl[2] / 10 } : undefined;
       this.jetFuel = me.jp ?? null;
+      // (None used: it says nothing, as an older host never does.)
+      if (me.br !== undefined || this.breath !== null) this.breath = me.br ?? 0;
+      if (this.mounted) this.under = false;
       this.airJumps = me.cl ? (CLASS_DEFS[CLASS_IDS[me.cl[0]] ?? 'rocketeer'].airJumps ?? 0) : 0;
       this.glider = me.gl === 1;
       this.reloadTicks = Math.max(0, me.rl - this.pending.length);
@@ -1206,7 +1306,8 @@ export class LocalPlayer {
       ...(me?.cl && me.cl[4] & 4 ? { jumpHeld: true } : {}),
       // What no snapshot carries (LOCAL_MOVE_FIELDS): as this page had it after the same input.
     }, this.alive && !this.mounted ? this.localMoveAfter.get(ack) : undefined);
-    let t = serverTick ?? this.predTick - this.pending.length;
+    let t = from;
+    this.barrels?.rewind();
     if (this.alive && !this.mounted) {
       // Replayed as the server will apply them: each input's weapon switch first (its raise), then the move with
       // the weapon then in hand, then the raise timer, then a sprint's exit time (Match.applyInputs).

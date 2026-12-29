@@ -34,7 +34,6 @@
     "viewOffset": [0.21, -0.21, 0.52],
     "tracer": "#ff6ad0",
     "hold": { "style": "long", "grip": [0, -0.04, -0.05], "support": [0, 0.03, 0.2], "shoulder": [0, 0.03, -0.38] },
-    "fallback": "weapons/goo_gun.glb",
     "sound": "fire.goo.b",
     "explosionSound": "fire.goo"
   },

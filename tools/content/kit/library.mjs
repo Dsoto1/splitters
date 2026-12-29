@@ -1,4 +1,4 @@
-// Library pieces (docs/map-briefs/st_johns, step 8b: Memorial Hall as the owner described it): kit-prop families
+// Library pieces (docs/map-briefs/st_johns, step 8b: Lantern Hall as the owner described it): kit-prop families
 // `roof` (a faceted spire with a flared eave, a ridge roof's bay on arch-braced trusses, a swept gable roof),
 // `bookcase` (a bookcase press with its bench and reading ledge, a double-sided bookcase), `window` (leaded lights),
 // `wall` (a parabolic stone arch), `lamp` (a hanging lantern), `library` (a globe on its stand, rugs) and `monument`
@@ -260,7 +260,7 @@ export function ridgeRoofMesh(seed, size, g, look, level) {
     // (Under the plate's foot, from it out to the soffit: the plate's underside. The soffit stops at the wall's outer
     // face and the plate stands at the inner face of a 0.5 m wall, so over a thinner wall (the Gable Annex's 0.3 m)
     // the hollow behind the flared eave was open from below: from the room, sky showed along both wall tops through
-    // the shingles' backs (owner, 2026-11-24, St. John's). Closed at any wall thickness.)
+    // the shingles' backs (owner, 2026-11-24, St. Jasper's). Closed at any wall thickness.)
     quadN(m, [s * wi, s0 + 0.002, -Z], [s * wi, s0 + 0.002, Z], [s * (X - oh - 0.05), s0 + 0.002, Z], [s * (X - oh - 0.05), s0 + 0.002, -Z], [0, -1, 0], scale3(timber, 0.8));
     if (level < 2) {
       const n = Math.max(2, Math.round((g.rafters ?? 12) / (level === 0 ? 1 : 2)));
@@ -327,7 +327,7 @@ export function ridgeRoofMesh(seed, size, g, look, level) {
     // gap between the gable's inner face and the wall's showed the outer face's back, so sky, along the wall's top.)
     const yf = Math.max(0, s0 - 0.02);
     quadN(m, [-xg, yf, zi], [xg, yf, zi], [xg, yf, zo], [-xg, yf, zo], [0, -1, 0], scale3(inner, 0.7));
-    // The verge (owner, 2026-11-23, St. John's Memorial Hall: "the roofline edges look strange; you can almost see
+    // The verge (owner, 2026-11-23, St. Jasper's Lantern Hall: "the roofline edges look strange; you can almost see
     // through them"). The slopes are a skin: the shingles, the panel 0.12 m under them and the soffit, with nothing
     // closing their ends, and the gable wall stops 6 cm under the shingles; along a gable that left a slit open from
     // the eave to the ridge, through which the room's panels and the sky showed against the roof's edge. A barge board
@@ -604,7 +604,8 @@ export function pressMesh(seed, size, g, look, level) {
     quadN(m, [-X + 0.05, 0.92, zb], [X - 0.05, 0.92, zb], [X - 0.05, 0.98, za], [-X + 0.05, 0.98, za], [0, -1, 0], scale3(c, 0.5));
     for (const x of [-X + 0.05, X - 0.05]) triN(m, [x, 1.1, za], [x, 0.98, zb], [x, 0.92, zb], [Math.sign(x), 0, 0], scale3(c, 0.8));
   }
-  const boxes = [[-X, 0, z0, X, H, z1]];
+  // (The cornice, over everybody's head. The reading ledge stays drawn only: it hangs into the way between the presses.)
+  const boxes = [[-X, 0, z0, X, H, z1], [-X - 0.08, top - 0.2, z0 - 0.08, X + 0.08, top, z1 + 0.08]];
   if (bench) {
     const bl = g.benchLength ?? L * 0.72;
     const bx1 = X - 0.05;
@@ -690,7 +691,7 @@ export function globeMesh(seed, size, g, look, level) {
 
 /**
  * A worn rug lying on the floor: a pale fringe at its two ends, a dark border, a field with rows of small lozenges
- * and (`medallion`) one large one in the middle; `plain`: a runner, the field alone between two edge stripes. `look`:
+ * and (`medallion`) one large one in the middle; `plain`: a runner, the field alone between two edge stripes; `rows`: how many small lozenges across and along; `flat`: the large lozenge lies in the field's plane at the middle level. `look`:
  * `field`, `border`, `motif`, `fringe`, `wear` (0–1). Lies a hair over y = 0. Collides as nothing.
  */
 export function rugMesh(seed, size, g, look, level) {
@@ -720,15 +721,37 @@ export function rugMesh(seed, size, g, look, level) {
     }
     return m;
   }
-  rect(-X, -Z, X, Z, y, fringe);
-  rect(-X, -Z + 0.08, X, Z - 0.08, (y += 0.002), worn(border));
-  if (level < 2) rect(-X + 0.16, -Z + 0.24, X - 0.16, Z - 0.24, (y += 0.002), worn(motif));
-  rect(-X + 0.22, -Z + 0.3, X - 0.22, Z - 0.3, (y += 0.002), worn(field));
+  if (level === 0) {
+    rect(-X, -Z, X, Z, y, fringe);
+    rect(-X, -Z + 0.08, X, Z - 0.08, (y += 0.002), worn(border));
+    rect(-X + 0.16, -Z + 0.24, X - 0.16, Z - 0.24, (y += 0.002), worn(motif));
+    rect(-X + 0.22, -Z + 0.3, X - 0.22, Z - 0.3, (y += 0.002), worn(field));
+  } else {
+    // From further off nobody could tell those 2 mm apart: the same bands lie side by side in one plane, each round the next.
+    const bands = level === 1 ? [[0, 0, fringe], [0, 0.08, worn(border)], [0.16, 0.24, worn(motif)], [0.22, 0.3, worn(field)]] : [[0, 0, worn(border)], [0.22, 0.3, worn(field)]];
+    if (g.flat && level === 1) bands.splice(2, 1); // (The thin line round the field: 6 cm.)
+    bands.forEach(([a, b, c], i) => {
+      const [x0, z0, x1, z1] = [-X + a, -Z + b, X - a, Z - b];
+      const next = bands[i + 1];
+      if (!next && g.flat && g.medallion && level === 1) {
+        // (The large lozenge let into the field, in its plane: a layer of its own would fight with it from this level's distances.)
+        const [A, B, C, D] = [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]];
+        const [L, N, R, F] = [[-w * 0.2, y, 0], [0, y, -d * 0.17], [w * 0.2, y, 0], [0, y, d * 0.17]];
+        for (const [p, q, r] of [[A, B, N], [B, C, R], [C, D, F], [D, A, L], [A, N, L], [B, R, N], [C, F, R], [D, L, F]]) triN(m, p, q, r, [0, 1, 0], c);
+        return quadN(m, L, N, R, F, [0, 1, 0], border);
+      }
+      if (!next) return rect(x0, z0, x1, z1, y, c);
+      const [u0, v0, u1, v1] = [-X + next[0], -Z + next[1], X - next[0], Z - next[1]];
+      rect(x0, z0, x1, v0, y, c);
+      rect(x0, v1, x1, z1, y, c);
+      if (u0 > x0) { rect(x0, v0, u0, v1, y, c); rect(u1, v0, x1, v1, y, c); }
+    });
+  }
   if (level === 0) {
     y += 0.002;
     const loz = (cx, cz, a, b, c) => quadN(m, [cx - a, y, cz], [cx, y, cz - b], [cx + a, y, cz], [cx, y, cz + b], [0, 1, 0], c);
-    const nx = Math.max(2, Math.round((w - 0.8) / 0.55));
-    const nz = Math.max(3, Math.round((d - 1.0) / 0.55));
+    const nx = g.rows?.[0] ?? Math.max(2, Math.round((w - 0.8) / 0.55));
+    const nz = g.rows?.[1] ?? Math.max(3, Math.round((d - 1.0) / 0.55));
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       const cx = -X + 0.4 + ((w - 0.8) * (i + 0.5)) / nx;
       const cz = -Z + 0.5 + ((d - 1.0) * (j + 0.5)) / nz;
@@ -742,7 +765,7 @@ export function rugMesh(seed, size, g, look, level) {
       y += 0.002;
       loz(0, 0, w * 0.08, d * 0.065, worn(scale3(field, 0.8)));
     }
-  } else if (g.medallion && level === 1) quadN(m, [-w * 0.2, y + 0.002, 0], [0, y + 0.002, -d * 0.17], [w * 0.2, y + 0.002, 0], [0, y + 0.002, d * 0.17], [0, 1, 0], border);
+  } else if (g.medallion && level === 1 && !g.flat) quadN(m, [-w * 0.2, y + 0.002, 0], [0, y + 0.002, -d * 0.17], [w * 0.2, y + 0.002, 0], [0, y + 0.002, d * 0.17], [0, 1, 0], border);
   return m;
 }
 
@@ -841,7 +864,7 @@ export function leadedMesh(seed, size, g, look, level) {
     // The four bars are boxes through the wall's depth, both faces and the reveal's lining one solid. (They were the
     // two faces' bars and a lining quad set 2 cm inside the wall's cut: the 2 cm channel between the lining and the
     // wall's reveal was closed at the outer end only by the outer bar, drawn facing out, so from the room a slit of
-    // sky ran up both jambs and along the head: owner, 2026-11-24, St. John's Memorial Hall.) A bar's faces against
+    // sky ran up both jambs and along the head: owner, 2026-11-24, St. Jasper's Lantern Hall.) A bar's faces against
     // the wall (its outer side) are left out.
     const tone = (k) => (p, n) => (Math.abs(n[2]) > 0.5 ? frame : scale3(frame, k));
     // (The far look keeps the bars' two faces: no lining.)

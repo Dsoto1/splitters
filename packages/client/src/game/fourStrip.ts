@@ -1,7 +1,8 @@
 /**
- * Four players on one screen (docs/SPLIT_SCREEN.md, "Four players: the compact HUD"): what the strip where the views meet
+ * Several players on one screen (docs/SPLIT_SCREEN.md, "The compact HUD"): what the strip where the views meet
  * says, once for everyone, by mode. Only what the snapshot already holds, and never more than each side may know: the
- * four may be on both (who carries the bomb stays in the attackers' own views). Teams stand in the match's order.
+ * players may be on both (who carries the bomb stays in the attackers' own views). Teams stand in the match's order.
+ * With three the goal stands in the fourth quarter instead (threeStrip).
  */
 import {
   BOMB_CARRIED,
@@ -121,6 +122,12 @@ function clockOf(s: StripInput): Pick<Strip, 'clock' | 'urgent' | 'line' | 'last
     const last = s.timed && s.timeLeft === 0 && (s.mode === 'core.bomb' || s.mode === 'core.hostage');
     return out(fuse !== null ? clockText(fuse) : md.rs !== undefined ? clockText(md.rs) : '', last ? 'Last round' : `Round ${round}${match ? ` · match ${match}` : ''}`, last, fuse !== null);
   }
+  if (md?.lm) {
+    const [round, next] = md.lm;
+    if (next) return out(clockText(next), 'Next round');
+    const last = s.timed && s.timeLeft === 0 && s.limit !== 1;
+    return out(md.rs !== undefined ? clockText(md.rs) : '', s.limit === 1 ? 'Last one alive wins' : last ? 'Last round' : `Round ${round}${match ? ` · match ${match}` : ''}`, last);
+  }
   if (md?.zb) {
     const [wave, left, wait] = md.zb;
     if (wait > 0) return out(clockText(wait), wave === 0 ? 'First wave' : `To wave ${wave + 1}`);
@@ -132,7 +139,8 @@ function clockOf(s: StripInput): Pick<Strip, 'clock' | 'urgent' | 'line' | 'last
 }
 
 /** The objective's part: how far it is, and what it takes. */
-function goalPart(s: StripInput): string {
+/** `named`: the mode's name stands over it (three players' quarter), so a goal of the same name says only how it is. */
+function goalPart(s: StripInput, named = ''): string {
   const { md } = s;
   if (md?.hg) {
     const total = md.hg.length;
@@ -145,7 +153,8 @@ function goalPart(s: StripInput): string {
     const at = e?.kind === 'bombsite' ? ` at ${escapeHtml(e.label)}` : '';
     // (Never who carries it: a defender may be one of the four.)
     const under = state === BOMB_PLANTED ? `Planted${at}` : state === BOMB_DROPPED ? 'Dropped' : state === BOMB_CARRIED ? 'With the attackers' : state === BOMB_DEFUSED ? 'Defused' : state === BOMB_EXPLODED ? 'Exploded' : '';
-    return goalOf('<i>✱</i>Bomb', under, state === BOMB_PLANTED ? '#ff6a5a' : '#ffb03b', ` data-bomb="${state}"`);
+    const own = !!under && /\bBomb$/.test(named);
+    return goalOf(`<i>✱</i>${own ? under : 'Bomb'}`, own ? '' : under, state === BOMB_PLANTED ? '#ff6a5a' : '#ffb03b', ` data-bomb="${state}"`);
   }
   if (md?.fl && !(md.fo && md.fo[0] === FORT_BUILD)) {
     const rows = md.fl.map(([ti, state, , , , carrier, secs]) => {
@@ -176,6 +185,8 @@ function goalPart(s: StripInput): string {
     if (now?.need !== undefined && targets.length > now.need) states.push(`${targets.filter((o) => o[1] === BT_OBJ_DONE).length} of ${now.need} needed`);
     return goalOf(`${strip}<span class="fs-name">${escapeHtml(now?.name ?? '')}</span>`, states.join(' · '), '#f2f2f2', ` data-bt-sector="${active}"`);
   }
+  // Last Man Standing: how many are left, and the rounds it takes (three players' quarter has a line of its own for them).
+  if (md?.lm) return goalOf(`<b data-left="${md.lm[2]}">${md.lm[2]}</b> left`, s.limit > 1 && !named ? `First to ${s.limit} rounds` : '', '#f2f2f2');
   if (!s.teams && !s.allied && s.leader) return goalOf(`<span class="fs-name">${escapeHtml(s.leader.name)}</span><b>${s.leader.kills}</b>`, 'Leader', '#ff8a3d');
   return '';
 }
@@ -205,6 +216,31 @@ export function fourStrip(s: StripInput): Strip {
   return { left, ...clock, right, goal: goalPart(s) };
 }
 
+/** Three players' fourth quarter: the mode, its goal and how far it is, and what wins the match ('' leaves one out). */
+export interface ThreePanel {
+  title: string;
+  goal: string;
+  win: string;
+}
+
+/** Three players: the strip with the round alone, and the goal, once, for the fourth quarter beside the shared map. */
+export function threeStrip(s: StripInput, title: string): { strip: Strip; panel: ThreePanel } {
+  const { md } = s;
+  const strip = fourStrip({ ...s, limit: 0 });
+  let goal = goalPart(s, title);
+  if (md?.zb) {
+    goal = goalOf(md.zb[0] ? `Wave <b>${md.zb[0]}</b>` : 'First wave', md.zb[3] > 0 ? `Best ${md.zb[3]}` : '', '#f2f2f2');
+    strip.left = '';
+  }
+  // (Breakthrough and Fort Wars are won by their own rules, not by a score.)
+  const win = s.limit > 0 && !s.allied && !md?.bt && !md?.fo ? `First to ${s.limit}${md?.el || md?.lm ? ' rounds' : ''}` : '';
+  return { strip: { ...strip, line: strip.line === title ? '' : strip.line, goal: '' }, panel: { title, goal, win } };
+}
+
 export function stripHtml(s: Strip): string {
-  return `${s.left}<div class="fs-mid${s.last ? ' last' : ''}${s.urgent ? ' urgent' : ''}">${s.clock ? `<b class="fs-clock">${s.clock}</b>` : ''}<small>${escapeHtml(s.line)}</small></div>${s.right}${s.goal}`;
+  return `${s.left}<div class="fs-mid${s.last ? ' last' : ''}${s.urgent ? ' urgent' : ''}">${s.clock ? `<b class="fs-clock">${s.clock}</b>` : ''}${s.line ? `<small>${escapeHtml(s.line)}</small>` : ''}</div>${s.right}${s.goal}`;
+}
+
+export function panelHtml(p: ThreePanel): string {
+  return `<div class="cp-title">${escapeHtml(p.title)}</div>${p.goal}${p.win ? `<div class="cp-win">${escapeHtml(p.win)}</div>` : ''}`;
 }

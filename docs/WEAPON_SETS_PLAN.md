@@ -85,7 +85,7 @@ A set is data in `content/weapon-sets.json`. It decides:
   a server's `set` rule.
 - **Official maps** (the owner's OK of the proposed table, 2026-11-07; set in MapMaker's Map properties; retired maps
   left alone; Fogbound, No Man's Field, Starhaven and Dune Harbor since deleted, 2026-11-09): **Military** Sandgate, Atomic Court, Shingle Point, Bunker Cross, Midnight Keel,
-  Rockfall Canyon, Crossroads, Riot Junction, Runway Nine, Capitol Mall, St. John's, Dockside Depot, Glasswork Office,
+  Rockfall Canyon, Crossroads, Riot Junction, Runway Nine, Capitol Mall, St. Jasper's, Dockside Depot, Glasswork Office,
   Whiteout Station (and Iron Coast once Breakthrough builds it); **Sci-fi** Halcyon Station, Twin Spires,
   Void Yard, Neon Spire, Express Lobby, Undergate Transit, Serene City, Fernwood Moon, Coldwater Gulch,
   Frost Basin; **Medieval** Market Town, Sandfall Colosseum (Citadel and Gallows Yard stay Standard: their layouts

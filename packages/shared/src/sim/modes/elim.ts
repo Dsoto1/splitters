@@ -28,6 +28,8 @@ const HUNT_AFTER_SECONDS = 30;
  * normal (warm-up).
  */
 export class ElimMode implements ModeLogic {
+  /** One life a round: its bots take better care of theirs (BotWorldView.lastLife), as Last Man Standing's do. */
+  readonly lastLife: boolean = true;
   round = 1;
   private readonly wins = new Map<string, number>();
   /** Tick the next round starts (between rounds), else null. */
@@ -175,11 +177,12 @@ export class ElimMode implements ModeLogic {
     ];
   }
 
-  /** Roam as in Team Deathmatch at first; once a round drags on, hunt the nearest enemy left standing. */
+  /** Roam as in Team Deathmatch at first; once a round drags on, hunt the nearest enemy left standing, running and not
+   * turned off by every noise (BotGoal.push). */
   botGoal(c: Combatant, hostiles: readonly Combatant[]): BotGoal | null {
     if (this.host.tick - this.roundStart < HUNT_AFTER_SECONDS * TICK_RATE) return null;
     let best: Combatant | null = null;
     for (const h of hostiles) if (h.kind !== 'npc' && (!best || horizontalDistance(h.move.pos, c.move.pos) < horizontalDistance(best.move.pos, c.move.pos))) best = h;
-    return best ? { pos: best.move.pos, radius: 2 } : null;
+    return best ? { pos: best.move.pos, radius: 2, push: true } : null;
   }
 }

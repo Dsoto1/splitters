@@ -72,6 +72,10 @@ describe('kill feed lines (proposal 12)', () => {
     expect(feedLines(true, 390)).toBe(SHORT_FEED_LINES);
     expect(feedLines(true, 320)).toBe(3);
     expect(feedLines(true, 800)).toBe(FEED_LINES);
+    // A small window without touch: beside the score, above the mode's line (style.css, "A small window").
+    expect(feedLines(false, 450, 800)).toBe(3);
+    expect(feedLines(false, 720, 1280)).toBe(FEED_LINES);
+    expect(feedLines(false, 400)).toBe(FEED_LINES);
     expect(feedLines(false, 390)).toBe(5);
     expect(feedLines(false, 1080)).toBe(5);
   });

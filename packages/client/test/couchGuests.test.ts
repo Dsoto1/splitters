@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_CONTROLS, controlText, guestControls, stepControl, GUESTS_KEPT, GUEST_NAME_MAX, KEY_ACTIONS, KEY_ROWS, guestNameProblem, guestsKey, keyAt, newGuestName, parseGuests, rememberGuests, startTyping, tidyName, typeKey } from '../src/couchGuests.ts';
+import { DEFAULT_CONTROLS, controlText, guestControls, stepControl, GUESTS_KEPT, GUEST_NAME_MAX, KEY_ACTIONS, KEY_ROWS, guestNameProblem, guestsKey, keyAt, newGuestName, newcomer, parseGuests, rememberGuests, startTyping, tidyName, typeKey } from '../src/couchGuests.ts';
 import { PAD } from '../src/inputMode.ts';
 
 // Split screen's saved guests and their name keyboard (docs/SPLIT_SCREEN.md section 3).
@@ -22,6 +22,11 @@ describe('saved guests', () => {
   it('after a match, the ones who played come first', () => {
     const list = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }];
     expect(rememberGuests(list, [{ id: 'c', name: 'Cee', look: 'x' }]).map((g) => g.name)).toEqual(['Cee', 'A', 'B']);
+  });
+
+  it('who sits down in a running match is the guest who played last, on that controller; with none saved, nobody known', () => {
+    expect(newcomer(2, [{ id: 'a', name: 'Ann', look: 'x' }, { id: 'b', name: 'B' }])).toMatchObject({ pad: 2, name: 'Ann', look: 'x' });
+    expect(newcomer(0, [])).toEqual({ pad: 0 });
   });
 
   it('a new guest is the next free "Guest N"', () => {

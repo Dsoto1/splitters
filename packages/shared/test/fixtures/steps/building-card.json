@@ -1,0 +1,24 @@
+{
+  "$comment": "A building's card in steps (rename, dress, seat, ground): every step must do what it says, and the map must hold the same after Save and Open (mapActions.test.ts). On a blank map with ground; on a map with buildings of its own the names local.building_N count on from them.",
+  "steps": [
+    {"op": "room", "rect": [21, 21, 22, 22], "level": 0, "what": "a room of two by two bays"},
+    {"op": "room", "rect": [21, 21, 22, 22], "level": 1, "what": "a second storey"},
+    {"op": "opening", "edge": [21, 21, "S"], "style": "door", "level": 0},
+    {"op": "opening", "edge": [22, 21, "S"], "style": "window", "level": 0},
+    {"op": "stair", "bay": [21, 22], "level": 0, "kind": "straight", "dir": "E"},
+    {"op": "roof", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "roof": "gable"},
+    {"op": "rename", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "name": "Cottage"},
+    {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {"style": "urban", "roles": {"stone": {"material": "core.pbr_brick_red"}, "floor": {"material": "core.pbr_floorboards"}, "roof": {"material": "core.pbr_slate_roof", "tint": "#5c6066"}}}, "what": "a style and three materials in one step"},
+    {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {"storeys": {"1": "collegiate"}}, "what": "the upper storey in another style"},
+    {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {"paint": [{"at": ["0:wall:v0,0"], "style": {"material": "core.pbr_plaster_white"}}], "hide": [{"at": ["0:wall:v2,0"], "hidden": true}]}, "what": "one wall painted, one left out"},
+    {"op": "seat", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "at": "free", "y": 1.25, "what": "1.25 m up"},
+    {"op": "ground", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "ground": "fit"},
+    {"op": "seat", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "at": "average", "what": "back on the ground"},
+    {"op": "ground", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "ground": "cut"},
+    {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {"storeys": {"1": null}, "hide": [{"at": ["0:wall:v2,0"], "hidden": false}]}, "what": "the storey's own style and the left-out wall taken back"},
+    {"op": "rename", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "name": "Gable Cottage"},
+    {"op": "seat", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "at": "free", "y": 0.5},
+    {"op": "ground", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "ground": "fit"}
+  ],
+  "expect": {"name": "Gable Cottage", "height": 0.5, "seat": {"mode": "free"}, "ground": "fit"}
+}

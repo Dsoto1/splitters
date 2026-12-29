@@ -23,6 +23,7 @@
 # unpack into releases/<sha>/site → git reset the hub's code to <sha> (production dependencies only when
 # they changed) → switch the `current` link → restart the hub only if its code changed → health check
 # (hub, page, an asset) → on failure, switch the link and the code back. The last KEEP builds stay on disk.
+# Too little disk space, a build over ARCHIVE_LIMIT or a failed transfer: refused, the running site untouched.
 # Settings: /etc/tiletrigger-update.conf (written by host-setup.sh); TT_* variables override (tests).
 set -euo pipefail
 umask 022
@@ -55,6 +56,16 @@ cosign_sha256() {
     arm64) echo 17fd784737ca54d7d8a343c82da6c5d6dbdee971e66644d923d1b057fb97d7ed ;;
   esac
 }
+# This updater's revision. After an install the box takes the updater of the commit it installed, but never one of a
+# lower revision (self_update): an older build or a rollback must not bring an old limit back. Raise it with any change
+# here that a rollback must not undo. (Updaters without the line count as 1: they took 1 GiB.)
+UPDATER_REV=2
+# The largest site archive this box takes: 1.5 GiB. tools/ci/client-release.sh (BOX_LIMIT) must never publish more.
+ARCHIVE_LIMIT=1610612736
+# The small files beside it (build.json, sums, attestation: a few KB each).
+META_LIMIT=1048576
+# Disk space left alone by an update: the hub's state, logs, git and dependencies, cosign (156 MB).
+DISK_RESERVE=536870912
 # What the hub runs (a change here restarts it) and what its dependencies are installed from.
 HUB_PATHS=(packages/server packages/shared maps package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc)
 DEP_FILES=(package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc packages/server/package.json packages/shared/package.json)
@@ -66,7 +77,7 @@ CURRENT="$SITE_ROOT/current"
 say() { printf '== %s\n' "$*"; }
 note() { printf '   %s\n' "$*"; }
 die() { printf 'tiletrigger-update: %s\n' "$*" >&2; exit 1; }
-usage() { sed -n '2,26p' "$0"; exit "${1:-0}"; }
+usage() { sed -n '2,27p' "$0"; exit "${1:-0}"; }
 
 MODE=channel CHANNEL='' RELEASE='' WANT_SHA='' BRANCH='' BUILD_HERE=0 FORCE=0 AUTO=0
 while [ $# -gt 0 ]; do
@@ -104,10 +115,55 @@ as_app() { # run a command as the hub's user (owner of the checkout), in the che
 git_app() { as_app git -C "$APP" "$@"; }
 pnpm_app() { local p; read -ra p <<<"$PNPM"; as_app "${p[@]}" --dir "$APP" "$@"; }
 
-curl_get() { # url out: the release host is HTTPS (redirects too); a plain-http base is the local dry run
+human() { numfmt --to=iec-i --suffix=B --format=%.2f "$1"; }
+running_note() { if [ -L "$CURRENT" ]; then echo "Nothing was changed: the site keeps running ${CUR:0:12}."; else echo "Nothing was installed."; fi; }
+
+STAGE='' TRANSFER='' FETCH_LOG=''
+cleanup() { # on every way out: an unfinished transfer ends with this run (left alone it would go on, holding the lock)
+  if [ -n "$TRANSFER" ]; then kill "$TRANSFER" 2>/dev/null || true; wait "$TRANSFER" 2>/dev/null || true; fi
+  if [ -n "$FETCH_LOG" ]; then rm -f "$FETCH_LOG" "$FETCH_LOG.http"; fi
+  if [ -n "$STAGE" ]; then rm -rf "$STAGE"; fi
+}
+fetch() { # url out limit seconds: 0 or 1, with curl's exit code in FETCH_RC, the HTTP status in FETCH_HTTP, its words in FETCH_ERR
+  # The release host is HTTPS (redirects too); a plain-http base is the local dry run. A transfer under 50 kB/s for a
+  # minute counts as stalled (four tries, so about 4 minutes in all); `seconds` bounds one that is only slow. A failed one leaves no file behind.
   local proto=(--proto '=https' --proto-redir '=https')
   case "$RELEASE_BASE" in http://*) proto=() ;; esac
-  curl -fsSL "${proto[@]}" --retry 3 --retry-delay 2 --connect-timeout 10 --max-time 900 --max-filesize 1073741824 -o "$2" "$1"
+  FETCH_LOG="$(mktemp)" || die "couldn't make a temporary file (is the disk full? df -h /)"
+  FETCH_RC=0
+  # In the background and waited for, so a signal ends this run at once and cleanup can end the transfer.
+  curl -fsSL "${proto[@]}" --retry 3 --retry-delay 2 --retry-max-time 300 --connect-timeout 10 --max-time "$4" \
+    --speed-limit 50000 --speed-time 60 --max-filesize "$3" -w '%{http_code}' -o "$2" "$1" >"$FETCH_LOG.http" 2>"$FETCH_LOG" &
+  TRANSFER=$!
+  wait "$TRANSFER" || FETCH_RC=$?
+  TRANSFER=''
+  FETCH_HTTP="$(cat "$FETCH_LOG.http")"; FETCH_ERR="$(tail -n 1 "$FETCH_LOG")"
+  rm -f "$FETCH_LOG" "$FETCH_LOG.http"; FETCH_LOG=''
+  # curl can't always tell the size beforehand: look at what arrived too.
+  if [ "$FETCH_RC" = 0 ] && [ "$(stat -c %s "$2" 2>/dev/null || echo 0)" -gt "$3" ]; then FETCH_RC=63; fi
+  [ "$FETCH_RC" = 0 ] || { rm -f "$2"; return 1; }
+}
+fetch_failed() { # what limit: stop, saying why the last fetch failed
+  local why
+  case "$FETCH_RC" in
+    63) die "$(too_large "$1" "more than $2 bytes" "$2")" ;;
+    23) why="it couldn't be written: the disk is full or not writable ($(human "$(free_bytes)") free on $SITE_ROOT; df -h shows it)" ;;
+    28) why="it stalled or took too long (time-out). Try again; if it happens again, check the box's network" ;;
+    22) why="the server answered HTTP ${FETCH_HTTP:-?}. Try again in a few minutes" ;;
+    18|52|55|56|92) why="the connection broke before the end (curl error $FETCH_RC). Try again" ;;
+    *) why="network or server trouble (curl error $FETCH_RC). Try again" ;;
+  esac
+  die "downloading $1 failed: $why. $(running_note)${FETCH_ERR:+ [$FETCH_ERR]}"
+}
+too_large() { # what size limit
+  echo "$1 is too large for this updater: $2; the limit is $3 bytes ($(human "$3")). Trying again won't help: it takes a smaller build, or a newer updater (docs/HOSTING.md, \"The package's size\"). $(running_note)"
+}
+free_bytes() { df -B1 --output=avail "$SITE_ROOT" 2>/dev/null | tail -n 1 | tr -dc 0-9; }
+need_room() { # bytes what-for: stop before anything is touched when the disk can't hold it. Kept builds are never deleted for it.
+  local free; free="$(free_bytes)"
+  [[ "$free" =~ ^[0-9]+$ ]] || die "couldn't tell how much disk space is free on $SITE_ROOT. $(running_note)"
+  [ "$free" -lt "$1" ] || return 0
+  die "not enough disk space on $SITE_ROOT: $2 needs $(human "$1") ($1 bytes), $(human "$free") ($free bytes) is free. $(running_note) The builds kept for rollback were left alone. To make room: 'sudo apt-get clean' and 'sudo journalctl --vacuum-size=100M'; 'df -h /' shows the disk. Then run this again."
 }
 asset_url() { # release name
   if [ "$1" = latest ]; then echo "$RELEASE_BASE/latest/download/$2"; else echo "$RELEASE_BASE/download/$1/$2"; fi
@@ -175,8 +231,9 @@ ensure_cosign() {
   if [ -x "$bin" ] && [ "$(sha256sum "$bin" | cut -d' ' -f1)" = "$want" ]; then COSIGN="$bin"; return 0; fi
   note "installing cosign $COSIGN_VERSION (Sigstore's verifier)"
   mkdir -p "$COSIGN_DIR"
-  curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 -o "$bin.part" \
-    "https://github.com/sigstore/cosign/releases/download/$COSIGN_VERSION/cosign-linux-$arch"
+  curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --connect-timeout 10 --max-time 900 --speed-limit 50000 --speed-time 60 -o "$bin.part" \
+    "https://github.com/sigstore/cosign/releases/download/$COSIGN_VERSION/cosign-linux-$arch" \
+    || { rm -f "$bin.part"; die "downloading cosign (the signature verifier) failed. Try again. $(running_note)"; }
   [ "$(sha256sum "$bin.part" | cut -d' ' -f1)" = "$want" ] || { rm -f "$bin.part"; die "cosign download doesn't match its pinned SHA-256"; }
   chmod 755 "$bin.part" && mv "$bin.part" "$bin"
   COSIGN="$bin"
@@ -188,32 +245,47 @@ verify_provenance() { # dir sha: the attestation was made by this repository's C
   [ -s "$dir/$name.sigstore.json" ] || die "no build-provenance attestation for $sha ($name.sigstore.json): refusing it (--no-provenance to skip, emergencies only)"
   ensure_cosign
   local slug_re="${SLUG//./\\.}"
+  # cosign gets the archive's SHA-256, taken here from the file itself, not the file: handed the file it reads all of it
+  # into memory (measured with v3.0.2: 2 GB for a 1 GiB archive, 3.4 GB for 1.5 GiB; this box has 2 GB), handed the
+  # digest it needs 70 MB. The check is the same one: the signed statement must name this digest. It also means cosign's
+  # own file size limit (COSIGN_MAX_ATTACHMENT_SIZE) doesn't come into it: ARCHIVE_LIMIT is the one limit.
+  local digest; digest="$(sha256sum "$dir/$name.tar.gz" | cut -d' ' -f1)"
+  [[ "$digest" =~ ^[0-9a-f]{64}$ ]] || die "couldn't read $name.tar.gz to check it. $(running_note)"
   local args=(verify-blob-attestation --new-bundle-format --bundle "$dir/$name.sigstore.json" --type slsaprovenance1
     --certificate-oidc-issuer https://token.actions.githubusercontent.com
     --certificate-identity-regexp "^https://github\\.com/$slug_re/\\.github/workflows/ci\\.yml@refs/($refs)\$"
     --certificate-github-workflow-repository "$SLUG" --certificate-github-workflow-sha "$sha")
   [ -n "$SIGSTORE_TRUSTED_ROOT" ] && args+=(--trusted-root "$SIGSTORE_TRUSTED_ROOT")
-  # cosign keeps Sigstore's trust root (TUF) here, not in a home folder. It also refuses to read an artifact over
-  # 128 MiB unless told otherwise (COSIGN_MAX_ATTACHMENT_SIZE), and the site passed that on 2026-11-01 (138 MB): allow
-  # 1 GiB. The digest is still checked against the signed statement, so a larger cap doesn't weaken the check.
-  if ! TUF_ROOT="$STATE/sigstore" HOME="$STATE" COSIGN_MAX_ATTACHMENT_SIZE="${COSIGN_MAX_ATTACHMENT_SIZE:-1GiB}" "$COSIGN" "${args[@]}" "$dir/$name.tar.gz" >"$dir/cosign.log" 2>&1; then
+  # cosign keeps Sigstore's trust root (TUF) here, not in a home folder.
+  if ! TUF_ROOT="$STATE/sigstore" HOME="$STATE" "$COSIGN" "${args[@]}" --digest "$digest" --digestAlg sha256 >"$dir/cosign.log" 2>&1; then
     sed 's/^/   cosign: /' "$dir/cosign.log" >&2
     die "build-provenance check failed for $sha: refusing it"
   fi
   note "provenance: built by $SLUG's CI workflow for commit ${sha:0:12} (Sigstore attestation verified)"
 }
 
+# (Called with `||`, so `set -e` is off in here: every step that can fail says what happens then.)
 download_build() { # sha release(s)...: fetch and check into $STAGE; prints nothing on a missing build
-  local sha="$1" name="tiletrigger-client-$1" from='' rel
+  local sha="$1" name="tiletrigger-client-$1" from='' rel size unpacked
   shift
   for rel in "$@"; do
-    if curl_get "$(asset_url "$rel" "$name.sha256")" "$STAGE/$name.sha256" 2>/dev/null; then from="$rel"; break; fi
+    if fetch "$(asset_url "$rel" "$name.sha256")" "$STAGE/$name.sha256" "$META_LIMIT" 120; then from="$rel"; break; fi
+    [ "$FETCH_HTTP" = 404 ] || fetch_failed "$name.sha256" "$META_LIMIT"
   done
   [ -n "$from" ] || return 1
-  note "downloading $name.tar.gz (release $from)"
-  curl_get "$(asset_url "$from" "$name.tar.gz")" "$STAGE/$name.tar.gz"
-  curl_get "$(asset_url "$from" "$name.json")" "$STAGE/$name.json"
-  curl_get "$(asset_url "$from" "$name.sigstore.json")" "$STAGE/$name.sigstore.json" 2>/dev/null || rm -f "$STAGE/$name.sigstore.json"
+  fetch "$(asset_url "$from" "$name.json")" "$STAGE/$name.json" "$META_LIMIT" 120 || fetch_failed "$name.json" "$META_LIMIT"
+  if ! fetch "$(asset_url "$from" "$name.sigstore.json")" "$STAGE/$name.sigstore.json" "$META_LIMIT" 120; then
+    [ "$FETCH_HTTP" = 404 ] || fetch_failed "$name.sigstore.json" "$META_LIMIT"
+  fi
+  # The size build.json claims only saves a pointless download: nothing has checked it yet, so curl holds the transfer
+  # to ARCHIVE_LIMIT whatever it says, and the room to unpack is worked out again from the verified archive below.
+  size="$(json_get "$STAGE/$name.json" size 2>/dev/null)"
+  [[ "$size" =~ ^[1-9][0-9]{0,14}$ ]] || size="$ARCHIVE_LIMIT"
+  [ "$size" -le "$ARCHIVE_LIMIT" ] || die "$(too_large "$name.tar.gz" "$size bytes" "$ARCHIVE_LIMIT")"
+  # The archive and, beside it, the site it unpacks to (1.36 times its size in December 2026; 1.5 allowed for).
+  need_room $((size + size * 3 / 2 + DISK_RESERVE)) "downloading and unpacking this build beside the kept ones"
+  note "downloading $name.tar.gz ($(human "$size"), release $from)"
+  fetch "$(asset_url "$from" "$name.tar.gz")" "$STAGE/$name.tar.gz" "$ARCHIVE_LIMIT" 2700 || fetch_failed "$name.tar.gz" "$ARCHIVE_LIMIT"
   # Only the two expected names, each with a 64-hex sum.
   grep -Evq "^[0-9a-f]{64}  $name\.(tar\.gz|json)\$" "$STAGE/$name.sha256" && die "unexpected lines in $name.sha256"
   [ "$(wc -l < "$STAGE/$name.sha256")" = 2 ] || die "$name.sha256 should list the tarball and build.json"
@@ -223,14 +295,18 @@ download_build() { # sha release(s)...: fetch and check into $STAGE; prints noth
   if [ "$PROVENANCE" = required ]; then verify_provenance "$STAGE" "$sha" "$( [ "$from" = check-builds ] && echo check )"
   else note "WARNING: build-provenance check skipped (--no-provenance)"; fi
   # A site is files and folders only, all inside it.
-  tar -tvzf "$STAGE/$name.tar.gz" > "$STAGE/types"
-  tar -tzf "$STAGE/$name.tar.gz" > "$STAGE/names"
-  if cut -c1 "$STAGE/types" | grep -qv '^[-d]$'; then die "$name.tar.gz holds links or special files: refusing it"; fi
+  tar --numeric-owner -tvzf "$STAGE/$name.tar.gz" > "$STAGE/types" && tar -tzf "$STAGE/$name.tar.gz" > "$STAGE/names" \
+    || die "couldn't read $name.tar.gz: refusing it. $(running_note)"
+  # (grep reads the file itself: behind a pipe it stops at its first find, and pipefail could turn that into "none found".)
+  if grep -qv '^[-d]' "$STAGE/types"; then die "$name.tar.gz holds links or special files: refusing it"; fi
   if grep -Eq '^/|(^|/)\.\.(/|$)' "$STAGE/names"; then die "$name.tar.gz has paths outside the site: refusing it"; fi
+  unpacked="$(awk '{ n += $3 + 4096 } END { printf "%.0f", n }' "$STAGE/types")" # each file's last disk block
+  need_room $((unpacked + DISK_RESERVE)) "unpacking this build beside the kept ones"
   mkdir -p "$STAGE/site"
-  tar -xzf "$STAGE/$name.tar.gz" -C "$STAGE/site" --no-same-owner --no-same-permissions
+  tar -xzf "$STAGE/$name.tar.gz" -C "$STAGE/site" --no-same-owner --no-same-permissions \
+    || die "unpacking $name.tar.gz failed ($(human "$(free_bytes)") free on $SITE_ROOT). $(running_note)"
   [ -f "$STAGE/site/index.html" ] || die "$name.tar.gz has no index.html"
-  cp "$STAGE/$name.json" "$STAGE/build.json"
+  cp "$STAGE/$name.json" "$STAGE/build.json" || die "couldn't write build.json. $(running_note)"
   rm -f "$STAGE/$name.tar.gz"
 }
 
@@ -288,6 +364,11 @@ self_update() { # the updater from the checkout (takes effect on the next run)
   local src="$APP/infra/tiletrigger-update.sh"
   [ -f "$src" ] && [ -w "$(dirname "$UPDATER_BIN")" ] || return 0
   cmp -s "$src" "$UPDATER_BIN" 2>/dev/null && return 0
+  local rev; rev="$(sed -n 's/^UPDATER_REV=\([0-9]\{1,6\}\)$/\1/p' "$src" | head -n 1)"
+  if [ "${rev:-1}" -lt "$UPDATER_REV" ]; then
+    note "kept this updater (revision $UPDATER_REV): the installed commit has an older one (revision ${rev:-1})"
+    return 0
+  fi
   install -m 755 "$src" "$UPDATER_BIN.new" && mv -f "$UPDATER_BIN.new" "$UPDATER_BIN" && note "updater updated from the checkout (next run)"
 }
 
@@ -298,8 +379,9 @@ status() {
   echo "checkout: $(git_app log -1 --format='%H %s' 2>/dev/null || echo none)"
   echo "kept:"
   for d in "$RELEASES"/*; do [ -d "$d" ] && echo "  $(basename "$d")$( [ -e "$d/withdrawn" ] && echo ' (rolled back from)')"; done
-  echo "history (newest last):"; tail -n 5 "$STATE/history" 2>/dev/null | sed 's/^/  /'
+  echo "history (newest last):"; { tail -n 5 "$STATE/history" 2>/dev/null || true; } | sed 's/^/  /'
   local timer; timer="$("$SYSTEMCTL" is-enabled tiletrigger-update.timer 2>/dev/null || true)"
+  echo "updater:  revision $UPDATER_REV, takes site archives up to $(human "$ARCHIVE_LIMIT"); $(human "$(free_bytes)") free on the disk"
   echo "auto-update timer: ${timer:-not installed} (systemctl enable --now tiletrigger-update.timer to turn it on)"
 }
 
@@ -308,6 +390,7 @@ mkdir -p "$STATE" "$RELEASES"
 [ "$MODE" = status ] && { status; exit 0; }
 exec 9>"$STATE/lock"
 flock -n 9 || die "another update is running"
+trap cleanup EXIT
 
 CUR="$(current_sha)"
 SOURCE=''
@@ -328,7 +411,10 @@ case "$MODE" in
   channel|release)
     if [ "$MODE" = release ]; then REL="$RELEASE"; elif [ "$CHANNEL" = stable ]; then REL=latest; else REL=main-latest; fi
     PTR="$(mktemp)"
-    curl_get "$(asset_url "$REL" build.json)" "$PTR" 2>/dev/null || { rm -f "$PTR"; die "no build.json in release $REL at $RELEASE_BASE (nothing published yet?)"; }
+    if ! fetch "$(asset_url "$REL" build.json)" "$PTR" "$META_LIMIT" 120; then
+      [ "$FETCH_HTTP" = 404 ] || fetch_failed "build.json of release $REL" "$META_LIMIT"
+      die "no build.json in release $REL at $RELEASE_BASE (nothing published yet?)"
+    fi
     SHA="$(json_get "$PTR" sha)"; rm -f "$PTR"
     SOURCE="$REL"
     ;;
@@ -357,11 +443,10 @@ fi
 say "Installing ${SHA:0:12} ($SOURCE)"
 
 # 1. The site build: kept on disk (rollback), downloaded and checked, or built here on request.
-STAGE=''
 if [ "$MODE" != rollback ] && { [ ! -f "$RELEASES/$SHA/site/index.html" ] || [ "$FORCE" = 1 ]; }; then
+  rm -rf "$SITE_ROOT"/.stage-* # an interrupted run's leftovers (this run holds the lock, so nobody uses them)
   STAGE="$(mktemp -d "$SITE_ROOT/.stage-XXXXXX")"
   chmod 755 "$STAGE"
-  trap 'rm -rf "$STAGE"' EXIT
   if [ "$BUILD_HERE" = 1 ]; then
     fetch_commit "$SHA" "${BRANCH:-}"
     build_here "$SHA"

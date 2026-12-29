@@ -28,7 +28,6 @@ import {
 import { Match, NavWorld, initNavigation, validateNavigation } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 import { Driver, block, codes, loaded, start } from './kit20.ts';
-import { readFileSync } from 'node:fs';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
@@ -237,14 +236,25 @@ describe('ziplines', () => {
     expect(clear(zipline({ end: [60, -2, 0] }))).toContain('zipline.no_landing');
   });
 
-  it('Vinefall Sanctum: each gorge zipline takes a player from its terrace across the gorge to the far bank', () => {
-    const r = loadMap(readFileSync(new URL('../../../maps/vinefall_sanctum.json', import.meta.url), 'utf8'));
-    if (!r.ok) throw new Error(JSON.stringify(r.issues));
-    const lines = r.map.entities.filter((e): e is ZiplineEntity => e.kind === 'zipline');
-    expect(lines.length).toBeGreaterThanOrEqual(1);
-    expect(lines.length).toBeLessThanOrEqual(3);
+  /**
+   * Two banks 36 m apart with nothing at all between them, each with a terrace 4 m over its own ground: a long, slack
+   * line from either terrace down to the other bank's ground, across the gap at a slant.
+   */
+  function gap(): MapDocument {
+    const map = makeMap([], [[-24, 4, 6], [24, 4, -6]]);
+    for (const [name, side] of [['west', -1], ['east', 1]] as const) {
+      map.entities.push(block(`${name}_bank`, [side * 24, 0, 0], { size: [12, 4, 40] }), block(`${name}_terrace`, [side * 24, 4, side * 12], { size: [12, 4, 8] }));
+      map.entities.push(zipline({ id: `zip_${name}`, position: [side * 19.5, 8, side * 12], end: [side * -40, -4, side * -6], height: 4.2, speed: 14, sag: 0.015 }));
+    }
+    return map;
+  }
+
+  it('over a gap with no ground in it, each line takes a player from its terrace to the far bank', () => {
+    const map = loaded(gap());
+    const lines = map.entities.filter((e): e is ZiplineEntity => e.kind === 'zipline');
+    expect(lines).toHaveLength(2);
     for (const z of lines) {
-      const match = new Match(r.map, undefined, 3);
+      const match = new Match(map, undefined, 3);
       const me = match.addHuman('me')!;
       const d = new Driver(match, me);
       d.run(2);
@@ -260,6 +270,7 @@ describe('ziplines', () => {
       expect(d.me.move.grounded).toBe(true);
       expect(Math.abs(d.me.move.pos.y - far.y)).toBeLessThan(0.6);
       expect(d.me.health).toBe(100);
+      match.destroy();
     }
   });
 

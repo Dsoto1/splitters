@@ -1,0 +1,9 @@
+{
+  "$comment": "St. Jasper's step 30 (SEED=33), list 6 of 6 of the landing of the map's first buildings. As drafted and checked; the owner approved placing it (oversight list, 25 December 2026, 02:01 UTC).",
+  "steps": [
+    {"op": "delete", "what": "the family car on the drive", "find": {"model": "prop.sb_sedan", "near": [168.6, 113.4], "r": 0.3}},
+    {"op": "place", "what": "a pickup on the drive", "pick": "prop:prop.car_pickup", "x": 168.6, "z": 113.4, "pos": [168.6, 2.08, 113.4], "facing": 6},
+    {"op": "delete", "what": "the family car in the garage", "find": {"model": "prop.sb_sedan", "near": [166.6, 124.2], "r": 0.3}},
+    {"op": "place", "what": "a small old car in the garage, as low as the one before: one still shoots over it and walks round it", "pick": "prop:prop.car_beetle", "x": 166.6, "z": 124.2, "pos": [166.6, 2.35, 124.2], "facing": 180}
+  ]
+}

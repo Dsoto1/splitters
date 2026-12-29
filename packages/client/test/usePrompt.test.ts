@@ -8,7 +8,7 @@ import { usePrompt, type UsePlayer, type UseWorld } from '../src/game/usePrompt.
  * place, aim, team and seat, with their own keys or controller buttons in it.
  */
 
-const physics = { createBox: () => ({}), setBoxEnabled: () => {}, setBoxPose: () => {}, commit: () => {} } as never;
+const physics = { createBox: () => ({ translation: () => ({ x: NaN, y: NaN, z: NaN }) }), setBoxEnabled: () => {}, setBoxPose: () => {}, commit: () => {} } as never;
 const BUGGY = 0;
 const DOOR = 1;
 const BUTTON = 2;
@@ -27,7 +27,7 @@ function world(over: Partial<UseWorld> = {}, doors: Record<number, readonly [num
   const mounts = new MountState(map, physics);
   return {
     map,
-    scenario: { usable: (i: number) => i === DOOR || i === BUTTON, state: (i: number) => doors[i] } as never,
+    scenario: { usable: (i: number) => i === DOOR || i === BUTTON, state: (i: number) => doors[i], doorOpens: (i: number) => (doors[i]?.[0] ?? 0) > 50 } as never,
     mounts,
     tipped: () => false,
     ...over,

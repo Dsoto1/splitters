@@ -33,7 +33,6 @@
   "view": {
     "model": "guns/vietnam_shotgun.glb",
     "held": { "medium": "guns/vietnam_shotgun.medium.glb", "high": "guns/vietnam_shotgun.high.glb" },
-    "fallback": "weapons/shotgun.glb",
     "viewOffset": [0.2, -0.2, 0.6],
     "tracer": "#ffb38a",
     "cycle": { "sound": "fire.shotgun.pump", "at": 0.3 },

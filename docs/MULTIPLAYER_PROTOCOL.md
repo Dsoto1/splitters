@@ -363,6 +363,14 @@ paired version:
   `mf` is above this build's `MAP_FORMAT_VERSION` as "Needs a newer game
   version", with Join disabled (`needsNewerGame`), rather than hiding it. A
   listing without `mf` (an older host) is shown as before.
+- **A host with an older map format** (2026-12-27, with v80;
+  docs/ADMISSION_COMPATIBILITY.md section 7): the guest checks it, no message
+  changes. A welcome whose `map.formatVersion` is below the page's own
+  `MAP_FORMAT_VERSION` (`olderGame`) is left before the match is made: the two
+  formats may have a wall, a door or a part's number otherwise. Final, also
+  after a dropped link and at the host's next map; the menu says to ask the
+  host to reload their page, or to pick another game. The game browser shows a
+  listing with a lower `mf` as "Host on an older version", with Join disabled.
 - **The same `pk` (or `sub`) again** (2026-12-15, GPT audit N07): a `hello`
   whose key matches a connection already playing is that browser coming back
   (a drop the host hasn't noticed yet) or a second tab. The host finds that
@@ -745,6 +753,17 @@ stays 4:
 - The client's own predicted shot (tracers, `Prediction.shotAim`) does the
   same against its level only (cosmetic: the host's hit decides).
 
+- **`BUTTON_SHOULDER_LEFT` (524288), `BUTTON_SHOULDER_CUT` (1048576)** (December 2026): the left shoulder, and the change of side at
+  once instead of over ten inputs. Host and page each step the side from the same inputs (`stepShoulder`).
+- **`BUTTON_CAMERA_ROOM` (2097152)** (December 2026): this page keeps the camera's near edge clear of walls (`thirdPersonCamera`'s `room`:
+  where a box as wide and high as that edge doesn't fit, the camera comes in along its line until it does), so the host aims from
+  there too. An older page doesn't send it and is aimed for by the older rule.
+  With it the camera's way out after a wall is stepped too (`stepReach`: `Combatant.cameraReach`, `LocalPlayer.cameraReach`):
+  in at once, out by a fifteenth of its whole way an input, by both sides from the same inputs, never by a replay. It starts
+  as far out as there is room when third person is taken up, after a seat or a death, on a new host, and on the input that
+  first carries a new life's number (`lf`).
+- The page sends these three only to a host whose welcome has **`sh: 1`**.
+
 ## 19. Bot characters (November 2026)
 
 Which looks random bots wear, and so their names (`shared/content/botNames.ts`):
@@ -796,6 +815,7 @@ docs/GAME_MODES.md, "Between matches". No hub change: everything rides on the ho
   by?: "votes" | "host" | "order" | "none" }` when it opens, on each vote, every second, and with the winner;
   `null` once over (the match replayed). Sent to anyone who joins meanwhile. Clients check it (`parseVoteState`).
   Then the usual `travel` (dedicated) or the browser host's own map change.
+- **RosterEntry** `aw`: an idle person's own name while a bot plays for them (`bot` stays true, `name` says "(away)"); older pages and hosts do without it.
 - **RosterEntry** `py`: a person's party tag. **HostCommand** `{ c: "rotation", vote }` and **RotationState** `vote`.
 - Hosts refuse a join past the map's player cap for the mode (`reject` "match full …").
 - The match holds its intermission while the vote runs (`Match.holdIntermission`), so it never restarts itself
@@ -1033,6 +1053,10 @@ a new client on an older host leans and slides only in its own prediction until 
 (`core.rifle-mz: suppressor`; sim/attachments.ts, docs/GUNPLAY_SPEC.md §15 "Attachments"): no new field or message; the host
 keeps the valid ones with the optic picks (`cleanOpticChoices`), and an older host or client drops them as unknown guns.
 
+**Gun items (2026-12-28):** so do the stocks, charms and finishes (`core.rifle-st`, `-ch`, `-fi`; sim/gunPieces.ts), looks only, and
+the compact scope as a sight (`core.rifle: compact`), which the match reads as the 2x optic. The client sends them only with
+`?gunitems=1` until their pages are in, and only the ones the player has earned (net/gunItems.ts); a host doesn't check that.
+
 docs/GUNPLAY_SPEC.md section 15, "Optic choice". **Optional fields and one new message; `PROTOCOL_VERSION` stays 5 and
 `SNAPSHOT_BINARY_VERSION` stays 3.** A player's choice is a small map, weapon ID → optic kind (`content/optics.json`
 kinds: `irons`, `reddot`, `holo`, `x2`, ...), naming only guns that are not on their default; an empty or absent map is
@@ -1040,7 +1064,8 @@ kinds: `irons`, `reddot`, `holo`, `x2`, ...), naming only guns that are not on t
 
 | Field | Where | |
 |---|---|---|
-| `op: { [weapon]: kind }` | `hello` | The joining player's choices. Shape only at the door (`net/clientMessages.ts`: a plain object of at most 64 short IDs; anything else leaves `op` out, so the player joins on the defaults) |
+| `op: { [weapon]: kind }` | `hello` | The joining player's choices. Shape only at the door (`net/clientMessages.ts`: a plain object of at most 64 short IDs; anything else leaves `op` out, so the player joins on the defaults). A player may have more picks than that (78 are possible with the attachments): the client sends its 64 newest here and to the account (`opticPrefs.ts` `picksToSend`) |
+| `op2: { [weapon]: kind }` | `hello`, `optics` | What had no room in `op`: the same form, at most 64 more. The shared reader joins it to `op`, so everything after the door knows one list. An older host ignores it and has the 64 of `op` |
 | `{ t: 'optics', op }` | `ClientMessage` | The choices changed mid-match (pause menu → Settings → Optic): the whole map again (`{}`: all defaults). An older host ignores it |
 | `op: { [weapon]: kind }` | `RosterEntry` | A person's choices as the host keeps them, for every client to draw. Absent for bots, for people on all defaults, and from older hosts |
 
@@ -1272,5 +1297,6 @@ docs/weapons/2026-12-14-group1-plan.md. **`PROTOCOL_VERSION` stays 5**: optional
 | `c` | the `shot` event | A charge weapon's shot (the Hyper Lumen Rifle X): how full the charge was, 0-1 (two decimals). An older client draws a full charge's trace |
 | `wave` | a new event `{ e: 'wave', s, from, d, r }` | A blast of force (the Repulsion Cannon): shooter, where it left from, its direction (unit) and reach in metres. An older client ignores it (the blast's `shot` event, with no ends, still plays the gun) |
 | `float` | a new event `{ e: 'float', s, p, t, n, h, pop? }` | A Gravity Inverter went off at `p` (laid by `s`): the players `t` float for `n` ticks to about `h` m; `pop: 1`, it was shot and broke (`t` empty). An older client ignores it (it still sees the players rise) |
+| `rewind` | a new event `{ e: 'rewind', s, p, t: [[slot, from, to]], none?, pop? }` | A Rewind Mine went off at `p` (laid by `s`): `t`, who went back, from where to where; `none`, whom it could send nowhere; `pop: 1`, it was shot and broke. A flag it made somebody drop is a `flag` `drop` just before it. An older client ignores it (it still sees the players move) |
 | `fl` | your own private state | `[ticks gone, ticks in all, height in dm]` while you float (MoveEnv `float`), so prediction floats you as the host does. An older client doesn't predict the float (the snapshots correct it) |
 | `wu` | `PlayerSnapshot` (public) | A gun with a wind-up or charge sound (WeaponView `wind`: the Hyper Lumen's charge, the Repulsion Cannon's wind-up) winding in hand: how far, whole percent 1..100, so everyone near hears it (group 1 sound pass, docs/AUDIO.md "Group 1's own sounds"). Absent otherwise (a gun without a wind sound, like the Railgun or the LMG, sends nothing). In the delta snapshots' optional keys (`net/interest.ts`); mask 8192 of the binary player record, one byte: **`SNAPSHOT_BINARY_VERSION` 9 → 10** (section 22; the local match only). An older client doesn't hear other players wind up |

@@ -21,7 +21,6 @@
   "view": {
     "model": "guns/micro_uzi.glb",
     "held": { "medium": "guns/micro_uzi.medium.glb", "high": "guns/micro_uzi.high.glb" },
-    "fallback": "weapons/machine_pistol.glb",
     "viewOffset": [0.2, -0.21, 0.45],
     "tracer": "#ffe9a8",
     "hold": { "style": "long", "grip": [0, 0.01, 0.035], "support": [0, 0.06, 0.13], "shoulder": [0, 0.07, -0.28] },

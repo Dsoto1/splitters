@@ -92,7 +92,7 @@ export class PingBoard {
   /** The pings as minimap dots (`viewer`: pruned for them first, as the view's markers are). */
   blips(viewer?: PingViewer): MinimapBlip[] {
     if (viewer) this.prune(viewer);
-    return this.pings.map((p) => ({ x: p.at.x, z: p.at.z, color: pingStyle(p.kind ?? (p.target !== undefined ? 'enemy' : undefined)).color }));
+    return this.pings.map((p) => ({ x: p.at.x, z: p.at.z, color: pingStyle(p.kind ?? (p.target !== undefined ? 'enemy' : undefined)).color, ...(p.target !== undefined ? { live: true } : {}) }));
   }
 
   /**
