@@ -1,7 +1,8 @@
 # The walk through the campus's buildings: empty places and what could stand there
 
 29 December 2026, on `wip/stj-rooms-2-20261229` with the mess hall. Every floor of every building was measured for floor
-more than 1.8 m from any piece; each place found was then looked at. **Nothing on this page is placed.**
+more than 1.8 m from any piece; each place found was then looked at. The lead said yes to all
+ten and to the filled opening; they are placed with step 143, below.
 
 ## Worth furnishing
 
@@ -53,22 +54,14 @@ The framed opening 2 m wide, 4.8 m east of the arch, on all three floors.
 - **For players** a landing with two doors to the hall becomes one with a single one: whoever holds the arch holds the floor.
   That is the price of it.
 
-A picture of each upper floor with the opening filled follows as a trial; none is made yet.
 
-## Brennock's west stair: the plan
+## Placed (step 143)
 
-![Before and planned: road from the south-west, road from the north-west, the roof from the east, from above, from the landing, up the flight](brennock-stair.jpg)
+![The ten places furnished, by their numbers, and Harlan Pryce's hall with the arch alone](furnished.jpg)
 
-High quality, on a copy of the map (steps 142, written, not applied to the campus yet). Low is still to be taken.
+- 35 pieces, no kind more. In 5 a crest hung already, so a portrait hangs there.
+- Bots of both sizes walk every way they walked before. Only Harlan Pryce's changed: from the hall's east part to the far end
+  of the landing 5.3 m before, 13.5 m now.
+- 636 bodies dropped round every new solid piece, Heritage Court's included: none stuck.
 
-- **The empty square corner goes.** Behind it the hall's own west wall stands complete, and its pale bands run on round the
-  corner.
-- **The open stair gets a low cover**: a flat roof with pale coping and battlements, a wide arch toward the roof. The black
-  rail, the dark landing and the way east stay. No ladder, nothing new to stand on from the stair.
-- **A choice of the stair bay**, `cover`, beside `open`. The bay's default is unchanged, and so are the other towers.
-- **Headroom** under the cover: 2.76 m. The flight is out of the rain.
-- **Bots** of both sizes walked up and down. 576 bodies dropped on and around it: none stuck, none came to rest above 1.6 m
-  over the roof.
-- **Blocks**: 2,992 now, 2,938 with it. No prop, no kind more.
-- **The open-roof exception in the test** has to stay for the choice `open`, which remains in the palette. The new choice is
-  tested as a roofed one, so the campus's stair no longer uses the exception.
+Brennock's west stair has a page of its own: `../2026-12-29-brennock-stair/`.

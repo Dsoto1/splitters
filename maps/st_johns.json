@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_6g6urxbgyqw3fmlk",
-      "revision": 208,
-      "contentHash": "sha256:7da8585633bd4cfebdc32d8f2cc3b7033ec1c48374d02f50656059afb2645751",
+      "versionId": "v_3tb4swgkz4deve7w",
+      "revision": 209,
+      "contentHash": "sha256:a77184477641b33fa279fdfd3fd0f6cd94abc3dfe19145a2d8c1ab2892c5edb3",
       "schemaVersion": 82,
-      "releasedAt": "2026-12-29T18:25:57.459Z"
+      "releasedAt": "2026-12-29T18:26:08.353Z"
     },
     "category": "modern"
   },
@@ -35472,6 +35472,517 @@
       "solid": true,
       "variant": 1,
       "tint": null
+    },
+    {
+      "id": "prop_ilhhituqzn",
+      "kind": "prop",
+      "position": [
+        7.5,
+        4,
+        -76.75
+      ],
+      "model": "kit.cabinet.trophy",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 1
+    },
+    {
+      "id": "prop_eztl0kmuur",
+      "kind": "prop",
+      "position": [
+        11.84,
+        4,
+        -78.6
+      ],
+      "model": "kit.cabinet.trophy",
+      "yaw": -1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_pv2xrntamd",
+      "kind": "prop",
+      "position": [
+        14.4,
+        5.45,
+        -79.94
+      ],
+      "model": "kit.school.pictures",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 3
+    },
+    {
+      "id": "prop_a3a8oex3md",
+      "kind": "prop",
+      "position": [
+        4.06,
+        5.1,
+        -81.6
+      ],
+      "model": "kit.sign.honours",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 4
+    },
+    {
+      "id": "prop_xp5kw7dkbr",
+      "kind": "prop",
+      "position": [
+        4.21,
+        4,
+        -81.6
+      ],
+      "model": "kit.seat.bench",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_tai783fwjt",
+      "kind": "prop",
+      "position": [
+        8,
+        4,
+        -83.29
+      ],
+      "model": "kit.seat.bench",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_o0997wcmhf",
+      "kind": "prop",
+      "position": [
+        51.12,
+        -4,
+        -41.4
+      ],
+      "model": "kit.kitchen.delivery",
+      "yaw": -1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ivrrbiyryh",
+      "kind": "prop",
+      "position": [
+        47.4,
+        -4,
+        -43.17
+      ],
+      "model": "kit.bookcase.wide",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 3
+    },
+    {
+      "id": "prop_o6zp9n0n1q",
+      "kind": "prop",
+      "position": [
+        49.5,
+        -4,
+        -43.17
+      ],
+      "model": "kit.bookcase.wide",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 3
+    },
+    {
+      "id": "prop_aba1y4iusr",
+      "kind": "prop",
+      "position": [
+        48.2,
+        -4,
+        -36.71
+      ],
+      "model": "kit.seat.bench",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_v6xo1pfci9",
+      "kind": "prop",
+      "position": [
+        -41.2,
+        0,
+        -68.71
+      ],
+      "model": "kit.seat.bench",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_la07po5djm",
+      "kind": "prop",
+      "position": [
+        -43.46,
+        1,
+        -75
+      ],
+      "model": "kit.sign.crest_wall",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 2
+    },
+    {
+      "id": "prop_rbwna7biw4",
+      "kind": "prop",
+      "position": [
+        -36.7,
+        1.1,
+        -71.2
+      ],
+      "model": "kit.school.wall",
+      "yaw": -1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_l3qppcisf9",
+      "kind": "prop",
+      "position": [
+        -37.15,
+        0,
+        -69.15
+      ],
+      "model": "kit.plant.potted",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_0dyq9y6xv1",
+      "kind": "prop",
+      "position": [
+        40.4,
+        0,
+        -69.65
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_opezult6v0",
+      "kind": "prop",
+      "position": [
+        38,
+        0,
+        -68.8
+      ],
+      "model": "kit.bookcase.tall",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 2
+    },
+    {
+      "id": "prop_a2yvn2v1bl",
+      "kind": "prop",
+      "position": [
+        40.4,
+        1.35,
+        -68.7
+      ],
+      "model": "kit.school.wall",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 1
+    },
+    {
+      "id": "prop_k1bl0flrmy",
+      "kind": "prop",
+      "position": [
+        42.5,
+        0,
+        -75.1
+      ],
+      "model": "kit.sofa.armchair",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 3
+    },
+    {
+      "id": "prop_lpltzgc0hu",
+      "kind": "prop",
+      "position": [
+        4.83,
+        -4,
+        58.2
+      ],
+      "model": "kit.bookcase.wide",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 1
+    },
+    {
+      "id": "prop_6a5t3by1y3",
+      "kind": "prop",
+      "position": [
+        4.8,
+        -4,
+        60
+      ],
+      "model": "kit.bookcase.tall",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 1
+    },
+    {
+      "id": "prop_efc2ugyy41",
+      "kind": "prop",
+      "position": [
+        6.7,
+        -4,
+        63.29
+      ],
+      "model": "kit.seat.bench",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_j133fmh8yh",
+      "kind": "prop",
+      "position": [
+        6.7,
+        -2.65,
+        63.3
+      ],
+      "model": "kit.school.wall",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 2
+    },
+    {
+      "id": "prop_ml5u2wdu48",
+      "kind": "prop",
+      "position": [
+        45.4,
+        8,
+        -28.71
+      ],
+      "model": "kit.seat.bench",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_rhayzern72",
+      "kind": "prop",
+      "position": [
+        43.9,
+        8,
+        -29.1
+      ],
+      "model": "kit.plant.potted",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 1
+    },
+    {
+      "id": "prop_p3762d0x05",
+      "kind": "prop",
+      "position": [
+        42.7,
+        9.35,
+        -28.7
+      ],
+      "model": "kit.school.wall",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 3
+    },
+    {
+      "id": "prop_p7pxou4cr0",
+      "kind": "prop",
+      "position": [
+        -103.6,
+        4,
+        -73.69
+      ],
+      "model": "kit.sofa.two_seat",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 3
+    },
+    {
+      "id": "prop_ova5168p95",
+      "kind": "prop",
+      "position": [
+        -100.65,
+        4,
+        -73.45
+      ],
+      "model": "kit.plant.potted",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_56fjjw63m6",
+      "kind": "prop",
+      "position": [
+        -104.3,
+        8,
+        -73.69
+      ],
+      "model": "kit.sofa.armchair",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 3
+    },
+    {
+      "id": "prop_hf5w3gwy8x",
+      "kind": "prop",
+      "position": [
+        -102.9,
+        8,
+        -73.69
+      ],
+      "model": "kit.sofa.armchair",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 3
+    },
+    {
+      "id": "prop_6f4ezwzgnv",
+      "kind": "prop",
+      "position": [
+        -100.65,
+        8,
+        -73.45
+      ],
+      "model": "kit.plant.potted",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 1
+    },
+    {
+      "id": "prop_7rk9a4jxvz",
+      "kind": "prop",
+      "position": [
+        46.3,
+        0,
+        3.29
+      ],
+      "model": "kit.seat.bench",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_npgv5uwg98",
+      "kind": "prop",
+      "position": [
+        48.3,
+        1.45,
+        3.46
+      ],
+      "model": "kit.school.pictures",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 2
+    },
+    {
+      "id": "prop_2st5xouyh3",
+      "kind": "prop",
+      "position": [
+        45.05,
+        0,
+        2.95
+      ],
+      "model": "kit.plant.potted",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_82cjnviy9o",
+      "kind": "prop",
+      "position": [
+        -47,
+        4,
+        -58.95
+      ],
+      "model": "kit.sofa.armchair",
+      "yaw": 0.349,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 3
+    },
+    {
+      "id": "prop_e9vx971z1m",
+      "kind": "prop",
+      "position": [
+        -45.7,
+        4,
+        -58.95
+      ],
+      "model": "kit.sofa.armchair",
+      "yaw": -0.349,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 3
     }
   ],
   "factions": [],
@@ -41397,7 +41908,8 @@
         "options": {
           "offices": "duty",
           "hall": "open",
-          "landing": "lounge"
+          "landing": "lounge",
+          "upper": "arch"
         }
       }
     },
