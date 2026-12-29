@@ -491,6 +491,8 @@ const MOUNT_LIGHT_BACK = new Vector3(0, 0, -0.15);
 
 /** The muzzle a character's shots leave: the mounted gun's they are at, else the gun's in their hand. */
 const SWARM_LAUNCHER = 'core.swarm';
+const AHEAD = new Vector3(0, 0, 1);
+const SWARM_WAY = new Vector3();
 
 const firingMuzzle = (g: GunFx | undefined) => g?.mounted ?? g?.muzzle;
 
@@ -7260,7 +7262,6 @@ export class GameView {
       } else if (look === 'molotov') this.lasting.want(`proj:${id}`, 'fire.ball', { x: pos[0], y: pos[1], z: pos[2] }, ballPlace(moved, calm));
       if (look === 'flareShot') this.flareShotFx(id, p, pos, now);
       if (this.empFx.times.on(`p${id}`, now)) this.empFx.halo(`p${id}`, { x: pos[0], y: pos[1] + 0.42, z: pos[2] }, 0.13, now);
-      if (look === 'swarm' && (p.node.metadata as { launched?: boolean } | null)?.launched) this.swarmFx?.fly(id, p.at, moved, now);
       if (look && ARSENAL_LOOKS.has(look)) animateArsenalProjectile(p.node, look, now, moved, p.born);
       // Grenades tumble while they fly and lie still where they stop.
       else if (look === 'frag' || look === 'vortexNade' || look === 'smoke') {
@@ -7539,9 +7540,13 @@ export class GameView {
 
   /**
    * Is a rocket that starts at `from` the Swarm Launcher's? The Bamboo Rockets look the same to the match, and keep the
-   * flame they have: whoever stands nearest with either of the two in hand fired it.
+   * flame they have: the gun in its shooter's hands says (the snapshot names them), or, not one of the two any more,
+   * whoever stands nearest with either.
    */
   private swarmLaunched(from: readonly number[]): boolean {
+    const by = this.avatars.get(from[4] ?? -1);
+    const held = by && by.weaponSlot > 0 ? weaponByCode(by.weaponSlot) : undefined;
+    if (held?.projectile?.visual === 'swarm') return held.id === SWARM_LAUNCHER;
     let best = Infinity;
     let launcher = false;
     for (const a of this.avatars.values()) {
@@ -8981,11 +8986,18 @@ export class GameView {
     for (const lay of this.onMuzzle) lay();
     this.impacts.settleStarts(this.scene.getFrameId());
     // Stream pieces in their first moments: off the muzzle, blending into the host's path.
-    for (const p of this.projectiles.values()) {
-      if (!p.stream) continue;
-      const at = streamPoint(p.stream, p.at, now, this.streamAt);
-      p.node.position.set(at.x, at.y, at.z);
-      if (now - p.stream.born > 1000) p.stream = undefined;
+    for (const [id, p] of this.projectiles) {
+      if (p.stream) {
+        const at = streamPoint(p.stream, p.at, now, this.streamAt);
+        p.node.position.set(at.x, at.y, at.z);
+        if (now - p.stream.born > 1000) p.stream = undefined;
+      }
+      // A Swarm rocket's flame is behind it where it is drawn, not where the host has it.
+      if (this.swarmFx && (p.node.metadata as { launched?: boolean } | null)?.launched) {
+        if (p.movedAt === undefined) SWARM_WAY.setAll(0);
+        else p.node.getDirectionToRef(AHEAD, SWARM_WAY);
+        this.swarmFx.fly(id, p.node.position, SWARM_WAY, now);
+      }
     }
     this.steadyArcs.update(now);
     for (const a of this.avatars.values()) {

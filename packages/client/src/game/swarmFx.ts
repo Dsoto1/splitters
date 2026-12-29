@@ -40,6 +40,8 @@ export const SWARM_TUBES = [[-0.045, 0.035], [0.045, 0.035], [-0.045, -0.035], [
 /** How far out the tubes' flames lean, for each metre their tube is off the middle, and how long they are (m): others', and your own, seen from behind the launcher. */
 const SPLAY = [3, 3] as const;
 const LONG = [0.24, 0.28] as const;
+/** The round glow at a tube, in flame widths: your own reaches past the launcher's edge, which hides the tubes from you. */
+const GLOW = [1.8, 3.4] as const;
 
 const TRAIL_POINTS = 8;
 /** The nozzle, behind the rocket's middle (m). */
@@ -88,7 +90,7 @@ export function tubeBurn(ms: number, calm: boolean): number {
 }
 
 /** A flame's points and triangles: two blades of six and five rows, three points across each, and the round glow. */
-const FLAME = [ROUND + 1 + 33, ROUND + 36] as const;
+const FLAME = [ROUND * 2 + 1 + 33, ROUND * 3 + 36] as const;
 const FLAMES = SWARM_FX.flames + SWARM_FX.volleys * SWARM_TUBES.length;
 const VERTS = FLAMES * FLAME[0] + SWARM_FX.trails * (TRAIL_POINTS + 1) * 3;
 const TRIS = FLAMES * FLAME[1] + SWARM_FX.trails * TRAIL_POINTS * 4;
@@ -135,7 +137,7 @@ export class SwarmFx {
     });
   }
 
-  /** A rocket where it is now, `dir` its heading (as long as it moved; nothing while it hasn't). */
+  /** A rocket where it is drawn now, `dir` its heading (nothing until it has one). */
   fly(id: number, at: Vector3, dir: Vector3, now: number): void {
     let r = this.rockets.get(id);
     if (!r) {
@@ -149,6 +151,7 @@ export class SwarmFx {
       this.rockets.set(id, r);
     }
     r.at.copyFrom(at);
+    this.mesh.setEnabled(true);
     const far = dir.length();
     if (far > 1e-3) {
       dir.scaleToRef(1 / far, r.dir);
@@ -242,7 +245,7 @@ export class SwarmFx {
         const lean = SPLAY[s.own ? 1 : 0];
         Vector3.TransformNormalFromFloatsToRef((t[0] - s.mid[0]) * lean, (t[1] - s.mid[1]) * lean, 1, m, WAY);
         WAY.normalize();
-        this.flame(AT, WAY, eye, LONG[s.own ? 1 : 0] * (0.55 + 0.45 * burn), 0.042, s.calm ? burn : 0.35 + 0.65 * burn, 1.8);
+        this.flame(AT, WAY, eye, LONG[s.own ? 1 : 0] * (0.55 + 0.45 * burn), 0.042, s.calm ? burn : 0.35 + 0.65 * burn, GLOW[s.own ? 1 : 0]);
       }
     }
     // Only what this picture holds goes to the card (nothing to show: one triangle of no size, for the warm-up's draw).
@@ -310,12 +313,20 @@ export class SwarmFx {
     Vector3.CrossToRef(SEE, Math.abs(SEE.y) > 0.95 ? X : Y, SIDE);
     SIDE.normalize();
     Vector3.CrossToRef(SIDE, SEE, UP);
+    // (White-hot in the middle, still full well out, then softly nothing: two rings.)
     const mid = this.point(at.x, at.y, at.z, HOT, a);
     for (let k = 0; k < ROUND; k++) {
       const c = COS[k]! * wide * glow;
       const n = SIN[k]! * wide * glow;
-      this.point(at.x + SIDE.x * c + UP.x * n, at.y + SIDE.y * c + UP.y * n, at.z + SIDE.z * c + UP.z * n, WARM, 0);
-      this.tri(mid, mid + 1 + k, mid + 1 + ((k + 1) % ROUND));
+      const x = SIDE.x * c + UP.x * n;
+      const y = SIDE.y * c + UP.y * n;
+      const z = SIDE.z * c + UP.z * n;
+      const p = this.point(at.x + x * 0.6, at.y + y * 0.6, at.z + z * 0.6, WARM, a * 0.7);
+      this.point(at.x + x, at.y + y, at.z + z, TIP, 0);
+      const q = mid + 1 + ((k + 1) % ROUND) * 2;
+      this.tri(mid, p, q);
+      this.tri(p, p + 1, q);
+      this.tri(p + 1, q + 1, q);
     }
   }
 

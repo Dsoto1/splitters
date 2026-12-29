@@ -69,7 +69,7 @@ describe("the Swarm Launcher's flames and trails", () => {
   it('far rockets and Low have the flame alone', () => {
     const near = sky();
     fly(near, 1, 200);
-    const flame = 46;
+    const flame = 66;
     expect(near.fx.counts().triangles).toBeGreaterThan(flame);
     const far = sky();
     fly(far, 1, 200, SWARM_FX.trailFar + 5);
@@ -84,7 +84,7 @@ describe("the Swarm Launcher's flames and trails", () => {
     let x = 0;
     const tubes = [[-1, 0, 0], [1, 0, 0], [-1, 1, 0], [1, 1, 0]] as const;
     s.fx.leave(() => Matrix.Translation(x, 0, 0), tubes, 0, false);
-    expect(s.draw(10)).toMatchObject({ volleys: 1, triangles: 184 });
+    expect(s.draw(10)).toMatchObject({ volleys: 1, triangles: 264 });
     const first = s.mesh.getVerticesData('position')![0]!;
     x = 3;
     s.draw(20);
@@ -126,7 +126,7 @@ describe("the Swarm Launcher's flames and trails", () => {
       s.draw(10);
       const p = s.mesh.getVerticesData('position')!;
       for (let k = 0; k < 4; k++) {
-        const [root, tip] = [k * 44 + 3, k * 44 + 15].map((v) => [p[v * 3]!, p[v * 3 + 1]!, p[v * 3 + 2]!]);
+        const [root, tip] = [k * 54 + 3, k * 54 + 15].map((v) => [p[v * 3]!, p[v * 3 + 1]!, p[v * 3 + 2]!]);
         const d = [0, 1, 2].map((j) => tip![j]! - root![j]!);
         expect(d[2]!).toBeGreaterThan(0.1);
         expect((Math.atan2(Math.hypot(d[0]!, d[1]!), d[2]!) * 180) / Math.PI).toBeLessThan(10.1);
