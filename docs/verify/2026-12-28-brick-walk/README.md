@@ -108,9 +108,15 @@ The two states differ no more than two counts of the same state. (The table abov
 |---|---:|
 | Main | 0 |
 | This branch | 629 |
-| With the avenue one-way southbound (step 120b, on a copy) | 0 |
+| With the avenue one-way southbound (step 120b) | 0 |
 
-Step 120b is written but **not placed**: the step tool can't set that tick yet (`patches/path-one-way-step.patch`). Until then one test fails, `mountedRefresh.test.ts`, at 27 m driven where it asks for 35.
+Step 120b is placed. On the whole avenue a bot going north no longer follows the road's line, but its own route. Eight drives north (`scripts/drives-north.mts`), 45 s each:
+
+| | Arrived | Ticks stood still |
+|---|---:|---:|
+| Main | 6 of 8 | 4,140 |
+| This branch before the step | 7 of 8 | 2,346 |
+| With the step | 8 of 8 | 0 |
 
 ## Not tried
 
