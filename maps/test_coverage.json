@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_yq4dzm4wmqfhyxxw",
-      "revision": 96,
-      "contentHash": "sha256:c7a280f7ba829cd71902846c33fbb68ef35891ba048f1eb2876b1ab20fec8cc9",
+      "versionId": "v_k5sjiipxym4opyna",
+      "revision": 97,
+      "contentHash": "sha256:c4e543d8ac1c5781c03d804a2fa8c86cf93858b84d5e31ec8e367dc789b123d5",
       "schemaVersion": 82,
-      "releasedAt": "2026-12-29T14:51:56.033Z"
+      "releasedAt": "2026-12-29T18:41:48.340Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -8569,6 +8569,15 @@
       "piece": "setpiece.roof_tower",
       "x": -19,
       "y": -1,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false
+    },
+    {
+      "id": "setpiece_uqzunbsfoe",
+      "piece": "setpiece.honors_wall",
+      "x": -19,
+      "y": 3,
       "z": 0,
       "rotation": 0,
       "mirror": false

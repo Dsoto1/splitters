@@ -152,19 +152,21 @@ export const rangeHoodMesh = piece((m, seed, size, g, look, level) => {
     }
   }
   // The canopy: a deep rim, a slope to the duct, the duct.
-  box(m, [-X, y1, -Z], [X, y2, Z], lit(steel), ['nz', 'py', 'ny']);
+  // (Its front lies 4 mm behind the band on it.)
+  const F = Z - 0.004;
+  box(m, [-X, y1, -Z], [X, y2, F], lit(steel), ['nz', 'py', 'ny']);
   const [dw, dz, y3] = [0.45, -Z + 0.5, y2 + 0.42];
   const slope = (p, n) => scale3(steel, 0.86 + 0.14 * n[1] + 0.06 * n[2]);
-  quadN(m, [-X, y2, Z], [X, y2, Z], [dw, y3, dz], [-dw, y3, dz], [0, 1, 1], slope);
-  for (const s of [-1, 1]) quadN(m, [s * X, y2, -Z], [s * X, y2, Z], [s * dw, y3, dz], [s * dw, y3, -Z], [s, 1, 0], slope);
+  quadN(m, [-X, y2, F], [X, y2, F], [dw, y3, dz], [-dw, y3, dz], [0, 1, 1], slope);
+  for (const s of [-1, 1]) quadN(m, [s * X, y2, -Z], [s * X, y2, F], [s * dw, y3, dz], [s * dw, y3, -Z], [s, 1, 0], slope);
   box(m, [-dw, y3, -Z], [dw, h, dz], lit(steel), ['nz', 'ny', 'py']);
   // Under it the grease filters: dark, in slats.
-  quadN(m, [-X, y1 + 0.05, -Z], [X, y1 + 0.05, -Z], [X, y1 + 0.05, Z], [-X, y1 + 0.05, Z], [0, -1, 0], scale3(steel, 0.22));
+  quadN(m, [-X, y1 + 0.05, -Z], [X, y1 + 0.05, -Z], [X, y1 + 0.05, F], [-X, y1 + 0.05, F], [0, -1, 0], scale3(steel, 0.22));
   if (level === 0) {
-    for (const s of [-1, 1]) box(m, [s > 0 ? X - 0.02 : -X, y1, -Z], [s > 0 ? X : -X + 0.02, y1 + 0.05, Z], scale3(steel, 0.6), ['py', s > 0 ? 'px' : 'nx']);
+    for (const s of [-1, 1]) box(m, [s > 0 ? X - 0.02 : -X, y1, -Z], [s > 0 ? X : -X + 0.02, y1 + 0.05, F], scale3(steel, 0.6), ['py', 'pz', s > 0 ? 'px' : 'nx']);
     for (let i = 0; i < 6; i++) { const x = -X + 0.1 + ((w - 0.2) * i) / 6; for (let k = 0; k < 4; k++) box(m, [x + 0.02, y1 + 0.02, -Z + 0.16 + k * 0.2], [x + (w - 0.2) / 6 - 0.02, y1 + 0.045, -Z + 0.26 + k * 0.2], scale3(steel, 0.42), ['py']); }
     // A band along the rim's front, the rail with its ladles.
-    box(m, [-X + 0.05, y1 + 0.03, Z - 0.001], [X - 0.05, y1 + 0.05, Z], scale3(steel, 0.6), ['nz']);
+    box(m, [-X + 0.05, y1 + 0.03, F], [X - 0.05, y1 + 0.05, Z], scale3(steel, 0.6), ['nz']);
     const ry = y1 - 0.12;
     cyl(m, 0, ry, -Z + 0.07, -X + 0.15, X - 0.15, 0.011, 6, scale3(steel, 1.15), { caps: '01' });
     for (const x of [-X + 0.2, X - 0.2]) box(m, [x - 0.012, ry - 0.012, -Z + 0.018], [x + 0.012, ry + 0.012, -Z + 0.07], scale3(steel, 0.8), ['nz']);
@@ -190,10 +192,10 @@ export const washStationMesh = piece((m, seed, size, g, look, level) => {
   const [bz0, bz1] = [-Z + 0.14, Z - 0.09];
   if (level === 0) {
     const xs = [-X, ...bowls.flat(), X];
-    for (let i = 0; i < xs.length - 1; i += 2) box(m, [xs[i], top - 0.04, -Z + 0.03], [xs[i + 1], top, Z], c, ['nz']);
+    for (let i = 0; i < xs.length - 1; i += 2) box(m, [xs[i], top - 0.04, -Z + 0.03], [xs[i + 1], top, Z], c, ['nz', ...(i ? ['nx'] : []), ...(i < xs.length - 2 ? ['px'] : [])]);
     for (const [a, b] of bowls) {
-      box(m, [a, top - 0.04, -Z + 0.03], [b, top, bz0], c, ['nz', 'px', 'nx']);
-      box(m, [a, top - 0.04, bz1], [b, top, Z], c, ['px', 'nx']);
+      box(m, [a, top - 0.04, -Z + 0.03], [b, top, bz0], c, ['nz', 'pz', 'px', 'nx']);
+      box(m, [a, top - 0.04, bz1], [b, top, Z], c, ['nz', 'px', 'nx']);
       const y = top - 0.26;
       quadN(m, [a, y, bz0], [b, y, bz0], [b, y, bz1], [a, y, bz1], [0, 1, 0], scale3(steel, 0.5));
       quadN(m, [a, y, bz0], [b, y, bz0], [b, top, bz0], [a, top, bz0], [0, 0, 1], scale3(steel, 0.62));
@@ -268,18 +270,19 @@ export const coldRoomMesh = piece((m, seed, size, g, look, level) => {
   const r = rng(seed);
   const out = lit(panel);
   const inside = (p, n) => scale3(panel, n[1] < -0.5 ? 0.86 : 1.04);
-  // Outside and inside skins, the roof, the front beside and over the opening.
+  // Outside and inside skins, the roof, the front beside and over the opening. (The skins lie behind the frame, the plate and the seams on them.)
+  const [A, F] = [X - 0.004, Z - 0.012];
   for (const s of [-1, 1]) {
-    quadN(m, [s * X, 0, -Z], [s * X, 0, Z], [s * X, h, Z], [s * X, h, -Z], [s, 0, 0], out);
+    quadN(m, [s * A, 0, -Z], [s * A, 0, F], [s * A, h, F], [s * A, h, -Z], [s, 0, 0], out);
     quadN(m, [s * (X - T), 0.02, -Z + T], [s * (X - T), 0.02, Z - T], [s * (X - T), h - T, Z - T], [s * (X - T), h - T, -Z + T], [-s, 0, 0], inside);
-    quadN(m, [s * O, 0, Z], [s * X, 0, Z], [s * X, h, Z], [s * O, h, Z], [0, 0, 1], out);
+    quadN(m, [s * O, 0, F], [s * X, 0, F], [s * X, h, F], [s * O, h, F], [0, 0, 1], out);
     quadN(m, [s * O, 0, Z - T], [s * (X - T), 0, Z - T], [s * (X - T), h - T, Z - T], [s * O, h - T, Z - T], [0, 0, -1], inside);
     quadN(m, [s * O, 0, Z - T], [s * O, 0, Z], [s * O, oh, Z], [s * O, oh, Z - T], [-s, 0, 0], () => scale3(steel, 0.9));
   }
-  quadN(m, [-O, oh, Z], [O, oh, Z], [O, h, Z], [-O, h, Z], [0, 0, 1], out);
+  quadN(m, [-O, oh, F], [O, oh, F], [O, h, F], [-O, h, F], [0, 0, 1], out);
   quadN(m, [-O, oh, Z - T], [O, oh, Z - T], [O, h - T, Z - T], [-O, h - T, Z - T], [0, 0, -1], inside);
   quadN(m, [-O, oh, Z - T], [O, oh, Z - T], [O, oh, Z], [-O, oh, Z], [0, -1, 0], () => scale3(steel, 0.7));
-  quadN(m, [-X, h, -Z], [X, h, -Z], [X, h, Z], [-X, h, Z], [0, 1, 0], scale3(panel, 0.8));
+  quadN(m, [-X, h, -Z], [X, h, -Z], [X, h, F], [-X, h, F], [0, 1, 0], scale3(panel, 0.8));
   quadN(m, [-X, 0, -Z], [X, 0, -Z], [X, h, -Z], [-X, h, -Z], [0, 0, -1], out);
   quadN(m, [-X + T, 0.02, -Z + T], [X - T, 0.02, -Z + T], [X - T, h - T, -Z + T], [-X + T, h - T, -Z + T], [0, 0, 1], inside);
   quadN(m, [-X + T, h - T, -Z + T], [X - T, h - T, -Z + T], [X - T, h - T, Z - T], [-X + T, h - T, Z - T], [0, -1, 0], inside);
@@ -291,16 +294,16 @@ export const coldRoomMesh = piece((m, seed, size, g, look, level) => {
     // The panels' seams, outside on the sides and the front, inside on all three walls.
     const line = (a, b, want) => quadN(m, [a[0], a[1], a[2]], [b[0], a[1], b[2]], [b[0], b[1], b[2]], [a[0], b[1], a[2]], want, seam);
     for (const s of [-1, 1]) for (const z of [-0.4, 0.4]) {
-      line([s * (X + 0 * P), 0.05, z - 0.006], [s * X, h - 0.03, z + 0.006], [s, 0, 0]);
+      line([s * X, 0.05, z - 0.006], [s * X, h - 0.03, z + 0.006], [s, 0, 0]);
       line([s * (X - T - P / 4), 0.05, z - 0.006], [s * (X - T - P / 4), h - T - 0.02, z + 0.006], [-s, 0, 0]);
     }
     for (const x of [-0.72, 0, 0.72]) line([x - 0.006, 0.05, -Z + T + P / 4], [x + 0.006, h - T - 0.02, -Z + T + P / 4], [0, 0, 1]);
     // Kick plates and the frame round the opening.
     for (const s of [-1, 1]) {
       const [a, b] = [Math.min(s * O, s * (O + 0.09)), Math.max(s * O, s * (O + 0.09))];
-      box(m, [a, 0, Z - 0.03], [b, oh + 0.09, Z + 0], lit(steel), ['nz', 'ny']);
+      box(m, [a, 0, Z - 0.03], [b, oh + 0.09, Z + 0], lit(steel), ['nz', 'ny', s > 0 ? 'nx' : 'px']);
     }
-    box(m, [-O, oh, Z - 0.03], [O, oh + 0.09, Z], lit(steel), ['nz', 'px', 'nx']);
+    box(m, [-O, oh, Z - 0.03], [O, oh + 0.09, Z], lit(steel), ['nz', 'ny', 'px', 'nx']);
   }
   // The fan housing under the ceiling at the back: a steel box, two dark rounds with their guards.
   const [fy0, fy1, fz] = [h - T - 0.46, h - T - 0.04, -Z + T + 0.42];
@@ -332,7 +335,7 @@ export const coldRoomMesh = piece((m, seed, size, g, look, level) => {
   }
   if (level === 0) {
     // By the opening: the thermometer's plate.
-    box(m, [O + 0.11, 1.52, Z - 0.012], [O + 0.18, 1.7, Z], lit(hex('#d7dade')), ['nz']);
+    box(m, [O + 0.11, 1.52, F], [O + 0.18, 1.7, Z - 0.004], lit(hex('#d7dade')), ['nz']);
     m.boxes = [
       [-X, 0, -Z, -X + T, h, Z], [X - T, 0, -Z, X, h, Z], [-X + T, 0, -Z, X - T, h, -Z + T],
       [-X + T, 0, Z - T, -O, h, Z], [O, 0, Z - T, X - T, h, Z], [-O, oh, Z - T, O, h, Z],

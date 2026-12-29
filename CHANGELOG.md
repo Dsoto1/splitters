@@ -36,7 +36,7 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: DeVarne Hall's third-floor landing is a study lounge, with a sofa, class photographs and a desk by the window.
 - St. Jasper's Military Academy: the mounted machine gun on DeVarne Hall's roof is gone; the sniper rifle stays.
 - St. Jasper's Military Academy: DeVarne Hall's gate tower is a whole tower on the roof too, with a room you can walk through.
-- St. Jasper's Military Academy: Wexcombe Hall's mess hall serves a meal: trays, a roast with potatoes and vegetables, bread and fruit, a menu on the wall; its kitchen has a hood, a wash sink and a walk-in freezer.
+- St. Jasper's Military Academy: Wexcombe Hall's mess hall serves a meal: trays, a roast with potatoes and vegetables, bread and fruit, a menu on the wall; its kitchen has a hood, a wash sink and three walk-in freezers side by side.
 - MapMaker: a mess hall's kitchen pieces (range hood, wash sink, prep things, walk-in freezer, delivery corner), a menu board, and serving lines with a beginning and an end.
 - St. Jasper's Military Academy: Brennock Hall's stair to the roof has a low stone cover with battlements, and the empty square corner beside it is gone.
 - St. Jasper's Military Academy: ten bare rooms and landings have a use, among them a small museum over Coldbrook Gate, a trunk room and a porter's room.
