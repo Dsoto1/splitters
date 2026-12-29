@@ -156,12 +156,12 @@ export function propGroup(def: Pick<PropDefinition, 'category'>): string {
  * `tiles-core`, `tiles-desert`), props by the content pack they come from
  * (`props-<pack>`, content/props/<pack>.json: the tools pass it, the client
  * reads the atlas from thumbs/palette.json), vehicles and turrets share one,
- * and so do the generated species (`environment`) and the kit families (`kitprops`).
+ * and so do the generated species (`environment`); our own kit's go by their type (`kit-<type>`, content/kitprops/<type>.json).
  */
 export function atlasGroup(key: string, propPack?: string): string {
   if (key.startsWith('tile:')) return `tiles-${key.slice(5).split('.')[0]}`;
   if (key.startsWith('prop:env.')) return 'environment';
-  if (key.startsWith('prop:kit.')) return 'kitprops';
+  if (key.startsWith('prop:kit.')) return `kit-${key.split('.')[1]}`;
   if (key.startsWith('mount:')) return 'vehicles';
   if (key.startsWith('setpiece:') || key.startsWith('propgroup:')) return 'setpieces';
   return propPack ? `props-${propPack}` : 'other';

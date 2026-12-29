@@ -1054,6 +1054,469 @@
           }
         }
       ]
+    },
+    {
+      "id": "kit.door.leaf_dorm",
+      "displayName": "Door Leaf, Dorm",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: framed oak with six raised panels, hinges and a brass kick plate; the rail at 1.68-1.86 m is left plain for a room's number. A leaf without its frame and its handles, for doors put together from parts (docs/design/2026-12-28-modular-doors.md; its hardware is kit.hardware.*): its hinge edge at x = -w/2, both faces alike, so turned half round it is the other hand's. As a still prop it collides as its slab."
+      },
+      "size": [
+        1.88,
+        2.54,
+        0.104
+      ],
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "doorleaf",
+        "leaf": "dorm"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 14
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "oak",
+          "seed": 79501,
+          "look": {
+            "wood": "#7a5232",
+            "brass": "#b48a3a",
+            "jitter": 0.06,
+            "grime": 0.25
+          }
+        },
+        {
+          "index": 1,
+          "name": "walnut",
+          "seed": 79502,
+          "look": {
+            "wood": "#4c3222",
+            "brass": "#b48a3a",
+            "jitter": 0.06,
+            "grime": 0.25
+          }
+        },
+        {
+          "index": 2,
+          "name": "light",
+          "seed": 79504,
+          "look": {
+            "wood": "#a67a4c",
+            "brass": "#b48a3a",
+            "jitter": 0.06,
+            "grime": 0.22
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.door.leaf_panel",
+      "displayName": "Door Leaf, Painted",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: the dorm leaf's six panels under a coat of paint, for houses, halls and offices; the rail at 1.68-1.86 m is left plain for a room's number. A leaf without its frame and its handles, for doors put together from parts (docs/design/2026-12-28-modular-doors.md; its hardware is kit.hardware.*): its hinge edge at x = -w/2, both faces alike, so turned half round it is the other hand's. As a still prop it collides as its slab."
+      },
+      "size": [
+        1.88,
+        2.54,
+        0.104
+      ],
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "glazed",
+      "generator": {
+        "kind": "doorleaf",
+        "leaf": "dorm"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 14
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "white",
+          "seed": 79503,
+          "look": {
+            "paint": "#dcd8cc",
+            "brass": "#a9863f",
+            "grime": 0.18
+          }
+        },
+        {
+          "index": 1,
+          "name": "navy",
+          "seed": 79505,
+          "look": {
+            "paint": "#3a5070",
+            "brass": "#a9863f",
+            "grime": 0.18
+          }
+        },
+        {
+          "index": 2,
+          "name": "green",
+          "seed": 79506,
+          "look": {
+            "paint": "#436a52",
+            "brass": "#a9863f",
+            "grime": 0.18
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.door.leaf_entrance",
+      "displayName": "Door Leaf, Oak Entrance",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: oak planks in a nailed frame, a small barred window at eye height. A leaf without its frame and its handles, for doors put together from parts (docs/design/2026-12-28-modular-doors.md; its hardware is kit.hardware.*): its hinge edge at x = -w/2, both faces alike, so turned half round it is the other hand's. As a still prop it collides as its slab."
+      },
+      "size": [
+        1.44,
+        2.94,
+        0.14
+      ],
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "doorleaf",
+        "leaf": "entrance"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 14
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "oak",
+          "seed": 79511,
+          "look": {
+            "wood": "#6f4a2c",
+            "iron": "#26282b",
+            "jitter": 0.1,
+            "grime": 0.3
+          }
+        },
+        {
+          "index": 1,
+          "name": "dark",
+          "seed": 79512,
+          "look": {
+            "wood": "#46301f",
+            "iron": "#1f2123",
+            "jitter": 0.1,
+            "grime": 0.3
+          }
+        },
+        {
+          "index": 2,
+          "name": "weathered",
+          "seed": 79513,
+          "look": {
+            "wood": "#7d7466",
+            "iron": "#33302d",
+            "jitter": 0.12,
+            "grime": 0.35
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.door.leaf_chapel",
+      "displayName": "Door Leaf, Chapel",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: planks under half a round head (springs at 1.7 m, 3.2 m at the crown: the ring of stones over it still stands under a 3.5 m ceiling), a nailed border along the curve. A leaf without its frame and its handles, for doors put together from parts (docs/design/2026-12-28-modular-doors.md; its hardware is kit.hardware.*): its hinge edge at x = -w/2, both faces alike, so turned half round it is the other hand's. As a still prop it collides as its slab."
+      },
+      "size": [
+        1.5,
+        3.2,
+        0.132
+      ],
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "doorleaf",
+        "leaf": "chapel",
+        "spring": 1.7
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 14
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "red",
+          "seed": 79521,
+          "look": {
+            "wood": "#8f2a20",
+            "iron": "#26282b",
+            "jitter": 0.06,
+            "grime": 0.25
+          },
+          "grain": 0.25
+        },
+        {
+          "index": 1,
+          "name": "oak",
+          "seed": 79522,
+          "look": {
+            "wood": "#6b4a30",
+            "iron": "#26282b",
+            "jitter": 0.1,
+            "grime": 0.3
+          }
+        },
+        {
+          "index": 2,
+          "name": "green",
+          "seed": 79523,
+          "look": {
+            "wood": "#2f4a38",
+            "iron": "#26282b",
+            "jitter": 0.06,
+            "grime": 0.25
+          },
+          "grain": 0.25
+        }
+      ]
+    },
+    {
+      "id": "kit.door.leaf_gothic",
+      "displayName": "Door Leaf, Pointed Arch",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: the chapel leaf's planks under half a pointed arch (the Pointed doorway's: springs at 1 m, 3.2 m at the point, each side an arc of 2.36 m: the ring of stones over it still stands under a 3.5 m ceiling), a nailed border along the curve. A leaf without its frame and its handles, for doors put together from parts (docs/design/2026-12-28-modular-doors.md; its hardware is kit.hardware.*): its hinge edge at x = -w/2, both faces alike, so turned half round it is the other hand's. As a still prop it collides as its slab."
+      },
+      "size": [
+        1.5,
+        3.2,
+        0.132
+      ],
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "doorleaf",
+        "leaf": "chapel",
+        "spring": 1
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 14
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "red",
+          "seed": 79585,
+          "look": {
+            "wood": "#8f2a20",
+            "iron": "#26282b",
+            "jitter": 0.06,
+            "grime": 0.25
+          },
+          "grain": 0.25
+        },
+        {
+          "index": 1,
+          "name": "oak",
+          "seed": 79586,
+          "look": {
+            "wood": "#6b4a30",
+            "iron": "#26282b",
+            "jitter": 0.1,
+            "grime": 0.3
+          }
+        },
+        {
+          "index": 2,
+          "name": "green",
+          "seed": 79587,
+          "look": {
+            "wood": "#2f4a38",
+            "iron": "#26282b",
+            "jitter": 0.06,
+            "grime": 0.25
+          },
+          "grain": 0.25
+        }
+      ]
+    },
+    {
+      "id": "kit.door.leaf_gym",
+      "displayName": "Door Leaf, Glazed",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a painted steel frame round one tall pane and a pressed panel, a steel kick plate. The pane is drawn as dark glass with the sky's light on it: nothing is seen through a kit prop. A leaf without its frame and its handles, for doors put together from parts (docs/design/2026-12-28-modular-doors.md; its hardware is kit.hardware.*): its hinge edge at x = -w/2, both faces alike, so turned half round it is the other hand's. As a still prop it collides as its slab."
+      },
+      "size": [
+        1.44,
+        2.94,
+        0.104
+      ],
+      "bounds": "within",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "doorleaf",
+        "leaf": "gym"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 14
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "maroon",
+          "seed": 79531,
+          "look": {
+            "paint": "#7a1f27",
+            "steel": "#b9bdc1",
+            "glass": "#41606e"
+          }
+        },
+        {
+          "index": 1,
+          "name": "navy",
+          "seed": 79532,
+          "look": {
+            "paint": "#22344f",
+            "steel": "#b9bdc1",
+            "glass": "#41606e"
+          }
+        },
+        {
+          "index": 2,
+          "name": "grey",
+          "seed": 79533,
+          "look": {
+            "paint": "#5b6167",
+            "steel": "#c3c7ca",
+            "glass": "#41606e"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.door.leaf_utility",
+      "displayName": "Door Leaf, Utility",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: sheet steel with two pressed fields, a louvred vent and a rubbing strip. A leaf without its frame and its handles, for doors put together from parts (docs/design/2026-12-28-modular-doors.md; its hardware is kit.hardware.*): its hinge edge at x = -w/2, both faces alike, so turned half round it is the other hand's. As a still prop it collides as its slab."
+      },
+      "size": [
+        1.88,
+        2.54,
+        0.104
+      ],
+      "bounds": "within",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "doorleaf",
+        "leaf": "utility"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 14
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "grey",
+          "seed": 79541,
+          "look": {
+            "paint": "#7f8a90",
+            "steel": "#a9adb1"
+          }
+        },
+        {
+          "index": 1,
+          "name": "green",
+          "seed": 79542,
+          "look": {
+            "paint": "#4f6354",
+            "steel": "#a9adb1"
+          }
+        },
+        {
+          "index": 2,
+          "name": "sand",
+          "seed": 79543,
+          "look": {
+            "paint": "#a3947a",
+            "steel": "#a9adb1"
+          }
+        }
+      ]
     }
   ]
 }

@@ -159,8 +159,8 @@ the map format is as it was.
 **Beside Duplicate:** a number (1 to 24) and N, E, S, W. Each copy touches the one before it.
 - Buildings go on by whole bays, tiles and kit pieces by whole cells, props and blocks by their own size, turned as they
   stand. Spawns, lights and other things without a size: 4 m apart.
-- A building an odd number of bays wide keeps one bay (4 m) free. (Two may share an 8 m cell since 28 Dec 2026, so a
-  flush row could be had now; Repeat keeps its rule until that is decided.)
+- A building an odd number of bays wide stands flush too (28 Dec 2026: two may share an 8 m cell; before, one bay stayed
+  free).
 - Linked copies stay linked, groups stay groups, a lift takes its own platform along.
 - Props on a slope follow the ground, and a building that snaps to the ground takes what is in it along.
 - It stops where something is in the way, or at what a map can hold, and says what.

@@ -13,7 +13,8 @@ import { SIDE_DIRS, type LocalBox, type Side, type TileDefinition } from '../map
 import { rotateSide, rotateXZ, type WorldBox } from '../map/geometry.ts';
 import { SET_PIECE_GRID, copyLook, expandSetPieces, mirrorWidth, piecesFor, placePoint, setPieceBays, setPieceDoorId, setPieceFootprint, setPiecePartId, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
-import { ADAPT_RULES, BlockEntity, SET_PIECE_ROLES, type MapEntity, type AdaptRule, type BuildingData, type BuildingDeck, type BuildingFloorHole, type FloorQuarter, FLOOR_QUARTERS, type SetPieceRoleValues, type SurfaceStyle, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type SetPieceRole, type TilePlacement } from '../map/schema.ts';
+import { ADAPT_RULES, BlockEntity, DOOR_STYLE_LABELS, SET_PIECE_ROLES, type MapEntity, type AdaptRule, type BuildingData, type BuildingDeck, type BuildingFloorHole, type FloorQuarter, FLOOR_QUARTERS, type SetPieceRoleValues, type SurfaceStyle, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type SetPieceRole, type TilePlacement } from '../map/schema.ts';
+import { doorwayOf, oneSize } from '../map/doorMakes.ts';
 import { buildingChecks } from './adapting.ts';
 import { LADDER_MAX_STOREYS, LONG_STAIRS, SIDE_EXIT_STAIRS, STACKING_STAIRS, TURNING_STAIRS, WIDE_STAIRS, sameExitKinds, stairApproach, stairExits, wellBays as wellBaysOf, wideExit } from './buildingShapes.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
@@ -42,7 +43,7 @@ export const BUILD_PARTS = ['room', 'floor', 'wall', 'opening', 'stair', 'deck',
 export type BuildPart = (typeof BUILD_PARTS)[number];
 export const BUILD_PART_LABELS: Record<BuildPart, string> = { room: 'Room', floor: 'Floor', wall: 'Wall', opening: 'Opening', stair: 'Stair', deck: 'Deck', steps: 'Steps', seats: 'Seats', hole: 'Floor hole', ceiling: 'Ceiling', roof: 'Roof', post: 'Post', erase: 'Erase' };
 /** Openings the Parts tab offers (the edge styles; phase 1 lists those that read as a building's): one bay, or two at a corner. */
-export const BUILD_OPENINGS: readonly BuildingEdgeStyle[] = ['door', 'door_arched', 'door_room', 'window', 'window_arched', 'window_sash', 'slit', 'arch', 'arch_round', 'wide', 'windows', 'half', 'railing', 'open'];
+export const BUILD_OPENINGS: readonly BuildingEdgeStyle[] = ['door', 'door_round', 'door_gothic', 'door_arched', 'door_room', 'window', 'window_arched', 'window_sash', 'slit', 'arch', 'arch_round', 'wide', 'windows', 'half', 'railing', 'open'];
 /** Stair kinds the phase 1 tool offers (L, U, spiral are phase 2's). */
 export const BUILD_STAIRS: readonly BuildingStair['kind'][] = ['straight', 'l', 'u', 'spiral', 'ramp', 'ladder'];
 
@@ -2856,7 +2857,7 @@ export const bayCellKey = (bx: number, by: number, level: number): string => cel
 // ---------------------------------------------------------------- The wall's card (MapMaker 2c)
 
 /** Edge styles that are doorways a door hangs in (the derived door part, building.ts); a Room doorway only where its edge has a `door`. */
-export const DOORWAY_EDGES: ReadonlySet<BuildingEdgeStyle> = new Set(['door', 'door_arched']);
+export const DOORWAY_EDGES: ReadonlySet<BuildingEdgeStyle> = new Set(['door', 'door_arched', 'door_gothic', 'door_round']);
 
 /** A building's wall as the wall's card shows it (MapMaker 2c, docs/MAPMAKER_SHELL.md "MapMaker 2c"). */
 export interface BuildingWall {
@@ -2947,10 +2948,15 @@ export function doorCommand(doc: MapDocument, e: MapEdge, level: number, door: O
   const key = canonicalEdgeKey(set, g);
   if (!key) return { error: 'No building’s wall here' };
   let style = wall.style as BuildingEdgeStyle;
-  if (door?.kind) style = door.kind === 'arched' ? 'door_arched' : inRoom ? 'door_room' : 'door';
+  // (A pointed doorway keeps its shape when a door that comes in it is hung there, unless it is told another. The doorway holds the shape, not the door.)
+  const { top, ...parts } = door?.parts ?? {};
+  // (Its own door, no kind chosen, told another shape: then it is one of that kind.)
+  if (door && !door.kind && top && (style === 'door_gothic' || style === 'door_round')) door = { ...door, kind: 'chapel' };
+  if (door?.kind) style = doorwayOf(door.kind, inRoom ? 'room' : undefined, { top: top ?? (style === 'door_gothic' ? 'pointed' : undefined) });
+  if (door) door = { ...door, parts: Object.keys(parts).length ? parts : undefined };
   if (style !== wall.style) {
     const why = openingRefusal(st, g, style, wall.corner);
-    if (why) return { error: door?.kind === 'arched' ? `The Arched door needs the arched doorway: ${why.toLowerCase()}` : why };
+    if (why) return { error: oneSize(door?.kind) ? `The ${DOOR_STYLE_LABELS[door!.kind!]} needs the ${EDGE_STYLE_LABELS[style].toLowerCase()}: ${why.toLowerCase()}` : why };
   }
   const refs = building.storeys.flatMap((s) => Object.values(s.edges ?? {}).map((v) => edgeDoorOf(v)?.ref ?? 0));
   const ref = wall.door?.ref ?? Math.max(0, ...refs) + 1;

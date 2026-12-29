@@ -101,7 +101,7 @@ export function tileSideStyle(doc: MapDocument, t: EdgeTarget, catalog: TileCata
 }
 
 /** Tile doorway styles a door entity hangs in. */
-export const TILE_DOORWAYS: ReadonlySet<string> = new Set(['door', 'door_arched', 'door_room']);
+export const TILE_DOORWAYS: ReadonlySet<string> = new Set(['door', 'door_arched', 'door_room', 'door_gothic', 'door_round']);
 
 /**
  * Whether the bots' routes can keep out of a door while it is shut: they tell so many openings of a map apart (sim/scenario.ts

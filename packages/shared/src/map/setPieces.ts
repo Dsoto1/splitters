@@ -33,7 +33,6 @@ import {
   MapEntity,
   SetPieceDefinition,
   TilePlacement,
-  doorwayOf,
   type DoorStyle,
   type MapDocument,
   type Rotation,
@@ -47,6 +46,7 @@ import {
   type SurfaceStyle,
   type PostLook,
 } from './schema.ts';
+import { doorMake, doorwayOf, partsMirrored } from './doorMakes.ts';
 import { RESOURCE_BUDGETS } from './budgets.ts';
 import { DEFAULT_METAL, coreThemes } from './materials.ts';
 import type { ValidationIssue } from './validate.ts';
@@ -680,6 +680,7 @@ function placeEntityPart(
     const s = style === undefined ? undefined : doorStyle(style);
     const door: Extract<MapEntity, { kind: 'door' }> = { ...rest, id: ref ? setPieceDoorId(p.id, ref) : id, position, yaw };
     if (s) door.style = s as NonNullable<typeof door.style>;
+    if (p.mirror && doorMake(door.style)) door.parts = partsMirrored(door);
     return door;
   }
   if (part.kind === 'prop') {

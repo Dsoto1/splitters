@@ -1145,6 +1145,21 @@ All of it works as every door does: what opens it, its lock, logic, its sound, t
 - *Many doors:* the bots' routes tell the first 14 openings of a map apart (`OPENING_BITS`). A locked door past
   those they take for an open way; its card says so. Doors that open by themselves are fine.
 - *Not for a 1.5 m opening:* bots can't pass one.
+
+**Doors made of parts** (28 Dec 2026, MODULAR-DOORS; format v82; the plan and the numbers:
+docs/design/2026-12-28-modular-doors.md). Five kinds beside the older ones, each with a doorway of its own: *Dorm door* and
+*Utility door* (Room doorway), *Oak entrance* and *Gym door* (Doorway, two leaves), *Chapel door* (Arched doorway).
+On a door's card they stand first, as pictures; the wall is cut to fit. Under *Parts*: finish, handle, hinges, what
+the hardware is of, threshold, how it moves (swings, slides, goes up), which way it opens, which side it hangs on, and
+a number of up to 4 letters and figures. Another kind in its place keeps the number.
+- *What it is:* `DoorEntity.style` and `parts`, on a building's door and a set piece's as well. `map/doorMakes.ts` says
+  what each kind comes with; only what differs is saved.
+- *How it moves:* `sim/scenarioDefs.ts` `doorMotion` gives each leaf's hinge or track, travel, seconds and side;
+  `leafBox` its body. Picture (`game/madeDoorVisuals.ts`), shots and movement all go by it. The older kinds are in the
+  same table as they were: two leaves sliding into the wall, whatever they look like.
+- *What it is drawn of:* leaves and hardware of the kit (`kit.door.leaf_*`, `kit.hardware.*`), one draw a kind for the
+  whole map; one mesh for all number plates; the lining and the threshold are trim of the wall (`map/doorTrim.ts`).
+- *Step lists:* `door` takes `parts`.
 Breakable props are rule targets for *Object destroyed* (a dynamite crate by
 the vault door can blow it open).
 
