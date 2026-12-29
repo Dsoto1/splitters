@@ -1320,7 +1320,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_asphalt",
-      "tint": "#7b7975"
+      "tint": "#6f7174"
      }
     },
     {
@@ -1337,7 +1337,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -1354,7 +1354,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -1371,7 +1371,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#758186"
+      "tint": "#6b6e73"
      }
     },
     {
@@ -1388,7 +1388,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#758186"
+      "tint": "#6b6e73"
      }
     },
     {
@@ -1405,7 +1405,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#758186"
+      "tint": "#6b6e73"
      }
     },
     {
@@ -1422,7 +1422,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -1439,7 +1439,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -1456,7 +1456,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#758186"
+      "tint": "#6b6e73"
      }
     },
     {
@@ -1473,7 +1473,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#758186"
+      "tint": "#6b6e73"
      }
     },
     {
@@ -1490,7 +1490,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -1507,7 +1507,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -1524,7 +1524,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -1541,7 +1541,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -1558,7 +1558,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#758186"
+      "tint": "#6b6e73"
      }
     },
     {
@@ -1575,7 +1575,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#758186"
+      "tint": "#6b6e73"
      }
     },
     {
@@ -1592,7 +1592,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#758186"
+      "tint": "#6b6e73"
      }
     },
     {
@@ -1609,7 +1609,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -1626,7 +1626,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -1643,7 +1643,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#758186"
+      "tint": "#6b6e73"
      }
     },
     {
@@ -1660,7 +1660,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#758186"
+      "tint": "#6b6e73"
      }
     },
     {
@@ -1677,7 +1677,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -1694,7 +1694,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     }
    ]
@@ -1936,7 +1936,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_asphalt",
-      "tint": "#7b7975"
+      "tint": "#6f7174"
      }
     },
     {
@@ -1953,7 +1953,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_asphalt",
-      "tint": "#7b7975"
+      "tint": "#6f7174"
      }
     },
     {
@@ -1970,7 +1970,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_asphalt",
-      "tint": "#7b7975"
+      "tint": "#6f7174"
      }
     },
     {
@@ -1987,7 +1987,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2004,7 +2004,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2021,7 +2021,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2038,7 +2038,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2055,7 +2055,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2072,7 +2072,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2089,7 +2089,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2106,7 +2106,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2123,7 +2123,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2140,7 +2140,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2157,7 +2157,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2174,7 +2174,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2191,7 +2191,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2208,7 +2208,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2225,7 +2225,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2242,7 +2242,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2259,7 +2259,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2276,7 +2276,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2293,7 +2293,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2310,7 +2310,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2327,7 +2327,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2344,7 +2344,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2361,7 +2361,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2378,7 +2378,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2395,7 +2395,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2412,7 +2412,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2429,7 +2429,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2446,7 +2446,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2463,7 +2463,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2480,7 +2480,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2497,7 +2497,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2514,7 +2514,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2531,7 +2531,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2548,7 +2548,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2565,7 +2565,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2582,7 +2582,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2599,7 +2599,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2616,7 +2616,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2633,7 +2633,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2650,7 +2650,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2667,7 +2667,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -2684,7 +2684,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -2701,7 +2701,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -2718,7 +2718,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -2735,7 +2735,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -2753,7 +2753,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -2771,7 +2771,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -2789,7 +2789,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -2807,7 +2807,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -2825,7 +2825,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -2843,7 +2843,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -2861,7 +2861,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -2879,7 +2879,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -2897,7 +2897,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2915,7 +2915,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2933,7 +2933,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2951,7 +2951,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2969,7 +2969,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -2987,7 +2987,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -3005,7 +3005,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -3023,7 +3023,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -3040,7 +3040,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -3057,7 +3057,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -3074,7 +3074,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -3091,7 +3091,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -3108,7 +3108,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -3126,7 +3126,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3144,7 +3144,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3162,7 +3162,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3180,7 +3180,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3198,7 +3198,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3216,7 +3216,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3234,7 +3234,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3252,7 +3252,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3270,7 +3270,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -3288,7 +3288,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -3306,7 +3306,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -3324,7 +3324,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -3342,7 +3342,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -3360,7 +3360,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -3378,7 +3378,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -3396,7 +3396,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -3413,7 +3413,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -3430,7 +3430,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -3447,7 +3447,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -3464,7 +3464,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -3481,7 +3481,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -3499,7 +3499,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3517,7 +3517,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3535,7 +3535,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3553,7 +3553,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3571,7 +3571,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3589,7 +3589,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3607,7 +3607,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3625,7 +3625,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3643,7 +3643,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -3661,7 +3661,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -3679,7 +3679,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -3697,7 +3697,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -3715,7 +3715,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -3733,7 +3733,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -3751,7 +3751,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -3769,7 +3769,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -3786,7 +3786,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -3803,7 +3803,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -3820,7 +3820,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -3837,7 +3837,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -3854,7 +3854,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#879499"
+      "tint": "#7b7e83"
      }
     },
     {
@@ -3872,7 +3872,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3890,7 +3890,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3908,7 +3908,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3926,7 +3926,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3944,7 +3944,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3962,7 +3962,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3980,7 +3980,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -3998,7 +3998,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster",
-      "tint": "#7a868a"
+      "tint": "#6f7276"
      }
     },
     {
@@ -4016,7 +4016,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -4034,7 +4034,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -4052,7 +4052,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -4070,7 +4070,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -4088,7 +4088,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -4106,7 +4106,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -4124,7 +4124,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     },
     {
@@ -4142,7 +4142,7 @@
      "kind": "trim",
      "surface": {
       "material": "core.pbr_plaster_white",
-      "tint": "#d2e2e4"
+      "tint": "#bac7cc"
      }
     }
    ]
