@@ -42,6 +42,7 @@ import { ranksOn } from './ranksSetting.ts';
 import { isTouchDevice } from '../touchDevice.ts';
 import { loadingFadeMs, setLoadingCard, setLoadingDetail, setLoadingProgress, showLoadingScreen, type LoadingCard } from '../loadingScreen.ts';
 import { awardTag, awardWho } from './awardWho.ts';
+import { writeInPlace } from './writeInPlace.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** The root the next `new Hud()` looks its elements up in (Hud.within sets it for one construction). */
@@ -563,6 +564,7 @@ export class Hud {
    */
   leaveMatch(): void {
     this.release();
+    this.minimap.forget();
     for (const el of [this.holdEl, this.chargeEl, this.lowEl, this.heavyEl, this.nightCueEl, this.nightIconEl, this.assistEl]) el?.remove();
     this.holdEl = this.chargeEl = this.lowEl = this.heavyEl = this.nightCueEl = this.nightIconEl = this.assistEl = null;
   }
@@ -672,7 +674,7 @@ export class Hud {
     const html = stripHtml(strip);
     if (html === this.lastStrip && el.firstChild) return;
     this.lastStrip = html;
-    el.innerHTML = html;
+    writeInPlace(el, html);
   }
 
   /** Several players on this screen: news of the match itself, once for everyone, under the strip (the first view's HUD holds it). */
@@ -1123,7 +1125,7 @@ export class Hud {
     if (power) for (const k of EXTRA_POWERUPS) if (power[k] > 0) parts.push(powerupLine(k, power[k] / TICK_RATE, powerupSeconds(k)));
     for (const l of this.statusLines) parts.push(`<span style="color:${l.color}">${escapeHtml(l.text)}</span>`);
     const html = parts.join('');
-    if (html !== this.powerups.innerHTML) this.powerups.innerHTML = html;
+    if (html !== this.powerups.innerHTML) writeInPlace(this.powerups, html);
   }
 
   pickup(text: string, ms = 1200, readout = false): void {
@@ -1510,6 +1512,7 @@ export class Hud {
       el.innerHTML = `<b>Quick message</b><div class="msg-cols">${messages.map((m, i) => `<div><kbd>${keys[i] ?? ''}</kbd> ${escapeHtml(m)}</div>`).join('')}</div><small>1 &amp; 7 also order your team's bots · ${escapeHtml(hintKey('ping'))}: ping · ${escapeHtml(hintKey('dance'))}: dance · ${escapeHtml(hintKey('quickMessage'))}: close · ${escapeHtml(hintKey('chat'))}: type</small>`;
     }
     setHidden(el, !open);
+    this.root.classList.toggle('msg-up', open);
   }
 
   /** Active objectives, plus completed/failed ones while they fade out. */
@@ -1530,6 +1533,8 @@ export class Hud {
     this.linesKey = key;
     this.linesIn = el;
     if (el) el.innerHTML = `${this.scTimers.innerHTML.replaceAll('<div>', '<div class="timer">')}${this.objectives.innerHTML}`;
+    // (Lines at the strip: the feed and the messages make room, style.css. In three players' shared quarter they don't.)
+    this.root.classList.toggle('lines-on', !!el?.firstChild && el.parentElement === this.root);
   }
 
   /**
@@ -2093,7 +2098,7 @@ export class Hud {
 
   /** (The display is written a few times a second, at once when it comes up: the page lays all its text out again each time.) */
   private perfAt = -Infinity;
-  renderPerf(visible: boolean, lines: Record<string, string | number>, server: ServerStats | null, botStates: string[]): void {
+  renderPerf(visible: boolean, lines: Record<string, string | number>, server: ServerStats | null, bots: () => string[]): void {
     const up = visible && !this.perf.hidden;
     setHidden(this.perf, !visible);
     if (!visible) return;
@@ -2112,7 +2117,8 @@ export class Hud {
         `late ticks     ${server.lateTicks}`,
       );
     }
-    if (botStates.length) out.push('', 'bots', ...botStates);
+    const states = bots();
+    if (states.length) out.push('', 'bots', ...states);
     this.perf.textContent = out.join('\n');
   }
 }

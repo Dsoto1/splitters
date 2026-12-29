@@ -1,6 +1,7 @@
 import type { DiveCue } from './dive.ts';
 import { wallSectionAt, CORE_WEAPONS, THROWABLE_DEFS, type ThrowableKind, ELECTRIC_FENCE, PLAYER, STANCES, UNARMED, lookGroup, borderShockLines, borderStyles, fenceRun, getItem, shockLineNearest, type ShockLine, type MapDocument, type GameEvent, type Tuple3, type Vec3, type WeaponDefinition, getWeapon, getProp, glassAt, propBreakLook, SHIELD_ZONE, weaponByCode } from '@tiletrigger/shared';
 import { attachmentModsFor } from './attachments.ts';
+import { doorSound } from './doorSounds.ts';
 import type { AttachmentMods } from '@tiletrigger/shared/attachments';
 import { gunPan } from './pairView.ts';
 import { SOUNDS, type AudioSystem, type LoopHandle, type PlayOptions, type SoundId } from '../audio/audio.ts';
@@ -1053,9 +1054,11 @@ export class SessionAudio {
         if (ev.a === 'jackpot' && ev.s === me) this.announcer.jackpot(now / 1000);
         break;
       case 'door':
-        this.audio.play(ev.open ? 'door.open' : 'door.close', { at: this.entityAt(ev.i, 1.5) });
+        if (ev.open) this.door(ev.i, 'open');
         break;
       case 'use':
+        // (A door opened or shut by hand is heard itself: no button's click.)
+        if (ev.ok && this.entities[ev.i]?.kind === 'door') break;
         if (local(ev.s)) this.audio.play(ev.ok ? 'button.press' : 'use.denied', local(ev.s)!.from());
         else if (ev.ok) this.audio.play('button.press', { at: this.entityAt(ev.i, 1.2) });
         break;
@@ -1237,6 +1240,12 @@ export class SessionAudio {
       { killer: ev.killer, victim: ev.victim, tk: !!ev.tk, headshot: !!ev.hs, distance, melee, explosive: blast !== null, blast, victimAnimal: mine && lookGroup(this.lookOf(ev.victim)) === 'animals' },
       now / 1000,
     );
+  }
+
+  /** Door `i` starts to open or to shut (ScenarioState.onDoorShuts), by what it is made of. */
+  door(i: number, way: 'open' | 'close'): void {
+    const e = this.entities[i];
+    this.audio.play(doorSound(e?.kind === 'door' ? e.style : undefined)[way], { at: this.entityAt(i, 1.5) });
   }
 
   private entityAt(i: number, lift: number): Vec3 | undefined {

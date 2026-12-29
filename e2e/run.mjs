@@ -14291,6 +14291,15 @@ async function mobilePowerupChecks(page, label) {
   await page.setViewportSize(size);
   await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
   check(bad.length === 0, `${label}: power-ups, streak and jetpack stand clear of the move pad, the buttons and the panels at every size, in both hands (${JSON.stringify(bad)})`);
+  // A second less on each: only the digits and the bars change. (A line put in anew would have the page look over its styles again.)
+  const counted = await page.evaluate(() => {
+    const hud = window.__cs.hud, list = document.getElementById('powerups');
+    hud.setPowerups(9, 9, 0.7, 12);
+    const was = [...list.children], said = list.textContent;
+    hud.setPowerups(8, 8, 0.6, 11);
+    return { kept: was.every((e, i) => e === list.children[i]), lines: was.length, said, now: list.textContent };
+  });
+  check(counted.kept && counted.lines === 4 && /UAV 12.*DOUBLE DAMAGE 9.*SPEED 9/.test(counted.said) && /UAV 11.*DOUBLE DAMAGE 8.*SPEED 8/.test(counted.now), `${label}: a power-up's seconds count down in the lines that are there (${JSON.stringify(counted)})`);
 }
 
 /**
@@ -23433,7 +23442,7 @@ const FLASHING_FALL = {
 const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint', 'portal09'] },
-  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'stormown'] },
+  flashing3: { night: ['firefall', 'rain', 'snow', 'loot', 'fixtures', 'stormown'] },
   // (flashing10 to flashing13 since 2026-12-19 (FLAKES.md CI03): flashing3's twelve night moments ran 495 and 790 s
   // on CI, flashing4 406 and 536 s, flashing 324 and 418 s (runs 50460852984, 50479023166), over a shard's 400 s a
   // flow; their moments moved, unchanged, into flows of 200-250 s of moments on the slower of those runs. pairtp went
@@ -25570,6 +25579,39 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       },
       seen: () => sim(page, (m) => m.projectiles.filter((p) => p.weapon === 'core.flare_gun').length),
       sees: (_on, n) => n >= 1,
+    },
+    {
+      // Fire from a burst high in the air on its way down (sim/match.ts fireFalls): the same small fireball, falling 4.5 m in
+      // front of you in the dark room, twice, and its patch as it lands.
+      name: 'firefall',
+      label: 'fire from a burst high up falling to the floor 4.5 m in front of you in the dark, twice, and burning there',
+      weapon: 'core.flare_gun',
+      me: [0, 0, -20],
+      look: aim([0, 0, -20], [0, 1.6, -28.8]),
+      bots: [],
+      before: () =>
+        sim(page, (m) => {
+          m.projectiles = m.projectiles.filter((p) => p.weapon !== 'core.flare_gun');
+          m.zones = m.zones.filter((z) => z.kind !== 'fire');
+        }),
+      at: Object.fromEntries(
+        [0, 20].map((t, i) => [
+          t,
+          () =>
+            sim(
+              page,
+              (m, me, x) => {
+                const { zone, gravity } = [...me.weapons.values()].find((w) => w.def.id === 'core.flare_gun').def.projectile;
+                m.spawnProjectile(me.slot, { speed: 0, gravity, fuseSeconds: 10, splashRadius: 0, splashDamage: 0, splashEdgeDamage: 0, selfDamageScale: 0, visual: 'flare', zone }, 'core.flare_gun', { x, y: 2.6, z: -24.5 }, { x: 0, y: 0, z: 0 });
+                m.projectiles.at(-1).ember = true;
+              },
+              i ? 1.2 : -1.2,
+            ),
+        ]),
+      ),
+      // (On the room's own floor: from above its ceiling it lay on the roof, and nothing was seen.)
+      seen: () => sim(page, (m) => m.zones.filter((z) => z.kind === 'fire' && z.pos.y < 0.5).length),
+      sees: (_on, n) => n === 2,
     },
     {
       // A white portal (MapMaker's Look 09, round: the Portal pack's brightest, white rim on violet) 4 m in front of you
@@ -31376,6 +31418,22 @@ async function couchHuds(browser, n, looks) {
   await until(() => /SPEED/i.test(document.querySelector('.hud-seat #powerups').innerText));
   const own = await lines();
   check([/STREAK 4/, /JETPACK/, /SPEED/i, /FREEZE DISCS ×3/].every((r) => r.test(own[1])) && own.every((t, i) => i === 1 || !/STREAK|JETPACK|SPEED|DISCS/i.test(t)), `${who} players: player 2 reads their own streak, jetpack, power-up and power disc, and nobody else does (${JSON.stringify(own)})`);
+  // The strip between the views: its clock and its scores change in the words that are there. (Put in anew, they had the page look over its styles again, four times a second.)
+  const strip = await page.evaluate(() => {
+    const el = document.getElementById('four-strip');
+    const words = () => {
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), out = [];
+      while (w.nextNode()) out.push(w.currentNode);
+      return out;
+    };
+    const now = (clock, score) => ({ left: `<div class="fs-side"><b>${score}</b></div>`, right: '<div class="fs-side"><b>4</b></div>', clock, line: 'Round 1', urgent: false, last: false, goal: '' });
+    window.__cs.hud.setStrip(now('1:30', 9));
+    const was = words(), said = was.map((n) => n.data).join(' ');
+    window.__cs.hud.setStrip(now('1:29', 10));
+    const is = words();
+    return { kept: was.length === is.length && was.every((n, i) => n === is[i]), said, now: is.map((n) => n.data).join(' ') };
+  });
+  check(strip.kept && strip.said === '9 1:30 Round 1 4' && strip.now === '10 1:29 Round 1 4', `${who} players: the strip's clock and scores count on in place (${JSON.stringify(strip)})`);
   // Classes: each one's class with its ability, in the word of their own controller (the longest there is, put in their hands here).
   const classed = await page.evaluate(() => new Promise((done) => {
     for (const o of window.__couch.seats) Object.defineProperty(o, 'myClass', { configurable: true, get: () => window.__classes ?? null, set() {} });

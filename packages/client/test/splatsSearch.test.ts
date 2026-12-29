@@ -348,7 +348,7 @@ describe('a burning mark', () => {
       splats.rests = rests;
       const id = splats.land('oil', { x: 0, y: 0, z: 0 }, UP, 3, { pinned: true });
       const mesh = scene.meshes.find((m) => m.metadata?.splat) as Mesh;
-      const sent = vi.spyOn(mesh, 'updateVerticesData');
+      const sent = vi.spyOn(mesh.getVertexBuffer('uv')!, 'update');
       const by: number[] = [];
       for (let i = 0; i < 60; i++) {
         now += 16;
