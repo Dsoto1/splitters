@@ -8,7 +8,7 @@
 // (metadata.testOnly): no list offers it.
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CORE_ITEMS, EDGE_STYLES, EXTRA_POWERUPS, GLASS_KINDS, MOUNT_MODELS, MapEntity, STYLE_PACKS, builtInSetPieces, isPropGroup, coreCatalog, groupTree, loadMap, playableModes, propAlias, raceTrack, wallSections, type MapDocument, type MapGroup } from '../src/index.ts';
+import { CORE_ITEMS, DOOR_HINGES, DOOR_METALS, DOOR_MOTIONS, DOOR_THRESHOLDS, EDGE_STYLES, EXTRA_POWERUPS, GLASS_KINDS, MADE_DOORS, MOUNT_MODELS, MapEntity, STYLE_PACKS, builtInSetPieces, isPropGroup, coreCatalog, doorMake, doorPartsOf, groupTree, loadMap, playableModes, propAlias, raceTrack, wallSections, type MapDocument, type MapGroup } from '../src/index.ts';
 import { KIT_TILES } from '../src/content/kitTiles.generated.ts';
 import { SCENARIO_PALETTE, newScenarioEntities } from '../src/editor/operations.ts';
 
@@ -64,6 +64,19 @@ describe('the coverage map', () => {
     // One behind a front (a facade built of boxes), which breaks with it; those come after all the others.
     expect(sections.findIndex((s) => s.front?.length)).toBe(sections.filter((s) => !s.front).length);
     expect(sections.at(-1)!.front?.length).toBeGreaterThan(0);
+  });
+
+  it('has one of each door made of parts (map format v82), and between them every part and way of moving', () => {
+    const doors = map.entities.flatMap((e) => (e.kind === 'door' && doorMake(e.style) ? [e] : []));
+    expect(new Set(doors.map((d) => d.style))).toEqual(new Set(MADE_DOORS));
+    const parts = doors.map((d) => doorPartsOf(d)!);
+    expect(new Set(parts.map((p) => p.motion))).toEqual(new Set(DOOR_MOTIONS));
+    expect(new Set(parts.map((p) => p.threshold))).toEqual(new Set(DOOR_THRESHOLDS));
+    expect(new Set(parts.map((p) => p.metal))).toEqual(new Set(DOOR_METALS));
+    expect(new Set(parts.map((p) => p.hinges))).toEqual(new Set(DOOR_HINGES));
+    expect(parts.some((p) => p.hinge === 'left')).toBe(true);
+    expect(parts.filter((p) => p.top === 'pointed')).toHaveLength(1);
+    expect(parts.flatMap((p) => p.number ?? []).sort()).toEqual(['12', 'B204']);
   });
 
   it('has one of each thing of map format v81: a marked wall of a set piece, frames of their own, room doors, a dressed room in a group', () => {

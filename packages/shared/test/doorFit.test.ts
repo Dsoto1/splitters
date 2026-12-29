@@ -72,8 +72,8 @@ describe('doors that fit themselves: the format', () => {
 
   it('the Arched door stands as high as its arch\'s crown', () => {
     const [a] = doorLeaves(door([0, 0, 0], 0, 'arched'), 0);
-    expect(a.half.y * 2).toBeCloseTo(ARCHED_DOOR_HEIGHT);
-    expect(doorLeaves(door([0, 0, 0], 0), 0)[0].half.y * 2).toBeCloseTo(DOOR.height);
+    expect(a!.half.y * 2).toBeCloseTo(ARCHED_DOOR_HEIGHT);
+    expect(doorLeaves(door([0, 0, 0], 0), 0)[0]!.half.y * 2).toBeCloseTo(DOOR.height);
   });
 });
 

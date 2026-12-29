@@ -2,7 +2,7 @@
 // from its real model by the game's own thumbnail renderer (frontend/modelThumbs.ts, through
 // EditorApp.thumbFor), shrunk to small cells and packed into WebP sprite sheets, one per content
 // source (editor/paletteCatalog.ts atlasGroup: `tiles-<style pack>`, `props-<content pack>`,
-// `vehicles`), so two branches adding different packs write different files:
+// `kit-<type>`, `vehicles`), so two branches adding different packs write different files:
 //   packages/client/public/thumbs/<atlas>.<hash>.webp   16 cells a row, transparent background
 //   packages/client/public/thumbs/palette.json          the index: one line per atlas, sorted, with its
 //                                                       file, rows, bytes, pack name (props, for search)
@@ -10,9 +10,10 @@
 // MapMaker loads an atlas the first time one of its pictures scrolls into view, and renders a
 // picture at runtime only for a piece the atlas lacks. content:check fails when a shipped piece is
 // missing or its model/definition changed since (the hash), so re-run this after adding or
-// changing tiles, props or vehicles. A piece whose hash is unchanged keeps its picture (taken from
-// whichever atlas held it, an older index format, or either side of a merge conflict in the index);
-// atlases with no change keep their file as it is.
+// changing tiles, props or vehicles. Atlases with no change keep their file as it is. One with a new
+// picture is drawn whole (packing old pictures again would cost them colour each time:
+// palette-sheets.mjs); one whose pictures are all there already, in whichever atlas held them (an older
+// index format, either side of a merge conflict in the index), is put together from those.
 //
 // Run against a built client being served (pnpm build, then vite preview):
 //   pnpm --filter @tiletrigger/client exec vite preview --port 4799
@@ -28,6 +29,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import sharp from 'sharp';
+import { sheetPictures } from './palette-sheets.mjs';
 import { loadPropManifest } from './props-manifest.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -121,17 +123,9 @@ async function oldCells() {
   return cells;
 }
 
-const cells = new Map();
-const todo = [];
-const reuse = [...groups].every(([g, list]) => kept(g, list)) ? new Map() : await oldCells();
-for (const [group, list] of groups) {
-  if (kept(group, list)) continue;
-  for (const it of list) {
-    const c = reuse.get(`${it.key}@${it.hash}`);
-    if (c) cells.set(it.key, c);
-    else todo.push(it);
-  }
-}
+const changed = [...groups].filter(([g, list]) => !kept(g, list));
+const reuse = changed.length ? await oldCells() : new Map();
+const { take: cells, draw: todo } = sheetPictures(changed, (it) => reuse.get(`${it.key}@${it.hash}`));
 
 if (offline && todo.length) {
   console.error(`${todo.length} palette pictures need rendering: ${todo.slice(0, 8).map((it) => it.key).join(', ')}${todo.length > 8 ? ` and ${todo.length - 8} more` : ''}`);

@@ -287,15 +287,17 @@ describe('things repeated so many times, one way', () => {
     };
     expect([step({}, 'E'), step({}, 'W'), step({}, 'N'), step({}, 'S')]).toEqual([[4, 0], [-4, 0], [0, 2], [0, -2]]);
     expect([step({ rotation: 1 }, 'E'), step({ rotation: 1 }, 'N'), step({ rotation: 3 }, 'W')]).toEqual([[2, 0], [0, 4], [-2, 0]]);
-    // (Two buildings can't share an 8 m cell: one that stands half a cell over goes on a bay further.)
-    expect(step({ bay: [1, 0] }, 'E')).toEqual([5, 0]);
+    // (Half a cell over too: the copy and the first share a cell there, no bay.)
+    expect(step({ bay: [1, 0] }, 'E')).toEqual([4, 0]);
   });
 
-  it('three bays wide, the next one stands a bay further: no two buildings in one cell', () => {
+  it('three bays wide, they stand flush as well: every other one half a cell over, and the map opens again', () => {
     for (const bay of [0, 1]) {
       const doc = with_(THREE, bay ? { bay: [1, 0] } : {});
-      const after = applyCommand(doc, again(doc, only('copyA'), 'E', 2).command);
-      expect(at(after)).toEqual([0, 2, 4].map((x) => `${x},0,${bay},0`));
+      const after = applyCommand(doc, again(doc, only('copyA'), 'E', 4).command);
+      expect(after.setPieces!.map((p) => anchorBays(p)[0] - anchorBays(after.setPieces![0]!)[0])).toEqual([0, 3, 6, 9, 12]);
+      const r = loadMap(serializeMap(after));
+      expect(r.ok ? [] : r.issues.map((i) => i.message)).toEqual([]);
     }
   });
 
@@ -386,9 +388,9 @@ describe('things repeated so many times, one way', () => {
       after.entities.slice(more.length).forEach((e, i) => expect(e.position[0] - more[i]!.position[0]).toBeCloseTo(step, 3));
       return step;
     };
-    // (The house stands from x 0 to 40, half in its last 8 m cell, which no other may stand in: the next one starts at 44.)
-    expect(at([])).toBe(44);
-    expect(at([prop('sign', 'prop.straw_bale', 40.4, 8)])).toBe(44);
+    // (The house stands from x 0 to 40, half in its last 8 m cell: the next one starts there.)
+    expect(at([])).toBe(40);
+    expect(at([prop('sign', 'prop.straw_bale', 40.4, 8)])).toBe(40);
     expect(at([prop('left', 'prop.straw_bale', -7, 8), prop('right', 'prop.straw_bale', 47, 8)])).toBe(56);
   });
 

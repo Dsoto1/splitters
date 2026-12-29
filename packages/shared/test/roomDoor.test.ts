@@ -71,9 +71,9 @@ const doorsOf = (doc: MapDocument) => doc.entities.filter((e): e is Door => e.ki
 describe('a door of room size', () => {
   it('is 2 m by 2.6 m, saved as such; without the field a door is what it was', () => {
     const [a, b] = doorLeaves(door({ size: 'room' }), 0);
-    expect([a.half.x * 2 + b.half.x * 2, a.half.y * 2]).toEqual([ROOM_DOOR.width, ROOM_DOOR.height]);
+    expect([a!.half.x * 2 + b!.half.x * 2, a!.half.y * 2]).toEqual([ROOM_DOOR.width, ROOM_DOOR.height]);
     expect([doorway(door({ size: 'room' })).half.x * 2, doorway(door()).half.x * 2]).toEqual([2, DOOR.width]);
-    expect(doorLeaves(door(), 0)[0].half).toEqual({ x: 0.75, y: 1.5, z: DOOR.thickness / 2 });
+    expect(doorLeaves(door(), 0)[0]!.half).toEqual({ x: 0.75, y: 1.5, z: DOOR.thickness / 2 });
     // The Arched door has one size.
     expect(doorway(door({ style: 'arched', size: 'room' })).half.x * 2).toBe(DOOR.width);
     expect(doorsOf(reopened(rooms('door_room', [door({ size: 'room', style: 'painted' })])))[0]).toMatchObject({ size: 'room', style: 'painted' });
