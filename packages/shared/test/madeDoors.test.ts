@@ -1,6 +1,7 @@
 // MODULAR-DOORS step 3, the shared half (docs/design/2026-12-28-modular-doors.md; map format v82): the five looks of a door
 // made of parts. Each has its own doorway and leaves that move as they are drawn (sim/scenarioDefs.ts doorMotion), and one
 // may have other parts than its look comes with. An older door, and an older map, is what it was.
+import { twoRooms } from './kit20.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   BUILD_OPENINGS,
@@ -283,6 +284,20 @@ describe('a door made of parts', () => {
     // Both rings of the Chapel door stand on a foot stone at each side.
     for (const [style, spring] of [['door_round', 1.7], ['door_gothic', 1]] as const)
       expect(edgeTrimBoxes(style, 2, 3.5, true, 'all', { bare: true }).filter((p) => p.v0 < 0 && !p.tilt && Math.abs(p.y1 - spring) < 1e-9).map((p) => [p.u0, p.u1]), style).toEqual([[-1.77, -1.5], [1.5, 1.77]]);
+  });
+
+  it('stands alone by a step list as well: put down, given its look and parts, its wall cut to fit; changed later', () => {
+    const m = new MapActions(twoRooms([]) as MapDocument);
+    const id = /placed (\S+)/.exec(m.step({ op: 'place', pick: 'scenario:door', pos: [4, 0, 0], x: 4, z: 0, facing: 90, door: { kind: 'dorm', parts: { into: 'back' }, opens: 'press' } }))![1]!;
+    const now = () => m.doc.entities.find((e): e is Door => e.id === id && e.kind === 'door')!;
+    expect(now()).toMatchObject({ style: 'dorm', parts: { into: 'back' }, auto: false, locked: false, position: [4, 0, 0] });
+    expect(Object.values(m.doc.classicStructure.tiles.flatMap((t) => Object.values(t.edges ?? {})))).toContain('door_room');
+    m.step({ op: 'set', id, door: { kind: 'gym', opens: 'near' } });
+    expect(now()).toMatchObject({ style: 'gym', auto: true, locked: false });
+    expect(now().parts).toBeUndefined();
+    expect(Object.values(m.doc.classicStructure.tiles.flatMap((t) => Object.values(t.edges ?? {})))).toContain('door');
+    expect(() => m.step({ op: 'set', id, door: { kind: 'oak', parts: { number: '1' } } })).toThrow('no parts to choose');
+    expect(() => m.step({ op: 'set', id, door: { kind: 'gym', size: 'room' } })).toThrow('one size');
   });
 
   it('is laid by a step list too, with its parts; one it has not is refused', () => {
