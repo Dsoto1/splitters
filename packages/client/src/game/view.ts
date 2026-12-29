@@ -256,7 +256,7 @@ import { CharacterAnimator, useClimbPose, useShieldArm3p, type OneShot } from '.
 import { CLIMB_PARTS } from './ladderPose.ts';
 import { onLadder, type ClimbPlace } from './ladderClips.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
-import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, EVERY_FRAME, animStep, animStepByShare, byNumber, crowdStep, hiddenStep, onAimLine, poseTurns, rankIn, seatsShare, splitAnimOn, ANIM_SHARE_FINE, type AimEye, type SeatEye } from './animLod.ts';
+import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, EVERY_FRAME, animStep, animStepByShare, byNumber, crowdStep, hiddenStep, onAimLine, poseTurns, FIRST_GRIP_TURNS, rankIn, seatsShare, splitAnimOn, ANIM_SHARE_FINE, type AimEye, type SeatEye } from './animLod.ts';
 import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal, bodyToDrop } from './bodyPool.ts';
 import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type PoseSample } from './poseCheck.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -5811,8 +5811,9 @@ export class GameView {
           // Behind a wall in every view a moment ago: 10 Hz; and out from behind it, posed at once.
           const behind = !!this.bodyCull?.behind.has(a.root);
           const step = behind ? hiddenStep(open) : a.behind ? EVERY_FRAME : open;
-          // (At most so many a picture: poseTurns. Near, aimed at or dying: at once.)
-          poseTurns.ask(!p.alive || share >= ANIM_SHARE_FINE || onAimLine(this.aimEyes, p.x, p.y + 0.9, p.z), d2, !a.anim.posed);
+          // (At most so many a picture: poseTurns. Near, aimed at or dying: at once. A gun not yet in the hands is switched
+          // off until they have closed on it: CharacterAnimator.hold.)
+          poseTurns.ask(!p.alive || share >= ANIM_SHARE_FINE || onAimLine(this.aimEyes, p.x, p.y + 0.9, p.z), d2, !a.anim.posed, a.weaponNode && !a.weaponNode.isEnabled(false) ? FIRST_GRIP_TURNS : 1);
           run = a.anim.stepAt(now, step, this.avatarFrame, (p.slot * 37) % 100);
           poseTurns.done();
           // Out from behind it and without a turn: still to be posed at once.

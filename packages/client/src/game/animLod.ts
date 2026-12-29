@@ -241,8 +241,10 @@ export function blendAt(now: number, prev: number, last: number, maxGapMs = 400)
   return Math.max(0, Math.min(1, (now - last) / gap));
 }
 
-/** At most this many characters are posed in one picture (PoseTurns); those over it come first in the next. */
+/** At most this many turns at being posed in one picture (PoseTurns), one a character; those over it come first in the next. */
 export const POSES_A_PICTURE = 12;
+/** Hands put on a gun for the first time (a new life, a change of weapon) are worked out whole: that counts as this many. */
+export const FIRST_GRIP_TURNS = 4;
 /** Nobody waits longer than this many pictures: then they are posed whatever the cap says. */
 export const POSE_WAIT_MAX = 10;
 /** Those left waiting get at least this many turns a picture, however many must go in it (or all would be overdue together). */
@@ -255,6 +257,7 @@ interface Waits {
   asked: number;
   /** The picture it has a turn kept in. */
   kept: number;
+  turns: number;
   d2: number;
   unposed: boolean;
 }
@@ -264,6 +267,7 @@ interface Waits {
  * spread over pictures by phase, but a crowd seen again after a while (a new life, the view swung round, a corner turned)
  * was due all at once: every clock's time had long run out; and phases meet now and then. Up to 35 were posed in one
  * picture where 6 are usual. GameView asks for a turn before each character in view steps; one that gets none stays due.
+ * Hands closing on a gun for the first time cost about four times a character's other poses, so they take four turns.
  *
  * Whoever must be posed (`first`: near, aimed at, dying) is, and counts. Then those left over from the picture before:
  * one never posed (hidden until it is), then the longest waiting, then the nearest. What is left goes to newcomers as
@@ -283,15 +287,17 @@ export class PoseTurns {
   private first = false;
   private d2 = 0;
   private unposed = false;
+  private turns = 1;
 
   constructor(public on: boolean) {}
 
-  /** The next step asked of a clock is this character's: must it go now, how far off is it (squared), was it ever posed? */
-  ask(first: boolean, d2: number, unposed: boolean): void {
+  /** The next step asked of a clock is this character's: must it go now, how far off is it (squared), was it ever posed, how many turns does it take? */
+  ask(first: boolean, d2: number, unposed: boolean, turns = 1): void {
     this.asking = this.on;
     this.first = first;
     this.d2 = d2;
     this.unposed = unposed;
+    this.turns = turns;
   }
 
   /** Its step was asked. */
@@ -307,12 +313,12 @@ export class PoseTurns {
     if (w.asked !== picture - 1) w.since = -1;
     w.asked = picture;
     const own = w.kept === picture;
-    if (own) this.kept--;
+    if (own) this.kept -= w.turns;
     const waited = w.since < 0 ? 0 : picture - w.since;
-    if (this.first) this.must++;
+    if (this.first) this.must += this.turns;
     const free = this.max - this.used - this.kept - Math.max(0, this.mustBefore - this.must);
-    if (this.first || own || waited >= POSE_WAIT_MAX || free > 0) {
-      this.used++;
+    if (this.first || own || waited >= POSE_WAIT_MAX || free >= this.turns) {
+      this.used += this.turns;
       w.since = -1;
       if (this.used > this.stats.most) this.stats.most = this.used;
       if (waited > this.stats.longest) this.stats.longest = waited;
@@ -321,6 +327,7 @@ export class PoseTurns {
     if (w.since < 0) w.since = picture;
     w.d2 = this.d2;
     w.unposed = this.unposed;
+    w.turns = this.turns;
     this.left.push(w);
     return false;
   }
@@ -337,8 +344,12 @@ export class PoseTurns {
     this.kept = 0;
     if (waiting.length && picture === this.picture + 1) {
       waiting.sort(byWait);
-      this.kept = Math.min(waiting.length, Math.max(POSES_FOR_WAITING, this.max - this.mustBefore));
-      for (let i = 0; i < this.kept; i++) waiting[i]!.kept = picture;
+      const room = Math.max(POSES_FOR_WAITING, this.max - this.mustBefore);
+      for (const w of waiting) {
+        if (this.kept + w.turns > room) break;
+        this.kept += w.turns;
+        w.kept = picture;
+      }
     }
     this.picture = picture;
   }
@@ -384,7 +395,7 @@ export function onAimLine(eyes: readonly AimEye[], x: number, y: number, z: numb
 export class StepClock {
   private nextMs = 0;
   private nextFrame = 0;
-  private readonly waits: Waits = { since: -1, asked: -1, kept: -1, d2: 0, unposed: false };
+  private readonly waits: Waits = { since: -1, asked: -1, kept: -1, turns: 1, d2: 0, unposed: false };
 
   constructor(private readonly turns: PoseTurns = poseTurns) {}
 

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ANIM_SHARE_TINY, EVERY_FRAME, POSES_A_PICTURE, POSE_WAIT_MAX, PoseTurns, StepClock, animStepByShare, onAimLine } from '../src/game/animLod.ts';
+import { ANIM_SHARE_TINY, EVERY_FRAME, FIRST_GRIP_TURNS, POSES_A_PICTURE, POSE_WAIT_MAX, PoseTurns, StepClock, animStepByShare, onAimLine } from '../src/game/animLod.ts';
 
 const FAR_STEP = animStepByShare(ANIM_SHARE_TINY / 2);
 interface Who {
   d2?: number;
   first?: boolean;
   unposed?: boolean;
+  turns?: number;
   /** Out of view in these pictures: not asked. */
   away?: (f: number) => boolean;
 }
@@ -23,7 +24,7 @@ function pictures(who: Who[], n: number, turns = new PoseTurns(true), step = FAR
     out.push(
       who.flatMap((w, i) => {
         if (w.away?.(f - 1000)) return [];
-        turns.ask(!!w.first, w.d2 ?? 1e4, !!w.unposed);
+        turns.ask(!!w.first, w.d2 ?? 1e4, !!w.unposed, w.turns);
         const ran = clocks[i]!.due(now, f, step, (i * 37) % 100, true);
         turns.done();
         return ran ? [i] : [];
@@ -89,6 +90,12 @@ describe('at most so many characters posed in one picture (a new life in a crowd
     const got = pictures(Array.from({ length: 30 }, () => ({})), 3, new PoseTurns(true), EVERY_FRAME);
     expect(got.map((g) => g.length)).toEqual([12, 12, 12]);
     expect(new Set(got.flat()).size).toBe(30);
+  });
+
+  it('hands closing on a gun for the first time take four turns', () => {
+    const got = pictures(Array.from({ length: 9 }, () => ({ turns: FIRST_GRIP_TURNS })), 3);
+    expect(got.map((g) => g.length)).toEqual([3, 3, 3]);
+    expect(new Set(got.flat()).size).toBe(9);
   });
 
   it('what nobody asked a turn for (your own body, the dead) is never held up', () => {
