@@ -16,4 +16,4 @@ Not tried: Medium, a phone, a graphics card, two views.
 
 **high-medium-phone.jpg**: the six new doors (Dorm, Oak entrance, Chapel round and pointed, Gym, Utility). Columns: High, Medium, a phone (Pixel 7 emulated, its own defaults: Low). Rows: shut, the two Chapel doors close, from inside, open.
 
-**two-views.jpg**: Medium, two players on one screen: shut, from inside, open from inside. Software drawing on this machine, so it says nothing about speed.
+**two-views.jpg**: Medium, two views on one screen: shut, from inside, open from inside. (The second player had fallen off the test map, whose starts had no ground: the lower view watches the first one from behind.) Software drawing on this machine, so it says nothing about speed.
