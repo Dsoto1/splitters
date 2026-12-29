@@ -596,7 +596,7 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
-      # Flows packed into up to 16 shards by measured time (e2e/timings.json, refreshed by the timings job; e2e/shards.mjs).
+      # Flows packed into up to 16 shards (a full suite 20) by measured time (e2e/timings.json, refreshed by the timings job; e2e/shards.mjs).
       matrix:
         shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     name: e2e (${{ matrix.shard.index }}/${{ matrix.shard.of }})

@@ -1,0 +1,83 @@
+{
+  "id": "meshy_ameliaearhart",
+  "kind": "character",
+  "use": "player",
+  "order": 316,
+  "name": "Amelia Earhart",
+  "look": "core.ameliaearhart",
+  "group": "historical",
+  "blood": "red",
+  "loadout": ["core.flare_gun"],
+  "nameTheme": "townsfolk",
+  "bio": "Crossed an ocean alone with a map and a thermos. One more room is nothing.",
+  "body": "female",
+  "notes": "New 2026-12-28 (owner, 2026-12-28: one of seven real people for Historical, by their real names; after George S. Patton, by birth). From the owner's Drive; every file there has the same name (\"Meshy_AI_Meshy_Merged_Animations.glb\"), so this one is matched by its manifest id: save it as meshy_ameliaearhart.glb. Rigged and animated on Meshy: Mixamo joint names read as Meshy's; its two clips are not used. Bio is ours. Licence: Meshy, owned: the owner made it in Meshy (owner, 2026-12-28).",
+  "source": {
+    "license": "owned",
+    "author": "The owner (Meshy, owner's account)",
+    "date": "2026-12-26",
+    "url": null
+  },
+  "finish": {
+    "metallic": 0.1,
+    "roughness": 0.6
+  },
+  "fixes": {
+    "triangles": 11000,
+    "headShare": 0.16,
+    "handsShare": 0.1,
+    "normalSize": 1024,
+    "lod": 0.25,
+    "feet": true,
+    "skin": {
+      "rigid": [
+        {
+          "joint": "spine_03",
+          "box": [
+            [
+              0.1,
+              0.755,
+              -0.13,
+              0.33,
+              0.88,
+              -0.068
+            ],
+            [
+              0.1,
+              0.822,
+              -0.13,
+              0.14,
+              0.88,
+              -0.004
+            ],
+            [
+              0.14,
+              0.802,
+              -0.13,
+              0.18,
+              0.88,
+              -0.004
+            ],
+            [
+              0.18,
+              0.786,
+              -0.13,
+              0.24,
+              0.88,
+              -0.02
+            ],
+            [
+              0.24,
+              0.772,
+              -0.13,
+              0.33,
+              0.88,
+              -0.03
+            ]
+          ],
+          "blend": 0.004
+        }
+      ]
+    }
+  }
+}

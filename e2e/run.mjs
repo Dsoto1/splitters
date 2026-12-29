@@ -14134,13 +14134,17 @@ async function mobileMenus(browser) {
       const tapped = await page.evaluate(() => ({ shown: window.__front.scene.look, yaw: window.__front.scene.yaw, name: document.getElementById('char-name').textContent }));
       check(reach && tapped.shown === last1 && tapped.yaw === 0, `${label}: a tap on a portrait shows them and turns nothing, EQUIP within reach (${JSON.stringify({ ...tapped, reach })})`);
       await page.tap('#char-more');
+      // (Their whole painting, once it is there: neither cut nor stretched, inside the window it stands in.)
+      await until(() => page.evaluate(() => document.getElementById('char-painting')?.complete ?? true), T(10000));
       const about = await page.evaluate(() => {
         const r = document.getElementById('char-about').getBoundingClientRect();
-        return { inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, stats: document.querySelectorAll('#char-about .c-stat').length, name: document.querySelector('#char-about .d-name')?.textContent, spills: [...document.querySelectorAll('#char-about .c-stat > span')].some((x) => x.scrollWidth > x.clientWidth + 1) };
+        const art = document.getElementById('char-painting');
+        const a = art?.getBoundingClientRect();
+        return { whole: !a || (art.naturalWidth > 0 && getComputedStyle(art).objectFit === 'contain' && a.left >= r.left && a.right <= r.right + 1), inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, stats: document.querySelectorAll('#char-about .c-stat').length, name: document.querySelector('#char-about .d-name')?.textContent, spills: [...document.querySelectorAll('#char-about .c-stat > span')].some((x) => x.scrollWidth > x.clientWidth + 1) };
       });
       await page.tap('#char-about-close');
       const shut = await page.waitForFunction(() => !document.getElementById('char-about'), null, { timeout: T(5000) }).then(() => true, () => false);
-      check(about.inside && about.stats > 3 && about.name === tapped.name && !about.spills && shut, `${label}: the sign beside the name opens the rest about them, stats and loadout, inside the screen, and it shuts (${JSON.stringify({ ...about, shut })})`);
+      check(about.inside && about.whole && about.stats > 3 && about.name === tapped.name && !about.spills && shut, `${label}: the sign beside the name opens the rest about them, their whole painting, stats and loadout, inside the screen, and it shuts (${JSON.stringify({ ...about, shut })})`);
       // Favourites: SET FAVOURITE under the list keeps the one shown, whose portrait wears a star from then on (a tap on it is the portrait's); Favourites only shows just it. Search: no match says so.
       await page.tap('#char-fav-shown');
       const starred = await page.evaluate((l) => {
