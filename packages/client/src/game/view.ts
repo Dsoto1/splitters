@@ -1730,7 +1730,7 @@ export class GameView {
         const st = impactStyle(s);
         return { chip: st.chip, dust: st.dust, glass: st.surface === 'glass' };
       },
-      scorch: (at, normal, size, from, when) => this.splats.land('scorch', at, normal, size, { from, wall: false, optional: when === 'optional', later: when === 'later' && perfOn('scorchlater') }),
+      scorch: (at, normal, size, from, when, within) => this.splats.land('scorch', at, normal, size, { from, wall: false, within, optional: when === 'optional', later: when === 'later' && perfOn('scorchlater') }),
       burn: (key, splat, middle, radius, from, seconds) => this.fires.start(key, { splat, middle, radius, from, left: seconds, timed: true }),
       drift: (key, o) => this.fires.drift(key, o),
       debris: (at, color, size, count, speed) => this.debris(at, color, size, count, speed),
