@@ -12,6 +12,12 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: the Rose Window has a four-lobed look (quatrefoil) in a deep stone ring.
 - MapMaker: Arched Window Heads, brick arches over the paired windows of a two-floor dorm bay, on both sides or one.
 - MapMaker: the Stair End Bay with Tower has a second front, a low porch with a brick arch between a round turret and the square tower, whose top is closed with a metal cap.
+- Three new Historical characters: William Wallace, Oda Nobunaga and Wolfgang Amadeus Mozart.
+- Big fights: a fighter raising or lowering a handgun no longer has every finger worked out anew in each picture.
+- Collection and Character Select: characters stand at ease, feet a little apart with one ahead and the knees soft, instead of at attention.
+- Story: every sector is a row of mission cards with the briefing beside it, and each character stands on the card of the mission that earns it. The arrow keys walk all the cards.
+- Vex Scrapjaw now stands with the Machines in Character Select and the Collection.
+- Collection and Character Select: the T-350's left foot, and the Disco T-350's left boot, lie flat on the floor instead of on their edge.
 - MapMaker: a door turned to a quarter stands exactly on it; it was a hair off and counted as a slanted door.
 - Doors stop shots where you see them: oak, vault, saloon, arched and painted doors swing and portcullises rise for bullets too, instead of two unseen halves sliding aside. You can shoot over and under a shut saloon door.
 - St. Jasper's Military Academy: sixteen of its ways in have doors that really open and shut, by themselves or by hand: oak at the halls' ends, red under the chapel's porch, a round one at Aldergrove, glazed ones with push bars at the pool's locker room, the health center and the post office.

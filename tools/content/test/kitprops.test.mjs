@@ -108,7 +108,7 @@ describe('kit-prop generator', () => {
   });
 
   // Two whole builds: about 13 s each alone (the far looks remake each baked level from its kept plan), several times
-  // that with the whole suite running beside it.
+  // that with the whole suite running beside it (205 s on a busy four-core machine, 2026-12-29).
   it('builds byte-identical output twice, the same as is shipped and locked', async () => {
     first = await build(content, families);
     const second = await build(content, families);

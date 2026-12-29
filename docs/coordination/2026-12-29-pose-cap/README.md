@@ -61,10 +61,6 @@ three); in 5 two or more came out from behind a wall; in most of them single han
 otherwise (one picture of 90 ms among them), which the count does not explain and I have not traced. Before, the same single
 slow hands stood in 26 of the 32.
 
-**Seen, not built:** whoever comes out from behind a wall is posed once in full detail (`EVERY_FRAME`), fingers and arms
-worked out whole, however far off; the detail of their own size would do. 2,600 to 3,600 times in the second fight, up to 17
-in one picture before, 38 times in the first. One line at the same place in `view.ts`; it needs its own look at the pictures.
-
 **Twelve or eight?** With eight, somebody was waiting in 42 % of all pictures (12 %: twelve), over ten fighters in 1,650
 of 10,900 (99), and one queue never emptied for 378 pictures: then the far ones are not spread, they are animated less
 often all the time. The most posed was 15 instead of 20. Twelve stays.
@@ -85,6 +81,20 @@ the wall from (-184, 71) and 3 m beside it. Both places lie inside the map's bou
 
 Looked at by eye: no bind pose, no empty hands near, no gun out of the hands. In these crowds, far denser than a match, a
 fighter under 25 m waited 4 pictures at most in the seven pictures taken, one farther off 6.
+
+## Out from behind a wall (cba91d0e84, the lead's yes)
+
+Whoever comes out is posed at once, before in full detail however far off (2,600 to 3,600 times in the second fight, up to 17
+in one picture). Now the fingers close afresh only on those near or aimed at; the others keep the fingers' last close.
+**Not at the detail of their own size, as I had proposed:** from about 25 m that is `coarse`, which keeps the arms of the last
+full grip. After a second behind a wall the gun then pointed up to 30 cm wrong at 40 m, up to 20 cm at 25 m, and hands left it
+(sheet-out-40-coarse.jpg). With the fingers alone kept, the gun is in the same place to the millimetre at 17, 25 and 40 m in
+all 31 cases, and hands and fingers look the same (sheet-out-17, -25, -40.jpg; on the sheets eight each). By the table above a
+pose out of cover costs about 0.32 ms instead of 0.58; no new fight was played for it.
+
+How the sheets are made: St. Jasper's, four fighters at the distance from (-150, -30); the game is told that they are hidden
+for 48 pictures while they go on aiming, then no longer. The same moment is then posed in both details; above from 3 m, below
+from the player's own place.
 
 ## Tests
 
