@@ -344,7 +344,7 @@ export class Scenario {
           break;
       }
     });
-    this.findByHand();
+    this.sortDoors();
     this.panes.forEach((p, k) => {
       const i = windowPaneIndex(this.map, k);
       const b = glassBreakable(p);
@@ -1331,9 +1331,15 @@ export class Scenario {
    * One a rule moves is the logic's (a gate with its button), and stops a bot until it opens, as before.
    */
   private readonly byHand = new Set<number>();
-  private findByHand(): void {
+  /** Sorts the doors, once they are set: byHand and shutters. */
+  private sortDoors(): void {
     const moved = new Set(this.map.logic.rules.flatMap((r) => r.do.filter((a) => a.type === 'door_open' || a.type === 'door_close' || a.type === 'door_toggle').map((a) => a.target)));
-    for (const d of this.doors.values()) if (!d.e.auto && !moved.has(d.e.id)) this.byHand.add(d.i);
+    const locks = new Set(this.map.logic.rules.flatMap((r) => r.do.filter((a) => a.type === 'door_lock').map((a) => a.target)));
+    this.shutters.length = 0;
+    for (const d of this.doors.values()) {
+      if (!d.e.auto && !moved.has(d.e.id)) this.byHand.add(d.i);
+      if (d.e.locked || d.e.team || locks.has(d.e.id) || !(d.e.auto || this.byHand.has(d.i))) this.shutters.push(d);
+    }
   }
 
   /** Doors by hand that stand shut (or are shutting) and `team` may open, for bots with one on their way: the door's plane and where a hand goes. Undefined: none. */
@@ -1348,13 +1354,19 @@ export class Scenario {
   }
 
   /**
-   * Every opening that can shut a route, in a fixed order (doors, then walls that block paths until broken):
+   * Doors that can shut a route to somebody: locked (or a rule locks it), a team's, or one only the logic opens. The others
+   * open for everyone always, so they need none of the few flags openings() has to share out.
+   */
+  private readonly shutters: DoorRt[] = [];
+
+  /**
+   * Every opening that can shut a route, in a fixed order (doors that can, then walls that block paths until broken):
    * NavWorld.markOpenings gives the first OPENING_BITS of them a navmesh flag each, and openingsShut says which
    * of those stop a team now, so a bot's route can keep out of them (BotBrain, when no button opens the way).
    */
   openings(): Aabb[] {
     const out: Aabb[] = [];
-    for (const d of this.doors.values()) out.push(this.doorPlane(d));
+    for (const d of this.shutters) out.push(this.doorPlane(d));
     for (const d of this.destructibles.values()) if (d.b.blocksPaths) out.push(oboxAabb(d.b.box));
     return out;
   }
@@ -1459,7 +1471,7 @@ export class Scenario {
   openingsShut(team: string | null): number {
     let mask = 0;
     let k = 0;
-    for (const d of this.doors.values()) {
+    for (const d of this.shutters) {
       if (k >= OPENING_BITS) return mask;
       if (this.doorShut(d, team)) mask |= 1 << (k + 1);
       k++;
