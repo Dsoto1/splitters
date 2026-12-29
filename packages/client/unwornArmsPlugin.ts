@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 
 const ARMS = /^(meshy_.+)_fparms\.glb$/;
@@ -28,7 +28,7 @@ export function unwornArmsPlugin(manifestsDir: string): Plugin {
     name: 'tiletrigger:unworn-arms',
     apply: 'build',
     configResolved(config) {
-      out = join(config.root, config.build.outDir, 'characters');
+      out = resolve(config.root, config.build.outDir, 'characters');
     },
     closeBundle() {
       if (existsSync(out)) for (const f of unwornArms(out, manifestsDir)) rmSync(join(out, f));
