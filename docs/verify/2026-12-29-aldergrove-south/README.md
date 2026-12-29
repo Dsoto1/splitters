@@ -98,3 +98,34 @@ iron posts come with the step that places the front. Not measured yet: draw call
 - **Gone**: the old round window (the front brings its own), a filler block in the old corner, one flower under the turret.
 - Bots and big bodies: the ways in, out, up the stair and along the front as long as before (10.1 m from the walk to the lobby, 10.2 before).
   60 bodies each on cap, coping, porch roof, turret top and at the foot of the front: all off again.
+
+**Brick rings mended** (`rings.jpg`; `placed.jpg` was taken before): the bricks of the arch and of the ring round the window were tilted the
+wrong way and stood like saw teeth. They meet on one inner and one outer curve now, in line with the side piers, right through the
+wall; a pale keystone over the door. As many boxes as before.
+
+![The mended rings](rings.jpg)
+
+## Draws and counts (steps 151 and 152 together, before and after)
+
+The middle of five frames per view, the same views on both maps.
+
+| View | High before | High after | Low before | Low after |
+|---|--:|--:|--:|--:|
+| straight | 174 | 184 | 150 | 152 |
+| oblique, west | 201 | 206 | 150 | 152 |
+| oblique, east | 163 | 168 | 154 | 156 |
+| from above | 147 | 152 | 141 | 143 |
+| from the main roof, north | 181 | 189 | 167 | 172 |
+| from behind the cairn | 160 | 164 | 153 | 154 |
+| the wing, court side | 175 | 175 | 150 | 150 |
+| the wing, road side | 173 | 174 | 166 | 167 |
+| from inside to outside | 195 | 203 | 170 | 175 |
+| from the court | 183 | 188 | 168 | 171 |
+| from the road | 162 | 164 | 167 | 169 |
+| the freezers | 107 | 109 | 75 | 77 |
+| the kitchen from its far end | 118 | 120 | 85 | 87 |
+
+Triangles: 13,000 to 36,000 more a view, 1 to 2 of a hundred. Straight on High the frames of one map differ by up to 21 draws among
+themselves; everywhere else they are alike. Counted before the rings were mended (the same number of boxes).
+
+Props 1,488 of 1,500 (1,487 before), kinds 120 of 120 (119), solid blocks 2,772 of 3,000 (2,932).

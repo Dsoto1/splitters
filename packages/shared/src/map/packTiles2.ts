@@ -1065,14 +1065,27 @@ function hallTowerFront(): TileDefinition {
     for (const s of [1, -1] as const) if (half2 < D.w) wall(P, D.y + (i / courses) * D.w, Math.min(D.z + s * half2, D.z + s * D.w), K, D.y + ((i + 1) / courses) * D.w, Math.max(D.z + s * half2, D.z + s * D.w));
   }
   const brick = (box: Box): Box => paint(box, 'pbr_brick_red', '#b8705c');
-  const [R, n] = [0.32, 15];
-  for (let i = 0; i < n; i++) {
-    const q = ((i + 0.5) * Math.PI) / n;
-    out.push(brick(tilted(P + 0.2, D.y + Math.sin(q) * (D.w + R / 2 - 0.03), D.z + Math.cos(q) * (D.w + R / 2 - 0.03), [0.52, (D.w + R) * (Math.PI / n) + 0.01, R], { pitch: -q, kind: 'trim' })));
-  }
-  for (const s of [1, -1] as const) out.push(brick(trim(P - 0.06, 0, Math.min(D.z + s * (D.w - 0.03), D.z + s * (D.w + R - 0.03)), P + 0.46, D.y, Math.max(D.z + s * (D.w - 0.03), D.z + s * (D.w + R - 0.03)))));
+  /**
+   * `n` bricks round a circle's part from angle `q0` on, `step` each: straight stones that meet on one inner and one outer curve (`r0`, `r1`:
+   * where their corners lie), every other one 5 mm back, as the game's own brick rings are laid. `key`: the one of pale stone, a little taller.
+   */
+  const brickRing = (x0: number, x1: number, y: number, z: number, r0: number, r1: number, n: number, q0: number, step: number, key = -1) => {
+    const flat = Math.cos(step / 2);
+    for (let i = 0; i < n; i++) {
+      const q = q0 + (i + 0.5) * step;
+      const isKey = i === key;
+      const [from, to, front] = [r0 * flat, r1 * flat + (isKey ? 0.07 : 0), x0 + (isKey ? -0.03 : i % 2 ? 0 : 0.005)];
+      const at = (from + to) / 2;
+      const box = tilted((front + x1) / 2, y + Math.sin(q) * at, z + Math.cos(q) * at, [x1 - front, 2 * r1 * Math.sin(step / 2), to - from], { pitch: q, kind: 'trim' });
+      out.push(isKey ? box : brick(box));
+    }
+  };
+  // The porch's ring stands on its side piers, inner and outer edge in line with theirs, right through the wall.
+  const [i0, i1] = [D.w - 0.03, D.w + 0.29];
+  brickRing(P - 0.06, K - 0.02, D.y, D.z, i0, i1, 15, 0, Math.PI / 15, 7);
+  for (const s of [1, -1] as const) out.push(brick(trim(P - 0.06, 0, Math.min(D.z + s * i0, D.z + s * i1), K - 0.02, D.y, Math.max(D.z + s * i0, D.z + s * i1))));
   // Base course, band, the battlement: low, and open under the round window. One broad step before the door.
-  for (const [z0, z1] of [[A + 0.06, D.z - D.w - R + 0.03], [D.z + D.w + R - 0.03, B1 + 0.02]] as const) pale(P - 0.06, 0, z0, P, 0.6, z1);
+  for (const [z0, z1] of [[A + 0.06, D.z - i1], [D.z + i1, B1 + 0.02]] as const) pale(P - 0.06, 0, z0, P, 0.6, z1);
   pale(P - 0.1, band, A + 0.06, P, 4, B1 + 0.1);
   wall(P, band, A, K, parapet, B1 + 0.4);
   pale(P - 0.06, parapet, A + 0.06, K + 0.06, parapet + 0.1, B1 + 0.05);
@@ -1115,10 +1128,7 @@ function hallTowerFront(): TileDefinition {
   pale(-1.28, 8, A, -0.62, 8.2, 12);
   for (const z of [4.4, 6.0, 7.6, 9.2, 10.8]) wall(-1.2, 8.2, z, -0.7, 8.8, z + 0.8);
   // The brick ring round it, 6 cm proud of the wall and under the window's own stone ring.
-  for (let i = 0; i < 20; i++) {
-    const q = (i * Math.PI) / 10;
-    out.push(brick(tilted(-1.18, oy + Math.sin(q) * 1.24, D.z + Math.cos(q) * 1.24, [0.16, 0.42, 0.3], { pitch: -q, kind: 'trim' })));
-  }
+  brickRing(-1.26, -1.1, oy, D.z, 1.09, 1.4, 20, 0, Math.PI / 10);
 
   // The turret on the hall's corner (it takes in the last stepped buttress of the side wall): sixteen sides of a ring; under the porch's roof only its outer half, behind that the porch's own wall.
   const ring = (r0: number, r1: number, y0: number, y1: number, kind: 'wall' | 'trim', keep: (x: number, z: number) => boolean = () => true) => {
