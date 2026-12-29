@@ -141,6 +141,18 @@ function closestOnSegments(p0: Vec3, p1: Vec3, q0: Vec3, q1: Vec3): [Vec3, Vec3]
   ];
 }
 
+/** Its row in the snapshot (`bp`). */
+function barrelRow(b: BarrelRt): number[] {
+  return [b.i, q(b.pos.x * 100), q(b.pos.y * 100), q(b.pos.z * 100), q(b.rot.x * 1000), q(b.rot.y * 1000), q(b.rot.z * 1000), q(b.rot.w * 1000), b.fuseAt !== null ? BARREL_LIT : 0];
+}
+
+/** Where a row says a barrel is: what a player's page has people walk against (ScenarioState.applyBarrels), and the host too (`stand`). */
+export function barrelRowPose(r: readonly number[]): { pos: Vec3; rot: Rot } {
+  const rot = { x: r[4]! / 1000, y: r[5]! / 1000, z: r[6]! / 1000, w: r[7]! / 1000 };
+  const l = Math.hypot(rot.x, rot.y, rot.z, rot.w) || 1;
+  return { pos: { x: r[1]! / 100, y: r[2]! / 100, z: r[3]! / 100 }, rot: { x: rot.x / l, y: rot.y / l, z: rot.z / l, w: rot.w / l } };
+}
+
 /** The map's physics barrels, run by the Scenario (pushes come from the Match). */
 export class Barrels {
   readonly list: BarrelRt[] = [];
@@ -208,6 +220,15 @@ export class Barrels {
     this.capped = false;
   }
 
+  /**
+   * Put its stand-in, what people walk against, where the snapshot's row has it. At its exact place, a few millimetres
+   * of rounding decided on the host alone whether a leaning barrel could be stepped up on, and put the page right by a metre.
+   */
+  private stand(b: BarrelRt): void {
+    const at = b.moved || b.fuseAt !== null ? barrelRowPose(barrelRow(b)) : b.start;
+    this.bodies.setPose(b.i, at.pos, at.rot);
+  }
+
   /** It went off (or was broken some other way): out of play until the round starts again. */
   gone(i: number): void {
     const b = this.byIndex.get(i);
@@ -268,6 +289,8 @@ export class Barrels {
     b.fuseAt = tick + Math.round((BARREL_PHYSICS.fuse[b.model] ?? 0.5) * TICK_RATE);
     if (by !== null) b.by = by;
     this.lit.add(b);
+    // (From now on its row goes out, moved or not.)
+    this.stand(b);
   }
 
   /** A round struck barrel `i` at `at` going along `dir` (normalised) for `amount` damage: it is nudged. */
@@ -464,7 +487,7 @@ export class Barrels {
         const was = before.get(b)!;
         const knock = Math.hypot(b.vel.x - was.x, b.vel.y - was.y, b.vel.z - was.z);
         if (knock >= (b.thrown ? BARREL_PHYSICS.thrownHit : BARREL_PHYSICS.hardHit)) this.light(b.i, tick);
-        this.bodies.setPose(b.i, b.pos, b.rot);
+        this.stand(b);
         // Rolling resistance: slow and not falling, it loses speed and spin (Rapier's round body would roll on across
         // flat ground for half a minute; on a slope of more than about 5° gravity still wins and it rolls on down).
         if (Math.abs(b.vel.y) < 0.3 && len(b.vel) < BARREL_PHYSICS.rollStop) {
@@ -496,7 +519,7 @@ export class Barrels {
     let out: number[][] | undefined;
     for (const b of this.list) {
       if (!b.alive || (!b.moved && b.fuseAt === null)) continue;
-      (out ??= []).push([b.i, q(b.pos.x * 100), q(b.pos.y * 100), q(b.pos.z * 100), q(b.rot.x * 1000), q(b.rot.y * 1000), q(b.rot.z * 1000), q(b.rot.w * 1000), b.fuseAt !== null ? BARREL_LIT : 0]);
+      (out ??= []).push(barrelRow(b));
     }
     return out;
   }
