@@ -86,6 +86,44 @@ no band at all, because laying it by hand costs 56 blocks for the gallery alone.
 So routes, cover and sight lines are the same, with one small exception: the hand-laid band is solid. It stands out from the
 wall by 4 to 7 cm, 3 m above the floor. A shot or a grenade can touch it in version 1; look D's band is only drawn.
 
+## The walk, both versions side by side
+
+[walk.mp4](walk.mp4): 25 seconds from the jetty to the clearing, 15 pictures a second, 4.6 MB. The same path in both, at eye height, on High; left
+version 1, right look D. It was made picture by picture with the water, leaves and clouds moving at their own pace, so it says
+nothing about speed.
+
+## What look D costs
+
+Separate page loads, four places on the walk (jetty, steps, gallery, clearing). Each cell is the lowest and highest of the four.
+
+| | Draws, version 1 | Draws, D | Triangles, version 1 | Triangles, D |
+|---|---|---|---|---|
+| Low, one player | 108–133 | the same | 210,000–222,000 | 2,700–4,200 more |
+| High, one player | 162–232 | the same | 745,000–855,000 | 2,700–4,800 more |
+| Low, two players | 179–242 | the same | 289,000–381,000 | 5,400–8,500 more |
+| High, two players | 258–341 | the same | 952,000–1,110,000 | 5,400–8,500 more |
+
+Materials, shaders and texture memory are the same; the models take about 0.5 MiB more.
+
+**Picture time, software drawing, only D against version 1:** one player on High 4% faster to 5% slower, one player on Low 3 to 13% slower,
+two players on Low 0 to 9% slower. Two players on High were 7 to 31% slower in the first pair of loads and 4 to 12% in a second.
+Every other row comes from one pair of loads. The times jump in steps of about 17 ms and vary from load to load, so a small extra
+cost is likely but its size isn't known. A real graphics card must say.
+
+## How well a fighter is seen
+
+A light, a dark and a green body, at 6 and 18 m, on High. The 18 m pictures are enlarged twice.
+
+![](fighters.jpg)
+
+- **Before the gallery's front** all three stand out from the red wall at both distances, in both versions.
+- **From the foot of the steps, 6 m,** the heads of the light and the green body reach the band. The green one's runs into the green
+  triangles, in both versions at this spot. D's band also runs on over the arch, so there it can happen in more places.
+- **Before the big leaves** the light body stays clear. The dark and the green one sink into the leaves at 18 m; the green one is
+  given away mostly by its blue shorts.
+- **Inside the big leaves** a fighter was wholly hidden at 6 and at 18 m (tried once, on High, with look D). Those leaves stop nobody
+  and no shot. The planting is the same in both versions. For a real map I would keep them off the edges of the ways.
+
 ## What I don't like yet
 
 1. The bank is thick with plants but not dark: from where you stand the crowns don't close overhead, and much sky shows.
@@ -100,7 +138,8 @@ wall by 4 to 7 cm, 3 m above the floor. A shot or a grenade can touch it in vers
 
 ## Not proven
 
-Frame time, draw calls (look D adds 200 drawn boxes), two players, how easily a fighter is seen, and any real match. No tests were run: no code changed.
+Speed on a real graphics card; how a fighter is seen on Low, in motion, in the gallery's shade or before other walls; and any real
+match. No tests were run: no code changed.
 
 ## Effects that need our code
 
