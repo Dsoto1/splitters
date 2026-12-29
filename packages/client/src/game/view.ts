@@ -250,7 +250,7 @@ import { uploadSpread, WARM_FAR_ROW, WARMUP_BODIES, warmupList, warmupPlaces } f
 import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
 import { nameNewShaders, type ShaderBuilt } from './shaderNames.ts';
 import { decodeBeside, lateImages, spreadImageUploads } from './lateUploads.ts';
-import { carry, freeMagazine, magazineOf } from './magazinePart.ts';
+import { carry, cutMagazineAhead, freeMagazine, magazineOf } from './magazinePart.ts';
 import type { ReloadRun } from '@tiletrigger/shared';
 import { ReloadMotion, reloadShape, type ReloadPose } from './reloadView.ts';
 import { handMarksAhead } from './handProbe.ts';
@@ -2657,7 +2657,7 @@ export class GameView {
   }
 
   /** Each gun the match can hold, copied onto the warm-up's stage in every way play draws it (prewarm). */
-  private warmGuns(guns: readonly string[], stage: TransformNode, spot: (n: TransformNode, i: number, row: number) => void): Promise<TransformNode | undefined>[] {
+  private warmGuns(guns: readonly string[], stage: TransformNode, spot: (n: TransformNode, i: number, row: number) => void, yours?: ReadonlySet<string>): Promise<TransformNode | undefined>[] {
     return guns.flatMap((path, i) => [
       ...[true, false].map((instanced, k) =>
         // As a crowd's hands and the pickups hold them (merged instances), and as a copy of its own.
@@ -2680,6 +2680,8 @@ export class GameView {
           node.parent = this.viewRoot;
           node.position.set(0, -10000, 0);
           for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
+          // The guns you start with: their magazines cut now, not when each is first drawn (magazinePart.ts keeps the cut).
+          if (yours?.has(path)) for (const w of WEAPONS_BY_SLOT) if (w.view.model === path) freeMagazine(node, w.id);
           return node;
         },
         () => undefined,
@@ -2771,7 +2773,7 @@ export class GameView {
    * constructor) keeps those programs when the samples go, so the first sight of a model or an effect mid-match
    * doesn't stall on a shader build. Resolves with how many shader programs were built by then.
    */
-  async prewarm(specs: readonly AvatarSpec[], guns: readonly string[] = [], veiled: () => boolean = () => false, filesIn: () => void = () => {}, o: { gunsOnly?: boolean; own?: string } = {}): Promise<number> {
+  async prewarm(specs: readonly AvatarSpec[], guns: readonly string[] = [], veiled: () => boolean = () => false, filesIn: () => void = () => {}, o: { gunsOnly?: boolean; own?: string; yours?: ReadonlySet<string> } = {}): Promise<number> {
     const t0 = performance.now();
     // (`gunsOnly`: more guns after the start, out of sight: a lean range's racks, session.prepareMatch.)
     if (o.gunsOnly) return this.prewarmGuns(guns);
@@ -2812,7 +2814,7 @@ export class GameView {
       stage.rotation.y = Math.atan2(f.x, f.z) + Math.PI;
     });
     const spot = (n: TransformNode, i: number, row: number) => n.position.set(((i % 8) - 3.5) * 0.9, 0, row + Math.floor(i / 8) * 1.2);
-    const gunCopies = [...this.warmGuns(guns, stage, spot), ...this.warmPieces(guns, stage, spot)];
+    const gunCopies = [...this.warmGuns(guns, stage, spot, o.yours), ...this.warmPieces(guns, stage, spot)];
     const ownArms = this.warmArms(o.own, guns, stage);
     // The outline of a burning fighter and the ice round a frozen one (arsenalVisuals.ts).
     const endAuras = warmAuras(this.scene, stage);
@@ -4736,7 +4738,15 @@ export class GameView {
    * gun drawn from a stand-in until now: its right model (`path`: that, or the sharper copy) is measured anew.
    */
   private sharpenViewmodel(def: WeaponDefinition, v: KeptViewmodel, path: string): void {
-    void this.models.instantiate(path, `view_${def.id}_held`).then(
+    // (Its magazine is cut before it is shown, a little each picture: magazinePart.ts.)
+    const { seat: mine } = this;
+    const ready = this.models.instantiate(path, `view_${def.id}_held`).then(async (node) => {
+      node.setEnabled(false);
+      await cutMagazineAhead(node, def.id, () => mine.gone || node.isDisposed() || this.scene.isDisposed);
+      node.setEnabled(true);
+      return node;
+    });
+    void ready.then(
       this.forSeat((node) => {
         if (this.seat.gone || this.viewmodels.get(def.id) !== v || this.scene.isDisposed) return node.dispose();
         // The sharper file didn't come (what did is everyone's copy, or its stand-in): the gun in hand stays, and that
@@ -4752,7 +4762,7 @@ export class GameView {
         for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
         attachOptic(this.scene, node, def, true, v.optic, this.opticModels, this.atmosphere.quality);
         attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
-      freeMagazine(node, def.id);
+        freeMagazine(node, def.id);
         void attachPieces(node, def.id, true, piecesFor(def, this.pickSlot), this.opticModels);
         const old = v.node;
         // On or off by the old copy's own switch (not its parents': scoped or in third person the view's root is off).

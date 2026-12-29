@@ -13,6 +13,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import { WEAPON_ATTACHMENTS } from '@tiletrigger/shared/attachments';
 import { ownPart } from './attachments.ts';
 import { cloudReady } from './cloudShadows.ts';
+import { nextFrame } from './sliced.ts';
 
 /** A gun's own magazine, free to come out of it (RELOAD-FEEL): the triangles of its model that are the magazine alone. */
 export interface LooseMagazine {
@@ -51,13 +52,19 @@ interface Cut {
 
 /** By the model's own geometry (all copies of a file share it), and by where the cut goes. */
 const cuts = new WeakMap<Geometry, Map<string, Cut | null>>();
+/** How many meshes were cut so far (tests). */
+export const magazineWork = { cuts: 0 };
+
+/** Points or triangles gone through before the cut may pause (cutAt), and how long it works on it a picture (ms). */
+const STEP = 8192;
+const SLICE_MS = 2;
 
 /**
  * The triangles of `m` in two, cut clean along the height `s.y` between z `s.from` and `s.to`: the gun's, and the
  * magazine's under it. Triangles across the cut are divided there, and both ends are closed. Null: nothing of the
- * magazine in it. The mesh itself isn't touched.
+ * magazine in it. The mesh itself isn't touched. It pauses (yields) now and then, for whoever spreads it over pictures.
  */
-function cutAt(m: Mesh, idx: ArrayLike<number>, toModel: Matrix, s: { y: number; from: number; to: number }): Cut | null {
+function* cutAt(m: Mesh, idx: ArrayLike<number>, toModel: Matrix, s: { y: number; from: number; to: number }): Generator<void, Cut | null> {
   const pos = m.getVerticesData(VertexBuffer.PositionKind)!;
   const had = m.getTotalVertices();
   const y = new Float32Array(had);
@@ -68,6 +75,7 @@ function cutAt(m: Mesh, idx: ArrayLike<number>, toModel: Matrix, s: { y: number;
   let any = false;
   const w = toModel.m;
   for (let i = 0; i < had; i++) {
+    if (i % STEP === STEP - 1) yield;
     const px = pos[i * 3]!;
     const py = pos[i * 3 + 1]!;
     const pz = pos[i * 3 + 2]!;
@@ -87,11 +95,14 @@ function cutAt(m: Mesh, idx: ArrayLike<number>, toModel: Matrix, s: { y: number;
   /** The other triangles, as points of the mesh. */
   const others: number[] = [];
   for (let t = 0; t + 2 < idx.length; t += 3) {
+    if (t % (3 * STEP) === 3 * (STEP - 1)) yield;
     const i0 = idx[t]!;
     const i1 = idx[t + 1]!;
     const i2 = idx[t + 2]!;
     // (A triangle that reaches beyond the magazine's length is cut too, as long as what is under the cut is the magazine's.)
-    const [l0, l1, l2] = [y[i0]! < 0, y[i1]! < 0, y[i2]! < 0];
+    const l0 = y[i0]! < 0;
+    const l1 = y[i1]! < 0;
+    const l2 = y[i2]! < 0;
     if ((l0 || l1 || l2) && (!l0 || near[i0]) && (!l1 || near[i1]) && (!l2 || near[i2])) others.push(i0, i1, i2);
     else {
       order[rest++] = i0;
@@ -101,6 +112,7 @@ function cutAt(m: Mesh, idx: ArrayLike<number>, toModel: Matrix, s: { y: number;
   }
   if (!others.length || !rest) return null;
   order.set(others, rest);
+  yield;
   const streams = KINDS.flatMap((kind) => {
     const data = kind === VertexBuffer.PositionKind ? pos : m.getVerticesData(kind);
     return data ? [{ kind, data, size: Math.round(data.length / had), out: [] as number[] }] : [];
@@ -153,6 +165,7 @@ function cutAt(m: Mesh, idx: ArrayLike<number>, toModel: Matrix, s: { y: number;
     const middle = count++;
     for (let i = 0; i < rim.length; i += 2) for (const part of [body, loose]) part.push(middle, rim[i]!, rim[i + 1]!, middle, rim[i + 1]!, rim[i]!);
   }
+  yield;
   /** Only the points `list` uses. */
   const small = (list: number[]): Small => {
     const at = new Map<number, number>();
@@ -187,6 +200,50 @@ function reordered(from: Geometry, order: Uint32Array): Geometry {
   return g;
 }
 
+/** The meshes of `gun` a magazine may be cut from, each with where it stands on the gun, its cuts so far and this one's key. */
+function* cuttable(gun: TransformNode, id: string): Generator<{ m: Mesh; geometry: Geometry; idx: ArrayLike<number>; toModel: Matrix; known: Map<string, Cut | null>; key: string }> {
+  gun.computeWorldMatrix(true);
+  const toGun = gun.getWorldMatrix().clone().invert();
+  for (const m of gun.getChildMeshes(false)) {
+    if (!(m instanceof Mesh) || !m.getTotalVertices() || !ownPart(m, gun) || m.subMeshes?.length !== 1) continue;
+    const geometry = m.geometry;
+    const idx = m.getIndices();
+    if (!geometry || !idx || !geometry.isVerticesDataPresent(VertexBuffer.PositionKind)) continue;
+    m.computeWorldMatrix(true);
+    const toModel = m.getWorldMatrix().multiply(toGun);
+    let known = cuts.get(geometry);
+    if (!known) cuts.set(geometry, (known = new Map()));
+    // (Rounded to whole numbers, and `+ 0`: a second player's copy has -0 where the first has 0.)
+    yield { m, geometry, idx, toModel, known, key: `${id} ${Array.from(toModel.m, (v) => Math.round(v * 1e4) + 0).join(' ')}` };
+  }
+}
+
+/**
+ * Work out the cut of `gun`'s magazine (freeMagazine) a little each picture, before the gun is shown: the sharper copy
+ * for your own hands has three times the points, and cut at once it cost the picture it came in up to 30 ms. Done, or
+ * `stop()`: the gun is gone.
+ */
+export async function cutMagazineAhead(gun: TransformNode, id: string, stop: () => boolean): Promise<void> {
+  const s = WEAPON_ATTACHMENTS[id]?.magazine?.stretch;
+  if (!s) return;
+  for (const { m, idx, toModel, known, key } of [...cuttable(gun, id)]) {
+    if (known.has(key)) continue;
+    const work = cutAt(m, idx, toModel, s);
+    for (let t0 = performance.now(); ; ) {
+      const { done, value } = work.next();
+      if (done) {
+        magazineWork.cuts++;
+        known.set(key, value);
+        break;
+      }
+      if (performance.now() - t0 < SLICE_MS) continue;
+      await nextFrame();
+      if (stop()) return;
+      t0 = performance.now();
+    }
+  }
+}
+
 /**
  * Free the magazine of `gun` (your own first-person copy of weapon `id`, after its attachments are on: an extended
  * magazine is drawn longer first). Which part of the model is the magazine is measured with the attachments
@@ -198,25 +255,21 @@ function reordered(from: Geometry, order: Uint32Array): Geometry {
 export function freeMagazine(gun: TransformNode, id: string): void {
   const s = WEAPON_ATTACHMENTS[id]?.magazine?.stretch;
   if (!s) return;
-  gun.computeWorldMatrix(true);
-  const toGun = gun.getWorldMatrix().clone().invert();
   const min = new Vector3(Infinity, Infinity, Infinity);
   const max = new Vector3(-Infinity, -Infinity, -Infinity);
   const parts: { gun: SubMesh; rest: number; whole: number }[] = [];
   let holder: TransformNode | null = null;
   let still: TransformNode | null = null;
-  for (const m of gun.getChildMeshes(false)) {
-    if (!(m instanceof Mesh) || !m.getTotalVertices() || !ownPart(m, gun) || m.subMeshes?.length !== 1) continue;
-    const geometry = m.geometry;
-    const idx = m.getIndices();
-    if (!geometry || !idx || !geometry.isVerticesDataPresent(VertexBuffer.PositionKind)) continue;
-    m.computeWorldMatrix(true);
-    const toModel = m.getWorldMatrix().multiply(toGun);
-    let known = cuts.get(geometry);
-    if (!known) cuts.set(geometry, (known = new Map()));
-    const key = `${id} ${Array.from(toModel.m, (v) => v.toFixed(4)).join(' ')}`;
+  // (All of them first: the pieces hung on the gun below are its children too.)
+  for (const { m, geometry, idx, toModel, known, key } of [...cuttable(gun, id)]) {
     let cut = known.get(key);
-    if (cut === undefined) known.set(key, (cut = cutAt(m, idx, toModel, s)));
+    if (cut === undefined) {
+      const work = cutAt(m, idx, toModel, s);
+      let step = work.next();
+      while (!step.done) step = work.next();
+      magazineWork.cuts++;
+      known.set(key, (cut = step.value));
+    }
     if (!cut) continue;
     reordered(geometry, cut.order).applyToMesh(m);
     if (!holder || !still) {

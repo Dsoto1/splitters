@@ -4532,7 +4532,7 @@ export class GameSession {
     const left = this.view.left;
     let filesIn: () => void = () => {};
     const loaded = new Promise<void>((r) => (filesIn = r));
-    const warm = this.view.prewarm(looks, guns, () => !started && !this.closed, () => filesIn(), { own: mine });
+    const warm = this.view.prewarm(looks, guns, () => !started && !this.closed, () => filesIn(), { own: mine, yours: firstGuns });
     void warm.then(
       () => void (warmTimes.doneAt = performance.now()),
       () => {},

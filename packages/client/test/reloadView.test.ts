@@ -10,7 +10,7 @@ import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import '@babylonjs/loaders/glTF';
 import { CORE_WEAPONS, beginReload, gunplayOf, stepReload, type ReloadRun, type WeaponDefinition } from '@tiletrigger/shared';
 import { ReloadMotion, reloadPose, reloadShape, type ReloadPose } from '../src/game/reloadView.ts';
-import { freeMagazine, magazineOf } from '../src/game/magazinePart.ts';
+import { cutMagazineAhead, freeMagazine, magazineOf, magazineWork } from '../src/game/magazinePart.ts';
 import { loadWeaponTable } from '../src/weaponTableLoader.ts';
 
 /**
@@ -179,6 +179,33 @@ describe('the reload you see', () => {
     expect(at(out).subtract(at(from)).asArray().map((v) => Math.round(v * 1000) / 1000 + 0)).toEqual([0, -0.2, 0]);
     mag.move(0);
     expect(drawn()).toBe(whole);
+    scene.dispose();
+    engine.dispose();
+  }, 60000);
+
+  it("a magazine's cut is made once a model: a second player's copy takes it, and one made ahead over several pictures", async () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const def = CORE_WEAPONS['core.rifle']!;
+    const file = await LoadAssetContainerAsync(new Uint8Array(readFileSync(new URL(`../public/models/${def.view.model}`, import.meta.url))), scene, { pluginExtension: '.glb' });
+    const copy = (turned: number): TransformNode => {
+      const gun = new TransformNode('gun', scene);
+      // (Somewhere else in the world, looking another way: where the cut goes comes out as 0 for one, -0 for another.)
+      gun.position.set(turned * 3, 1.5, -turned * 7);
+      gun.rotation.set(turned * 0.3, turned, 0);
+      for (const n of file.instantiateModelsToScene(undefined, false, { doNotInstantiate: true }).rootNodes) (n as TransformNode).parent = gun;
+      return gun;
+    };
+    const before = magazineWork.cuts;
+    await cutMagazineAhead(copy(0), def.id, () => false);
+    const first = magazineWork.cuts;
+    expect(first).toBeGreaterThan(before);
+    for (const turned of [0, 0.7, -2.1, 3.1]) {
+      const gun = copy(turned);
+      freeMagazine(gun, def.id);
+      expect(magazineOf(gun)).toBeDefined();
+      expect(magazineWork.cuts, `turned ${turned}`).toBe(first);
+    }
     scene.dispose();
     engine.dispose();
   }, 60000);
