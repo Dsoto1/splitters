@@ -69,6 +69,13 @@ came out as a loss on one seed); the sum is steadier, 0.33 and 0.37 ms.
   peaks. A smaller share spreads them, but bots then set off later: the match would not stay the same.
 - Nothing proposed for sight, routes on foot, aiming or snapshots: there is too little to win.
 
+## Again on MATCH-CAPSULES: left as it is
+
+On c6ad13844 (`wip/match-capsules`), 60 s after 40 s of warming up, the first four changes together (without `concealed`), six
+runs of each version and seed in turn, each tick's best: 4.22 to 3.95 ms and 4.10 to 3.83 ms, so **0.27 ms on both seeds** (by pairs of
+runs 0.28 to 0.35); p99 7.0 to 6.6 and 6.8 to 6.5. The match stays the same to the tick (120 s, both seeds). The lead's
+line was 0.3 ms: the four aren't built.
+
 ## How
 
 `tick.mts` plays and times, `read.mjs` sorts a CPU profile, `heap.mjs` what is allocated (`HEAP=1`). A first try with whole-run means was
