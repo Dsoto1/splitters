@@ -194,9 +194,17 @@ for any hub code change). Step 3 moves the relay to
   serves its own file whatever the version says; the `t` keeps a version from being taken for a commit.
   - Measured (`tools/perf/visit-bytes.mjs` with `VISIT_NEXT`, 2026-12-25; the menu and one match on Sandgate, 81 MB the
     first time), what the next visit fetches: with no update nothing; after an update by commit 76.2 MB; by folder 2.5 MB
-    (the code) if it changed no model, picture or sound, 31.4 MB if it changed one gun: a folder is the grain, so a new
-    gun makes a player fetch all the guns of their match again. (A browser that has thrown its copies away fetches them
+    (the code) if it changed no model, picture or sound, 31.4 MB if it changed one gun: a folder was the grain for the guns
+    too, until they got names of their own (next). (A browser that has thrown its copies away fetches them
     as ever.)
+  - **Guns have a name each** (2026-12-29): `models/guns/ak47.high.glb?v=t<name>`, made of what that gun's own files hold, all its
+    levels of detail together (`gunNames` in `assetFolders.ts`, `src/content/modelUrl.ts`). The names (157 guns, 3.7 kB, 1.9 kB
+    packed) are a file of their own that comes with the first gun a match or a menu page asks for: Play's fetching ahead
+    from the menu, a match, and the Armory with its code. The menu's first download doesn't have them. Measured on St. Jasper's, the menu
+    and one match (127.7 MB the first time, 29.6 of it guns): after an update with one gun changed 4.4 MB instead of 31.8 (2.3 of
+    guns, the changed one alone); with none changed 2.1 MB. The other folders keep their folder's name.
+  - An old page that hasn't had the names before an update removes their file asks for guns by the folder's version, as before; the
+    match plays on.
   - A page left open over an update asks for a changed file by its old address and gets the new file. If a later update
     puts the old content back, that address is right again, and a browser or the edge may still hold the other file
     under it, for at most an hour after it was fetched (`max-age=3600`, the edge's time counted in; then the ETag sorts
