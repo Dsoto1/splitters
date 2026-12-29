@@ -8,7 +8,6 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Updating the public server takes larger versions of the game (up to 1.5 GiB), checks for disk space first, and says plainly why a download failed.
-
 - Big fights on large maps run a little lighter: flying debris, spent cases and fallen bodies cost less, and a short hitch every ten seconds is gone.
 - Several fire bombs or explosions going off together no longer make the game stutter as much: their burning patches are laid over a few pictures, under the fireball, and an explosion uses the pieces of the one before it.
 - Large maps: a vehicle on the move or an opening door no longer costs every player's page extra time with each picture.
