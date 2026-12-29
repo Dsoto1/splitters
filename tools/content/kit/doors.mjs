@@ -7,13 +7,13 @@
 // the other hand's: one model hangs on either post, and the two leaves of a double door are one model twice. It comes without
 // its handle and its great hinges, which are pieces of their own, so a door's hardware can be changed. All leaves are 8 cm thick:
 // 'dorm' (framed, six raised panels, a kick plate; the rail at 1.68–1.86 m is left plain for the room's number), 'entrance'
-// (framed oak planks, a small barred window), 'chapel' (planks under a round head: its top follows an arch that springs at
-// `spring` with the radius of the leaf's width, a nailed border along it), 'gym' (a steel frame round one tall pane and a panel),
+// (framed oak planks, a small barred window), 'chapel' (planks under half an arch that springs at `spring`: a round head where
+// the leaf rises above that by its width, a pointed one where it rises higher; a nailed border along the curve), 'gym' (a steel frame round one tall pane and a panel),
 // 'utility' (sheet steel, two pressed fields, a louvred vent).
 //
 // HARDWARE (`doorhardware`, kit.hardware.*) sits on both faces of an 8 cm leaf, in one piece; y = 0 is the door's foot, z = 0 the
 // leaf's middle. From the hinge edge (x = 0, reaching to +x): 'straps' (three plain ones), 'straps_chapel' (two great ones with
-// scrolls). From the latch edge (x = 0, reaching to −x, so one piece fits every width): 'knob', 'ring', 'pull', 'lever',
+// scrolls), 'straps_gothic' (the same lower down, under an arch that springs at 1.3 m). From the latch edge (x = 0, reaching to −x, so one piece fits every width): 'knob', 'ring', 'pull', 'lever',
 // 'push_bar'. Parts of a door only: MapMaker doesn't offer them by themselves (content/retiredProps.ts).
 //
 // Level 1 keeps panels, straps and panes as flat fields; level 2 is a slab in a few fields of colour.
@@ -264,17 +264,25 @@ function entrance(m, ctx) {
   });
 }
 
-/** Where a leaf under a round head ends, `x` from its middle: the arch springs at `spring` at the hinge edge. */
-const archTop = (w, spring) => (x) => spring + Math.sqrt(Math.max(0, w * w - (w / 2 - x) ** 2));
+/**
+ * The arc a leaf under an arch ends on: from its hinge edge at `spring` to its latch edge at the leaf's height, upright where it
+ * springs. As high above `spring` as the leaf is wide it is half a round head; higher, half a pointed one, whose middle lies past
+ * the latch edge. `r` its radius, `x` its middle (its height is `spring`), `turn` the angle it goes through, `top` its height at an x.
+ */
+const headArc = (w, h, spring) => {
+  const r = (w * w + (h - spring) ** 2) / (2 * w);
+  const x = r - w / 2;
+  return { r, x, turn: Math.acos((r - w) / r), top: (at) => spring + Math.sqrt(Math.max(0, r * r - (x - at) ** 2)) };
+};
 
 function chapel(m, ctx) {
-  const { w, z, level, wood, tone, iron, spring } = ctx;
+  const { w, h, z, level, wood, tone, iron, spring } = ctx;
   const X = w / 2;
-  const top = archTop(w, spring);
+  const { r, x: mid, turn, top } = headArc(w, h, spring);
   const fine = level === 0;
   // The curve in steps of its angle, so it is as round at the hinge as at the crown.
   const n = [9, 5, 3][level];
-  const curve = Array.from({ length: n + 1 }, (_, i) => X - w * Math.cos(((i / n) * Math.PI) / 2));
+  const curve = Array.from({ length: n + 1 }, (_, i) => mid - r * Math.cos((i / n) * turn));
   const along = (x) => {
     // (On the drawn polygon, not the circle: planks that end between two corners share its edge.)
     const i = Math.min(n - 1, Math.max(0, curve.findIndex((c, k) => k < n && x <= curve[k + 1] + 1e-9)));
@@ -292,9 +300,11 @@ function chapel(m, ctx) {
   // A border board along the curve, nailed: from the springing to the crown, its inner edge drawn in towards the arch's centre.
   const wide = 0.13;
   const inward = (x, d) => {
-    const [dx, dy] = [X - x, spring - top(x)];
+    const [dx, dy] = [mid - x, spring - top(x)];
     const L = Math.hypot(dx, dy);
-    return [x + (dx / L) * d, top(x) + (dy / L) * d];
+    const px = x + (dx / L) * d;
+    // (Under a point the arc's middle lies past the latch edge: the board is cut off upright there.)
+    return px > X + 1e-9 ? [X, spring + Math.sqrt((r - d) ** 2 - (mid - X) ** 2)] : [px, top(x) + (dy / L) * d];
   };
   const rise = z + 0.012;
   const rim = tone(scale3(wood, 0.9), 40);
@@ -303,7 +313,7 @@ function chapel(m, ctx) {
     const [i0, i1] = [inward(curve[i], wide), inward(curve[i + 1], wide)];
     quadN(m, [...o0, z], [...o1, z], [...o1, rise], [...o0, rise], [-1, 1, 0], edge);
     quadN(m, [...o0, rise], [...o1, rise], [...i1, rise], [...i0, rise], FRONT, rim);
-    quadN(m, [...i0, rise], [...i1, rise], [...i1, z], [...i0, z], [X - o0[0], spring - o0[1] - 1e-3, 0.2], (p) => scale3(rim(p), 0.55));
+    quadN(m, [...i0, rise], [...i1, rise], [...i1, z], [...i0, z], [mid - o0[0], spring - o0[1] - 1e-3, 0.2], (p) => scale3(rim(p), 0.55));
   }
   bare(m, () => {
     if (fine) for (let i = 1; i < n; i += 2) stud(m, ...inward(curve[i], wide / 2), rise, 0.017, scale3(iron, 1.7));
@@ -410,8 +420,8 @@ function utility(m, ctx) {
 const LEAVES = { dorm, entrance, chapel, gym, utility };
 
 /**
- * A door's leaf (`doorleaf`). Settings `g`: `leaf` (see above), `spring` (chapel: how high its arch springs). `look`: `wood`, `iron`,
- * `brass` or `paint`, `steel`, `glass` (hex), `jitter`, `grime`. Collides as its slab; under a round head as upright boxes up to the curve.
+ * A door's leaf (`doorleaf`). Settings `g`: `leaf` (see above), `spring` (chapel: how high its arch springs; its size says whether the head is round or pointed). `look`: `wood`, `iron`,
+ * `brass` or `paint`, `steel`, `glass` (hex), `jitter`, `grime`. Collides as its slab; under an arch as upright boxes up to the curve.
  */
 export function doorLeafMesh(seed, size, g, look, level) {
   const [w, h] = size;
@@ -426,9 +436,10 @@ export function doorLeafMesh(seed, size, g, look, level) {
   if (level === 0) {
     if (g.leaf !== 'chapel') m.boxes = [[-w / 2, 0, -T / 2, w / 2, h, T / 2]];
     else {
-      // Five uprights, each a fifth of the arch's rise taller than the one before: none stands more than that over the curve.
-      const steps = 5;
-      const at = (i) => w / 2 - Math.sqrt(Math.max(0, w * w - ((h - ctx.spring) * (i / steps)) ** 2));
+      // Uprights in even steps of the arch's rise, five under a round head: none stands more than a step (a third of a metre) over the curve.
+      const steps = Math.ceil((h - ctx.spring) / 0.33);
+      const arc = headArc(w, h, ctx.spring);
+      const at = (i) => arc.x - Math.sqrt(Math.max(0, arc.r ** 2 - ((h - ctx.spring) * (i / steps)) ** 2));
       m.boxes = Array.from({ length: steps }, (_, i) => [at(i), 0, -T / 2, at(i + 1), ctx.spring + ((h - ctx.spring) * (i + 1)) / steps, T / 2]);
     }
   }
@@ -450,8 +461,8 @@ function straps(m, z, level, c, nail) {
 }
 
 /** Two great hinges: a strap with a forged point, and on either side of it a branch that curls back on itself. */
-function strapsChapel(m, z, level, c, nail) {
-  for (const y of [0.6, 1.8]) {
+const scrolled = (heights) => (m, z, level, c, nail) => {
+  for (const y of heights) {
     if (level >= 2) {
       field(m, 0, 1.2, y - 0.05, y + 0.05, z + 0.005, c([0, 0, 0], [0, 0.3, 1]));
       continue;
@@ -470,7 +481,7 @@ function strapsChapel(m, z, level, c, nail) {
     }
     if (fine) for (const x of [0.11, 0.51, 0.9]) stud(m, x, y, z + 0.015, 0.018, nail);
   }
-}
+};
 
 /** From far off a fitting is one small field of its colour. */
 const speck = (m, x0, x1, y0, y1, z, c) => field(m, x0, x1, y0, y1, z + 0.05, c([0, 0, 0], [0, 0.3, 1]));
@@ -532,7 +543,7 @@ function pushBar(m, z, level, c, _nail, base) {
   }
 }
 
-const HARDWARE = { straps, straps_chapel: strapsChapel, knob, lever, ring, pull, push_bar: pushBar };
+const HARDWARE = { straps, straps_chapel: scrolled([0.6, 1.8]), straps_gothic: scrolled([0.58, 1.2]), knob, lever, ring, pull, push_bar: pushBar };
 
 /** A door's hardware (`doorhardware`). Settings `g`: `part` (see above). `look`: `metal` (hex), `shine`. Collides as nothing: the leaf does. */
 export function doorHardwareMesh(_seed, _size, g, look, level) {
