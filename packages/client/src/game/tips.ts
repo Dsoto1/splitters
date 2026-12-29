@@ -28,7 +28,7 @@ export const TIP_TEXT: Record<TipId, { kb: string; touch: string }> = {
 
 /** Modes where the dead wait for the next wave or round (Hud.waitLabel says so on the banner). */
 export const waitsForRound = (mode: string | undefined): boolean =>
-  mode === 'core.zombies' || mode === 'core.horde' || mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage';
+  mode === 'core.zombies' || mode === 'core.horde' || mode === 'core.elim' || mode === 'core.lastman' || mode === 'core.bomb' || mode === 'core.hostage';
 
 /** A tip's words for this input; `waits`: the mode keeps you out (waitsForRound), so the first death's tip says that. */
 export function tipText(id: TipId, touch: boolean, waits = false): string {

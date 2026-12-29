@@ -459,6 +459,7 @@ const SCORE_ROW: Partial<Record<GameMode, { label: string; step: number; min: nu
   'core.forts': { label: 'Captures', step: 1, min: 1, max: 20 },
   'core.koth': { label: 'Hill seconds', step: 10, min: 30, max: 600 },
   'core.elim': { label: 'Rounds to win', step: 1, min: 1, max: 15 },
+  'core.lastman': { label: 'Rounds to win', step: 1, min: 1, max: 15 },
   'core.bomb': { label: 'Rounds to win', step: 1, min: 1, max: 15 },
   'core.hostage': { label: 'Rounds to win', step: 1, min: 1, max: 15 },
   'core.breakthrough': { label: 'Reinforcements', step: 1, min: 1, max: 40 },
@@ -467,6 +468,7 @@ const SCORE_ROW: Partial<Record<GameMode, { label: string; step: number; min: nu
 /** A short line on each mode, under its name in the mode picker. */
 const MODE_LINES: Record<GameMode, string> = {
   'core.deathmatch': 'Everyone for themselves; most kills wins.',
+  'core.lastman': 'One life a round: last one alive wins.',
   'core.roulette': 'A new character every life; jackpots and picks.',
   'core.tdm': 'Teams score a point per kill.',
   'core.ctf': 'Bring the enemy flag home to score.',
@@ -484,6 +486,7 @@ const MODE_LINES: Record<GameMode, string> = {
 /** One line on each mode, for its (i). */
 const MODE_TIPS: Partial<Record<GameMode, string>> = {
   'core.deathmatch': 'Everyone for themselves. Most kills wins.',
+  'core.lastman': 'Everyone for themselves, one life a round. The last one alive wins it; the fallen watch.',
   'core.roulette': "Free-for-all where everyone plays a new character every life, dealt from their own shuffled deck, with that character's stats and signature weapon. Jackpot rolls, a Giant Slayer bonus for a small character downing a large one, and a pick of three after 3 kills in one life. Its chips add rerolls, swap on kill, a variety bonus, Lunar or teams.",
   'core.tdm': 'Teams score a point per kill. First team to the score wins.',
   'core.ctf': "Grab the enemy flag from their base and bring it to yours while your own flag is home.",

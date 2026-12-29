@@ -261,7 +261,7 @@ import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type Pos
 import { perfOn } from './perfSwitches.ts';
 import { isTouchDevice } from '../touchDevice.ts';
 import { installViewsProbe, measuredViews, viewFov, viewRects, viewZoom } from './viewsProbe.ts';
-import { DEFAULT_MASK, cameraMask, hideMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor, seatShadowCuts, withinSeatCut } from './viewSeats.ts';
+import { DEFAULT_MASK, cameraMask, hideMask, markerMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor, seatShadowCuts, withinSeatCut } from './viewSeats.ts';
 import { type ViewBudget, squareWithin, viewBudget } from './viewBudget.ts';
 import { GLASS_CHUNK } from './glassVisuals.ts';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
@@ -1943,6 +1943,9 @@ export class GameView {
     return i && (this.seatSlots[i] ?? -1) >= 0 ? this.seatSlots[i] : undefined;
   }
 
+  /** Whose fighter each view plays or watches, by seat (-1: nobody's): the session's (session.ts fightersSeen). Such a view leaves that fighter's marker out: close behind them it would fill the middle. */
+  fightersSeen: (() => readonly number[]) | null = null;
+
   private seatOfSlot(slot: number): number {
     return slot < 0 ? -1 : this.seatSlots.indexOf(slot);
   }
@@ -2307,7 +2310,7 @@ export class GameView {
 
   /**
    * A character on the layer bit that keeps it out of seat `seat`'s own view and in every other (viewSeats.ts
-   * hideMask), or back on its meshes' own masks (-1): its body, the gun and shield in its hands, its marker, its
+   * hideMask), or back on its meshes' own masks (-1): its body, the gun and shield in its hands, its
    * canopy. Every frame it is a seat's: what comes into its hands later is masked before it is drawn.
    */
   private maskAvatar(a: Avatar, seat: number): void {
@@ -2316,7 +2319,8 @@ export class GameView {
     const was = a.seatMask ?? 0;
     a.seatMask = seat < 0 ? undefined : mask;
     const each = (m: AbstractMesh) => {
-      if (m.layerMask === 0) return;
+      // (Its marker has its own: maskTag.)
+      if (m.layerMask === 0 || m === a.tag?.node || m === a.rankHalo) return;
       if (seat < 0) {
         if (m.layerMask === was) m.layerMask = DEFAULT_MASK;
       } else if (m.layerMask !== mask) m.layerMask = mask;
@@ -5461,6 +5465,7 @@ export class GameView {
     this.seatSlots[0] = localSlot;
     for (let i = 0; i < this.seats.length; i++) this.seats[i]!.canopySlot = i === 0 || this.seatSlots[i]! >= 0 ? this.seatSlots[i]! : 0;
     this.avatarFrame++;
+    const seenBy = this.fightersSeen?.() ?? [];
     if (this.bodyCull) {
       this.bodyCull.clear();
       this.fallingDead.length = 0;
@@ -5892,7 +5897,8 @@ export class GameView {
       // Behind smoke an enemy's marker isn't drawn either (the cloud hides the body; the marker would give it away).
       const smoked = enemy && !!tag && this.smoke.length > 0 && this.smokeHides({ x: a.root.position.x, y: a.root.position.y + 1.4, z: a.root.position.z });
       // (Split screen: a crowd's markers are one batch every view draws, so a seat's own character has none there.)
-      this.setTag(a, ((cloaked || phantom || smoked) && enemy) || (mine >= 0 && this.crowd) ? null : tag, tag ? (this.insigniaOf?.(p.slot) ?? null) : null);
+      // (No view draws the marker of whom it plays or watches; a crowd's, one batch for all views, stays while any view needs it.)
+      this.setTag(a, ((cloaked || phantom || smoked) && enemy) || (mine >= 0 && this.crowd) ? null : tag, tag ? (this.insigniaOf?.(p.slot) ?? null) : null, markerMask(this.seats.length, p.slot, seenBy));
       // A rank badge keeps a readable size far off: it grows past INSIGNIA_FULL_SIZE_M, up to INSIGNIA_MAX_GROW times.
       if (a.tag?.ins) {
         const r = a.root.position, c = this.seats.length > 1 ? this.nearEye(r) : this.camera.position;
@@ -6096,6 +6102,7 @@ export class GameView {
       // Just behind the badge (its rim sits at +0.004).
       m.position.z = 0.012;
       a.rankHalo = m;
+      if (a.tag.node instanceof MeshClass) m.layerMask = a.tag.node.layerMask;
     }
     a.rankHalo.visibility = level;
   }
@@ -6738,12 +6745,15 @@ export class GameView {
     return mesh;
   }
 
-  private setTag(a: Avatar, color: string | null, ins: InsigniaId | null = null): void {
+  /** `mask`: the views that draw it (viewSeats.ts markerMask; 0: none, so there is no marker). */
+  private setTag(a: Avatar, color: string | null, ins: InsigniaId | null = null, mask = DEFAULT_MASK): void {
+    if (!mask) color = null;
     if (a.tag && (a.tag.color !== color || a.tag.ins !== ins)) {
       a.tag.node.dispose(false, a.tag.node instanceof MeshClass);
       a.tag = undefined;
     }
-    if (!color || a.tag) return;
+    if (!color) return;
+    if (a.tag) return this.maskTag(a, mask);
     // Crowds: a plain node where the disc goes; every marker of a colour is a thin instance of one disc, placed there
     // each frame (drawTags): one draw per colour and no mesh per player for the scene to look at.
     const node = this.crowd ? new TransformNode(`${a.root.name}_tag`, this.scene) : this.tagDisc(`${a.root.name}_tag`, color, true, ins);
@@ -6756,6 +6766,15 @@ export class GameView {
     node.position.y = PLAYER.height + 0.35;
     if (node instanceof MeshClass) node.isPickable = false;
     a.tag = { node, color, ins };
+    this.maskTag(a, mask);
+  }
+
+  /** A marker and its halo on the views that draw them (a crowd's batch is every view's). */
+  private maskTag(a: Avatar, mask: number): void {
+    const node = a.tag?.node;
+    if (!(node instanceof MeshClass)) return;
+    if (node.layerMask !== mask) node.layerMask = mask;
+    if (a.rankHalo && a.rankHalo.layerMask !== mask) a.rankHalo.layerMask = mask;
   }
 
   /**
