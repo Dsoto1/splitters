@@ -147,10 +147,11 @@ export class BarrelGive {
 /** How fast a drawn barrel moves over to where the player's steps have it, and back (share of the way, 1/s). */
 const LEAD_RATE = 18;
 /**
- * It comes back toward its pusher no faster than this on its own (m/s): in the match it tipped over and hit a wall with
- * its end, say, which the player's own steps can't know.
+ * Toward its pusher and to the side it goes no faster than this on its own (m/s): in the match it tipped over and jammed
+ * at a wall, say, which the player's own steps can't know and guess anew with each row. Away from them it isn't held
+ * back, or they'd walk into its picture.
  */
-const LEAD_BACK = 1.2;
+const LEAD_EASE = 1.2;
 
 /**
  * Barrels drawn where the player on this screen pushes them, not where the match had them a moment ago (they'd be
@@ -189,15 +190,16 @@ export class BarrelLead {
       lead.x += (to.x - base.x - lead.x) * k;
       lead.z += (to.z - base.z - lead.z) * k;
       if (lead.drawn && lead.base && lead.by) {
-        // Toward the pusher: as fast as its rows take it, or at LEAD_BACK.
+        // Away from the pusher at once; toward them and to the side as its rows take it, or at LEAD_EASE.
         const d = Math.hypot(lead.drawn.x - lead.by.x, lead.drawn.z - lead.by.z) || 1;
-        const nx = (lead.by.x - lead.drawn.x) / d;
-        const nz = (lead.by.z - lead.drawn.z) / d;
-        const back = (base.x + lead.x - lead.drawn.x) * nx + (base.z + lead.z - lead.drawn.z) * nz;
-        const most = Math.max(LEAD_BACK * dt, (base.x - lead.base.x) * nx + (base.z - lead.base.z) * nz);
-        if (back > most) {
-          lead.x -= nx * (back - most);
-          lead.z -= nz * (back - most);
+        const out = { x: (lead.drawn.x - lead.by.x) / d, z: (lead.drawn.z - lead.by.z) / d };
+        const ease = LEAD_EASE * dt;
+        for (const n of [{ x: -out.x, z: -out.z }, { x: out.z, z: -out.x }, { x: -out.z, z: out.x }]) {
+          const go = (base.x + lead.x - lead.drawn.x) * n.x + (base.z + lead.z - lead.drawn.z) * n.z;
+          const over = go - Math.max(ease, (base.x - lead.base.x) * n.x + (base.z - lead.base.z) * n.z);
+          if (over <= 0) continue;
+          lead.x -= n.x * over;
+          lead.z -= n.z * over;
         }
       }
       lead.base = { ...base };

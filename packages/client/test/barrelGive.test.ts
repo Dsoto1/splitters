@@ -31,13 +31,15 @@ interface Walked {
   /** Deepest the player was in a barrel on their page; and in the barrel as drawn. */
   deepest: number;
   drawnDeepest: number;
+  /** The most the drawn barrel trembled: one way in a picture and back in the next, the shorter of the two (m). */
+  turned: number;
   /** Ticks the page's barrel stood in a wall. */
   walled: number;
 }
 
-/** Walk into one of Outpost's two barrels from `a` round it for three seconds, `late` ticks of delay each way. */
-function walk(which: number, a: number, late: number, gives: boolean, beside = 0): Walked {
-  const r = loadMap(readFileSync(new URL('../../../maps/m4_outpost.json', import.meta.url), 'utf8'));
+/** Walk into a map's `which`th barrel (Outpost has two) from `a` round it for three seconds, `late` ticks of delay each way. */
+function walk(which: number, a: number, late: number, gives: boolean, beside = 0, name = 'm4_outpost'): Walked {
+  const r = loadMap(readFileSync(new URL(`../../../maps/${name}.json`, import.meta.url), 'utf8'));
   if (!r.ok) throw new Error('map');
   const map = { ...r.map, entities: r.map.entities.filter((e) => e.kind !== 'pickup' && e.kind !== 'encounter') };
   const match = new Match(map, { ...DEFAULT_DEATHMATCH_RULES, scoreLimit: 0, timeLimitSeconds: 0 }, 5);
@@ -52,14 +54,16 @@ function walk(which: number, a: number, late: number, gives: boolean, beside = 0
   match.step();
   const id = map.entities.flatMap((e, i) => (isPhysicalBarrel(e) ? [i] : []))[which]!;
   const b = match.scenario.barrels.get(id)!;
-  me.move = { ...me.move, pos: { x: b.pos.x + Math.sin(a) * 3, y: 0.05, z: b.pos.z + Math.cos(a) * 3 }, velY: 0 };
+  me.move = { ...me.move, pos: { x: b.pos.x + Math.sin(a) * 3, y: b.pos.y - b.half + 0.05, z: b.pos.z + Math.cos(a) * 3 }, velY: 0 };
   match.step();
   const own = () => match.playerSnapshots().find((p) => p.s === me.slot)!;
   local.reconcile(own(), 0, match.privateState(me.slot));
   const lead = new BarrelLead();
   const inputs: { at: number; input: ReturnType<LocalPlayer['tick']>['input'] }[] = [];
   const news: { at: number; run: () => void }[] = [];
-  const out: Walked = { jumps: 0, worst: 0, deepest: -9, drawnDeepest: -9, walled: 0 };
+  const out: Walked = { jumps: 0, worst: 0, deepest: -9, drawnDeepest: -9, turned: 0, walled: 0 };
+  let was: Vec3 | undefined;
+  let way = { x: 0, z: 0 };
   for (let t = 0; t < 180; t++) {
     inputs.push({ at: t + late, input: local.tick({ forward: 1, right: 0, buttons: 0 }, Math.PI + a + beside, 0, 0, 0).input });
     while (inputs.length && inputs[0]!.at <= t) match.queueInputs(me.slot, [inputs.shift()!.input]);
@@ -85,6 +89,10 @@ function walk(which: number, a: number, late: number, gives: boolean, beside = 0
     if (page.roomWorld(at, row.rot, core, { x: 1, y: 0, z: 0 }, 0) !== null) out.walled++;
     // (Drawn as in the page: the remote players' clock, a tenth of a second behind the newest snapshot heard.)
     const drawn = lead.apply(state.barrelPoses(match.tick - late - 6), state, [local.barrels], 1 / 60).get(id);
+    const seen = drawn?.pos ?? row.pos;
+    const now = { x: seen.x - (was ?? seen).x, z: seen.z - (was ?? seen).z };
+    if (now.x * way.x + now.z * way.z < 0) out.turned = Math.max(out.turned, Math.min(Math.hypot(way.x, way.z), Math.hypot(now.x, now.z)));
+    [was, way] = [{ ...seen }, now];
     if (drawn) out.drawnDeepest = Math.max(out.drawnDeepest, inside(local.state.pos, { ...row, ...drawn }));
   }
   match.destroy();
@@ -143,6 +151,11 @@ describe('a barrel gives way to the player pushing it', () => {
     const now = Math.max(...ways.map(([w, a, side]) => walk(w, a, 4, true, side).drawnDeepest));
     expect(before).toBeGreaterThan(0.3);
     expect(now).toBeLessThan(0.1);
+  });
+
+  it('holds still in the picture when their steps guess it anew with each row', () => {
+    // (Two walks in Cinder Foundry: 6 and 11 cm back and forth from one picture to the next.)
+    for (const [which, k, late] of [[7, 6, 4], [2, 2, 8]] as const) expect(walk(which, (k * Math.PI) / 4 + 0.05, late, true, 0, 'cinder_foundry').turned).toBeLessThan(0.035);
   });
 
   it('eases back when the match stopped it sooner than their steps knew (it tipped over), and doesn’t jump', () => {
