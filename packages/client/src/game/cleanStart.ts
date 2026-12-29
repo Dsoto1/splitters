@@ -23,7 +23,7 @@ interface Page {
 const thisPage = (): Page => ({
   used: (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? null,
   deviceGB: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
-  touch: matchMedia('(pointer: coarse)').matches,
+  touch: matchMedia('(pointer: coarse)').matches || /Android/i.test(navigator.userAgent), // A tablet with a mouse too.
   room: (bytes) => void new ArrayBuffer(bytes),
 });
 

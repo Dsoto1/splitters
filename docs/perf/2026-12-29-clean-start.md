@@ -21,4 +21,4 @@ of play (about 1.2 to 1.6 GB, not 3), and no fall of 1 GB or more in the match.
 **Tried and dropped:** waiting until the memory reading falls. The reading didn't move while the page waited, and loading
 took 3.6 to 4.5 s longer here.
 
-**Switch:** `?perfoff=cleanstart`. Not on phones or tablets, not under 8 GB, not where the browser tells no memory (Safari, Firefox).
+**Switch:** `?perfoff=cleanstart`. Not on phones or tablets (one with a mouse neither), not under 8 GB, not where the browser tells no memory (Safari, Firefox).
