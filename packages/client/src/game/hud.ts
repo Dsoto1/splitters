@@ -2097,7 +2097,7 @@ export class Hud {
 
   /** (The display is written a few times a second, at once when it comes up: the page lays all its text out again each time.) */
   private perfAt = -Infinity;
-  renderPerf(visible: boolean, lines: Record<string, string | number>, server: ServerStats | null, botStates: string[]): void {
+  renderPerf(visible: boolean, lines: Record<string, string | number>, server: ServerStats | null, bots: () => string[]): void {
     const up = visible && !this.perf.hidden;
     setHidden(this.perf, !visible);
     if (!visible) return;
@@ -2116,7 +2116,8 @@ export class Hud {
         `late ticks     ${server.lateTicks}`,
       );
     }
-    if (botStates.length) out.push('', 'bots', ...botStates);
+    const states = bots();
+    if (states.length) out.push('', 'bots', ...states);
     this.perf.textContent = out.join('\n');
   }
 }
