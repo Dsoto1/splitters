@@ -917,6 +917,9 @@ class SeatView {
   /** The last kick was a melee weapon's barrel going off (a gun's recoil, heavier), not a swing. */
   kickShot = false;
   bobPhase = 0;
+  /** This player's one gun through its reload as drawn (reloadView.ts), and the gun it is drawn on. */
+  readonly reloadMotion = new ReloadMotion();
+  reloadOn: TransformNode | undefined;
   /** Weapon bob strength (0..1), eased so starting or stopping doesn't pop the gun. */
   bobAmount = 0;
   readonly ownStar = new OwnStar();
@@ -5274,18 +5277,15 @@ export class GameView {
   /** Spent cases thrown from your own guns so far, by the side they went (tests). */
   readonly ownCasings = { right: 0, left: 0, right3p: 0, left3p: 0 };
 
-  /** Your one gun's reload as drawn (reloadView.ts), and the gun it is drawn on. */
-  private readonly reloadMotion = new ReloadMotion();
-  private reloadOn: TransformNode | undefined;
-
   /** Work the gun in hand through its reload: its magazine and the off hand (null: nothing to draw). The gun's own place is the caller's. */
   private workReload(dt: number, def: WeaponDefinition, now: { run: ReloadRun; def: WeaponDefinition } | null): ReloadPose | null {
-    const motion = this.reloadMotion;
-    if (this.reloadOn !== this.viewmodel) {
+    const { seat } = this;
+    const motion = seat.reloadMotion;
+    if (seat.reloadOn !== this.viewmodel) {
       // Another gun in hand (or its sharper copy): the one put away is whole again.
-      if (motion.active) magazineOf(this.reloadOn)?.move(0);
+      if (motion.active) magazineOf(seat.reloadOn)?.move(0);
       if (now === null) motion.clear();
-      this.reloadOn = this.viewmodel;
+      seat.reloadOn = this.viewmodel;
     }
     const was = motion.active;
     if (!was && !now) return null;

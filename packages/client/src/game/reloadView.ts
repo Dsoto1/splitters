@@ -17,9 +17,8 @@ export interface ReloadPose {
   pitch: number;
   roll: number;
   yaw: number;
-  /** How far (0..1) the off hand has left its place on the gun for `hand`, and how open it is. */
+  /** How far (0..1) the off hand has left its place on the gun for `hand`. */
   away: number;
-  open: number;
   /** The off hand's point: right, up, ahead of the gun's grip (model metres). */
   hand: [number, number, number];
   /** The magazine, from its seat: down (model metres), and whether it is with the gun or in the hand at all. */
@@ -27,7 +26,7 @@ export interface ReloadPose {
   magOut: boolean;
 }
 
-export const RESTING: Readonly<ReloadPose> = { drop: 0, back: 0, inward: 0, pitch: 0, roll: 0, yaw: 0, away: 0, open: 0, hand: [0, 0, 0], mag: 0, magOut: false };
+export const RESTING: Readonly<ReloadPose> = { drop: 0, back: 0, inward: 0, pitch: 0, roll: 0, yaw: 0, away: 0, hand: [0, 0, 0], mag: 0, magOut: false };
 
 /** What of a gun its reload is drawn by. */
 export interface ReloadShape {
@@ -100,14 +99,13 @@ export function reloadPose(shape: ReloadShape, run: Pick<ReloadRun, 'kind' | 't'
   // The gun is up in front of you for the work, and goes back at the end.
   const up = ramp(t, 0, lift) * (1 - ramp(t, total - Math.min(RETURN, total * 0.25), total));
   const p: ReloadPose = {
-    drop: up * (pistol ? 0.01 : 0.03 + 0.04 * weight),
+    drop: up * (pistol ? -0.035 : -0.05 + 0.06 * weight),
     back: up * (pistol ? 0.02 : 0.03),
-    inward: up * (pistol ? 0.03 : 0.045),
-    pitch: up * (pistol ? -0.22 : -0.16 + 0.1 * weight),
-    roll: up * (pistol ? 0.22 : 0.42 - 0.12 * weight),
+    inward: up * (pistol ? 0.04 : 0.05),
+    pitch: up * (pistol ? -0.26 : -0.3 + 0.14 * weight),
+    roll: up * (pistol ? 0.18 : 0.2 - 0.06 * weight),
     yaw: up * (pistol ? -0.12 : -0.2),
     away: 0,
-    open: 0,
     hand: [...shape.magazine],
     mag: 0,
     magOut: false,
@@ -215,7 +213,7 @@ export class ReloadMotion {
     const t = to ?? RESTING;
     // The hand's point starts where it is wanted: `away` is what brings the hand there.
     for (let i = 0; i < 3; i++) p.hand[i] = to ? (p.away < 0.02 ? to.hand[i]! : near(p.hand[i]!, to.hand[i]!)) : p.hand[i]!;
-    for (const key of ['drop', 'back', 'inward', 'pitch', 'roll', 'yaw', 'away', 'open', 'mag'] as const) p[key] = near(p[key], t[key]);
+    for (const key of ['drop', 'back', 'inward', 'pitch', 'roll', 'yaw', 'away', 'mag'] as const) p[key] = near(p[key], t[key]);
     p.magOut = to ? to.magOut || p.mag > 0.004 : p.mag > 0.004;
     this.on = !!to || Math.max(Math.abs(p.drop), Math.abs(p.pitch), Math.abs(p.roll), p.away, p.mag) > 0.002;
     if (!this.on) this.clear();

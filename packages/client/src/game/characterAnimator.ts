@@ -3962,10 +3962,10 @@ export class CharacterAnimator {
       solveArm(space, arms.l, supportAt, elbowL, w);
       // The support palm's skin on the shooting fingers' tips, wherever that hand's size closed them round the grip:
       // left short of them, they poked out between the palm and the grip as jagged shards (owner, 2026-12-06).
-      if (cups && !off2) {
+      if (cups && (off2?.away ?? 0) < 1) {
         const by = this.palmOnTips(gun.right, point(grip.grip), PISTOL.supportOnTips * unit);
         if (by) {
-          supportAt = supportAt.add(gun.right.scale(by));
+          supportAt = supportAt.add(gun.right.scale(by * (1 - (off2?.away ?? 0))));
           solveArm(space, arms.l, supportAt, elbowL, w);
         }
       }
