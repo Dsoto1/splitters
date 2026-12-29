@@ -32,4 +32,5 @@ What to know:
 - A still leaf collides as its slab, under an arch as uprights that stand at most a third of a metre over its curve.
 - The pointed leaf's arch springs at 1.3 m. From 1.8 m, as first made, its point hardly showed beside the round one. Its scrolled straps are a pair of
   their own, lower down: the round one's upper band would stand out past the wood.
+- near-*.jpg and far-high.jpg were taken before the pointed leaf got its steeper head; pointed.jpg shows it as it is. Its far levels were seen only from there, small.
 - Not looked at: Medium, a phone, a graphics card.
