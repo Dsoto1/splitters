@@ -10,4 +10,4 @@ Not tried: Medium, a phone, a graphics card, two views.
 
 **pointed-3.5-and-3.2.jpg** (High): the Chapel door round and pointed. Left the point at 3.5 m, right at 3.2 m: outside, close, from inside, open. Below, the 3.2 m one alone: open from inside, the straps close, and from 20 m in MapMaker (shut, open). At 3.5 m the ceiling takes the keystone inside; at 3.2 m the arch is whole on both sides. **Built: 3.2 m.**
 
-**round-and-pointed-3.2.jpg**: the Chapel door round (its own Round doorway, crown at 3.2 m) and pointed, both on foot stones, beside the old Arched door, which stays as it is (its topmost stones cut off by the storey). High: outside, close, inside shut and open, open from outside, the round head close. Low: the last two.
+**round-and-pointed-3.2.jpg**: the Chapel door round (its own Round doorway, crown at 3.2 m) and pointed, both on foot stones, beside the old Arched door, which stays as it is (its topmost stones cut off by the storey). Left High, right Low: outside, inside, open, and each from the side at its hinge. The shipped leaves (fdaf2648e).
