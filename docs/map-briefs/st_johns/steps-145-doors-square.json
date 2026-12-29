@@ -1,0 +1,13 @@
+{"steps": [
+  {"op": "note", "text": "Five doors put down by the lists before stood a hundredth of a degree off a quarter turn, by rounding, and the game took them for slanted ones. Turned away and back: a door on a quarter turn keeps it exactly now"},
+  {"op": "move", "id": "door_i95s2rzot8", "facing": 180, "what": "the door at -76.25, -80"},
+  {"op": "move", "id": "door_i95s2rzot8", "facing": 90, "what": "the door at -76.25, -80, back"},
+  {"op": "move", "id": "door_fh1x1omkty", "facing": 180, "what": "the door at 36.25, -48"},
+  {"op": "move", "id": "door_fh1x1omkty", "facing": 90, "what": "the door at 36.25, -48, back"},
+  {"op": "move", "id": "door_n44uloi1to", "facing": 180, "what": "the door at 75.75, -88"},
+  {"op": "move", "id": "door_n44uloi1to", "facing": 90, "what": "the door at 75.75, -88, back"},
+  {"op": "move", "id": "door_e6a1yjd9pi", "facing": 180, "what": "the door at -41.6, 56"},
+  {"op": "move", "id": "door_e6a1yjd9pi", "facing": 90, "what": "the door at -41.6, 56, back"},
+  {"op": "move", "id": "door_g9dci5bne2", "facing": 180, "what": "the door at -43.75, -72"},
+  {"op": "move", "id": "door_g9dci5bne2", "facing": 90, "what": "the door at -43.75, -72, back"}
+]}

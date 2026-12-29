@@ -5,7 +5,7 @@
   "order": 309,
   "name": "Vex Scrapjaw",
   "look": "core.apexscrapper",
-  "group": "space",
+  "group": "machines",
   "blood": "oil",
   "nameTheme": "robot",
   "seesInDark": true,

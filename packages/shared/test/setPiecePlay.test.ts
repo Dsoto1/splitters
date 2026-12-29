@@ -27,7 +27,7 @@ import {
   stepMovement,
   visibleFaces,
   type MapDocument,
-  type MapEntity,
+  type MapEntity, type OBox,
   type MoveState,
   type Rotation,
   type SetPieceDefinition,
@@ -338,10 +338,11 @@ describe('the carriageway: shots, players and bots pass its arches and doorways;
     expect(doors).toHaveLength(2);
     for (const d of doors) {
       expect(d.style).toBe('oak');
-      // Shut, its leaves fill the 3 m doorway; open, they slide into the wall beside it (the door turns a quarter:
-      // its leaves run along z).
-      for (const leaf of doorLeaves(d, 0)) expect(Math.abs(leaf.center.z - d.position[2]) + leaf.half.x).toBeLessThanOrEqual(DOOR.width / 2 + 1e-6);
-      for (const leaf of doorLeaves(d, 1)) expect(Math.abs(leaf.center.z - d.position[2]) - leaf.half.x).toBeGreaterThanOrEqual(DOOR.width / 2 - 1e-6);
+      // Shut, its leaf fills the 3 m doorway; open, it stands at its post, out of the doorway but for its own thickness
+      // (the door turns a quarter: its leaf runs along z).
+      const reach = (leaf: OBox) => Math.abs(Math.sin(leaf.yaw)) * leaf.half.x + Math.abs(Math.cos(leaf.yaw)) * leaf.half.z;
+      for (const leaf of doorLeaves(d, 0)) expect(Math.abs(leaf.center.z - d.position[2]) + reach(leaf)).toBeLessThanOrEqual(DOOR.width / 2 + 1e-6);
+      for (const leaf of doorLeaves(d, 1)) expect(Math.abs(leaf.center.z - d.position[2]) - reach(leaf)).toBeGreaterThanOrEqual(DOOR.width / 2 - leaf.half.z - 1e-6);
     }
   });
 

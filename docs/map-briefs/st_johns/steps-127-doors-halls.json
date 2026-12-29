@@ -1,0 +1,11 @@
+{"steps": [
+  {"op": "note", "text": "The 14 entrances (docs/design/2026-12-29-st-jaspers-doors.md), first group: the halls' ends. Harlan Pryce's east end, DeVarne's north end and its west porch upstairs, Wexcombe's east end: an oak door that moves in each Room doorway, for the still leaf that stood open behind it"},
+  {"op": "hide", "find": {"piece": "setpiece.stair_end_bay_3", "at": [-10, -9, 0]}, "parts": [18], "what": "Harlan Pryce, east end: the still leaf"},
+  {"op": "place", "pick": "scenario:door", "x": -76.25, "z": -80, "pos": [-76.25, 0, -80], "facing": 90, "door": {"kind": "dorm", "parts": {"into": "back"}, "opens": "near"}, "what": "1. Harlan Pryce, east end"},
+  {"op": "hide", "find": {"piece": "setpiece.broad_porch", "at": [6, -3, 0]}, "parts": [30, 31], "what": "DeVarne, north end: the two still leaves"},
+  {"op": "place", "pick": "scenario:door", "x": 48, "z": -28.25, "pos": [48, 0, -28.25], "facing": 0, "door": {"kind": "dorm", "parts": {"into": "back"}, "opens": "near"}, "what": "4. DeVarne, north end"},
+  {"op": "hide", "find": {"piece": "setpiece.admin_entry_bay", "at": [5, -6, 1]}, "parts": [29], "what": "DeVarne, west porch upstairs: the still leaf"},
+  {"op": "place", "pick": "scenario:door", "x": 36.25, "z": -48, "pos": [36.25, 4, -48], "facing": 90, "door": {"kind": "dorm", "opens": "near"}, "what": "6. DeVarne, west porch upstairs"},
+  {"op": "hide", "find": {"piece": "setpiece.stair_end_bay_3", "at": [9, -10, 0]}, "parts": [18], "what": "Wexcombe, east end: the still leaf"},
+  {"op": "place", "pick": "scenario:door", "x": 75.75, "z": -88, "pos": [75.75, 0, -88], "facing": 90, "door": {"kind": "dorm", "parts": {"into": "back"}, "opens": "near"}, "what": "7. Wexcombe, east end"}
+]}
