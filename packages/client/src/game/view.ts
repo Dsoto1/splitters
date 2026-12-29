@@ -2435,7 +2435,7 @@ export class GameView {
     this.splats.clear();
     this.blastMarks?.clear();
     try {
-      this.physics = new EffectsWorld(boxes, mapTerrainMesh(doc), environmentShapes(doc));
+      this.physics = new EffectsWorld(boxes, mapTerrainMesh(doc), environmentShapes(doc), { spares: perfOn('sparebodies'), walkOnce: perfOn('worldwalk') });
       for (const w of walls) this.physics.addWallRemains(w.k, w.remains);
       // A blast that kills ten takes its ragdolls from the pool rather than allocating them mid-fight.
       this.physics.prewarm(RAGDOLL_PREWARM, RAGDOLL_PREWARM_BODIES);

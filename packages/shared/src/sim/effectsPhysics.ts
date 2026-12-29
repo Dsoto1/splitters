@@ -141,6 +141,20 @@ export function removeBodyQuick(world: RAPIER.World, body: RAPIER.RigidBody): vo
 }
 const skipUnmap = (): void => {};
 
+/** How an effects world keeps itself light (both on unless a page turns them off to compare: game/perfSwitches.ts). */
+export interface EffectsWorldOptions {
+  /** Bodies no longer needed stay in the world, out of the way (EffectsWorld.sendAway); off: taken out, ragdolls' parts switched off. */
+  spares?: boolean;
+  /** Rapier's walk through every handle only as the world is made; off: at every 600th step too. */
+  walkOnce?: boolean;
+}
+
+/** Spare debris bodies kept at most: past it one no longer needed is taken out. */
+export const SPARE_DEBRIS_MAX = 256;
+
+/** Metres below the floor where spare bodies lie. */
+const AWAY = 1000;
+
 export class EffectsWorld {
   /** Gravity a multiple of the usual (Lunar's floaty ragdolls, the gravity storm). */
   setGravityScale(scale: number): void {
@@ -158,7 +172,12 @@ export class EffectsWorld {
   /** The lowest point of the level's static shapes (terrain, boxes, environment): nothing can rest below it. */
   readonly floor: number;
 
-  constructor(boxes: readonly WorldBox[], terrain: { positions: Float32Array; indices: Uint32Array } | null = null, shapes: readonly EnvWorldShape[] = []) {
+  private readonly spares: boolean;
+  private readonly walkOnce: boolean;
+
+  constructor(boxes: readonly WorldBox[], terrain: { positions: Float32Array; indices: Uint32Array } | null = null, shapes: readonly EnvWorldShape[] = [], options: EffectsWorldOptions = {}) {
+    this.spares = options.spares ?? true;
+    this.walkOnce = options.walkOnce ?? true;
     this.world = new RAPIER.World({ x: 0, y: -EFFECTS_GRAVITY, z: 0 });
     let floor = Infinity;
     if (terrain) for (let i = 1; i < terrain.positions.length; i += 3) floor = Math.min(floor, terrain.positions[i]!);
@@ -260,11 +279,13 @@ export class EffectsWorld {
    * every collider again, to pick up what the step made or removed itself (docs/PERF_96.md, "Performance round 4"):
    * on a map of a few thousand level colliders that was most of a step and half a megabyte of garbage each, as the
    * game's own physics found (sim/physics.ts, commit). Ours are all made and removed through the JS API, which keeps
-   * its maps itself: the pipeline runs on its own, with a full walk now and then to be safe.
+   * its maps itself: the pipeline runs on its own. (There was a full walk at every 600th step to be safe: 4 to 13 ms in one
+   * picture every ten seconds on St. Jasper's, and it never had anything to find: effectsPhysics.test.ts compares the maps
+   * with Rapier's own sets after a fight's worth of coming and going.)
    */
   private stepWorld(): void {
     const w = this.world as unknown as Record<string, unknown> & { physicsPipeline?: { step?: (...a: unknown[]) => void }; mapNewSoftBodies?: () => void };
-    if (typeof w.physicsPipeline?.step !== 'function' || typeof w.mapNewSoftBodies !== 'function' || !('softBodies' in w) || this.steps % 600 === 0) {
+    if (typeof w.physicsPipeline?.step !== 'function' || typeof w.mapNewSoftBodies !== 'function' || !('softBodies' in w) || (!this.walkOnce && this.steps % 600 === 0)) {
       this.world.step();
       return;
     }
@@ -285,8 +306,11 @@ export class EffectsWorld {
 
   /** First ragdoll body along a ray (a corpse in the way of a shot): the body, distance and surface normal. */
   raycastRagdoll(from: Vec3, dir: Vec3, maxDist: number): { body: RAPIER.RigidBody; dist: number; normal: Vec3 } | null {
-    // Parts given back to the pool are disabled, but the ray query only learns that on the next step: skip them.
-    const live = (c: RAPIER.Collider) => c.parent()?.isEnabled() ?? false;
+    // Parts given back to the pool are disabled or sent away, but the ray query only learns that on the next step: skip them.
+    const live = (c: RAPIER.Collider) => {
+      const b = c.parent();
+      return !!b && b.isEnabled() && !this.away.has(b.handle);
+    };
     const hit = this.world.castRayAndGetNormal(new RAPIER.Ray(from, dir), maxDist, true, undefined, groups(0xffff, GROUP_RAGDOLL), undefined, undefined, live);
     const body = hit?.collider.parent();
     return hit && body ? { body, dist: hit.timeOfImpact, normal: { x: hit.normal.x, y: hit.normal.y, z: hit.normal.z } } : null;
@@ -294,6 +318,16 @@ export class EffectsWorld {
 
   /** A dynamic body. Debris bumps into debris; ragdoll parts only into the level (their joints hold them together). */
   addBody(shape: EffectShape, pos: Vec3, rot: Quat, layer: EffectLayer, o: { vel?: Vec3; spin?: Vec3; density?: number } = {}): RAPIER.RigidBody {
+    if (layer === 'debris' && shape.kind === 'box') {
+      const spare = this.spareDebris.pop();
+      if (spare) {
+        const c = spare.collider(0);
+        c.setHalfExtents(shape.half);
+        c.setDensity(o.density ?? 1);
+        this.bringBack(spare, pos, rot, o);
+        return spare;
+      }
+    }
     const body = this.world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
         .setTranslation(pos.x, pos.y, pos.z)
@@ -308,7 +342,41 @@ export class EffectsWorld {
     desc.setDensity(o.density ?? 1).setFriction(0.8).setRestitution(layer === 'debris' ? 0.3 : 0.05);
     desc.setCollisionGroups(layer === 'debris' ? groups(GROUP_DEBRIS, GROUP_STATIC | GROUP_DEBRIS) : groups(GROUP_RAGDOLL, GROUP_STATIC));
     this.world.createCollider(desc, body);
+    if (this.spares && layer === 'debris' && shape.kind === 'box') this.debris.add(body.handle);
     return body;
+  }
+
+  // Spare bodies (docs/perf/2026-12-29-bodies). In our Rapier (0.21) the step after anything leaves the world, or is
+  // switched off, goes through every shape in it: 0.9 ms on St. Jasper's, for one chunk of debris or for ten, and in a
+  // fight one leaves at every ninth step. A body that stays on, asleep far below the world, costs nothing there.
+  /** Bodies made as boxes of debris: they can be any other box. */
+  private readonly debris = new Set<number>();
+  private readonly spareDebris: RAPIER.RigidBody[] = [];
+  /** Bodies out of the way now, and each one's place down there (its own: debris bumps into debris). */
+  private readonly away = new Set<number>();
+  private readonly places = new Map<number, number>();
+
+  /** Out of the way: far below the world, weightless, asleep, still switched on. */
+  private sendAway(body: RAPIER.RigidBody): void {
+    let place = this.places.get(body.handle);
+    if (place === undefined) this.places.set(body.handle, (place = this.places.size));
+    this.away.add(body.handle);
+    body.setGravityScale(0, false);
+    body.setTranslation({ x: (place % 64) * 4, y: this.floor - AWAY, z: Math.floor(place / 64) * 4 }, false);
+    body.setLinvel({ x: 0, y: 0, z: 0 }, false);
+    body.setAngvel({ x: 0, y: 0, z: 0 }, false);
+    body.sleep();
+  }
+
+  /** In play again, as a new body would be. */
+  private bringBack(body: RAPIER.RigidBody, pos: Vec3, rot: Quat, o: { vel?: Vec3; spin?: Vec3 }): void {
+    this.away.delete(body.handle);
+    body.setGravityScale(1, false);
+    body.setTranslation(pos, false);
+    body.setRotation(rot, false);
+    body.setLinvel(o.vel ?? { x: 0, y: 0, z: 0 }, false);
+    body.setAngvel(o.spin ?? { x: 0, y: 0, z: 0 }, false);
+    body.wakeUp();
   }
 
   /** A ball joint holding two bodies together at a shared point (anchors in each body's own frame). */
@@ -343,7 +411,8 @@ export class EffectsWorld {
     for (let i = 0; i < times; i++) {
       for (const p of parts) {
         const body = this.addBody(p.shape, { x: 0, y: -1000 - i, z: 0 }, { x: 0, y: 0, z: 0, w: 1 }, 'ragdoll');
-        body.setEnabled(false);
+        if (this.spares) this.sendAway(body);
+        else body.setEnabled(false);
         let list = this.parked.get(p.key);
         if (!list) this.parked.set(p.key, (list = []));
         list.push({ body, shape: p.shape });
@@ -361,34 +430,37 @@ export class EffectsWorld {
       return body;
     }
     const body = p.body;
-    body.setEnabled(true);
+    if (!this.spares) body.setEnabled(true);
     const c = body.collider(0);
-    if (!sameShape(p.shape, shape) || !c) {
+    if (this.spares && c && shape.kind === 'capsule' && p.shape.kind === 'capsule') {
+      if (!sameShape(p.shape, shape)) {
+        c.setHalfHeight(shape.halfHeight);
+        c.setRadius(shape.radius);
+      } else shape = p.shape;
+      c.setDensity(o.density ?? 1);
+    } else if (!sameShape(p.shape, shape) || !c) {
       if (c) this.world.removeCollider(c, false);
       const desc = shape.kind === 'box' ? RAPIER.ColliderDesc.cuboid(shape.half.x, shape.half.y, shape.half.z) : shape.kind === 'capsule' ? RAPIER.ColliderDesc.capsule(shape.halfHeight, shape.radius) : RAPIER.ColliderDesc.ball(shape.radius);
       desc.setDensity(o.density ?? 1).setFriction(0.8).setRestitution(0.05).setCollisionGroups(groups(GROUP_RAGDOLL, GROUP_STATIC));
       this.world.createCollider(desc, body);
     } else c.setDensity(o.density ?? 1);
     this.shapes.set(body.handle, shape);
-    body.setTranslation(pos, false);
-    body.setRotation(rot, false);
-    body.setLinvel(o.vel ?? { x: 0, y: 0, z: 0 }, false);
-    body.setAngvel(o.spin ?? { x: 0, y: 0, z: 0 }, false);
     body.setLinearDamping(0.6);
     body.setAngularDamping(1.6);
-    body.wakeUp();
+    this.bringBack(body, pos, rot, o);
     return body;
   }
 
   /** Give a ragdoll part back to the pool (its joints must be gone). */
   parkRagdollBody(key: string, body: RAPIER.RigidBody): void {
     this.pooledOut--;
-    body.setEnabled(false);
     const shape = this.shapes.get(body.handle);
     if (!shape) {
       removeBodyQuick(this.world, body);
       return;
     }
+    if (this.spares) this.sendAway(body);
+    else body.setEnabled(false);
     let list = this.parked.get(key);
     if (!list) this.parked.set(key, (list = []));
     list.push({ body, shape });
@@ -396,7 +468,15 @@ export class EffectsWorld {
 
   private readonly shapes = new Map<number, EffectShape>();
 
+  /** A body no longer needed. */
   remove(body: RAPIER.RigidBody): void {
+    if (this.debris.has(body.handle) && this.spareDebris.length < SPARE_DEBRIS_MAX) {
+      this.sendAway(body);
+      this.spareDebris.push(body);
+      return;
+    }
+    this.debris.delete(body.handle);
+    this.away.delete(body.handle);
     removeBodyQuick(this.world, body);
   }
 
