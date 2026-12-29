@@ -162,11 +162,11 @@ describe("the menu's figure on its feet", () => {
     const { seen, sway, stood } = await stand(look, true);
     for (const [left, right, all] of seen) {
       // (Within a centimetre, 3 pixels of the stage at 1600 × 900: a boot's cuff or a coat's hem hangs on the shin, which leans.)
-      // (Frost Valkyrie's boots are made with their toes up and stand wider: 1.3 cm, looked at on the stage, 29 Dec 2026.)
+      // (Frost Valkyrie's boots are made with their toes up and stand wider: 1.4 cm, looked at on the stage, 29 Dec 2026.)
       const off = look === 'core.frostvalkyrie' ? 1.5 : 1;
       expect(Math.abs(left)).toBeLessThan(off);
       expect(Math.abs(right)).toBeLessThan(off);
-      expect(all).toBeGreaterThan(-1);
+      expect(all).toBeGreaterThan(-off);
     }
     // They keep still while the body above them breathes as it does in play.
     for (const side of [0, 1] as const) expect(Math.max(...seen.map((s) => s[side])) - Math.min(...seen.map((s) => s[side]))).toBeLessThan(0.1);
