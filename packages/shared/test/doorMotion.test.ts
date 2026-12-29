@@ -14,7 +14,8 @@ function before(e: Door, open: number): OBox[] {
   const width = doorWidth(e);
   const w = width / 4;
   const h = doorHeight(e);
-  const half = { x: w, y: h / 2, z: DOOR.thickness / 2 };
+  // (A Blast door's since 29 December 2026: as thick as it is drawn, blastDoorBody.test.ts.)
+  const half = { x: w, y: h / 2, z: (e.style === 'blast' ? 0.4 : 0.2) / 2 };
   const shift = open * (width / 2);
   return [
     { center: localToWorld(o, e.yaw, -w - shift, h / 2, 0), half, yaw: e.yaw },
