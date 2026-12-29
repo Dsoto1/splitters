@@ -61,9 +61,9 @@ refused, health check, automatic rollback, the lock, the atomic switch.
 
 | Run | Result |
 |---|---|
-| New updater, fd0ea6319's **real published archive** (1,073,957,396 bytes) and its real signature, pinned cosign | 51 of 51 |
-| New updater, a generated 1.15 GB archive (its signature check off) | 49 of 49 |
-| The updater on the box today (`TT_TEST_UPDATER`) | fails 17: every new refusal, plus the links check with a long list |
+| New updater (final bytes, `d00ce53d`), fd0ea6319's **real published archive** (1,073,957,396 bytes) and its real signature, pinned cosign | 51 of 51 |
+| New updater (before the last fix, which only touched `--status`), a generated 1.15 GB archive (its signature check off) | 49 of 49 |
+| The updater on the box today (`TT_TEST_UPDATER`) | fails 17 (every new refusal, the links check with a long list, and what follows from those); stopped by hand while still waiting in the stalled transfer, which it gives 15 minutes a try |
 
 In the first run: the owner's failure reproduced (curl 63, then the SHA-256 message); the refresh block as printed in
 docs/HOSTING.md refused with nothing filled in, on a wrong digest, a missing file, a broken script and while an update
@@ -71,7 +71,8 @@ ran, then put the new updater in place with the site and the hub's process uncha
 archive installed with its signature verified; the next normal update; rollback; an older target.
 
 Stood in for: Sigstore's trust root came from sigstore-go v1.1.3's published copy (its own server isn't reachable from
-here); `systemctl` is a stand-in that runs the real hub; the rehearsal's refresh fetches over local HTTP. Not
+here); `systemctl` is a stand-in that runs the real hub; the rehearsal's refresh fetches over local HTTP, but the block
+was also run against the real GitHub HTTPS address at `d00ce53d`, only its local paths substituted. Not
 rehearsed: a real Lightsail box, its memory and its download speed.
 
 ## Left to do
