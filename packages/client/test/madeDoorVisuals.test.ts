@@ -29,7 +29,7 @@ async function drawn(doors: Door[], missing = false) {
   let clock = 1000;
   vi.spyOn(performance, 'now').mockImplementation(() => clock);
   const asked: string[] = [];
-  const sizes = new Map(doors.map((d) => {
+  const sizes = new Map(doors.filter((d) => doorLeafModel(d)).map((d) => {
     const [model, variant] = doorLeafModel(d)!;
     const b = getProp(model)!.boxes!;
     const span = (k: number) => [Math.min(...b.map((x) => x[k]!)), Math.max(...b.map((x) => x[k + 3]!))] as const;
@@ -183,5 +183,37 @@ describe('the leaves of doors made of parts', () => {
     doorLeaves(d, 0).forEach((b, k) => expect(apart(drawnCorners(plain[k]!), corners(b))).toBeLessThan(1e-4));
     sv.clear();
     expect(scene.meshes.filter((m) => /door/.test(m.name))).toEqual([]);
+  });
+});
+
+describe('the older doors that swing or rise by their bodies too', () => {
+  const old = (style: Door['style'], i: number, size?: 'room'): Door => ({ ...door('dorm', i), id: `door_${style}_${i}`, style, ...(size ? { size } : {}) }) as Door;
+
+  it('an Oak door and a Portcullis are drawn where their bodies are, shut, on the way and open, in both sizes', async () => {
+    const doors = [old('oak', 0), old('oak', 1, 'room'), old('oak', 2), old('portcullis', 3), old('portcullis', 4, 'room')];
+    const { scene, run } = await drawn(doors);
+    for (const open of [0, 37, 100]) {
+      run(open, 200);
+      for (const d of doors) {
+        const [body, ...more] = doorLeaves(d, open / 100);
+        expect(more).toEqual([]);
+        const node = scene.transformNodes.find((n) => n.name === `sc_${d.id}_${d.style === 'oak' ? 'hinge' : 'grille'}`)!;
+        const at = node.getChildMeshes().filter((m) => m.getTotalVertices() > 0).flatMap(drawnCorners).map(([x, y, z]) => {
+          // In the body's own frame.
+          const [dx, dz] = [x - body!.center.x, z - body!.center.z];
+          const [c, s] = [Math.cos(body!.yaw), Math.sin(body!.yaw)];
+          return [dx * c - dz * s, y - body!.center.y, dx * s + dz * c] as P3;
+        });
+        const said = `${d.id} at ${open}`;
+        const ends = (k: 0 | 1 | 2) => [Math.min(...at.map((q) => q[k])), Math.max(...at.map((q) => q[k]))] as const;
+        // (A grille's outermost bars stand 15 cm in from the piers, its spikes go 23 cm below; an Oak door's ring stands 6 cm off its boards.)
+        const slack = d.style === 'oak' ? [0.01, 0.01, 0.07] : [0.16, 0.23, 0.01];
+        ([body!.half.x, body!.half.y, body!.half.z] as const).forEach((half, k) => {
+          const [lo, hi] = ends(k as 0 | 1 | 2);
+          expect(Math.abs(lo + half), `${said}, axis ${k}`).toBeLessThan(slack[k]!);
+          expect(Math.abs(hi - half), `${said}, axis ${k}`).toBeLessThan(slack[k]!);
+        });
+      }
+    }
   });
 });

@@ -1,7 +1,7 @@
 // A door whose leaf swings (MODULAR-DOORS; the table is doorMotion's, here with doors of the test's own): what stops
 // shots and what stops bodies while it goes, the side it goes to, and that whoever joins later has the same door.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DOOR, DOOR_MAKES, MADE_DOORS, PLAYER, PhysicsWorld, Scenario, TICK_RATE, buildMapGeometry, initPhysics, leafBox, type DoorMotionOf, type LeafMotion, type MapDocument, type MapEntity, type ScenarioActor, type ScenarioSnapshot } from '../src/index.ts';
+import { DOOR, DOOR_MAKES, MADE_DOORS, PLAYER, PhysicsWorld, Scenario, TICK_RATE, buildMapGeometry, doorMotion, initPhysics, leafBox, type DoorMotionOf, type LeafMotion, type MapDocument, type MapEntity, type ScenarioActor, type ScenarioSnapshot } from '../src/index.ts';
 import { EAST, loaded, twoRooms } from './kit20.ts';
 
 beforeAll(() => initPhysics());
@@ -198,5 +198,39 @@ describe('the doors made of parts (map/doorMakes.ts), as the table has them', ()
       const far = row(s.scenario.fullState(), s.map)?.[2] === -1;
       expect(far).toBe(DOOR_MAKES[style].parts.into === 'away' && x === 6);
     }
+  });
+});
+
+describe('the older doors that move as they are drawn', () => {
+  it('an Oak door: shut it stops both, open the doorway is free and its leaf stops shots beside it, not bodies', () => {
+    for (const x of [2, 6]) {
+      const s = setup(undefined, { style: 'oak' }, x);
+      expect(s.shot([2.5, 0.4], [5.5, 0.4])).toBe(false);
+      expect(s.walk()).toBeLessThan(D.x);
+      s.press();
+      expect(s.run(DOOR.travelSeconds + 0.1)).toBe(1);
+      for (const z of [-1, 0, 1]) expect(s.shot([2.5, z], [5.5, z]), `z ${z}`).toBe(true);
+      expect(s.walk()).toBeGreaterThan(5);
+      // Across the leaf, a metre and a half to the side it stands on; nothing on the other.
+      const leafAt = leafBox(doorMotion({ style: 'oak' })[0]!, D, EAST, 1).center;
+      const to = Math.sign(leafAt.x - D.x);
+      expect(s.shot([D.x + to * 1.5, 0], [D.x + to * 1.5, leafAt.z * 1.3])).toBe(false);
+      expect(s.shot([D.x - to * 1.5, 0], [D.x - to * 1.5, leafAt.z * 1.3])).toBe(true);
+      expect(row(s.scenario.fullState(), s.map)).toEqual([100, 0]);
+    }
+  });
+
+  it('a Portcullis: shots and bodies pass under it as it rises, over their feet first', () => {
+    const s = setup(undefined, { style: 'portcullis' });
+    const low = () => s.physics.raycastHit({ x: 2.5, y: 0.3, z: 0.4 }, { x: 1, y: 0, z: 0 }, 3) === null;
+    expect([low(), s.shot([2.5, 0.4], [5.5, 0.4])]).toEqual([false, false]);
+    expect(s.walk()).toBeLessThan(D.x);
+    s.press();
+    s.run(DOOR.travelSeconds * 0.3);
+    expect([low(), s.shot([2.5, 0.4], [5.5, 0.4])]).toEqual([true, false]);
+    expect(s.walk()).toBeLessThan(D.x);
+    expect(s.run(DOOR.travelSeconds)).toBe(1);
+    expect(s.shot([2.5, 0.4], [5.5, 0.4])).toBe(true);
+    expect(s.walk()).toBeGreaterThan(5);
   });
 });

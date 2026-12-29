@@ -1,7 +1,7 @@
 // MODULAR-DOORS step 1 (docs/design/2026-12-28-modular-doors.md, section 3): one table says how each leaf of a door moves
 // (sim/scenarioDefs.ts doorMotion), and its body is worked out from it (leafBox). Every door of before keeps the body it
-// had, to the last digit: two leaves that slide into the wall, whatever the door looks like. (Those made of parts:
-// madeDoors.test.ts.)
+// had, to the last digit: two leaves that slide into the wall. An Oak door and a Portcullis have the motion they are drawn
+// with since step 2. (Those made of parts: madeDoors.test.ts.)
 import { describe, expect, it } from 'vitest';
 import { DOOR, DOOR_STYLES, doorHeight, doorLeaves, doorMake, doorMotion, doorWidth, leafBox, localToWorld, type LeafMotion, type MapEntity, type OBox } from '../src/index.ts';
 
@@ -30,8 +30,18 @@ function edges(m: LeafMotion, box: OBox): [number, number][] {
 }
 
 describe('how the leaves of a door move', () => {
-  it("every older door keeps its body: two leaves sliding into the wall, in 0.6 s, whatever it looks like", () => {
-    for (const style of [undefined, ...DOOR_STYLES.filter((x) => !doorMake(x))])
+  it('an Oak door is one leaf from its right post that swings to its front; a Portcullis one that rises and hangs out 30 cm', () => {
+    for (const [size, w, h] of [[undefined, 3, 3], ['room', 2, 2.6]] as const) {
+      const [oak, gate] = (['oak', 'portcullis'] as const).map((style) => door({ style, size, position: [0, 0, 0] }));
+      expect(doorMotion(oak!)).toEqual([{ kind: 'swing', at: w / 2, way: -1, width: w, height: h, thick: 0.12, travel: Math.PI * 0.55, seconds: DOOR.travelSeconds, into: 1 }]);
+      expect(doorMotion(gate!)).toEqual([{ kind: 'rise', at: -w / 2, way: 1, width: w, height: h, thick: 0.12, travel: h - 0.3, seconds: DOOR.travelSeconds }]);
+      expect(edges(doorMotion(oak!)[0]!, doorLeaves(oak!, 1)[0]!)[1]![1]).toBeCloseTo(w * Math.sin(Math.PI * 0.55), 9);
+      expect(doorLeaves(gate!, 1)[0]!.center.y - h / 2).toBeCloseTo(h - 0.3, 9);
+    }
+  });
+
+  it('every other older door keeps its body: two leaves sliding into the wall, in 0.6 s, whatever it looks like', () => {
+    for (const style of [undefined, ...DOOR_STYLES.filter((x) => !doorMake(x) && x !== 'oak' && x !== 'portcullis')])
       for (const size of [undefined, 'room'] as const)
         for (const yaw of [0, Math.PI / 2, 0.7, -2.1]) {
           const e = door({ style, size, yaw });

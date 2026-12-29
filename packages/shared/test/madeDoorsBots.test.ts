@@ -59,4 +59,14 @@ describe('bots at a door made of parts, by hand', () => {
     const r = walk(fitted(style, parts), [at(-2), at(-2, 1.5), at(-2, -1.5), at(0, 0.8)], at(10), 14);
     expect([r.there.size, r.opened, r.shut], name).toEqual([4, 1, 0]);
   });
+
+  it.each(['oak', 'portcullis'] as const)('%s, an older one that moves as it is drawn: from either side, and a squad', (style) => {
+    for (const [from, to] of [[at(-2), at(10)], [at(10), at(-2)]] as const) {
+      const r = walk(fitted(style), [from], to, 10);
+      expect([r.there.size, r.opened, r.shut], `from ${from.x}`).toEqual([1, 1, 0]);
+      expect(r.last).toBeLessThan(6);
+    }
+    const r = walk(fitted(style), [at(-2), at(-2, 1.5), at(-2, -1.5), at(0, 0.8)], at(10), 14);
+    expect([r.there.size, r.opened, r.shut]).toEqual([4, 1, 0]);
+  });
 });
