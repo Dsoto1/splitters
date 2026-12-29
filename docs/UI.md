@@ -96,7 +96,7 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
     only and the count over it, the section in view (it opens the list of them) and Set favourite under it. On the right
     the one shown, live and turning (drag, `,` `.`), on a painting that stands still: five have their own, behind the
     others stands a dim close-up. A click shows a character; **Equip** (Enter / A again, a double-click) makes them yours;
-    hover only highlights. The "i" beside the name holds stats, kit and how they play as a bot. Q / E (LB / RB) go from section
+    hover only highlights. The "i" beside the name holds their whole painting, stats, kit and how they play as a bot. Q / E (LB / RB) go from section
     to section, arrows and d-pad over the portraits and off the list's edge to whatever stands there, LT / RT turn the
     figure. It opens on your character's section; Back and Equip return to where you opened it. A phone has one page that scrolls:
     the figure at the top, the portraits, who is shown.
