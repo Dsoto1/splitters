@@ -7,7 +7,7 @@ import type { QuickMode } from '../quickPlay.ts';
 import { el } from '../setupControls.ts';
 import { missionToShow, objective, placeToOpen, places, sizeWord, timeWord, type Mission, type Place } from './atlasData.ts';
 import { recoveryLog } from './atlasLog.ts';
-import { UNLOCKS_AT, cardId, sectorRows, type UnlocksAt } from './atlasRows.ts';
+import { cardId, sectorRows } from './atlasRows.ts';
 import { footer, header, kicker, link, lowBar, portrait, sign, title, type FootKey, type HeaderOptions } from './parts.ts';
 import './atlas.css';
 
@@ -56,8 +56,6 @@ export interface AtlasOptions extends Pick<HeaderOptions, 'home' | 'player'> {
   most: number;
   /** The bots' skill while none is picked, and the line that says why, if there is one. */
   skill: { now: Skill; why: string };
-  /** Where the unlocks stand, if not as picked (the tests look at both). */
-  unlocks?: UnlocksAt;
   launch(owner: string, map: string, skill: Skill): Promise<void>;
 }
 
@@ -85,7 +83,6 @@ export function atlas(o: AtlasOptions): AtlasPage {
   const skill = (): Skill => kept.skill ?? o.skill.now;
   /** A mission's map is on its way: one press starts it once. */
   let going = false;
-  const unlocks = o.unlocks ?? UNLOCKS_AT;
 
   const bar = lowBar('story-bar');
   const root = el('div', { class: 'screen story tt-design' });
@@ -136,7 +133,6 @@ export function atlas(o: AtlasOptions): AtlasPage {
         progress: o.progress,
         all,
         at: { place, mission },
-        unlocks,
         map: o.map,
         mode: (m) => stageMode(m.match as StageMatch, o.map(m.map)?.modes ?? ['core.tdm']),
         someone: o.someone,

@@ -7,7 +7,7 @@ import { body, El, made, page, pageDom } from './pageDom.ts';
 
 /**
  * Story's page beyond its looks (design/atlas.ts, atlasRows.ts): what is chosen stays chosen, a sealed mission says how it opens and not what it is, one
- * press starts one match, the keys and a controller go through all of it, and it is the same page wherever the unlocks stand.
+ * press starts one match, the keys and a controller go through all of it.
  */
 const CAMPAIGN = readCampaign(JSON.parse(readFileSync(new URL('../../../content/campaign.json', import.meta.url), 'utf8')));
 const [SECTOR, OTHER] = CAMPAIGN.sectors as [CampaignData['sectors'][number], CampaignData['sectors'][number]];
@@ -15,7 +15,6 @@ const [M1, M2, M3] = SECTOR.maps.map((m) => m.map) as [string, string, string];
 const winning = (...wins: string[]): CampaignProgress => wins.reduce((p, map) => recordWin(p, CAMPAIGN, SECTOR.id, map).progress, emptyProgress());
 
 let module: typeof import('../src/frontend/design/atlas.ts');
-let rowsModule: typeof import('../src/frontend/design/atlasRows.ts');
 let kept: AtlasKept;
 const launch = vi.fn<AtlasOptions['launch']>();
 const home = vi.fn();
@@ -58,7 +57,6 @@ const walk = (p: AtlasPage, ...keys: string[]): void => keys.forEach((k) => (lay
 beforeAll(async () => {
   pageDom();
   module = await import('../src/frontend/design/atlas.ts');
-  rowsModule = await import('../src/frontend/design/atlasRows.ts');
 });
 beforeEach(() => {
   body.replaceChildren();
@@ -266,42 +264,24 @@ describe('every sector', () => {
 describe('where the unlocks stand', () => {
   const faces = (e: El): string[] => e.querySelectorAll('img').filter((i) => !i.classList.contains('t-shot')).map((i) => i.title);
 
-  it('one line decides: the page as it is opened is the one of UNLOCKS_AT', () => {
-    open(winning(M1));
-    expect($('.t-lanes').classList.contains(`by-${rowsModule.UNLOCKS_AT}`)).toBe(true);
-  });
-
   it('on the cards: a won mission’s in colour, the open one’s dim, a sealed one shows none; of three and more one face and how many besides', () => {
-    open(winning(M1), { unlocks: 'cards' });
+    open(winning(M1));
     const [a, b, sealed] = cards() as [El, El, El];
     expect(faces(a)).toEqual([`Someone ${SECTOR.maps[0]!.unlock}`]);
     expect(a.querySelector('.to-come')).toBeNull();
     expect(faces(b)).toEqual([`Someone ${SECTOR.maps[1]!.unlock}`]);
     expect(b.querySelector('.to-come')).toBeTruthy();
     expect(faces(sealed)).toEqual([]);
-    open(winning(M1, M2), { unlocks: 'cards' });
+    open(winning(M1, M2));
     const all = 1 + SECTOR.rewards.length;
     expect(all).toBeGreaterThan(2);
     expect(faces(card(3))).toHaveLength(1);
     expect(words(card(3).querySelector('.t-faces')!)).toBe(`+${all - 1}`);
   });
 
-  it('at the row’s end: those won, and a place without a name for each mission still to win; none on a card', () => {
-    open(winning(M1), { unlocks: 'end' });
-    for (const c of cards()) expect(faces(c)).toEqual([]);
-    const end = $(`#story-sector-${SECTOR.id}`).querySelector('.t-earned')!;
-    expect(faces(end)).toEqual([`Someone ${SECTOR.maps[0]!.unlock}`]);
-    expect(end.querySelectorAll('i').map(words)).toEqual(['?', '?']);
-    const other = $(`#story-sector-${OTHER.id}`).querySelector('.t-earned')!;
-    expect([faces(other), other.querySelectorAll('i').length]).toEqual([[], OTHER.maps.length]);
-  });
-
-  it('the briefing says in words whom the chosen mission’s win unlocks, in both', () => {
-    for (const unlocks of ['cards', 'end'] as const) {
-      kept = module.atlasKept();
-      open(winning(M1), { unlocks });
-      expect(words($('.t-prize')), unlocks).toContain(`Someone ${SECTOR.maps[1]!.unlock}`);
-    }
+  it('the briefing says in words whom the chosen mission’s win unlocks', () => {
+    open(winning(M1));
+    expect(words($('.t-prize'))).toContain(`Someone ${SECTOR.maps[1]!.unlock}`);
   });
 });
 
