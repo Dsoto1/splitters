@@ -48,7 +48,7 @@ In the page, the same fight, the capsule off and on in turn, 20 s each:
 
 How many steps there are follows what moves on the map, so the gain does too: 0.04 to 0.6 ms a picture here. The prediction was put right by the match once in the two minutes, in a stretch with the capsule on; too few to say anything by.
 
-**The match has the same cost, every tick.** 64 bots, 2,400 ticks, Node: the step is 0.86 ms of a tick's 5 to 6. With the players' capsules on it is 0.43 (something else switched off still moves), and the tick is 4.0 to 4.2 ms. **But the match does not stay the same tick for tick:** today's version run twice is the same to the end, with the capsules on it parts from it at tick 895. (Most likely two boxes at the very same distance answer in another order; not proven.) So this is yours to decide, not part of what I propose below.
+**The match has the same cost, every tick.** 64 bots, 2,400 ticks, Node: the step is 0.86 ms of a tick's 5 to 6. With the players' capsules on it is 0.43 (something else switched off still moves), and the tick is 4.0 to 4.2 ms. **But the match does not stay the same tick for tick:** today's version run twice is the same to the end, with the capsules on it parts from it at tick 895. (Why, and what could be done: docs/coordination/2026-12-29-match-capsules.) It is not part of what I propose below.
 
 ## What I would change
 
@@ -59,3 +59,19 @@ How many steps there are follows what moves on the map, so the gain does too: 0.
 Not proposed: unpacking (it fills its rows in place already; what is left is mostly the rows' own numbers), the surface struck (0.14 ms; it is the look at the level for the right sound, and I have not found it doing anything twice). For lane A: the sounds ask `sample` for everybody's place, about 275 KB a second, though most sounds want one person's; a way to ask for one would spare most of it.
 
 1 and 2 together: about 0.1 to 0.55 of the 1.5 ms, and 210 of the 1,430 KB. The page's memory as a whole will hardly show it: its makers are elsewhere.
+
+## Built: 1 and 2 (`wip/messages-cost` c9b4d6aeee)
+
+The real page, two runs of 45 s each way, in turn; each run is a match of its own, so how much moves differs:
+
+| | before | with it | before | with it |
+| --- | --- | --- | --- | --- |
+| steps | 373 | 443 | 407 | 900 |
+| a step, median | 0.9 ms | under 0.1 | 0.9 | under 0.1 |
+| steps over 0.5 ms | 367 | 20 | 370 | 30 |
+| ms a picture | 0.215 | 0.026 | 0.225 | 0.045 |
+| put right by the match | 1 | 0 | 2 | 0 |
+
+The F3 panel lists the bots as before; their text is made only when it is written. Nothing else read it: not the performance recorder, crash reports or the tests.
+
+Mended with it: a couch player who left stayed behind in the page's world as an empty capsule. It now goes with them.
