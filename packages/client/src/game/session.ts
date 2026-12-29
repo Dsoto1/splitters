@@ -4597,9 +4597,8 @@ export class GameSession {
       void this.view.characters.preload({ look });
     }
     this.rlLater = null;
-    // What loading and an earlier match left behind goes now, not two minutes into the fight (cleanStart.ts).
-    await cleanStart();
-    if (this.closed) return;
+    // What loading left behind goes now, not in the fight (cleanStart.ts; nothing waits for it).
+    cleanStart();
     this.endLoading();
     this.opts.transport.sendReady();
   }

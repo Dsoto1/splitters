@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- Fewer long freezes in a fight when you play several matches in a row: the browser's big memory clean-up now happens behind the loading screen (Chrome and Edge on a computer).
+- The browser's memory clean-up after loading a big map now starts behind the loading screen instead of in the first seconds of the fight (Chrome and Edge on a computer).
 - MapMaker: the ground beside a floor no longer comes out a little different because of a floor far away on the map.
 - MapMaker: five new doors made of parts: Dorm, Oak entrance, Chapel (round or pointed), Gym and Utility. Pick one by its picture on the wall's card; under Parts choose its finish, handle, hinges, threshold, the way it opens and a number for its brass plate.
 - MapMaker: Repeat sets houses of any width flush. One an odd number of 4 m bays wide used to leave a gap of 4 m.
