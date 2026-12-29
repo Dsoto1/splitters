@@ -103,8 +103,7 @@ export class Minimap {
   /** Letters at (x, y) on a map drawn at `k` pixels to its px. */
   private sign(g: CanvasRenderingContext2D, text: string, x: number, y: number, s: SignStyle, k = 1): void {
     if (!perfOn('hudsign')) writeSign(g, text, x, y, s);
-    else if (k === 1) this.signs.put(g, text, x, y, s);
-    else this.signs.put(g, text, x * k, y * k, { ...s, px: s.px * k, ...(s.outline ? { outline: { ...s.outline, width: s.outline.width * k } } : {}) });
+    else this.signs.put(g, text, x, y, s, k);
   }
 
   /** An objective on a whole map: a square in its colour, its sign in the ink that reads on it (teamInk.ts). */

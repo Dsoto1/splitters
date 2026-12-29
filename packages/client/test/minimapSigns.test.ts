@@ -19,6 +19,8 @@ function canvas(width = 180, height = 180): HTMLCanvasElement & { puts: Put[]; w
     drawImage: (src: unknown, ...at: number[]) => void puts.push({ src, at }),
     fillText: (t: string, x: number, y: number) => (text++, void wrote.push([t, x, y])),
     strokeText: () => void text++,
+    // (Letters 6 px wide whose middle stands 3 px over their base line.)
+    measureText: () => ({ width: 6, actualBoundingBoxAscent: own.textBaseline === 'middle' ? 4 : 7 }),
   };
   const g = new Proxy(own, {
     get: (t, k) => t[k as string] ?? (() => undefined),
@@ -104,7 +106,7 @@ describe("the maps' signs", () => {
 describe('a sign put down', () => {
   const S: SignStyle = { weight: 'bold', px: 9, color: '#0b0f1a', align: 'center' };
 
-  it('stands on whole pixels, and within an eighth of a pixel of where it would have been written', () => {
+  it('stands on whole pixels, its letters where the browser would have put them: quarters sideways, whole pixels up and down', () => {
     const on = canvas();
     const g = on.getContext('2d')!;
     let sheet: ReturnType<typeof canvas> | undefined;
@@ -116,11 +118,22 @@ describe('a sign put down', () => {
       const [sx, sy, w, h, dx, dy, dw, dh] = on.puts[0]!.at as [number, number, number, number, number, number, number, number];
       for (const v of [sx, sy, dx, dy]) expect(Number.isInteger(v)).toBe(true);
       expect([dw, dh]).toEqual([w, h]);
-      // The letter written in that part of the sheet, moved to where the part is put.
+      // The letter written in that part of the sheet, moved to where the part is put: its left end and its base line.
       const [, lx, ly] = sheet!.wrote.find(([, a, b]) => a >= sx && a < sx + w && b >= sy && b < sy + h)!;
-      expect(Math.abs(lx - sx + dx - x)).toBeLessThanOrEqual(0.125 + 1e-9);
-      expect(Math.abs(ly - sy + dy - y)).toBeLessThanOrEqual(0.125 + 1e-9);
+      expect(lx - sx + dx).toBeCloseTo(Math.round((x - 3) * 4) / 4, 9);
+      expect(ly - sy + dy).toBe(Math.round(y + 3));
     }
+  });
+
+  it('with an outline (the N) it stands exactly where it was asked', () => {
+    const on = canvas();
+    let sheet: ReturnType<typeof canvas> | undefined;
+    vi.stubGlobal('document', { createElement: () => (sheet = canvas(0, 0)) });
+    new SignStamps().put(on.getContext('2d')!, 'N', 11.25, 17.5, { ...S, align: 'left', outline: { color: '#000', width: 3 } });
+    const [sx, sy, , , dx, dy] = on.puts[0]!.at as [number, number, number, number, number, number];
+    const [, lx, ly] = sheet!.wrote[0]!;
+    expect([lx - sx + dx, ly - sy + dy]).toEqual([11.25, 17.5]);
+    expect(Number.isInteger(dx) && Number.isInteger(dy)).toBe(true);
   });
 
   it('is kept by what it looks like, and only so many are', () => {

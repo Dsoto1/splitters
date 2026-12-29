@@ -25,7 +25,7 @@ const ally = (x: number, z: number): MinimapBlip => ({ x, z, color: '#3fa9ff', s
 
 describe('the corner minimap (HU06)', () => {
   // (A sign is drawn once on a canvas of its own: signStamps.ts.)
-  beforeEach(() => vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillText: () => undefined }) }) }));
+  beforeEach(() => vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ scale: () => undefined, measureText: () => ({ width: 6, actualBoundingBoxAscent: 7 }), fillText: () => undefined }) }) }));
   afterEach(() => {
     vi.unstubAllGlobals();
   });

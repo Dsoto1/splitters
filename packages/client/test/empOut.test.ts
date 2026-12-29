@@ -160,7 +160,7 @@ describe('the maps', () => {
   }
   // (A sign is drawn once on a canvas of its own and put down as a picture: signStamps.ts.)
   let sheet = '';
-  beforeEach(() => vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillText: (t: string) => void (sheet = t) }) }) }));
+  beforeEach(() => vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ scale: () => undefined, measureText: () => ({ width: 6, actualBoundingBoxAscent: 7 }), fillText: (t: string) => void (sheet = t) }) }) }));
   const mate: MinimapBlip = { x: 5, z: 5, color: '#3fa9ff', live: true };
   const hill: MinimapBlip = { x: 9, z: 9, color: '#fff', label: '▲' };
 
