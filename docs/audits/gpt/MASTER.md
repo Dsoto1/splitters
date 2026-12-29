@@ -6,7 +6,9 @@
 
 **[Menu and doors](#checks-in-progress-or-waiting-for-a-runner) · Check failed.** The [Character Select check](https://github.com/Dsoto1/splitters/actions/runs/52614894728/job/162818495656) exceeded the ankle limit for Elder Tomo twice. This run predates the portrait handoff. [Round F](#already-on-main) passed main CI. The last public build confirmed at 21:23 UTC was Round E.
 
-**[Aldergrove south](#aldergrove-south) · Approved 29 Dec.** A built the straight entrance and arched window pieces on a branch. Placement follows the campus doors. [A proposes a different stone finish](#aldergrove-stone). [Eight map mergers](PLAN.md#planned-map-mergers) remain planned. The Cul-de-sac keeps its paved circle with no incoming road. Other map holds stand.
+**[Aldergrove south](#aldergrove-south) · Approved 29 Dec.** A built the straight entrance and arched window pieces on a branch. Placement follows the campus doors. [A proposes a different stone finish](#aldergrove-stone).
+
+[Eight map mergers](PLAN.md#planned-map-mergers) · The Cul-de-sac keeps its paved circle with no incoming road. [Void Decks](PLAN.md#void-decks-and-ricochet) needs more bank walls and launchpads for trick shots. Existing map holds stand.
 
 B supplied paired [River Gallery views](#jade-lane-support). A reproduced the trim through [MapMaker actions](#jade-mapmaker) on a private branch. Manual editing, compatibility and performance checks remain open. The format decision and wider rollout stay separate.
 
@@ -530,6 +532,7 @@ Desktop crops give CSS background position (x, y) / width, with height set to `a
 
 - **Tycho Drift** is the optional vehicle Echo on Tranquility Lost. It has no bearing on the bonus unlock.
 - **Return to Sender** is the optional Halcyon Station Echo revealed after finishing the trilogy on any difficulty. Completing it unlocks **Void Decks and Ricochet mode together**. Void Decks is a bonus map outside the Story count.
+- **Void Decks · 29 Dec · Owner direction for the rework.** Add more [bank walls and launchpads](PLAN.md#void-decks-and-ricochet) so players can line up trick shots in midair and knock rivals off a deck. The merger remains planned.
 
 **ATLAS01 / ECHO01 · Owner and Astra.** Keep both Echoes on their parent stamps. Show the paired reward once in the Recovery Log. Preserve existing [Disc Arena](https://github.com/Dsoto1/splitters/blob/f2d779bb123aadd8fbf3695c338a86ff6a56e464/docs/GAME_MODES.md#L525-L535) (`core.discs`) access. The [read-only study](PLAN.md#echoes-and-the-bonus-unlock) should check vehicle handling and the training setup. Drills, targets, mastery rewards and Tycho Drift’s entry condition remain proposals. Ancient Suns stays first. Map and implementation holds stand.
 
@@ -2976,6 +2979,8 @@ The [main queue](https://github.com/Dsoto1/splitters/blob/59781be18561f9635dfa9a
 - 29 Dec 2026. At 21:23 UTC the [homepage](https://trigger.toshiroplay.com/) linked [index-C75yOyyD.js](https://trigger.toshiroplay.com/assets/index-C75yOyyD.js), identifying v0.13.0 at [54ccc0b0f](https://github.com/Dsoto1/splitters/commit/54ccc0b0f074cb3a93bce4ac63fdf1dd42052e80) (`54ccc0b`). Only the homepage and linked build metadata were read.
 
 ## Changes since the last review
+
+**29 Dec · 22:18 UTC.** Recorded the owner’s [Void Decks trick-shot request](PLAN.md#void-decks-and-ricochet) for the future merger.
 
 **29 Dec · 22:05 UTC.** Published and verified [all three approved portraits](#historical-trio). A’s model import is visible on its branch. The separate [menu and door check](#checks-in-progress-or-waiting-for-a-runner) stopped on Elder Tomo.
 

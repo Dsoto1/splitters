@@ -6,7 +6,9 @@
 
 **[Menu and doors](MASTER.md#checks-in-progress-or-waiting-for-a-runner) · Check failed.** The [Character Select check](https://github.com/Dsoto1/splitters/actions/runs/52614894728/job/162818495656) exceeded the ankle limit for Elder Tomo twice. This run predates the portrait handoff. [Round F](MASTER.md#already-on-main) passed main CI. The last public build confirmed at 21:23 UTC was Round E.
 
-**[Aldergrove south](MASTER.md#aldergrove-south) · Approved 29 Dec.** A built the straight entrance and arched window pieces on a branch. Placement follows the campus doors. [A proposes a different stone finish](MASTER.md#aldergrove-stone). [Eight map mergers](#planned-map-mergers) remain planned. The Cul-de-sac keeps its paved circle with no incoming road. Other map holds stand.
+**[Aldergrove south](MASTER.md#aldergrove-south) · Approved 29 Dec.** A built the straight entrance and arched window pieces on a branch. Placement follows the campus doors. [A proposes a different stone finish](MASTER.md#aldergrove-stone).
+
+[Eight map mergers](#planned-map-mergers) · The Cul-de-sac keeps its paved circle with no incoming road. [Void Decks](#void-decks-and-ricochet) needs more bank walls and launchpads for trick shots. Existing map holds stand.
 
 B supplied paired [River Gallery views](MASTER.md#jade-lane-support). A reproduced the trim through [MapMaker actions](MASTER.md#jade-mapmaker) on a private branch. Manual editing, compatibility and performance checks remain open. The format decision and wider rollout stay separate.
 
@@ -702,7 +704,7 @@ Line numbers below refer to the [pinned roster](https://github.com/Dsoto1/splitt
 
 | Original group | Source maps | Direction |
 |---|---|---|
-| Beyond the Stars | Grid Rings + Void Yard | [Void Decks](#void-decks-and-ricochet) is a bonus arena with Ricochet. Tranquility Lost closes the trilogy. Preserve existing Disc Arena access. |
+| Beyond the Stars | Grid Rings + Void Yard | [Void Decks](#void-decks-and-ricochet) pairs extra bank walls with launchpads for trick shots in the Ricochet bonus arena. Tranquility Lost closes the trilogy. Preserve existing Disc Arena access. |
 | Neon Tomorrow | Neon Spire + Serene City | One future city. Undergate Transit stays separate. |
 | Suburbia | Atomic Court + Maple Court | **The Cul-de-sac · Owner direction, 29 Dec.** One paved street circle surrounded by houses. No incoming road, side street or visible road stub. Keep the sense of a pocket world. Use homes, yards and gates for alternate routes when the rework opens. |
 | Victorian Gothic | Hollowmere Manor + Ravenscroft Hall | One manor with secret passages, falling floors and trap levers. |
@@ -791,6 +793,10 @@ Start with the [current filmic grade](https://github.com/Dsoto1/splitters/blob/f
 **Later bonus · paired unlock.** Keep the planned [Grid Rings and Void Yard combination](https://github.com/Dsoto1/splitters/blob/f2d779bb123aadd8fbf3695c338a86ff6a56e464/docs/STORY_CAMPAIGN.md#L117) off the three-map Story route. The [Return to Sender Echo](#echoes-and-the-bonus-unlock) grants the map and mode together. Preserve the older Deathmatch support plan. The project already describes [Disc Arena as Ricochet-style](https://github.com/Dsoto1/splitters/blob/f2d779bb123aadd8fbf3695c338a86ff6a56e464/docs/GAME_MODES.md#L525-L530) (`core.discs`). Flag implications for [other supported maps](https://github.com/Dsoto1/splitters/blob/f2d779bb123aadd8fbf3695c338a86ff6a56e464/docs/FEATURES.md#L222) and [hosting and joining](https://github.com/Dsoto1/splitters/blob/f2d779bb123aadd8fbf3695c338a86ff6a56e464/docs/CAMPAIGN.md#L50-L57) before any access change. This decision does not rename the live mode or remove existing access.
 
 **Keep the original deck study.** [Grid Rings](https://github.com/Dsoto1/splitters/blob/f2d779bb123aadd8fbf3695c338a86ff6a56e464/maps/grid_rings.json#L8-L17) and [Void Yard](https://github.com/Dsoto1/splitters/blob/f2d779bb123aadd8fbf3695c338a86ff6a56e464/maps/void_yard.json#L8) are still separate maps. Use ivory walking surfaces, charcoal undersides and broken arcs against the void. Compare [open and railed platforms](https://github.com/Dsoto1/splitters/blob/f2d779bb123aadd8fbf3695c338a86ff6a56e464/content/tiles/core.json#L1341-L1362) with glow off. Make the landing and drop legible in both split views while a bouncing disc crosses the frame. Reuse the first concept sheet’s third panel here.
+
+**29 Dec 2026 · 22:18 UTC · Owner direction for the merger.** Give players more walls to bank discs off and more launchpads than the concept shows. Aim for deliberate trick shots that knock rivals off a deck.
+
+**Suggested layout check when the rework opens.** Angle a wall across the flight path from a [Grid Rings launchpad](https://github.com/Dsoto1/splitters/blob/59781be18561f9635dfa9acd92ac793d1a2423d9/maps/grid_rings.json#L1458-L1648) and try a midair bank around cover. From the outer arc, try a two-wall bank across the gap. Give the defender space to dodge on landing and leave an open edge for the knock-off. Check both routes with the [existing disc rules](https://github.com/Dsoto1/splitters/blob/59781be18561f9635dfa9acd92ac793d1a2423d9/docs/GAME_MODES.md#L616-L644) and make sure bots can land on each deck unaided.
 
 #### Comparing the three studies
 

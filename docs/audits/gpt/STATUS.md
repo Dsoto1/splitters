@@ -6,7 +6,9 @@
 
 **[Menu and doors](MASTER.md#checks-in-progress-or-waiting-for-a-runner) · Check failed.** The [Character Select check](https://github.com/Dsoto1/splitters/actions/runs/52614894728/job/162818495656) exceeded the ankle limit for Elder Tomo twice. This run predates the portrait handoff. [Round F](MASTER.md#already-on-main) passed main CI. The last public build confirmed at 21:23 UTC was Round E.
 
-**[Aldergrove south](MASTER.md#aldergrove-south) · Approved 29 Dec.** A built the straight entrance and arched window pieces on a branch. Placement follows the campus doors. [A proposes a different stone finish](MASTER.md#aldergrove-stone). [Eight map mergers](PLAN.md#planned-map-mergers) remain planned. The Cul-de-sac keeps its paved circle with no incoming road. Other map holds stand.
+**[Aldergrove south](MASTER.md#aldergrove-south) · Approved 29 Dec.** A built the straight entrance and arched window pieces on a branch. Placement follows the campus doors. [A proposes a different stone finish](MASTER.md#aldergrove-stone).
+
+[Eight map mergers](PLAN.md#planned-map-mergers) · The Cul-de-sac keeps its paved circle with no incoming road. [Void Decks](PLAN.md#void-decks-and-ricochet) needs more bank walls and launchpads for trick shots. Existing map holds stand.
 
 B supplied paired [River Gallery views](MASTER.md#jade-lane-support). A reproduced the trim through [MapMaker actions](MASTER.md#jade-mapmaker) on a private branch. Manual editing, compatibility and performance checks remain open. The format decision and wider rollout stay separate.
 
