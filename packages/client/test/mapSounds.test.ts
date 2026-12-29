@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { loadMap, TICK_RATE, type MapEntity, type MapWeather, type Vec3 } from '@tiletrigger/shared';
+import { CORE_PROPS, KIT_PROPS, loadMap, TICK_RATE, type MapEntity, type MapWeather, type Vec3 } from '@tiletrigger/shared';
 import { SOUNDS, type PlayOptions } from '../src/audio/audio.ts';
 import { BIRDS, CLOCK, clocksOf, FLAG, flagsOf, MAP_SOUND_IDS, MapSounds, treetopsOf } from '../src/game/mapSounds.ts';
 
@@ -96,6 +96,14 @@ describe('a tower clock', () => {
 });
 
 describe('a flag', () => {
+  it('has its wind whichever pole we draw it on: every piece named for a flag flies one, or hangs still on purpose', () => {
+    // (Hung in a row under a hall's ceiling, indoors.)
+    const still = ['kit.board.flags'];
+    const flags = [...new Set([...CORE_PROPS, ...KIT_PROPS].filter((p) => /flag/i.test(`${p.id} ${p.displayName}`) && !/net/i.test(p.displayName)).map((p) => p.id))].filter((id) => !still.includes(id));
+    expect(flags).toContain('kit.oddments.flag');
+    expect(flags.filter((id) => !flagsOf([prop(id, 0, 0, 0)]).length)).toEqual([]);
+  });
+
   it("flaps at the top of its pole while an ear is near, the two nearest at once, harder in the wind", () => {
     const poles = [prop('kit.monument.flagpole', 6, 1, 0, { scale: 0.5 }), prop('kit.monument.flagpole', 12, 0, 0), prop('kit.monument.flagpole', 20, 0, 0), prop('kit.monument.flagpole', 200, 0, 0)];
     expect(flagsOf(poles)[0]).toEqual({ x: 6, y: 1 + 12.6 / 2, z: 0 });

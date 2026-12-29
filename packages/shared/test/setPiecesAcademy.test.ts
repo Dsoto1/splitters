@@ -1117,7 +1117,7 @@ describe('what the bays are made of, and what they cost', () => {
     // St. Jasper's step 6: a mess hall bay is two piers, two long tables with four benches, a chandelier and a banner, one
     // light; the fireplace adds six blocks. The clock tower is its tile (no entities) and four clock faces, one light.
     expect(made('setpiece.refectory_bay')).toMatchObject({ tiles: 2, blocks: 2, props: 8, doors: 0, lights: 1, tileIds: ['core.room'] });
-    expect(made('setpiece.refectory_bay').models).toEqual(['kit.seat.bench', 'prop.dg_banner', 'prop.dg_table_long', 'prop.hm_chandelier']);
+    expect(made('setpiece.refectory_bay').models).toEqual(['kit.home.table_long', 'kit.house.chandelier_glass', 'kit.seat.bench', 'prop.dg_banner']);
     expect(made('setpiece.clock_tower')).toMatchObject({ tiles: 1, blocks: 0, props: 4, doors: 0, lights: 1, tileIds: ['gothic.clock_tower'], models: ['kit.sign.clock_face'] });
   });
 
@@ -1374,7 +1374,7 @@ describe("a mess hall's kit: sunk floor, timber ceiling, arcade, rows, the line 
   });
 
   it('every floor-standing part stands on its floor, every hung part hangs from the ceiling, whatever the choices', () => {
-    const HUNG: Record<string, number> = { 'kit.roof.timber_bay': 2.8, 'kit.lamp.chandelier_bowl': 1.9, 'kit.board.flags': 1.78, 'prop.hm_chandelier': 2.5, 'prop.dg_banner': 0.9, 'kit.wall.arcade': -0.45 };
+    const HUNG: Record<string, number> = { 'kit.roof.timber_bay': 2.8, 'kit.lamp.chandelier_bowl': 1.9, 'kit.board.flags': 1.78, 'kit.house.chandelier_glass': 2.5, 'prop.dg_banner': 0.9, 'kit.wall.arcade': -0.45 };
     for (const id of [BAY, 'setpiece.refectory_servery', 'setpiece.refectory_kitchen']) {
       const def = library.pieces.get(id)!;
       expect(checkSetPieceDefinition(def, { packs: library.packs })).toEqual([]);

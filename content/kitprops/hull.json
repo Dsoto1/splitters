@@ -72,8 +72,8 @@
      "name": "graphite",
      "seed": 61013,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -155,8 +155,8 @@
      "name": "graphite",
      "seed": 61023,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -238,8 +238,8 @@
      "name": "graphite",
      "seed": 61033,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -321,8 +321,8 @@
      "name": "graphite",
      "seed": 61043,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -399,8 +399,8 @@
      "name": "graphite",
      "seed": 61053,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -628,8 +628,8 @@
      "name": "graphite",
      "seed": 61063,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -675,8 +675,8 @@
      "name": "graphite",
      "seed": 61071,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -866,8 +866,8 @@
      "name": "graphite",
      "seed": 61081,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -1000,8 +1000,8 @@
      "name": "graphite",
      "seed": 61093,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -1104,8 +1104,8 @@
      "name": "graphite",
      "seed": 70103,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -1132,7 +1132,7 @@
    "surface": "cast_iron",
    "detail": "painted_metal",
    "generator": {
-    "kind": "hullwall",
+    "kind": "hullwall", "braces": [0.12, 0.8, 5],
     "rows": [
      [
       0,
@@ -1251,8 +1251,8 @@
      "name": "graphite",
      "seed": 70201,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -1310,7 +1310,7 @@
    "detail": "painted_metal",
    "panes": "#9fdcf0",
    "generator": {
-    "kind": "hullwall",
+    "kind": "hullwall", "braces": [0, 0.55, 6],
     "rows": [
      [
       0,
@@ -1436,8 +1436,8 @@
      "name": "graphite",
      "seed": 61211,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -1495,7 +1495,7 @@
    "detail": "painted_metal",
    "panes": "#9fdcf0",
    "generator": {
-    "kind": "hullwall",
+    "kind": "hullwall", "braces": [0.1, 0.88, 5],
     "rows": [
      [
       0,
@@ -1653,8 +1653,8 @@
      "name": "graphite",
      "seed": 61221,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -1711,7 +1711,7 @@
    "surface": "glass",
    "detail": "painted_metal",
    "generator": {
-    "kind": "hullwall",
+    "kind": "hullwall", "braces": [0.1, 0.88, 5],
     "rows": [
      [
       0,
@@ -1838,8 +1838,8 @@
      "name": "graphite",
      "seed": 61231,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -2051,8 +2051,8 @@
      "name": "graphite",
      "seed": 61241,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -2106,7 +2106,7 @@
     5.159,
     0.927
    ],
-   "surface": "sheet_metal",
+   "surface": "metal_as_wood",
    "detail": "painted_metal",
    "panes": "#9fdcf0",
    "generator": {
@@ -2181,8 +2181,8 @@
      "name": "graphite",
      "seed": 61251,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -2260,8 +2260,8 @@
      "name": "graphite",
      "seed": 61261,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -2308,8 +2308,8 @@
       "plan": "centre"
      },
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -2373,8 +2373,8 @@
      "name": "graphite",
      "seed": 61271,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -2451,8 +2451,8 @@
      "name": "graphite",
      "seed": 61281,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -2501,11 +2501,7 @@
    "notes": {
     "1": "First version (28 December 2026): a frame with slats in the floor. Walked over. The size of the old Floor Vent (`prop.sf_vent`)."
    },
-   "size": [
-    2,
-    0.08,
-    0.98
-   ],
+   "size": [2, 0.079, 0.976],
    "collide": "none",
    "surface": "metal",
    "detail": "painted_metal",
@@ -2530,8 +2526,8 @@
      "name": "graphite",
      "seed": 61291,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -2757,8 +2753,8 @@
      "name": "graphite",
      "seed": 61303,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -2930,8 +2926,8 @@
      "name": "graphite",
      "seed": 61311,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -3140,8 +3136,8 @@
      "name": "graphite",
      "seed": 61321,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -3218,8 +3214,8 @@
      "name": "graphite",
      "seed": 61331,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -3295,8 +3291,8 @@
      "name": "graphite",
      "seed": 61341,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -3408,8 +3404,8 @@
      "name": "graphite",
      "seed": 61353,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -3569,8 +3565,8 @@
      "name": "graphite",
      "seed": 70311,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -3775,8 +3771,8 @@
      "name": "graphite",
      "seed": 61361,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -3884,8 +3880,8 @@
      "name": "graphite",
      "seed": 61373,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -3932,8 +3928,8 @@
      "name": "graphite",
      "seed": 61381,
      "look": {
-      "paint": "#4a4e52",
-      "trim": "#8d2f2c",
+      "paint": "#74787c",
+      "trim": "#b0201f",
       "iron": "#26292c",
       "steel": "#90969a",
       "rust": 0.05,
@@ -3973,6 +3969,19 @@
      }
     }
    ]
-  }
- ]
+  },
+    {
+      "id": "kit.hull.railing",
+      "displayName": "Station Railing (4 m)",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): a low railing of upright bars under a round-edged handrail. The size of the old Railing (`prop.sf_railing_4`); like that one it stops people as one sheet, and rounds pass between its bars."},
+      "size": [3.926, 0.862, 0.067],
+      "surface": "metal_as_concrete",
+      "detail": "metal",
+      "generator": {"kind": "railing", "bar": 0.018, "pitch": 0.33, "post": 0.05, "kerb": 0, "handrail": true, "whole": true},
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 40}],
+      "variants": [{"index": 0, "name": "steel", "seed": 70401, "look": {"iron": "#5c6066", "rust": "#5f3a26", "stone": "#7b786f", "rusty": 0.05}}, {"index": 1, "name": "black", "seed": 70402, "look": {"iron": "#1b1c1e", "rust": "#3a2a20", "stone": "#7b786f", "rusty": 0.06}}]
+    }
+  ]
 }

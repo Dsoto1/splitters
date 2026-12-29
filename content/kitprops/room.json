@@ -114,6 +114,338 @@
       ]
     },
     {
+      "id": "kit.room.cadet_pair",
+      "displayName": "Two Dorm Room Sets, Side by Side",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's, 2026-12-29: room for the mess hall under the map's 1,500 props): the furniture of two dorm rooms beside each other as one prop, as kit.room.sink_pair is for their washstands. The rooms are 4 m wide and stand the same way round, so the two sets of kit.room.cadet stand 4 m apart with the rooms' wall between them. Every piece is its own family's, every level of detail and every box as it is there: nothing looks or stops anything differently. The same two variants."
+      },
+      "size": [
+        7.872,
+        2.3,
+        5.56
+      ],
+      "bounds": "within",
+      "unbreakable": true,
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "set"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 35
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "lived_in",
+          "seed": 42940,
+          "look": {},
+          "set": {
+            "of": [
+              {
+                "prop": "kit.bed.bunk_chest",
+                "variant": 2,
+                "at": [
+                  -0.637,
+                  0,
+                  1.455
+                ]
+              },
+              {
+                "prop": "kit.table.desk_hutch_pair",
+                "variant": 0,
+                "at": [
+                  -3.536,
+                  0,
+                  1.38
+                ],
+                "turn": 1
+              },
+              {
+                "prop": "kit.cabinet.closet_front_pair",
+                "variant": 0,
+                "at": [
+                  -2,
+                  0,
+                  -2.774
+                ]
+              },
+              {
+                "prop": "kit.bed.bunk_chest",
+                "variant": 2,
+                "at": [
+                  3.363,
+                  0,
+                  1.455
+                ]
+              },
+              {
+                "prop": "kit.table.desk_hutch_pair",
+                "variant": 0,
+                "at": [
+                  0.464,
+                  0,
+                  1.38
+                ],
+                "turn": 1
+              },
+              {
+                "prop": "kit.cabinet.closet_front_pair",
+                "variant": 0,
+                "at": [
+                  2,
+                  0,
+                  -2.774
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "index": 1,
+          "name": "empty",
+          "seed": 42942,
+          "look": {},
+          "set": {
+            "of": [
+              {
+                "prop": "kit.bed.bunk_chest",
+                "variant": 1,
+                "at": [
+                  -0.637,
+                  0,
+                  1.455
+                ]
+              },
+              {
+                "prop": "kit.table.desk_hutch_pair",
+                "variant": 1,
+                "at": [
+                  -3.536,
+                  0,
+                  1.38
+                ],
+                "turn": 1
+              },
+              {
+                "prop": "kit.cabinet.closet_front_pair",
+                "variant": 0,
+                "at": [
+                  -2,
+                  0,
+                  -2.774
+                ]
+              },
+              {
+                "prop": "kit.bed.bunk_chest",
+                "variant": 1,
+                "at": [
+                  3.363,
+                  0,
+                  1.455
+                ]
+              },
+              {
+                "prop": "kit.table.desk_hutch_pair",
+                "variant": 1,
+                "at": [
+                  0.464,
+                  0,
+                  1.38
+                ],
+                "turn": 1
+              },
+              {
+                "prop": "kit.cabinet.closet_front_pair",
+                "variant": 0,
+                "at": [
+                  2,
+                  0,
+                  -2.774
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.room.cadet_pair_mirrored",
+      "displayName": "Two Dorm Room Sets, Side by Side, Mirrored",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (2026-12-29): kit.room.cadet_pair with its sides changed, as kit.room.cadet_mirrored is of kit.room.cadet: what a mirrored Dorm Bay's rooms take (the set piece part's `mirrorModel`)."
+      },
+      "size": [
+        7.872,
+        2.3,
+        5.56
+      ],
+      "bounds": "within",
+      "unbreakable": true,
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "set"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 35
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "lived_in",
+          "seed": 42950,
+          "look": {},
+          "set": {
+            "of": [
+              {
+                "prop": "kit.bed.bunk_chest",
+                "variant": 2,
+                "at": [
+                  0.637,
+                  0,
+                  1.455
+                ]
+              },
+              {
+                "prop": "kit.table.desk_hutch_pair",
+                "variant": 0,
+                "at": [
+                  3.536,
+                  0,
+                  1.38
+                ],
+                "turn": 3
+              },
+              {
+                "prop": "kit.cabinet.closet_front_pair",
+                "variant": 0,
+                "at": [
+                  2,
+                  0,
+                  -2.774
+                ]
+              },
+              {
+                "prop": "kit.bed.bunk_chest",
+                "variant": 2,
+                "at": [
+                  -3.363,
+                  0,
+                  1.455
+                ]
+              },
+              {
+                "prop": "kit.table.desk_hutch_pair",
+                "variant": 0,
+                "at": [
+                  -0.464,
+                  0,
+                  1.38
+                ],
+                "turn": 3
+              },
+              {
+                "prop": "kit.cabinet.closet_front_pair",
+                "variant": 0,
+                "at": [
+                  -2,
+                  0,
+                  -2.774
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "index": 1,
+          "name": "empty",
+          "seed": 42952,
+          "look": {},
+          "set": {
+            "of": [
+              {
+                "prop": "kit.bed.bunk_chest",
+                "variant": 1,
+                "at": [
+                  0.637,
+                  0,
+                  1.455
+                ]
+              },
+              {
+                "prop": "kit.table.desk_hutch_pair",
+                "variant": 1,
+                "at": [
+                  3.536,
+                  0,
+                  1.38
+                ],
+                "turn": 3
+              },
+              {
+                "prop": "kit.cabinet.closet_front_pair",
+                "variant": 0,
+                "at": [
+                  2,
+                  0,
+                  -2.774
+                ]
+              },
+              {
+                "prop": "kit.bed.bunk_chest",
+                "variant": 1,
+                "at": [
+                  -3.363,
+                  0,
+                  1.455
+                ]
+              },
+              {
+                "prop": "kit.table.desk_hutch_pair",
+                "variant": 1,
+                "at": [
+                  -0.464,
+                  0,
+                  1.38
+                ],
+                "turn": 3
+              },
+              {
+                "prop": "kit.cabinet.closet_front_pair",
+                "variant": 0,
+                "at": [
+                  -2,
+                  0,
+                  -2.774
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "id": "kit.room.cadet_mirrored",
       "displayName": "Dorm Room Set, Mirrored (bunk, desks, closets)",
       "category": "Furniture",
