@@ -69,7 +69,7 @@ describe('breakable props drawn as the match has them', () => {
 
 it('the count goes up when a row changes, not when the match says the same again', () => {
   const map = { entities: [{ kind: 'prop' }], logic: { objectives: [] }, metadata: {} } as unknown as MapDocument;
-  const s = Object.assign(Object.create(ScenarioState.prototype), { entities: new Map(), entitiesVersion: 0, map, bodies: { setSolid() {} } }) as ScenarioState;
+  const s = Object.assign(Object.create(ScenarioState.prototype), { entities: new Map(), entitiesVersion: 0, map, bodies: { setSolid() {}, commit() {} } }) as ScenarioState;
   const say = (a: number, b: number) => (s.apply({ es: [[0, a, b]] } as unknown as Parameters<ScenarioState['apply']>[0]), s.entitiesVersion);
   expect([say(40, 0), say(40, 0), say(20, 0), say(20, 1), say(20, 1)]).toEqual([1, 1, 2, 3, 3]);
 });
