@@ -3,7 +3,7 @@
  * chambering, whatever is left in reserve; a pair's reloads keep the stage they reached.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_AUTO_RELOAD, BUTTON_MELEE, BUTTON_RELOAD, BUTTON_SPRINT, BUTTON_USE, DEFAULT_DEATHMATCH_RULES, getWeapon, gunplayOf, initPhysics, setAkimboReady, weaponCode, type PlayerInput } from '../src/index.ts';
+import { CORE_WEAPONS, akimboLoader, barrelLoader, beginReload, reloadNow, stepReload, type AmmoBox, type ReloadNow, BUTTON_AUTO_RELOAD, BUTTON_MELEE, BUTTON_RELOAD, BUTTON_SPRINT, BUTTON_USE, DEFAULT_DEATHMATCH_RULES, getWeapon, gunplayOf, initPhysics, setAkimboReady, weaponCode, type PlayerInput } from '../src/index.ts';
 import { Match, heldWeapon, initNavigation, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -100,5 +100,87 @@ describe('a pair broken off keeps what each gun has reached', () => {
     expect([s.a.reloadTicks, s.a.reloadTicks2]).toEqual([0, 0]);
     s.run(5);
     expect([s.w.mag, s.w.off!.mag, s.w.reserve]).toEqual(at);
+  });
+});
+
+describe('reloadNow: where a reload is, from the state there is', () => {
+  /** A reload played input by input: what reloadNow says before each, and the ammunition then. */
+  const played = (id: string, box: AmmoBox) => {
+    const def = getWeapon(id);
+    let run = beginReload(def, box);
+    const out: (ReloadNow & AmmoBox)[] = [];
+    while (run) {
+      out.push({ ...reloadNow(def, { reload: run })!, ...box });
+      run = stepReload(def, box, run);
+    }
+    return out;
+  };
+  const stages = (r: { stage: string }[]) => r.map((x) => x.stage).filter((x, i, a) => x !== a[i - 1]);
+
+  it('the rifle: out until the old magazine is out, in until the new one is in, then settle or chamber', () => {
+    const t = played(RIFLE, { mag: 10, reserve: 60 });
+    expect(stages(t)).toEqual(['out', 'in', 'settle']);
+    expect(t.filter((x) => x.stage === 'out').every((x) => x.mag === 10)).toBe(true);
+    expect(t.filter((x) => x.stage === 'in').every((x) => x.mag === 1)).toBe(true);
+    expect(t.filter((x) => x.stage === 'settle').every((x) => x.mag === 30)).toBe(true);
+    const e = played(RIFLE, { mag: 0, reserve: 60 });
+    expect(stages(e)).toEqual(['out', 'in', 'chamber']);
+    expect(e.filter((x) => x.stage === 'chamber').length).toBe(32);
+    expect(e.filter((x) => x.stage === 'chamber').every((x) => x.unchambered)).toBe(true);
+    const c = played(RIFLE, { mag: 30, reserve: 0, unchambered: true });
+    expect([stages(c), c.length, c[0]!.at, c[16]!.at]).toEqual([['chamber'], 32, 0, 0.5]);
+  });
+
+  it('shell by shell: each one counted as it goes in, and each starts from 0', () => {
+    const id = Object.values(CORE_WEAPONS).find((w) => w.reload?.type === 'shell' && w.magazine >= 6)!.id;
+    const t = played(id, { mag: getWeapon(id).magazine - 3, reserve: 60 });
+    expect(stages(t)).toEqual(['open', 'shell', 'close']);
+    expect(t.every((x) => x.toLoad === 3 && x.loaded === x.mag - (getWeapon(id).magazine - 3))).toBe(true);
+    for (const n of [0, 1, 2]) expect(t.find((x) => x.stage === 'shell' && x.loaded === n)!.at).toBe(0);
+  });
+
+  it('every weapon that reloads: from 0 up to the end, never backwards within a stage, whole and broken off', () => {
+    let seen = 0;
+    for (const def of Object.values(CORE_WEAPONS)) {
+      const barrel = barrelLoader(def);
+      if (def.magazine > 0 && def.reloadTicks === 0) {
+        // Thrown, or charged by itself: never reloaded.
+        expect([def.reserveMax, reloadNow(def, { reload: { kind: 'empty', t: 0, total: 0, stage: 0 } })], def.id).toEqual([0, null]);
+        continue;
+      }
+      const size = (barrel ?? def).magazine;
+      for (const box of [{ mag: 0, reserve: 500 }, { mag: Math.min(1, size - 1), reserve: 500 }, { mag: 0, reserve: 1 }]) {
+        const t = played(def.id, barrel ? { mag: 0, reserve: box.reserve, alt: box.mag } : box);
+        if (!t.length) continue;
+        seen++;
+        expect(t[0]!.done, def.id).toBe(0);
+        t.forEach((x, i) => {
+          expect(x.at >= 0 && x.at < 1 && x.done < 1, `${def.id} ${i}`).toBe(true);
+          const before = t[i - 1];
+          if (before && before.stage === x.stage && before.loaded === x.loaded) expect(x.at, `${def.id} ${i}`).toBeGreaterThan(before.at);
+        });
+      }
+    }
+    expect(seen).toBeGreaterThan(60);
+  });
+
+  it('between two inputs it moves on by the share asked for, and stops at the end of the stage', () => {
+    const run = beginReload(getWeapon(RIFLE), { mag: 0, reserve: 60 })!;
+    const at = (part: number) => reloadNow(getWeapon(RIFLE), { reload: run }, part)!;
+    expect(at(0.5).done).toBeCloseTo(0.5 / 108);
+    run.t = 31;
+    expect([at(0.9).stage, at(5).at]).toEqual(['out', 1]);
+  });
+
+  it('a pair: the hand whose turn it is, never the gun that waits, and its own pace', () => {
+    const def = getWeapon('core.pistol');
+    const pace = akimboLoader(def);
+    const a = beginReload(pace, { mag: 5, reserve: 60 })!;
+    const b = beginReload(pace, { mag: 2, reserve: 60 })!;
+    expect(reloadNow(def, { reload: a, reload2: b, paired: true, mag: 5, mag2: 2 })!.hand).toBe('off');
+    expect(reloadNow(def, { reload: a, reload2: b, paired: true, mag: 2, mag2: 5 })!.hand).toBe('main');
+    expect(reloadNow(def, { reload: null, reload2: b, paired: true })!.hand).toBe('off');
+    expect(reloadNow(def, { reload: null, reload2: b })).toBeNull();
+    expect(reloadNow(def, { reload: null })).toBeNull();
   });
 });

@@ -5233,18 +5233,13 @@ export class GameSession {
   private touchContext(local: LocalPlayer): TouchContext {
     const alive = local.alive && !this.outOfPlay;
     const def = this.seat ? undefined : weaponByCode(local.held);
-    const ammo = local.inventory.get(local.held);
-    const second = local.paired ? local.offs.get(local.held) : undefined;
-    const notFull = !!def && !!ammo && def.magazine > 0 && (ammo[0] < def.magazine || (!!second && second.mag < def.magazine));
-    // A melee weapon's barrel loaded from a reserve (the Battle Axe) reloads too.
-    const barrel = !!def && def.magazine === 0 && !!def.alt?.reload;
     // A shield that plants, with another weapon to hold (the match's plantShield): Reload sets it down.
     const plant = alive && !!def?.deploy && local.inventory.size > 1;
     // Its second trigger (a pair in hand: Fire pulls both guns), and its fire modes.
     const trigger2 = alive && !this.seat && !local.paired ? local.altState() : null;
     const alt = trigger2 && def?.alt ? { word: altWord(def.alt.label), ...trigger2, ...(this.hud.emp.out ? { left: null } : {}) } : null;
     const mode = alive && !!def && !local.paired && fireModeCount(def) > 1;
-    const reload = plant || (alive && !!def && (local.reloadTicks > 0 || (!!ammo && ammo[1] > 0 && (notFull || barrel))));
+    const reload = plant || (alive && !!def && (local.reloadTicks > 0 || local.canReload));
     return { use: alive && (this.useHere || !!this.holdUse), reload, throw: alive && !this.seat && (local.throwable?.count ?? 0) > 0, plant, alt, mode };
   }
 

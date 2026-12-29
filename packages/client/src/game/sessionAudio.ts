@@ -163,9 +163,10 @@ class OwnSounds {
   stride = 0;
   wasGrounded = true;
   fallSpeed = 0;
-  prevReload = 0;
-  /** The second gun's reload (a pair), as `prevReload`. */
-  prevReload2 = 0;
+  /** The gun a hand was reloading last frame and how far it was (none: null). */
+  reloading: { hand: 'main' | 'off'; done: number } | null = null;
+  /** The reloads finished as last heard (LocalPlayer.reloadsDone). */
+  reloadsDone: [number, number] | null = null;
   prevHeld = 0;
   dryFireAt = 0;
   recentKills: number[] = [];
@@ -539,7 +540,6 @@ export class SessionAudio {
     if (s.zip !== undefined) {
       this.whirr(who.whirr, undefined, Math.abs(s.zv ?? 0), who.from());
       who.fallSpeed = 0;
-      who.prevReload = local.reloadTicks;
       return;
     }
     if (s.grounded) {
@@ -596,18 +596,22 @@ export class SessionAudio {
       const from = who.from();
       if (local.held !== who.prevHeld && who.prevHeld !== 0) this.audio.play('weapon.raise', from);
       // A pair's reloads sound from their own hands (the second gun's a little left, the first's a little right).
-      const pan = local.paired ? { pan: gunPan(true, 'right'), ...from } : { ...from };
+      const by = (hand: 'main' | 'off') => (local.paired ? { pan: gunPan(true, hand === 'main' ? 'right' : 'left'), ...from } : { ...from });
       // A weapon's own reload sound (its `view.reloadSound`, the Weapon Manager), else every weapon's.
       const reload = (weaponByCode(local.held)?.view.reloadSound ?? 'reload.start') as SoundId;
-      if (local.reloadTicks > 0 && who.prevReload === 0) this.audio.play(reload, pan);
-      if (local.reloadTicks === 0 && who.prevReload > 0 && local.held === who.prevHeld) this.audio.play('reload.end', pan);
-      const second = local.paired ? local.reloadTicks2 : 0;
-      if (second > 0 && who.prevReload2 === 0) this.audio.play(reload, { pan: gunPan(true, 'left'), ...from });
-      if (second === 0 && who.prevReload2 > 0 && local.paired && local.held === who.prevHeld) this.audio.play('reload.end', { pan: gunPan(true, 'left'), ...from });
-    }
+      // The finish sound once, when a reload ran to its end: not when it is broken off, nor for a gun that waited.
+      const [done, done2] = local.reloadsDone;
+      if (who.reloadsDone && done !== who.reloadsDone[0]) this.audio.play('reload.end', by('main'));
+      if (who.reloadsDone && done2 !== who.reloadsDone[1]) this.audio.play('reload.end', by('off'));
+      // The start sound as a hand begins on a gun (a pair's second one when its turn comes, not while it waits).
+      const now = local.reloadNow();
+      if (now && (who.reloading?.hand !== now.hand || now.done < who.reloading.done)) this.audio.play(reload, by(now.hand));
+      who.reloading = now;
+    } else who.reloading = null;
     who.prevHeld = local.alive ? local.held : 0;
-    who.prevReload = local.alive ? local.reloadTicks : 0;
-    who.prevReload2 = local.alive && local.paired ? local.reloadTicks2 : 0;
+    who.reloadsDone ??= [0, 0];
+    who.reloadsDone[0] = local.reloadsDone[0];
+    who.reloadsDone[1] = local.reloadsDone[1];
   }
 
   /**

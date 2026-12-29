@@ -32,7 +32,9 @@ import {
   akimboMove,
   akimboOf,
   akimboRaise,
+  canReload,
   pairReloadTurn,
+  reloadNow,
   spreadOf,
   type AkimboSpec,
   angleDelta,
@@ -62,6 +64,7 @@ import {
   type AmmoBox,
   type GunState,
   type MatchRules,
+  type ReloadNow,
   type ReloadRun,
   OIL_TRACTION,
   applyPads,
@@ -412,6 +415,29 @@ export class LocalPlayer {
     if (!second) return [!!first, false];
     const turn = pairReloadTurn(first, second, this.inventory.get(this.held)?.[0] ?? 0, this.offs.get(this.held)?.mag ?? 0);
     return [turn === 1, turn === 2];
+  }
+
+  /**
+   * Reloads that ran to their end since you joined, [the gun you held, the second gun]: one broken off, or given up
+   * while it waited, never counts (the finish sound plays when one does).
+   */
+  readonly reloadsDone: [number, number] = [0, 0];
+
+  /** Where the reload under way is (gunplay.ts reloadNow): its hand, stage and how far; null when nobody is reloading. `part`: the share of a tick since the last. */
+  reloadNow(part = 0): ReloadNow | null {
+    if ((!this.reload && !this.reload2) || !this.alive || this.seatGun) return null;
+    const def = this.weapon;
+    if (!def) return null;
+    return reloadNow(def, { reload: this.reload, reload2: this.reload2, paired: this.pairOf() !== null, mag: this.inventory.get(this.held)?.[0] ?? 0, mag2: this.offs.get(this.held)?.mag ?? 0 }, part);
+  }
+
+  /** Whether the Reload key would load something now, with the gun as it is fitted, in either hand (touch shows its button by this). */
+  get canReload(): boolean {
+    const def = this.weapon;
+    const ammo = this.inventory.get(this.held);
+    if (!def || !ammo || !this.alive || this.seatGun || (!this.combat.reloads && def.magazine > 0)) return false;
+    const off = this.pairOf() ? this.offs.get(this.held) : undefined;
+    return canReload(def, this.box(this.held, ammo)) || (!!off && canReload(def, this.offBox(off, ammo)));
   }
 
   /** With a second gun of the held weapon: 'pair' (both out, as wanted: the host takes it with the next input) or 'single'; null without one. */
@@ -826,7 +852,10 @@ export class LocalPlayer {
       const b = this.offBox(o, ammo);
       let run: ReloadRun | null = this.reload2;
       if (run.t === 0) run = beginReload(loader, b);
-      if (run) run = stepReload(loader, b, run);
+      if (run) {
+        run = stepReload(loader, b, run);
+        if (!run && this.logSeq) this.reloadsDone[1]++;
+      }
       this.storeOff(o, ammo, b);
       this.reload2 = run;
       this.reloadTicks2 = run ? Math.max(1, run.total - run.t) : 0;
@@ -836,7 +865,11 @@ export class LocalPlayer {
     let run: ReloadRun | null = this.reload!;
     // (A pair's reload that waited for the other gun's starts from the ammunition as it is now.)
     if (pair && run.t === 0) run = beginReload(loader, b);
-    if (run) run = stepReload(loader, b, run);
+    if (run) {
+      run = stepReload(loader, b, run);
+      // (Counted as it is played, not when a snapshot has it played over again.)
+      if (!run && this.logSeq) this.reloadsDone[0]++;
+    }
     this.reload = run;
     this.storeBox(this.held, ammo, b);
     this.reloadTicks = this.reload ? Math.max(1, this.reload.total - this.reload.t) : 0;

@@ -1408,6 +1408,22 @@ Possible stages:
 
 The weapon's usable state follows these mechanical events, not the animation's final frame.
 
+### Reload stages (RELOAD-FEEL, 2026-12-29)
+
+`reloadNow(def, reloads, part)` (sim/gunplay.ts) is the one place that says where a reload is, for whatever shows or
+sounds it: the hand (`main`, or a pair's `off`; the gun that waits its turn is never reported), the stage, how far
+through the stage (`at`) and through the whole (`done`), and the shells in and to come. It reads the reload state the
+match and the prediction keep, with the boundaries stepReload moves the ammunition by: no second timer and nothing on
+the network. On the client: `LocalPlayer.reloadNow(part)`, null the moment a reload is broken off.
+
+- A magazine: `out`, `in`, then `settle` (tactical) or `chamber` (empty). Shells: `open`, `shell` for each, `close`.
+- Broken off with the new magazine in and nothing chambered, a reload has only its chambering left: Auto-reload
+  finishes it once the gun is up, also with an empty reserve; without it, the key or an empty trigger pull does.
+- Touch's Reload button shows when the key would load something (`LocalPlayer.canReload`: the weapon as it is fitted,
+  either hand, the chambering too).
+- The finish sound plays once, when a reload runs to its end (`LocalPlayer.reloadsDone`), never when one is broken off
+  or a waiting gun gives up its turn; the start sound when a hand begins on a gun. Others' reloads make no sound.
+
 ---
 
 # 17. Reload Rhythm

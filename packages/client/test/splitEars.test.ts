@@ -280,18 +280,19 @@ describe("the second player's own sounds play centred", () => {
 
   it('reloads, the empty click and the heartbeat are their own; once they leave, they are someone else again', () => {
     const { played, sfx, seat, head, ids } = heard();
-    const gun = (reloadTicks: number) => ({ alive: true, held: 3, reloadTicks, reloadTicks2: 0, paired: false }) as unknown as LocalPlayer;
+    /** One player's prediction, reloading or not, with so many reloads finished. */
+    const gun = (on: boolean, done = 0) => ({ alive: true, held: 3, paired: false, reloadsDone: [done, 0], reloadNow: () => (on ? { hand: 'main', done: 0.2 } : null) }) as unknown as LocalPlayer;
     const reload = weaponByCode(3)?.view.reloadSound ?? 'reload.start';
-    seat.weapon(gun(0));
-    seat.weapon(gun(40));
+    seat.weapon(gun(false));
+    seat.weapon(gun(true));
     expect(played).toEqual([{ id: reload, opts: { heardAt: head, by: 5 } }]);
     // (Their memory is their own: the first player's reload sounds though theirs is under way, and ends by itself.)
-    sfx.localWeapon(gun(0));
-    sfx.localWeapon(gun(40));
-    seat.weapon(gun(0));
+    sfx.localWeapon(gun(false));
+    sfx.localWeapon(gun(true));
+    seat.weapon(gun(false, 1));
     expect(ids()).toEqual([reload, reload, 'reload.end']);
     expect(played[1]!.opts).toEqual({});
-    sfx.localWeapon(gun(0));
+    sfx.localWeapon(gun(false, 1));
     expect(ids()).toEqual([reload, reload, 'reload.end', 'reload.end']);
     played.length = 0;
     seat.dryFire(1000);

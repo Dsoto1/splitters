@@ -156,24 +156,28 @@ describe('where a pair sounds', () => {
 
   it("a pair's reloads sound from their own hands; one gun's as before", () => {
     const { played, sfx } = heard();
-    const local = { alive: true, held: 14, paired: false, reloadTicks: 0, reloadTicks2: 0 } as unknown as LocalPlayer & { paired: boolean; reloadTicks: number; reloadTicks2: number };
-    const frame = (o: Partial<{ paired: boolean; reloadTicks: number; reloadTicks2: number }>) => {
-      Object.assign(local, o);
+    const done: [number, number] = [0, 0];
+    let hand: 'main' | 'off' | null = null;
+    const local = { alive: true, held: 14, paired: false, reloadsDone: done, reloadNow: () => (hand ? { hand, done: 0.2 } : null) } as unknown as LocalPlayer & { paired: boolean };
+    const frame = (on: typeof hand, finished?: 0 | 1) => {
+      hand = on;
+      if (finished !== undefined) done[finished]++;
       sfx.localWeapon(local);
     };
-    frame({});
-    frame({ reloadTicks: 30 });
-    frame({ reloadTicks: 0 });
+    frame(null);
+    frame('main');
+    frame(null, 0);
     expect(played.map((p) => [p.id, p.opts.pan])).toEqual([
       ['reload.start', undefined],
       ['reload.end', undefined],
     ]);
     played.length = 0;
-    frame({ paired: true });
-    frame({ reloadTicks2: 40 });
-    frame({ reloadTicks2: 0 });
-    frame({ reloadTicks: 40 });
-    frame({ reloadTicks: 0 });
+    local.paired = true;
+    frame(null);
+    frame('off');
+    frame(null, 1);
+    frame('main');
+    frame(null, 0);
     expect(played.map((p) => [p.id, p.opts.pan])).toEqual([
       ['reload.start', -PAIR_PAN],
       ['reload.end', -PAIR_PAN],

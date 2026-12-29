@@ -142,4 +142,41 @@ describe('the finish sound', () => {
     s.step(400);
     expect([s.starts(), s.ends()]).toEqual([2, 2]);
   });
+
+  it("a further player on the shared screen: the same, their own", () => {
+    const s = play(RIFLE, { mags: [10], reserve: 60 });
+    const heard: string[] = [];
+    const audio = new SessionAudio({ play: (id: string) => void heard.push(id) } as unknown as AudioSystem, () => 9);
+    const seat = audio.seat(() => s.me.slot, () => ({ x: 0, y: 1.6, z: 0 }));
+    seat.weapon(s.local);
+    heard.length = 0;
+    const step = (n: number, b = 0, forward = 0) => {
+      for (let i = 0; i < n; i++) {
+        s.step(1, b, 0, forward);
+        seat.weapon(s.local);
+      }
+    };
+    step(1, BUTTON_RELOAD);
+    step(10);
+    step(1, BUTTON_SPRINT, 1);
+    step(5);
+    expect(heard).not.toContain('reload.end');
+    step(40);
+    step(1, BUTTON_RELOAD);
+    step(110);
+    expect([heard.filter((h) => h === 'reload.end').length, s.w.mag]).toEqual([1, 30]);
+  });
+
+  it("somebody else's reload is as today: nothing of it is sent to the others, so nothing of it is heard", () => {
+    const s = play(RIFLE, { mags: [10], reserve: 60 });
+    const pub = () => {
+      const { ...p } = s.match.playerSnapshots().find((q) => q.s === s.me.slot)!;
+      return JSON.stringify(p);
+    };
+    s.step(2);
+    const before = pub();
+    s.step(1, BUTTON_RELOAD);
+    s.step(5);
+    expect([s.me.reloadTicks > 0, pub()]).toEqual([true, before]);
+  });
 });
