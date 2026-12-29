@@ -11,3 +11,5 @@ The list: docs/design/2026-12-29-st-jaspers-doors.md. Placed with MapMaker's own
 **4-red-church** (step 130): the front from outside and from inside, the north side.
 
 **5-brennock** (step 131): the west end.
+
+**6-outside** (step 132): the health center's north door, the post office's.
