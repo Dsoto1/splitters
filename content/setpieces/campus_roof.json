@@ -27,6 +27,19 @@
       "parts": [
         {"kind":"tile","tile":"gothic.roof_tower","x":0,"y":0,"z":1,"rotation":0,"surfaces":{"floor":{"role":"paving"},"walls":{"role":"stone"},"solids":{"material":"core.collegiate_trim","tint":"#b5b1a6"},"underside":{"role":"paving"},"trim":{"role":"trim"},"metal":{"material":"core.stone_trim","tint":"#7a58c4"}}}
       ]
+    },
+    {
+      "id": "setpiece.honors_wall",
+      "displayName": "Honors Wall (crest and two plaques)",
+      "category": "Monuments",
+      "blurb": "A memorial wall for a lawn: two shallow steps up to three pointed arches between stepped buttresses, a crest over the middle one, a bronze plaque in either side one, a weathered coping.",
+      "packs": ["collegiate","gothic"],
+      "footprint": {"cells":[[0,0]],"levels":[0,1]},
+      "mirror": "free",
+      "ports": [],
+      "parts": [
+        {"kind":"tile","tile":"gothic.honors_wall","x":0,"y":0,"z":1,"rotation":0,"surfaces":{"floor":{"role":"paving"},"walls":{"role":"stone"},"solids":{"material":"core.collegiate_trim","tint":"#b5b1a6"},"underside":{"role":"paving"},"trim":{"role":"trim"},"metal":{"material":"core.stone_trim","tint":"#7a58c4"}}}
+      ]
     }
   ]
 }

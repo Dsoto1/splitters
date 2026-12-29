@@ -384,7 +384,9 @@ function gothicTiles(): TileDefinition[] {
     clockTower(true),
     clockTower(true, true),
     roofLookout(),
+    roofLookout(true),
     roofTower(),
+    roofStairCover(),
   ];
 }
 
@@ -660,13 +662,18 @@ export const ROOF_LOOKOUT = { riser: 0.2, deck: 0.6, front: 0.1, face: 3.05, nic
  * It hangs down from the cell over the roof (cell y −4 m): in the roof's own cell it would take away the roof slab and the parapet of
  * the room below (geometry.ts: a tile over a room is its roof). So it has no floor, and what it stands on stays as it is.
  *
+ * `court` is its sister for a lawn, the Honors Wall (2026-12-29, Heritage Court: "the crest between two plaques over two shallow steps"): the
+ * same wall two steps up, on a footing, no battlement before it, a bronze plaque in either side arch. It hangs from the cell over the lawn the same way.
+ *
  * It is low on purpose: a wall with buttresses can be climbed (sim/moves.ts MANTLE), so nothing to stand on is higher than 3.7 m, under
  * the roof of a stair head beside it and too low to reach the next ledge of the tower behind (a jump and a hand's reach). It ends with
  * its cell, over the inner half of a parapet; where a tower stands further back, a block closes the gap. `metal` is the shield's field;
  * its border and chevron keep a paler stone than the frames and copings, so it is what one sees first.
  */
-function roofLookout(): TileDefinition {
-  const { riser, deck: D, front: F, face: Z, niche: N, deep: DEEP, back: BACK, behind, half: W, top: APEX } = ROOF_LOOKOUT;
+function roofLookout(court = false): TileDefinition {
+  const { riser, front: F, face: Z, niche: N, deep: DEEP, back: BACK, behind, half: W, top: APEX } = ROOF_LOOKOUT;
+  const last = court ? 1 : 2;
+  const D = (last + 1) * riser;
   const out: Box[] = [];
   const both = (make: (s: 1 | -1) => Box[]) => out.push(...make(1), ...make(-1));
   /** A box from |x| = a to c on side `s`. */
@@ -689,9 +696,9 @@ function roofLookout(): TileDefinition {
   // Two steps round the front and both ends, and the platform: paved on top (a floor's face), each with a stone edge. They end where a
   // parapet's foot may run.
   const [TREAD, SIDE, DECK, END, LIP] = [0.4, 0.35, 3.3, 3.5, 0.08];
-  for (const k of [0, 1, 2]) {
-    const [y, x, z] = [(k + 1) * riser, DECK + (2 - k) * SIDE, F - (2 - k) * TREAD];
-    if (k === 2) out.push(b(-x, 0, z, x, y, END, 'floor'));
+  for (let k = 0; k <= last; k++) {
+    const [y, x, z] = [(k + 1) * riser, DECK + (last - k) * SIDE, F - (last - k) * TREAD];
+    if (k === last) out.push(b(-x, 0, z, x, y, END, 'floor'));
     else {
       out.push({ ...b(-x, 0, z, x, y, z + TREAD, 'floor'), step: true });
       both((s) => [{ ...at(s, x - SIDE, 0, z + TREAD, x, y, END, 'floor'), step: true }]);
@@ -805,7 +812,7 @@ function roofLookout(): TileDefinition {
   out.push(...shield(0.31, 0.6, Z - 0.12, Z).map(pale), ...shield(0.25, 0.5, Z - 0.15, Z - 0.1, 'metal'));
   for (const s of [1, -1] as const) out.push(pale(tilted(s * 0.108, cy - 0.02, Z - 0.155, [0.28, 0.09, 0.05], { roll: -s * 0.66, kind: 'trim' })));
   // The low battlement on the platform's front corners, each with a post beside the steps; steep caps.
-  both((s) => {
+  if (!court) both((s) => {
     const [P0, P1] = [1.5, DECK];
     const cap = (a: number, c: number, y: number, z0: number, z1: number, rise: number) => saddle(Math.min(s * (a - 0.03), s * (c + 0.03)), Math.max(s * (a - 0.03), s * (c + 0.03)), y, z0, z1, 0.04, rise, 0.1, 'solid');
     const parts: Box[] = [at(s, P0 + 0.36, D, F, P1, D + 0.45, F + 0.28, 'wall'), at(s, P0 + 0.36, D + 0.45, F - 0.03, P1 + 0.03, D + 0.5, F + 0.31, 'trim')];
@@ -813,12 +820,24 @@ function roofLookout(): TileDefinition {
     parts.push(at(s, P0, D, F - 0.04, P0 + 0.36, D + 1.09, F + 0.32, 'wall'), ...cap(P0, P0 + 0.36, D + 1.09, F - 0.04, F + 0.32, 0.18));
     return parts;
   });
+  if (court) {
+    // On a lawn: a footing under it all, for ground that isn't quite level; the wall's back with a base course and a coping of its own.
+    out.push(b(-DECK - SIDE, -0.45, F - TREAD, DECK + SIDE, 0, behind, 'wall'), trim(-W - 0.04, 0, behind, W + 0.04, 0.3, behind + 0.05));
+    // In the two side arches a bronze plaque each: a raised rim, lines of names too worn to read.
+    const bronze = (box: Box, tint: string): Box => paint(box, 'collegiate_trim', tint);
+    both((s) => {
+      const [x, y] = [s * SIDES.x, SIDES.y - 0.02];
+      const plate = [bronze(trim(x - 0.33, y - 0.5, N - 0.05, x + 0.33, y + 0.36, N - 0.012), '#5a4427'), bronze(trim(x - 0.29, y - 0.46, N - 0.058, x + 0.29, y + 0.32, N - 0.05), '#7a5c33')];
+      for (let i = 0; i < 6; i++) plate.push(bronze(trim(x - (i ? 0.22 : 0.14), y + 0.2 - i * 0.1, N - 0.064, x + (i ? 0.22 : 0.14), y + (i ? 0.225 : 0.25) - i * 0.1, N - 0.058), '#c2a062'));
+      return plate;
+    });
+  }
   const down = (v: readonly [number, number, number]) => [v[0], v[1] - 4, v[2]] as const;
   return {
-    id: 'gothic.roof_lookout',
+    id: court ? 'gothic.honors_wall' : 'gothic.roof_lookout',
     category: 'Vertical',
-    displayName: 'Roof Lookout',
-    blurb: 'A stone screen on the roof below, at its edge with a tower behind it: three steps up, three pointed arches between stepped buttresses, a gable with a shield, a low battlement at the two front corners',
+    displayName: court ? 'Honors Wall' : 'Roof Lookout',
+    blurb: court ? 'A stone wall on a lawn: two shallow steps, three pointed arches between stepped buttresses, a shield over the middle one, a bronze plaque in either side one' : 'A stone screen on the roof below, at its edge with a tower behind it: three steps up, three pointed arches between stepped buttresses, a gable with a shield, a low battlement at the two front corners',
     cells: footprint(1, 1, 1),
     floors: [],
     ports: [],
@@ -920,6 +939,67 @@ function roofTower(): TileDefinition {
     category: 'Vertical',
     displayName: 'Roof Tower',
     blurb: 'A stone tower room on the roof below, against a tower front behind it: a broad pointed doorway onto the roof, a second one through its side, band and battlements round it',
+    cells: footprint(1, 1, 1),
+    floors: [],
+    ports: [],
+    open: true,
+    edgeDefault: 'open',
+    unlisted: true,
+    solids: out.map((box) => ({ ...box, min: down(box.min), max: down(box.max) })),
+  };
+}
+
+/**
+ * The Roof Stair Cover's measures (metres; heights over the roof it stands on): its outer half width, the walls' thickness, the archway side's two faces (outside the cell, so that the landing keeps its depth), the
+ * height under its ceiling, the coping's foot and head, the merlons' head, and its archway (half width, springing, rise).
+ */
+export const ROOF_STAIR_COVER = { half: 4.16, wall: 0.78, inner: 3.95, front: 4.6, ceiling: 2.75, band: 2.98, coping: 3.16, merlon: 3.75, arch: { w: 1.9, y: 1.8, h: 0.78 } } as const;
+
+/**
+ * Roof Stair Cover (the Stair End Bay (roof)'s head Low, under battlements; St. Jasper's, 2026-12-29: "a low roofed stone enclosure over the last flight and landing, coping and crenellations
+ * as on the hall, a wide arch to the roof"): for a Stair End Bay (roof) whose stair head is an open well. Four stone walls round the
+ * bay's one cell, just outside the low walls that stand there, a roof 2.75 m over the landing, a pale coping and merlons; a low round
+ * arch 3.8 m wide in the +z side, where the landing opens onto the roof. No window, no lamp, nothing to stand on: its top is 3.2 m over
+ * the roof and has no way up. As low as a tall player's jump on the landing allows.
+ *
+ * Like the Roof Tower it hangs down from the cell over the roof (cell y -4 m), so the stair and its rail under it stay as they are.
+ */
+function roofStairCover(): TileDefinition {
+  const { half: H, wall: T, inner: F, front: Z, ceiling, band, coping, merlon, arch: A } = ROOF_STAIR_COVER;
+  const I = H - T;
+  const out: Box[] = [];
+  // Three plain walls; the fourth with its archway, in thin courses over the springing.
+  out.push(b(-H, 0, -H, H, band, -I, 'wall'), b(-H, 0, -I, -I, band, Z, 'wall'), b(I, 0, -I, H, band, Z, 'wall'));
+  const span = (y: number) => A.w * Math.sqrt(Math.max(0, 1 - (y / A.h) ** 2));
+  const mirrored = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, kind: LocalBox['kind']) => out.push(b(x0, y0, z0, x1, y1, z1, kind), b(-x1, y0, z0, -x0, y1, z1, kind));
+  mirrored(A.w, 0, F, I, band, Z, 'wall');
+  out.push(b(-A.w, A.y + A.h, F, A.w, band, Z, 'wall'));
+  const courses = 8;
+  for (let i = 1; i < courses; i++) mirrored(span((i * A.h) / courses), A.y + (i * A.h) / courses, F, A.w, A.y + ((i + 1) * A.h) / courses, Z, 'wall');
+  // Dressed stones round the arch, a keystone, jambs with a small capital.
+  const [R, n] = [0.22, 11];
+  for (let i = 0; i < n; i++) {
+    const at = (k: number) => [Math.cos((k * Math.PI) / n) * (A.w + R / 2 - 0.03), A.y + Math.sin((k * Math.PI) / n) * (A.h + R / 2 - 0.03)] as const;
+    const [[x0, y0], [x1, y1]] = [at(i), at(i + 1)];
+    out.push(tilted((x0 + x1) / 2, (y0 + y1) / 2, (F + Z) / 2, [Math.hypot(x1 - x0, y1 - y0) + 0.035, R, Z - F + 0.1], { roll: Math.atan2(y0 - y1, x0 - x1), kind: 'trim' }));
+  }
+  out.push(trim(-0.12, A.y + A.h - 0.05, F - 0.07, 0.12, A.y + A.h + 0.3, Z + 0.07));
+  mirrored(A.w - 0.03, 0, F - 0.05, A.w + R - 0.03, A.y, Z + 0.05, 'trim');
+  mirrored(A.w - 0.055, A.y - 0.12, F - 0.075, A.w + R, A.y + 0.04, Z + 0.075, 'trim');
+  // The roof, the coping round it, merlons at the corners and between them, a base course outside.
+  out.push(b(-I, ceiling, -I, I, band, F, 'floor'), b(-I + 0.02, band, -I + 0.02, I - 0.02, band + 0.06, F + 0.02, 'floor'));
+  out.push(trim(-H - 0.08, band, -H - 0.08, H + 0.08, coping, -I + 0.05), trim(-H - 0.08, band, F - 0.05, H + 0.08, coping, Z + 0.08));
+  mirrored(I - 0.05, band, -I + 0.05, H + 0.08, coping, F - 0.05, 'trim');
+  const M = 0.9;
+  for (const x of [-H + M / 2, -1.22, 1.22, H - M / 2]) out.push(b(x - M / 2, coping, -H, x + M / 2, merlon, -H + 0.5, 'wall'), b(x - M / 2, coping, Z - 0.5, x + M / 2, merlon, Z, 'wall'));
+  // (The corners' side faces reach round as far as their fronts do.)
+  for (const [z0, z1] of [[-H + 0.5, -H + M], [-1.45, -0.55], [1.0, 1.9], [Z - M, Z - 0.5]] as const) mirrored(H - 0.5, coping, z0, H, merlon, z1, 'wall');
+  const down = (v: readonly [number, number, number]) => [v[0], v[1] - 4, v[2]] as const;
+  return {
+    id: 'gothic.roof_stair_cover',
+    category: 'Vertical',
+    displayName: 'Roof Stair Cover',
+    blurb: 'A low stone enclosure over a stair that comes up through a flat roof: four walls, a roof, coping and merlons, a wide low arch on one side',
     cells: footprint(1, 1, 1),
     floors: [],
     ports: [],
