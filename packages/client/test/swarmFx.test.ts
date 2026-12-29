@@ -1,0 +1,97 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Scene } from '@babylonjs/core/scene';
+import { SWARM_FX, SwarmFx, tubeBurn } from '../src/game/swarmFx.ts';
+
+describe("the Swarm Launcher's flames and trails", () => {
+  const engines: NullEngine[] = [];
+  afterEach(() => void engines.splice(0).forEach((e) => e.dispose()));
+  function sky(trails = true) {
+    const engine = new NullEngine();
+    engines.push(engine);
+    const scene = new Scene(engine);
+    const camera = new FreeCamera('eye', new Vector3(0, 0, -5), scene);
+    camera.getViewMatrix(true);
+    const fx = new SwarmFx(scene);
+    const mesh = scene.getMeshByName('swarmFx')!;
+    const draw = (now: number) => {
+      fx.update(now, trails);
+      if (mesh.isEnabled()) scene.onBeforeCameraRenderObservable.notifyObservers(camera);
+      return fx.counts();
+    };
+    return { scene, fx, mesh, draw };
+  }
+  const EAST = new Vector3(0.3, 0, 0);
+  /** `n` rockets flying east for `ms`, a picture every 16 ms. */
+  const fly = (s: ReturnType<typeof sky>, n: number, ms: number, z = 0) => {
+    let now = 0;
+    for (; now <= ms; now += 16) {
+      for (let id = 0; id < n; id++) s.fx.fly(id, new Vector3(now * 0.02, id * 0.1, z), EAST, now);
+      s.draw(now);
+    }
+    return now - 16;
+  };
+
+  it('is one mesh however many fly, never more than its limits, and off when nothing does', () => {
+    const s = sky();
+    expect(s.draw(0)).toEqual({ rockets: 0, trails: 0, volleys: 0, triangles: 0 });
+    expect(s.mesh.isEnabled()).toBe(false);
+    const meshes = s.scene.meshes.length;
+    fly(s, 200, 200);
+    expect(s.scene.meshes.length).toBe(meshes);
+    expect(s.fx.counts()).toMatchObject({ rockets: SWARM_FX.flames, trails: SWARM_FX.trails });
+  });
+
+  it("a trail follows the way flown, and is gone 0.15 s after its rocket", () => {
+    const s = sky();
+    const end = fly(s, 1, 300);
+    const p = s.mesh.getVerticesData('position')!;
+    // (Its first points: the nozzle, then back along the way.)
+    const xs = [0, 2, 4, 6].map((k) => (p[k * 3]! + p[(k + 1) * 3]!) / 2);
+    for (let k = 1; k < xs.length; k++) expect(xs[k]!).toBeLessThanOrEqual(xs[k - 1]!);
+    expect(xs[0]! - xs[3]!).toBeGreaterThan(0.5);
+    s.fx.gone(0);
+    expect(s.draw(end + 60)).toMatchObject({ rockets: 0, trails: 1 });
+    expect(s.draw(end + SWARM_FX.trailMs)).toMatchObject({ rockets: 0, trails: 0 });
+    expect(s.mesh.isEnabled()).toBe(false);
+  });
+
+  it('far rockets and Low have the flame alone', () => {
+    const near = sky();
+    fly(near, 1, 200);
+    const flame = 10;
+    expect(near.fx.counts().triangles).toBeGreaterThan(flame);
+    const far = sky();
+    fly(far, 1, 200, SWARM_FX.trailFar + 5);
+    expect(far.fx.counts().triangles).toBe(flame);
+    const low = sky(false);
+    fly(low, 1, 200);
+    expect(low.fx.counts().triangles).toBe(flame);
+  });
+
+  it('a volley burns at four tubes of its own on the gun as drawn, then is over', () => {
+    const s = sky();
+    let x = 0;
+    const tubes = [[-1, 0, 0], [1, 0, 0], [-1, 1, 0], [1, 1, 0]] as const;
+    s.fx.leave(() => Matrix.Translation(x, 0, 0), tubes, 0, false);
+    expect(s.draw(10)).toMatchObject({ volleys: 1, triangles: 40 });
+    const first = s.mesh.getVerticesData('position')![0]!;
+    x = 3;
+    s.draw(20);
+    expect(s.mesh.getVerticesData('position')![0]! - first).toBeCloseTo(3, 1);
+    expect(s.draw(SWARM_FX.tubeMs).volleys).toBe(0);
+  });
+
+  it('Reduce flashing: the tubes ease in, stay dim, and never rise twice', () => {
+    expect(tubeBurn(0, false)).toBe(1);
+    expect(tubeBurn(0, true)).toBe(0);
+    const at = Array.from({ length: SWARM_FX.calmMs }, (_, ms) => tubeBurn(ms, true));
+    expect(Math.max(...at)).toBeLessThan(0.35);
+    const top = at.indexOf(Math.max(...at));
+    expect(top).toBeGreaterThan(60);
+    expect(at.slice(0, top).every((v, k) => k === 0 || v >= at[k - 1]!)).toBe(true);
+    expect(at.slice(top).every((v, k, a) => k === 0 || v <= a[k - 1]!)).toBe(true);
+  });
+});
