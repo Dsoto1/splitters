@@ -173,13 +173,16 @@ describe('every stair of the academy and campus pieces has a roof over it', () =
           // Straight down onto the cell from high above: something stops the look before it reaches the stair's own
           // walls and floors, whose tops stand at the storey's top or lower.
           const top = (t.z + levelsOf(t.tile)) * 4;
+          // (The Side Stair's third storey is empty but for a rail: a low room may stand on its last flight's head, its
+          // ceiling 1.6 m and more over the steps.)
+          const under = t.tile === 'core.stairs_side' ? t.z * 4 + 9.6 : top - 1;
           for (const dx of range(-2.8, 2.8, 1.4)) {
             for (const dz of range(-2.8, 2.8, 1.4)) {
               looks++;
               const x = t.x * 8 + dx, z = t.y * 8 + dz;
               // (An eight-sided stair tower leaves its cell's corners free: nothing of the tile lies under a look there, so
               // it falls beside the tower, not on a stair.)
-              if (physics.shotLine({ x, y: top + 24, z }, { x, y: top - 1, z }) && !alone.shotLine({ x, y: top + 24, z }, { x, y: t.z * 4 + 0.05, z })) open++;
+              if (physics.shotLine({ x, y: top + 24, z }, { x, y: under, z }) && !alone.shotLine({ x, y: top + 24, z }, { x, y: t.z * 4 + 0.05, z })) open++;
             }
           }
           alone.free();

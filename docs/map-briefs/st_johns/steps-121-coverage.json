@@ -1,0 +1,4 @@
+{"steps": [
+  {"op": "note", "text": "The coverage map holds one of every set piece: the Officer's End Bay (St. Jasper's step 121)"},
+  {"op": "piece", "piece": "setpiece.officer_end_bay", "x": 14, "y": -61, "z": 0, "rot": 0}
+]}
