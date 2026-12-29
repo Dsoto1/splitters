@@ -183,9 +183,9 @@ export function stallMesh(seed, size, g, look, level) {
         box(m, [a, ty - tt / 2, -Z], [b, ty, Z], tone(wood, 1 + k), ['ny', ...(k ? ['nx'] : []), ...(k < n - 1 ? ['px'] : [])]);
       }
       flat(m, -tw, tw, -Z, Z, ty - tt / 2, scale3(wood, 0.4), -1);
-      for (const s of [-1, 1]) { const [a, b] = span(s, lx, lx - 0.03); box(m, [a, ty - tt, -lz], [b, ty - tt / 2, lz], tone(scale3(wood, 0.86), 9), ['py', 'nz', 'pz', s > 0 ? 'nx' : 'px']); }
+      for (const s of [-1, 1]) { const [a, b] = span(s, lx - 0.015, lx - 0.04); box(m, [a, ty - tt, -lz], [b, ty - tt / 2, lz], tone(scale3(wood, 0.86), 9), ['py', 'nz', 'pz', s > 0 ? 'nx' : 'px']); }
     });
-    along(m, [1, 0, 0], () => { for (const s of [-1, 1]) { const [a, b] = span(s, lz, lz - 0.03); box(m, [-lx, ty - tt, a], [lx, ty - tt / 2, b], tone(scale3(wood, 0.86), 10), ['py', 'nx', 'px', s > 0 ? 'nz' : 'pz']); } });
+    along(m, [1, 0, 0], () => { for (const s of [-1, 1]) { const [a, b] = span(s, lz - 0.015, lz - 0.04); box(m, [-lx, ty - tt, a], [lx, ty - tt / 2, b], tone(scale3(wood, 0.86), 10), ['py', 'nx', 'px', s > 0 ? 'nz' : 'pz']); } });
   } else box(m, [-tw, ty - tt, -Z], [tw, ty, Z], tone(wood, 1));
   if (level < 2) along(m, [0, 1, 0], () => {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
