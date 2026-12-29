@@ -1,4 +1,5 @@
 import { attachmentMods, bracedMods, fittedWeapon } from '@tiletrigger/shared/attachments';
+import { perfOn } from './perfSwitches.ts';
 import { usedPicks } from '../opticPrefs.ts';
 import {
   noScopeSpread,
@@ -453,7 +454,12 @@ export class LocalPlayer {
   lastCorrection = 0;
 
   constructor(readonly physics: PhysicsWorld) {
-    this.collider = physics.createPlayerCollider();
+    this.collider = physics.createPlayerCollider(perfOn('owncapsule'));
+  }
+
+  /** Off this screen for good, the world staying (another player's here): your capsule goes with you. */
+  leave(): void {
+    this.physics.removePlayerCollider(this.collider);
   }
 
   /** Gravity multiple in force (match rules over the map's), so prediction falls like the server. */
