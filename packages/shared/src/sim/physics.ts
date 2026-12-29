@@ -122,6 +122,8 @@ const LOOSE_BODY_GROUPS = groups(GROUP_LOOSE_BODY, GROUP_WORLD | GROUP_FIELD | G
 /** A player's movement (moveCharacter, headroom): what MOVE_QUERY has, and loose objects. */
 const PLAYER_MOVE_QUERY = groups(0xffff, GROUP_WORLD | GROUP_FIELD | GROUP_TERRAIN | GROUP_GLASS | GROUP_ARMOR_GLASS | GROUP_LATTICE | GROUP_LOOSE);
 const PLAYER_MOVE_NO_TERRAIN_QUERY = groups(0xffff, GROUP_WORLD | GROUP_FIELD | GROUP_GLASS | GROUP_ARMOR_GLASS | GROUP_LATTICE | GROUP_LOOSE);
+/** Where a vehicle's hull body waits between its steps (PhysicsWorld.hullAway): under every map. */
+const HULL_AWAY = -1000;
 const DOWN = { x: 0, y: -1, z: 0 };
 const MAX_SLOPE_TAN = Math.tan((PLAYER.maxSlopeDegrees * Math.PI) / 180);
 
@@ -615,6 +617,7 @@ export class PhysicsWorld {
   commit(): void {
     if (!this.dirty) return;
     this.dirty = false;
+    this.hullJustAway = null;
     const t0 = simProfile.on ? performance.now() : 0;
     // World.step() then walks every collider handle through a JS callback to pick up colliders the
     // step made itself, which a world with no bodies never does (ours are all created and removed
@@ -973,8 +976,8 @@ export class PhysicsWorld {
   /**
    * A rigid vehicle's hull as a Rapier dynamic body (driving physics 4): a rounded convex hull (`points`, x y z in the
    * body's frame, its origin the vehicle's feet), unit mass with its centre of mass `com` over the feet and principal
-   * inertia `inertia` (per kg, as wheelPhysics.ts's forces are accelerations), `friction` against what it meets. Off
-   * (disabled) except while solveChassis steps it, so the match's other steps and every query leave it alone.
+   * inertia `inertia` (per kg, as wheelPhysics.ts's forces are accelerations), `friction` against what it meets. Out
+   * of the way (hullAway) except while solveChassis steps it, so the match's other steps leave it alone; no query sees it.
    */
   createChassisBody(points: readonly number[], border: number, com: number, inertia: readonly [number, number, number], friction: number): ChassisBody {
     const body = this.world.createRigidBody(
@@ -984,8 +987,7 @@ export class PhysicsWorld {
         .setAngularDamping(0)
         .setGravityScale(0)
         .setAdditionalMassProperties(1, { x: 0, y: com, z: 0 }, { x: inertia[0], y: inertia[1], z: inertia[2] }, { x: 0, y: 0, z: 0, w: 1 })
-        .setSoftCcdPrediction(0.3)
-        .setEnabled(false),
+        .setSoftCcdPrediction(0.3),
     );
     const desc = (border > 0 ? RAPIER.ColliderDesc.roundConvexHull(new Float32Array(points), border) : RAPIER.ColliderDesc.convexHull(new Float32Array(points)))!
       .setDensity(0)
@@ -995,8 +997,32 @@ export class PhysicsWorld {
       .setRestitutionCombineRule(RAPIER.CoefficientCombineRule.Min)
       .setCollisionGroups(HULL_COLLIDER_GROUPS)
       .setActiveHooks(RAPIER.ActiveHooks.FILTER_CONTACT_PAIRS);
-    const hull = this.world.createCollider(desc, body);
-    return { body, hull };
+    const c = { body, hull: this.world.createCollider(desc, body) };
+    this.hullAway(c);
+    return c;
+  }
+
+  /** The hull put away last, while the world hasn't been stepped since: it still remembers what it touched. */
+  private hullJustAway: ChassisBody | null = null;
+
+  /**
+   * A hull body waits for its next step far under the level, still, where nothing is to meet. It was switched off
+   * before: the next step of the world then cost as if every shape in it were new (0.9 ms on a big map, a tick in which
+   * somebody drives has one).
+   */
+  private hullAway(c: ChassisBody): void {
+    const at = c.body.translation();
+    c.body.setLinvel({ x: 0, y: 0, z: 0 }, false);
+    c.body.setAngvel({ x: 0, y: 0, z: 0 }, false);
+    c.body.setTranslation({ x: at.x, y: HULL_AWAY, z: at.z }, false);
+    this.hullJustAway = c;
+  }
+
+  /** Before a hull's step: what it touched the last time is forgotten (by a step of the world with it away, if there was none). */
+  private hullReady(c: ChassisBody): void {
+    if (this.hullJustAway !== c) return;
+    this.dirty = true;
+    this.commit();
   }
 
   removeChassisBody(c: ChassisBody): void {
@@ -1013,15 +1039,15 @@ export class PhysicsWorld {
 
   /**
    * Step a rigid vehicle's hull body by `dt` from `pose` (written in), with Rapier resolving its contacts against the
-   * world (not `own`, the vehicle's own box), and read the pose back. Only this body is on while it steps (every other
-   * hull is switched off; the rest of the world is static), and it is switched on afresh each step, so no contact cache
+   * world (not `own`, the vehicle's own box), and read the pose back. Every other hull is out of the way while it steps
+   * (the rest of the world is static), and it comes from there afresh each step (hullReady), so no contact cache
    * carries over: a step depends only on the pose and the world, which the driver's prediction replays as the host ran
    * it. Deterministic: the same pose and world give the same result.
    */
   solveChassis(c: ChassisBody, own: RAPIER.Collider, pose: ChassisPose, dt: number): ChassisContacts {
     const t0 = simProfile.on ? performance.now() : 0;
     const { body, hull } = c;
-    body.setEnabled(true);
+    this.hullReady(c);
     body.setTranslation(pose.pos, true);
     body.setRotation(pose.q, true);
     body.setLinvel(pose.vel, true);
@@ -1062,7 +1088,7 @@ export class PhysicsWorld {
         out.normals.push({ x: n.x * k, y: n.y * k, z: n.z * k });
       });
     });
-    body.setEnabled(false);
+    this.hullAway(c);
     if (simProfile.on) simProfile.add('chassis', performance.now() - t0);
     return out;
   }
