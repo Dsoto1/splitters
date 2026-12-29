@@ -13,7 +13,9 @@
 
 import { rng } from '../env/rng.mjs';
 import { detailCoords } from './glb.mjs';
-import { Mesh, bar, box, cyl, groundShade, hex, lathe, mix3, ovalDisc, ovalShell, quadN, scale3, standIn, triN, wirePanel } from './geom.mjs';
+import { Mesh, bar, bare, box, cyl, groundShade, hex, lathe, mix3, ovalDisc, ovalShell, quadN, scale3, standIn, triN, wirePanel } from './geom.mjs';
+import { turned } from './train.mjs';
+import { fill, tube } from './vessel.mjs';
 import { bronzePlate } from './plaques.mjs';
 
 const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -314,12 +316,53 @@ function archCairnMesh(seed, size, g, look, level) {
 }
 
 /**
+ * The iron look of the posts and chains (the ones round the field gun's pad, slimmer): round posts on a small foot, a collar the chain hangs from, a ball
+ * for a cap; near by the chain's links lie flat and on edge by turns. Bare iron: the family's wood grain stays off it.
+ */
+function ironPostsMesh(size, g, look, level) {
+  const [w, h, d] = size;
+  const m = new Mesh();
+  const iron = hex(look.iron);
+  const black = (k) => (p, n) => scale3(iron, k * (0.85 + 0.3 * n[1]) * groundShade(p[1], 0.2, 0.85));
+  const [q, foot, ball] = [0.026, d / 2, 0.042];
+  const hang = h - 2 * ball - 0.04;
+  const n = g.posts ?? 3;
+  const xs = Array.from({ length: n }, (_, i) => -w / 2 + foot + ((w - 2 * foot) * i) / (n - 1));
+  const rows = level === 0
+    ? [[foot, 0], [foot, 0.014], [q * 1.25, 0.04], [q, hang - 0.02], [q * 1.45, hang - 0.014], [q * 1.45, hang + 0.014], [q * 0.8, hang + 0.03], [ball * 0.87, h - ball * 1.5], [ball, h - ball], [ball * 0.7, h - ball * 0.29], [0, h]]
+    : level === 1 ? [[foot * 0.7, 0], [q, 0.05], [q, h - 2 * ball], [ball, h - ball], [0, h]] : [[q * 1.2, 0], [q * 1.2, h - 0.03], [0, h]];
+  bare(m, () => {
+    for (const x of xs) turned(m, 'y', [x, 0, 0], rows, [8, 6, 4][level], black(1));
+    for (let i = 0; i + 1 < n; i++) {
+      const at = (u) => [lerp(xs[i] + q, xs[i + 1] - q, u), hang - (g.sag ?? 0.16) * 4 * u * (1 - u), 0];
+      if (level === 0) {
+        const links = 24;
+        for (let k = 0; k < links; k++) {
+          const [a, b] = [at(Math.max(0, (k - 0.12) / links)), at(Math.min(1, (k + 1.12) / links))];
+          const wide = (v) => (k % 2 ? [v, 0.007] : [0.007, v]);
+          tube(m, [a, [0, 1, 2].map((j) => (a[j] + b[j]) / 2), b], [wide(0.007), wide(0.024), wide(0.007)], 4, black(k % 2 ? 1.2 : 0.9));
+        }
+      } else {
+        const parts = level === 1 ? 5 : 3;
+        for (let k = 0; k < parts; k++) {
+          const [a, b] = [at(k / parts), at((k + 1) / parts)];
+          if (level === 1) bar(m, a, b, 0.026, black(1));
+          else for (const f of [-1, 1]) quadN(m, ...[[a, -1], [b, -1], [b, 1], [a, 1]].map(([p, u]) => [p[0], p[1] + u * 0.016, 0]), [0, 0, f], black(1));
+        }
+      }
+    }
+  });
+  return fill(m, size);
+}
+
+/**
  * A walk's post-and-chain edging (St. Jasper's, the owner's photo 5: wooden posts linked by chains along the walk to
  * the entrance): square timber `posts` (count, end to end along x) with pyramid tops, a black chain hung between their
  * tops sagging `sag` m. It fills `size` (length along x, the posts' height, their thickness). Looks only (collides as
  * nothing: a player steps over it; it edges a walk, it is not cover or a wall). `look`: `wood`, `chain`.
  */
 export function chainPostMesh(seed, size, g, look, level) {
+  if (g.iron) return ironPostsMesh(size, g, look, level);
   const [w, h, d] = size;
   const m = new Mesh();
   const wood = hex(look.wood ?? '#6b4a2f');

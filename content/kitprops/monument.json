@@ -142,9 +142,10 @@
       "id": "kit.monument.chain_posts",
       "displayName": "Post and Chain Edging",
       "category": "Town & Market",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. Jasper's, the owner's photo 5: wooden posts linked by chains along the walk to the entrance): three square timber posts 0.6 m high with pyramid tops over 5 m, a black chain hung between their tops. Looks only: collides as nothing (a player steps over it; it edges a walk, it is not cover)."
+        "1": "First version (St. Jasper's, the owner's photo 5: wooden posts linked by chains along the walk to the entrance): three square timber posts 0.6 m high with pyramid tops over 5 m, a black chain hung between their tops. Looks only: collides as nothing (a player steps over it; it edges a walk, it is not cover).",
+        "2": "A third look, iron: slim round posts with a ball for a cap, a collar and a chain whose links show, like the ones round the field gun."
       },
       "size": [5.0, 0.6, 0.14],
       "collide": "none",
@@ -154,7 +155,8 @@
       "lods": [{ "distance": 0 }, { "distance": 15 }, { "distance": 45 }],
       "variants": [
         { "index": 0, "name": "oak", "seed": 11901, "look": { "wood": "#6b4a2f", "chain": "#1d1c1b" } },
-        { "index": 1, "name": "white", "seed": 11902, "look": { "wood": "#e4e0d6", "chain": "#1d1c1b" } }
+        { "index": 1, "name": "white", "seed": 11902, "look": { "wood": "#e4e0d6", "chain": "#1d1c1b" } },
+        { "index": 2, "name": "iron", "seed": 11903, "set": { "iron": true }, "look": { "iron": "#1f2021" } }
       ]
     },
     {
