@@ -1,0 +1,6 @@
+{
+  "$comment": "The coverage map (maps/test_coverage.json: one of every shipped piece) gets the Roof Lookout of St. Jasper's step 97, on the flat roof of the Cage Block at (18, -24), its steps toward the rest of that roof. SEED=260.",
+  "steps": [
+    {"op": "piece", "what": "A Roof Lookout", "search": "roof lookout", "pick": "setpiece:setpiece.roof_lookout", "piece": "setpiece.roof_lookout", "x": 18, "y": -23, "z": 1, "rot": 0}
+  ]
+}

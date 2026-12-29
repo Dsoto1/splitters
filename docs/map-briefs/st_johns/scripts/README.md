@@ -80,6 +80,7 @@ large 0.94 (2.12 m tall); a step 0.3 m; bots want 2.0 m clear in a straight gap.
 |---|---|---|---|
 | `ways-all.mts` | the length of all 1,888 ways from every start to every flag, hill, pickup and mounted gun | `… ways-all.mts <tree> <out folder> <tag> <map>` writes `<map name>-<tag>.json` | 10 to 45 s |
 | `waydiff.py` | how they change: lost, new, longest, by kind of goal | `python3 waydiff.py today.json new.json <new map>` | 1 s |
+| `strips.mts` | where the ground shows between two floors: a doorway without a floor of its own | `… strips.mts <tree> <map>` | 5 s |
 | the map check | does it load, what the validator says | in `<tree>/packages/server`: `node node_modules/tsx/dist/cli.mjs src/tools/validate-map.ts <map>` | 10 s |
 | the bots' traps | places a bot can't leave | there too: `… src/tools/nav-audit.ts <map> --all` | 20 s |
 
@@ -108,6 +109,12 @@ measures at the top. The tiles themselves are ordinary entries of `core.json`; r
 | `counts.mts` | solid blocks, props, kinds, lights, tiles as the map check counts them | `… counts.mts <tree> <map> …` | 5 s |
 | `bars.mts` | the same as MapMaker's bars, with draws and size | `… bars.mts <tree> <map> …` | 5 s |
 | `kinds.mts` | how often each kind of prop stands on the map; with a pattern, where | `… kinds.mts <tree> <map> [pattern]` | 4 s |
+| `budgets.mts` | what a map uses of MapMaker's limits, counted as the map check counts them | `… budgets.mts <map> …` | 3 s |
+| `overlaps.mts` | does furniture reach into its neighbours or a wall | `… overlaps.mts <tree> <map> 'desk_chair\|armchair'` | 5 s |
+| `onwalls.mts` | does a sign, picture, cabinet or other wall piece stand in its wall, or does a door's leaf cut through it | `… onwalls.mts <tree> <map> [cm]` | 4 s |
+| `planpic.mts` | a drawn floor plan of a part of the map, one picture a floor (SVG): walls, furniture with names, lights, ladders, starts | `… planpic.mts <tree> <map> x0 x1 z0 z1 0,4,8 <out>` | 4 s |
+| `floorplan.mts` | a floor drawn in letters: walls, sills, open floor, stairs down (a room's true inner size before furnishing it) | `… floorplan.mts <tree> <map> x0 x1 z0 z1 <floor height>` | 3 s |
+| `lawn-under.mts` | does the lawn stand over a low bed's mulch, as the file has it and as it is played | `… lawn-under.mts <tree> <map> class_bed 3.2 1.1` | 3 s |
 | `heights.mts` | does what a list sets down stand on its floor (`**` = no) | `… heights.mts <tree> <map> <list.json>` | 4 s |
 | `aisle.mts` | what the chapel's middle aisle lets people see: the line along it, who sees the start in it, how far one sees in from outdoors | `… aisle.mts <map> …` | 40 s a map |
 | `starts.mts` | can a body of each size stand at every fixed start and walk off | `… starts.mts <map>…` | 20 s a map |
@@ -115,6 +122,8 @@ measures at the top. The tiles themselves are ordinary entries of `core.json`; r
 | `over.mts` | off the tower's deck, along the footpath through the course's gap (and single obstacles) | `OBST='[]' DROP='[-180.4,7.5,72.8,0]' PATHX=-138.9 … over.mts <map> <size>` | 15 s |
 | `sight.mts` | which of the fixed starts a player on the tower's deck sees (leaves hide nobody) | `… sight.mts <map>=0,-0.4,112` (how far the tower stands from its first place) | 10 s a map |
 | `drives.mts` | a bot at the wheel round the north-west junction, eight drives | `… drives.mts <map> <troop_buggy\|hauler\|speeder>` | 20 s |
+| `drives-out.mts` | does a bot at the wheel get from where the vehicle stands to each place, and how much of the way did it stand still | `… drives-out.mts <map> places.json` | 1 min |
+| `vehicle-fits.mts` | where on a bot's way is it too narrow for its vehicle (no match played) | `… vehicle-fits.mts <tree> <map> places.json` | 10 s |
 | `crossing.mts` | the one drive between the north road and the south-west, both ways, four seeds: does a bot set off, which way, how long; the walkers' way its check runs along, its narrowest place, and whether the ways by the road and through the course's gap are wide enough | `… crossing.mts <map> <troop_buggy\|hauler\|speeder> [seeds]` | 25 s |
 | `drives-any.mts` | a bot at the wheel between any places you name: does it arrive, how far, how close to a point of interest (a gate) | `… drives-any.mts <map> <troop_buggy\|hauler\|speeder> <drives.json>`, its form at the top of the file | 2 s a drive |
 | `drives-home.mts` | a bot at the wheel of each vehicle from where it stands to 14 places | `… drives-home.mts <map>` | 3 min |

@@ -7,6 +7,37 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: ten class stones stand in planted beds along the central brick walk and on its lawns, each with the year and names of a class, two benches and low bushes, and six more trees.
+- St. Jasper's Military Academy: the visitor road runs on past the brick entrance to Tamarack Street, and at the gate two rows of parking bays lie along low fieldstone walls.
+- St. Jasper's Military Academy: a stone path crosses the lawn from the junction to the gym, between two low welcome walls.
+- St. Jasper's Military Academy: a fountain corner across the avenue from Brennock Hall's tower: a small round fountain in the bend of a low wall, with stone tiers to sit on.
+- St. Jasper's Military Academy: shade trees stand along the central lawns and by Aldergrove Hall, and groups of trees and bushes on the outer lawns.
+- St. Jasper's Military Academy: Brennock Hall's west stair goes on to the roof, and its corner tower ends as a corner of the battlements, without a ladder.
+- St. Jasper's Military Academy: the bare landings under the roofs have a use: two cadets' rooms, a lounge, a table to plan at and a board of honours.
+- St. Jasper's Military Academy: King of the Hill has five more hills: in the gym, the dining hall, the library and the chapel, and on DeVarne Hall's roof.
+- St. Jasper's Military Academy: in Capture the Flag, Tide's flag stands in the gym, in the middle of the court.
+- St. Jasper's Military Academy: the gym's west entrance is wider.
+- St. Jasper's Military Academy: pictures, boards, cases and a clock hang and stand clear of the walls and of the doors beside them.
+- St. Jasper's Military Academy: no grass shows any more in the doorway between Lantern Hall's library and its annex.
+- The academy's cups, shields and plaques shine like polished metal, and no wood grain runs over them or over a trophy case's glass shelves.
+- Bots that come up one flight of stairs and go straight down the next look where they walk.
+- MapMaker: a Class Stone in ten shapes, a Mulched Bed, both together with two benches, a Parking Row at a fieldstone wall, a Fountain Corner and an Officer's Desk with its Chair are new pieces.
+- MapMaker: the Stair End Bay's roof stair can come up into a low open well behind the battlements, and the Square Corner Tower can end as a corner of them.
+- MapMaker: the Rounded Hall End with a doorway has a floor in the doorway; the ground showed there.
+- St. Jasper's Military Academy: a straight brick walk leads from the avenue to the chapel's steps, with a pale edge, stone benches, planted beds and an oak on either side.
+- St. Jasper's Military Academy: class photographs, an honor roll and a season's trophy case in its halls, a cap and a stencilled footlocker in the cadets' rooms, and a name plate by the door of five halls.
+- St. Jasper's Military Academy: bots watch the campus from six look-outs on its upper floors and on DeVarne Hall's roof.
+- St. Jasper's Military Academy: on the third floor a wide open passage leads from DeVarne Hall's stair landing to Wexcombe Hall, where a single door stood.
+- St. Jasper's Military Academy: a trodden way crosses the green from the avenue to DeVarne Hall.
+- St. Jasper's Military Academy: a stone lookout stands on DeVarne Hall's roof before the Gate Tower, with steps on three sides and low battlements for cover.
+- St. Jasper's Military Academy: the pool has a shallow north end with wide steps out and a deep end under the diving board, both marked in tiles on the deck.
+- MapMaker: the Pool Hall can have a shallow and a deep end (Depth), with wide steps out, a ladder at the deep end and the depths in tiles on the deck.
+- MapMaker: the three-floor Stair End Bay can have an open passage on its top floor (Top-floor door), 6 m wide and without a door.
+- MapMaker: class photographs, an honor roll, a trophy case of a season, name plates for six halls and a bunk with a cadet's cap and boots are new looks of Corridor Paintings, Honours Board, Trophy Case, Crest Shield and Bunk Bed with Footlocker; the Admin Bay can hang the photographs.
+- The Trophy Case is closed at the top: seen from below, the wall behind it showed through.
+- MapMaker: the Roof Lookout is a new set piece for a flat roof, three steps up to a shallow platform before pointed arches, with low battlements.
+- St. Jasper's Military Academy: the stair beside Harlan Pryce Hall's lounge reaches the wall, without the empty gap behind it.
+- St. Jasper's Military Academy: six mature trees stand on the green before Brennock Hall, and its north door has a brick threshold between two planted beds.
 - MapMaker: two buildings can stand flush half a cell apart, one wall between the two. MapMaker refused that because they share an 8 m cell.
 - Chapel Lean-to Aisles laid side by side have one closed roof. A gap of 10 cm showed the sky at every joint.
 - MapMaker: a door in a corner bay stands clear of the corner's post on all four sides of a building. On the north and south sides its frame stood in the post. Buildings on saved maps keep their doors where they are until you next change them.
@@ -39,6 +70,8 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: 16 supplies of our own, each in three looks: a potted dracaena, a petrol can, a wheeled bin, a table under a parasol, a gas bottle, a rucksack, a burning torch and a burning camp fire, a sheet of corrugated iron, a fallen trunk, a radio, a powder keg that blows up, a heap of planks, a ring of boulders, a shovel and a cooking pot.
 - The old camp fires burn about a metre high now; their flame stood nearly three metres tall over logs of thirty centimetres.
 - Broadleaf trees from 30 m on cost the graphics card a third less to draw and keep their shape: a birch no longer turns into a ball at that distance.
+- Ravenscroft Hall: the moving walnut wall and bookcase show their grain in the shade; they were nearly black.
+- Broadleaf trunks and fallen logs wear real bark close up: plates, furrows and cracks where there were a few broad black bands.
 - Tents, carts, logs, stumps, barrels, urns, coffins, chests, lanterns, camp fires, banners and other old camp and ruin pieces are drawn as our own new ones, on every map that has them: same places, same cover.
 - Split screen on High graphics runs lighter: the shadows of things that stand still are kept for every player, not only the first, and the trees around a map now shade the ground the same in every view.
 - Chaos: a Gravity Inverter waits 30 seconds, not 90. If nobody has stepped on it by then, it goes off for any enemy in its square, a floor up or down too; with none there it just goes.

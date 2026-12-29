@@ -70,19 +70,19 @@ Checked again at 21:33 UTC with four seeds each; all four seeds gave the same. *
 
 ## Matches with bots
 
-32 bots, five minutes, before and after the move: flags and hills two seeds each, team matches ten; 14 matches on each map.
+32 bots, five minutes, ten team matches on each map, the same seeds. Played again on 27 December in the evening, since a fault in my script had kept the bots' pace from the game ([more](README.md#team-matches-ten-seeds-three-states)). The flag and hill matches weren't repeated; their numbers are gone.
 
-| All 14 matches | Before | After |
+| Ten team matches | Before | After |
 |---|---|---|
-| Bots across the course's line at the new place: by the gap, over the obstacles, round an end | 3, 7, 2 | 12, 6, 9 |
-| On the tower's deck | once | twice, 19 s |
+| Kills a match | 142.2 | 139.7 |
+| Bots across the course's line at the new place: by the gap, over the obstacles, round an end | 1, 9, 1 | 3, 13, 10 |
+| On the tower's deck | once, 5 s | never |
 | Killed by someone on the deck | 0 | 0 |
-| Killed within 5 s of a start | 51 of 2,868 | 55 of 2,668 |
-| Stuck moments at the tower and on its stairs; by the course | 21; none | 4; 6 |
-| Stood still for more than 20 s at the tower | twice | never |
+| Killed within 5 s of a start | 19 of 1,734 | 19 of 1,707 |
+| Stuck moments at the tower and on its stairs; by the course | 11; none | none; 3 |
 
 - **Bots seldom come here on either map,** so the matches say little about the crossing. Those who came got through.
-- **Team matches had fewer kills after the move:** 121 a match instead of 140 (ten seeds, lower in nine). I can't tie it to the course: the missing ones are in the middle of the campus, 100 m and more from both places, where bots spent 9 % less time; near the new place 4 fell, 3 before. It was chance: played again on newer bot code, the same ten seeds gave 128 a match before the move and 128 after it ([the three states side by side](README.md#team-matches-ten-seeds-three-states)).
+- **The move changes nothing in the fight as a whole:** 2.5 kills a match fewer, where one match swings by 14 to 19 by itself. (The first table, 121 against 140, was played with the fault and on older bot code.)
 
 ## Looked at
 

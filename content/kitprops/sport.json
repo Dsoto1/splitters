@@ -183,6 +183,34 @@
             "colours": "#d33b2c,#f2f0ea,#2a5bd7",
             "ends": "#d33b2c"
           }
+        },
+        {
+          "index": 1,
+          "name": "ends",
+          "seed": 35032,
+          "look": {
+            "stripe": "#1d2a44",
+            "colours": "#d33b2c,#f2f0ea,#2a5bd7",
+            "ends": "#d33b2c",
+            "mark": "#7a2730"
+          },
+          "set": {
+            "ends": {
+              "from": 1,
+              "to": -4,
+              "rise": 0.7,
+              "steps": [
+                [
+                  -9.8,
+                  0.97
+                ],
+                [
+                  -10.4,
+                  1.24
+                ]
+              ]
+            }
+          }
         }
       ]
     },
@@ -375,6 +403,34 @@
             },
             "set": {
               "item": "showers"
+            }
+          },
+          {
+            "index": 13,
+            "name": "depth_deep",
+            "seed": 36114,
+            "look": {
+              "body": "#23407a",
+              "letters": "#f2f4f2",
+              "edge": "#f2f4f2"
+            },
+            "set": {
+              "item": "depth_mark",
+              "text": "DEEP 1.4 M"
+            }
+          },
+          {
+            "index": 14,
+            "name": "depth_shallow",
+            "seed": 36115,
+            "look": {
+              "body": "#dfe9ee",
+              "letters": "#23407a",
+              "edge": "#23407a"
+            },
+            "set": {
+              "item": "depth_mark",
+              "text": "SHALLOW 0.7 M"
             }
           }
       ]
