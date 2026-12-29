@@ -12,7 +12,7 @@
   "container": ["dry_50", "dry_57", "dry_58", "open_doors", "shipping", "site_office"],
   "conveyor": ["belt"],
   "crate": ["ammo_ww2", "army", "bin", "cargo", "cargo_cube", "cargo_low", "cargo_stack", "factory", "factory_long", "framed", "wood", "wood_long"],
-  "depot": ["fuel_tank", "guard_frame", "guard_frame_high", "pallet", "storage_tank"],
+  "depot": ["fuel_tank", "guard_frame_high", "pallet", "storage_tank"],
   "drum": ["steel", "steel_open"],
   "fence": ["iron", "iron_broken", "palisade", "rail", "town"],
   "home": ["bottle_crate", "candles", "carton_open", "coat_rack", "fireplace", "first_aid", "palm", "rug_round", "rug_round_large", "speaker", "table_long"],

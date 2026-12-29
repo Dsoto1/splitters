@@ -1690,11 +1690,6 @@
       "variant": 3,
       "scale": 1
     },
-    "prop.barrier": {
-      "model": "kit.depot.guard_frame",
-      "variant": 1,
-      "scale": 1
-    },
     "prop.hm_bookshelf": {
       "model": "kit.house.shelf_open",
       "variant": 3,

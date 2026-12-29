@@ -963,7 +963,6 @@ export const KIT_ALIASES: readonly KitAlias[] = [
   { from: 'prop.banner', model: 'kit.camp.banner', variant: 0, scale: 1 },
   { from: 'prop.barrel', model: 'kit.drum.steel', variant: 0, scale: 1 },
   { from: 'prop.barrel_open', model: 'kit.drum.steel_open', variant: 0, scale: 1 },
-  { from: 'prop.barrier', model: 'kit.depot.guard_frame', variant: 1, scale: 1 },
   { from: 'prop.barrier_high', model: 'kit.depot.guard_frame_high', variant: 1, scale: 1 },
   { from: 'prop.bed', model: 'kit.bed.double', variant: 0, scale: 1 },
   { from: 'prop.bench', model: 'kit.seat.bench', variant: 0, scale: 1 },
