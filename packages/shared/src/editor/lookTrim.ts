@@ -35,7 +35,10 @@ export function withLookTrim(look: SetPieceLookDef, change: Partial<Record<OwnTr
   for (const k of drop) delete trim[k];
   const { building: _b, ...rest } = look;
   void _b;
-  return SetPieceLookDef.parse(Object.keys(trim).length ? { ...rest, building: { ...look.building, trim } } : rest);
+  const { trim: _t, ...others } = look.building ?? {};
+  void _t;
+  const building = { ...others, ...(Object.keys(trim).length ? { trim } : {}) };
+  return SetPieceLookDef.parse(Object.keys(building).length ? { ...rest, building } : rest);
 }
 
 /** What else its trim holds: the kinds Trim… doesn't set. */

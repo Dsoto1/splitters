@@ -1402,9 +1402,10 @@ export const SetPieceLookDef = z.object({
   roles: SetPieceRoleValues,
   /**
    * (STYLE-TRIM) What it gives a building besides materials, as a shipped style's `building` does
-   * (content/styles/README.md): the trim, each kind in a material role or a material of its own. Drawn only.
+   * (content/styles/README.md): the trim, each kind in a material role or a material of its own, and `upper`, other
+   * materials for the storeys above the ground storey. Drawn only.
    */
-  building: z.object({ trim: LookTrim.optional() }).optional(),
+  building: z.object({ trim: LookTrim.optional(), upper: SetPieceRoleValues.pick({ stone: true, trim: true, floor: true, paving: true, roof: true, wood: true, metal: true }).strict().optional() }).optional(),
 });
 export type SetPieceLookDef = z.infer<typeof SetPieceLookDef>;
 /** How many looks of its own a map may carry. */

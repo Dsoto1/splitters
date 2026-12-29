@@ -146,8 +146,12 @@ export function saveLookCommand(
   if (!isMyLook(lookId) || lookId.length > 32 || !/^my_[a-z0-9_]+$/.test(lookId)) return { error: `a look of your own is named my_<name> (not ${lookId})` };
   // (STYLE-TRIM F2a) What the style worn gives a building besides: its trim. (A kit piece wears none; no field then, so older
   // builds go on reading the style.)
-  const trim = def.building && placementPack(p, doc.classicStructure.theme, withMapLooks(doc, library), def)?.building?.trim;
-  const look: SetPieceLookDef = { id: lookId, displayName, roles: placementLookRoles(doc, p, def, library), ...(trim && Object.keys(trim).length ? { building: { trim: structuredClone(trim) } } : {}) };
+  const gives = def.building && placementPack(p, doc.classicStructure.theme, withMapLooks(doc, library), def)?.building;
+  const trim = gives?.trim;
+  // (Its upstairs materials too, but where Materials of the building's own covered them: those go into the style for every storey.)
+  const covered = { ...def.building?.roles, ...p.overrides?.roles };
+  const upper = Object.fromEntries(Object.entries(gives?.upper ?? {}).filter(([role]) => !(role in covered)));
+  const look: SetPieceLookDef = { id: lookId, displayName, roles: placementLookRoles(doc, p, def, library), ...(Object.keys(trim ?? {}).length || Object.keys(upper).length ? { building: { ...(Object.keys(trim ?? {}).length ? { trim: structuredClone(trim) } : {}), ...(Object.keys(upper).length ? { upper: structuredClone(upper) } : {}) } } : {}) } as SetPieceLookDef;
   if (def.building) {
     // (v69) A building: the look becomes its style, its Materials folded into it (so it shows the same).
     // (v80) A linked copy in a look of its own: that copy alone wears the saved one, the others stay as they are. (Its own

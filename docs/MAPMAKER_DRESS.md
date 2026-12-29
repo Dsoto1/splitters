@@ -117,8 +117,8 @@ holds: build on the systems we have; nothing new beside an old one left derelict
 
 - **STYLE-TRIM F2a** (built apart, on a map format number still to be given; docs/design/art/2026-12-29-style-trim/FORMAT.md):
   "Save as my style…" keeps the trim that is worn, in the style (`lookDefs[].building.trim`), and the posts' look, with the
-  building (its own `posts`). Of what a shipped style gives beyond materials, only the upper storeys' own still go, and the
-  dialog says so. A piece or a style that uses the new fields is wrapped where it is kept outside a map (`map/needs.ts`).
+  building (its own `posts`). The upper storeys' own materials stay too (`building.upper`; the owner's call, a commit of its
+  own), so nothing a shipped style gives is lost and the dialog's notice has nothing to say. A piece or a style that uses the new fields is wrapped where it is kept outside a map (`map/needs.ts`).
 
 - **STYLE-TRIM F2b** (with F2a): **Trim…** beside Rename… in Dress → Styles → My styles sets a style's patterned band, damp
   base (light, medium, strong) and cornice, each in a material of the style or one from the library; what else its trim holds

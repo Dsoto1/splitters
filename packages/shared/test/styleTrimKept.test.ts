@@ -6,6 +6,8 @@ import {
   buildingsOn,
   builtInSetPieces,
   changeStyleCommand,
+  dressBuildingCommand,
+  expandSetPieces,
   invertCommand,
   loadMap,
   lookLossNote,
@@ -83,6 +85,22 @@ describe('Save as my style… keeps the trim that is worn', () => {
     const saved = save(doc);
     expect(trim(applyCommand(doc, saved.command))).toEqual(before);
     expect(Object.keys(saved.look.building?.trim ?? {}).sort()).toEqual(Object.keys(shipped.packs.get('imperial')!.building!.trim!).sort());
+  });
+
+  it('the upper storeys keep their own materials (Medieval Village), but where the building’s Materials cover them', () => {
+    const blocks = (doc: MapDocument) => expandSetPieces(doc, lib).map.entities.flatMap((e) => (e.kind === 'block' ? [JSON.stringify([e.id, e.position, e.size, e.material, e.tint])] : []));
+    let doc = house(true);
+    const id = buildingsOn(doc)[0]!.placement.id;
+    doc = run(doc, changeStyleCommand(doc, id, 'medieval'));
+    const saved = save(doc);
+    expect(saved.look.building!.upper).toEqual(shipped.packs.get('medieval')!.building!.upper);
+    const after = applyCommand(doc, saved.command);
+    expect(blocks(after)).toEqual(blocks(doc));
+    expect([blocks(reopened(after)), lookLossNote(doc, id, saved, lib)]).toEqual([blocks(doc), null]);
+    const brick = run(doc, dressBuildingCommand(doc, id, { roles: { stone: { material: 'core.pbr_brick_old', tint: null } } }, lib));
+    const own = save(brick);
+    expect(own.look.building).not.toHaveProperty('upper');
+    expect(blocks(applyCommand(brick, own.command))).toEqual(blocks(brick));
   });
 
   it('a style without trim gives none, and its file says nothing of it', () => {

@@ -1,7 +1,7 @@
-// "Save as my style…" on a building whose style gives it more than materials (docs/MAPMAKER_DRESS.md): a style of your
-// own can't hold the upper storeys' own materials, and the building wears it as soon as it is saved, so they go. The dialog
-// says so before you save. Until 2026-12-22 they went without a word, and the trim and the posts' look with them; those two
-// stay since STYLE-TRIM (the trim in the style, the posts' look with the building).
+// "Save as my style…" on a building whose style gives it more than materials (docs/MAPMAKER_DRESS.md): the building wears
+// the saved style at once. Until 2026-12-22 its trim, its posts' look and the upper storeys' own materials went without a
+// word, then with a notice before you saved. Since STYLE-TRIM all three stay, and there is nothing to say. (The notice is
+// read off the building before and after: it speaks again should a style ever give what a saved one can't hold.)
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -16,7 +16,6 @@ import {
   roomCommand,
   setPostsCommand,
   type MapDocument,
-  type SetPiecePlacement,
 } from '@tiletrigger/shared';
 import { SetPieceTools } from '../src/editor/setPieceTools.ts';
 import { FakeElement } from './fakeDom.ts';
@@ -132,8 +131,8 @@ const gone = (before: MapDocument, after: MapDocument) => {
   };
 };
 
-describe('"Save as my style…" names what a style of your own can\'t hold, before you save', () => {
-  it('in every shipped style: the upper storeys\' materials where they go; trim, posts and all else stay', () => {
+describe('"Save as my style…" would name what a style of your own can\'t hold, before you save', () => {
+  it('in every shipped style: nothing goes: trim, posts, the upper storeys\' materials and all else stay, and nothing is said', () => {
     const said: Record<string, string | null> = {};
     for (const style of lib.packs.keys()) {
       const start = house(style);
@@ -142,39 +141,21 @@ describe('"Save as my style…" names what a style of your own can\'t hold, befo
       m.save();
       const went = gone(start, m.history.doc);
       expect({ style, trim: !!words?.includes(TRIM), posts: !!words?.includes("its posts' look"), upper: !!words?.includes(UPPER), else: [] }).toEqual({ style, ...went });
+      expect(went, style).toEqual({ trim: false, posts: false, upper: false, else: [] });
       said[style] = words;
     }
-    const name = piecesFor(house(), lib).get(house().setPieces![0]!.piece)!.displayName;
-    const says = (what: string, them = 'them') => `Not kept in a style of your own: ${what}. ${name} loses ${them} when you save; Undo brings ${them} back.`;
-    expect(said).toMatchObject({
-      imperial: null,
-      urban: null,
-      collegiate: null,
-      medieval: says(UPPER, 'it'),
-      frontier: null,
-      gothic: null,
-      suburban: null,
-    });
+    expect(new Set(Object.values(said))).toEqual(new Set([null]));
+  });
   });
 
-  it('for a building in the map theme\'s style too; and Undo brings it back, as it says', () => {
+  it('for a building in the map theme\'s style too; and one Undo brings back what was', () => {
     const start = house(undefined, 'core.medieval');
     const m = maker(start);
-    // (Posts follow a style of the building's own, never the theme's.)
-    expect(m.asks()).toContain(`: ${UPPER}. `);
+    expect(m.asks()).toBeNull();
     m.save();
-    expect(gone(start, m.history.doc)).toEqual({ trim: false, posts: false, upper: true, else: [] });
+    expect(gone(start, m.history.doc)).toEqual({ trim: false, posts: false, upper: false, else: [] });
     m.history.undo();
     expect(shows(m.history.doc)).toEqual(shows(start));
-  });
-
-  it('with the number of linked copies it goes from', () => {
-    const one = house('medieval');
-    const p: SetPiecePlacement = one.setPieces![0]!;
-    const start = { ...one, setPieces: [p, { ...p, id: 'b', x: p.x + 8 }, { ...p, id: 'c', x: p.x + 16 }] };
-    expect(maker(start).asks()).toContain(' (3 copies) loses it ');
-    // One in a style of its own keeps that.
-    expect(maker({ ...start, setPieces: [p, { ...p, id: 'b', x: p.x + 8 }, { ...p, id: 'c', x: p.x + 16, pack: 'collegiate' }] }).asks()).toContain(' (2 copies) loses it ');
   });
 
   it('not what stays: a storey in a style of its own, posts and Materials set by hand, a style of your own, a kit piece', () => {
@@ -206,7 +187,7 @@ describe('"Save as my style…" names what a style of your own can\'t hold, befo
 
   it('and not when the same dialog renames a style', () => {
     const m = maker(house('medieval'));
-    expect(m.asks()).not.toBeNull();
+    m.asks();
     m.save();
     const mine = m.history.doc.lookDefs![0]!;
     byId('ed-look-loses')!.hidden = false;
