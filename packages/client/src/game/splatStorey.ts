@@ -75,12 +75,23 @@ export function storeyOf(raycast: Raycast, at: V3, normal: V3, size: number, eye
   const wide = (size * 1.15) / 2;
   const tall = wide * 1.25;
   const n = Math.max(1, Math.min(STRIPS, Math.ceil((2 * wide) / STRIP)));
-  const strips: Storey['strips'] = [];
+  // How far along the wall either way the blast's room goes.
+  const middle = { x: at.x + out.x * OFF, y: at.y, z: at.z + out.z * OFF };
+  const right = raycast(middle, along, wide)?.dist ?? Infinity;
+  const left = raycast(middle, { x: -along.x, y: 0, z: -along.z }, wide)?.dist ?? Infinity;
+  const ends: ({ lo: number; hi: number } | null)[] = [];
   for (let i = 0; i < n; i++) {
     const t = ((i + 0.5) / n) * 2 * wide - wide;
     const p = { x: at.x + along.x * t + out.x * OFF, y: at.y, z: at.z + along.z * t + out.z * OFF };
-    const lo = end(raycast, p, -1, tall, eye);
-    const hi = end(raycast, p, 1, tall, eye);
+    // (Past the room's corner, in the next wall or behind it, where it may be open: as the strip beside it, below.)
+    ends.push(t > right || -t > left ? null : { lo: end(raycast, p, -1, tall, eye), hi: end(raycast, p, 1, tall, eye) });
+  }
+  const strips: Storey['strips'] = [];
+  for (let i = 0; i < n; i++) {
+    let near: { lo: number; hi: number } | null = null;
+    for (let d = 0; d < n && !near; d++) near = ends[i - d] ?? ends[i + d] ?? null;
+    if (!near) return null;
+    const { lo, hi } = near;
     const from = i ? (i / n) * 2 * wide - wide : -Infinity;
     const to = i < n - 1 ? ((i + 1) / n) * 2 * wide - wide : Infinity;
     const last = strips[strips.length - 1];

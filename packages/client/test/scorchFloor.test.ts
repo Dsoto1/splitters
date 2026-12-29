@@ -156,6 +156,13 @@ describe("a blast's marks on walls that run through a floor", () => {
     expect(low(on)).toBeGreaterThanOrEqual(3 - 1e-3);
   });
 
+  it('are cut in the corner of a room too, where the wall goes on into the next one', () => {
+    // A cross wall through both storeys, its corner within the mark.
+    const h = house({ more: [{ min: [-1.2, 0, 1.1], max: [1.2, 9.9, 1.6] }] });
+    for (const z of [0.2, 0.4, 0.6]) h.marks.blast({ x: 0, y: 3.4, z }, 4, { incendiary: false });
+    expect(low(h.onWalls())).toBeGreaterThanOrEqual(3 - 1e-3);
+  });
+
   it('ask the physics little', () => {
     const h = house();
     h.marks.blast({ x: 0, y: 3.4, z: 0 }, 4, { incendiary: false });
