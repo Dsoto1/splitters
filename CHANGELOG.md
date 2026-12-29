@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Updating the public server takes larger versions of the game (up to 1.5 GiB), checks for disk space first, and says plainly why a download failed.
 
 - Reloading: with Auto-reload on, a reload cut short once the new magazine is in now finishes by itself even with no spare rounds left. The finish sound plays only when a reload really finishes. On touch, Reload also shows with an extended magazine that isn't full and when only chambering is left.
 - Ammo panel while reloading: your rounds and spare ammo stay on screen, shells count up as they go in, and a thin bar shows how far the reload is, with a notch and a brighter part for chambering. A reload cut short before chambering keeps its bar until it is finished.
@@ -14,6 +15,10 @@ made only on a commit that passed CI on a check branch.
 - Reloading a pair, or any gun while you carry a pair, no longer blinks out just after the key press or repeats its sounds when the game's host is a moment away.
 - Large maps: a vehicle on the move or an opening door no longer costs every player's page extra time with each picture.
 - Fire from a flare or fire bomb that goes off high in the air now falls to the floor below and burns there; it used to hang in the air. A flare stuck high on a wall still burns where it sticks.
+- **Seven famous people join Historical:** Annie Oakley, Amelia Earhart, Cleopatra, Leonardo da Vinci, Harry Houdini, Joan of Arc and Rasputin, each with their own painting in Collection and on Home.
+- Home on a computer shows more of your character's painting: it is a little smaller, and the footer no longer cuts off its foot. In Cyber Commando Ziggy's painting the stray mark under his right eye is gone, and Albert Einstein no longer squints in his.
+- Characters stand with both feet on the ring in Collection, whatever their size, and so do the ones that hover in a match. Before, their feet dangled.
+- Characters: the info beside a name shows their whole painting next to their stats, loadout and how they play as a bot (on a phone held upright above them).
 - The game's site is about 90 MB smaller: model files that nothing in the game used are no longer sent to the server.
 - Fighters farther off, or in a crowd, no longer run with empty hands for a moment after every change of weapon.
 - Bakery and produce stands, market stalls, pennants, bus stops, framed crates and some pipes no longer flicker where two of their colours met.

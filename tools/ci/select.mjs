@@ -95,7 +95,7 @@ if (carryBase && files !== null && flag('--github')) {
 }
 const toRun = sel.flows.filter((f) => !carried.includes(f));
 const timings = withNamedMaps(loadTimings(), sel.maps);
-// CI-SCHED-a (docs/ci/2026-12-21-shard-trial.md): the whole suite, nothing carried over, may use the trial's plan.
+// CI-SCHED-a (docs/PROCESS.md): the whole suite, nothing carried over, packs into up to 20 shards with retry room.
 const fullPlan = sel.full && !carried.length;
 const planMode = shardPlanMode({ full: fullPlan });
 const shards = planShards(toRun, timings, { order: FLOWS, full: fullPlan });
