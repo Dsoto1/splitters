@@ -5,6 +5,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3, type Matrix } from '@babylonjs/core/Maths/math.vector';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 
 /**
@@ -37,13 +38,13 @@ export const SWARM_FX = {
 export const SWARM_TUBES = [[-0.045, 0.035], [0.045, 0.035], [-0.045, -0.035], [0.045, -0.035]] as const;
 
 /** How far out the tubes' flames lean, for each metre their tube is off the middle, and how long they are (m): others', and your own, seen from behind the launcher. */
-const SPLAY = [5, 9.5] as const;
-const LONG = [0.3, 0.56] as const;
+const SPLAY = [3, 3] as const;
+const LONG = [0.24, 0.28] as const;
 
 const TRAIL_POINTS = 8;
 /** The nozzle, behind the rocket's middle (m). */
 const NOZZLE = 0.15;
-const ROUND = 6;
+const ROUND = 10;
 
 type Rgb = readonly [number, number, number];
 const HOT: Rgb = [1, 0.96, 0.86];
@@ -86,11 +87,11 @@ export function tubeBurn(ms: number, calm: boolean): number {
   return 1 - t * t;
 }
 
-/** A flame's points and triangles: two blades of three and four rows, and the round glow. */
-const FLAME = [ROUND + 1 + 14, ROUND + 10] as const;
+/** A flame's points and triangles: two blades of six and five rows, three points across each, and the round glow. */
+const FLAME = [ROUND + 1 + 33, ROUND + 36] as const;
 const FLAMES = SWARM_FX.flames + SWARM_FX.volleys * SWARM_TUBES.length;
-const VERTS = FLAMES * FLAME[0] + SWARM_FX.trails * (TRAIL_POINTS + 1) * 2;
-const TRIS = FLAMES * FLAME[1] + SWARM_FX.trails * TRAIL_POINTS * 2;
+const VERTS = FLAMES * FLAME[0] + SWARM_FX.trails * (TRAIL_POINTS + 1) * 3;
+const TRIS = FLAMES * FLAME[1] + SWARM_FX.trails * TRAIL_POINTS * 4;
 
 export class SwarmFx {
   private readonly mesh: Mesh;
@@ -228,7 +229,7 @@ export class SwarmFx {
 
       if (r.flying && r.aimed && d < SWARM_FX.flameFar ** 2) {
         const p = AT.copyFrom(r.dir).scaleInPlace(-NOZZLE).addInPlace(r.at);
-        this.flame(p, BACK.copyFrom(r.dir).scaleInPlace(-1), eye, 0.3, 0.024, 1);
+        this.flame(p, BACK.copyFrom(r.dir).scaleInPlace(-1), eye, 0.3, 0.034, 1);
       }
     }
     for (const s of this.volleys) {
@@ -241,14 +242,18 @@ export class SwarmFx {
         const lean = SPLAY[s.own ? 1 : 0];
         Vector3.TransformNormalFromFloatsToRef((t[0] - s.mid[0]) * lean, (t[1] - s.mid[1]) * lean, 1, m, WAY);
         WAY.normalize();
-        this.flame(AT, WAY, eye, LONG[s.own ? 1 : 0] * (0.55 + 0.45 * burn), s.own ? 0.036 : 0.028, s.calm ? burn : 0.35 + 0.65 * burn);
+        this.flame(AT, WAY, eye, LONG[s.own ? 1 : 0] * (0.55 + 0.45 * burn), 0.042, s.calm ? burn : 0.35 + 0.65 * burn, 1.8);
       }
     }
-    // (What is left of the last picture's: nothing, in triangles of no size.)
-    this.indices.fill(0, this.i);
-    this.mesh.updateVerticesData('position', this.positions, false, false);
-    this.mesh.updateVerticesData('color', this.colors, false, false);
+    // Only what this picture holds goes to the card (nothing to show: one triangle of no size, for the warm-up's draw).
+    if (!this.i) this.tri(0, 0, 0);
+    this.mesh.getVertexBuffer(VertexBuffer.PositionKind)!.updateDirectly(this.positions.subarray(0, Math.max(1, this.v) * 3), 0);
+    this.mesh.getVertexBuffer(VertexBuffer.ColorKind)!.updateDirectly(this.colors.subarray(0, Math.max(1, this.v) * 4), 0);
     this.mesh.updateIndices(this.indices, 0, true);
+    // (A part of the mesh has to have bounds of its own: the engine sorts see-through things by them.)
+    const part = this.mesh.subMeshes[0]!;
+    part.indexCount = this.i;
+    part.setBoundingInfo(this.mesh.getBoundingInfo());
   }
 
   private point(x: number, y: number, z: number, c: Rgb, a: number): number {
@@ -263,6 +268,19 @@ export class SwarmFx {
     return this.v++;
   }
 
+  /** One step of a blade or a trail, `wide` to either side (SIDE): solid down its middle, nothing at its edges; joined to the row `last`. */
+  private row(last: number, x: number, y: number, z: number, wide: number, c: Rgb, a: number): number {
+    const p = this.point(x, y, z, c, a);
+    for (const w of [wide, -wide]) {
+      const q = this.point(x + SIDE.x * w, y + SIDE.y * w, z + SIDE.z * w, c, 0);
+      if (last < 0) continue;
+      const l = last + (q - p);
+      this.tri(last, l, p);
+      this.tri(l, q, p);
+    }
+    return p;
+  }
+
   private tri(a: number, b: number, c: number): void {
     this.indices[this.i++] = a;
     this.indices[this.i++] = b;
@@ -270,7 +288,7 @@ export class SwarmFx {
   }
 
   /** A flame at `at` along `way`: a tapered blade turned to the eye, and a round glow at its root for who looks along it. */
-  private flame(at: Vector3, way: Vector3, eye: Vector3, long: number, wide: number, a: number): void {
+  private flame(at: Vector3, way: Vector3, eye: Vector3, long: number, wide: number, a: number, glow = 1.1): void {
     at.subtractToRef(eye, SEE);
     Vector3.CrossToRef(way, SEE, SIDE);
     const s = SIDE.length();
@@ -283,13 +301,7 @@ export class SwarmFx {
           const y = at.y + way.y * long * t;
           const z = at.z + way.z * long * t;
           const k = wide * w;
-          const p = this.point(x + SIDE.x * k, y + SIDE.y * k, z + SIDE.z * k, c, a * o);
-          this.point(x - SIDE.x * k, y - SIDE.y * k, z - SIDE.z * k, c, a * o);
-          if (l >= 0) {
-            this.tri(l, l + 1, p);
-            this.tri(l + 1, p + 1, p);
-          }
-          l = p;
+          l = this.row(l, x, y, z, k, c, a * o);
         }
       }
     }
@@ -300,8 +312,8 @@ export class SwarmFx {
     Vector3.CrossToRef(SIDE, SEE, UP);
     const mid = this.point(at.x, at.y, at.z, HOT, a);
     for (let k = 0; k < ROUND; k++) {
-      const c = COS[k]! * wide * 1.5;
-      const n = SIN[k]! * wide * 1.5;
+      const c = COS[k]! * wide * glow;
+      const n = SIN[k]! * wide * glow;
       this.point(at.x + SIDE.x * c + UP.x * n, at.y + SIDE.y * c + UP.y * n, at.z + SIDE.z * c + UP.z * n, WARM, 0);
       this.tri(mid, mid + 1 + k, mid + 1 + ((k + 1) % ROUND));
     }
@@ -324,15 +336,10 @@ export class SwarmFx {
       SEE.set(x - eye.x, y - eye.y, z - eye.z);
       Vector3.CrossToRef(WAY, SEE, SIDE);
       const s = SIDE.length();
-      if (s > 1e-6) SIDE.scaleInPlace((0.012 + 0.022 * old) / s);
-      const a = 0.42 * (1 - old);
-      const p = this.point(x + SIDE.x, y + SIDE.y, z + SIDE.z, GREY, a);
-      this.point(x - SIDE.x, y - SIDE.y, z - SIDE.z, GREY, a);
-      if (l >= 0) {
-        this.tri(l, l + 1, p);
-        this.tri(l + 1, p + 1, p);
-      }
-      l = p;
+      if (s > 1e-6) SIDE.scaleInPlace(1 / s);
+      // Thinnest at the nozzle and where it ends; right by the eye it gives way.
+      const wide = 0.014 + 0.05 * old * (1 - old) - 0.006 * old;
+      l = this.row(l, x, y, z, wide, GREY, 0.5 * (1 - old) * Math.min(1, Math.max(0, SEE.length() - 0.3)));
       px = x;
       py = y;
       pz = z;
@@ -340,18 +347,25 @@ export class SwarmFx {
   }
 }
 
-/** A flame's two blades, the orange one and the white-hot core over it: how far along, how wide, its colour and how solid. */
+/**
+ * A flame's two blades, the orange one and the white-hot core over it: how far along, how wide, its colour and how solid
+ * down the middle (nothing at either side, so neither shows an edge from anywhere).
+ */
 const BLADES: readonly (readonly (readonly [number, number, Rgb, number])[])[] = [
   [
-    [0, 0.5, WARM, 0.9],
-    [0.16, 1, WARM, 0.9],
-    [0.5, 0.6, TIP, 0.7],
-    [1, 0.04, TIP, 0],
+    [-0.1, 0.5, WARM, 0],
+    [0.02, 0.95, WARM, 1],
+    [0.22, 1.1, WARM, 1],
+    [0.5, 0.8, TIP, 0.75],
+    [0.78, 0.45, TIP, 0.3],
+    [1, 0.12, TIP, 0],
   ],
   [
-    [0, 0.36, HOT, 1],
-    [0.18, 0.5, HOT, 1],
-    [0.55, 0.05, HOT, 0],
+    [-0.08, 0.3, HOT, 0],
+    [0.02, 0.62, HOT, 1],
+    [0.2, 0.7, HOT, 1],
+    [0.45, 0.42, HOT, 0.75],
+    [0.7, 0.08, HOT, 0],
   ],
 ];
 const COS = Array.from({ length: ROUND }, (_, k) => Math.cos((k / ROUND) * 2 * Math.PI));

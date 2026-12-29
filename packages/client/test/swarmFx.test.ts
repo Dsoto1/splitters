@@ -4,7 +4,7 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
 import { createArsenalProjectile } from '../src/game/arsenalVisuals.ts';
-import { SWARM_FX, SwarmFx, tubeBurn } from '../src/game/swarmFx.ts';
+import { SWARM_FX, SWARM_TUBES, SwarmFx, tubeBurn } from '../src/game/swarmFx.ts';
 
 describe("the Swarm Launcher's flames and trails", () => {
   const engines: NullEngine[] = [];
@@ -57,7 +57,7 @@ describe("the Swarm Launcher's flames and trails", () => {
     const end = fly(s, 1, 300);
     const p = s.mesh.getVerticesData('position')!;
     // (Its first points: the nozzle, then back along the way.)
-    const xs = [0, 2, 4, 6].map((k) => (p[k * 3]! + p[(k + 1) * 3]!) / 2);
+    const xs = [0, 3, 6, 9].map((k) => p[k * 3]!);
     for (let k = 1; k < xs.length; k++) expect(xs[k]!).toBeLessThanOrEqual(xs[k - 1]!);
     expect(xs[0]! - xs[3]!).toBeGreaterThan(0.5);
     s.fx.gone(0);
@@ -69,7 +69,7 @@ describe("the Swarm Launcher's flames and trails", () => {
   it('far rockets and Low have the flame alone', () => {
     const near = sky();
     fly(near, 1, 200);
-    const flame = 16;
+    const flame = 46;
     expect(near.fx.counts().triangles).toBeGreaterThan(flame);
     const far = sky();
     fly(far, 1, 200, SWARM_FX.trailFar + 5);
@@ -84,12 +84,54 @@ describe("the Swarm Launcher's flames and trails", () => {
     let x = 0;
     const tubes = [[-1, 0, 0], [1, 0, 0], [-1, 1, 0], [1, 1, 0]] as const;
     s.fx.leave(() => Matrix.Translation(x, 0, 0), tubes, 0, false);
-    expect(s.draw(10)).toMatchObject({ volleys: 1, triangles: 64 });
+    expect(s.draw(10)).toMatchObject({ volleys: 1, triangles: 184 });
     const first = s.mesh.getVerticesData('position')![0]!;
     x = 3;
     s.draw(20);
     expect(s.mesh.getVerticesData('position')![0]! - first).toBeCloseTo(3, 1);
     expect(s.draw(SWARM_FX.tubeMs).volleys).toBe(0);
+  });
+
+  // (Without them every picture with a see-through thing in it failed in the engine's sorting, _RenderSorted.)
+  it('keeps its bounds for the sorting while it draws only what this picture holds', () => {
+    const s = sky();
+    fly(s, 1, 200);
+    const part = s.mesh.subMeshes[0]!;
+    expect(part.indexCount).toBe(s.fx.counts().triangles * 3);
+    expect(part.getBoundingInfo()).toBeTruthy();
+  });
+
+  it('everything fades out to its edges: smoke and fire, no ribbon and no card', () => {
+    const s = sky();
+    fly(s, 1, 300);
+    const p = s.mesh.getVerticesData('position')!;
+    const c = s.mesh.getVerticesData('color')!;
+    const wide = (row: number) => Math.hypot(...[0, 1, 2].map((k) => p[(row * 3 + 1) * 3 + k]! - p[(row * 3 + 2) * 3 + k]!));
+    // (Three points across at each step of a trail: its middle, and nothing left at either side.)
+    for (let row = 0; row < 6; row++) expect([c[(row * 3 + 1) * 4 + 3], c[(row * 3 + 2) * 4 + 3]]).toEqual([0, 0]);
+    expect(c[3]!).toBeGreaterThan(0.2);
+    expect(wide(6)).toBeLessThan(wide(3));
+    const f = sky();
+    f.fx.leave(() => Matrix.Identity(), [[0, 0, 0]], 0, false);
+    f.draw(10);
+    const q = f.mesh.getVerticesData('color')!;
+    for (let row = 0; row < 11; row++) expect([q[(row * 3 + 1) * 4 + 3], q[(row * 3 + 2) * 4 + 3]]).toEqual([0, 0]);
+  });
+
+  it("the tubes' flames lean 10 degrees at most off the barrel, yours too", () => {
+    for (const own of [false, true]) {
+      const s = sky();
+      const tubes = SWARM_TUBES.map(([x, y]) => [x, y, 0] as const);
+      s.fx.leave(() => Matrix.Identity(), tubes, 0, false, own);
+      s.draw(10);
+      const p = s.mesh.getVerticesData('position')!;
+      for (let k = 0; k < 4; k++) {
+        const [root, tip] = [k * 44 + 3, k * 44 + 15].map((v) => [p[v * 3]!, p[v * 3 + 1]!, p[v * 3 + 2]!]);
+        const d = [0, 1, 2].map((j) => tip![j]! - root![j]!);
+        expect(d[2]!).toBeGreaterThan(0.1);
+        expect((Math.atan2(Math.hypot(d[0]!, d[1]!), d[2]!) * 180) / Math.PI).toBeLessThan(10.1);
+      }
+    }
   });
 
   it('Reduce flashing: the tubes ease in, stay dim, and never rise twice', () => {
