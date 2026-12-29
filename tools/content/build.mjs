@@ -648,6 +648,10 @@ const gunCount = checkLocked(
   },
   'node tools/content/prepare-guns.mjs --downloads <dir>',
 );
+// The weapon attachments of our own (tools/content/attachments-own.mjs): made in code, owned; files locked.
+const ownAttachments = JSON.parse(readFileSync(join(ROOT, 'content/attachments-own.lock.json'), 'utf8'));
+const ownAttachmentCount = checkLocked('content/attachments-own.lock.json', 'models/attachments', () => ownAttachments.pack, ownAttachments.budgets, ['generated in code (tools/content/attachments-own.mjs): plain geometry, one material, a 32 px palette picture'], 'node tools/content/attachments-own.mjs');
+console.log(`checked ${ownAttachmentCount} attachments of our own`);
 const vfxManifest = JSON.parse(readFileSync(join(ROOT, 'content/vfx.json'), 'utf8'));
 const vfxCount = checkLocked('content/vfx.lock.json', 'vfx', (f) => vfxManifest.packs[f.source], vfxManifest.budgets, (f) => (f.file.endsWith('.json') ? ['effect settings read from the Godot scenes and materials into JSON (tools/content/prepare-vfx.mjs); the shaders redrawn for Babylon.js', ...(f.source === 'binbun-muzzle-flash' ? [] : ['only the effects the game plays (content/vfx.json map)'])] : f.source === 'binbun-muzzle-flash' ? ['textures packed into one grey atlas, 256 px each'] : ['texture an effect the game plays samples, shrunk to at most 256 px, WebP']), 'node tools/content/prepare-vfx.mjs --downloads <dir>');
 problems.push(...checkFxMap());
@@ -814,7 +818,7 @@ else {
 // The data tables (weapons, vehicles, NPC roles, pickups, weapon sets, materials, surface types, tiles, set pieces, the old packs'
 // props) and the measured hit shapes (hitboxes): their content checks, and the generated files and codes lock up to date.
 // prop-openings: no prop's collision fills an opening it doesn't say why it fills (docs/CONTENT_PIPELINE.md, "Prop collision").
-for (const gen of ['legacy-packs', 'weapons', 'vehicles', 'npcs', 'pickups', 'weapon-sets', 'roulette', 'match-play', 'materials', 'surface-types', 'tiles', 'setpieces', 'hitboxes', 'environment', 'kitprops', 'prop-contacts', 'sight-fit', 'optics', 'attachments', 'prop-openings', 'map-cards', 'character-art']) {
+for (const gen of ['legacy-packs', 'weapons', 'vehicles', 'npcs', 'pickups', 'weapon-sets', 'roulette', 'match-play', 'materials', 'surface-types', 'tiles', 'setpieces', 'hitboxes', 'environment', 'kitprops', 'prop-contacts', 'sight-fit', 'optics', 'attachments', 'gun-pieces', 'prop-openings', 'map-cards', 'character-art']) {
   if (!check || filesOnly) break;
   try {
     execFileSync(process.execPath, [join(ROOT, `tools/content/${gen}.mjs`), '--check'], { cwd: ROOT, stdio: 'inherit' });
