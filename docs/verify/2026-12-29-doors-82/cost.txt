@@ -1,0 +1,9 @@
+218 s playing
+{"name":"Chapel, front","spread":[[445,445],[427,427]],"restMoves":0,"doorMoves":1434,"ms":[11.299999982118607,11.699999988079071],"draws":[445,427],"rest":{"afresh":9,"draws":439},"moving":{"ms":19,"draws":448,"most":598,"afresh":3}}
+{"name":"Student hall, north front","spread":[[368,368],[360,360]],"restMoves":0,"doorMoves":1434,"ms":[15.200000017881393,15.300000011920929],"draws":[368,360],"rest":{"afresh":8,"draws":356},"moving":{"ms":14.5,"draws":365,"most":485,"afresh":3}}
+{"name":"Harlan end","spread":[[244,244],[239,239]],"restMoves":0,"doorMoves":1195,"ms":[13.799999982118607,14.099999994039536],"draws":[244,239],"rest":{"afresh":9,"draws":243},"moving":{"ms":13.800000011920929,"draws":251,"most":383,"afresh":3}}
+{"name":"Red church, front","spread":[[227,227],[219,219]],"restMoves":0,"doorMoves":1434,"ms":[19.30000001192093,20.200000017881393],"draws":[227,219],"rest":{"afresh":9,"draws":227},"moving":{"ms":16.599999994039536,"draws":236,"most":382,"afresh":3}}
+{"name":"Post office","spread":[[2041,2041],[2024,2024]],"restMoves":0,"doorMoves":956,"ms":[85.19999998807907,84.10000002384186],"draws":[2041,2024],"rest":{"afresh":9,"draws":1977},"moving":{"ms":55.099999994039536,"draws":1983,"most":2092,"afresh":3}}
+{"name":"Locker room","spread":[[339,339],[337,337]],"restMoves":0,"doorMoves":956,"ms":[14.5,13.900000005960464],"draws":[339,337],"rest":{"afresh":9,"draws":339},"moving":{"ms":20.799999982118607,"draws":345,"most":474,"afresh":3}}
+{"name":"Chapel from afar","spread":[[391,391],[376,376]],"restMoves":0,"doorMoves":1434,"ms":[22.30000001192093,21.5],"draws":[391,376],"rest":{"afresh":9,"draws":391},"moving":{"ms":22,"draws":394,"most":527,"afresh":3}}
+1629 s {"doors":70,"hinges":27,"cache":true}

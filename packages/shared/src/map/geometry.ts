@@ -15,6 +15,7 @@ import { pathsExtent } from './paths.ts';
 import { CORNER_EDGE_STYLES, EDGE_SHAPES, FACADE_EDGE_STYLES, GLASS_EDGE_STYLES, STREET_EDGE_STYLES } from '../content/edgeStyles.generated.ts';
 import { archTrim, edgeArches, edgeLattice, edgePaint, edgeSegments, edgeTrimBoxes, shapeOf, type ResolvedEdge, type SideTrim } from './edgeShapes.ts';
 import { blockDoorwayPieces, blockTakesDoorways, runPieceBox } from './blockDoorways.ts';
+import { doorTrim } from './doorTrim.ts';
 import { crownKey, endKey, headKey, parapetsOf, type Crown, type CrownHead, type Parapets, type RoofWalls, type Span } from './parapets.ts';
 export { edgePaint, edgeSegments, edgeTrimBoxes, type ResolvedEdge, type SideTrim } from './edgeShapes.ts';
 
@@ -1178,6 +1179,7 @@ function buildBoxes(map: MapDocument, catalog: TileCatalog, decor: boolean): Wor
   if (decor) {
     boxes.push(...part.a);
     boxes.push(...blockDoorwayTrim(map));
+    boxes.push(...doorTrim(map));
     for (const b of (map as MapDocument & PlayedTrim).setPieceTrim ?? []) boxes.push(b);
     boxes.push(...part.b);
     boxes.push(...part.c);

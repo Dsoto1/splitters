@@ -1,5 +1,6 @@
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Soup } from './splatSurfaces.ts';
+import type { Storey } from './splatStorey.ts';
 
 /**
  * A mark cut out of the triangles under it: Babylon's mesh decal (CreateDecal) with nothing made for a triangle or a corner. That one makes a
@@ -113,6 +114,70 @@ function cutInto(soup: Soup, m: ArrayLike<number>, hx: number, hy: number, hz: n
     count += n / CORNER;
   }
   return count;
+}
+
+/** What `storeyed` puts a triangle in and takes one out with. */
+const corners = new Float64Array(9);
+const facing = new Float64Array(9);
+
+/**
+ * `soup`'s triangles inside `storey`'s strips (splatStorey.ts), into `out`, for a mark at `at`. One that lies whole in them goes
+ * over as it is.
+ */
+export function storeyed(soup: Soup, out: Soup, at: { x: number; z: number }, storey: Storey): void {
+  const { along, strips } = storey;
+  out.count = 0;
+  for (let t = 0; t < soup.count * 9; t += 9) {
+    let [t0, t1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (let k = 0; k < 9; k += 3) {
+      const s = (soup.p[t + k]! - at.x) * along.x + (soup.p[t + k + 2]! - at.z) * along.z;
+      const y = soup.p[t + k + 1]!;
+      t0 = Math.min(t0, s);
+      t1 = Math.max(t1, s);
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y);
+    }
+    // (One square to the wall has no length along it.)
+    const met = strips.filter((s) => (t0 === t1 ? s.from <= t1 && s.to >= t0 : s.from < t1 && s.to > t0));
+    if (!met.length) continue;
+    if (met[0]!.from <= t0 && met[met.length - 1]!.to >= t1 && met.every((s) => s.lo <= y0 && s.hi >= y1)) {
+      for (let k = 0; k < 9; k++) {
+        corners[k] = soup.p[t + k]!;
+        facing[k] = soup.n[t + k]!;
+      }
+      out.add(corners, facing);
+      continue;
+    }
+    for (const s of met) {
+      // Turned so that the wall runs along the first axis; the normals only ride along.
+      for (let k = 0; k < 3; k++) {
+        const [o, i] = [k * CORNER, t + k * 3];
+        const [x, z] = [soup.p[i]! - at.x, soup.p[i + 2]! - at.z];
+        from[o] = x * along.x + z * along.z;
+        from[o + 1] = soup.p[i + 1]!;
+        from[o + 2] = -x * along.z + z * along.x;
+        for (let j = 0; j < 3; j++) from[o + 3 + j] = soup.n[i + j]!;
+      }
+      let n = 3 * CORNER;
+      for (const [axis, side, half] of [[0, 1, s.to], [0, -1, -s.from], [1, 1, s.hi], [1, -1, -s.lo]] as const) {
+        if (half === Infinity || !n) continue;
+        n = clip(from, n, axis, side, half, to);
+        const swap = from;
+        from = to;
+        to = swap;
+      }
+      for (let i = 0; i < n; i += 3 * CORNER) {
+        for (let k = 0; k < 3; k++) {
+          const o = i + k * CORNER;
+          corners[k * 3] = at.x + from[o]! * along.x - from[o + 2]! * along.z;
+          corners[k * 3 + 1] = from[o + 1]!;
+          corners[k * 3 + 2] = at.z + from[o]! * along.z + from[o + 2]! * along.x;
+          for (let j = 0; j < 3; j++) facing[k * 3 + j] = from[o + 3 + j]!;
+        }
+        out.add(corners, facing);
+      }
+    }
+  }
 }
 
 export interface Cut {

@@ -7,6 +7,9 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: the ground beside a floor no longer comes out a little different because of a floor far away on the map.
+- MapMaker: five new doors made of parts: Dorm, Oak entrance, Chapel (round or pointed), Gym and Utility. Pick one by its picture on the wall's card; under Parts choose its finish, handle, hinges, threshold, the way it opens and a number for its brass plate.
+- MapMaker: Repeat sets houses of any width flush. One an odd number of 4 m bays wide used to leave a gap of 4 m.
 - Ramming another vehicle in an online match counts every time; about one ram in twelve did nothing when the driver's inputs reached the host two at a time.
 - Online, a loose barrel you walk into moves with you at once instead of holding you up in small jolts.
 - Online, stepping up on a barrel that leans on something no longer throws you back by a metre now and then.
@@ -83,6 +86,8 @@ made only on a commit that passed CI on a check branch.
 - Bakery and produce stands, market stalls, pennants, bus stops, framed crates and some pipes no longer flicker where two of their colours met.
 - Windows, signs, doors, shop fronts and stonework keep their look from far away. From about 60 m on, a pane or a line could change places with what is behind it, and flickered as you moved. Glazed gables show their glazing bars. Shop headers, chests and carts keep their colours from far away.
 - MapMaker: 18 hall and churchyard pieces of our own, each in three looks: a burning torch in a wall bracket and an iron fire bowl, a bench with a back, a short column, an eight-sided pillar and a pedestal, a bale of hay, a cross, a round and a broken headstone, a tall cask, a bare tree, a long banner, a trestle table, a carved chair, a rack of swords, an open coffin and a desk computer.
+- MapMaker: the pictures of our own pieces in the palette are sharp again, and only the kinds you open are loaded.
+- MapMaker: seven door leaves of our own, each in three looks: a panelled dorm door in oak or painted, a plank door with a small barred window, a chapel's round-topped leaf, a pointed one, a glazed steel door and a utility door with a vent.
 - MapMaker: 16 supplies of our own, each in three looks: a potted dracaena, a petrol can, a wheeled bin, a table under a parasol, a gas bottle, a rucksack, a burning torch and a burning camp fire, a sheet of corrugated iron, a fallen trunk, a radio, a powder keg that blows up, a heap of planks, a ring of boulders, a shovel and a cooking pot.
 - The old camp fires burn about a metre high now; their flame stood nearly three metres tall over logs of thirty centimetres.
 - Broadleaf trees from 30 m on cost the graphics card a third less to draw and keep their shape: a birch no longer turns into a ball at that distance.
@@ -120,7 +125,9 @@ made only on a commit that passed CI on a check branch.
 - Fixed: on Low, the gun of a see-through player (the Phantom power-up, a cloaked Shade) wasn't drawn. It is seen as faintly as they are, as on Medium and High.
 - Fixed: a blast beside a vehicle left no scorch on the ground, and shreds of one hung in the air once it had driven off.
 - Fixed: Esc pressed just as a match begins keeps the pause menu open. It could shut again by itself a moment later.
+- Fixed: an explosion upstairs left dark streaks on the walls of the room below, and one downstairs on the walls above. Its marks end at the floor, the ceiling and the next room's wall now.
 - A scorch, a pool or blood lying across grass, a path and a road is evenly dark; before, a hard-edged black block could show where they met.
+- MapMaker: edits on big maps take about a quarter less time; the ground under floors is only worked out again round the change.
 
 ## 0.13.0 (2026-12-28)
 **In short:**

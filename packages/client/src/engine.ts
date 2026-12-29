@@ -17,6 +17,14 @@ export type RendererKind = 'WebGPU' | 'WebGL2';
 /** The WebGL state cache's counts (null on WebGPU or with `?perfoff=glcache`): the perf tools read them. */
 export let glCacheStats: GlStateCacheStats | null = null;
 
+/**
+ * `?ubo=1`: uniform buffers wherever the browser has them, also in Chrome on a Mac, where Babylon turns them off for all
+ * versions (docs/perf/2026-12-29-draw-calls). To try there; without it the choice stays Babylon's.
+ */
+export function uniformBuffersAsked(engine: { disableUniformBuffers: boolean }, search: string): void {
+  if (new URLSearchParams(search).get('ubo') === '1') engine.disableUniformBuffers = false;
+}
+
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 
 /**
@@ -81,6 +89,8 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<{ engine:
   // A canvas that had a WebGPU context cannot get a WebGL one; swap in a fresh canvas.
   if (touchedCanvas) canvas = replaceCanvas(canvas);
   const engine = new Engine(canvas, true, { stencil: true, powerPreference: 'high-performance' }, true);
+  // (Before any scene or material: each asks once, as it is made.)
+  uniformBuffersAsked(engine, location.search);
   // Reverse depth. On WebGL2 it buys little: the canvas's depth buffer is 24-bit fixed point and WebGL's depth range
   // is [-1, 1], so precision stays about d² / 17,000 km (6 mm at 100 m) either way; a float depth target plus
   // EXT_clip_control would fix that at the cost of a full-screen copy. Coplanar faces, the cause of the flicker

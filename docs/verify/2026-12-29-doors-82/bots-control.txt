@@ -1,0 +1,49 @@
+== hand seed 1 3 min: doors 26, presses at doors 1354 again within 5 s 1193 without effect 1354, tick mean 6.04 ms over 16.7: 11, wall 67 s, score null
+  door_i95s2rzot8 dorm (-76.3,0,-80) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  door_0s4vlqtsu3 dorm (48,0,-28.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  door_fh1x1omkty dorm (36.3,4,-48) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  door_n44uloi1to dorm (75.8,0,-88) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  door_e6a1yjd9pi chapel (-41.6,0,56) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  door_g9dci5bne2 dorm (-43.8,0,-72) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  door_wy03a3ee6q gym (160,0,20) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_setpiece_tb0jpttlgd_60 chapel (44.3,0,24) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_d2 entrance (6.2,-4,56) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_46 oak (9.8,0,44.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_48 oak (6,0,52) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_d1 chapel (11.8,0,56) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_3 oak (112,2.4,-67.8) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_d2 entrance (112,2.4,-52.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_11 oak (128,2.4,-52.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_d1 chapel (100.3,2.4,-60) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_d1 gym (-54,0.1,-140.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_21 oak (-32.3,0.1,-138) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_23 oak (-43.8,0.1,-134) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_6 oak (-86,-0.7,-143.8) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_14 oak (-76,-0.7,-127.8) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_d1 entrance (-86,-0.7,-112.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_d2 entrance (-76,-0.7,-112.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_27 oak (-91.8,-0.7,-126.1) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_1jmcy81690_d1 gym (144,-7.5,-124.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_1jmcy81690_d2 oak (155.8,-7.5,-130) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  still 5 s at a door: 21
+   {"s":20,"i":2327,"t":61,"open":0,"at":[47.6,0,-28.8],"path":5,"foe":false,"plan":"investigate","long":5.5}
+   {"s":2,"i":2327,"t":85,"open":0,"at":[48.6,0.8,-28.7],"path":6,"foe":false,"plan":"hold","long":6}
+   {"s":38,"i":2328,"t":88,"open":0,"at":[36.8,4,-47.8],"path":3,"foe":false,"plan":"hold","long":7.5}
+   {"s":16,"i":2327,"t":98,"open":0,"at":[48.7,0,-28.8],"path":5,"foe":false,"plan":"hold","long":6.5}
+   {"s":0,"i":2328,"t":102,"open":0,"at":[36.8,4.2,-48.5],"path":3,"foe":false,"plan":"hold","long":7.5}
+   {"s":6,"i":2327,"t":118,"open":0,"at":[48.7,0.7,-28.8],"path":5,"foe":false,"plan":"advance","long":5.5}
+   {"s":40,"i":2328,"t":119,"open":0,"at":[36.8,4.3,-48.1],"path":3,"foe":false,"plan":"hold","long":6}
+   {"s":22,"i":2328,"t":122,"open":0,"at":[36.8,4,-47.5],"path":4,"foe":false,"plan":"hold","long":6.5}
+   {"s":54,"i":2328,"t":132,"open":0,"at":[36.8,4,-47.6],"path":3,"foe":false,"plan":"hold","long":6}
+   {"s":26,"i":2327,"t":142,"open":0,"at":[47.6,0,-28.8],"path":5,"foe":false,"plan":"advance","long":5}
+   {"s":28,"i":2328,"t":151,"open":0,"at":[36.7,4.2,-47.3],"path":-2,"foe":false,"plan":"investigate","long":5}
+   {"s":12,"i":2328,"t":152,"open":0,"at":[36.8,4.4,-48.4],"path":4,"foe":false,"plan":"hold","long":5}
+   {"s":12,"i":2328,"t":153,"open":0,"at":[36.8,4.4,-48.5],"path":4,"foe":false,"plan":"hold","long":5}
+   {"s":4,"i":2327,"t":154,"open":0,"at":[48.1,0.9,-28.8],"path":2,"foe":false,"plan":"advance","long":5}
+   {"s":12,"i":2328,"t":154,"open":0,"at":[36.8,4.4,-48.5],"path":4,"foe":false,"plan":"hold","long":5.5}
+   {"s":4,"i":2327,"t":155,"open":0,"at":[48.2,0.9,-28.8],"path":1,"foe":false,"plan":"advance","long":5}
+   {"s":60,"i":2327,"t":166,"open":0,"at":[47.6,0,-28.8],"path":7,"foe":false,"plan":"hold","long":5}
+   {"s":38,"i":2328,"t":167,"open":0,"at":[36.8,4.6,-48.3],"path":8,"foe":false,"plan":"investigate","long":6}
+   {"s":18,"i":2328,"t":171,"open":0,"at":[36.7,4,-48.5],"path":14,"foe":false,"plan":"hold","long":5}
+   {"s":54,"i":2328,"t":176,"open":0,"at":[36.8,4,-48.4],"path":3,"foe":false,"plan":"hold","long":7}
+   {"s":60,"i":2328,"t":179,"open":0,"at":[36.8,4,-47.5],"path":4,"foe":false,"plan":"hold","long":6}

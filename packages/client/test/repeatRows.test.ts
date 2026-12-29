@@ -44,6 +44,8 @@ function maker() {
     designer: { on: false },
     terrain: { autoPaint: false },
     pieces: { myPieces: new Map() },
+    // (No pictures of the doors on its card here.)
+    palettes: { thumbFor: () => null },
     fights: { wallRow: () => page.createElement('div') },
     setSelection: (selection: Selection) => void Object.assign(app, { selection }),
     setPartPick: () => undefined,

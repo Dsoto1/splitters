@@ -6312,7 +6312,7 @@ export class GameSession {
       this.opts.audio.setEars(this.others.map((o) => o.ear()).filter((e): e is Ear => !!e));
     } else this.padsFrame(now);
     if (this.scenario) {
-      this.view.scenario.apply(this.scenario.entities);
+      this.view.scenario.apply(this.scenario.entities, this.scenario);
       // Physics barrels drawn on the remote players' clock (between snapshots, as everyone else is), but the ones somebody
       // on this screen pushes where their own steps have them (barrelGive.ts).
       const gives = this.scenario.barrelIds.length ? this.seatLocals().map((l) => l.barrels) : [];

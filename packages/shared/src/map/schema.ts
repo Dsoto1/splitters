@@ -323,22 +323,51 @@ const TeamFilter = z
  * How a door looks (Style Packs): `sliding` steel leaves (the default),
  * `blast` a heavy hazard-striped blast door, `saloon` swinging louvred
  * half-doors, `vault` a round bank-vault door that swings open. Looks only:
- * every style opens, locks and blocks the same way.
+ * every style opens, locks and blocks the same way. (Format v82) From `dorm`
+ * on they are made of parts (doorMakes.ts): each has its own doorway, and its
+ * leaves move as they are drawn.
  */
-export const DOOR_STYLES = ['sliding', 'blast', 'saloon', 'vault', 'portcullis', 'oak', 'arched', 'painted'] as const;
+export const DOOR_STYLES = ['sliding', 'blast', 'saloon', 'vault', 'portcullis', 'oak', 'arched', 'painted', 'dorm', 'entrance', 'chapel', 'gym', 'utility'] as const;
 export type DoorStyle = (typeof DOOR_STYLES)[number];
-export const DOOR_STYLE_LABELS: Record<DoorStyle, string> = { sliding: 'Sliding steel', blast: 'Blast door', saloon: 'Saloon doors', vault: 'Vault door', portcullis: 'Portcullis', oak: 'Oak door (iron-bound)', arched: 'Arched door', painted: 'Painted door' };
+export const DOOR_STYLE_LABELS: Record<DoorStyle, string> = { sliding: 'Sliding steel', blast: 'Blast door', saloon: 'Saloon doors', vault: 'Vault door', portcullis: 'Portcullis', oak: 'Oak door (iron-bound)', arched: 'Arched door', painted: 'Painted door', dorm: 'Dorm door', entrance: 'Oak entrance', chapel: 'Chapel door', gym: 'Gym door', utility: 'Utility door' };
 
 /**
  * The doorways a door cuts in the wall it stands in (doors that fit themselves, v52: editor/doorFit.ts): the edge
  * style of a tile's side, or of a free block's `doorways`. Every look but the Arched door (v52: a round-headed oak
  * double door 3.6 m high) is square, 3 m by 3 m: the Doorway; a door of `room` size has the Room doorway, 2 m by 2.6 m.
  */
-export const DOORWAY_STYLES = ['door', 'door_arched', 'door_room'] as const;
+export const DOORWAY_STYLES = ['door', 'door_arched', 'door_room', 'door_gothic', 'door_round'] as const;
 export type DoorwayStyle = (typeof DOORWAY_STYLES)[number];
 /** Edge styles a free block's doorway can be cut in (v60): every built style but a plain wall (`auto`, `open` and `wall` cut nothing). */
 export const OPENING_STYLES = EDGE_STYLES.filter((s) => s !== 'auto' && s !== 'open' && s !== 'wall') as unknown as readonly [Exclude<(typeof EDGE_STYLES)[number], 'auto' | 'open' | 'wall'>, ...Exclude<(typeof EDGE_STYLES)[number], 'auto' | 'open' | 'wall'>[]];
-export const doorwayOf = (style: DoorStyle | undefined, size?: 'room'): DoorwayStyle => (style === 'arched' ? 'door_arched' : size === 'room' ? 'door_room' : 'door');
+
+/** What the leaf of a door made of parts comes in; which look has which: doorMakes.ts. */
+export const DOOR_FINISHES = ['oak', 'walnut', 'light', 'white', 'navy', 'green', 'dark', 'weathered', 'red', 'maroon', 'grey', 'sand'] as const;
+export type DoorFinish = (typeof DOOR_FINISHES)[number];
+export const DOOR_HANDLES = ['none', 'knob', 'ring', 'pull', 'lever', 'push_bar'] as const;
+export const DOOR_HINGES = ['plain', 'straps', 'scrolls'] as const;
+/** What a door's hardware is of. */
+export const DOOR_METALS = ['iron', 'brass', 'steel'] as const;
+export const DOOR_THRESHOLDS = ['none', 'wood', 'stone', 'metal'] as const;
+export const DOOR_MOTIONS = ['swing', 'slide', 'rise'] as const;
+/** (Format v82) What a door made of parts has other than its look comes with (doorMakes.ts). An older look has no use for them. */
+export const DoorParts = z.object({
+  finish: z.enum(DOOR_FINISHES).optional(),
+  handle: z.enum(DOOR_HANDLES).optional(),
+  hinges: z.enum(DOOR_HINGES).optional(),
+  metal: z.enum(DOOR_METALS).optional(),
+  threshold: z.enum(DOOR_THRESHOLDS).optional(),
+  motion: z.enum(DOOR_MOTIONS).optional(),
+  /** Where a single leaf hangs, seen from the door's back, looking the way it faces. Absent: right (its own +x). */
+  hinge: z.enum(['left', 'right']).optional(),
+  /** Which way it swings: the way the door faces (its own +z), the other way, or away from whoever opens it. */
+  into: z.enum(['front', 'back', 'away']).optional(),
+  /** The Chapel door's top: round (absent) or pointed, each with a doorway of its shape. */
+  top: z.enum(['round', 'pointed']).optional(),
+  /** Its number plate. */
+  number: z.string().regex(/^[0-9A-Z]{1,4}$/).optional(),
+});
+export type DoorParts = z.infer<typeof DoorParts>;
 
 /** A sliding double door, sized for a Classic Grid doorway (3 m × 3 m). */
 export const DoorEntity = EntityBase.extend({
@@ -351,6 +380,7 @@ export const DoorEntity = EntityBase.extend({
    * by 3 m. Two sizes that fit two openings, no free width: a leaf fills its frame. The Arched door has one size only.
    */
   size: z.literal('room').optional(),
+  parts: DoorParts.optional(),
   startOpen: z.boolean().default(false),
   locked: z.boolean().default(false),
   /** Opens by itself when a player comes close (if unlocked). Otherwise players press E, or logic opens it. */
@@ -1513,6 +1543,8 @@ export const MAX_THING_NUMBER = 9999;
 const ThingRef = z.number().int().min(1).max(MAX_THING_NUMBER);
 export const BuildingDoor = z.object({
   kind: z.enum(DOOR_STYLES).optional(),
+  /** (Format v82) What it has other than its kind comes with. */
+  parts: DoorParts.optional(),
   locked: z.boolean().optional(),
   startOpen: z.boolean().optional(),
   /** Opened by pressing E (the door's `auto` off). Absent: it opens as you walk up. */
@@ -1531,7 +1563,7 @@ export type BuildingEdge = z.infer<typeof BuildingEdge>;
  * The edge styles a door hangs in: a doorway with a leaf of its own (editor/building.ts DOOR_LEAF). (A Room doorway,
  * `door_room`, is one without: a door hangs in it where the edge says so, with `door`.)
  */
-export const DOOR_EDGE_STYLES = ['door', 'door_arched'] as const;
+export const DOOR_EDGE_STYLES = ['door', 'door_arched', 'door_gothic', 'door_round'] as const;
 const OWN_EDGE_STYLES = BUILDING_EDGE_STYLES.filter((s) => !(DOOR_EDGE_STYLES as readonly string[]).includes(s)) as unknown as readonly [BuildingEdgeStyle, ...BuildingEdgeStyle[]];
 /**
  * (Format v80; docs/MAPMAKER_BLOCKS.md 1.3) What stands on a bay side of one copy of a structure alone, whatever the others
