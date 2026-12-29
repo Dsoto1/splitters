@@ -2,7 +2,9 @@
 
 **Next major milestone · Owner approved 26 Dec 2026, 04:10 UTC.** Make the refreshed St. Jasper’s, redesigned menus and first campaign trilogy playable together in the public build. Deliver each checked improvement as it clears its existing approvals. No need to wait for all three tracks.
 
-**29 Dec 2026 · 17:52 UTC · Owner decision.** Use the River Gallery mockup as the [Jade Empire benchmark](MASTER.md#jade-lane-support). The owner wants to see B’s in-engine preview before deciding on wider use. A confirmed MapMaker’s limits and claimed [Vex’s move to Machines](MASTER.md#vex-machines). B’s preview is awaiting pickup. The approved [Story rows](MASTER.md#story-sector-rows) and [Swarm visuals](MASTER.md#swarm-launcher-visuals) have branch builds. Existing priorities and holds stand.
+**29 Dec 2026 · 18:01 UTC · Owner direction.** Players should be able to build what the team builds. The owner wants A to work on [MapMaker tools](MASTER.md#jade-mapmaker) while B makes the private [River Gallery preview](MASTER.md#jade-lane-support). Keep the close arena fights and make the settlement feel part of a larger jungle landscape. Both follow-ups await claims. The owner will review the preview before any wider rollout.
+
+A claimed [Vex’s move to Machines](MASTER.md#vex-machines). The approved [Story rows](MASTER.md#story-sector-rows) and [Swarm visuals](MASTER.md#swarm-launcher-visuals) have branch builds. Existing priorities and holds stand.
 
 **29 Dec 2026 · [UPDATE-SIZE](MASTER.md#update-size) · Revision 2 included.** The [release job](https://github.com/Dsoto1/splitters/actions/runs/52552161297/job/162597238720) published the 1,004,812,409-byte archive for [ca3576203](https://github.com/Dsoto1/splitters/commit/ca3576203e3cbedf25b5aed2c0b29dfdab569ffe) at 15:44 UTC. The public client has since advanced to [ac73f043d](https://github.com/Dsoto1/splitters/commit/ac73f043dc041a29a78e64f9ef295fc260193e93). The installed updater revision still needs confirmation. Keep incremental downloads separate and the publisher limit unchanged until `--status` shows revision 2.
 
