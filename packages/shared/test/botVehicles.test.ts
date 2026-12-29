@@ -250,7 +250,8 @@ describe('bot vehicle sense in a match', () => {
     const run = (dodge: boolean) => {
       const match = new Match(yard([{ position: [4, 0, 12], model: 'gun_jeep', yaw: Math.PI / 2, faction: null, respawnSeconds: null }], [[0, 0, 0], [30, 0, 24]]), { ...DEFAULT_DEATHMATCH_RULES, scoreLimit: 0, respawnDelayTicks: 100_000 }, 5);
       const human = match.addHuman('driver')!;
-      const bot = match.addBot('bot', quiet, BOT_DIFFICULTIES.hard)!;
+      // (One look, whatever the roster deals: its walk before the jeep comes keeps it in the way.)
+      const bot = match.addBot('bot', quiet, BOT_DIFFICULTIES.hard, false, { look: 'core.tuxedocat' })!;
       match.step();
       place(human, 4, 13);
       // Facing the jeep, a pistol only (nothing that stops a jeep).
@@ -262,7 +263,7 @@ describe('bot vehicle sense in a match', () => {
       expect(enterMount.call(match, human)).toBe(true);
       if (!dodge) (bot.bot as unknown as { watchTraffic(): void }).watchTraffic = () => {};
       let seq = 0;
-      // (Its own starting health: a small body has 85, a large one 115; the random look decides.)
+      // (Its own starting health: a small body has 85, a large one 115.)
       const start = bot.health;
       let minHealth = start;
       for (let t = 0; t < 60 * 3; t++) {
