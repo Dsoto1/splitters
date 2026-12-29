@@ -1,0 +1,18 @@
+diff --git a/packages/shared/src/editor/mapActions.ts b/packages/shared/src/editor/mapActions.ts
+index 231f2dea7..5521ba2f5 100644
+--- a/packages/shared/src/editor/mapActions.ts
++++ b/packages/shared/src/editor/mapActions.ts
+@@ -1137,6 +1137,13 @@ export class MapActions {
+         this.run('Path style', { kind: 'setPaths', before: paths, after: paths.map((x) => (x === p ? { ...p, style: s.style as typeof p.style } : x)) });
+         return `${p.id}: ${String(s.style)}`;
+       }
++      case 'pathoneway': {
++        // The pane's "One-way (in the arrows' direction)": driving bots follow it that way only.
++        const id = target();
++        if (typeof s.on !== 'boolean') throw new Error(`a path's one-way is on: true or on: false, not ${String(s.on)}`);
++        this.setPath(s.on ? 'Make path one-way' : 'Make path two-way', id, { ...this.path(id), oneWay: s.on || undefined });
++        return `${id}: ${s.on ? 'one-way' : 'two-way'}`;
++      }
+       case 'pathmove':
+       case 'pathdelete': {
+         const id = target();

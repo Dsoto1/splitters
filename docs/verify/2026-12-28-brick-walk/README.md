@@ -89,6 +89,29 @@ Whoever crouches behind a bed shows above 0.45 m from the far side, but for behi
 
 Step 118 came after the count; it takes one block away.
 
+## On the joined state (main 1df666afe and the polished metals merged in, steps to 120)
+
+Props 1,500 of 1,500, kinds 120 of 120, solid blocks 2,985 of 3,000, lights 227 of 256, plants 1,327, paths 64 of 64. 41 of 41 starts free, no trap, all 2,093 bots' ways there.
+
+**Draws from the 41 starts on High**, eight ways each, the middle of five looks, counted twice:
+
+| | Mean | Dearest view |
+|---|---|---|
+| Main | 195 and 193 | 385 and 367 |
+| This branch | 193 and 195 | 365 and 402 |
+
+The two states differ no more than two counts of the same state. (The table above counts twelve ways with another client, so its numbers don't compare with these.)
+
+**Bots at the wheel, by the gate.** Since the visitor road (step 105) the avenue's road runs on through the gate. A bot on its way west follows it north in between the parking rows and stands at the wall. Eight drives of the troop buggy (`scripts/drives-gate.mts`), 600 ticks each:
+
+| | Ticks stood still, all eight |
+|---|---:|
+| Main | 0 |
+| This branch | 629 |
+| With the avenue one-way southbound (step 120b, on a copy) | 0 |
+
+Step 120b is written but **not placed**: the step tool can't set that tick yet (`patches/path-one-way-step.patch`). Until then one test fails, `mountedRefresh.test.ts`, at 27 m driven where it asks for 35.
+
 ## Not tried
 
 A match, a phone.
