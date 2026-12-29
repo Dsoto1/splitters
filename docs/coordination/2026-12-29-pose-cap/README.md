@@ -88,7 +88,10 @@ fighter under 25 m waited 4 pictures at most in the seven pictures taken, one fa
 
 ## Tests
 
-`packages/client/test/poseCap.test.ts`, 12 tests, written first (all failed without it). 970 unit tests that name the changed or neighbouring
-files pass. @@FLOWS@@
+`packages/client/test/poseCap.test.ts`, 12 tests: ten written before the code (all ten failed), two added with what the
+pictures showed. 970 unit tests that name the changed or neighbouring files pass, types clean. In the browser, on 33c62039d:
+`firstperson`, `characters` to `characters5`, 49 checks, all pass. `view.ts` asks for nearly every flow; the others are left to
+the round's check. Not tried in a fight: two to four views (one cap by how it is built, nearest and aimed at taken over all
+views).
 
 How: `fight.mjs.txt`, `posecmp.py.txt` (output: `fights.txt`), `posepic.mjs.txt`.
