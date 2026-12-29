@@ -5813,7 +5813,7 @@ export class GameView {
           const step = behind ? hiddenStep(open) : a.behind ? EVERY_FRAME : open;
           // (At most so many a picture: poseTurns. Near, aimed at or dying: at once. A gun not yet in the hands is switched
           // off until they have closed on it: CharacterAnimator.hold.)
-          poseTurns.ask(!p.alive || share >= ANIM_SHARE_FINE || onAimLine(this.aimEyes, p.x, p.y + 0.9, p.z), d2, !a.anim.posed, a.weaponNode && !a.weaponNode.isEnabled(false) ? FIRST_GRIP_TURNS : 1);
+          poseTurns.ask(!p.alive || share >= ANIM_SHARE_FINE || onAimLine(this.aimEyes, p.x, p.y + 0.9, p.z), d2, !a.anim.posed, a.muzzle && !a.muzzle.node.isEnabled(false) ? FIRST_GRIP_TURNS : 1);
           run = a.anim.stepAt(now, step, this.avatarFrame, (p.slot * 37) % 100);
           poseTurns.done();
           // Out from behind it and without a turn: still to be posed at once.
