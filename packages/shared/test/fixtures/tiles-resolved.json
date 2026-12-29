@@ -1305,10 +1305,391 @@
    ],
    "open": true,
    "edgeDefault": "open",
-   "model": {
-    "file": "city/street.glb",
-    "lift": 0.02
-   }
+   "solids": [
+    {
+     "min": [
+      -4,
+      0,
+      -4
+     ],
+     "max": [
+      4,
+      0.02,
+      12
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_asphalt",
+      "tint": "#4f5053"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0,
+      0.27
+     ],
+     "max": [
+      4,
+      0.023,
+      0.53
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0.02,
+      -0.28
+     ],
+     "max": [
+      4,
+      0.07,
+      0
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0.02,
+      -0.29
+     ],
+     "max": [
+      4,
+      0.07,
+      -0.28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#d8d8d8"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0.02,
+      -4
+     ],
+     "max": [
+      -3.99,
+      0.07,
+      -0.29
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#d8d8d8"
+     }
+    },
+    {
+     "min": [
+      -3.99,
+      0.02,
+      -2.145
+     ],
+     "max": [
+      0,
+      0.07,
+      -2.135
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#d8d8d8"
+     }
+    },
+    {
+     "min": [
+      -3.99,
+      0.02,
+      -2.135
+     ],
+     "max": [
+      0,
+      0.07,
+      -0.29
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      -3.99,
+      0.02,
+      -4
+     ],
+     "max": [
+      0,
+      0.07,
+      -2.145
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      0,
+      0.02,
+      -4
+     ],
+     "max": [
+      0.01,
+      0.07,
+      -0.29
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#d8d8d8"
+     }
+    },
+    {
+     "min": [
+      0.01,
+      0.02,
+      -2.145
+     ],
+     "max": [
+      4,
+      0.07,
+      -2.135
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#d8d8d8"
+     }
+    },
+    {
+     "min": [
+      0.01,
+      0.02,
+      -2.135
+     ],
+     "max": [
+      4,
+      0.07,
+      -0.29
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      0.01,
+      0.02,
+      -4
+     ],
+     "max": [
+      4,
+      0.07,
+      -2.145
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0,
+      7.47
+     ],
+     "max": [
+      4,
+      0.023,
+      7.73
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0.02,
+      8
+     ],
+     "max": [
+      4,
+      0.07,
+      8.28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0.02,
+      8.28
+     ],
+     "max": [
+      4,
+      0.07,
+      8.29
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#d8d8d8"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0.02,
+      8.29
+     ],
+     "max": [
+      -3.99,
+      0.07,
+      12
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#d8d8d8"
+     }
+    },
+    {
+     "min": [
+      -3.99,
+      0.02,
+      10.135
+     ],
+     "max": [
+      0,
+      0.07,
+      10.145
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#d8d8d8"
+     }
+    },
+    {
+     "min": [
+      -3.99,
+      0.02,
+      8.29
+     ],
+     "max": [
+      0,
+      0.07,
+      10.135
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      -3.99,
+      0.02,
+      10.145
+     ],
+     "max": [
+      0,
+      0.07,
+      12
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      0,
+      0.02,
+      8.29
+     ],
+     "max": [
+      0.01,
+      0.07,
+      12
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#d8d8d8"
+     }
+    },
+    {
+     "min": [
+      0.01,
+      0.02,
+      10.135
+     ],
+     "max": [
+      4,
+      0.07,
+      10.145
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#d8d8d8"
+     }
+    },
+    {
+     "min": [
+      0.01,
+      0.02,
+      8.29
+     ],
+     "max": [
+      4,
+      0.07,
+      10.135
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      0.01,
+      0.02,
+      10.145
+     ],
+     "max": [
+      4,
+      0.07,
+      12
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    }
+   ]
   },
   {
    "id": "city.crossroads",
@@ -1532,10 +1913,2947 @@
    ],
    "open": true,
    "edgeDefault": "open",
-   "model": {
-    "file": "city/crossroads.glb",
-    "lift": 0.02
-   }
+   "solids": [
+    {
+     "min": [
+      0.32,
+      0,
+      0.32
+     ],
+     "max": [
+      23.68,
+      0.02,
+      23.68
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_asphalt",
+      "tint": "#4f5053"
+     }
+    },
+    {
+     "min": [
+      4.68,
+      0,
+      -4
+     ],
+     "max": [
+      19.32,
+      0.02,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_asphalt",
+      "tint": "#4f5053"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0,
+      4.68
+     ],
+     "max": [
+      28,
+      0.02,
+      19.32
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_asphalt",
+      "tint": "#4f5053"
+     }
+    },
+    {
+     "min": [
+      4.89,
+      0,
+      -4
+     ],
+     "max": [
+      5.73,
+      0.023,
+      2
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0,
+      4.89
+     ],
+     "max": [
+      2,
+      0.023,
+      5.73
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      4.89,
+      0,
+      22
+     ],
+     "max": [
+      5.73,
+      0.023,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      22,
+      0,
+      4.89
+     ],
+     "max": [
+      28,
+      0.023,
+      5.73
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      6.377,
+      0,
+      -4
+     ],
+     "max": [
+      7.217,
+      0.023,
+      2
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0,
+      6.377
+     ],
+     "max": [
+      2,
+      0.023,
+      7.217
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      6.377,
+      0,
+      22
+     ],
+     "max": [
+      7.217,
+      0.023,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      22,
+      0,
+      6.377
+     ],
+     "max": [
+      28,
+      0.023,
+      7.217
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      7.863,
+      0,
+      -4
+     ],
+     "max": [
+      8.703,
+      0.023,
+      2
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0,
+      7.863
+     ],
+     "max": [
+      2,
+      0.023,
+      8.703
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      7.863,
+      0,
+      22
+     ],
+     "max": [
+      8.703,
+      0.023,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      22,
+      0,
+      7.863
+     ],
+     "max": [
+      28,
+      0.023,
+      8.703
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      9.35,
+      0,
+      -4
+     ],
+     "max": [
+      10.19,
+      0.023,
+      2
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0,
+      9.35
+     ],
+     "max": [
+      2,
+      0.023,
+      10.19
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      9.35,
+      0,
+      22
+     ],
+     "max": [
+      10.19,
+      0.023,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      22,
+      0,
+      9.35
+     ],
+     "max": [
+      28,
+      0.023,
+      10.19
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      10.837,
+      0,
+      -4
+     ],
+     "max": [
+      11.677,
+      0.023,
+      2
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0,
+      10.837
+     ],
+     "max": [
+      2,
+      0.023,
+      11.677
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      10.837,
+      0,
+      22
+     ],
+     "max": [
+      11.677,
+      0.023,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      22,
+      0,
+      10.837
+     ],
+     "max": [
+      28,
+      0.023,
+      11.677
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      12.323,
+      0,
+      -4
+     ],
+     "max": [
+      13.163,
+      0.023,
+      2
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0,
+      12.323
+     ],
+     "max": [
+      2,
+      0.023,
+      13.163
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      12.323,
+      0,
+      22
+     ],
+     "max": [
+      13.163,
+      0.023,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      22,
+      0,
+      12.323
+     ],
+     "max": [
+      28,
+      0.023,
+      13.163
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      13.81,
+      0,
+      -4
+     ],
+     "max": [
+      14.65,
+      0.023,
+      2
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0,
+      13.81
+     ],
+     "max": [
+      2,
+      0.023,
+      14.65
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      13.81,
+      0,
+      22
+     ],
+     "max": [
+      14.65,
+      0.023,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      22,
+      0,
+      13.81
+     ],
+     "max": [
+      28,
+      0.023,
+      14.65
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      15.297,
+      0,
+      -4
+     ],
+     "max": [
+      16.137,
+      0.023,
+      2
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0,
+      15.297
+     ],
+     "max": [
+      2,
+      0.023,
+      16.137
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      15.297,
+      0,
+      22
+     ],
+     "max": [
+      16.137,
+      0.023,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      22,
+      0,
+      15.297
+     ],
+     "max": [
+      28,
+      0.023,
+      16.137
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      16.784,
+      0,
+      -4
+     ],
+     "max": [
+      17.624,
+      0.023,
+      2
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0,
+      16.784
+     ],
+     "max": [
+      2,
+      0.023,
+      17.624
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      16.784,
+      0,
+      22
+     ],
+     "max": [
+      17.624,
+      0.023,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      22,
+      0,
+      16.784
+     ],
+     "max": [
+      28,
+      0.023,
+      17.624
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      18.27,
+      0,
+      -4
+     ],
+     "max": [
+      19.11,
+      0.023,
+      2
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0,
+      18.27
+     ],
+     "max": [
+      2,
+      0.023,
+      19.11
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      18.27,
+      0,
+      22
+     ],
+     "max": [
+      19.11,
+      0.023,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      22,
+      0,
+      18.27
+     ],
+     "max": [
+      28,
+      0.023,
+      19.11
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      20.16,
+      0.02,
+      22.096
+     ],
+     "max": [
+      23.68,
+      0.07,
+      23.68
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      20.537,
+      0.02,
+      21.44
+     ],
+     "max": [
+      23.68,
+      0.07,
+      22.096
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      20.965,
+      0.02,
+      20.936
+     ],
+     "max": [
+      23.68,
+      0.07,
+      21.44
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      21.475,
+      0.02,
+      20.512
+     ],
+     "max": [
+      23.68,
+      0.07,
+      20.936
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      22.052,
+      0.02,
+      20.18
+     ],
+     "max": [
+      23.68,
+      0.07,
+      20.512
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      23.69,
+      0.02,
+      23.69
+     ],
+     "max": [
+      28,
+      0.07,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      23.69,
+      0.02,
+      23.68
+     ],
+     "max": [
+      28,
+      0.07,
+      23.69
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#d8d8d8"
+     }
+    },
+    {
+     "min": [
+      23.68,
+      0.02,
+      23.68
+     ],
+     "max": [
+      23.69,
+      0.07,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#d8d8d8"
+     }
+    },
+    {
+     "min": [
+      23.68,
+      0.02,
+      20.18
+     ],
+     "max": [
+      28,
+      0.07,
+      23.68
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      20.18,
+      0.02,
+      23.68
+     ],
+     "max": [
+      23.68,
+      0.07,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      23.68,
+      0.02,
+      19.78
+     ],
+     "max": [
+      28,
+      0.07,
+      20.18
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      19.78,
+      0.02,
+      23.68
+     ],
+     "max": [
+      20.18,
+      0.07,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      23.68,
+      0,
+      19.32
+     ],
+     "max": [
+      28,
+      0.02,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_asphalt",
+      "tint": "#4f5053"
+     }
+    },
+    {
+     "min": [
+      19.32,
+      0,
+      23.68
+     ],
+     "max": [
+      23.68,
+      0.02,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_asphalt",
+      "tint": "#4f5053"
+     }
+    },
+    {
+     "min": [
+      23.68,
+      0,
+      19.32
+     ],
+     "max": [
+      28,
+      0.023,
+      19.55
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      19.32,
+      0,
+      23.68
+     ],
+     "max": [
+      19.55,
+      0.023,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      19.595153092093497,
+      0.02,
+      23.117336580780627
+     ],
+     "max": [
+      20.400479930532242,
+      0.07,
+      23.517336580780626
+     ],
+     "yaw": -4.81056375080937,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      19.736657338571455,
+      0.02,
+      22.40594669415849
+     ],
+     "max": [
+      20.5419841770102,
+      0.07,
+      22.80594669415849
+     ],
+     "yaw": -5.006913291658733,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      20.014227902691715,
+      0.02,
+      21.735832073743808
+     ],
+     "max": [
+      20.81955474113046,
+      0.07,
+      22.135832073743806
+     ],
+     "yaw": -5.203262832508095,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      20.4171979033385,
+      0.02,
+      21.132744848594513
+     ],
+     "max": [
+      21.222524741777246,
+      0.07,
+      21.53274484859451
+     ],
+     "yaw": -5.399612373357456,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      20.930081429375136,
+      0.02,
+      20.619861322557874
+     ],
+     "max": [
+      21.73540826781388,
+      0.07,
+      21.019861322557873
+     ],
+     "yaw": -5.595961914206819,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      21.533168654524435,
+      0.02,
+      20.21689132191109
+     ],
+     "max": [
+      22.33849549296318,
+      0.07,
+      20.616891321911087
+     ],
+     "yaw": -5.792311455056181,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      22.203283274939118,
+      0.02,
+      19.939320757790828
+     ],
+     "max": [
+      23.008610113377863,
+      0.07,
+      20.339320757790826
+     ],
+     "yaw": -5.988660995905543,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      22.914673161561254,
+      0.02,
+      19.79781651131287
+     ],
+     "max": [
+      23.72,
+      0.07,
+      20.19781651131287
+     ],
+     "yaw": -6.1850105367549055,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      19.004858074577538,
+      0,
+      23.148917239301017
+     ],
+     "max": [
+      19.90602359597551,
+      0.023,
+      23.378917239301014
+     ],
+     "yaw": -4.81056375080937,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      19.16720551411779,
+      0,
+      22.33274154505481
+     ],
+     "max": [
+      20.06837103551576,
+      0.023,
+      22.562741545054806
+     ],
+     "yaw": -5.006913291658733,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      19.485661472142247,
+      0,
+      21.56392085217364
+     ],
+     "max": [
+      20.386826993540218,
+      0.023,
+      21.79392085217364
+     ],
+     "yaw": -5.203262832508095,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      19.947987864776195,
+      0,
+      20.87200050872533
+     ],
+     "max": [
+      20.849153386174166,
+      0.023,
+      21.102000508725325
+     ],
+     "yaw": -5.399612373357456,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      20.536417748026338,
+      0,
+      20.283570625475186
+     ],
+     "max": [
+      21.43758326942431,
+      0.023,
+      20.513570625475182
+     ],
+     "yaw": -5.595961914206819,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      21.228338091474654,
+      0,
+      19.821244232841234
+     ],
+     "max": [
+      22.129503612872625,
+      0.023,
+      20.05124423284123
+     ],
+     "yaw": -5.792311455056181,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      21.997158784355822,
+      0,
+      19.502788274816776
+     ],
+     "max": [
+      22.898324305753793,
+      0.023,
+      19.732788274816773
+     ],
+     "yaw": -5.988660995905543,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      22.81333447860203,
+      0,
+      19.340440835276524
+     ],
+     "max": [
+      23.7145,
+      0.023,
+      19.57044083527652
+     ],
+     "yaw": -6.1850105367549055,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      0.32,
+      0.02,
+      22.096
+     ],
+     "max": [
+      3.84,
+      0.07,
+      23.68
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      0.32,
+      0.02,
+      21.44
+     ],
+     "max": [
+      3.463,
+      0.07,
+      22.096
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      0.32,
+      0.02,
+      20.936
+     ],
+     "max": [
+      3.035,
+      0.07,
+      21.44
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      0.32,
+      0.02,
+      20.512
+     ],
+     "max": [
+      2.525,
+      0.07,
+      20.936
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      0.32,
+      0.02,
+      20.18
+     ],
+     "max": [
+      1.948,
+      0.07,
+      20.512
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0.02,
+      23.69
+     ],
+     "max": [
+      0.31,
+      0.07,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0.02,
+      23.68
+     ],
+     "max": [
+      0.31,
+      0.07,
+      23.69
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#d8d8d8"
+     }
+    },
+    {
+     "min": [
+      0.31,
+      0.02,
+      23.68
+     ],
+     "max": [
+      0.32,
+      0.07,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#d8d8d8"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0.02,
+      20.18
+     ],
+     "max": [
+      0.32,
+      0.07,
+      23.68
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      0.32,
+      0.02,
+      23.68
+     ],
+     "max": [
+      3.82,
+      0.07,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0.02,
+      19.78
+     ],
+     "max": [
+      0.32,
+      0.07,
+      20.18
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      3.82,
+      0.02,
+      23.68
+     ],
+     "max": [
+      4.22,
+      0.07,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0,
+      19.32
+     ],
+     "max": [
+      0.32,
+      0.02,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_asphalt",
+      "tint": "#4f5053"
+     }
+    },
+    {
+     "min": [
+      0.32,
+      0,
+      23.68
+     ],
+     "max": [
+      4.68,
+      0.02,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_asphalt",
+      "tint": "#4f5053"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0,
+      19.32
+     ],
+     "max": [
+      0.32,
+      0.023,
+      19.55
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      4.45,
+      0,
+      23.68
+     ],
+     "max": [
+      4.68,
+      0.023,
+      28
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      0.27999999999999814,
+      0.02,
+      19.79781651131287
+     ],
+     "max": [
+      1.0853268384387467,
+      0.07,
+      20.19781651131287
+     ],
+     "yaw": -6.381360077604267,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      0.9913898866221355,
+      0.02,
+      19.939320757790828
+     ],
+     "max": [
+      1.7967167250608838,
+      0.07,
+      20.339320757790826
+     ],
+     "yaw": -6.577709618453629,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      1.6615045070368168,
+      0.02,
+      20.21689132191109
+     ],
+     "max": [
+      2.4668313454755655,
+      0.07,
+      20.616891321911087
+     ],
+     "yaw": -6.7740591593029915,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      2.264591732186114,
+      0.02,
+      20.619861322557874
+     ],
+     "max": [
+      3.069918570624863,
+      0.07,
+      21.019861322557873
+     ],
+     "yaw": -6.970408700152354,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      2.777475258222751,
+      0.02,
+      21.13274484859451
+     ],
+     "max": [
+      3.5828020966614997,
+      0.07,
+      21.532744848594508
+     ],
+     "yaw": -7.166758241001715,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      3.1804452588695384,
+      0.02,
+      21.735832073743808
+     ],
+     "max": [
+      3.985772097308287,
+      0.07,
+      22.135832073743806
+     ],
+     "yaw": -7.3631077818510775,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      3.458015822989798,
+      0.02,
+      22.40594669415849
+     ],
+     "max": [
+      4.263342661428546,
+      0.07,
+      22.80594669415849
+     ],
+     "yaw": -7.55945732270044,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      3.5995200694677543,
+      0.02,
+      23.117336580780627
+     ],
+     "max": [
+      4.404846907906503,
+      0.07,
+      23.517336580780626
+     ],
+     "yaw": -7.755806863549802,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      0.28549999999999787,
+      0,
+      19.340440835276524
+     ],
+     "max": [
+      1.1866655213979673,
+      0.023,
+      19.57044083527652
+     ],
+     "yaw": -6.381360077604267,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      1.1016756942462067,
+      0,
+      19.502788274816776
+     ],
+     "max": [
+      2.0028412156441764,
+      0.023,
+      19.732788274816773
+     ],
+     "yaw": -6.577709618453629,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      1.870496387127375,
+      0,
+      19.821244232841234
+     ],
+     "max": [
+      2.7716619085253447,
+      0.023,
+      20.05124423284123
+     ],
+     "yaw": -6.7740591593029915,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      2.5624167305756904,
+      0,
+      20.283570625475182
+     ],
+     "max": [
+      3.4635822519736603,
+      0.023,
+      20.51357062547518
+     ],
+     "yaw": -6.970408700152354,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      3.1508466138258315,
+      0,
+      20.872000508725325
+     ],
+     "max": [
+      4.052012135223801,
+      0.023,
+      21.10200050872532
+     ],
+     "yaw": -7.166758241001715,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      3.613173006459782,
+      0,
+      21.56392085217364
+     ],
+     "max": [
+      4.514338527857751,
+      0.023,
+      21.79392085217364
+     ],
+     "yaw": -7.3631077818510775,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      3.9316289644842426,
+      0,
+      22.33274154505481
+     ],
+     "max": [
+      4.832794485882212,
+      0.023,
+      22.562741545054806
+     ],
+     "yaw": -7.55945732270044,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      4.093976404024492,
+      0,
+      23.148917239301017
+     ],
+     "max": [
+      4.995141925422461,
+      0.023,
+      23.378917239301014
+     ],
+     "yaw": -7.755806863549802,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      0.32,
+      0.02,
+      0.32
+     ],
+     "max": [
+      3.84,
+      0.07,
+      1.904
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      0.32,
+      0.02,
+      1.904
+     ],
+     "max": [
+      3.463,
+      0.07,
+      2.56
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      0.32,
+      0.02,
+      2.56
+     ],
+     "max": [
+      3.035,
+      0.07,
+      3.064
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      0.32,
+      0.02,
+      3.064
+     ],
+     "max": [
+      2.525,
+      0.07,
+      3.488
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      0.32,
+      0.02,
+      3.488
+     ],
+     "max": [
+      1.948,
+      0.07,
+      3.82
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0.02,
+      -4
+     ],
+     "max": [
+      0.31,
+      0.07,
+      0.31
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0.02,
+      0.31
+     ],
+     "max": [
+      0.31,
+      0.07,
+      0.32
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#d8d8d8"
+     }
+    },
+    {
+     "min": [
+      0.31,
+      0.02,
+      -4
+     ],
+     "max": [
+      0.32,
+      0.07,
+      0.32
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#d8d8d8"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0.02,
+      0.32
+     ],
+     "max": [
+      0.32,
+      0.07,
+      3.82
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      0.32,
+      0.02,
+      -4
+     ],
+     "max": [
+      3.82,
+      0.07,
+      0.32
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0.02,
+      3.82
+     ],
+     "max": [
+      0.32,
+      0.07,
+      4.22
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      3.82,
+      0.02,
+      -4
+     ],
+     "max": [
+      4.22,
+      0.07,
+      0.32
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0,
+      -4
+     ],
+     "max": [
+      0.32,
+      0.02,
+      4.68
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_asphalt",
+      "tint": "#4f5053"
+     }
+    },
+    {
+     "min": [
+      0.32,
+      0,
+      -4
+     ],
+     "max": [
+      4.68,
+      0.02,
+      0.32
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_asphalt",
+      "tint": "#4f5053"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0,
+      4.45
+     ],
+     "max": [
+      0.32,
+      0.023,
+      4.68
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      4.45,
+      0,
+      -4
+     ],
+     "max": [
+      4.68,
+      0.023,
+      0.32
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      3.5995200694677543,
+      0.02,
+      0.4826634192193742
+     ],
+     "max": [
+      4.404846907906503,
+      0.07,
+      0.8826634192193743
+     ],
+     "yaw": -1.6689710972195777,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      3.458015822989798,
+      0.02,
+      1.1940533058415108
+     ],
+     "max": [
+      4.263342661428546,
+      0.07,
+      1.5940533058415107
+     ],
+     "yaw": -1.8653206380689396,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      3.1804452588695393,
+      0.02,
+      1.8641679262561912
+     ],
+     "max": [
+      3.985772097308288,
+      0.07,
+      2.2641679262561913
+     ],
+     "yaw": -2.061670178918302,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      2.7774752582227524,
+      0.02,
+      2.467255151405488
+     ],
+     "max": [
+      3.582802096661501,
+      0.07,
+      2.8672551514054883
+     ],
+     "yaw": -2.2580197197676637,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      2.2645917321861138,
+      0.02,
+      2.980138677442126
+     ],
+     "max": [
+      3.0699185706248624,
+      0.07,
+      3.3801386774421265
+     ],
+     "yaw": -2.454369260617026,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      1.6615045070368177,
+      0.02,
+      3.383108678088913
+     ],
+     "max": [
+      2.4668313454755664,
+      0.07,
+      3.7831086780889134
+     ],
+     "yaw": -2.650718801466388,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      0.9913898866221366,
+      0.02,
+      3.6606792422091727
+     ],
+     "max": [
+      1.796716725060885,
+      0.07,
+      4.060679242209173
+     ],
+     "yaw": -2.84706834231575,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      0.2800000000000007,
+      0.02,
+      3.8021834886871284
+     ],
+     "max": [
+      1.085326838438749,
+      0.07,
+      4.202183488687129
+     ],
+     "yaw": -3.043417883165112,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      4.093976404024492,
+      0,
+      0.6210827606989848
+     ],
+     "max": [
+      4.995141925422461,
+      0.023,
+      0.8510827606989848
+     ],
+     "yaw": -1.6689710972195777,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      3.9316289644842426,
+      0,
+      1.4372584549451928
+     ],
+     "max": [
+      4.832794485882212,
+      0.023,
+      1.6672584549451928
+     ],
+     "yaw": -1.8653206380689396,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      3.6131730064597827,
+      0,
+      2.2060791478263595
+     ],
+     "max": [
+      4.514338527857752,
+      0.023,
+      2.43607914782636
+     ],
+     "yaw": -2.061670178918302,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      3.1508466138258333,
+      0,
+      2.8979994912746747
+     ],
+     "max": [
+      4.052012135223803,
+      0.023,
+      3.127999491274675
+     ],
+     "yaw": -2.2580197197676637,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      2.5624167305756904,
+      0,
+      3.4864293745248176
+     ],
+     "max": [
+      3.4635822519736594,
+      0.023,
+      3.716429374524818
+     ],
+     "yaw": -2.454369260617026,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      1.8704963871273759,
+      0,
+      3.948755767158767
+     ],
+     "max": [
+      2.7716619085253456,
+      0.023,
+      4.178755767158767
+     ],
+     "yaw": -2.650718801466388,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      1.101675694246208,
+      0,
+      4.267211725183227
+     ],
+     "max": [
+      2.0028412156441773,
+      0.023,
+      4.497211725183227
+     ],
+     "yaw": -2.84706834231575,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      0.28550000000000075,
+      0,
+      4.429559164723476
+     ],
+     "max": [
+      1.1866655213979702,
+      0.023,
+      4.659559164723476
+     ],
+     "yaw": -3.043417883165112,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      20.16,
+      0.02,
+      0.32
+     ],
+     "max": [
+      23.68,
+      0.07,
+      1.904
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      20.537,
+      0.02,
+      1.904
+     ],
+     "max": [
+      23.68,
+      0.07,
+      2.56
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      20.965,
+      0.02,
+      2.56
+     ],
+     "max": [
+      23.68,
+      0.07,
+      3.064
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      21.475,
+      0.02,
+      3.064
+     ],
+     "max": [
+      23.68,
+      0.07,
+      3.488
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      22.052,
+      0.02,
+      3.488
+     ],
+     "max": [
+      23.68,
+      0.07,
+      3.82
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      23.69,
+      0.02,
+      -4
+     ],
+     "max": [
+      28,
+      0.07,
+      0.31
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      23.69,
+      0.02,
+      0.31
+     ],
+     "max": [
+      28,
+      0.07,
+      0.32
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#d8d8d8"
+     }
+    },
+    {
+     "min": [
+      23.68,
+      0.02,
+      -4
+     ],
+     "max": [
+      23.69,
+      0.07,
+      0.32
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#d8d8d8"
+     }
+    },
+    {
+     "min": [
+      23.68,
+      0.02,
+      0.32
+     ],
+     "max": [
+      28,
+      0.07,
+      3.82
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      20.18,
+      0.02,
+      -4
+     ],
+     "max": [
+      23.68,
+      0.07,
+      0.32
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement"
+     }
+    },
+    {
+     "min": [
+      23.68,
+      0.02,
+      3.82
+     ],
+     "max": [
+      28,
+      0.07,
+      4.22
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      19.78,
+      0.02,
+      -4
+     ],
+     "max": [
+      20.18,
+      0.07,
+      0.32
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      23.68,
+      0,
+      -4
+     ],
+     "max": [
+      28,
+      0.02,
+      4.68
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_asphalt",
+      "tint": "#4f5053"
+     }
+    },
+    {
+     "min": [
+      19.32,
+      0,
+      -4
+     ],
+     "max": [
+      23.68,
+      0.02,
+      0.32
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_asphalt",
+      "tint": "#4f5053"
+     }
+    },
+    {
+     "min": [
+      23.68,
+      0,
+      4.45
+     ],
+     "max": [
+      28,
+      0.023,
+      4.68
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      19.32,
+      0,
+      -4
+     ],
+     "max": [
+      19.55,
+      0.023,
+      0.32
+     ],
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      22.914673161561254,
+      0.02,
+      3.8021834886871284
+     ],
+     "max": [
+      23.72,
+      0.07,
+      4.202183488687129
+     ],
+     "yaw": -3.2397674240144743,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      22.203283274939118,
+      0.02,
+      3.6606792422091727
+     ],
+     "max": [
+      23.008610113377863,
+      0.07,
+      4.060679242209173
+     ],
+     "yaw": -3.436116964863836,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      21.533168654524435,
+      0.02,
+      3.3831086780889135
+     ],
+     "max": [
+      22.33849549296318,
+      0.07,
+      3.783108678088914
+     ],
+     "yaw": -3.6324665057131984,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      20.93008142937514,
+      0.02,
+      2.980138677442127
+     ],
+     "max": [
+      21.735408267813884,
+      0.07,
+      3.3801386774421274
+     ],
+     "yaw": -3.8288160465625602,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      20.4171979033385,
+      0.02,
+      2.467255151405488
+     ],
+     "max": [
+      21.222524741777246,
+      0.07,
+      2.8672551514054883
+     ],
+     "yaw": -4.025165587411923,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      20.014227902691715,
+      0.02,
+      1.864167926256192
+     ],
+     "max": [
+      20.81955474113046,
+      0.07,
+      2.2641679262561922
+     ],
+     "yaw": -4.221515128261284,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      19.736657338571455,
+      0.02,
+      1.194053305841511
+     ],
+     "max": [
+      20.5419841770102,
+      0.07,
+      1.594053305841511
+     ],
+     "yaw": -4.417864669110647,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      19.595153092093497,
+      0.02,
+      0.482663419219375
+     ],
+     "max": [
+      20.400479930532242,
+      0.07,
+      0.882663419219375
+     ],
+     "yaw": -4.614214209960009,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_pavement",
+      "tint": "#e6e6e6"
+     }
+    },
+    {
+     "min": [
+      22.81333447860203,
+      0,
+      4.429559164723476
+     ],
+     "max": [
+      23.7145,
+      0.023,
+      4.659559164723476
+     ],
+     "yaw": -3.2397674240144743,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      21.997158784355822,
+      0,
+      4.267211725183227
+     ],
+     "max": [
+      22.898324305753793,
+      0.023,
+      4.497211725183227
+     ],
+     "yaw": -3.436116964863836,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      21.228338091474654,
+      0,
+      3.948755767158767
+     ],
+     "max": [
+      22.129503612872625,
+      0.023,
+      4.178755767158767
+     ],
+     "yaw": -3.6324665057131984,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      20.536417748026338,
+      0,
+      3.486429374524819
+     ],
+     "max": [
+      21.43758326942431,
+      0.023,
+      3.7164293745248194
+     ],
+     "yaw": -3.8288160465625602,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      19.947987864776195,
+      0,
+      2.8979994912746747
+     ],
+     "max": [
+      20.849153386174166,
+      0.023,
+      3.127999491274675
+     ],
+     "yaw": -4.025165587411923,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      19.485661472142247,
+      0,
+      2.206079147826361
+     ],
+     "max": [
+      20.386826993540218,
+      0.023,
+      2.4360791478263613
+     ],
+     "yaw": -4.221515128261284,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      19.16720551411779,
+      0,
+      1.437258454945193
+     ],
+     "max": [
+      20.06837103551576,
+      0.023,
+      1.667258454945193
+     ],
+     "yaw": -4.417864669110647,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    },
+    {
+     "min": [
+      19.004858074577538,
+      0,
+      0.6210827606989857
+     ],
+     "max": [
+      19.90602359597551,
+      0.023,
+      0.8510827606989857
+     ],
+     "yaw": -4.614214209960009,
+     "kind": "trim",
+     "surface": {
+      "material": "core.city_road_paint",
+      "tint": "#979b9c"
+     }
+    }
+   ]
   },
   {
    "id": "core.yard",
@@ -2760,7 +6078,7 @@
     }
    ],
    "model": {
-    "file": "city/brownstone.glb"
+    "file": "packs/city_brownstone.glb"
    }
   },
   {
@@ -2951,7 +6269,7 @@
     }
    ],
    "model": {
-    "file": "city/midrise.glb"
+    "file": "packs/city_midrise.glb"
    }
   },
   {
@@ -3387,7 +6705,7 @@
     }
    ],
    "model": {
-    "file": "city/highrise.glb"
+    "file": "packs/city_highrise.glb"
    }
   },
   {
@@ -207579,9 +210897,9 @@
   }
  },
  "styleMap": {
-  "geometry": "739dacb1250ddab6369d42d2",
+  "geometry": "2d419a0d9e31cb1f949d1fbf",
   "decor": "efa30465ca11972a9240e9e4",
-  "facades": "f8e8b7a4db60fadf3732d3c9",
+  "facades": "2ebe0314e4a016db759da140",
   "panes": "30408ff132c5fcd098c101b4",
   "issues": "b1ff99dc5bc8aea7533c7494",
   "dressing": "87f730a1dc950cda5ecddebd"

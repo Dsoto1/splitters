@@ -439,12 +439,7 @@
       "creatures/puglin.glb"
     ],
     "quaternius-downtown-city": [
-      "city/brownstone.glb",
-      "city/crossroads.glb",
-      "city/facades.glb",
-      "city/highrise.glb",
-      "city/midrise.glb",
-      "city/street.glb"
+      "city/facades.glb"
     ],
     "quaternius-house-interior": [
       "props/hm_armchair.glb",

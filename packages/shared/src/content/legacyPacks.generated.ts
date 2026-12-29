@@ -550,11 +550,6 @@ export const LEGACY_PACK_PROPS: readonly string[] = [
 
 /** The tiles drawn with a model of theirs: as the props, a map keeps what it has and nobody places one anew. */
 export const LEGACY_PACK_TILES: readonly string[] = [
-  'city.brownstone',
-  'city.crossroads',
-  'city.highrise',
-  'city.midrise',
-  'city.street',
   'neon.block_n',
   'neon.shop_a',
   'neon.tower_a',

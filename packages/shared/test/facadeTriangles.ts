@@ -1,5 +1,5 @@
-// What a facade drawn from models looks like from any place: the models' own triangles (public/city/facades.glb and the
-// packs' own files), each piece placed as the game places it. facadeCorners.test.ts and parapets.test.ts look at them.
+// What a facade drawn from models looks like from any place: the models' own triangles (public/packs/facades_*.glb), each
+// piece placed as the game places it. facadeCorners.test.ts and parapets.test.ts look at them.
 import { readFileSync } from 'node:fs';
 import { FACADE_FILES, buildFacades, type FacadePiece, type MapDocument } from '../src/index.ts';
 

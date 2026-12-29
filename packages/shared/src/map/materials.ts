@@ -143,6 +143,8 @@ export const PATTERN_IDS = [
   'fan_tile',
   /** Painted level boards worn through to the wood (the accent) in ragged lanes running down (512 px over 8 m). */
   'worn_boards',
+  /** Pavement concrete: the base, softly uneven, broad stains toward the accent and two hairline cracks (512 px over 7 m; `core.city_pavement`). */
+  'pavement',
 ] as const;
 export type PatternId = (typeof PATTERN_IDS)[number];
 

@@ -1001,27 +1001,26 @@ Tested in `test/buildUp.test.ts` (the owner's room in every turn, sides as built
 neighbour's choice, a High wall, the refusals, ways up) and the `editorground` e2e flow (the owner's case on Level 1,
 then a window and a wall on the new storey).
 
-## City kit (Quaternius Downtown City MegaKit, 4/3 scale)
+## City kit
 
-The kit is scaled by 4/3 so its 3 m storeys are our 4 m levels and three of
-its 2 m bays fit an 8 m cell side (`tools/content/prepare-city.mjs` builds
-`packages/client/public/city/` from the download; the kit itself stays out
-of the repo).
-
-**MapMaker doesn't offer its buildings and streets any more** (2026-12-25; it is one of the two old packs:
-docs/CONTENT_PIPELINE.md, "Who made it"). A map keeps the ones it has; for a new road take our Street and Intersection,
-for a building rooms with a facade, until we have city buildings of our own.
+Our own since 2026-12-28 (before that Quaternius' Downtown City MegaKit, whose sizes and look they keep, so maps with
+them stand as they stood; the skyline past a border still wears that kit's fronts: `tools/content/prepare-city.mjs`).
+Storeys are our 4 m levels, and three window bays fit an 8 m cell side.
 
 - **Buildings**: Brownstone (2 × 2 cells), Midrise
   (2 × 2) and Office Block (3 × 3). Each is a solid block the height of the
   model (stand on the roof); its street face is local north. Nothing builds a
-  wall against one.
+  wall against one. Drawn and painted in code, one mesh and one picture each,
+  with a coarse copy past 80 m (`tools/content/city-buildings.mjs`;
+  docs/CONTENT_PIPELINE.md, "City buildings"). What stands out of the block (the brownstone's steps and rail, sills,
+  cornices) is only drawn: a shot stops at the block.
 - **Streets**: City Street (1 cell along the road, 2 across)
   and City Crossroads (4 × 4). Open ground with open edges: streets join each
-  other, courtyards and plazas without walls. The kerbs are flattened to a
-  few centimetres, so the whole tile is walked at floor height.
+  other, courtyards and plazas without walls. They are drawn as boxes in the
+  tile's own list (`content/tiles/core.json`: asphalt, paint, kerbs, slabs), at
+  most 7 cm high and never in the way, so the whole tile is walked at floor height.
 - **Facades** (room option *Facade*: city brick, shopfront and brick, or
-  painted plaster; the Style Pack facades are below): the outside of a room's walls is dressed bay by bay,
+  painted plaster, our own, modelled in code; the Style Pack facades are below): the outside of a room's walls is dressed bay by bay,
   windows and plain wall in turn on upper floors (a shopfront or brick base
   on the ground floor), bands over doorways and under windows, a cornice
   where nothing is built above and columns on the outer corners, which go on
@@ -1033,7 +1032,7 @@ for a building rooms with a facade, until we have city buildings of our own.
   Downtown (`maps/downtown.json`) shows all of it.
 - **Rooftop walls** (owner, 2026-12-23; `map/parapets.ts`; the orbital hull, glass and neon facades too): what a facade
   puts over the roof line, its parapet and the corner columns, is solid. It stops rounds, sight and somebody lying flat,
-  by a few boxes along the model's own outline. The city kit's are sheets a few centimetres thick, and a round takes
+  by a few boxes along the model's own outline. The city's are a few centimetres thick, and a round takes
   them for the wall they stand for (`WorldBox.thick`): pistols, SMGs, rifles and light machine guns stop, heavier rounds
   get through weakened (none through neon's concrete). The wall opens, in the picture and the collision alike, where a
   way leads onto the roof: at a ladder's top its own width and 45 cm more on either side; as wide as the floor, block or

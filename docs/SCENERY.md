@@ -212,6 +212,6 @@ brush**.
 - Scenery shapes, the starfield and the window texture are generated in code.
 - Borders: cliffs, blocks, sea, wires and the far-row conifers are generated in
   code; the forest's front row is the Quaternius Ultimate Nature pack (CC0,
-  `nt_*` props), the city facades the Quaternius Downtown City kit (CC0), the
+  `nt_*` props), the skyline's front row the Quaternius Downtown City kit (CC0; a room's facades are our own), the
   cliff strata the ambientCG Travertine009 texture (CC0). The fence hum and zap
   are synthesised (`hum` and `arc` recipes).

@@ -249,6 +249,20 @@ accepts for our own work:
 - `node tools/content/prepare-packs.mjs` writes the Orbital Station and Neon
   Megacity props' sources to `assets-src/tiletrigger-stylepacks/` and the
   facade files to `public/packs` on every run.
+- **City fronts** (`tools/content/city-fronts.mjs`, written by the same command to `public/packs/facades_city.glb`): the
+  brick, plaster and shop fronts of the room option Facade. 22 pieces share one sheet painted in code (1024 px: brick at
+  192 px a metre, stone, render, paint, panes) and one material, so a piece is one draw however many bays use it. Every
+  panel is a closed body 31 cm deep whose face laps its neighbour's by 1 mm, so no light comes through a joint and
+  nobody looks in from beside; `facadeCorners.test.ts` and `parapets.test.ts` hold the pieces to that and to the
+  collision over the roof line. The stone lines along the top of a brick front (a string course and the coping) are in one
+  piece, `Cornice_Brick_Center`; `STONE_LINES = false` in the script and a new run leave them out. A new piece: a `Piece` there, its name in `FACADE_SETS` (`map/geometry.ts`).
+- **City buildings** (`tools/content/city-buildings.mjs`, the same command, `public/packs/city_brownstone.glb`,
+  `city_midrise.glb`, `city_highrise.glb`): the whole buildings behind the tiles of those names. Each is one joined mesh in
+  one material on a 1024 px sheet painted in code (shared drawing code: `tools/content/painted.mjs`), so all of a kind on a
+  map are one draw, and has a second node, `<name>_lod`, that stands in for it past 80 m (extras `lod` and `distance`,
+  as every tile model may have). Bricks are cut at their repeat (a wall is a few wide faces, not one a repeat), windows
+  are panes with painted bars. `city-buildings.test.mjs` holds them to their budgets, to the tile's box, and to no two
+  faces in one plane over each other.
 - `node tools/content/build-kit-props.mjs` writes the Military Compound and
   Frontier Dust props (flat colours, a few hundred to 2,700 triangles each) to
   `assets-src/tiletrigger-kit/`. A piece with real surfaces
@@ -271,7 +285,7 @@ accepts for our own work:
 **Many copies of one model file** (the facade files at every bay, a border's wall panels) are drawn as thin copies
 through `thinCopies` (`packages/client/src/content/thinCopies.ts`), never by hand: a glTF file's transform mirrors its
 meshes, and the engine turns the faces of a mirrored mesh but not of mirrored copies, so without it every copy is drawn
-inside out (December 2026, FACADE-SIDES; `facadeSides.test.ts` checks every piece of the three facade files and every
+inside out (December 2026, FACADE-SIDES; `facadeSides.test.ts` checks every piece of the facade files and every
 wall a border can be made of). The merged shadows (`game/shadowProxy.ts`) follow the same rule.
 
 `prepare-props.mjs` then builds them like any in-repo pack. The 05, 06 and 08
@@ -2246,8 +2260,8 @@ the two, by pack: 695 on 2026-12-23 (544 props, 50 character files, 46 weapon, v
   the browser stops at one with the reason (`MapActions.placeProp`). They read the list through the table it writes,
   `packages/shared/src/content/legacyPacks.generated.ts` (`RETIRED_PROPS`, `editor/paletteCatalog.ts`). A map that has one
   opens, draws, plays, saves and copies it as before.
-- **Nor one of the 11 tiles drawn with a model on the list** (2026-12-25: Brownstone, Midrise, Office Block, City Street,
-  City Crossroads and Neon Megacity's six): no card, not in the tile inspector's Type list but for the tile's own, in no
+- **Nor one of the 6 tiles drawn with a model on the list** (Neon Megacity's towers, shop and apartment block; the
+  city's three buildings and two streets were on it from 2026-12-25 until ours stood in their place on 2026-12-28): no card, not in the tile inspector's Type list but for the tile's own, in no
   Style Pack, refused in a step list. The same tool finds them (`model` in `content/tiles/*.json`) and writes them beside
   the props (`LEGACY_PACK_TILES`), so a tile that gets a model of ours is offered again with nothing else to change.
 - **Known exceptions, until a piece of ours stands in the old one's place.** An old piece still gets onto a map anew by
