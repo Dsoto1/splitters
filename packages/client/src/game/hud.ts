@@ -297,7 +297,7 @@ export class Hud {
   /** The match's mode, for the scoreboard: its objective column, and co-op as one list. */
   setBoardMode(mode: string): void {
     this.killsCol = killsColumn(mode);
-    this.objLabel = mode === 'core.ctf' || mode === 'core.forts' ? 'Caps' : mode === 'core.bomb' ? 'Bomb' : mode === 'core.hostage' ? 'Saves' : mode === 'core.breakthrough' ? 'Obj' : null;
+    this.objLabel = mode === 'core.ctf' || mode === 'core.forts' ? 'Caps' : mode === 'core.bomb' ? 'Bomb' : mode === 'core.hostage' ? 'Saves' : mode === 'core.breakthrough' ? 'Obj' : mode === 'core.lastman' ? 'Won' : null;
     this.coop = mode === 'core.coop' || mode === 'core.zombies' || mode === 'core.horde';
   }
 
@@ -716,8 +716,10 @@ export class Hud {
   }
 
   /** Several players on this screen: this screen's player in `slot`, for the strip of a mode without teams. */
-  stripSeat(slot: number, scores: readonly ScoreEntry[], color: string): StripSeat {
-    return { name: this.rosterName(slot), color, kills: scores.find((s) => s.s === slot)?.k ?? 0, alive: !!this.alive.get(slot) };
+  stripSeat(slot: number, scores: readonly ScoreEntry[], color: string, rounds = false): StripSeat {
+    const s = scores.find((e) => e.s === slot);
+    // (`rounds`: the rounds won instead, as the boxes beside the timer with one player.)
+    return { name: this.rosterName(slot), color, kills: (rounds ? s?.o : s?.k) ?? 0, alive: !!this.alive.get(slot) };
   }
 
   setPortrait(src: string): void {
@@ -752,8 +754,10 @@ export class Hud {
       left = box(totals.get(own.id) ?? 0, own.name, own.color, this.teams.indexOf(own), '', own.plate);
       right = box(totals.get(rival.id) ?? 0, rival.name, rival.color, this.teams.indexOf(rival), this.teams.length > 2 ? ' · lead' : '', rival.plate);
     } else if (!coop) {
-      const me = scores.find((s) => s.s === localSlot)?.k ?? 0;
-      const best = scores.filter((s) => s.s !== localSlot).reduce((m, s) => Math.max(m, s.k), 0);
+      // (Last Man Standing of more than one round: the rounds won; in one round the kills, which decide it when time runs out.)
+      const of = (s?: ScoreEntry) => (this.objLabel === 'Won' && limit !== 1 ? s?.o : s?.k) ?? 0;
+      const me = of(scores.find((s) => s.s === localSlot));
+      const best = scores.filter((s) => s.s !== localSlot).reduce((m, s) => Math.max(m, of(s)), 0);
       left = box(me, 'You', '#00d1ff');
       right = box(best, 'Leader', '#ff8a3d');
     }
@@ -1422,7 +1426,7 @@ export class Hud {
     const color = (slot: number | null) => (slot === null ? '#ccc' : this.nameColor(slot, localSlot));
     // With Ranks & badges on, the rank badge and title before the name (feedName; a rank-up redraws it: feedRankUp).
     const name = (slot: number | null) => `<span style="color:${color(slot)}"${slot === null ? '' : ` data-rs="${slot}"`}>${this.feedName(slot)}</span>`;
-    line.innerHTML = killer === null ? `${name(victim)} ${HAZARD_DEATHS[weapon] ?? 'blew themselves up'}` : `${name(killer)} <small>${escapeHtml(weaponLabel(weapon))}</small> ${name(victim)}`;
+    line.innerHTML = killer === null ? `${name(victim)}\u00a0${HAZARD_DEATHS[weapon] ?? 'blew themselves up'}` : `${name(killer)} <small>${escapeHtml(weaponLabel(weapon))}</small> ${name(victim)}`;
     // Weapon icon between the names (reference board), rendered from the weapon's model.
     const icon = killer !== null ? weaponIcon(weapon) : null;
     const label = line.querySelector('small');
@@ -2053,7 +2057,7 @@ export class Hud {
         ...(who !== 'bot' ? { hl: who, ...(tag ? { tag } : {}) } : {}),
       };
     };
-    const sorted = [...scores].sort((a, b) => b.k - a.k || (b.o ?? 0) - (a.o ?? 0) || (b.a ?? 0) - (a.a ?? 0) || a.d - b.d || a.s - b.s);
+    const sorted = [...scores].sort((a, b) => (this.objLabel === 'Won' ? (b.o ?? 0) - (a.o ?? 0) : 0) || b.k - a.k || (b.o ?? 0) - (a.o ?? 0) || (b.a ?? 0) - (a.a ?? 0) || a.d - b.d || a.s - b.s);
     const clock = this.timer.textContent ? ` · ${this.timer.textContent} left` : '';
     const watching = [...this.roster.values()].filter((p) => p.sp).map((p) => p.name);
     const spectators = watching.length ? `Spectating: ${watching.join(', ')}` : '';
