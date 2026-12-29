@@ -19,7 +19,7 @@ import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import type { EditRect, FaceCache, MapDocument, MapEntity, MapPath, MapWeather, PropEntity, PropFlats, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
-import { editRegion, rememberTerrainCuts, fixtureGap, groundRegion, regionTest, cutsRegion, pathsMeet, drawnLine, pathDrawLevels, pathJoins, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, tunnelEndKey, tunnelJoins, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedEntityY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
+import { editRegion, rememberTerrainCuts, fixtureGap, groundRegion, regionTest, cutsRegion, pathsMeet, drawnLine, pathDrawLevels, pathJoins, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, tunnelEndKey, tunnelJoins, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloorsAgain, type GroundUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedEntityY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
@@ -579,7 +579,8 @@ export class EditorView {
       this.laid = { from: doc.terrain, paths: doc.paths, bores: roadCuts, terrain: kept ?? withPathsLaid(doc, bores).terrain };
     }
     const laid = this.laid.terrain;
-    const ground = laid ? terrainUnderFloors({ ...doc, terrain: laid }, all) : null;
+    this.underFloors = laid ? terrainUnderFloorsAgain(this.underFloors, { ...doc, terrain: laid }, all) : null;
+    const ground = this.underFloors?.ground ?? null;
     // The floors moved but the ground came out the same: it stays the same terrain (nothing to rebuild).
     const same = !!ground && ground !== laid && this.shownLaid === laid && !!this.shownTerrain && this.shownTerrain !== laid && sameHeights(ground, this.shownTerrain);
     const was = this.shownTerrain;
@@ -717,6 +718,9 @@ export class EditorView {
     this.redraws.paths += redrawn;
     this.redraws.pathsKept += now.length - redrawn;
   }
+
+  /** The ground under the floors as last worked out: an edit works out again what lies round it. */
+  private underFloors: GroundUnderFloors | null = null;
 
   /** The tiles the window glass was last built from (setMap). */
   private glassFor: { tiles: readonly TilePlacement[]; cell: number; level: number } | null = null;
