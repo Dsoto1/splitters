@@ -182,7 +182,7 @@
         "1": "First version (St. Jasper's mess hall, 2026-12-29: \"a real walk-in freezer\"): insulated pale panels 10 cm thick round a room one steps into, an opening 2 m wide and 2.6 m high in a steel frame for a door of the map's own (the Room size), a fan housing under the ceiling, a wire rack of frozen goods along the back. Its fans stand still and it makes no light and no mist."
       },
       "size": [
-        3.1,
+        2.4,
         2.95,
         2.4
       ],
@@ -197,7 +197,7 @@
           2.6
         ],
         "rack": [
-          2.7,
+          2.1,
           1.95,
           0.5
         ]

@@ -332,7 +332,7 @@ export const coldRoomMesh = piece((m, seed, size, g, look, level) => {
   }
   if (level === 0) {
     // By the opening: the thermometer's plate.
-    box(m, [O + 0.16, 1.5, Z - 0.012], [O + 0.36, 1.72, Z], lit(hex('#d7dade')), ['nz']);
+    box(m, [O + 0.11, 1.52, Z - 0.012], [O + 0.18, 1.7, Z], lit(hex('#d7dade')), ['nz']);
     m.boxes = [
       [-X, 0, -Z, -X + T, h, Z], [X - T, 0, -Z, X, h, Z], [-X + T, 0, -Z, X - T, h, -Z + T],
       [-X + T, 0, Z - T, -O, h, Z], [O, 0, Z - T, X - T, h, Z], [-O, oh, Z - T, O, h, Z],

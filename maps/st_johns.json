@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_xgfxobq7uqqkjdra",
-      "revision": 207,
-      "contentHash": "sha256:9d1c91e37c47a76e320d4ba05368c344a9e066af57e94459ef4ceea12061d1fa",
+      "versionId": "v_6g6urxbgyqw3fmlk",
+      "revision": 208,
+      "contentHash": "sha256:7da8585633bd4cfebdc32d8f2cc3b7033ec1c48374d02f50656059afb2645751",
       "schemaVersion": 82,
-      "releasedAt": "2026-12-29T16:36:40.689Z"
+      "releasedAt": "2026-12-29T18:25:57.459Z"
     },
     "category": "modern"
   },
@@ -35446,12 +35446,12 @@
     },
     {
       "id": "prop_chr9yvfz2z",
-      "kind": "prop",
       "position": [
         54.3,
         1,
         126.5
       ],
+      "kind": "prop",
       "model": "kit.table.mess_small",
       "yaw": 0,
       "scale": 1,
@@ -35460,18 +35460,18 @@
     },
     {
       "id": "prop_xr3xzjmxta",
-      "kind": "prop",
       "position": [
         -83.2,
         -0.65,
         -115.6
       ],
+      "kind": "prop",
       "model": "kit.table.desk",
       "yaw": 0,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 1
+      "variant": 1,
+      "tint": null
     }
   ],
   "factions": [],
@@ -39695,26 +39695,6 @@
       }
     },
     {
-      "id": "setpiece_2nh2c4huvp",
-      "piece": "setpiece.corner_tower_square",
-      "x": -6,
-      "y": -10,
-      "z": 0,
-      "rotation": 0,
-      "mirror": false,
-      "overrides": {
-        "roles": {
-          "stone": {
-            "material": "core.pbr_collegiate_rubble",
-            "tint": "#fffaed"
-          }
-        },
-        "options": {
-          "top": "corner"
-        }
-      }
-    },
-    {
       "id": "setpiece_a3c0dpzi2u",
       "piece": "setpiece.stair_end_bay_3",
       "x": 0,
@@ -41511,7 +41491,7 @@
         "options": {
           "rails": "metal",
           "front": "over_door",
-          "head": "open"
+          "head": "cover_slits"
         }
       }
     },

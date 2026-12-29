@@ -828,8 +828,8 @@ function roofLookout(court = false): TileDefinition {
     const bronze = (box: Box, tint: string): Box => paint(box, 'collegiate_trim', tint);
     both((s) => {
       const [x, y] = [s * SIDES.x, SIDES.y - 0.02];
-      const plate = [bronze(trim(x - 0.33, y - 0.5, N - 0.05, x + 0.33, y + 0.36, N - 0.012), '#5a4427'), bronze(trim(x - 0.29, y - 0.46, N - 0.058, x + 0.29, y + 0.32, N - 0.05), '#7a5c33')];
-      for (let i = 0; i < 6; i++) plate.push(bronze(trim(x - (i ? 0.22 : 0.14), y + 0.2 - i * 0.1, N - 0.064, x + (i ? 0.22 : 0.14), y + (i ? 0.225 : 0.25) - i * 0.1, N - 0.058), '#c2a062'));
+      const plate = [bronze(trim(x - 0.33, y - 0.5, N - 0.05, x + 0.33, y + 0.36, N - 0.012), '#3d3020'), bronze(trim(x - 0.29, y - 0.46, N - 0.058, x + 0.29, y + 0.32, N - 0.05), '#5b4830')];
+      for (let i = 0; i < 6; i++) plate.push(bronze(trim(x - (i ? 0.22 : 0.14), y + 0.2 - i * 0.1, N - 0.064, x + (i ? 0.22 : 0.14), y + (i ? 0.225 : 0.25) - i * 0.1, N - 0.058), '#87714c'));
       return plate;
     });
   }
@@ -965,8 +965,8 @@ export const ROOF_STAIR_COVER = { half: 4.16, wall: 0.78, inner: 3.95, front: 4.
  *
  * Like the Roof Tower it hangs down from the cell over the roof (cell y -4 m), so the stair and its rail under it stay as they are.
  *
- * `slits`: on the bay's two outer walls below (west and south), on the two floors under the roof, two narrow dark slits each in pale
- * surrounds, as tall as the sash windows beside them (0.9 to 3 m). Blind: 8 cm proud of the wall, nothing opens.
+ * `slits`: on the bay's two outer walls below, west on the two floors under the roof, south on the top one, two narrow dark slits a
+ * floor in pale surrounds, as tall as the sash windows beside them (0.9 to 3 m). Blind: 5 cm proud of a built facade (0.14 m), nothing opens.
  */
 function roofStairCover(slits = false): TileDefinition {
   const { half: H, wall: T, inner: F, front: Z, ceiling, band, coping, merlon, arch: A } = ROOF_STAIR_COVER;
@@ -1001,10 +1001,11 @@ function roofStairCover(slits = false): TileDefinition {
   if (slits)
     for (const floor of [-8, -4])
       for (const at of [-1.6, 1.6])
-        for (const [w, y0, y1, face] of [[0.25, 0.9, 3, 4.08], [0.1, 1.05, 2.85, 4.1]] as const) {
+        for (const [w, y0, y1, face] of [[0.25, 0.9, 3, 4.19], [0.1, 1.05, 2.85, 4.215]] as const) {
           const dark = w < 0.2;
           const pair = [trim(-face, floor + y0, at - w, -3.7, floor + y1, at + w), trim(at - w, floor + y0, -face, at + w, floor + y1, -3.7)];
-          out.push(...pair.map((box) => (dark ? paint(box, 'pbr_marble_black') : box)));
+          // (The south wall's middle floor has the stair's sash window.)
+          out.push(...(floor === -8 ? pair.slice(0, 1) : pair).map((box) => (dark ? paint(box, 'pbr_marble_black') : box)));
         }
   const down = (v: readonly [number, number, number]) => [v[0], v[1] - 4, v[2]] as const;
   return {
