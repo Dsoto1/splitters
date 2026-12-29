@@ -24,6 +24,7 @@ made only on a commit that passed CI on a check branch.
 - Chaos: a Gravity Inverter waits 30 seconds, not 90. If nobody has stepped on it by then, it goes off for any enemy in its square, a floor up or down too; with none there it just goes.
 - Capture the Flag, and every mode with signs on the minimap, takes less work: a marker's changing distance no longer has the page work out the whole display again.
 - New mode: Last Man Standing. Everyone for themselves with one life a round; the last one alive wins it. Works with bots, every weapon set, split screen and online.
+- **Elimination:** bots take better care of their one life a round: they fall back sooner when hurt and leave a losing fight even with no teammate near. Rounds and scoring are unchanged.
 - Fixed: the kill feed says "Goblina fell" again; it had run the name and the word together.
 - While you hold the list of players open, the "Downed by" card and the big line step aside for it.
 - On a phone, the line under whom you watch names the buttons on the screen, not keys.
