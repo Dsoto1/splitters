@@ -1,3 +1,4 @@
+import { WEAPON_ATTACHMENTS } from '@tiletrigger/shared/attachments';
 import { DEFAULT_MOVE, gunplayOf, type ReloadRun, type ReloadSpec, type WeaponDefinition } from '@tiletrigger/shared';
 
 /**
@@ -61,12 +62,15 @@ export function reloadShape(def: WeaponDefinition): ReloadShape | null {
   if (hold && (hold.style === 'long' || hold.style === 'pistol') && def.magazine > 0 && !def.heat && shortest(g.reload) >= SEEN) {
     const span = hold.support && hold.style === 'long' ? Math.max(0.08, hold.support[2] - hold.grip[2]) : 0;
     const up = hold.support && hold.style === 'long' ? hold.support[1] - hold.grip[1] : 0;
+    // Where the gun's own magazine is, as measured for the longer one (tools/content/gun-top.mjs).
+    const mag = WEAPON_ATTACHMENTS[def.id]?.magazine?.stretch;
     out = {
       style: hold.style,
       spec: g.reload,
       weight: Math.max(0, Math.min(1, (DEFAULT_MOVE - g.handling.move) / (DEFAULT_MOVE - HEAVY_MOVE))),
-      magazine: hold.style === 'pistol' ? [0, -0.09, -0.01] : [0, up - 0.07, span * 0.5],
-      port: [0, up - 0.02, span * 0.55],
+      magazine: hold.style === 'pistol' ? [0, -0.09, -0.01] : mag ? [-0.012, mag.y - 0.045 - hold.grip[1], (mag.from + mag.to) / 2 - hold.grip[2]] : [0, up - 0.07, span * 0.5],
+      // (A revolver's cylinder is above the hand and ahead of it.)
+      port: hold.style === 'pistol' ? [-0.025, 0.045, 0.1] : [0, up - 0.02, span * 0.55],
       bolt: hold.style === 'pistol' ? [-0.035, 0.075, -0.02] : [-0.05, up + 0.04, span * 0.3],
     };
   }

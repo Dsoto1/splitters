@@ -16,7 +16,7 @@ export interface LooseMagazine {
   /** Its middle, in the gun's model space. */
   at: [number, number, number];
   /** Draw it `down` (model m) out of its seat; 0: home, drawn with the gun as ever (no draw of its own). */
-  move(down: number): void;
+  move(down: number, right?: number, ahead?: number): void;
 }
 
 const made = new WeakMap<TransformNode, LooseMagazine>();
@@ -51,10 +51,9 @@ function cutAt(m: Mesh, idx: ArrayLike<number>, toModel: Matrix, s: { y: number;
     const py = pos[i * 3 + 1]!;
     const pz = pos[i * 3 + 2]!;
     const z = px * w[2]! + py * w[6]! + pz * w[10]! + w[14]!;
-    if (z < s.from || z > s.to) continue;
-    near[i] = 1;
     y[i] = px * w[1]! + py * w[5]! + pz * w[9]! + w[13]! - s.y;
-    if (y[i]! >= 0) continue;
+    if (y[i]! >= 0 || z < s.from || z > s.to) continue;
+    near[i] = 1;
     Vector3.TransformCoordinatesFromFloatsToRef(px, py, pz, toModel, p);
     any = true;
     min.minimizeInPlace(p);
@@ -77,7 +76,9 @@ function cutAt(m: Mesh, idx: ArrayLike<number>, toModel: Matrix, s: { y: number;
     const i0 = idx[t]!;
     const i1 = idx[t + 1]!;
     const i2 = idx[t + 2]!;
-    const low = near[i0] && near[i1] && near[i2] ? (y[i0]! < 0 ? 1 : 0) + (y[i1]! < 0 ? 1 : 0) + (y[i2]! < 0 ? 1 : 0) : 0;
+    // (A triangle that reaches beyond the magazine's length is cut too, as long as what is under the cut is the magazine's.)
+    const [l0, l1, l2] = [y[i0]! < 0, y[i1]! < 0, y[i2]! < 0];
+    const low = (l0 && !near[i0]) || (l1 && !near[i1]) || (l2 && !near[i2]) ? 0 : (l0 ? 1 : 0) + (l1 ? 1 : 0) + (l2 ? 1 : 0);
     if (!low) {
       whole[n++] = i0;
       whole[n++] = i1;
@@ -172,13 +173,13 @@ export function freeMagazine(gun: TransformNode, id: string): void {
   const node = holder;
   made.set(gun, {
     at: [(min.x + max.x) / 2, (min.y + max.y) / 2, (min.z + max.z) / 2],
-    move: (down) => {
+    move: (down, right = 0, ahead = 0) => {
       const away = down > 0;
       if (node.isEnabled(false) !== away) {
         node.setEnabled(away);
         for (const x of parts) x.gun.indexCount = away ? x.rest : x.whole;
       }
-      if (away) node.position.y = -down;
+      if (away) node.position.set(right, -down, ahead);
     },
   });
 }

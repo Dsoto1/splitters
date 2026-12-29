@@ -5292,10 +5292,13 @@ export class GameView {
     }
     const was = motion.active;
     if (!was && !now) return null;
-    motion.step(dt, reloadShape(now?.def ?? def), now?.run ?? null);
+    const shape = reloadShape(now?.def ?? def);
+    motion.step(dt, shape, now?.run ?? null);
     const p = motion.active ? motion.pose : null;
     const magazine = magazineOf(this.viewmodel);
-    magazine?.move(p?.magOut ? p.mag : 0);
+    // (It goes where the hand goes.)
+    if (p?.magOut && shape) magazine?.move(p.mag, p.hand[0] - shape.magazine[0], p.hand[2] - shape.magazine[2]);
+    else magazine?.move(0);
     const grip = def.view.hold?.grip;
     carry(this.viewmodel, grip && p ? p.carry : null, grip && p ? [grip[0] + p.hand[0] + 0.012, grip[1] + p.hand[1] + 0.035, grip[2] + p.hand[2]] : [0, 0, 0]);
     const hand = p && p.away > 0 ? p : null;
