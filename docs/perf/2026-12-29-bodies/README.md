@@ -76,4 +76,18 @@ The proof asked for, the same fight twice: 25 s of what the page saw (29 bursts 
 
 A used chunk, and a used pair of parts with a joint, falls, bounces and lies within 2 mm of a new one over four seconds. In a crowd, where chunks bump into each other, up to a tenth of the places differ by more than 2 cm: Rapier takes those that meet in the order they were made. It is all for the eye only.
 
-**2 (no body for a chunk nobody can see) is next, with pictures first.**
+## 2 tried and not kept: no body for a chunk nobody can see
+
+Tried with the care it needs: a chunk is left out only if it fills no pixel at its widest, on a screen 1,350 pixels high, from 15 m nearer than it is thrown (it lives six seconds and you walk on), and by the closest look the gun in hand can give, scoped or not.
+
+| left out, seen from where twelve living fighters stand, all chunks of a minute | share |
+| --- | --- |
+| with those margins, a gun with plain sights | **12 %** |
+| the same, a 4x optic in hand | 0 % |
+| 5 m nearer, no thought of sights or scopes | 27 % |
+| no margin at all | 46 % |
+| no margin, 1,080 pixels (the count this began with, 57 to 60 %) | 56 % |
+
+With the eye in the thick of the fight it left out 1 to 24 in a hundred, and the part cost no less (1.6 to 2.2 ms with it, 0.9 to 1.5 without; the stretches with it had more going on). My estimate of 0.3 to 0.4 ms was too high: it took the chunks as they are at that moment, by the naked eye. Taken out again, nothing of it is on the branch; no pictures were made, as there is nothing to gain.
+
+**What would reach those chunks instead:** a small one far off is still thrown and seen, but flies along a worked-out arc and comes to lie on the ground found by one ray, with no body in the physics. The page has such an arc already, for when there is no physics. Nothing goes missing when somebody looks through a scope, so it can begin at three or four pixels rather than one, which should be well over half of them. Not tried.
