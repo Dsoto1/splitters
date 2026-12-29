@@ -27,7 +27,7 @@ function offered(t: Partial<TilePlacement> & { tile: string }): string[] {
   const tile: TilePlacement = { id: 'tile_one', x: 0, y: 0, z: 0, rotation: 0, ...t };
   const base = newMapDocument('Surfaces');
   const doc: MapDocument = { ...base, classicStructure: { ...base.classicStructure, tiles: [tile] } };
-  const app = { doc, setPieceLib: builtInSetPieces(), pieces: { replaceTiles: () => undefined }, paint: { paintScope: 'surface', paintStyle: { material: 'core.pbr_concrete', tint: null }, edgeGlass: null }, run: () => true, hints: { selected: () => null }, dress: null as unknown };
+  const app = { doc, setPieceLib: builtInSetPieces(), pieces: { replaceTiles: () => undefined }, paint: { paintScope: 'surface', paintStyle: { material: 'core.pbr_concrete', tint: null }, edgeGlass: null }, run: () => true, hints: { selected: () => null }, designer: { on: false }, tool: { kind: 'select' }, breakWalls: { count: () => ({ marked: 0, most: 64 }) }, dress: null as unknown };
   app.dress = new DressTool(app as never);
   const card = page.createElement('div');
   new Inspector(app as never).tileInspector(card as unknown as HTMLElement, tile);

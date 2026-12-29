@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 79,
+  "formatVersion": 81,
   "metadata": {
     "id": "test_coverage",
     "name": "Coverage Test",
@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_imyhfgbzxop4pzyw",
-      "revision": 88,
-      "contentHash": "sha256:42f68a42cbbd7e419d221c84ca98d2d6d059cf97307c31cd021814d4b7114a6c",
-      "schemaVersion": 79,
-      "releasedAt": "2026-12-27T23:37:45.907Z"
+      "versionId": "v_wsotb3x5o5hxdt3m",
+      "revision": 90,
+      "contentHash": "sha256:0811f38b3c4f5afb5299a2418c9978c89620538341e208d51e64cef4c1dddf11",
+      "schemaVersion": 81,
+      "releasedAt": "2026-12-28T18:20:14.137Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -6025,18 +6025,18 @@
     },
     {
       "id": "block_n1uu7ubi33",
-      "kind": "block",
       "position": [
         -116.5,
         0.43,
         84
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         1.28,
         0.64,
         5.5
       ],
+      "yaw": 0,
       "material": "core.pbr_steel",
       "tint": "#2e2c2a",
       "behaviour": "solid",
@@ -6047,18 +6047,18 @@
     },
     {
       "id": "block_vv2ujmeiq0",
-      "kind": "block",
       "position": [
         -116.5,
         1.085,
         83.8
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         2.86,
         0.1,
         5.9
       ],
+      "yaw": 0,
       "material": "core.pbr_steel",
       "tint": "#2e2c2a",
       "behaviour": "solid",
@@ -6069,18 +6069,18 @@
     },
     {
       "id": "block_8pa973l3g1",
-      "kind": "block",
       "position": [
         -116.5,
         1.75,
         84.99
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         1.28,
         0.62,
         3.4
       ],
+      "yaw": 0,
       "material": "core.pbr_steel",
       "tint": "#2e2c2a",
       "behaviour": "solid",
@@ -6091,18 +6091,18 @@
     },
     {
       "id": "block_n5xttmhy70",
-      "kind": "block",
       "position": [
         -116.5,
         1.42,
         84.99
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         0.62,
         1.28,
         3.4
       ],
+      "yaw": 0,
       "material": "core.pbr_steel",
       "tint": "#2e2c2a",
       "behaviour": "solid",
@@ -6113,18 +6113,18 @@
     },
     {
       "id": "block_igd4unax0o",
-      "kind": "block",
       "position": [
         -116.5,
         1.19,
         82.33
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         2.8,
         2.24,
         1.86
       ],
+      "yaw": 0,
       "material": "core.pbr_steel",
       "tint": "#2e2c2a",
       "behaviour": "solid",
@@ -6135,18 +6135,18 @@
     },
     {
       "id": "block_565n3s1gej",
-      "kind": "block",
       "position": [
         -116.5,
         1.19,
         81.15
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         2.4,
         0.5,
         0.58
       ],
+      "yaw": 0,
       "material": "core.pbr_steel",
       "tint": "#2e2c2a",
       "behaviour": "solid",
@@ -6157,18 +6157,18 @@
     },
     {
       "id": "block_d62iagtnwc",
-      "kind": "block",
       "position": [
         -116.5,
         0.9,
         76.6
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         2.54,
         0.27,
         6.4
       ],
+      "yaw": 0,
       "material": "core.pbr_weathered_planks",
       "tint": "#6a4f36",
       "behaviour": "solid",
@@ -6179,18 +6179,18 @@
     },
     {
       "id": "block_e6263le79i",
-      "kind": "block",
       "position": [
         -116.5,
         0.9,
         69.1
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         2.54,
         0.27,
         6.4
       ],
+      "yaw": 0,
       "material": "core.pbr_weathered_planks",
       "tint": "#6a4f36",
       "behaviour": "solid",
@@ -6201,13 +6201,13 @@
     },
     {
       "id": "prop_do3s337lzd",
-      "kind": "prop",
-      "model": "kit.train.locomotive",
       "position": [
         -116.5,
         0,
         84
       ],
+      "kind": "prop",
+      "model": "kit.train.locomotive",
       "yaw": 3.141592653589793,
       "scale": 1,
       "solid": false,
@@ -6215,13 +6215,13 @@
     },
     {
       "id": "prop_47gwtm0995",
-      "kind": "prop",
-      "model": "kit.train.flatcar",
       "position": [
         -116.5,
         0,
         76.6
       ],
+      "kind": "prop",
+      "model": "kit.train.flatcar",
       "yaw": 0,
       "scale": 1,
       "solid": false,
@@ -6229,13 +6229,13 @@
     },
     {
       "id": "prop_73usyabky1",
-      "kind": "prop",
-      "model": "kit.train.flatcar",
       "position": [
         -116.5,
         0,
         69.1
       ],
+      "kind": "prop",
+      "model": "kit.train.flatcar",
       "yaw": 0,
       "scale": 1,
       "solid": false,
@@ -6243,12 +6243,12 @@
     },
     {
       "id": "mover_sezc6jxm4y",
-      "kind": "mover",
       "position": [
         -116.5,
         0,
         84
       ],
+      "kind": "mover",
       "yaw": 0,
       "blocks": [
         "block_n1uu7ubi33",
@@ -6259,6 +6259,11 @@
         "block_565n3s1gej",
         "block_d62iagtnwc",
         "block_e6263le79i"
+      ],
+      "props": [
+        "prop_do3s337lzd",
+        "prop_47gwtm0995",
+        "prop_73usyabky1"
       ],
       "points": [
         [
@@ -6276,12 +6281,203 @@
       "speed": 8,
       "turnSpeed": 45,
       "wait": 6,
-      "startActive": true,
-      "props": [
-        "prop_do3s337lzd",
-        "prop_47gwtm0995",
-        "prop_73usyabky1"
-      ]
+      "startActive": true
+    },
+    {
+      "id": "prop_bgu7ywfkcl",
+      "kind": "prop",
+      "position": [
+        26.5,
+        4,
+        -277.5
+      ],
+      "model": "kit.crate.wood",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "kind": "prop",
+      "model": "kit.bed.bunk",
+      "position": [
+        24.37,
+        0,
+        -282.37
+      ],
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "id": "dr_1c7uq0v_0"
+    },
+    {
+      "kind": "prop",
+      "model": "kit.crate.framed",
+      "position": [
+        25.54,
+        0,
+        -282.91
+      ],
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "id": "dr_1c7uq0v_1"
+    },
+    {
+      "kind": "prop",
+      "model": "kit.bed.bunk",
+      "position": [
+        24.52,
+        0,
+        -277.63
+      ],
+      "yaw": 3.1416,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "id": "dr_1c7uq0v_2"
+    },
+    {
+      "kind": "prop",
+      "model": "kit.crate.framed",
+      "position": [
+        23.35,
+        0,
+        -277.09
+      ],
+      "yaw": 3.1416,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "id": "dr_1c7uq0v_3"
+    },
+    {
+      "kind": "prop",
+      "model": "kit.bed.bunk",
+      "position": [
+        13.72,
+        0,
+        -282.37
+      ],
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "id": "dr_1c7uq0v_4"
+    },
+    {
+      "kind": "prop",
+      "model": "kit.crate.framed",
+      "position": [
+        14.89,
+        0,
+        -282.91
+      ],
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "id": "dr_1c7uq0v_5"
+    },
+    {
+      "kind": "prop",
+      "model": "kit.bed.bunk_chest",
+      "position": [
+        13.87,
+        0,
+        -278.88
+      ],
+      "yaw": -1.5708,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "id": "dr_1c7uq0v_6"
+    },
+    {
+      "kind": "prop",
+      "model": "kit.bed.bunk",
+      "position": [
+        26.36,
+        0,
+        -280.08
+      ],
+      "yaw": -1.5708,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "id": "dr_1c7uq0v_7"
+    },
+    {
+      "kind": "prop",
+      "model": "kit.crate.framed",
+      "position": [
+        26.91,
+        0,
+        -278.91
+      ],
+      "yaw": -1.5708,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "id": "dr_1c7uq0v_8"
+    },
+    {
+      "kind": "prop",
+      "model": "kit.bed.bunk",
+      "position": [
+        16.07,
+        0,
+        -277.63
+      ],
+      "yaw": 3.1416,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "id": "dr_1c7uq0v_9"
+    },
+    {
+      "kind": "prop",
+      "model": "kit.crate.framed",
+      "position": [
+        14.9,
+        0,
+        -277.09
+      ],
+      "yaw": 3.1416,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "id": "dr_1c7uq0v_10"
+    },
+    {
+      "kind": "prop",
+      "model": "kit.cabinet.closet",
+      "position": [
+        27.16,
+        0,
+        -277.75
+      ],
+      "yaw": -1.5708,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "id": "dr_1c7uq0v_11"
+    },
+    {
+      "kind": "prop",
+      "model": "kit.crate.ammo_ww2",
+      "position": [
+        19.72,
+        0,
+        -283.15
+      ],
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "id": "dr_1c7uq0v_12"
     }
   ],
   "factions": [],
@@ -7105,7 +7301,12 @@
       "y": -23,
       "z": 0,
       "rotation": 0,
-      "mirror": false
+      "mirror": false,
+      "breakWalls": {
+        "sides": [
+          "0,0,0:N"
+        ]
+      }
     },
     {
       "id": "setpiece_7l9oglnvf0",
@@ -7822,6 +8023,7 @@
       "rotation": 0,
       "mirror": false,
       "pack": "collegiate",
+      "breakWalls": {},
       "overrides": {
         "options": {
           "hall": "plain",
@@ -8305,6 +8507,764 @@
       "z": 0,
       "rotation": 0,
       "mirror": false
+    },
+    {
+      "id": "bld_4lntah85ij",
+      "piece": "local.building_1",
+      "x": 2,
+      "y": -35,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false,
+      "overrides": {
+        "roles": {
+          "frames": {
+            "material": "core.oak_beam",
+            "tint": null
+          }
+        }
+      }
+    }
+  ],
+  "setPieceDefs": [
+    {
+      "id": "local.building_1",
+      "displayName": "Building",
+      "family": "building",
+      "category": "My buildings",
+      "packs": [],
+      "footprint": {
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "levels": [
+          0,
+          1
+        ]
+      },
+      "mirror": "free",
+      "ports": [
+        {
+          "side": "N",
+          "cell": [
+            0,
+            0
+          ],
+          "level": 0,
+          "kind": "door"
+        },
+        {
+          "side": "S",
+          "cell": [
+            0,
+            0
+          ],
+          "level": 0,
+          "kind": "door"
+        },
+        {
+          "side": "S",
+          "cell": [
+            1,
+            0
+          ],
+          "level": 0,
+          "kind": "door"
+        }
+      ],
+      "parts": [
+        {
+          "kind": "block",
+          "position": [
+            4,
+            -0.5,
+            0
+          ],
+          "size": [
+            16,
+            0.5,
+            8
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "floor"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            -1.7,
+            0,
+            -3.75
+          ],
+          "size": [
+            3.4,
+            3.5,
+            0.5
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "stone"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            2,
+            0,
+            -3.75
+          ],
+          "size": [
+            4,
+            3.5,
+            0.5
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "stone"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120,
+          "doorways": [
+            {
+              "style": "door_room",
+              "at": 0,
+              "half": 2
+            }
+          ]
+        },
+        {
+          "kind": "door",
+          "position": [
+            2,
+            0,
+            -3.75
+          ],
+          "yaw": 0,
+          "startOpen": false,
+          "locked": false,
+          "auto": true,
+          "style": "oak",
+          "size": "room",
+          "ref": 1
+        },
+        {
+          "kind": "block",
+          "position": [
+            6,
+            0,
+            -3.75
+          ],
+          "size": [
+            4,
+            3.5,
+            0.5
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "stone"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120,
+          "doorways": [
+            {
+              "style": "door_room",
+              "at": 0,
+              "half": 2
+            }
+          ]
+        },
+        {
+          "kind": "door",
+          "position": [
+            6,
+            0,
+            -3.75
+          ],
+          "yaw": 0,
+          "startOpen": false,
+          "locked": false,
+          "auto": true,
+          "style": "painted",
+          "size": "room",
+          "ref": 2
+        },
+        {
+          "kind": "block",
+          "position": [
+            9.7,
+            0,
+            -3.75
+          ],
+          "size": [
+            3.4,
+            3.5,
+            0.5
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "stone"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            -1.7,
+            0,
+            3.75
+          ],
+          "size": [
+            3.4,
+            3.5,
+            0.5
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "stone"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            2,
+            0,
+            3.75
+          ],
+          "size": [
+            4,
+            3.5,
+            0.5
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "stone"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120,
+          "doorways": [
+            {
+              "style": "door_room",
+              "at": 0,
+              "half": 2
+            }
+          ]
+        },
+        {
+          "kind": "block",
+          "position": [
+            6,
+            0,
+            3.75
+          ],
+          "size": [
+            4,
+            3.5,
+            0.5
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "stone"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            9.7,
+            0,
+            3.75
+          ],
+          "size": [
+            3.4,
+            3.5,
+            0.5
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "stone"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            -3.75,
+            0,
+            -1.7
+          ],
+          "size": [
+            0.5,
+            3.5,
+            3.4
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "stone"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            11.75,
+            0,
+            -1.7
+          ],
+          "size": [
+            0.5,
+            3.5,
+            3.4
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "stone"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            -3.75,
+            0,
+            1.7
+          ],
+          "size": [
+            0.5,
+            3.5,
+            3.4
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "stone"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            11.75,
+            0,
+            1.7
+          ],
+          "size": [
+            0.5,
+            3.5,
+            3.4
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "stone"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            4,
+            3.5,
+            0
+          ],
+          "size": [
+            16,
+            0.5,
+            8
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "roof"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            4,
+            4,
+            -3.85
+          ],
+          "size": [
+            16,
+            1,
+            0.3
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "stone"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            4,
+            5,
+            -3.825
+          ],
+          "size": [
+            16,
+            0.1,
+            0.35
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "trim"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            4,
+            4,
+            3.85
+          ],
+          "size": [
+            16,
+            1,
+            0.3
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "stone"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            4,
+            5,
+            3.825
+          ],
+          "size": [
+            16,
+            0.1,
+            0.35
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "trim"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            -3.85,
+            4,
+            0
+          ],
+          "size": [
+            0.3,
+            1,
+            7.4
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "stone"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            -3.825,
+            5,
+            0
+          ],
+          "size": [
+            0.35,
+            0.1,
+            7.3
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "trim"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            11.85,
+            4,
+            0
+          ],
+          "size": [
+            0.3,
+            1,
+            7.4
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "stone"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            11.825,
+            5,
+            0
+          ],
+          "size": [
+            0.35,
+            0.1,
+            7.3
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "trim"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            -3.7,
+            0,
+            -3.7
+          ],
+          "size": [
+            0.6,
+            3.5,
+            0.6
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "trim"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            11.7,
+            0,
+            -3.7
+          ],
+          "size": [
+            0.6,
+            3.5,
+            0.6
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "trim"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            -3.7,
+            0,
+            3.7
+          ],
+          "size": [
+            0.6,
+            3.5,
+            0.6
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "trim"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        },
+        {
+          "kind": "block",
+          "position": [
+            11.7,
+            0,
+            3.7
+          ],
+          "size": [
+            0.6,
+            3.5,
+            0.6
+          ],
+          "yaw": 0,
+          "material": {
+            "role": "trim"
+          },
+          "tint": null,
+          "behaviour": "solid",
+          "trigger": "step",
+          "delaySeconds": 0.8,
+          "respawnSeconds": 8,
+          "health": 120
+        }
+      ],
+      "building": {
+        "roof": "flat",
+        "storeys": [
+          {
+            "z": 0,
+            "bays": [
+              "0,0",
+              "1,0",
+              "2,0",
+              "3,0",
+              "0,1",
+              "1,1",
+              "2,1",
+              "3,1"
+            ],
+            "edges": {
+              "1,0:S": {
+                "style": "door_room",
+                "door": {
+                  "kind": "oak",
+                  "ref": 1
+                }
+              },
+              "1,1:N": "door_room",
+              "2,0:S": {
+                "style": "door_room",
+                "door": {
+                  "kind": "painted",
+                  "ref": 2
+                }
+              }
+            }
+          }
+        ]
+      }
     }
   ],
   "lookDefs": [
@@ -8344,6 +9304,49 @@
         "door": "oak",
         "glass": "breakable"
       }
+    }
+  ],
+  "groups": [
+    {
+      "id": "group_cgf53yqek6",
+      "name": "Barracks",
+      "members": [
+        "dr_1c7uq0v_0",
+        "dr_1c7uq0v_1",
+        "dr_1c7uq0v_2",
+        "dr_1c7uq0v_3",
+        "dr_1c7uq0v_4",
+        "dr_1c7uq0v_5",
+        "dr_1c7uq0v_6",
+        "dr_1c7uq0v_7",
+        "dr_1c7uq0v_8",
+        "dr_1c7uq0v_9",
+        "dr_1c7uq0v_10",
+        "dr_1c7uq0v_11",
+        "dr_1c7uq0v_12"
+      ],
+      "from": {
+        "room": "barracks",
+        "roll": 1,
+        "at": [
+          20,
+          0,
+          -280
+        ],
+        "yaw": 0,
+        "size": [
+          16,
+          8
+        ]
+      },
+      "in": "group_cvllvqtv4v"
+    },
+    {
+      "id": "group_cvllvqtv4v",
+      "name": "Guard house",
+      "members": [
+        "prop_bgu7ywfkcl"
+      ]
     }
   ]
 }

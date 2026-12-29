@@ -176,11 +176,11 @@ describe('Make unique', () => {
   });
 
   it('a building saved by older rules isn’t made anew by it: it stands as it stood, and what the copy holds stays with the copy', () => {
-    // A gable whose ends stood open until 24 December 2026 (building.ts RulesAge 2): drawn so until its next edit.
+    // A gable whose ends stood open until 24 December 2026 (building.ts RulesAge 3): drawn so until its next edit.
     const { things: _t, ...bare } = HALL;
     const gabled: BuildingData = { ...bare, roof: 'gable' };
-    const old: SetPieceDefinition = { ...hall(gabled), parts: deriveBuilding(gabled, undefined, 2).parts };
-    expect([rulesAgeOf(old), rulesAgeOf(hall(gabled))]).toEqual([2, 0]);
+    const old: SetPieceDefinition = { ...hall(gabled), parts: deriveBuilding(gabled, undefined, 3).parts };
+    expect([rulesAgeOf(old), rulesAgeOf(hall(gabled))]).toEqual([3, 0]);
     const doc = linked(old, {}, { x: 3, pack, overrides: { paint: { '0': BRICK } } });
     const after = applyCommand(doc, unique(doc, 'copyB').command);
     expect([placed(after, 'copyB').pack, placed(after, 'copyB').overrides]).toEqual([pack, { paint: { '0': BRICK } }]);

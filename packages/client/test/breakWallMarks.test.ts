@@ -3,8 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { buildMapGeometry, type MapDocument, type WorldBox } from '@tiletrigger/shared';
-import { MARK_DASH, MARK_GAP, MARK_HATCH, MARK_LIFT, breakWallMarkFaces, breakWallMarkKey, breakWallMarkLines, dashes, hatchLines, sectionOutlines } from '../src/editor/breakWallMarks.ts';
+import { buildMapDecor, buildMapGeometry, type MapDocument, type WorldBox } from '@tiletrigger/shared';
+import { MARK_DASH, MARK_GAP, MARK_HATCH, MARK_LIFT, breakWallMarkFaces, breakWallMarkKey, breakWallMarkLines, dashes, hatchLines, sectionOutlines, type MarkFace } from '../src/editor/breakWallMarks.ts';
 
 const wall = (min: [number, number, number], max: [number, number, number], extra: Partial<WorldBox> = {}): WorldBox => ({ min, max, kind: 'wall', sourceId: 't', ...extra });
 
@@ -16,6 +16,29 @@ describe('breakable-wall mark', () => {
     expect(faces.map((f) => f.corners[0][2])).toEqual([1.9 - MARK_LIFT, 2.1 + MARK_LIFT]);
     expect(faces[0]!.width).toBe(4);
     expect(faces[0]!.height).toBe(3);
+  });
+
+  it('marks a front that breaks with its wall on the front, clear of its plinth, and the wall itself inside only', () => {
+    const map: MapDocument = {
+      ...(JSON.parse(readFileSync(fileURLToPath(new URL('../../../maps/test_coverage.json', import.meta.url)), 'utf8')) as MapDocument),
+      entities: [],
+    };
+    const room = (facade: 'collegiate_fieldstone' | 'brick' | 'none') => {
+      const doc: MapDocument = { ...map, classicStructure: { ...map.classicStructure, tiles: [{ id: 'room_a', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0, options: { facade }, edges: { '0,0,0:S': 'window' }, breakWalls: { sides: ['0,0,0:S'] } }] } };
+      const level = buildMapGeometry(doc);
+      return { level, faces: breakWallMarkFaces([...level, ...buildMapDecor(doc)]) };
+    };
+    const planes = (f: readonly MarkFace[]) => [...new Set(f.map((x) => Math.round(x.plane * 1000) / 1000))].sort((a, b) => a - b);
+    // The wall is 0.5 m thick inside the cell's edge (z = -4); the cladding stands 14 cm before it, plinth and belt 10 cm more.
+    const plain = room('none');
+    expect(planes(plain.faces)).toEqual([-4.025, -3.475]);
+    const front = room('collegiate_fieldstone');
+    expect(planes(front.faces)).toEqual([-4.265, -3.475]);
+    expect(front.faces).toHaveLength(plain.faces.length);
+    // The window stays clear in both.
+    expect(front.faces.some((f) => f.u0 < 0 && f.u1 > 0 && f.y0 < 1.8 && f.y1 > 1.8)).toBe(false);
+    // A front that can't break yet has no mark, on it or behind it.
+    expect(room('brick').faces).toEqual([]);
   });
 
   it('marks a wall that runs along z on its x faces', () => {

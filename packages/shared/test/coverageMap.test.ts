@@ -8,7 +8,7 @@
 // (metadata.testOnly): no list offers it.
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CORE_ITEMS, EDGE_STYLES, EXTRA_POWERUPS, GLASS_KINDS, MOUNT_MODELS, MapEntity, STYLE_PACKS, builtInSetPieces, isPropGroup, coreCatalog, loadMap, playableModes, propAlias, raceTrack, wallSections, type MapDocument } from '../src/index.ts';
+import { CORE_ITEMS, EDGE_STYLES, EXTRA_POWERUPS, GLASS_KINDS, MOUNT_MODELS, MapEntity, STYLE_PACKS, builtInSetPieces, isPropGroup, coreCatalog, groupTree, loadMap, playableModes, propAlias, raceTrack, wallSections, type MapDocument, type MapGroup } from '../src/index.ts';
 import { KIT_TILES } from '../src/content/kitTiles.generated.ts';
 import { SCENARIO_PALETTE, newScenarioEntities } from '../src/editor/operations.ts';
 
@@ -61,6 +61,22 @@ describe('the coverage map', () => {
     const sections = wallSections(map);
     expect(sections.length).toBeGreaterThanOrEqual(2);
     expect(sections.some((s) => s.glass.length)).toBe(true);
+    // One behind a front (a facade built of boxes), which breaks with it; those come after all the others.
+    expect(sections.findIndex((s) => s.front?.length)).toBe(sections.filter((s) => !s.front).length);
+    expect(sections.at(-1)!.front?.length).toBeGreaterThan(0);
+  });
+
+  it('has one of each thing of map format v81: a marked wall of a set piece, frames of their own, room doors, a dressed room in a group', () => {
+    const file = raw as unknown as { setPieces: { breakWalls?: { sides?: string[] }; overrides?: { roles?: { frames?: unknown } } }[]; groups: MapGroup[] };
+    expect(file.setPieces.some((p) => p.breakWalls?.sides?.length)).toBe(true);
+    expect(file.setPieces.some((p) => p.overrides?.roles?.frames)).toBe(true);
+    // (Hung in a structure's Room doorways, beside one left empty.)
+    const doors = map.entities.flatMap((e) => (e.kind === 'door' && e.size === 'room' ? [e.style] : []));
+    expect(doors.sort()).toEqual(['oak', 'painted']);
+    const dressed = file.groups.find((g) => g.from)!;
+    expect(dressed.members.length).toBeGreaterThan(5);
+    expect(groupTree(file.groups).parent.get(dressed.id)?.name).toBe('Guard house');
+    expect(loaded.issues.filter((i) => i.code === 'group.link')).toEqual([]);
   });
 
   it('has a prop of every prop pack', () => {

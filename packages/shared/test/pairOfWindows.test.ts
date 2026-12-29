@@ -136,7 +136,7 @@ describe('Twin windows where an inner wall meets the corner they stand on', () =
           const [storey] = building.storeys as [BuildingData['storeys'][number]];
           const [key] = Object.entries(storey.edges!).find(([, e]) => typeof e === 'object' && e.style === 'windows')!;
           const b: BuildingData = { ...building, storeys: [{ ...storey, edges: { ...storey.edges, [key]: { style, anchor: 'corner' } } }] };
-          expect(deriveBuilding(b).parts, `${style}, ${way}, in ${where}`).toEqual(deriveBuilding(b, undefined, 1).parts);
+          expect(deriveBuilding(b).parts, `${style}, ${way}, in ${where}`).toEqual(deriveBuilding(b, undefined, 2).parts);
         }
   });
 });
@@ -206,7 +206,7 @@ describe('windows that leave a wall no room between them', () => {
     const def = doc.setPieceDefs![0]!;
     const storey = def.building!.storeys[0]!;
     const building: BuildingData = { ...def.building!, storeys: [{ ...storey, edges: { ...storey.edges, '1,0:S': { style: 'windows_school', anchor: 'corner' } } }] };
-    const old = { ...doc, setPieceDefs: [{ ...def, building, parts: deriveBuilding(building, undefined, 1).parts }] };
+    const old = { ...doc, setPieceDefs: [{ ...def, building, parts: deriveBuilding(building, undefined, 2).parts }] };
     const after = run(old, openingCommand(old, { bay: [0, 0], side: 'W' }, 0, 'door'));
     expect(blocks(after).filter(isOpened).map((e) => e.doorways![0]!.style).sort()).toEqual(['door', 'windows_school']);
     // (A second one like it is refused: where a wall meets it, and only there.)
@@ -226,7 +226,7 @@ describe('a house saved before, its pair of windows cut in two', () => {
   const BLUE: SurfaceStyle = { material: 'core.pbr_brick_red', tint: '#202020' };
   type Dress = { half?: SurfaceStyle; rest?: SurfaceStyle; hideHalf?: boolean; hideRest?: boolean };
   /** The hall as it was stored then (`age`: by the rules of which day), its cut wall dressed: the half with the windows, the rest of it. */
-  const saved = (dress: Dress = {}, on: 'the building' | 'the copy' = 'the building', age: 1 | 2 = 1, roof: BuildingData['roof'] = 'flat', style: BuildingEdgeStyle = 'windows_sash'): MapDocument => {
+  const saved = (dress: Dress = {}, on: 'the building' | 'the copy' = 'the building', age: 2 | 3 = 2, roof: BuildingData['roof'] = 'flat', style: BuildingEdgeStyle = 'windows_sash'): MapDocument => {
     const flat = both('along x', 'windows', 'the wall');
     const doc = roof === 'flat' ? flat : run(flat, setRoofCommand(flat, flat.setPieces![0]!.id, roof));
     // (The style in the file: the tool would refuse some today.)
@@ -254,10 +254,10 @@ describe('a house saved before, its pair of windows cut in two', () => {
       .sort((p, q) => p[0] - q[0]);
 
   it.each([
-    [1, 'flat'],
-    [1, 'gable'],
+    [2, 'flat'],
     [2, 'gable'],
-    [2, 'lean_to'],
+    [3, 'gable'],
+    [3, 'lean_to'],
   ] as const)('stored by the rules of %s, its roof %s: it opens, is drawn and is saved again as it is; the next edit mends it, and undone it is as it was', (age, roof) => {
     for (const style of ['windows', 'windows_sash'] as const) {
       const doc = load(serializeMap(saved({}, 'the building', age, roof, style)));
@@ -344,7 +344,7 @@ describe('a house saved before, its pair of windows cut in two', () => {
   it('windows that stay cut keep the colours of both their halves', () => {
     // (Classroom windows, on a hall whose gable is older than its ends were closed: the next edit mends that only.)
     for (const on of ['the building', 'the copy'] as const) {
-      const doc = saved({ half: RED, rest: BLUE }, on, 2, 'gable', 'windows_school');
+      const doc = saved({ half: RED, rest: BLUE }, on, 3, 'gable', 'windows_school');
       const was = wall(doc);
       expect(was.map((w) => w.slice(2))).toEqual([[false, BLUE.tint], [true, RED.tint]]);
       const after = run(doc, door(doc));
