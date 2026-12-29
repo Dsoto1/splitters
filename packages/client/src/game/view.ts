@@ -195,7 +195,7 @@ import { ScopeGlints } from './scopeGlint.ts';
 import { GodotVfx, type VfxHandle } from './godotVfx.ts';
 import { LastingFx } from './lastingFx.ts';
 import { HeatHaze, exhaustHeat } from './heatHaze.ts';
-import { FIRE_FX, ballPlace } from './fireFx.ts';
+import { FIRE_FX, ballPlace, straightDown } from './fireFx.ts';
 import { PropFlames } from './propFlames.ts';
 import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from './propHoles.ts';
 import { landed, type OwnRound } from './ownRounds.ts';
@@ -1529,7 +1529,7 @@ export class GameView {
   private dropsSeen = 0;
   /** `at`: where the host has it (sampled); `stream`: a stream's piece, drawn from its shooter's muzzle (streamBlend.ts). */
   private readonly spentShots = new SpentShots();
-  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number; /** A mine an EMP switched off: when its arming begins anew. */ armFrom?: number; /** A Rewind Mine's dial, and its hand's step last drawn. */ dial?: RewindDial; step?: number }>();
+  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number; /** It last went straight down (fireFx.ts straightDown). */ falls?: boolean; /** A mine an EMP switched off: when its arming begins anew. */ armFrom?: number; /** A Rewind Mine's dial, and its hand's step last drawn. */ dial?: RewindDial; step?: number }>();
   /** Placed props by entity index (breakable ones disappear when broken). */
   private readonly props = new Map<number, TransformNode>();
   /** Breakable props a round can hole (propHoles.ts): their roots and collision boxes in the roots' frames. */
@@ -7197,13 +7197,16 @@ export class GameView {
       p.at.set(pos[0], pos[1], pos[2]);
       p.node.position.copyFrom(p.at);
       const look = PROJECTILE_VISUALS[p.look];
-      if (moved.lengthSquared() > 1e-6) p.movedAt = now;
+      if (moved.lengthSquared() > 1e-6) {
+        p.movedAt = now;
+        p.falls = straightDown(moved);
+      }
       // A flare is a small fireball in flight (Fire VFX, map.lasting `fire.ball`) and burns where it sticks (Flame FX,
       // `fire.flare`); a molotov flies as a fireball (fireFx.ts). One lasting effect a round.
       if (look === 'flare') {
         const at = { x: pos[0], y: pos[1], z: pos[2] };
         const flying = now - (p.movedAt ?? -Infinity) < FIRE_FX.stuckMs;
-        if (flying) this.lasting.want(`proj:${id}`, 'fire.ball', at, ballPlace(moved, calm));
+        if (flying) this.lasting.want(`proj:${id}`, 'fire.ball', at, ballPlace(moved, calm, p.falls));
         else this.lasting.want(`proj:${id}`, 'fire.flare', at);
         // In flight the fireball stands in for its glow (shown again where it isn't drawn, and where it sticks).
         p.node.setEnabled(!(flying && this.lasting.drawn(`proj:${id}`)));
