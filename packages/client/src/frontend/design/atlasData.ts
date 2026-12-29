@@ -93,6 +93,7 @@ export const sealedBy = (n: number): string => `Win mission ${n - 1} first.`;
 const GOALS: Record<GameMode, string> = {
   'core.tdm': 'Outscore the opposing team',
   'core.deathmatch': 'Score the most kills',
+  'core.lastman': 'Be the last one alive',
   'core.roulette': 'Score the most kills, as someone new every life',
   'core.ctf': 'Capture more flags than the opposing team',
   'core.forts': 'Build your fort, then capture more flags than the opposing team',

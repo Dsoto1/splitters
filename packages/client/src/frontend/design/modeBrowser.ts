@@ -55,6 +55,7 @@ export const MODES: readonly ModeCard[] = [
   { mode: 'core.koth', group: 'objectives', map: 'cinder_foundry', line: 'Hold the hill as it moves. Every second on it adds to your side’s score.' },
   { mode: 'core.forts', group: 'objectives', map: 'fort_meadow', more: true, line: 'Build a fort, then play Capture the Flag over it. The most captures wins.' },
   { mode: 'core.elim', group: 'combat', map: 'halcyon_station', line: 'Rounds with no respawns. The last team standing wins each.' },
+  { mode: 'core.lastman', group: 'combat', map: 'crossroads', line: 'Everyone for themselves with one life a round. The last one alive wins it.' },
   { mode: 'core.bomb', group: 'attack', map: 'crossroads', more: true, line: 'Plant the bomb and guard it, or stop it. The side with more rounds wins.' },
   { mode: 'core.hostage', group: 'attack', map: 'runway_nine', more: true, line: 'Lead the hostages out, or hold them. The side with more rounds wins.' },
   { mode: 'core.breakthrough', group: 'attack', map: 'iron_coast', more: true, line: 'Take every sector before your reinforcements run out, or hold the line until they do.' },
