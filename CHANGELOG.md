@@ -87,6 +87,7 @@ made only on a commit that passed CI on a check branch.
 - While you hold the list of players open, the "Downed by" card and the big line step aside for it.
 - On a phone, the line under whom you watch names the buttons on the screen, not keys.
 - In third person and while you watch someone, the marker over that fighter's head no longer stands in the middle of your view. Everyone else still sees it.
+- Express Lobby: bots get on the lifts again. They used to stand at the open doors, sometimes for minutes, while one cab after another left without them.
 - **Bots open doors that are opened by hand,** walk through, and never shut one on anybody. Locked doors and the other team's they still go round.
 - Big fights: many fighters starting, stopping or changing their movement at the same moment ask less of the computer.
 - **Fires:** on Medium and High a torch, camp fire or fire bowl burns with its real flame alone again. A stiff painted one stood inside it.
