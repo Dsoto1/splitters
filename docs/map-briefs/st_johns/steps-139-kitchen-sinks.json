@@ -1,0 +1,155 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1139. The seven old household sinks in the campus's kitchens become our own, with a cupboard over them, in the colour of the cabinets beside them; same place, same size"
+  },
+  {
+   "op": "delete",
+   "what": "an old kitchen sink",
+   "id": "prop_9hrct3bm53"
+  },
+  {
+   "op": "place",
+   "what": "our own in its place",
+   "pick": "prop:kit.cabinet.sink_mirror",
+   "x": -144.6,
+   "z": 135.15,
+   "pos": [
+    -144.6,
+    -0.3,
+    135.15
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 3
+   }
+  },
+  {
+   "op": "delete",
+   "what": "an old kitchen sink",
+   "id": "prop_nesu8g1m96"
+  },
+  {
+   "op": "place",
+   "what": "our own in its place",
+   "pick": "prop:kit.cabinet.sink_mirror",
+   "x": -18.05,
+   "z": 131.15,
+   "pos": [
+    -18.05,
+    0.65,
+    131.15
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 3
+   }
+  },
+  {
+   "op": "delete",
+   "what": "an old kitchen sink",
+   "id": "prop_z2b0mf0mfs"
+  },
+  {
+   "op": "place",
+   "what": "our own in its place",
+   "pick": "prop:kit.cabinet.sink_mirror",
+   "x": 148.85,
+   "z": 123.68,
+   "pos": [
+    148.85,
+    2.35,
+    123.68
+   ],
+   "facing": 90,
+   "rowSelects": {
+    "Variant": 2
+   }
+  },
+  {
+   "op": "delete",
+   "what": "an old kitchen sink",
+   "id": "prop_xesro56vcd"
+  },
+  {
+   "op": "place",
+   "what": "our own in its place",
+   "pick": "prop:kit.cabinet.sink_mirror",
+   "x": 186,
+   "z": -76.85,
+   "pos": [
+    186,
+    -6.85,
+    -76.85
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 5
+   }
+  },
+  {
+   "op": "delete",
+   "what": "an old kitchen sink",
+   "id": "prop_vkj9vvul2y"
+  },
+  {
+   "op": "place",
+   "what": "our own in its place",
+   "pick": "prop:kit.cabinet.sink_mirror",
+   "x": -40,
+   "z": -128.83,
+   "pos": [
+    -40,
+    0.15,
+    -128.83
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 3
+   }
+  },
+  {
+   "op": "delete",
+   "what": "an old kitchen sink",
+   "id": "prop_ww7ha8oal7"
+  },
+  {
+   "op": "place",
+   "what": "our own in its place",
+   "pick": "prop:kit.cabinet.sink_mirror",
+   "x": -33,
+   "z": -140.6,
+   "pos": [
+    -33,
+    0.15,
+    -140.6
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 3
+   }
+  },
+  {
+   "op": "delete",
+   "what": "an old kitchen sink",
+   "id": "prop_dtehhgbzoo"
+  },
+  {
+   "op": "place",
+   "what": "our own in its place",
+   "pick": "prop:kit.cabinet.sink_mirror",
+   "x": -59,
+   "z": -140.85,
+   "pos": [
+    -59,
+    0.15,
+    -140.85
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 3
+   }
+  }
+ ]
+}
