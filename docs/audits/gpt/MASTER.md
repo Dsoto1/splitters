@@ -179,6 +179,71 @@ Use the [owner delivery sequence](#owner-delivery-sequence) and [B’s feature o
 | Later gameplay · both | Keep [traits](#trait01-character-traits) separate. B continues [mode polish](#game-mode-polish). A keeps [ghosts and Turned](https://github.com/Dsoto1/splitters/blob/9f8429ea40ef032de3026697c8a449ed96f1088d/docs/QUEUE.md#L895) in the backlog. Online couch play stays in multiplayer expansion. [Director and creator campaigns](#mapmaker-director) remain later and unassigned. |
 | Campaign · owner and Astra | [Beyond the Stars](#beyond-the-stars) supersedes the [older slot three](https://github.com/Dsoto1/splitters/blob/9f8429ea40ef032de3026697c8a449ed96f1088d/docs/MAP_REWORK.md#L41). Keep Tranquility Lost third, Tycho Drift optional and Return to Sender unlocking Void Decks and Ricochet together. Preserve Disc Arena access. |
 
+#### Announcer recording list
+
+**MODE-SCREEN · Saved for later by the owner · 29 Dec 2026 · 16:00 UTC.** All wording is draft. The owner will revisit it when ready. No recording session, lane assignment or implementation is scheduled.
+
+**First five · Objectives**
+
+- [ ] “Overtime! Next capture wins!” — [CTF overtime](https://github.com/Dsoto1/splitters/blob/ff4c4b8e1235ea228e5edbd27b58151b3d1a080a/docs/GAME_MODES.md#L292-L300)
+- [ ] “The hill has moved!” — King of the Hill
+- [ ] “Hostage rescued!” — Hostage Rescue
+- [ ] “Bomb dropped!” — Bomb
+- [ ] “Sector secured!” — Breakthrough
+
+The [existing recordings](https://github.com/Dsoto1/splitters/blob/ff4c4b8e1235ea228e5edbd27b58151b3d1a080a/content/owner-audio.json#L30-L71) cover flags, bomb planting and disarming. Keep the new [objective cues](https://github.com/Dsoto1/splitters/blob/ff4c4b8e1235ea228e5edbd27b58151b3d1a080a/packages/client/src/game/sessionAudio.ts#L877-L911) neutral on shared screens. Play one call and suppress competing chatter.
+
+**Next five · Kill streaks**
+
+- [ ] 3 kills — “You're heating up!”
+- [ ] 7 kills — “Absolutely ruthless!”
+- [ ] 12 kills — “Somebody stop this guy!”
+- [ ] 20 kills — “This is getting ridiculous!”
+- [ ] 25 kills — “YOU ARE THE FINAL BOSS!”
+
+The [streaks at 3, 7, 12, 20 and 25](https://github.com/Dsoto1/splitters/blob/ff4c4b8e1235ea228e5edbd27b58151b3d1a080a/packages/client/src/audio/announcer.ts#L97-L114) currently borrow hype or multi-kill clips. Keep the dedicated calls at 5, 10 and 15. Suggested delivery uses the same Showtime voice with more energy at each milestone.
+
+**Optional · Match and mode calls**
+
+- [ ] “Sudden death!”
+- [ ] “Last man standing!”
+- [ ] “One life remaining!”
+- [ ] “Thirty seconds remaining!”
+- [ ] “Ten seconds remaining!”
+- [ ] “One kill remaining!”
+- [ ] “The lead has changed!”
+- [ ] “The score is tied!”
+- [ ] “Hill contested!”
+- [ ] “Reinforcements depleted!”
+- [ ] “Wave incoming!”
+- [ ] “Wave survived!”
+- [ ] “Flawless victory!”
+- [ ] “Comeback of the century!”
+- [ ] “Revenge!”
+
+**Optional · Personality and humor**
+
+- [ ] “That was personal!”
+- [ ] “Somebody check on that man!”
+- [ ] “Oh, that's just disrespectful!”
+- [ ] “How are you still alive?!”
+- [ ] “That's going in the highlight reel!”
+- [ ] “Well, that escalated quickly.”
+- [ ] “You brought a WHAT to a gunfight?!”
+- [ ] “I'm running out of things to say!”
+- [ ] “Physics has left the building!”
+- [ ] “Medic! Actually… never mind.”
+
+**Later · [Character sounds](https://github.com/Dsoto1/splitters/blob/ca3576203e3cbedf25b5aed2c0b29dfdab569ffe/docs/QUEUE.md#L1018)**
+
+- [ ] Hurt reactions
+- [ ] Death reactions
+- [ ] Jump exertion
+- [ ] Landing grunts
+- [ ] Character-specific taunts
+- [ ] Character-specific combat callouts
+- [ ] Robot, creature and animal vocalizations
+
 ### Parallel Claude reviews
 
 **All four reports published · reviewed 22 Dec 2026 at 23:23 UTC.** The owner approved Phase 0 and the palette changes, failed rewinds, dedicated pickup sounds, Group 2 presentation and expanded projectile validation. Ancient Suns art proposals remain for the owner and Astra. See [feature readiness](#feature-readiness) for the leads’ latest calls.
@@ -1337,7 +1402,7 @@ Keep the [2.45 m staff aisle and open end](https://github.com/Dsoto1/splitters/b
   - **SHUT-IN-SEARCH · B weapons.** [B owns the route cache](https://github.com/Dsoto1/splitters/blob/de5a83eabc53ba1fe718e0bf5334bac1ba2eafb1/HANDOFF.md#L58-L59) and A owns crossing completion. [f531854a1](https://github.com/Dsoto1/splitters/commit/f531854a1c7032cf23a379ece000218769dacb4c) reduced failed searches from 3,520 to about 210 in the [eight-second sample](https://github.com/Dsoto1/splitters/blob/de5a83eabc53ba1fe718e0bf5334bac1ba2eafb1/docs/QUEUE.md#L717). No overall tick gain shown. [B’s response](https://github.com/Dsoto1/splitters/blob/8d89bd214502cb0b44759a07721af22c130f21f1/docs/QUEUE.md#L1100) confirms tests for door, blocker and button changes. Retain them on the joined revision. Keep [three map notes](https://github.com/Dsoto1/splitters/blob/de5a83eabc53ba1fe718e0bf5334bac1ba2eafb1/docs/QUEUE.md#L518-L520) for rework. The two possible room lock-ins lack human confirmation. **[SITES-ONCE](https://github.com/Dsoto1/splitters/blob/ca927b83a8f2dc0fb2da3af764e860a4797145e8/docs/QUEUE.md#L728) · B weapons.** [2e6d715ec](https://github.com/Dsoto1/splitters/commit/2e6d715ecddb4490ebc9f72068128f7ad6b3d993) caches Bomb and Hostage sites once per match on a separate branch. [B reports](https://github.com/Dsoto1/splitters/blob/3da846dd758a088c2e22b0ae90493fa89797a12c/docs/QUEUE.md#L730) roughly 1,000 lookups in 120 ticks fell to zero. [B reports](https://github.com/Dsoto1/splitters/blob/c63ea8ef90ef5e62166cbb581e32f6d75c06862f/docs/QUEUE.md#L735) 44 matches unchanged. Diamond Park with 20 bots fell from 5.02 to 3.42 ms cold and 3.29 to 2.25 ms warm. Check the joined comparison.
   - **JAM-SPOTS / START-FACES-WALL · A MapMaker, B weapons.** [A confirmed](https://github.com/Dsoto1/splitters/blob/95ea2be09ae78498c005dc07d5b2ad2ea297f85b/docs/QUEUE.md#L53) the [spawn check](https://github.com/Dsoto1/splitters/blob/fcf8977754b65665d7362d015f185364fff85307/packages/shared/src/nav/tightStarts.ts#L20-L79) includes breakables within 2 m. Of 2,468 starts, 107 were tight. Only Reactor’s `spawn_065` had too few exits (1/16). Keep all positions fixed, retain the 106 valid controls, `spawn.blocked` and the hub check. Carry the result into map notes.
 - **CQ01-RECOIL · owner question answered.** On foot the [third-person camera](https://github.com/Dsoto1/splitters/blob/ff4c4b8e1235ea228e5edbd27b58151b3d1a080a/packages/client/src/game/session.ts#L5789-L5799) keeps the green plus centred. The host [aims from the eye](https://github.com/Dsoto1/splitters/blob/ff4c4b8e1235ea228e5edbd27b58151b3d1a080a/packages/shared/src/sim/match.ts#L4931-L4954) toward the camera target and applies recoil. For bullets the [kick](https://github.com/Dsoto1/splitters/blob/ff4c4b8e1235ea228e5edbd27b58151b3d1a080a/packages/shared/src/sim/match.ts#L5102-L5105) affects the next shot. Retain 1× and the R3 hold. **[PROJ-OWN-KICK](https://github.com/Dsoto1/splitters/blob/0bba70f2603fa5dc926fca03870e8f892868c66e/docs/QUEUE.md#L733) · B weapons after PLACED-POSTS.** [fireNow](https://github.com/Dsoto1/splitters/blob/41e6e0ed2d655947060f3de0cad6ef92f37e129a/packages/shared/src/sim/match.ts#L5115-L5149) specifies kick for the next round. [launch](https://github.com/Dsoto1/splitters/blob/41e6e0ed2d655947060f3de0cad6ef92f37e129a/packages/shared/src/sim/match.ts#L4972-L4999) reads aim again after recoil and uses current targets instead of the shot’s view tick. B reports a 30 cm rise at 14.7 m without spread. [The joined revision](https://github.com/Dsoto1/splitters/blob/75e3be3a8ef34b025ef5bfa67c4e0fbee645f9c9/packages/shared/src/sim/match.ts#L5142-L5175) still takes this path. The [reproduction](https://github.com/Dsoto1/splitters/commit/63f2921582f0d84cdfad50ac5835f0ff7b12c8d0) precedes [02a4752c4](https://github.com/Dsoto1/splitters/commit/02a4752c498f732ef3f75c9a7c1da622e54d9837). [d576fa017](https://github.com/Dsoto1/splitters/commit/d576fa0170cc9dac0c7ab0768a003a4c9498b8ff) includes the spec update. The [revised launch](https://github.com/Dsoto1/splitters/blob/d576fa0170cc9dac0c7ab0768a003a4c9498b8ff/packages/shared/src/sim/match.ts#L5173-L5183) uses the original aim for that discharge. It follows [df47c5ab5](https://github.com/Dsoto1/splitters/commit/df47c5ab5fecb87abf7e62e93c1bfd24fd31d7b8) and remains outside main. [B separated timing from kick](https://github.com/Dsoto1/splitters/blob/82c89ed126fd4bfc39cf7d6794a37674d82d85c2/docs/QUEUE.md#L735) for seven guns at 5, 15 and 30 m in first person and both shoulder views. At 30 m the Crossbow goes from 3 cm high to 57 cm low with scatter off. [B reports](https://github.com/Dsoto1/splitters/blob/0d989a813c79aaa90effc7df2f0c239820152418/docs/QUEUE.md#L1165) the owner heard about the drop at 10:05 UTC. Preserve spread, drop, kick strength and [bot parity](https://github.com/Dsoto1/splitters/blob/41e6e0ed2d655947060f3de0cad6ef92f37e129a/docs/GUNPLAY_SPEC.md#L2501). [BANDS-ANEW is shelved](https://github.com/Dsoto1/splitters/blob/293c6a0d2b5caf9606c36bbe1facb74cfad20847/docs/QUEUE.md#L751). Both comparisons met all 20 limits, but Harpoon Bolter kills per minute in hand fell from 1.24 to 1.00 in a small sample. Keep the existing ranges. [B reports all 20 limits held](https://github.com/Dsoto1/splitters/blob/e60c7e174f65029d82e5a2229784d80c5760423d/docs/QUEUE.md#L746) for the launch change in 368 matched pairs, 313 identical. Four guns saw little use. Keep direct shot tests. The moving-target study remains a proposal. Keep the 1× and R3 decision intact. Any retuning stays with the owner.
-- **MODE-SCREEN · announcer ideas for owner review.** The [catalogue](https://github.com/Dsoto1/splitters/blob/ff4c4b8e1235ea228e5edbd27b58151b3d1a080a/content/owner-audio.json#L30-L71) covers flags and planting or disarming. Prioritise “Overtime! Next capture wins!” for [CTF overtime](https://github.com/Dsoto1/splitters/blob/ff4c4b8e1235ea228e5edbd27b58151b3d1a080a/docs/GAME_MODES.md#L292-L300), then “The hill has moved!”, “Hostage rescued!”, “Bomb dropped!” and “Sector secured!” for [objective cues](https://github.com/Dsoto1/splitters/blob/ff4c4b8e1235ea228e5edbd27b58151b3d1a080a/packages/client/src/game/sessionAudio.ts#L877-L911). For personality, give [streaks at 3, 7, 12, 20 and 25](https://github.com/Dsoto1/splitters/blob/ff4c4b8e1235ea228e5edbd27b58151b3d1a080a/packages/client/src/audio/announcer.ts#L97-L114) their own calls first. They reuse hype and multi-kill lines. Use one neutral call per shared screen and suppress competing chatter. No recording or implementation request.
+- **MODE-SCREEN · [Announcer recording list](#announcer-recording-list) · Deferred by the owner.**
 
 **MENU-DESIGN · Collection · response to [A’s three questions](https://github.com/Dsoto1/splitters/blob/8fca291a5235c9459e966e1bb97c457cb4276dd5/docs/QUEUE.md#L53) and the [Collection brief](https://github.com/Dsoto1/splitters/blob/8fca291a5235c9459e966e1bb97c457cb4276dd5/docs/design/2026-12-24-collection-brief.md#L91-L111).** [A’s update](https://github.com/Dsoto1/splitters/blob/01ae3c1e1533a8f1563860dfb9d8f637e0e9993a/docs/QUEUE.md#L53) accepts the following for the [written brief](https://github.com/Dsoto1/splitters/blob/7871867ee0591084bde32921ddabf2d9058c43c5/docs/design/2026-12-24-collection-brief.md#L1-L8). The first five and eleven Ziggy paintings reached the public client. See [the approved rollout](#collection-artwork-integration).
 
