@@ -1,4 +1,4 @@
-// The Oak doors and Portcullises of every map (DOORS-OLD-STYLES): their bodies move as they are drawn, and whoever goes
+// The older doors that swing or rise, on every map that has them (DOORS-OLD-STYLES): their bodies move as they are drawn, and whoever goes
 // through them gets as far as with the sliding bodies they had; none shuts on somebody in it, and no bot's way changes.
 import { readFileSync, readdirSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -6,9 +6,14 @@ import { DOOR, PhysicsWorld, Scenario, TICK_RATE, buildMapGeometry, doorHeight, 
 
 beforeAll(() => initPhysics());
 type Door = Extract<MapEntity, { kind: 'door' }>;
-const MOVED = new Set(['oak', 'portcullis']);
+const MOVED = new Set(['oak', 'portcullis', 'vault', 'saloon', 'arched', 'painted']);
+const load = (text: string): MapDocument => {
+  const r = loadMap(text);
+  if (!r.ok) throw new Error(r.issues.map((x) => x.message).join('; '));
+  return r.map;
+};
 const dir = new URL('../../../maps/', import.meta.url);
-const maps = readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => loadMap(readFileSync(new URL(f, dir), 'utf8')).map).filter((m) => m.entities.some((e) => e.kind === 'door' && MOVED.has(e.style ?? '')));
+const maps = readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => load(readFileSync(new URL(f, dir), 'utf8'))).filter((m) => m.entities.some((e) => e.kind === 'door' && MOVED.has(e.style ?? '')));
 
 /** The bodies they had: two leaves that slide into the wall. */
 const slid: DoorMotionOf = (e) => (MOVED.has(e.style ?? '') ? ([1, -1] as const).map((way) => ({ kind: 'slide', at: (-way * doorWidth(e)) / 2, way, width: doorWidth(e) / 2, height: doorHeight(e), thick: DOOR.thickness, travel: doorWidth(e) / 2, seconds: DOOR.travelSeconds })) : doorMotion(e));
@@ -35,7 +40,7 @@ function played(map: MapDocument, motionOf: DoorMotionOf) {
   return { me, scenario, run, at, through };
 }
 
-describe('Oak doors and Portcullises on the maps', () => {
+describe('the older doors that swing or rise, on the maps', () => {
   it.each(maps.map((m) => [m.metadata.name, m] as const))('%s', { timeout: 120_000 }, (_name, map) => {
     const doors = map.entities.filter((e): e is Door => e.kind === 'door' && MOVED.has(e.style ?? ''));
     const [now, was] = [played(map, doorMotion), played(map, slid)];
@@ -57,6 +62,8 @@ describe('Oak doors and Portcullises on the maps', () => {
         // Somebody comes, it opens; they stop in the doorway, and it stays.
         w.me.pos = w.at(e, 1.2);
         if (!e.auto && w.scenario.doorOpen(e.id)! < 1) w.scenario.use(0, { ...w.at(e, 1.2), y: e.position[1] + 1.2 }, e.yaw + Math.PI, 0);
+        // (A locked one waits for the map's logic: here it is told to open.)
+        if (e.locked) (w.scenario as unknown as { doors: Map<number, { target: number }> }).doors.get(map.entities.indexOf(e))!.target = 1;
         w.run(1);
         w.me.pos = w.at(e, 0);
         w.run(4);
@@ -67,7 +74,6 @@ describe('Oak doors and Portcullises on the maps', () => {
       if (now.scenario.doorOpen(e.id) === 1)
         for (const s of [1, -1] as const) expect(now.through(e, s), `${said}, from side ${s}`).toBeCloseTo(was.through(e, s), 1);
     }
-    // (None of them is locked.)
     expect(opened).toEqual(doors.map((e) => e.id));
   });
 });

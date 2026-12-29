@@ -2242,7 +2242,7 @@ export class ScenarioVisuals {
       ring.material = iron;
       hinges.push({ node: hinge, dir: -side });
     }
-    const swing = Math.PI * 0.5;
+    const swing = doorMotion(e)[0]!.travel;
     const place = ifChanged((open: number) => {
       for (const h of hinges) h.node.rotation.y = h.dir * open * swing;
     });
@@ -2300,9 +2300,9 @@ export class ScenarioVisuals {
 
   /**
    * Doors that swing on hinges (Style Pack 02): `saloon` louvred half-doors
-   * hinged at both posts, or a round `vault` door hinged on one side: two
-   * leaves that slide apart, by their bodies. An `oak` door's body swings as
-   * it is drawn (sim/scenarioDefs.ts doorMotion).
+   * hinged at both posts, a round `vault` door or an `oak` one hinged on one
+   * side, a house's `painted` one. Their bodies swing as they are drawn
+   * (sim/scenarioDefs.ts doorMotion).
    */
   private swingDoor(name: string, e: Extract<MapEntity, { kind: 'door' }>, style: 'saloon' | 'vault' | 'oak' | 'painted'): Visual {
     const root = new TransformNode(name, this.scene);
@@ -2383,8 +2383,8 @@ export class ScenarioVisuals {
       lampMat = this.ownMat(e.locked ? '#e0412f' : '#3fd26b', 0.9);
       lamp.material = lampMat;
     }
-    // Saloon doors swing both halves out; the vault and oak doors swing wide on their one hinge.
-    const swing = style === 'saloon' || style === 'painted' ? Math.PI / 2 : style === 'oak' ? doorMotion(e)[0]!.travel : Math.PI * 0.6;
+    // Saloon doors swing both halves out; the vault and oak doors swing wide on their one hinge. (As their bodies do.)
+    const swing = doorMotion(e)[0]!.travel;
     const place = ifChanged((open: number) => {
       for (const h of hinges) h.node.rotation.y = h.dir * open * swing;
     });
@@ -2400,7 +2400,7 @@ export class ScenarioVisuals {
       root,
       update: (a, b, _now, dt) => {
         const target = a / 100;
-        shown += Math.sign(target - shown) * Math.min(Math.abs(target - shown), dt * (style === 'vault' ? 1.2 : 4));
+        shown += Math.sign(target - shown) * Math.min(Math.abs(target - shown), dt * 4);
         place(shown);
         lit(b ? 1 : 0);
       },

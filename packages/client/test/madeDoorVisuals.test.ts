@@ -189,29 +189,32 @@ describe('the leaves of doors made of parts', () => {
 describe('the older doors that swing or rise by their bodies too', () => {
   const old = (style: Door['style'], i: number, size?: 'room'): Door => ({ ...door('dorm', i), id: `door_${style}_${i}`, style, ...(size ? { size } : {}) }) as Door;
 
-  it('an Oak door and a Portcullis are drawn where their bodies are, shut, on the way and open, in both sizes', async () => {
-    const doors = [old('oak', 0), old('oak', 1, 'room'), old('oak', 2), old('portcullis', 3), old('portcullis', 4, 'room')];
+  // How far the drawing may stand from its body's box, along the leaf, up and through it (m): a grille's outermost bars
+  // stand 15 cm in from the piers and its spikes go 23 cm below; rings, wheels, knobs and bolts stand off their leaves; a
+  // saloon door's halves leave 3 cm at the post and in the middle.
+  const slack: Partial<Record<NonNullable<Door['style']>, [number, number, number]>> = { oak: [0.01, 0.01, 0.07], portcullis: [0.16, 0.23, 0.01], vault: [0.03, 0.03, 0.2], saloon: [0.04, 0.02, 0.02], arched: [0.01, 0.01, 0.07], painted: [0.01, 0.01, 0.1] };
+
+  it('stand where their bodies are, shut, on the way and open, in the sizes they have', async () => {
+    const doors = [old('oak', 0), old('oak', 1, 'room'), old('portcullis', 2), old('portcullis', 3, 'room'), old('vault', 4), old('vault', 5, 'room'), old('saloon', 6), old('saloon', 7, 'room'), old('arched', 8), old('painted', 9), old('painted', 10, 'room')];
     const { scene, run } = await drawn(doors);
     for (const open of [0, 37, 100]) {
       run(open, 200);
       for (const d of doors) {
-        const [body, ...more] = doorLeaves(d, open / 100);
-        expect(more).toEqual([]);
-        const node = scene.transformNodes.find((n) => n.name === `sc_${d.id}_${d.style === 'oak' ? 'hinge' : 'grille'}`)!;
-        const at = node.getChildMeshes().filter((m) => m.getTotalVertices() > 0).flatMap(drawnCorners).map(([x, y, z]) => {
-          // In the body's own frame.
-          const [dx, dz] = [x - body!.center.x, z - body!.center.z];
-          const [c, s] = [Math.cos(body!.yaw), Math.sin(body!.yaw)];
-          return [dx * c - dz * s, y - body!.center.y, dx * s + dz * c] as P3;
-        });
-        const said = `${d.id} at ${open}`;
-        const ends = (k: 0 | 1 | 2) => [Math.min(...at.map((q) => q[k])), Math.max(...at.map((q) => q[k]))] as const;
-        // (A grille's outermost bars stand 15 cm in from the piers, its spikes go 23 cm below; an Oak door's ring stands 6 cm off its boards.)
-        const slack = d.style === 'oak' ? [0.01, 0.01, 0.07] : [0.16, 0.23, 0.01];
-        ([body!.half.x, body!.half.y, body!.half.z] as const).forEach((half, k) => {
-          const [lo, hi] = ends(k as 0 | 1 | 2);
-          expect(Math.abs(lo + half), `${said}, axis ${k}`).toBeLessThan(slack[k]!);
-          expect(Math.abs(hi - half), `${said}, axis ${k}`).toBeLessThan(slack[k]!);
+        const nodes = scene.transformNodes.filter((n) => n.name.startsWith(`sc_${d.id}_hinge`) || n.name === `sc_${d.id}_grille`);
+        const bodies = doorLeaves(d, open / 100);
+        expect(nodes, d.id).toHaveLength(bodies.length);
+        // (Nodes are made for the left post first, as the bodies are.)
+        nodes.forEach((node, n) => {
+          const body = bodies[n]!;
+          const [c, s] = [Math.cos(body.yaw), Math.sin(body.yaw)];
+          const at = node.getChildMeshes().filter((m) => m.getTotalVertices() > 0).flatMap(drawnCorners).map(([x, y, z]): P3 => {
+            const [dx, dz] = [x - body.center.x, z - body.center.z];
+            return [dx * c - dz * s, y - body.center.y, dx * s + dz * c];
+          });
+          ([body.half.x, body.half.y, body.half.z] as const).forEach((half, k) => {
+            const v = at.map((q) => q[k]!);
+            for (const off of [Math.min(...v) + half, Math.max(...v) - half]) expect(Math.abs(off), `${d.id} ${d.size ?? ''} at ${open}, leaf ${n}, axis ${k}`).toBeLessThan(slack[d.style!]![k]!);
+          });
         });
       }
     }

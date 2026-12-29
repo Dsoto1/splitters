@@ -220,6 +220,28 @@ describe('the older doors that move as they are drawn', () => {
     }
   });
 
+  it.each(['vault', 'arched', 'painted', 'saloon'] as const)('a %s door: shut it stops both, open its leaves stop shots where they stand and the doorway is free', (style) => {
+    const s = setup(undefined, { style });
+    expect(s.shot([2.5, 0.4], [5.5, 0.4])).toBe(false);
+    expect(s.walk()).toBeLessThan(D.x);
+    s.press();
+    expect(s.run(DOOR.travelSeconds + 0.1)).toBe(1);
+    for (const z of [-1, 0, 1]) expect(s.shot([2.5, z], [5.5, z]), `z ${z}`).toBe(true);
+    expect(s.walk()).toBeGreaterThan(5);
+    for (const m of doorMotion({ style })) {
+      const { x, z } = leafBox(m, D, EAST, 1).center;
+      expect(s.shot([x, 0], [x, z + Math.sign(z) * 0.3])).toBe(false);
+      expect(s.shot([2 * D.x - x, 0], [2 * D.x - x, z + Math.sign(z) * 0.3])).toBe(true);
+    }
+  });
+
+  it('a Saloon door, shut: shots pass over it and at the ankles under it, bodies do not', () => {
+    const s = setup(undefined, { style: 'saloon' });
+    const at = (y: number) => s.physics.raycastHit({ x: 2.5, y, z: 0.6 }, { x: 1, y: 0, z: 0 }, 3) === null;
+    expect([0.4, 0.8, 1.4, 2, 2.4].map(at)).toEqual([true, false, false, false, true]);
+    expect(s.walk(0.6)).toBeLessThan(D.x);
+  });
+
   it('a Portcullis: shots and bodies pass under it as it rises, over their feet first', () => {
     const s = setup(undefined, { style: 'portcullis' });
     const low = () => s.physics.raycastHit({ x: 2.5, y: 0.3, z: 0.4 }, { x: 1, y: 0, z: 0 }, 3) === null;

@@ -1,9 +1,9 @@
 // MODULAR-DOORS step 1 (docs/design/2026-12-28-modular-doors.md, section 3): one table says how each leaf of a door moves
 // (sim/scenarioDefs.ts doorMotion), and its body is worked out from it (leafBox). Every door of before keeps the body it
-// had, to the last digit: two leaves that slide into the wall. An Oak door and a Portcullis have the motion they are drawn
-// with since step 2. (Those made of parts: madeDoors.test.ts.)
+// had, to the last digit: two leaves that slide into the wall. Those drawn swinging or rising have that motion
+// since step 2. (Those made of parts: madeDoors.test.ts.)
 import { describe, expect, it } from 'vitest';
-import { DOOR, DOOR_STYLES, doorHeight, doorLeaves, doorMake, doorMotion, doorWidth, leafBox, localToWorld, type LeafMotion, type MapEntity, type OBox } from '../src/index.ts';
+import { DOOR, doorHeight, doorLeaves, doorMotion, doorWidth, leafBox, localToWorld, type LeafMotion, type MapEntity, type OBox } from '../src/index.ts';
 
 type Door = Extract<MapEntity, { kind: 'door' }>;
 const door = (e: Partial<Door> = {}): Door => ({ id: 'd', kind: 'door', position: [3.7, 1.25, -8.1], yaw: 0, startOpen: false, locked: false, auto: true, team: null, ...e }) as Door;
@@ -34,14 +34,26 @@ describe('how the leaves of a door move', () => {
     for (const [size, w, h] of [[undefined, 3, 3], ['room', 2, 2.6]] as const) {
       const [oak, gate] = (['oak', 'portcullis'] as const).map((style) => door({ style, size, position: [0, 0, 0] }));
       expect(doorMotion(oak!)).toEqual([{ kind: 'swing', at: w / 2, way: -1, width: w, height: h, thick: 0.12, travel: Math.PI * 0.55, seconds: DOOR.travelSeconds, into: 1 }]);
-      expect(doorMotion(gate!)).toEqual([{ kind: 'rise', at: -w / 2, way: 1, width: w, height: h, thick: 0.12, travel: h - 0.3, seconds: DOOR.travelSeconds }]);
+      expect(doorMotion(gate!)).toEqual([{ kind: 'rise', at: w / 2, way: -1, width: w, height: h, thick: 0.12, travel: h - 0.3, seconds: DOOR.travelSeconds }]);
       expect(edges(doorMotion(oak!)[0]!, doorLeaves(oak!, 1)[0]!)[1]![1]).toBeCloseTo(w * Math.sin(Math.PI * 0.55), 9);
       expect(doorLeaves(gate!, 1)[0]!.center.y - h / 2).toBeCloseTo(h - 0.3, 9);
     }
   });
 
-  it('every other older door keeps its body: two leaves sliding into the wall, in 0.6 s, whatever it looks like', () => {
-    for (const style of [undefined, ...DOOR_STYLES.filter((x) => !doorMake(x) && x !== 'oak' && x !== 'portcullis')])
+  it('a Vault, a Saloon, an Arched and a Painted door swing as they are drawn; a Saloon door leaves room over and under it', () => {
+    const at0 = (style: Door['style'], size?: 'room') => door({ style, size, position: [0, 0, 0] });
+    const said = (e: Door) => doorMotion(e).map((m) => [m.kind, m.at, m.way, m.width, m.into, Math.round((m.travel * 180) / Math.PI), m.seconds]);
+    expect(said(at0('vault'))).toEqual([['swing', 1.5, -1, 3, 1, 108, 0.6]]);
+    expect(said(at0('saloon'))).toEqual([['swing', -1.5, 1, 1.5, 1, 90, 0.6], ['swing', 1.5, -1, 1.5, 1, 90, 0.6]]);
+    expect(said(at0('arched'))).toEqual([['swing', -1.5, 1, 1.5, -1, 90, 0.6], ['swing', 1.5, -1, 1.5, -1, 90, 0.6]]);
+    expect(said(at0('painted'))).toEqual([['swing', -1.44, 1, 1.44, 1, 90, 0.6], ['swing', 1.44, -1, 1.44, 1, 90, 0.6]]);
+    expect(said(at0('painted', 'room'))).toEqual([['swing', 0.94, -1, 1.88, 1, 90, 0.6]]);
+    const half = doorLeaves(at0('saloon'), 1)[0]!;
+    expect([half.center.y - half.half.y, half.center.y + half.half.y].map((y) => Math.round(y * 100) / 100)).toEqual([0.69, 2.11]);
+  });
+
+  it('a Sliding and a Blast door keep their bodies: two leaves sliding into the wall, in 0.6 s', () => {
+    for (const style of [undefined, 'sliding', 'blast'] as const)
       for (const size of [undefined, 'room'] as const)
         for (const yaw of [0, Math.PI / 2, 0.7, -2.1]) {
           const e = door({ style, size, yaw });
