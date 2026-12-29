@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_6mxywt7fjo542moe",
-      "revision": 91,
-      "contentHash": "sha256:c139214aed28a14b1ef75864af92fa4fb15e90fdf415f7452ae410f57e3eb127",
+      "versionId": "v_huthtwrxlw62wwcp",
+      "revision": 92,
+      "contentHash": "sha256:57b986aefbc61b68dec5bce929785b803801a25e012bcff75043052a8d730b53",
       "schemaVersion": 81,
-      "releasedAt": "2026-12-29T08:00:28.178Z"
+      "releasedAt": "2026-12-29T08:00:39.927Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -3005,7 +3005,7 @@
       ],
       "yaw": 1.5707963267948966,
       "material": "core.pbr_walnut",
-      "tint": "#6a4a34",
+      "tint": "#c29d7c",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -3075,7 +3075,7 @@
       ],
       "yaw": 0,
       "material": "core.pbr_walnut",
-      "tint": "#6a4a34",
+      "tint": "#c29d7c",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
