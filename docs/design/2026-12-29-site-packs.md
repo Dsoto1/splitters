@@ -1,0 +1,196 @@
+# SITE-IN-PACKS: an update downloads only what changed
+
+Design page, step 1 (lane A, helper 4, 29 Dec 2026). The owner approved the design and an isolated test ("Design the
+packs", 01:08 UTC). No code yet; nothing here changes the owner's server or publishes anything. The owner decides after
+the rehearsal.
+
+## In short
+
+- Today every update downloads the whole site: about 1 GB. Of the last 19 updates of `main-latest`, 13 changed no model,
+  picture or sound at all.
+- Cut into packs of about 8 MB, those 19 would have downloaded **12 MB in the usual case, 16 MB on average, 42 MB at
+  most**. From one version to the next (0.12.0 → 0.13.0): 190 MB.
+- One small signed list per commit (the manifest) proves every pack and every file. All today's guarantees stay.
+- Three kept versions take 1.5 GB of disk instead of 4.3 GB.
+- No new hosting cost.
+
+## Why now
+
+The single archive has three ceilings: 1 GiB (the updater on the box), 1.5 GiB (updater revision 2, waiting for its go)
+and 2 GiB (GitHub, per file). It grew from 1,016 MB (0.12.0, 22 Dec) to 1,072 MB (0.13.0, 28 Dec), about 9 MB a day; in
+November and early December it was faster (318 MB on 17 Nov, 1,013 MB on 15 Dec, about 25 MB a day). After
+`wip/release-room-20261229` it is 987 MB. Two points make no forecast, but at those two rates:
+
+| Ceiling | Room from 987 MB | At 9 MB a day | At 25 MB a day |
+|---|---|---|---|
+| 1 GiB | 87 MB | 9 days | 3 days |
+| 1.5 GiB | 623 MB | 2 months | 25 days |
+| 2 GiB | 1,160 MB | 4 months | 6 weeks |
+
+Packs remove the per-file ceiling. They don't stop the site growing: a first visit and the disk still feel that.
+
+## The design
+
+### Packs
+
+- **By folder, then by name.** Each media folder is a group (`characters`, `models/guns`, `kit`, `props`, `art`, …). A
+  group is cut into a fixed number of packs, and a file's pack comes from the hash of its base name, so a character's
+  or gun's files stay together and **adding a file touches one pack**. (Filling packs in order would shift every later
+  file into another pack.) Small folders share one pack.
+- **The built code is its own pack** (`assets/`, `index.html`): it changes on nearly every commit, and is 12 MB packed.
+- **The number of packs per group is a table in the repository**, aimed at 8 MB each. Changing a group's number downloads
+  that group again once, so it is raised only when its packs pass 24 MB.
+- **The same content gives the same pack**: names sorted, owner root, fixed modes, `gzip -9 -n`, and file times set to a
+  constant. (Today's archive uses the commit's time, which would rename every pack on every commit. The hub's ETags are
+  content hashes and it sends no Last-Modified, so the browser's cache doesn't see the times.) A pack's name is its
+  SHA-256: `tiletrigger-pack-<sha256>.tar.gz`. A published pack is never overwritten.
+
+### The manifest
+
+`tiletrigger-client-<sha>.manifest.json.gz`, one per commit: the commit, the version, each pack (SHA-256, size) and each
+file (path, SHA-256, size, its pack). Measured for today's site: 718 KB, 336 KB packed. The build-provenance attestation
+is made over the manifest only.
+
+### On the box (updater revision 3)
+
+1. Fetch the manifest and its attestation; verify the signature, repository, workflow, ref and commit **before
+   downloading anything else** (cosign by digest, as revision 2 does). From here every size and hash is trusted.
+2. Check the manifest: plain relative paths only, no path twice, every file in one listed pack.
+3. A file is *at hand* if a kept version has it with the same hash. A pack is needed if any of its files isn't at hand.
+   So there is **no pack cache to look after**: the kept versions are the store.
+4. Check the disk for exactly what is needed: the missing packs, what they unpack to, and 512 MiB.
+5. Download the missing packs into `state/packs-<sha>/`. Each is checked against its SHA-256 as it arrives; one that
+   fails is deleted. **An interrupted update goes on from the packs already verified.** The folder goes after success,
+   and when another commit is asked for.
+6. Build the new version in a staging folder: unpack the packs (each must hold exactly its listed files, no links),
+   check every file's hash, and hard-link the files at hand, **hashing each one again before it is linked**. The result
+   must be the manifest's file list, nothing more or less.
+7. From here as today: move into `releases/<sha>`, hub code, atomic switch, health check, automatic rollback, prune.
+
+**Rollback uses no network and no packs**: a kept version is a complete folder. A hard link keeps the content as long as
+any version has it, so removing an old version never takes a file from another.
+
+**The one new risk is sharing.** Damage to a shared file reaches every version that has it. Today three separate copies
+exist. Against it: the files are root's, set read-only, and never written after they are made; each is hashed again at
+every update, and a damaged one is downloaded again into a new file rather than repaired in place; `--status --verify`
+checks a version on demand. If a kept version turns out damaged, the updater says so.
+
+### On GitHub
+
+- `publish` uploads only packs the release doesn't have yet, then the manifest and attestation, then the pointer
+  (`build.json`) last, as today. Pointer and manifests never name a pack that isn't there.
+- **Old packs go** only when no kept manifest (20 commits on `main-latest`, 8 on `check-builds`) names them **and** they
+  have been unnamed for 48 hours. An update under way therefore keeps its packs. If one is gone all the same, the update
+  stops with a message and the site stays as it is.
+- **Version releases (vX.Y.Z) carry all their packs**, since they must stay installable for good.
+- **Limits:** GitHub's documentation gives 1,000 files a release and under 2 GiB a file, with no limit on a release's
+  total size or its bandwidth. `main-latest` has 88 files today. With 8 MB packs it would hold about 156 for the current site,
+  the older ones still named (17 packs changed over the 26 hours measured, some more than once) and 60 small files: under 300. `publish` refuses
+  at 900.
+- **Uploads shrink too.** Main's 1 GB upload on 28 Dec failed once with a time-out (HTTP 408), and publishing took 5
+  minutes when it worked.
+
+### Changeover
+
+1. Both are published: the single archive as today, and packs. Every updater keeps working.
+2. The box takes updater revision 3 inside a normal update. It uses the packs, and the single archive if a commit has no
+   manifest (older commits, rollback targets).
+3. The single archive stops being made only after the owner's box shows revision 3, has done at least two updates by
+   packs, and the owner says so.
+4. **If the single archive outgrows its limit first**, its package step goes red on the check branch, as now. Nobody
+   drops it silently: the choices are to ship less, take updater revision 2 (1.5 GiB), or finish the changeover.
+
+After step 3 an old updater finds no archive for new commits. It says no build is published and leaves the site alone.
+The refresh command (docs/HOSTING.md) is the way out.
+
+## Measured
+
+From git's file hashes for the 20 builds on `main-latest` (27 Dec 22:01 to 29 Dec 00:01), and the published archives
+themselves for the versions. The 94 MB of unworn arms are left out on both sides. A pack's packed size is worked out
+from its folder's measured ratio; the built code is counted at its full 12 MB every time.
+
+**Bytes downloaded per update** (MB / packs):
+
+| | Whole | 8 MB packs | 16 MB | 32 MB | 64 MB | Changed files alone |
+|---|---|---|---|---|---|---|
+| Usual landing (median of 19) | 987 | **12 / 1** | 12 / 1 | 12 / 1 | 12 / 1 | 12 |
+| Average of 19 | 987 | **16** | 21 | 23 | 36 | |
+| A character round (`e7aac62e4`) | 987 | **34 / 12** | 50 / 7 | 54 / 5 | 86 / 3 | 19 |
+| The largest (`1df666afe`) | 987 | **42 / 13** | 58 / 8 | 62 / 6 | 87 / 3 | 28 |
+| All 20 builds in one go | 987 | **60 / 17** | 89 / 10 | 98 / 8 | 185 / 5 | 33 |
+| 0.11.0 → 0.12.0 | 987 | **50 / 7** | 70 / 6 | 110 / 6 | 216 / 5 | 9 |
+| 0.12.0 → 0.13.0 | 987 | **190 / 38** | 217 / 22 | 339 / 17 | 424 / 10 | 70 |
+| Clean install | 987 | 988 / 156 | 988 / 77 | 988 / 42 | 988 / 20 | |
+
+I recommend 8 MB. It downloads least in every row, and its only price is more requests on a clean install.
+
+**Requests**, besides the pointer: today 4. With packs 2 and one per pack: 3 for a usual landing, 158 for a clean install.
+
+**Time and memory**, one core of this container, real files in 77 packs, no network:
+
+| | Time | Peak memory |
+|---|---|---|
+| Unpack every pack (clean install) | 10.1 s | 17 MiB |
+| Next version: 1 or 3 new packs, 6,400 files hashed again and linked | 1.8 s | 19 MiB |
+| Pack the whole site in CI (3 at once) | 21 s | not measured |
+
+cosign adds its 70 MB. The box's CPU and disk are slower and weren't measured. The download is what the owner would
+notice: at an assumed 10 MB/s, 99 s today and about 1 s for a usual landing.
+
+**Disk for three versions:**
+
+| | Three whole | Shared |
+|---|---|---|
+| The last three builds | 4,291 MB | 1,542 MB |
+| 0.11.0, 0.12.0 and 0.13.0 | 4,101 MB | 1,497 MB |
+
+(Before the unworn arms went.) A clean install still needs the packs and the site at once, about 2.4 GB; packs can be
+unpacked and dropped one by one if that ever matters.
+
+## Hosting cost
+
+None new. The release files are on GitHub, which doesn't limit a release's size or bandwidth in its documentation. The
+box downloads less than now and its disk holds less.
+
+## When something goes wrong
+
+The running version is never touched before step 7. The rehearsal must show each of these.
+
+| Case | What happens |
+|---|---|
+| A pack missing on GitHub | stops, naming the pack; verified packs stay for the next try |
+| A pack cut short, or with a wrong hash | deleted, tried once more, then stops |
+| A pack holding a file that isn't listed, a link, or a listed file missing | refused |
+| Manifest unsigned, for another commit, or changed | refused before any pack is downloaded |
+| A file of a kept version damaged | not linked; its pack is downloaded |
+| Disk too full | stops before the download, with needed and free |
+| Stopped half way (closed window, reboot) | the next run removes the staging folder and goes on from the verified packs |
+| Two updates at once | the second is refused by the lock, as now |
+| Health check fails | link and code go back, as now |
+| Rollback with the network down and `state/packs-*` deleted | works: the folder is complete |
+| A commit without a manifest | the single archive, as now |
+
+## Other ways, and why not
+
+- **Single files instead of packs:** 6,425 files; over GitHub's 1,000 a release, and thousands of requests.
+- **A patch between two versions:** smallest download, but one for every pair of versions, and a full archive besides.
+- **A store of files by hash on the box:** the same sharing, plus a second place that must be cleaned without breaking a
+  version. The kept folders already are that store.
+- **S3 or a CDN for the packs:** a new monthly cost and new credentials, for nothing the releases don't do.
+
+## Not known yet
+
+- The box's download, disk and CPU speed. `sudo tiletrigger-update --status` could print the last update's times.
+- How GitHub behaves with 156 uploads in a row (the first time only). The rehearsal can't show this; the changeover does,
+  while the single archive is still there.
+- The size estimates per pack are from folder ratios. Step 2 measures the real packs.
+
+## Step 2, after the lead's yes
+
+The packer and its table, `publish`'s choice of what to upload and drop (against a stand-in for `gh`), the updater's pack
+path, and the rehearsal: single → packs, packs → packs, rollback, every row of the table above, and the clean install,
+small and character updates measured against the single archive. Branch `wip/site-packs-20261229`, on top of
+`wip/update-size-20261229`, under its own hub hold.
+
+Sources: [About releases (GitHub Docs)](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases),
+[About large files on GitHub (GitHub Docs)](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github).
