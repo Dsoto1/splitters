@@ -990,6 +990,20 @@
      }
     }
    ]
-  }
- ]
+  },
+    {
+      "id": "kit.home.carton_tall",
+      "displayName": "Tall Open Carton",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): the open carton, taller and square: the size, the health and the box of the old Open Crate (`prop.crate_open`), which was a taped cardboard carton too."},
+      "size": [0.49, 0.6, 0.49],
+      "surface": "thin_wood",
+      "detail": "cardboard",
+      "breakable": {"health": 30, "debris": "#8a5a32"},
+      "generator": {"kind": "opencarton", "body": [0.205, 0.2, 0.46], "inside": "paper"},
+      "lods": [{"distance": 0}, {"distance": 10}, {"distance": 30}],
+      "variants": [{"index": 0, "name": "paper", "seed": 67031, "look": {"board": "#b48e60", "tape": "#d2b483", "paper": "#e2dccb", "label": "#e9e4d8"}}, {"index": 1, "name": "books", "seed": 67032, "set": {"inside": "books"}, "look": {"board": "#a07b50", "tape": "#c9a873", "a": "#7a2f2a", "b": "#31465e", "c": "#51604a"}}]
+    }
+  ]
 }

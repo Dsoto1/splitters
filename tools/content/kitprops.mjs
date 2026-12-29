@@ -117,7 +117,7 @@ export function validate(content, root = ROOT) {
   const catalogue = loadPropManifest();
   const categories = new Set(catalogue.props.map((p) => p.category));
   const m = content.manifest;
-  problems.push(...check(m, obj({ $comment: str, generatorVersion: int, pack: obj({ id: str, title: str, creator: str, url: str, license: str, licenseFile: str }), budgets: obj({ maxBytes: int, 'maxBytesByKind?': map(int), triangles: map(arr(int, 1)) }), 'farLooks?': arr(str, 1), aliases: map(obj({ model: str, variant: int, scale: num, 'ownSize?': en([true]) })) }), MANIFEST));
+  problems.push(...check(m, obj({ $comment: str, generatorVersion: int, pack: obj({ id: str, title: str, creator: str, url: str, license: str, licenseFile: str }), budgets: obj({ maxBytes: int, 'maxBytesByKind?': map(int), triangles: map(arr(int, 1)) }), 'farLooks?': arr(str, 1), aliases: map(obj({ model: str, variant: int, scale: num, 'ownSize?': en([true]), 'why?': str })) }), MANIFEST));
   for (const k of Object.keys(m.budgets?.maxBytesByKind ?? {})) if (!KINDS[k]) problems.push(`${MANIFEST}: budgets.maxBytesByKind.${k}: not a generator kind`);
   for (const k of Object.keys(m.budgets?.triangles ?? {})) if (!KINDS[k]) problems.push(`${MANIFEST}: budgets.triangles.${k}: not a generator kind (${Object.keys(KINDS).join(', ')})`);
   const families = [];
@@ -369,8 +369,8 @@ function renderShared(m, props, render, aliases) {
 
 /**
  * Budgets: bytes per file, triangles per level by generator kind, and against what each alias replaces: from its
- * first lighter level on, a variant has no more triangles than the retired prop had (content/props.lock.json), and
- * the family's size × the alias's scale is the retired prop's (its collision is unchanged as played).
+ * first lighter level on, a variant has no more triangles than the retired prop had (content/props.lock.json) or LIGHT, and
+ * the family's size × the alias's scale is the retired prop's, unless the alias says `why` it is not.
  */
 export function budgetProblems(content, out, root = ROOT) {
   const problems = [];
@@ -401,6 +401,9 @@ export function budgetProblems(content, out, root = ROOT) {
       } else if (bb.some((x, i) => Math.abs(x - want[i]) > 0.002)) problems.push(`${v.file}: bounds ${JSON.stringify(bb)} are not the family's size ${JSON.stringify(p.size)} (collision is that box)`);
     }
   }
+  // (Many old pieces were blocks of 4 to 100 triangles. A piece of ours may have this many from its first lighter level on, whatever the old one had:
+  // measured on every map with 192 kinds swapped at once, docs/coordination/2026-12-29-kit-swap.md.)
+  const LIGHT = 610;
   const old = readLock(join(root, 'content/props.lock.json'));
   const oldTris = new Map(old.files.map((f) => [f.file, f.triangles]));
   const catalogue = new Map(loadPropManifest().props.map((p) => [`prop.${p.id}`, p]));
@@ -412,9 +415,9 @@ export function budgetProblems(content, out, root = ROOT) {
     const was = oldTris.get(`props/${a.from.slice(5)}.glb`);
     const v = r.variants.find((x) => x.index === a.variant);
     const t = byFile.get(v.file).lodTriangles;
-    if (was !== undefined && t.length > 1 && t[1] > was) problems.push(`${a.from} → ${a.model}#${v.name}: ${t[1]} triangles from ${r.lods[1]} m, more than the ${was} of the prop it replaces`);
+    if (was !== undefined && t.length > 1 && t[1] > Math.max(was, LIGHT)) problems.push(`${a.from} → ${a.model}#${v.name}: ${t[1]} triangles from ${r.lods[1]} m, more than the ${was} of the prop it replaces and more than ${LIGHT}`);
     const oldSize = sizes.get(a.from);
-    if (oldSize && !a.ownSize && p.size.some((s, i) => Math.abs(s * a.scale - oldSize[i]) > 0.005)) problems.push(`${a.from} → ${a.model}: size ${JSON.stringify(p.size.map((s) => mm(s * a.scale)))} is not the retired prop's ${JSON.stringify(oldSize)} (its collision would change as played: list it, or match it)`);
+    if (oldSize && !a.ownSize && !content.manifest.aliases[a.from].why && p.size.some((s, i) => Math.abs(s * a.scale - oldSize[i]) > 0.005)) problems.push(`${a.from} → ${a.model}: size ${JSON.stringify(p.size.map((s) => mm(s * a.scale)))} is not the retired prop's ${JSON.stringify(oldSize)} (its collision would change as played: list it, or match it)`);
   }
   return problems;
 }

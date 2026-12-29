@@ -496,11 +496,7 @@
       "notes": {
         "1": "First version (28 December 2026): a post with two blank boards cut to arrows, one each way, on its front (+z); nothing is written on them. The size, the health and the bullet class (concrete) of the old Signpost (`prop.signpost`), the sound and the splinters of wood."
       },
-      "size": [
-        0.934,
-        2,
-        0.19
-      ],
+      "size": [0.931, 2, 0.187],
       "surface": "planks_as_concrete",
       "detail": "wood",
       "breakable": {
@@ -513,18 +509,18 @@
           [
             -0.09,
             0,
-            -0.095,
+            -0.0935,
             0.09,
             2,
             0.05
           ],
           [
-            -0.467,
+            -0.4655,
             1.0,
             -0.005,
-            0.467,
+            0.4655,
             1.92,
-            0.095
+            0.0935
           ]
         ]
       },
@@ -883,11 +879,7 @@
       "notes": {
         "1": "First version (28 December 2026): a rock spire that broke off in steps, ledges round its foot. The size and the bullet class (stone) of the old Stone Pillar (`prop.stone_pillar`), which was a rock as well, and its two boxes: a step 0.7 m high that one can stand on and a core that nobody climbs."
       },
-      "size": [
-        3.463,
-        3.5,
-        2.4
-      ],
+      "size": [3.455, 3.5, 2.401],
       "bounds": "within",
       "surface": "stone",
       "detail": "stone",
@@ -1221,10 +1213,10 @@
         ],
         "boxes": [
           [
-            -1.7315,
+            -1.7275,
             0,
             -1.2,
-            1.7315,
+            1.7275,
             0.3,
             1.2
           ],
@@ -1295,11 +1287,7 @@
       "notes": {
         "1": "First version (28 December 2026): two posts, a beam between them held by head blocks, a brace in each corner; 2.5 m clear between the posts. The size, the health and the bullet class (wood) of the old Timber Support (`prop.wood_support`)."
       },
-      "size": [
-        3.48,
-        3.2,
-        0.76
-      ],
+      "size": [3.482, 3.2, 0.762],
       "surface": "wood",
       "detail": "wood",
       "breakable": {
@@ -1811,11 +1799,7 @@
       "notes": {
         "1": "First version (28 December 2026): a wall of large blocks with a hole broken through it, 0.7 to 3.3 m up and up to 2.2 m wide: one steps, looks and shoots through. The size, the front and the bullet class (concrete) of the old Holed Wall (`prop.rn_wall_hole`)."
       },
-      "size": [
-        3.996,
-        4,
-        0.57
-      ],
+      "size": [3.995, 4, 0.571],
       "bounds": "within",
       "surface": "concrete",
       "detail": "stone",
@@ -2063,11 +2047,7 @@
       "notes": {
         "1": "First version (28 December 2026): a wall of blocks with a round arch cut through it, 2.9 m wide and 3.5 m high. The size, the opening and the bullet class (concrete) of the old Ivy Arch Wall (`prop.rn_wall_arch_ivy`), which showed no ivy either."
       },
-      "size": [
-        4.01,
-        4,
-        0.316
-      ],
+      "size": [4.01, 4, 0.317],
       "bounds": "within",
       "surface": "concrete",
       "detail": "stone",
@@ -2731,11 +2711,7 @@
       "notes": {
         "1": "First version (28 December 2026): a round arch of nine cut stones on two piers with corbels and an impost slab, 3.1 m wide and 4.2 m high inside. The size, the front and the bullet class (concrete) of the old Round Arch (`prop.rn_arch_round`)."
       },
-      "size": [
-        4.376,
-        5,
-        0.694
-      ],
+      "size": [4.376, 5, 0.695],
       "bounds": "within",
       "surface": "concrete",
       "detail": "stone",

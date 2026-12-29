@@ -1,8 +1,8 @@
 [
  {
   "from": "prop.hm_chair_wood",
-  "model": "kit.seat.chair",
-  "variant": 6,
+  "model": "kit.house.chair",
+  "variant": 0,
   "scale": 1
  },
  {
@@ -13,9 +13,9 @@
  },
  {
   "from": "prop.hm_chair_office",
-  "model": "kit.seat.chair_cushion",
+  "model": "kit.house.chair_padded",
   "variant": 0,
-  "scale": 1.05
+  "scale": 1
  },
  {
   "from": "prop.hm_desk_lamp",
@@ -26,7 +26,7 @@
  {
   "from": "prop.lightpost",
   "model": "kit.lamp.post",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
@@ -44,7 +44,7 @@
  {
   "from": "prop.sf_computer",
   "model": "kit.station.terminal",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
@@ -56,13 +56,13 @@
  {
   "from": "prop.hm_shelf_large",
   "model": "kit.house.shelf_open_wide",
-  "variant": 0,
+  "variant": 3,
   "scale": 1
  },
  {
   "from": "prop.barrier",
   "model": "kit.depot.guard_frame",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
@@ -74,7 +74,7 @@
  {
   "from": "prop.hm_bookshelf",
   "model": "kit.house.shelf_open",
-  "variant": 0,
+  "variant": 3,
   "scale": 1
  },
  {
@@ -86,7 +86,7 @@
  {
   "from": "prop.hm_kitchen_counter_long",
   "model": "kit.house.counter",
-  "variant": 0,
+  "variant": 2,
   "scale": 1
  },
  {
@@ -104,7 +104,7 @@
  {
   "from": "prop.computer_bank",
   "model": "kit.station.computer_bank",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
@@ -134,13 +134,13 @@
  {
   "from": "prop.lightpost_double",
   "model": "kit.lamp.post_double",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
   "from": "prop.sf_chest",
   "model": "kit.station.supply_chest",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
@@ -164,7 +164,7 @@
  {
   "from": "prop.hm_fireplace",
   "model": "kit.home.fireplace",
-  "variant": 0,
+  "variant": 2,
   "scale": 1
  },
  {
@@ -180,6 +180,12 @@
   "scale": 1
  },
  {
+  "from": "prop.sv_propane",
+  "model": "kit.supply.gas_bottle",
+  "variant": 0,
+  "scale": 1
+ },
+ {
   "from": "prop.nc_streetlight",
   "model": "kit.street.light",
   "variant": 0,
@@ -188,7 +194,7 @@
  {
   "from": "prop.rn_column_broken",
   "model": "kit.hall.column_short",
-  "variant": 0,
+  "variant": 2,
   "scale": 1
  },
  {
@@ -206,7 +212,7 @@
  {
   "from": "prop.hm_nightstand",
   "model": "kit.bedroom.nightstand",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
@@ -236,7 +242,7 @@
  {
   "from": "prop.space_chair",
   "model": "kit.station.chair",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
@@ -254,7 +260,7 @@
  {
   "from": "prop.barrier_high",
   "model": "kit.depot.guard_frame_high",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
@@ -290,19 +296,19 @@
  {
   "from": "prop.hm_fridge",
   "model": "kit.house.fridge_slim",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
   "from": "prop.computer_wide",
   "model": "kit.station.wide_console",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
   "from": "prop.hm_bed_single",
   "model": "kit.bedroom.bed_single",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
@@ -314,7 +320,7 @@
  {
   "from": "prop.container",
   "model": "kit.station.canister",
-  "variant": 0,
+  "variant": 2,
   "scale": 1
  },
  {
@@ -332,7 +338,7 @@
  {
   "from": "prop.container_tall",
   "model": "kit.station.tall_canister",
-  "variant": 0,
+  "variant": 2,
   "scale": 1
  },
  {
@@ -344,13 +350,13 @@
  {
   "from": "prop.dg_table_long",
   "model": "kit.home.table_long",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
   "from": "prop.rn_dead_tree",
   "model": "kit.hall.bare_tree",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
@@ -362,7 +368,7 @@
  {
   "from": "prop.computer",
   "model": "kit.station.console",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
@@ -410,13 +416,13 @@
  {
   "from": "prop.holo_table",
   "model": "kit.station.globe_table",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
   "from": "prop.display_wall",
   "model": "kit.station.wall_display",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
@@ -452,7 +458,7 @@
  {
   "from": "prop.hm_dresser",
   "model": "kit.bedroom.dresser",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
@@ -494,7 +500,7 @@
  {
   "from": "prop.hm_kitchen_sink",
   "model": "kit.washroom.kitchen_sink",
-  "variant": 0,
+  "variant": 2,
   "scale": 1
  },
  {
@@ -506,7 +512,7 @@
  {
   "from": "prop.dungeon_chair",
   "model": "kit.hall.chair_carved",
-  "variant": 0,
+  "variant": 2,
   "scale": 1
  },
  {
@@ -522,6 +528,12 @@
   "scale": 1
  },
  {
+  "from": "prop.metal_panel",
+  "model": "kit.supply.iron_sheet",
+  "variant": 0,
+  "scale": 1
+ },
+ {
   "from": "prop.rn_statue_fox",
   "model": "kit.garden.statue_fox",
   "variant": 0,
@@ -530,13 +542,13 @@
  {
   "from": "prop.sf_wall_astra_tall",
   "model": "kit.hull.wall_ribbed",
-  "variant": 0,
+  "variant": 2,
   "scale": 1
  },
  {
   "from": "prop.sf_wall_window_tall",
   "model": "kit.hull.wall_window",
-  "variant": 0,
+  "variant": 2,
   "scale": 1
  },
  {
@@ -590,7 +602,7 @@
  {
   "from": "prop.sf_wall_cables_tall",
   "model": "kit.hull.wall_ducts",
-  "variant": 0,
+  "variant": 2,
   "scale": 1
  },
  {
@@ -655,14 +667,14 @@
  },
  {
   "from": "prop.hm_washer",
-  "model": "kit.appliance.washer",
+  "model": "kit.house.washer",
   "variant": 0,
   "scale": 1
  },
  {
   "from": "prop.hm_oven",
   "model": "kit.house.oven_slim",
-  "variant": 0,
+  "variant": 2,
   "scale": 1
  },
  {
@@ -674,7 +686,7 @@
  {
   "from": "prop.display_table",
   "model": "kit.station.map_table",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
@@ -709,7 +721,7 @@
  },
  {
   "from": "prop.crate_open",
-  "model": "kit.home.carton_open",
+  "model": "kit.home.carton_tall",
   "variant": 0,
   "scale": 1
  },
@@ -776,7 +788,7 @@
  {
   "from": "prop.sv_medkit_case",
   "model": "kit.home.first_aid",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
@@ -787,15 +799,15 @@
  },
  {
   "from": "prop.dg_crate",
-  "model": "kit.crate.wood",
-  "variant": 4,
-  "scale": 1.667
+  "model": "kit.hall.crate",
+  "variant": 0,
+  "scale": 1
  },
  {
   "from": "prop.sf_crate",
   "model": "kit.station.cargo_crate",
   "variant": 0,
-  "scale": 0.893
+  "scale": 0.8929
  },
  {
   "from": "prop.os_canister_rack",
@@ -812,7 +824,7 @@
  {
   "from": "prop.hm_kitchen_cabinet",
   "model": "kit.house.larder",
-  "variant": 0,
+  "variant": 2,
   "scale": 1
  },
  {
@@ -824,19 +836,19 @@
  {
   "from": "prop.hm_chest_drawers",
   "model": "kit.bedroom.chest_drawers",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
   "from": "prop.dg_woodfire",
-  "model": "kit.supply.campfire",
+  "model": "kit.hall.wood_fire",
   "variant": 0,
-  "scale": 0.667
+  "scale": 1
  },
  {
   "from": "prop.flatbed_truck",
   "model": "kit.depot.flatbed_truck",
-  "variant": 0,
+  "variant": 2,
   "scale": 1
  },
  {
@@ -919,9 +931,9 @@
  },
  {
   "from": "prop.sf_railing_4",
-  "model": "kit.fence.stair_rail",
+  "model": "kit.hull.railing",
   "variant": 0,
-  "scale": 1.12
+  "scale": 1
  },
  {
   "from": "prop.sf_vent",
@@ -962,7 +974,7 @@
  {
   "from": "prop.tank_car",
   "model": "kit.train.tank_wagon",
-  "variant": 0,
+  "variant": 2,
   "scale": 1
  },
  {
@@ -1010,12 +1022,6 @@
  {
   "from": "prop.sv_shovel",
   "model": "kit.supply.shovel",
-  "variant": 0,
-  "scale": 1
- },
- {
-  "from": "prop.locomotive_red",
-  "model": "kit.train.locomotive",
   "variant": 0,
   "scale": 1
  },
@@ -1068,12 +1074,6 @@
   "scale": 1
  },
  {
-  "from": "prop.locomotive",
-  "model": "kit.train.locomotive",
-  "variant": 0,
-  "scale": 1
- },
- {
   "from": "prop.flatbed_car",
   "model": "kit.train.flat_trolley",
   "variant": 0,
@@ -1082,12 +1082,12 @@
  {
   "from": "prop.nc_skytrain_front",
   "model": "kit.skytrain.cab",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {
   "from": "prop.urn",
-  "model": "kit.vessel.urn",
+  "model": "kit.vessel.urn_lidded",
   "variant": 0,
   "scale": 1
  },
@@ -1136,7 +1136,7 @@
  {
   "from": "prop.fountain_square",
   "model": "kit.monument.fountain",
-  "variant": 0,
+  "variant": 1,
   "scale": 1
  },
  {

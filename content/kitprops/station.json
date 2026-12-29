@@ -10,11 +10,7 @@
       "notes": {
         "1": "First version (STATION, 2026-12-28): a display on a stand, a key shelf under it; one reads it from the front. The size of the old pack's Terminal (`prop.sf_computer`)."
       },
-      "size": [
-        0.744,
-        1.593,
-        0.562
-      ],
+      "size": [0.743, 1.593, 0.562],
       "surface": "sheet_metal",
       "detail": "painted_metal",
       "panes": "#7fd4ff",

@@ -10,11 +10,7 @@
       "notes": {
         "1": "First version (28 December 2026): a stake in an iron bracket, a cup with prongs round its head, burning steadily; the game's own torch flame burns round it. Its plate stands at −z. The size of the old Wall Torch (`prop.dg_wall_torch`); like that one it doesn't collide."
       },
-      "size": [
-        0.19,
-        0.8,
-        0.3
-      ],
+      "size": [0.193, 0.8, 0.304],
       "collide": "none",
       "surface": "metal",
       "detail": "metal",
@@ -549,11 +545,7 @@
       "notes": {
         "1": "First version (28 December 2026): a trunk that leans a little and forks at three metres, boughs without a leaf. The size, the bullet class (heavy wood) and the trunk's boxes of the old Gnarled Tree (`prop.rn_dead_tree`)."
       },
-      "size": [
-        2.36,
-        5,
-        1.47
-      ],
+      "size": [2.363, 5, 1.469],
       "surface": "bark",
       "detail": "wood",
       "generator": {
@@ -1128,11 +1120,7 @@
       "notes": {
         "1": "First version (28 December 2026): a long plain cloth with a pointed foot, hung by loops from a wooden bar (along z). The size, the box (its middle half metre) and the bullet class (concrete) of the old Red Banner (`prop.banner_red`)."
       },
-      "size": [
-        0.179,
-        3,
-        1.788
-      ],
+      "size": [0.179, 3, 1.787],
       "surface": "planks_as_concrete",
       "detail": "fabric",
       "generator": {
@@ -1647,11 +1635,7 @@
       "notes": {
         "1": "First version (28 December 2026): two uprights and four rails with three swords lying in them. Its back stands at −z. The size of the old Wall Swords (`prop.dg_sword_mount`); like those it doesn't collide."
       },
-      "size": [
-        1.26,
-        1,
-        0.25
-      ],
+      "size": [1.258, 1, 0.25],
       "collide": "none",
       "surface": "wood",
       "detail": "wood",
@@ -2123,6 +2107,36 @@
           }
         }
       ]
+    },
+    {
+      "id": "kit.hall.crate",
+      "displayName": "Dungeon Crate",
+      "category": "Dungeon",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): a dark crate of broad planks, a metre each way: the size, the health and the box of the old Dungeon Crate (`prop.dg_crate`)."},
+      "size": [1.055, 1, 1.002],
+      "surface": "thin_wood",
+      "detail": "wood",
+      "breakable": {"health": 40, "debris": "#7a5a3a"},
+      "generator": {"kind": "crate", "batten": 0.11, "thick": 0.028, "plank": 0.17, "brace": "diagonal"},
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 40}],
+      "variants": [{"index": 0, "name": "dark", "seed": 69401, "set": {"brace": "x"}, "look": {"wood": "#6e4e32", "batten": "#5a3e27", "jitter": 0.1, "grime": 0.4}}, {"index": 1, "name": "oak", "seed": 69402, "look": {"wood": "#a57d52", "batten": "#8c6640", "jitter": 0.12, "grime": 0.35}}, {"index": 2, "name": "weathered", "seed": 69403, "set": {"brace": "none"}, "look": {"wood": "#8f8472", "batten": "#7a6e5c", "jitter": 0.14, "grime": 0.5}}]
+    },
+    {
+      "id": "kit.hall.wood_fire",
+      "displayName": "Small Wood Fire",
+      "category": "Dungeon",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): five short logs leaning together over embers, a small flame that stands still and glows at night. The size of the old Wood Fire (`prop.dg_woodfire`); it collides as its logs and its middle."},
+      "size": [0.562, 0.6, 0.599],
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "wood",
+      "panes": "#ff7e22",
+      "flame": {"fx": "campfire", "at": [0, 0.1, 0], "size": 0.26},
+      "generator": {"kind": "litcampfire", "fire": 0.6, "logs": 5, "boxes": [[-0.281, 0, -0.2995, 0.281, 0.25, 0.2995], [-0.17, 0.25, -0.17, 0.17, 0.6, 0.17]]},
+      "lods": [{"distance": 0}, {"distance": 13}, {"distance": 38}],
+      "variants": [{"index": 0, "name": "oak", "seed": 69411, "look": {"bark": "#5d4632", "split": "#b08a5a", "ash": "#6b6762", "ember": "#ff6a24", "flame": "#ff9a3a", "heart": "#ffe2a0"}}, {"index": 1, "name": "birch", "seed": 69412, "look": {"bark": "#b5ab98", "split": "#d0b888", "ash": "#7a766f", "ember": "#ff6a24", "flame": "#ff9a3a", "heart": "#ffe2a0"}}, {"index": 2, "name": "pine", "seed": 69413, "look": {"bark": "#7d4f34", "split": "#c49a68", "ash": "#5d5955", "ember": "#ff6a24", "flame": "#ff9a3a", "heart": "#ffe2a0"}}]
     }
   ]
 }

@@ -155,7 +155,13 @@ describe('kit families', () => {
 });
 
 /** Ours is fired clay where the old one was a brown jug, and its shards are that clay's colour (2026-12-28): only drawn. */
-const RECOLOURED_SHARDS = new Map<string, string>([['prop.rn_urn', '#8a5638'], ['prop.dg_vase', '#8a5638']]);
+const RECOLOURED_SHARDS = new Map<string, string>([['prop.rn_urn', '#8a5638'], ['prop.dg_vase', '#8a5638'],
+  // (2026-12-29: the stone urn's and the station chair's are their own material's too.)
+  ['prop.urn', '#6d7078'], ['prop.space_chair', '#7a8088']]);
+
+/** Why a swap is not box for box what it replaces: written beside the alias itself (content/kitprops.json, `why`). */
+const WHY = new Map(Object.entries((JSON.parse(readFileSync(new URL('../../../content/kitprops.json', import.meta.url), 'utf8')) as { aliases: Record<string, { why?: string }> }).aliases)
+  .flatMap(([from, a]) => (a.why ? [[from, a.why] as const] : [])));
 
 /** Retired props whose family is another ballistic class on purpose (owner, 2026-11-10: the iron fences are iron), and the class it has. */
 const REMATERIALLED = new Map<string, string>([
@@ -192,6 +198,34 @@ const REMATERIALLED = new Map<string, string>([
   // concrete by the guess; now it is what each is made of. (The fourteen that collide keep theirs: owner, 2026-12-22, "Retain current penetration".)
   ['prop.plant_small', 'foliage'], ['prop.lantern', 'metal'], ['prop.campfire', 'stone'], ['prop.banner', 'drywall'], ['prop.awning', 'drywall'],
   ['prop.rn_candles', 'drywall'], ['prop.dg_coin_pile', 'metal'], ['prop.dg_coin_bag', 'drywall'], ['prop.dg_skull', 'stone'], ['prop.dg_banner', 'drywall'],
+  // The big swap (2026-12-29, docs/coordination/2026-12-29-kit-swap.md): what each old piece was to a round was guessed from its name; ours is what it
+  // is made of, or `cast_iron` ('energy': stops every round) where the old one stopped them all. What a rifle still gets through is in the page's table.
+  ['prop.sf_computer', 'thin_metal'], ['prop.computer_bank', 'thin_metal'], ['prop.computer_wide', 'thin_metal'], ['prop.os_terminal', 'thin_metal'],
+  ['prop.computer', 'thin_metal'], ['prop.display_wall', 'thin_metal'], ['prop.os_console_corner', 'thin_metal'],
+  ['prop.sf_railing_4', 'thin_metal'], ['prop.barrier', 'metal'], ['prop.sf_chest', 'metal'], ['prop.parasol', 'metal'], ['prop.skip', 'metal'],
+  ['prop.barrier_high', 'metal'], ['prop.yard_lamp', 'metal'], ['prop.os_power_unit', 'metal'], ['prop.nc_highway_sign', 'metal'],
+  ['prop.diesel', 'metal'], ['prop.nc_power_pole', 'metal'], ['prop.nc_street_sign', 'metal'],
+  ['prop.nc_skytrain_front', 'metal'], ['prop.tram', 'metal'], ['prop.sv_propane', 'thin_metal'], ['prop.metal_panel', 'thin_metal'],
+  ['prop.nc_streetlight', 'metal'], ['prop.floodlight', 'metal'], ['prop.nc_traffic_light', 'metal'], ['prop.sf_barrel', 'metal'],
+  ['prop.container', 'metal'], ['prop.container_tall', 'metal'], ['prop.supply_truck', 'metal'], ['prop.fuel_tank', 'metal'],
+  ['prop.storage_tank', 'metal'], ['prop.flatbed_truck', 'metal'], ['prop.subway_car', 'metal'], ['prop.coal_car', 'metal'],
+  ['prop.tank_car', 'metal'], ['prop.container_car_blue', 'metal'], ['prop.container_car_red', 'metal'], ['prop.space_chair', 'thin_metal'],
+  ['prop.holo_table', 'thin_metal'], ['prop.display_table', 'thin_metal'], ['prop.sf_doorway_a', 'thin_metal'], ['prop.hm_bin_large', 'energy'],
+  ['prop.hm_fridge', 'energy'], ['prop.fire_basket', 'energy'], ['prop.sf_wall_astra_tall', 'energy'], ['prop.sf_wall_cables_tall', 'energy'],
+  ['prop.sf_wall_band_tall', 'energy'], ['prop.sf_wall_plastic_tall', 'energy'], ['prop.hm_washer', 'energy'], ['prop.hm_oven', 'energy'],
+  ['prop.sf_low_wall_triangles', 'energy'], ['prop.sf_low_wall_band', 'energy'], ['prop.obelisk', 'stone'], ['prop.sv_torch_stand', 'wood'],
+  ['prop.sv_campfire', 'wood'], ['prop.flatbed_wagon', 'wood'], ['prop.ore_wagon', 'wood'], ['prop.hopper_wagon', 'wood'],
+  ['prop.sf_crate_large', 'metal'], ['prop.sf_crate', 'metal'], ['prop.pallet', 'wood'], ['prop.sf_low_wall_plates', 'energy'],
+  ['prop.flatbed_car', 'wood'], ['prop.passenger_car', 'wood'], ['prop.lumber_car', 'wood'],
+  // Of the same swap: nothing collides with these, before or after, so no round ever meets their class.
+  ['prop.rail_track', 'metal'], ['prop.hm_desk_lamp', 'metal'], ['prop.hm_floor_lamp', 'metal'], ['prop.dg_wall_torch', 'metal'],
+  ['prop.railroad', 'metal'], ['prop.floor_lamp', 'metal'], ['prop.hm_chandelier', 'metal'], ['prop.os_floor_cables', 'metal'],
+  ['prop.sf_cable_long', 'metal'], ['prop.sf_hanging_cables', 'metal'], ['prop.sf_floor_squares', 'metal'], ['prop.sf_vent', 'metal'],
+  ['prop.sv_cook_pot', 'metal'], ['prop.sv_shovel', 'metal'], ['prop.mine_rails', 'metal'], ['prop.sf_floor_center', 'metal'],
+  ['prop.hm_houseplant_tall', 'drywall'], ['prop.hm_rug', 'drywall'], ['prop.hm_potted_palm', 'drywall'], ['prop.candles', 'drywall'],
+  ['prop.sv_backpack', 'drywall'], ['prop.hm_houseplant', 'drywall'], ['prop.rug_round', 'drywall'], ['prop.sv_radio', 'drywall'],
+  ['prop.sv_medkit_case', 'drywall'], ['prop.hm_rug_round', 'drywall'], ['prop.coat_rack', 'wood'], ['prop.shield', 'wood'],
+  ['prop.dg_sword_mount', 'wood'], ['prop.grave', 'soil'], ['prop.pumpkin', 'foliage'],
 ]);
 
 describe('kit aliases', () => {
@@ -214,12 +248,14 @@ describe('kit aliases', () => {
       const now = getProp(a.model)!;
       // A family of its own size only where nothing collides, before or after (the Wall Shelf).
       if (a.ownSize) expect([was.collision, now.collision], a.from).toEqual([null, null]);
-      else expect(now.size.map((v) => v * a.scale), a.from).toEqual(was.size);
-      expect(now.collision ? now.collision.map((v) => v * a.scale) : null, a.from).toEqual(was.collision);
+      // (A swap with its reason beside it may differ by a hand; people must stand and pass as before: compare-pieces.mts.)
+      else for (let k = 0; k < 3; k++) expect(Math.abs(now.size[k]! * a.scale - was.size[k]!), a.from).toBeLessThanOrEqual(WHY.has(a.from) ? 0.2 : 0.0005);
+      expect(!!now.collision, a.from).toBe(!!was.collision);
+      if (!a.ownSize && !WHY.has(a.from)) for (let k = 0; k < 3; k++) expect(Math.abs((now.collision?.[k] ?? 0) * a.scale - (was.collision?.[k] ?? 0)), a.from).toBeLessThanOrEqual(0.0005);
       // A piece that collided as finer boxes (a fence's posts and rails) is replaced by a family with its own finer
       // boxes (owner, 2026-11-10: kit pieces collide as their own posts and rails; the gaps differ a little from the
       // Kenney ones'), inside the same bounds; a piece that was one box stays one box.
-      expect(!!now.boxes, `${a.from}: one box stays one box, finer boxes stay finer`).toBe(!!was.boxes);
+      if (!WHY.has(a.from)) expect(!!now.boxes, `${a.from}: one box stays one box, finer boxes stay finer`).toBe(!!was.boxes);
       for (const b of now.boxes ?? []) {
         // (A seventh number turns the box about its own middle: how far its corners reach then.)
         const [cos, sin] = [Math.abs(Math.cos(b[6] ?? 0)), Math.abs(Math.sin(b[6] ?? 0))];
@@ -253,7 +289,8 @@ describe('kit aliases', () => {
       const before = breakableOf({ ...e, solid: true });
       const after = breakableOf({ ...out, solid: true });
       // (Its parts are the family's own finer boxes when the retired prop had finer ones.)
-      const whole = <T>(b: T): T => (getProp(a.from)!.boxes && b ? ({ ...b, parts: undefined } as T) : b);
+      // (With its reason beside the alias, its outline may differ too.)
+      const whole = <T>(b: T): T => ((getProp(a.from)!.boxes || WHY.has(a.from)) && b ? ({ ...b, parts: undefined, ...(WHY.has(a.from) ? { box: undefined } : {}) } as T) : b);
       expect(whole(after)).toEqual(whole(before));
     }
     const other = prop({ model: 'prop.sandbag_wall' });
@@ -320,7 +357,7 @@ describe('kit aliases', () => {
       expect(Math.abs(e.position[1] - b.position[1]), e.id).toBeLessThanOrEqual(0.05);
     }
     // (Placements of a prop that collided as finer boxes take the family's own, inside the same bounds: left out here.)
-    const reshaped = new Set(expanded.entities.filter((e) => e.kind === 'prop' && getProp(e.model)?.boxes && propAlias(e.model)).map((e) => e.id));
+    const reshaped = new Set(expanded.entities.filter((e) => e.kind === 'prop' && (getProp(e.model)?.boxes || WHY.has(e.model)) && propAlias(e.model)).map((e) => e.id));
     const same = (boxes: ReturnType<typeof propBoxes>) => boxes.filter((b) => !reshaped.has(b.sourceId));
     expect(same(propBoxes(after))).toEqual(same(propBoxes(before)));
     expect(same(propBoxes(after, true))).toEqual(same(propBoxes(before, true)));

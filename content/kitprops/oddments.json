@@ -819,11 +819,7 @@
       "notes": {
         "1": "First version (29 December 2026): plain cloth with a border on a wooden pole in a stone foot, the cloth toward -x. The size, the front and the bullet class (concrete) of the old Flag (`prop.flag`)."
       },
-      "size": [
-        2.55,
-        4,
-        0.76
-      ],
+      "size": [2.55, 4, 0.761],
       "surface": "concrete",
       "detail": "fabric",
       "generator": {
@@ -909,11 +905,7 @@
       "notes": {
         "1": "First version (29 December 2026): turned earth over a grave, long in z, clods along its edge. The size, the front and the bullet class (none: people walk through) of the old Grave (`prop.grave`)."
       },
-      "size": [
-        2.539,
-        0.4,
-        4.352
-      ],
+      "size": [2.54, 0.4, 4.354],
       "collide": "none",
       "surface": "sand",
       "detail": "stone",
@@ -972,11 +964,7 @@
       "notes": {
         "1": "First version (29 December 2026): ten ribs, a bent stalk, eyes, nose and a mouth with teeth on the front (+z). The size, the front and the bullet class (none: people walk through) of the old Carved Pumpkin (`prop.pumpkin`)."
       },
-      "size": [
-        0.53,
-        0.45,
-        0.53
-      ],
+      "size": [0.529, 0.45, 0.529],
       "collide": "none",
       "surface": "foliage",
       "detail": "concrete",
@@ -1038,11 +1026,7 @@
       "notes": {
         "1": "First version (29 December 2026): boards in an iron rim with rivets, a boss and four straps, the front to +z, flat at the back for a wall. The size, the front and the bullet class (none: people walk through) of the old Round Shield (`prop.shield`)."
       },
-      "size": [
-        0.8,
-        0.8,
-        0.22
-      ],
+      "size": [0.8, 0.8, 0.224],
       "collide": "none",
       "surface": "wood",
       "detail": "wood",
