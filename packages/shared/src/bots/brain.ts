@@ -1038,8 +1038,9 @@ const LAST_LIFE_BERSERK = 25;
 const HAND_AHEAD = 3;
 const HAND_REACH = DOOR_USE_REACH - 0.1;
 const HAND_BODY = 0.2;
-/** Slower than this (m/s) with a shut door in reach on its way, the door holds it. */
+/** Slower than this (m/s) for this long (ticks) with a shut door in reach on its way, the door holds it. */
 const HAND_HELD_SPEED = 1;
+const HAND_HELD_TICKS = Math.round(TICK_RATE * 0.15);
 const HAND_AGAIN_TICKS = Math.round(TICK_RATE / 3);
 /** The ways out it looks at (BotBrain.wayOut): how far off (m), and how far round from straight away. */
 const WAY_OUT_AT = [10, 18] as const;
@@ -4214,10 +4215,13 @@ export class BotBrain {
     // (falling back from them, it stood with its back to the door). A runner looks straight ahead, too, until one holds it.
     let openDoor = false;
     const hand = view.handDoors && moveYaw !== null && !this.pressPlan && !this.holdStill && !me.climbing ? this.handDoorAhead(view) : null;
+    const eye = { x: me.pos.x, y: me.pos.y + PLAYER.eyeHeight, z: me.pos.z };
+    // (For a moment, not at once: whoever starts or turns in a fight is slow for a tick or two at any door behind it.)
+    if (!hand || this.speed >= HAND_HELD_SPEED || distance(eye, hand.at) >= HAND_REACH) this.handSlowFrom = null;
+    else this.handSlowFrom ??= tick;
     if (hand && tick - this.handAt >= HAND_AGAIN_TICKS) {
-      const eye = { x: me.pos.x, y: me.pos.y + PLAYER.eyeHeight, z: me.pos.z };
       const a = lookAngles(eye, hand.at);
-      const held = this.speed < HAND_HELD_SPEED && distance(eye, hand.at) < HAND_REACH;
+      const held = this.handSlowFrom !== null && tick - this.handSlowFrom >= HAND_HELD_TICKS;
       if (held) wantFire = sprint = false;
       if (held || (!aimedTarget && !sprint)) {
         this.yaw = yaw0;
@@ -9053,6 +9057,8 @@ export class BotBrain {
   }
   /** The tick it last pressed at a door by hand. */
   private handAt = -Infinity;
+  /** Since when it has been slow with a shut door by hand in reach on its way (null: it isn't). */
+  private handSlowFrom: number | null = null;
 
   private readonly legA = { x: 0, y: 0, z: 0 };
   private readonly legB = { x: 0, y: 0, z: 0 };

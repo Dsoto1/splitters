@@ -208,4 +208,33 @@ describe('bots at a door by hand', () => {
     expect((again - from) / TICK_RATE).toBeLessThan(0.4);
     expect(r.there).toHaveLength(1);
   });
+
+  // (Slow for a moment isn't held: at each start and turn beside a shut door it would turn its back on its enemy.)
+  it('one in a fight that starts and turns beside a shut door on its way keeps aiming and firing', () => {
+    const m = new Match(twoRooms([door('door_1', [4, 0, 0])]), { ...DEFAULT_ELIM_RULES, startingWeapons: ['core.smg'], startingGrenades: 0 }, 1) as Any;
+    const teams = m.mode.host.teams.map((t: Any) => t.id);
+    const profile = { ...CORE_BOT_PROFILES[0]!, selfPreservation: 70, aggression: 40, tags: [] };
+    const me = m.addBot('me', profile, BOT_DIFFICULTIES.normal, true, { team: teams[0] });
+    const foe = m.addBot('foe', profile, BOT_DIFFICULTIES.normal, true, { team: teams[1] });
+    for (let t = 0; t < 10 && !(me.alive && foe.alive); t++) m.step();
+    let away = 0;
+    let shots = 0;
+    for (let t = 0; t < 5 * TICK_RATE; t++) {
+      Object.assign(foe.move.pos, at(-3.2));
+      foe.health = foe.maxHealth;
+      me.health = 55;
+      me.armor = 0;
+      me.bot.retreatGoal = { pos: at(10), until: m.tick + 600 };
+      // (Walking back from them, not running off.)
+      me.bot.retreatMode = { run: false, until: m.tick + 600 };
+      // Five ticks in fifteen it stands, as at a turn, the door in reach behind it.
+      if (t % 15 < 5) Object.assign(me.move.pos, at(2.9));
+      for (const e of m.step()) if (e.e === 'shot' && e.s === me.slot) shots++;
+      // (From a second on: it has seen them by then. The enemy is to the west, the door to the east.)
+      if (t > TICK_RATE && Math.sin(me.yaw) > -0.95) away++;
+    }
+    m.destroy();
+    expect(away / TICK_RATE).toBeLessThan(0.1);
+    expect(shots).toBeGreaterThan(30);
+  });
 });
