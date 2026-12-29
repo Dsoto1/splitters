@@ -20644,6 +20644,8 @@ async function vehiclesFlow(browser) {
   // control works on what changed since take-off (wheelPhysics.ts `airIn`), so a throttle input of the drive above
   // still on its way when it left the ground made the fall "let go of W in the air", a 12 rad/s² nose-up for the whole
   // second it falls (1 to 15 such inputs: roll 0.9-1.8 rad, as against 0.5), and on CI it came down on its side.
+  // The fall is stepped like the drive above (20 frames a second of the page's time). In real time it is over in a
+  // second, and a slow runner drew no frame in that second: nothing to see the lean on (runs 52468254649, 52534745526).
   await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
   await page.waitForFunction(() => {
     const me = window.__match.slots[window.__cs.slot];
@@ -20669,6 +20671,7 @@ async function vehiclesFlow(browser) {
     m.rigid = { ...m.rigid, pos: { ...m.pos }, q, vel: { x: 0, y: 0, z: 0 }, spin: { x: 0, y: 0, z: 0 }, air: 0, rest: 0, righting: 0, tipped: 0 };
     m.rigidSeen = { pos: m.pos, yaw: m.yaw, speed: 0 };
     const log = (window.__dropLog = { air: 0, roll: 0, drawnRoll: 0, ticks: 0, airFrames: 0, snapRoll: 0, predicted: 0, notDrawn: 0 });
+    window.__frameClock.freeze();
     const step = match.step;
     window.__dropStep = step;
     match.step = function () {
@@ -20680,28 +20683,35 @@ async function vehiclesFlow(browser) {
     };
     return at;
   });
-  const landed = await page
-    .waitForFunction((idx) => {
-      const m = window.__match.mounts[idx];
-      if (!m?.rigid) return null;
-      const log = window.__dropLog;
-      const node = window.__cs.view.scene.transformNodes.find((n) => n.name === `mount_${m.index}`);
-      if (node) log.drawnRoll = Math.max(log.drawnRoll, Math.abs(node.rotation.z));
-      // (For a failure's message: frames this wait saw with the buggy in the air, the most roll the client's copy of
-      // it had from the snapshots on those frames, and on how many your prediction still held it or it wasn't drawn.)
-      if (m.airborne) {
-        const mine = window.__cs.mounts?.mounts?.get(m.index);
-        log.airFrames++;
-        log.snapRoll = Math.max(log.snapRoll, Math.abs(mine?.susp?.r ?? 0));
-        if (window.__cs.local?.vehicle) log.predicted++;
-        if (!node?.isEnabled()) log.notDrawn++;
+  const landed = await page.evaluate((idx) => {
+    const m = window.__match.mounts[idx];
+    const log = window.__dropLog;
+    const errors = [];
+    try {
+      for (let n = 0; n < 200; n++) {
+        errors.push(...window.__frameClock.step(50));
+        if (!m?.rigid) break;
+        const node = window.__cs.view.scene.transformNodes.find((n) => n.name === `mount_${m.index}`);
+        if (node) log.drawnRoll = Math.max(log.drawnRoll, Math.abs(node.rotation.z));
+        // (For a failure's message: frames drawn with the buggy in the air, the most roll the client's copy of it had
+        // from the snapshots on those frames, and on how many your prediction still held it or it wasn't drawn.)
+        if (m.airborne) {
+          const mine = window.__cs.mounts?.mounts?.get(m.index);
+          log.airFrames++;
+          log.snapRoll = Math.max(log.snapRoll, Math.abs(mine?.susp?.r ?? 0));
+          if (window.__cs.local?.vehicle) log.predicted++;
+          if (!node?.isEnabled()) log.notDrawn++;
+        }
+        const up = 1 - 2 * (m.rigid.q.x * m.rigid.q.x + m.rigid.q.z * m.rigid.q.z);
+        if (log.air > 20 && !m.airborne && m.rigid.contact === 4 && up > 0.95 && Math.abs(m.pos.y - m.home.pos.y) < 0.3) return { ...log, up: +up.toFixed(3), errors };
       }
-      const up = 1 - 2 * (m.rigid.q.x * m.rigid.q.x + m.rigid.q.z * m.rigid.q.z);
-      return log.air > 20 && !m.airborne && m.rigid.contact === 4 && up > 0.95 && Math.abs(m.pos.y - m.home.pos.y) < 0.3 ? { ...log, up: +up.toFixed(3) } : null;
-    }, dropIdx, { timeout: T(20000), polling: 'raf' })
-    .then((h) => h.jsonValue(), () => page.evaluate(() => window.__dropLog));
-  await page.evaluate(() => (window.__match.step = window.__dropStep));
-  check(landed?.up > 0.95 && landed.air > 20 && landed.roll > 0.3 && landed.drawnRoll > 0.04, `dropped from 8 m leaning, it falls, lands and ends up on its wheels, drawn leaning as it fell (${JSON.stringify(landed)})`);
+      return { ...log, errors };
+    } finally {
+      window.__match.step = window.__dropStep;
+      window.__frameClock.resume();
+    }
+  }, dropIdx);
+  check(landed.up > 0.95 && landed.air > 20 && landed.roll > 0.3 && landed.drawnRoll > 0.3 && !landed.errors.length, `dropped from 8 m leaning, it falls, lands and ends up on its wheels, drawn leaning as it fell (${JSON.stringify(landed)})`);
   // Back in its driver's seat, your prediction of it running again.
   await page.evaluate((idx) => {
     const match = window.__match;
