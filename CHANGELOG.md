@@ -12,6 +12,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: a Flat Television, a Wide Rug, a High Bar Stool, a Pail, a Corner Desk and a Tavern Table of our own, in three looks each.
 - MapMaker: 11 oddments of our own (a flag on a pole, a round shield, a pipe rack, a grave mound, two skips, an old bookcase, a generator, a canister rack, a station table and a carved pumpkin), each in three looks or more.
 - MapMaker: two sturdy chairs, a washing machine, a tall open carton, a dungeon crate, a small wood fire, a station railing and a stone urn with a lid are new pieces, and two shelves have a grey look.
+- Field Medic Automaton has a new body: the red crosses are gone, its crosses are blue and white.
 - MapMaker: the ground beside a floor no longer comes out a little different because of a floor far away on the map.
 - MapMaker: five new doors made of parts: Dorm, Oak entrance, Chapel (round or pointed), Gym and Utility. Pick one by its picture on the wall's card; under Parts choose its finish, handle, hinges, threshold, the way it opens and a number for its brass plate.
 - MapMaker: Repeat sets houses of any width flush. One an odd number of 4 m bays wide used to leave a gap of 4 m.
