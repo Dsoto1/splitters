@@ -1,0 +1,18 @@
+import { beforeAll, it } from 'vitest';
+import { writeFileSync } from 'node:fs';
+import { initPhysics, THROWABLE_DEFS, getWeapon, throwableWeaponId, viewDirection, BUTTON_FIRE, zoneContains } from '../src/index.ts';
+import { initNavigation } from '../src/match.ts';
+import { squads, inner } from './bt04pScene.ts';
+import { give, eye } from './roundsInFlightScene.ts';
+beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
+const out: string[] = []; const say = (s: string) => out.push(s);
+const specs: Record<string, any> = { incendiary: THROWABLE_DEFS.incendiary.projectile, flare: getWeapon('core.flare_gun').projectile, oilflare: (getWeapon('core.oil_slicker') as any).alt.projectile, smoke: THROWABLE_DEFS.smoke.projectile };
+const go = (name: string, pos: any, vel: any, fuse?: number, floorUp = 0) => { const s = squads('off' as any); const m = inner(s.match) as any; const spec = specs[name]; m.projectiles.push({ id: m.nextProjectileId++, owner: s.ann.slot, by: s.ann, side: s.ann.faction, spec, weapon: 'core.x', pos: { ...pos }, vel: { ...vel }, ticksLeft: fuse ?? Math.round(spec.fuseSeconds * 60), age: 100 }); let last = { ...pos }, t = 0, top = pos.y; const p0 = m.projectiles.at(-1); while (m.projectiles.includes(p0) && t < 600) { last = { ...p0.pos }; top = Math.max(top, last.y); s.run(1); t++; } const z = m.zones[0]; return { t: +(t / 60).toFixed(2), top: +top.toFixed(1), last: last.y.toFixed(2), z: z && { y: +z.pos.y.toFixed(2), r: z.radius, kind: z.kind } }; };
+it('x', () => {
+  say('SET BURST HEIGHT (fuse 1 tick, at rest)');
+  for (const n of ['incendiary', 'flare', 'oilflare', 'smoke']) say(n + ' ' + [1, 4, 7, 7.5, 7.6, 7.7, 7.8, 8, 9, 12, 20].map((h) => { const r = go(n, { x: 60, y: h, z: 0 }, { x: 0, y: 0, z: 0 }, 1); return `${h}->${r.z?.y}`; }).join('  '));
+  say('THROWN/SHOT from the eye 1.6 m, by pitch');
+  for (const n of ['incendiary', 'flare', 'oilflare', 'smoke']) for (const deg of [0, 20, 40, 50, 60, 70, 80, 89]) { const a = (deg * Math.PI) / 180, v = specs[n].speed; const r = go(n, { x: 20, y: 1.6, z: 0 }, { x: Math.cos(a) * v, y: Math.sin(a) * v, z: 0 }); say(`${n} ${deg} ${JSON.stringify(r)}`); }
+  say('zone box: hurts feet between y-0.6 and y+1.5: ' + [-1, -0.6, 0, 1.5, 1.6].map((d) => zoneContains('fire', { x: 0, y: 0, z: 0 }, 2, { x: 0, y: d, z: 0 })).join());
+  writeFileSync(process.env.FIREOUT!, out.join('\n'));
+});
