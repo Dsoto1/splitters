@@ -5,6 +5,7 @@ import { defineConfig, type Rollup } from 'vite';
 import { assetFolders } from './assetFolders.ts';
 import { mapIndexPlugin } from './mapIndexPlugin.ts';
 import { soundManifestPlugin } from './soundManifestPlugin.ts';
+import { unwornArmsPlugin } from './unwornArmsPlugin.ts';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version?: string };
 
@@ -64,7 +65,8 @@ function vendorChunks(): Rollup.GetManualChunk {
 export default defineConfig({
   // The built-in maps' summaries for the menu (src/mapIndex.ts); the maps themselves load on demand.
   // content/sounds.json without its tool-only parts, its picker names apart (soundManifestPlugin.ts).
-  plugins: [mapIndexPlugin(fileURLToPath(new URL('../../maps', import.meta.url))), soundManifestPlugin(fileURLToPath(new URL('../../content/sounds.json', import.meta.url)))],
+  // The site without the characters' own first-person arms, which nobody wears (unwornArmsPlugin.ts).
+  plugins: [mapIndexPlugin(fileURLToPath(new URL('../../maps', import.meta.url))), soundManifestPlugin(fileURLToPath(new URL('../../content/sounds.json', import.meta.url))), unwornArmsPlugin(fileURLToPath(new URL('../../content/characters', import.meta.url)))],
   server: { host: true, port: 5173 },
   // Babylon loads its shaders on demand; pre-bundled, those lazy files went missing whenever the
   // dev cache was rebuilt ("file does not exist … default.vertex-….js"). Serve it as plain ES modules.

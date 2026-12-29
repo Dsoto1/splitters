@@ -5,7 +5,7 @@
     {
       "id": "kit.oddments.pipe_rack",
       "displayName": "Pipes in a Rack",
-      "category": "Sci-Fi Base",
+      "category": "Orbital Station",
       "assetVersion": 1,
       "notes": {
         "1": "First version (29 December 2026): six pipes, three across and two high, with red caps, in a braced frame. The size, the front and the bullet class (metal) of the old Pipe Rack (`prop.sf_pipe_rack`)."
@@ -67,7 +67,7 @@
     {
       "id": "kit.oddments.bookcase_old",
       "displayName": "Tall Old Bookcase",
-      "category": "Ruins",
+      "category": "Furniture",
       "assetVersion": 1,
       "notes": {
         "1": "First version (29 December 2026): four shelves of books, some of them lying, between two plain sides. The size, the front and the bullet class (concrete) of the old Old Bookcase (`prop.rn_bookcase`)."
@@ -719,7 +719,7 @@
     {
       "id": "kit.oddments.station_table",
       "displayName": "Station Table",
-      "category": "Sci-Fi",
+      "category": "Orbital Station",
       "assetVersion": 1,
       "notes": {
         "1": "First version (29 December 2026): a table on one foot, its corners cut, a coloured edge round a pale field. The size, the front and the bullet class (wood) of the old Station Table (`prop.space_table`)."
@@ -814,7 +814,7 @@
     {
       "id": "kit.oddments.flag",
       "displayName": "Flag on a Pole",
-      "category": "Pirate & Coast",
+      "category": "Decor",
       "assetVersion": 1,
       "notes": {
         "1": "First version (29 December 2026): plain cloth with a border on a wooden pole in a stone foot, the cloth toward -x. The size, the front and the bullet class (concrete) of the old Flag (`prop.flag`)."

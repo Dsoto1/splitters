@@ -8,6 +8,7 @@
 | Capture the Flag | `core.ctf` | 2 | captures (default 3) | a **Flag Base** per team |
 | King of the Hill | `core.koth` | 2–8 | seconds on the hill (default 120) | one or more **Hills** |
 | Elimination | `core.elim` | 2–8 | rounds won (default 5) | what TDM needs |
+| Last Man Standing | `core.lastman` | none | rounds won (default 2 up to 16 players, 1 above) | what Deathmatch needs |
 | Co-op | `core.coop` | players vs NPCs | none (logic ends it) | NPC encounters |
 | Fort Wars | `core.forts` | 2 | captures (default 3) | a **Flag Base** per team (any CTF map) |
 | Disc Arena | `core.discs` | none | knock-offs (Match Setup suggests them by the players: 10 with 2, 20 with 6, 30 with 12) | listed in the map's modes (decks over a void) |
@@ -441,6 +442,26 @@ the forts (`sim/modes/forts.ts`, pieces and placement rules in
   limit counts rounds won.
 - While only one team has players (warm-up), the dead respawn as normal.
 - After 30 s in a round, bots stop roaming and hunt the nearest enemy.
+
+## Last Man Standing
+
+Everyone for themselves, one life a round (`packages/shared/src/sim/modes/lastMan.ts`; owner, 2026-12-28;
+docs/plans/last-man-standing.md).
+
+- The last player alive wins the round; 3 s later the next one starts everybody afresh. The fallen, and whoever joins
+  during a round, watch until then. One round is the whole match from 17 players (the setting "rounds to win").
+- A round runs 120 s, 150 s from 24 players. Out of time it goes to whoever has the most kills in it among the living;
+  level, nobody wins it. When the match's own clock runs out, the round in play goes on to its end and is the last.
+- Rounds won are the player's objective plays (`Combatant.objective`), so they stay with them when they leave and come
+  back. After a change of host the round in play goes on: who is out stays out (the checkpoint's `ls`).
+- Alone in the match, the dead respawn as ever.
+- Every weapon set and Chaos play in it. No shrinking area, scavenging or teams.
+- Bots begin to hunt after 30 s (the boldest) to 60 s (the most careful), and mind their one life
+  (`BotWorldView.lastLife`): hurt counts sooner, they break off without a teammate to go to, and an aggressive one goes
+  on after whom it wounded.
+- On the HUD: how many are left, the round and its clock; on the list, rounds won, then kills. The announcer calls no lead.
+  The death card goes after 6 s of watching; with several players on a screen the strip counts rounds won too.
+- A page older than the mode is told so when it joins (`modeRefusal`).
 
 ## Bomb and Hostage Rescue
 

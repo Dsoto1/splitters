@@ -5,7 +5,7 @@
     {
       "id": "kit.garden.statue_stag",
       "displayName": "Statue of a Rearing Stag",
-      "category": "Ruins",
+      "category": "Garage & Garden",
       "assetVersion": 1,
       "notes": {
         "1": "First version (28 December 2026): a stag carved in broad planes, rearing over a panelled plinth 1 m high and looking up to +x, its fore hooves in the air beyond the slab. The size, the front and the bullet class (concrete) of the old Stag Statue (`prop.rn_statue_stag`)."
@@ -154,7 +154,7 @@
     {
       "id": "kit.garden.statue_fox",
       "displayName": "Statue of a Sitting Fox",
-      "category": "Ruins",
+      "category": "Garage & Garden",
       "assetVersion": 1,
       "notes": {
         "1": "First version (28 December 2026): a fox carved in broad planes, sitting on a panelled plinth 1.1 m high, looking up to +z, its brush laid round its feet to −x. The size, the front and the bullet class (concrete) of the old Fox Statue (`prop.rn_statue_fox`)."
@@ -279,7 +279,7 @@
     {
       "id": "kit.garden.wall_broken",
       "displayName": "Broken Wall of Large Blocks",
-      "category": "Ruins",
+      "category": "Gothic",
       "assetVersion": 1,
       "notes": {
         "1": "First version (28 December 2026): three whole courses of large blocks and what is left of three more, a gap in the fourth that one looks and shoots through. The size, the front and the bullet class (concrete) of the old Broken Wall (`prop.rn_wall_broken`)."
@@ -574,7 +574,7 @@
     {
       "id": "kit.garden.column_round",
       "displayName": "Tall Round Column",
-      "category": "Ruins",
+      "category": "Gothic",
       "assetVersion": 1,
       "notes": {
         "1": "First version (28 December 2026): a round column on a panelled base, its shaft in five drums, a moulded head under a square slab. The size, the front and the bullet class (concrete) of the old Round Column (`prop.rn_column_round`)."
@@ -724,7 +724,7 @@
     {
       "id": "kit.garden.buttress",
       "displayName": "Wall Pier with a Corbel",
-      "category": "Ruins",
+      "category": "Gothic",
       "assetVersion": 1,
       "notes": {
         "1": "First version (28 December 2026): a pier with its flat back (+x) to a wall, canted at the front, that carries what is over it on a corbel stepping out to −x. The size, the front and the bullet class (concrete) of the old Buttress (`prop.rn_buttress`)."
@@ -1434,7 +1434,7 @@
     {
       "id": "kit.garden.wall_whole",
       "displayName": "Wall of Large Blocks",
-      "category": "Ruins",
+      "category": "Gothic",
       "assetVersion": 1,
       "notes": {
         "1": "First version (28 December 2026): six whole courses of large blocks. Stands in a row with the other walls of its kind. The size, the front and the bullet class (concrete) of the old Ruined Wall (`prop.rn_wall`)."
@@ -1650,7 +1650,7 @@
     {
       "id": "kit.garden.wall_half",
       "displayName": "Short Wall of Blocks",
-      "category": "Ruins",
+      "category": "Gothic",
       "assetVersion": 1,
       "notes": {
         "1": "First version (28 December 2026): half as high as the Wall of Large Blocks and a quarter as wide, its blocks half as large. The size, the front and the bullet class (concrete) of the old Half Wall (`prop.rn_wall_half`)."
@@ -1794,7 +1794,7 @@
     {
       "id": "kit.garden.wall_hole",
       "displayName": "Wall with a Hole",
-      "category": "Ruins",
+      "category": "Gothic",
       "assetVersion": 1,
       "notes": {
         "1": "First version (28 December 2026): a wall of large blocks with a hole broken through it, 0.7 to 3.3 m up and up to 2.2 m wide: one steps, looks and shoots through. The size, the front and the bullet class (concrete) of the old Holed Wall (`prop.rn_wall_hole`)."
@@ -2042,7 +2042,7 @@
     {
       "id": "kit.garden.wall_arched",
       "displayName": "Block Wall with an Arch",
-      "category": "Ruins",
+      "category": "Gothic",
       "assetVersion": 1,
       "notes": {
         "1": "First version (28 December 2026): a wall of blocks with a round arch cut through it, 2.9 m wide and 3.5 m high. The size, the opening and the bullet class (concrete) of the old Ivy Arch Wall (`prop.rn_wall_arch_ivy`), which showed no ivy either."
@@ -2706,7 +2706,7 @@
     {
       "id": "kit.garden.arch_round",
       "displayName": "Round Arch on Piers",
-      "category": "Ruins",
+      "category": "Gothic",
       "assetVersion": 1,
       "notes": {
         "1": "First version (28 December 2026): a round arch of nine cut stones on two piers with corbels and an impost slab, 3.1 m wide and 4.2 m high inside. The size, the front and the bullet class (concrete) of the old Round Arch (`prop.rn_arch_round`)."

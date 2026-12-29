@@ -65,3 +65,9 @@ All pictures are at noon. The picture studio draws working doors shut; the two o
 - The corner was not pulled back: the hall stands on 8 m cells and the short wing is one cell deep already. Without the tower that side is 24 m long instead of 29.3 m.
 - The flat has no bathroom of its own. The floor's washroom is across the passage.
 - No match was played and no phone was tried, as asked: "Check the fit and access only. The owner will play it."
+
+## 29 December: the attic is 0.3 m higher
+
+`packages/shared/test/headroom.test.ts` failed on this branch: over the last two steps of the attic stair there were 2.35 m, and the tallest body needs 2.62 m to walk them standing. The attic's walls, windows, roof, battlements and turret now stand 0.3 m higher, and so do the bay's side walls. No block came or went, and nothing below the attic changed.
+
+![Before at the left, now at the right, High: from the parade ground, from the west, up the stair, in the attic](attic-height.jpg)
