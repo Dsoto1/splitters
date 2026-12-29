@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 80,
+  "formatVersion": 82,
   "metadata": {
     "id": "st_johns",
     "name": "St. Jasper's Military Academy",
@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_tdxhvc5nei4uiz6k",
-      "revision": 200,
-      "contentHash": "sha256:16001bab4744d7c20f555758fbcee67661cd69a673ef54ec5c838d389caa9a88",
-      "schemaVersion": 80,
-      "releasedAt": "2026-12-29T02:33:00.883Z"
+      "versionId": "v_c3i5yzudmqllkwc6",
+      "revision": 201,
+      "contentHash": "sha256:2769c8c948213fd3d7e721562cf3832df0021b25d26b9cf89634ecbaaa1ab496",
+      "schemaVersion": 82,
+      "releasedAt": "2026-12-29T10:15:17.280Z"
     },
     "category": "modern"
   },
@@ -35374,12 +35374,12 @@
     },
     {
       "id": "prop_s3lan0w8li",
-      "kind": "prop",
       "position": [
         112.5,
         0,
         10.6
       ],
+      "kind": "prop",
       "model": "kit.washroom.toilet",
       "yaw": 1.571,
       "scale": 1,
@@ -35388,12 +35388,12 @@
     },
     {
       "id": "prop_ya4xk1m04r",
-      "kind": "prop",
       "position": [
         112.5,
         0,
         12.3
       ],
+      "kind": "prop",
       "model": "kit.washroom.toilet",
       "yaw": 1.571,
       "scale": 1,
@@ -35402,12 +35402,12 @@
     },
     {
       "id": "prop_cv29kalol0",
-      "kind": "prop",
       "position": [
         163.1,
         0,
         10.6
       ],
+      "kind": "prop",
       "model": "kit.washroom.toilet",
       "yaw": -1.571,
       "scale": 1,
@@ -35416,12 +35416,12 @@
     },
     {
       "id": "prop_fkrj0q7yp4",
-      "kind": "prop",
       "position": [
         163.1,
         0,
         23.6
       ],
+      "kind": "prop",
       "model": "kit.washroom.toilet",
       "yaw": -1.571,
       "scale": 1,
@@ -35430,12 +35430,12 @@
     },
     {
       "id": "prop_kt33l6g8s3",
-      "kind": "prop",
       "position": [
         59.13,
         0,
         42.9
       ],
+      "kind": "prop",
       "model": "kit.washroom.toilet",
       "yaw": -1.571,
       "scale": 1,
@@ -35444,12 +35444,12 @@
     },
     {
       "id": "prop_ugvol17c1l",
-      "kind": "prop",
       "position": [
         59.13,
         4,
         42.9
       ],
+      "kind": "prop",
       "model": "kit.washroom.toilet",
       "yaw": -1.571,
       "scale": 1,
@@ -35458,17 +35458,82 @@
     },
     {
       "id": "prop_ghtieb3rw2",
-      "kind": "prop",
       "position": [
         70.3,
         -0.31,
         -20.2
       ],
+      "kind": "prop",
       "model": "prop.car_pickup",
       "yaw": -1.571,
       "scale": 1,
       "solid": true,
       "tint": null
+    },
+    {
+      "id": "door_i95s2rzot8",
+      "kind": "door",
+      "position": [
+        -76.25,
+        0,
+        -80
+      ],
+      "yaw": 1.571,
+      "startOpen": false,
+      "locked": false,
+      "auto": true,
+      "style": "dorm",
+      "parts": {
+        "into": "back"
+      }
+    },
+    {
+      "id": "door_0s4vlqtsu3",
+      "kind": "door",
+      "position": [
+        48,
+        0,
+        -28.25
+      ],
+      "yaw": 0,
+      "startOpen": false,
+      "locked": false,
+      "auto": true,
+      "style": "dorm",
+      "parts": {
+        "into": "back"
+      }
+    },
+    {
+      "id": "door_fh1x1omkty",
+      "kind": "door",
+      "position": [
+        36.25,
+        4,
+        -48
+      ],
+      "yaw": 1.571,
+      "startOpen": false,
+      "locked": false,
+      "auto": true,
+      "style": "dorm"
+    },
+    {
+      "id": "door_n44uloi1to",
+      "kind": "door",
+      "position": [
+        75.75,
+        0,
+        -88
+      ],
+      "yaw": 1.571,
+      "startOpen": false,
+      "locked": false,
+      "auto": true,
+      "style": "dorm",
+      "parts": {
+        "into": "back"
+      }
     }
   ],
   "factions": [],
@@ -39235,7 +39300,10 @@
         "options": {
           "rails": "metal",
           "front": "windows"
-        }
+        },
+        "hide": [
+          18
+        ]
       }
     },
     {
@@ -39758,6 +39826,7 @@
       "mirror": false,
       "overrides": {
         "hide": [
+          18,
           22
         ],
         "options": {
@@ -40380,6 +40449,7 @@
         "hide": [
           26,
           27,
+          29,
           30,
           31,
           32,
@@ -41442,7 +41512,11 @@
               "tint": null
             }
           }
-        }
+        },
+        "hide": [
+          30,
+          31
+        ]
       }
     },
     {

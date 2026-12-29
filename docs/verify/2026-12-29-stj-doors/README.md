@@ -1,0 +1,5 @@
+# St. Jasper's: the 14 entrances get doors that move
+
+The list: docs/design/2026-12-29-st-jaspers-doors.md. Placed with MapMaker's own steps, docs/map-briefs/st_johns/steps-127 and on. In each sheet: today, the new door shut, the new door open, seen by somebody standing outside.
+
+**1-halls-high.jpg, 1-halls-low.jpg** (step 127), from the top: Harlan Pryce's east end, DeVarne's north end, DeVarne's west porch upstairs, Wexcombe's east end.

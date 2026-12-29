@@ -73,7 +73,7 @@
 "maps/silo_complex.json":{"faces":"f5b54bf8ff3367e6","ground":null},
 "maps/sky_islands.json":{"faces":"6fe6b0cf41b7c021","ground":null},
 "maps/skyward.json":{"faces":"290e17b984c5460b","ground":null},
-"maps/st_johns.json":{"faces":"88ffbf8b423a9dd0","ground":"1aa17dbb18a33b91"},
+"maps/st_johns.json":{"faces":"5df85db78d32c5e8","ground":"1aa17dbb18a33b91"},
 "maps/step_temple.json":{"faces":"ad6f564f0949fdb9","ground":"25ab3016acc3ce2c"},
 "maps/sunken_kingdom.json":{"faces":"6048d8bde603a780","ground":"8ea0e53df75de934"},
 "maps/sunstone_crag.json":{"faces":"5778a177591bc341","ground":"a8f6bfa6a265a3f9"},
