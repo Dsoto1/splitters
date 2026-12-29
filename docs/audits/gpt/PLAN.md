@@ -2,7 +2,9 @@
 
 **Next major milestone · Owner approved 26 Dec 2026, 04:10 UTC.** Make the refreshed St. Jasper’s, redesigned menus and first campaign trilogy playable together in the public build. Deliver each checked improvement as it clears its existing approvals. No need to wait for all three tracks.
 
-**29 Dec 2026 · 20:28 UTC · [Round F](MASTER.md#already-on-main) is on main.** B’s first [POSE-CAP](MASTER.md#pose-cap) change spreads character animation work across frames. Browsers can now reuse unchanged gun models. The public client still serves Round E. [Lane A](MASTER.md#checks-in-progress-or-waiting-for-a-runner) has the next turn. [Historical trio](MASTER.md#historical-trio) intake awaits portrait choices and model sources.
+**29 Dec 2026 · 20:59 UTC · [Historical trio](MASTER.md#historical-trio).** The owner created all three models in Meshy and approved all three portraits. Lane A can proceed at normal intake. Import is pending.
+
+**29 Dec 2026 · 20:28 UTC · [Round F](MASTER.md#already-on-main) is on main.** B’s first [POSE-CAP](MASTER.md#pose-cap) change spreads character animation work across frames. Browsers can now reuse unchanged gun models. The public client still serves Round E. [Lane A](MASTER.md#checks-in-progress-or-waiting-for-a-runner) has the next turn.
 
 **[Aldergrove south](MASTER.md#aldergrove-south) · Approved 29 Dec.** A built the straight entrance and arched window pieces on a branch. Placement follows the campus doors. [A proposes a different stone finish](MASTER.md#aldergrove-stone). [Eight map mergers](#planned-map-mergers) remain planned. The Cul-de-sac keeps its paved circle with no incoming road. Other map holds stand.
 
@@ -364,7 +366,7 @@ A landed [match-endings](https://github.com/Dsoto1/splitters/commit/1dcfb04babce
 
 #### Incoming Historical portraits
 
-**[NEW-CHARACTERS](MASTER.md#historical-trio) · Separate from the 202.** The owner supplied all three names. Astra matched the paintings to the T-pose models. These ideas describe the game characters. Confirm body, equipment and playable IDs before comparing any numbers.
+**[NEW-CHARACTERS / HISTORICAL-TRIO](MASTER.md#historical-trio) · Separate from the 202.** On 29 Dec at 20:59 UTC the owner confirmed creating all three models in Meshy and approved their portraits. Trait values remain proposals. Confirm body, equipment and playable IDs before comparing any numbers.
 
 | Character | Proposal | Why this fits |
 |---|---|---|

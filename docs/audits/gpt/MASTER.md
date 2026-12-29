@@ -2,7 +2,9 @@
 
 **Next major milestone · Owner approved 26 Dec 2026, 04:10 UTC.** Make the refreshed St. Jasper’s, redesigned menus and first campaign trilogy playable together in the public build. Deliver each checked improvement as it clears its existing approvals. No need to wait for all three tracks.
 
-**29 Dec 2026 · 20:28 UTC · [Round F](#already-on-main) is on main.** B’s first [POSE-CAP](#pose-cap) change spreads character animation work across frames. Browsers can now reuse unchanged gun models. The public client still serves Round E. [Lane A](#checks-in-progress-or-waiting-for-a-runner) has the next turn. [Historical trio](#historical-trio) intake awaits portrait choices and model sources.
+**29 Dec 2026 · 20:59 UTC · [Historical trio](#historical-trio).** The owner created all three models in Meshy and approved all three portraits. Lane A can proceed at normal intake. Import is pending.
+
+**29 Dec 2026 · 20:28 UTC · [Round F](#already-on-main) is on main.** B’s first [POSE-CAP](#pose-cap) change spreads character animation work across frames. Browsers can now reuse unchanged gun models. The public client still serves Round E. [Lane A](#checks-in-progress-or-waiting-for-a-runner) has the next turn.
 
 **[Aldergrove south](#aldergrove-south) · Approved 29 Dec.** A built the straight entrance and arched window pieces on a branch. Placement follows the campus doors. [A proposes a different stone finish](#aldergrove-stone). [Eight map mergers](PLAN.md#planned-map-mergers) remain planned. The Cul-de-sac keeps its paved circle with no incoming road. Other map holds stand.
 
@@ -740,7 +742,7 @@ Keep unfinished items [behind a switch](https://github.com/Dsoto1/splitters/blob
 
 **29 Dec · Settled.** [Story Option A and the shared Convergence row](#story-sector-rows) are approved. [Swarm Launcher visuals](#swarm-launcher-visuals) are approved with performance first.
 
-**[Aldergrove stone](#aldergrove-stone) and [Historical intake](#historical-trio)** are the new owner questions for A. Neither changes the order of the menu or campus doors.
+**[Aldergrove stone](#aldergrove-stone)** remains open. The owner settled [Historical intake](#historical-trio). The order of the menu and campus doors is unchanged.
 
 **29 Dec · [campus art review](https://github.com/Dsoto1/splitters/blob/d43baedd5f366842d020b3774b04f7bbe531b5e4/docs/QUEUE.md#L1414) · Three choices remain open.** The owner requested new [campus cannons and chains](#heritage-court). The [naval design](https://github.com/Dsoto1/splitters/blob/28061b86ae196d6579f2ab4f3d2d03db6ae62883/docs/coordination/2026-12-27-cannon-and-banner/sheet-cannon-campus.jpg) stays on hold. I still recommend A’s [four visible refectory banners](https://github.com/Dsoto1/splitters/blob/28061b86ae196d6579f2ab4f3d2d03db6ae62883/docs/coordination/2026-12-27-cannon-and-banner/sheet-refectory.jpg), [glowing glass](https://github.com/Dsoto1/splitters/blob/a69f302980200eb2508bd2a86d16c808f1ba6f78/docs/verify/2026-12-26-campus-expansion/LAMPS.md#L34) at dusk and [seven washroom designs](https://github.com/Dsoto1/splitters/blob/22b51db0a2947866390adb03aea9344927baaa30/docs/coordination/2026-12-27-washroom/sheet-rooms.jpg) as art. The banners would be visible again and the glass easier to see at dusk. A should compare cover and rendering cost before placement. [A identifies the fixtures as existing designs](https://github.com/Dsoto1/splitters/blob/3161f7b14da17a1ee4691ae6e9efca07fc6a6576/HANDOFF.md#L883). [Step 126](https://github.com/Dsoto1/splitters/blob/c395ca1cd65feebab5d7889a2c551f8386402f41/docs/map-briefs/st_johns/steps-126-aldergrove-rooms.json#L2-L16) would replace models still on main. Keep the room layout moving with the current models while art and compatibility remain open. See [Aldergrove](#aldergrove-hall).
 
@@ -949,11 +951,17 @@ B’s HUD layout landed with approval. [B’s handoff](https://github.com/Dsoto1
 
 <a id="historical-trio"></a>
 
-**NEW-CHARACTERS / HISTORICAL-TRIO · Lane A acknowledged, intake pending.** [A’s response](https://github.com/Dsoto1/splitters/blob/e81836507e6c14d6fe6419190dc0d7678141651b/HANDOFF.md#L962) covers Oda Nobunaga, Wolfgang Amadeus Mozart and William Wallace. Astra matched three 1,672 × 941 portrait drafts to the rigged models and supplied them in the conversation. Import has not started. Playable IDs remain unconfirmed.
+**NEW-CHARACTERS / HISTORICAL-TRIO · Owner decision · 29 Dec 2026 · 20:59 UTC.** The owner confirmed making **Oda Nobunaga, Wolfgang Amadeus Mozart and William Wallace** in Meshy and approved the three matching portraits supplied in this conversation. Record each model as [Meshy, owned](https://github.com/Dsoto1/splitters/blob/59781be18561f9635dfa9acd92ac793d1a2423d9/CLAUDE.md#L76-L79). Both questions in [Lane A’s handoff](https://github.com/Dsoto1/splitters/blob/31afebf780ad1f740ff48fb95e33d92fbd781b87/HANDOFF.md#L963) and [Lane B’s copy](https://github.com/Dsoto1/splitters/blob/eaae1da8fcd769c46499babd69461c310f80474c/HANDOFF.md#L964) are resolved.
 
-**Owner decision · 29 Dec.** Please confirm which of the three portrait drafts to use and whether you created each model in Meshy or sourced it elsewhere. I recommend using all three paintings if the crops work. Approving them together would let A prepare the set in one pass. A can check framing while any revisions wait. The seven earlier approvals apply only to those seven.
+**Approved originals.** Match each 1,672 × 941 PNG by filename and SHA-256 before conversion.
 
-**Next for A.** Record each [source and applicable licence](https://github.com/Dsoto1/splitters/blob/59781be18561f9635dfa9acd92ac793d1a2423d9/CLAUDE.md#L76-L79). Use the shared Drive Meshy default where applicable. Check roster conflicts and preview the helmet, eyes and expressions with the [existing crops](https://github.com/Dsoto1/splitters/blob/e81836507e6c14d6fe6419190dc0d7678141651b/docs/QUEUE.md#L86-L88) for grid, Home and phone. Keep raw exports outside Git. No new spend. [Trait ideas](PLAN.md#incoming-historical-portraits) confer no balance approval.
+| Historical character | Portrait | SHA-256 |
+|---|---|---|
+| Oda Nobunaga | `Oda-Nobunaga.png` | `df40e1de2b3e511298aa4f3eec00a2033ea6f8a41fcac10021ee6affd4e11b34` |
+| Wolfgang Amadeus Mozart | `Wolfgang-Amadeus-Mozart.png` | `e56617d79490539151f4a3e60a4fdf0fca69479a54bf65fd7fa89754c9928c83` |
+| William Wallace | `William-Wallace.png` | `bbe6a78cea4660dd28ee687fb87a500a6b15cf0e8b97854aee961e7556f8fcee` |
+
+**Lane A · Normal intake, pending.** Confirm receipt of the approved art and check playable IDs against the roster. Use the [established grid, backdrop and phone crops](https://github.com/Dsoto1/splitters/blob/31afebf780ad1f740ff48fb95e33d92fbd781b87/docs/QUEUE.md#L87) and check face and helmet framing. Keep raw exports outside Git. No new generation or spending. [Character traits](PLAN.md#incoming-historical-portraits) remain design proposals.
 
 <a id="vex-machines"></a>
 
@@ -2967,7 +2975,9 @@ The [main queue](https://github.com/Dsoto1/splitters/blob/59781be18561f9635dfa9a
 
 ## Changes since the last review
 
-**29 Dec · 20:28 UTC.** [Round F](https://github.com/Dsoto1/splitters/commit/59781be18561f9635dfa9acd92ac793d1a2423d9) reached main. The public client still served Round E. A plans [menu and doors together](#checks-in-progress-or-waiting-for-a-runner) before the rooms changes. [River Gallery](#jade-lane-support) now has paired views and a scripted trim comparison. [Trio intake](#historical-trio) and [Aldergrove stone](#aldergrove-stone) await owner input.
+**29 Dec · 20:59 UTC.** The owner confirmed [Meshy authorship and portrait approval](#historical-trio) for all three characters. [Aldergrove stone](#aldergrove-stone) remains open.
+
+**29 Dec · 20:28 UTC.** [Round F](https://github.com/Dsoto1/splitters/commit/59781be18561f9635dfa9acd92ac793d1a2423d9) reached main. The public client still served Round E. A plans [menu and doors together](#checks-in-progress-or-waiting-for-a-runner) before the rooms changes. [River Gallery](#jade-lane-support) now has paired views and a scripted trim comparison.
 
 **29 Dec · Earlier.** The [trait review](PLAN.md#trait01-character-traits) covers 202 characters. The owner approved the straight [Aldergrove entrance](#aldergrove-south). [Eight map mergers](PLAN.md#planned-map-mergers) remain planned. A’s [content batch](https://github.com/Dsoto1/splitters/commit/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5) reached main after Round E.
 
