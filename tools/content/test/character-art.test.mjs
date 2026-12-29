@@ -106,7 +106,7 @@ describe('behind the live figure', () => {
   const WINDOWS = { '1366 x 768': { s: 1366 / 1600, p: 1366 / 1600, off: 0 }, '1920 x 1080': { s: 1920 / 1600, p: Math.min(1920 / 1600, (1920 * vw) / 100 / 985), off } };
   // The room of a standard body (`.c-stand`), feet to head, and how wide one is in it: head and shoulders.
   const middle = 985 * (1 - number(/\.c-stand \{ position: absolute; left: ([\d.]+)%/) / 100);
-  const [foot, tall] = [number(/\.c-stand \{[^}]* bottom: ([\d.]+)%/), number(/\.c-stand \{[^}]* height: ([\d.]+)%/)].map((v) => (750 * v) / 100);
+  const [foot, tall] = [100 - number(/\.c-stage \{ --c-floor: ([\d.]+)%/), number(/\.c-stand \{[^}]* height: ([\d.]+)%/)].map((v) => (750 * v) / 100);
   const top = 750 - foot - tall;
   const FIGURE = [{ half: 45, from: top, to: top + 60 }, { half: 90, from: top + 60, to: 750 - foot }];
   // Their face: the middle of their tile, whose square has air round the head. (Starfarer looks out of the upper left of his square: his visor.)
