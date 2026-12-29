@@ -1,0 +1,11 @@
+// node seatcount.mjs <dist> <maps> <map> <hour|own> <seats> <out prefix>: what each view's shadow map draws a picture [draws, thousand triangles], standing and walking, kept (on) and as today (off)
+// in one page load; how far the two pictures differ in each view; and the first two views, on one place, against each other.
+import { open, edgePlaces, sleep } from './zz-seatlib.mjs'; import { writeFileSync } from 'node:fs';
+const [dist, maps, map, hour, N, out] = process.argv.slice(2), seats = +N; const { page, info, close } = await open({ dist, maps, map, hour, seats });
+console.log(map, hour, 'seats', seats, 'sun', ((Math.asin(-info.sun[1]) * 180) / Math.PI).toFixed(1), 'views', info.views, 'caches', info.caches, 'texture arrays', JSON.stringify(info.mem));
+for (const [name, x, z, yaw, pitch] of edgePlaces(info).slice(0, +(process.env.PLACES ?? 3))) {
+  await page.evaluate(([x, z, yaw, pitch, seats]) => { const y = __ground(x, z); __put(Array.from({ length: seats }, (_, i) => (i < 2 ? [x, y, z, yaw, pitch] : [x + 12 * i, __ground(x + 12 * i, z + 9 * i), z + 9 * i, yaw + i, pitch]))); }, [x, z, yaw, pitch, seats]); await sleep(12000);
+  const rows = {}; for (const how of ['on', 'off', 'on2']) { const caches = await page.evaluate((on) => __keepSeats(on), how !== 'off'); await sleep(5000); await page.evaluate(() => __walk(70)); rows[how] = { caches, standing: await page.evaluate(() => __walk(20)), walking: await page.evaluate(() => __walk(40, 0.15)) }; }
+  await sleep(4000); const r = await page.evaluate(() => __frozen(async (draw) => { const on = draw(4), again = draw(1); __keepSeats(false); const off = draw(5); const res = { noise: __far(on, again), onOff: __far(on, off), viewsOn: __views(on), viewsOff: __views(off), on: __png(on), off: __png(off) }; __keepSeats(true); draw(3); return res; }));
+  writeFileSync(`${out}-${name}-on.png`, Buffer.from(r.on, 'base64')); writeFileSync(`${out}-${name}-off.png`, Buffer.from(r.off, 'base64')); delete r.on; delete r.off; for (const [k, v] of Object.entries(rows)) console.log(name, k, JSON.stringify(v)); console.log(name, JSON.stringify(r)); }
+await close(); process.exit(0);
