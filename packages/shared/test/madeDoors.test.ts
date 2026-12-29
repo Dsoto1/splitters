@@ -3,6 +3,7 @@
 // may have other parts than its look comes with. An older door, and an older map, is what it was.
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  BUILD_OPENINGS,
   ARCHED_DOOR_HEIGHT,
   DOOR,
   DOORWAY_SIZES,
@@ -277,6 +278,8 @@ describe('a door made of parts', () => {
       return Math.abs(dx * Math.cos(t) + dy * Math.sin(t)) <= (p.u1 - p.u0) / 2 + 1e-6 && Math.abs(-dx * Math.sin(t) + dy * Math.cos(t)) <= (p.y1 - p.y0) / 2 + 1e-6;
     });
     for (const out of [0.02, 0.12, 0.2]) for (let a = -Math.PI / 2; a <= Math.PI / 2; a += 0.01) expect(on((1.5 + out) * Math.sin(a), 1.7 + (1.5 + out) * Math.cos(a)), `${a.toFixed(2)} ${out}`).toBe(true);
+    // (MapMaker's list offers it before the Arched one, which stays for the maps that have it.)
+    expect(BUILD_OPENINGS.slice(0, 4)).toEqual(['door', 'door_round', 'door_gothic', 'door_arched']);
     // Both rings of the Chapel door stand on a foot stone at each side.
     for (const [style, spring] of [['door_round', 1.7], ['door_gothic', 1]] as const)
       expect(edgeTrimBoxes(style, 2, 3.5, true, 'all', { bare: true }).filter((p) => p.v0 < 0 && !p.tilt && Math.abs(p.y1 - spring) < 1e-9).map((p) => [p.u0, p.u1]), style).toEqual([[-1.77, -1.5], [1.5, 1.77]]);

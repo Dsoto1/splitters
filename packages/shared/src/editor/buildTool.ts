@@ -43,7 +43,7 @@ export const BUILD_PARTS = ['room', 'floor', 'wall', 'opening', 'stair', 'deck',
 export type BuildPart = (typeof BUILD_PARTS)[number];
 export const BUILD_PART_LABELS: Record<BuildPart, string> = { room: 'Room', floor: 'Floor', wall: 'Wall', opening: 'Opening', stair: 'Stair', deck: 'Deck', steps: 'Steps', seats: 'Seats', hole: 'Floor hole', ceiling: 'Ceiling', roof: 'Roof', post: 'Post', erase: 'Erase' };
 /** Openings the Parts tab offers (the edge styles; phase 1 lists those that read as a building's): one bay, or two at a corner. */
-export const BUILD_OPENINGS: readonly BuildingEdgeStyle[] = ['door', 'door_arched', 'door_round', 'door_gothic', 'door_room', 'window', 'window_arched', 'window_sash', 'slit', 'arch', 'arch_round', 'wide', 'windows', 'half', 'railing', 'open'];
+export const BUILD_OPENINGS: readonly BuildingEdgeStyle[] = ['door', 'door_round', 'door_gothic', 'door_arched', 'door_room', 'window', 'window_arched', 'window_sash', 'slit', 'arch', 'arch_round', 'wide', 'windows', 'half', 'railing', 'open'];
 /** Stair kinds the phase 1 tool offers (L, U, spiral are phase 2's). */
 export const BUILD_STAIRS: readonly BuildingStair['kind'][] = ['straight', 'l', 'u', 'spiral', 'ramp', 'ladder'];
 
