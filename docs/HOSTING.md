@@ -316,8 +316,9 @@ package has expired).
 **The package's size.** The box's updater downloads and verifies up to 1 GiB
 (1,073,741,824 bytes: curl's `--max-filesize` and cosign's limit in
 `infra/tiletrigger-update.sh`). `client-release.sh package` refuses a larger
-one, so a change that would outgrow the box goes red on its check branch, and
-it warns from 999 MiB on. On 2026-12-29 main's package (`fd0ea6319`) was
+one, so a change that would outgrow the box goes red on its check branch;
+`publish` asks again before anything is uploaded (main publishes its check
+run's package without packing it again). It warns from 999 MiB on. On 2026-12-29 main's package (`fd0ea6319`) was
 1,073,957,396 bytes, 216 kB over, and the page could not be updated: the
 installer stopped at the download (curl error 63) and the old page stayed.
 What cured it: the build leaves out the 234 characters' own first-person arms

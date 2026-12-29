@@ -93,6 +93,10 @@ publish() {
   local sha="$GITHUB_SHA" name="tiletrigger-client-$GITHUB_SHA"
   local files=("$out/$name.tar.gz" "$out/$name.json" "$out/$name.sha256" "$out/$name.sigstore.json")
   for f in "${files[@]}"; do [ -s "$f" ] || die "missing $f"; done
+  # Asked again here: main publishes its check run's package without packing it again.
+  local limit="${CLIENT_SIZE_LIMIT:-$BOX_LIMIT}" size
+  size="$(stat -c %s "$out/$name.tar.gz")"
+  [ "$size" -le "$limit" ] || die "not publishing: $name.tar.gz is $size bytes, $((size - limit)) over the $limit the box's updater takes"
   (cd "$out" && sha256sum --quiet -c "$name.sha256") || die "checksums don't match"
   [ "$(json_field "$out/$name.json" sha)" = "$sha" ] || die "$name.json names another commit"
   local version tag title notes prerelease=1 keep=0 rolling=1
