@@ -13,7 +13,8 @@ import { mapGroundBores } from './groundBore.ts';
 import { rememberTerrainCuts, type GroundCut } from './terrainCuts.ts';
 import { pathRiver, withPathsLaid } from './paths.ts';
 import { riverUphill } from './rivers.ts';
-import { EDGE_STYLE_LABELS, SIDE_DIRS } from './tileOptions.ts';
+import { groupTree } from './groupTree.ts';
+import { EDGE_STYLE_LABELS, FACADE_LABELS, MODEL_FACADES, SIDE_DIRS } from './tileOptions.ts';
 import { PLAYER } from '../sim/constants.ts';
 import { DEFAULT_GROUND_THEME, isGroundMaterial, terrainHeightAt } from './terrain.ts';
 import { lakeFlood, lakeLevel } from './lakes.ts';
@@ -34,7 +35,7 @@ import { airplaneIssues } from '../sim/airplane.ts';
 import { arcSentryIssues } from '../sim/mounts.ts';
 import { ziplineShapeIssues } from '../sim/zipline.ts';
 import { GLASS_EDGES } from '../sim/glass.ts';
-import { MAX_PLAYED_TRIM, expandSetPieces, piecesFor, setPieceOverlapIssues, withMapLooks, type SetPieceLibrary } from './setPieces.ts';
+import { MAX_PLAYED_TRIM, expandSetPieces, piecesFor, setPieceOverlapIssues, withMapLooks, type SetPieceExpansion, type SetPieceLibrary } from './setPieces.ts';
 import { buildingStyles } from '../editor/mapLooks.ts';
 import { doorSillIssues, doorSills } from './doorSills.ts';
 import { withTileAliases } from './setPieceAliases.ts';
@@ -421,6 +422,10 @@ function groupIssues(map: MapDocument): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const have = new Set([...map.classicStructure.tiles.map((t) => t.id), ...map.entities.map((e) => e.id), ...(map.setPieces ?? []).map((p) => p.id)]);
   const seen = new Map<string, string>();
+  // (Left out by groupTree wherever groups are read; the file keeps them until its groups are changed.)
+  for (const { group, in: up, why } of groupTree(map.groups).broken) {
+    issues.push({ severity: 'warning', code: 'group.link', message: `group ${group.id}${group.name ? ` (“${group.name}”)` : ''} lies in ${why === 'missing' ? `group ${up}, which isn't in the map` : `group ${up}, which lies in it: a circle`}: it counts as a group of its own. Nothing in the map is changed by this`, targetId: group.id });
+  }
   for (const g of map.groups ?? []) {
     for (const m of g.members) {
       if (!have.has(m)) issues.push({ severity: 'warning', code: 'group.member', message: `group ${g.id} lists ${m}, which isn't in the map`, targetId: g.id });
@@ -467,6 +472,7 @@ function validatePieces(map: MapDocument, catalog: TileCatalog, library: SetPiec
     const placement = i.targetId ? ex.partOf.get(i.targetId) : undefined;
     issues.push(placement ? { ...i, targetId: placement } : i);
   }
+  issues.push(...idleBreakWallIssues(map, ex, piecesFor(map, library), catalog));
   return issues;
 }
 
@@ -689,16 +695,32 @@ export function tallEdgeIssues(map: MapDocument, catalog: TileCatalog = coreCata
   return out;
 }
 
-/** Breakable walls that won't break (sim/breakWalls.ts): past the map's MAX_BREAK_WALLS, or on a piece with a facade. */
+/** Breakable walls that won't break (sim/breakWalls.ts): past the map's MAX_BREAK_WALLS, or behind a front drawn from models. */
 export function breakWallIssues(map: MapDocument, catalog: TileCatalog = coreCatalog): ValidationIssue[] {
   const out: ValidationIssue[] = [];
   if (!map.classicStructure.tiles.some((t) => t.breakWalls)) return out;
-  const { over } = breakWallEdges(map, buildOccupancy(map, catalog).cells);
+  const { over, held } = breakWallEdges(map, buildOccupancy(map, catalog).cells);
   if (over) out.push({ severity: 'warning', code: 'breakwall.budget', message: `${over} breakable wall${over === 1 ? '' : 's'} past the map's ${MAX_BREAK_WALLS} stay solid: mark fewer walls breakable` });
-  for (const t of map.classicStructure.tiles) {
-    if (t.breakWalls && t.options?.facade && t.options.facade !== 'none') out.push({ severity: 'warning', code: 'breakwall.facade', message: `tile ${t.id} has breakable walls and a facade: a faced piece's walls stay solid`, targetId: t.id });
+  const solid = [...MODEL_FACADES].map((f) => FACADE_LABELS[f]).join(', ');
+  for (const { sourceId, facade } of held) {
+    out.push({ severity: 'warning', code: 'breakwall.facade', message: `tile ${sourceId}: its breakable walls with the facade "${FACADE_LABELS[facade]}" stay solid. To have them blown open, choose another facade: these can't break yet: ${solid}`, targetId: sourceId });
   }
   return out;
+}
+
+/** Set pieces and structures marked breakable without a wall that can break: only the sides of tiles do, not walls built of blocks or models. */
+function idleBreakWallIssues(map: MapDocument, ex: SetPieceExpansion, pieces: ReturnType<typeof piecesFor>, catalog: TileCatalog): ValidationIssue[] {
+  const marked = (map.setPieces ?? []).filter((p) => p.breakWalls && ex.footprints.has(p.id));
+  if (!marked.length) return [];
+  const { cells } = buildOccupancy(ex.map, catalog);
+  const { bySide, sections, held, over } = breakWallEdges(ex.map, cells);
+  // (Past the map's most, whose walls were left out isn't known here: breakwall.budget says it.)
+  if (over) return [];
+  const tiles = [...[...bySide.keys()].map((side) => cells.get(side.slice(0, side.lastIndexOf(':')))?.placement.id), ...sections.map((s) => s.sourceId), ...held.map((h) => h.sourceId)];
+  const has = new Set(tiles.map((id) => id && ex.partOf.get(id)));
+  return marked
+    .filter((p) => !has.has(p.id))
+    .map((p) => ({ severity: 'warning', code: 'breakwall.none', message: `${pieces.get(p.piece)?.displayName ?? p.piece} (${p.id}) ${p.breakWalls!.sides ? "has walls chosen as breakable that aren't there any more: choose them again (Breakable walls on its card)" : "is marked breakable, but nothing of it will break: its walls are built of blocks or models, which stay solid. To have a wall that can be blown open, place a room there and make the room's own wall breakable"}`, targetId: p.id }));
 }
 
 /** Glass options that do nothing: glass on a side with no window, glass on a block that isn't plain solid. */

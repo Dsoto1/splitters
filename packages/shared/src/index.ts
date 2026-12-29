@@ -4,6 +4,7 @@ export * from './map/ambience.ts';
 export * from './map/logic.ts';
 export * from './map/catalog.ts';
 export * from './map/materials.ts';
+export * from './map/groupTree.ts';
 export * from './map/surfaces.ts';
 export * from './map/geometry.ts';
 export * from './map/faces.ts';

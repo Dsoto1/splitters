@@ -566,7 +566,8 @@ describe('an opening on a wall cut back at a corner', () => {
     const boxes = buildMapDecor(map);
     for (const e of arched) {
       const trim = boxes.filter((b) => b.sourceId === e.id);
-      expect(trim.length, e.doorways![0]!.style).toBeGreaterThan(5);
+      // (Cut off where it would run into the wall, or into the corner's post: the same on every side of the building.)
+      expect(trim.length, e.doorways![0]!.style).toBeGreaterThan(3);
       for (const w of walls) {
         if (along(w) === along(e)) continue;
         const [lo, hi] = [w.position.map((v, i) => v - w.size[i]! / 2), w.position.map((v, i) => v + w.size[i]! / 2)];

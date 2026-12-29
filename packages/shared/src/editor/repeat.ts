@@ -18,7 +18,7 @@ import { BAY, bayKey, canonicalEdgeKey, edgeAt, edgeChoice, edgeDoorOf, gridEdge
 import { anchorBays, atAnchor, bayOnMap, cloneBuilding, edgeDrawn, mirroredAt, mirroredWords, storeyFor, wallAt, writeBuilding, type BuildingWall, type MapEdge, type PlacedBuilding, type Result } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { freshCopies, type MapItems } from './copyItems.ts';
-import { addGroupsCommand, copiedGroups } from './groups.ts';
+import { addGroupsCommand, copiedGroups, MAX_MAP_GROUPS } from './groups.ts';
 import { drawnBox, putCopiesDown, seatedThere } from './moveThings.ts';
 import { checkLayout, placementCells, type Selection } from './operations.ts';
 import { doorButton, openerLogicCommand } from './wallCard.ts';
@@ -301,7 +301,7 @@ const OVERHANG = BAY / 2;
 
 /**
  * How far one copy is from the next, metres: as wide as the things are that way. With tiles or kit pieces by the cell, with
- * buildings by the bay (no two of them stand in one 8 m cell, so one an odd number of bays wide goes on a bay further),
+ * buildings by the bay (one an odd number of bays wide goes on a bay further, so no two of them share an 8 m cell),
  * things on their own by their own size; with no size at all (spawns, lights), a bay.
  */
 function stepOf(doc: MapDocument, items: MapItems, library: SetPieceLibrary, side: Side, catalog: TileCatalog): number {
@@ -364,7 +364,7 @@ export function duplicateCommand(doc: MapDocument, sel: Selection, catalog: Tile
 }
 
 /** What a map file holds at most (map/schema.ts): one copy more and it wouldn't open again. */
-const MOST_HELD = { tiles: [SET_PIECE_PLAYED_MAX.tiles, 'tiles'], entities: [SET_PIECE_PLAYED_MAX.entities, 'things'], setPieces: [1024, 'set pieces'], groups: [256, 'groups'] } as const;
+const MOST_HELD = { tiles: [SET_PIECE_PLAYED_MAX.tiles, 'tiles'], entities: [SET_PIECE_PLAYED_MAX.entities, 'things'], setPieces: [1024, 'set pieces'], groups: [MAX_MAP_GROUPS, 'groups'] } as const;
 
 /**
  * What is selected, copied `times` times to one side, each copy touching the one before it: linked copies stay linked, a
@@ -385,7 +385,7 @@ export function repeatThingsCommand(doc: MapDocument, sel: Selection, side: Side
     const far = (sets.length + 1) * step;
     const there = movedItems(doc, items, library, [sx * far, sz * far]);
     const { idMap, ...copy } = freshCopies(there);
-    const grouped = copiedGroups(doc.groups, idMap);
+    const grouped = copiedGroups(doc.groups, idMap, doc, copy);
     const add = { ...copy, groups: grouped };
     const had = { tiles: around.classicStructure.tiles, entities: around.entities, setPieces: around.setPieces ?? [], groups: [...(doc.groups ?? []), ...groups] };
     const full = (Object.keys(MOST_HELD) as (keyof typeof MOST_HELD)[]).find((k) => add[k].length && had[k].length + add[k].length > MOST_HELD[k][0]);

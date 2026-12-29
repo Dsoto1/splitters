@@ -1,0 +1,6 @@
+{
+  "$comment": "maps/test_coverage.json (one of everything): a breakable wall behind a front (BREAK-FRONTS), the academy's admin bay in collegiate stone.",
+  "steps": [
+    {"op": "breakwalls", "what": "The admin bay's two outer walls and their stone fronts can be blown open", "find": {"piece": "setpiece.admin_bay", "at": [-5, -19, 0]}}
+  ]
+}

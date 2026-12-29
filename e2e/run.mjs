@@ -3315,6 +3315,44 @@ async function editorLayoutChecks(browser) {
   await frames(page, 2);
   const marksGone = await page.evaluate(() => window.__editor.view.breakMarks.count);
   check(marked.count > 0 && marked.on.length === 2 && marked.on.every(Boolean) && marksOff.on.every((v) => !v) && marksOff.aria === 'false' && marksPhoto.every((v) => !v) && marksBack.every(Boolean) && marksGone === 0, `View → Breakable walls marks the walls that break, off hides it, photo mode hides it, undo clears it (${JSON.stringify({ marked, marksOff, marksPhoto, marksBack, marksGone })})`);
+  // Single walls of a set piece (NEXT-FORMAT 1; the owner, 2026-11-29: "select only one wall on set pieces"): a classroom
+  // picked by its id (as from the outliner), Choose walls on its card, a click on a window of its outer wall marks that
+  // wall alone, a tap takes it off again, each one undo step; the card counts them against the map's 64.
+  await page.evaluate(() => {
+    const e = window.__editor;
+    e.run('Place a classroom', { kind: 'addSetPieces', setPieces: [{ id: 'e2e_class', piece: 'setpiece.classroom_bay', x: 30, y: 30, z: 0, rotation: 0, mirror: false }] });
+    e.setSelection({ tiles: [], entities: [], setPieces: ['e2e_class'] });
+    e.view.yaw = 0;
+    e.view.pitch = -0.2;
+    e.view.applyCamera();
+    e.view.camera.position.set(240.8, 4, 222);
+  });
+  await frames(page, 3);
+  await page.click('#ed-break-choose');
+  await frames(page, 2);
+  const pane = await drawnPlace(page, 240.8, 2, 236.2);
+  const wallsNow = () => page.evaluate(() => ({ on: window.__editor.doc.setPieces.find((p) => p.id === 'e2e_class')?.breakWalls ?? null, says: document.getElementById('ed-break-count')?.textContent ?? '', tool: window.__editor.tool.kind, line: document.getElementById('ed-target').textContent }));
+  await page.mouse.move(pane.x, pane.y);
+  await frames(page, 2);
+  const pointed = await wallsNow();
+  await page.mouse.click(pane.x, pane.y);
+  await frames(page, 2);
+  const chosen = await wallsNow();
+  // (A finger: the same pointer events, from a touch.)
+  await page.evaluate(([x, y]) => {
+    const canvas = document.getElementById('view');
+    for (const type of ['pointerdown', 'pointerup']) canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, buttons: type === 'pointerdown' ? 1 : 0, clientX: x, clientY: y }));
+  }, [pane.x, pane.y]);
+  await frames(page, 2);
+  const tapped = await wallsNow();
+  await page.keyboard.press('Control+KeyZ');
+  await frames(page, 2);
+  const undone = await wallsNow();
+  await page.keyboard.press('Escape');
+  await frames(page, 1);
+  const put = await wallsNow();
+  check(pointed.on === null && pointed.tool === 'breakwalls' && /South wall . Classroom Bay . solid/.test(pointed.line) && JSON.stringify(chosen.on) === '{"sides":["0,0,0:S"]}' && /^1 chosen wall here . 1 of the 64/.test(chosen.says) && tapped.on === null && JSON.stringify(undone.on) === '{"sides":["0,0,0:S"]}' && put.tool === 'select', `one wall of a set piece is marked by a click on its window, taken off by a tap, back by undo (${JSON.stringify({ pointed, chosen, tapped: tapped.on, undone: undone.on, put: put.tool })})`);
+  await page.evaluate(() => { const e = window.__editor; e.run('Remove the classroom', { kind: 'removeSetPieces', setPieces: e.doc.setPieces.filter((p) => p.id === 'e2e_class') }); });
   // (The reloads above started a fresh map: its own spawn.)
   const spawnNow = await page.evaluate(() => window.__editor.doc.entities.find((e) => e.kind === 'spawn')?.id);
   await viewItem(page, 'ed-layer-spawn');
@@ -3340,7 +3378,7 @@ async function editorLayoutChecks(browser) {
     environment: ['ed-tb-select', 'ed-tb-erase', 'ed-tb-groundpaint', 'ed-tb-terrain', 'ed-tb-envbrush', 'ed-tb-paths', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     // (Test left the workspace bar, MapMaker 2a: Measure is on Build's and Gameplay's bars, Notes on Gameplay's, Bot test and Plan in View and the ⋯ menu.)
   };
-  const everyTool = ['select', 'place', 'erase', 'paint', 'style', 'groundpaint', 'terrain', 'envbrush', 'paths', 'bothints', 'measure', 'notes', 'rotate', 'delete', 'mirror', 'mirror-dialog', 'duplicate', 'group', 'ungroup', 'supports', 'ceiling', 'buildup', 'history', 'plan', 'dress-room', 'dress-all', 'settle-all', 'keys', 'help'].map((t) => `ed-tb-${t}`).concat('ed-maptest');
+  const everyTool = ['select', 'place', 'erase', 'paint', 'style', 'groundpaint', 'terrain', 'envbrush', 'paths', 'bothints', 'measure', 'notes', 'rotate', 'delete', 'mirror', 'mirror-dialog', 'duplicate', 'group', 'ungroup', 'supports', 'ceiling', 'buildup', 'history', 'plan', 'dress-room', 'break-walls', 'dress-all', 'settle-all', 'keys', 'help'].map((t) => `ed-tb-${t}`).concat('ed-maptest');
   const bars = {};
   const menus = {};
   await page.keyboard.press('KeyV');
@@ -5858,10 +5896,22 @@ async function editorDressRoomChecks(browser) {
   const dressed = await now();
   await shot('dressed');
   check(dressed.props.length >= 3 && dressed.props.every((p) => p.x < -0.2 && p.x > -3.5 && Math.abs(p.z) < 3.5) && dressed.undo === start.undo + 1 && dressed.label === 'Dress room: Bedroom' && dressed.clear, `Dress room puts a bedroom's things in that room alone, one undo step (${JSON.stringify(dressed)})`);
+  // The map says what it was dressed as: the card knows it without the page's own memory of it, as after a reload.
+  const kept = await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.dress.choices.clear();
+    ed.saving.replaceDocument(JSON.parse(JSON.stringify(ed.doc)));
+    ed.inspector.renderInspector();
+    return ed.doc.groups?.map((g) => ({ name: g.name, things: g.members.length, room: g.from?.room }));
+  });
+  await click(-1.8, 0.5);
+  const card = await page.evaluate(() => ({ type: document.getElementById('ed-dress-type')?.value, was: document.getElementById('ed-dress-was')?.textContent }));
+  check(kept?.length === 1 && kept[0].name === 'Bedroom' && kept[0].room === 'bedroom' && kept[0].things === dressed.props.length && card.type === 'bedroom' && card.was === 'Dressed as a bedroom, arrangement 1.', `the furniture is one group of the map's, and the card knows the room again from it (${JSON.stringify({ kept, card })})`);
+  const undone = (await now()).undo;
 
   const over = await drag([-2.5, -2], [2.5, 2], 'refused');
   const refused = await now();
-  check(/^5\.0 × 4\.0 m · can't dress it: a wall runs through it: draw it inside one room$/.test(over) && /a wall runs through it/.test(refused.why ?? '') && !refused.room && ids(refused) === ids(dressed) && refused.undo === dressed.undo, `a rectangle over the wall is refused as it is drawn, and the card says why (${over}; ${refused.why})`);
+  check(/^5\.0 × 4\.0 m · can't dress it: a wall runs through it: draw it inside one room$/.test(over) && /a wall runs through it/.test(refused.why ?? '') && !refused.room && ids(refused) === ids(dressed) && refused.undo === undone, `a rectangle over the wall is refused as it is drawn, and the card says why (${over}; ${refused.why})`);
 
   // Half of the other room, drawn a little short of its walls: out to them, and no further than the line drawn across the floor.
   const half = await drag([0.7, -3], [3, 0.5], 'drawn');
@@ -5885,6 +5935,13 @@ async function editorDressRoomChecks(browser) {
   await frames(page, 2);
   const let2 = await now();
   check(let1.tool === 'dressroom' && !let1.room && !let1.lines && let2.tool === 'select', `Esc lets the room go, then the tool (${JSON.stringify([let1.tool, let1.room, let2.tool])})`);
+  // A click on one thing of the bedroom (one at the back: the front wall is between the camera and the others) picks its furniture, and the card says what it is.
+  const back = dressed.props.reduce((a, b) => (b.z > a.z ? b : a));
+  await click(back.x, back.z);
+  const group = await page.evaluate(() => ({ sel: [...window.__editor.selection.entities].sort(), name: document.getElementById('ed-group-name')?.value, note: document.getElementById('ed-group-note')?.textContent }));
+  await shot('group');
+  check(group.sel.join() === dressed.props.map((p) => p.id).sort().join() && group.name === 'Bedroom' && group.note?.startsWith(`Bedroom by Dress room. ${dressed.props.length} things kept together:`), `a click on one thing of a dressed room picks them all, as Bedroom by Dress room (${JSON.stringify(group)})`);
+  await page.keyboard.press('Escape');
 
   // The same card on the building itself: the bay picked in Tile View, and the button that takes the tool.
   await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [window.__editor.doc.setPieces[0].id] }));
@@ -6245,7 +6302,7 @@ async function editorstructureFlow(browser) {
   await page.evaluate(() => window.__editor.setLevel(0, true));
   await look([6, 34, -10], [6, 0, 8]);
   await tool('room');
-  // Right against it (its 8 m cells): not joined into it (the set piece's cells are its own); a bay further on, a building of its own.
+  // Right against it, in one of its 8 m cells, and a bay further on: never joined into it, a building of its own both times.
   {
     const a = await at(2, 0, 10);
     const b = await at(6, 0, 10);
@@ -6258,7 +6315,12 @@ async function editorstructureFlow(browser) {
     const card = await status();
     await page.mouse.up();
     await settle();
-    check((await rev()) === r0 && !/joins/.test(card), `a Room drawn against a copy doesn't join it (${card})`);
+    const now = await copies();
+    const kept = await def(sid);
+    check((await rev()) !== r0 && !/joins/.test(card) && now.length === 4 && now[3].piece !== sid && JSON.stringify(kept.building.storeys) === JSON.stringify(d.building.storeys), `a Room drawn against a copy doesn't join it: a building of its own beside it (${card}; ${JSON.stringify(now.map((c) => c.piece))})`);
+    await page.keyboard.press('Control+z');
+    await settle();
+    check((await copies()).length === 3, 'one undo takes it away again');
   }
   await drag([2, 0, 14], [6, 0, 14], 'Room a bay on from the first copy');
   cs = await copies();
@@ -8573,7 +8635,7 @@ async function editorwallsFlow(browser) {
   const played = () =>
     page.evaluate(() => {
       const ed = window.__editor;
-      return ed.expansion.map.entities.filter((e) => e.kind === 'door').map((e) => ({ id: e.id, style: e.style ?? null, auto: e.auto, locked: e.locked, startOpen: e.startOpen, x: e.position[0], z: e.position[2] }));
+      return ed.expansion.map.entities.filter((e) => e.kind === 'door').map((e) => ({ id: e.id, style: e.style ?? null, size: e.size ?? null, auto: e.auto, locked: e.locked, startOpen: e.startOpen, x: e.position[0], z: e.position[2] }));
     });
   await page.goto(`${CLIENT}/?mode=editor&test=1`);
   await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
@@ -8687,6 +8749,21 @@ async function editorwallsFlow(browser) {
   await settle();
   check((await page.evaluate(() => window.__editor.doc.logic.rules.length)) === 0, 'back to walking up: the rule goes');
 
+  // ---- A Room doorway (2 × 2.6 m) in the next wall: an opening without a door until the card hangs one of its size in it.
+  await clickWall([22, 2, 4]);
+  await page.selectOption('#ed-wall-style', 'door_room');
+  await settle();
+  const before = (await played()).length;
+  const empty = await page.evaluate(() => ({ kind: document.getElementById('ed-wall-door-kind')?.selectedOptions[0]?.textContent, opens: !!document.getElementById('ed-wall-door-opens'), arched: !!document.querySelector('#ed-wall-door-kind option[value="arched"]') }));
+  await page.selectOption('#ed-wall-door-kind', 'painted');
+  await settle();
+  const roomDoor = (await played()).find((d) => d.size === 'room');
+  await shot('room-door');
+  check(before === 2 && empty.kind === 'No door' && !empty.opens && !empty.arched && roomDoor?.style === 'painted' && Math.abs(roomDoor.x - 22) < 0.01 && (await page.isVisible('#ed-wall-door-opens')), `a Room doorway has no door until its card hangs one of its size in it (${JSON.stringify({ empty, roomDoor })})`);
+  await page.selectOption('#ed-wall-door-kind', '');
+  await settle();
+  check((await played()).length === 2 && (await page.inputValue('#ed-wall-style')) === 'door_room', 'and No door takes it out again, the doorway stays');
+
   // ---- A tile's side, on the same card: the starter room's south wall.
   await look([1, 5, -18], [1, 1.5, -4]);
   const tilePick = await clickWall([2.6, 2.2, -4]);
@@ -8703,6 +8780,13 @@ async function editorwallsFlow(browser) {
   check(tileDoor.length === 1 && tileDoor[0].style === 'blast' && Math.abs(tileDoor[0].z + 4) < 0.5, `the tile's doorway hangs a door, its kind a blast door (${JSON.stringify(tileDoor)})`);
   card = await cardText();
   check(/Logic names it: Door/.test(card), 'its card names the door logic sees');
+  await page.selectOption('#ed-wall-door-size', 'room');
+  await settle();
+  const sized = await page.evaluate(() => ({ size: window.__editor.doc.entities.find((e) => e.kind === 'door').size, side: window.__editor.doc.classicStructure.tiles[0].edges, style: document.getElementById('ed-wall-style').value }));
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  const again = await page.evaluate(() => ({ size: window.__editor.doc.entities.find((e) => e.kind === 'door').size ?? null, style: document.getElementById('ed-wall-style').value }));
+  check(sized.size === 'room' && sized.style === 'door_room' && again.size === null && again.style === 'door', `Size: Room door cuts the wall's doorway to it, one undo step (${JSON.stringify({ sized, again })})`);
   await shot('after-tile-side');
 
   // ---- Repeat (docs/MAPMAKER_BLOCKS.md 1.4): a hall of ten bays by two on two storeys (x 0-40 m, z 20-28 m) gets one
@@ -14207,6 +14291,15 @@ async function mobilePowerupChecks(page, label) {
   await page.setViewportSize(size);
   await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
   check(bad.length === 0, `${label}: power-ups, streak and jetpack stand clear of the move pad, the buttons and the panels at every size, in both hands (${JSON.stringify(bad)})`);
+  // A second less on each: only the digits and the bars change. (A line put in anew would have the page look over its styles again.)
+  const counted = await page.evaluate(() => {
+    const hud = window.__cs.hud, list = document.getElementById('powerups');
+    hud.setPowerups(9, 9, 0.7, 12);
+    const was = [...list.children], said = list.textContent;
+    hud.setPowerups(8, 8, 0.6, 11);
+    return { kept: was.every((e, i) => e === list.children[i]), lines: was.length, said, now: list.textContent };
+  });
+  check(counted.kept && counted.lines === 4 && /UAV 12.*DOUBLE DAMAGE 9.*SPEED 9/.test(counted.said) && /UAV 11.*DOUBLE DAMAGE 8.*SPEED 8/.test(counted.now), `${label}: a power-up's seconds count down in the lines that are there (${JSON.stringify(counted)})`);
 }
 
 /**
@@ -21467,6 +21560,17 @@ async function coverageFlow(browser) {
     }).catch((e) => ({ error: String(e) }));
     const rest = await page.waitForFunction(() => window.__cs.view.scene.meshes.some((m) => m.name.startsWith('map_breakwall_rest') && m.getTotalVertices() > 0), null, { timeout: T(15000) }).then(() => true, () => false);
     check(wall.hole === null && typeof wall.end === 'number' && rest, `a breakable wall blown open: a shot passes its hole, its end still stops one, its remains are drawn (${JSON.stringify(wall)}, remains ${rest})`);
+    // And a wall behind a front (BREAK-FRONTS): the academy's admin bay at (-5, -19), its south wall in collegiate stone.
+    // Whole, a shot at its plinth stops at the stone; blown open from the yard, a shot goes through the front and the wall
+    // at knee and chest height (the wall ends 2.5 m on; furniture stands against it inside), and the page draws the hole's stone.
+    const faced = await sim(page, (m) => {
+      const ray = (y) => m.physics.raycastWorld({ x: -40, y, z: -158 }, { x: 0, y: 0, z: 1 }, 3.5);
+      const whole = [ray(0.3), ray(1.2)];
+      for (let n = 0; n < 8; n++) m.scenario.splash({ x: -40, y: 1, z: -158 }, 4, 120, 30, null, m.physics);
+      return { whole, open: [ray(0.3), ray(1.2)] };
+    }).catch((e) => ({ error: String(e) }));
+    const stone = await page.waitForFunction(() => window.__cs.view.breakWalls.sections.some((s) => s.front?.length && !window.__cs.view.breakWalls.up[s.k]), null, { timeout: T(15000) }).then(() => true, () => false);
+    check(faced.whole?.every((v) => v !== null && v < 2.1) && faced.open.every((v) => v === null || v > 2.5) && stone, `a breakable wall behind a stone front blown open: one hole through both (${JSON.stringify(faced)}, drawn ${stone})`);
     // The Tank turns its own gun (content/guns.json `parts`, MountDef.turret): its model's turret and barrel are parts,
     // each with its own lower level of detail, and a manned cannon seat's aim turns the turret and pitches the barrel.
     // The match runs in a worker: the tank's place in it (`at`) and its entity index (its node's name) from there.
@@ -21701,6 +21805,49 @@ async function editorPartBChecks(browser) {
   await page.keyboard.press('Control+KeyZ');
   await frames(page, 2);
   check((await doc()).groups?.length === 1, 'undo brings the group back');
+
+  // ---- A group in a group: the base and a third pickup grouped; a click picks it all, the outliner's Groups pick the one inside.
+  await page.evaluate(() => {
+    window.__editor.run('Pickup', { kind: 'addEntities', entities: [{ id: 'pick_c', kind: 'pickup', position: [-12, 0, -8], item: 'core.health_small', respawnSeconds: null }] });
+    window.__editor.setSelection({ tiles: [], entities: ['pick_a', 'pick_c'] });
+  });
+  await page.keyboard.press('Control+KeyG');
+  await frames(page, 2);
+  const outer = (await doc()).groups.find((x) => x.name === undefined);
+  await page.fill('#ed-group-name', 'West side');
+  await page.press('#ed-group-name', 'Enter');
+  await frames(page, 2);
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
+  await page.mouse.click(pa.x, pa.y);
+  await frames(page, 2);
+  s = await sel();
+  const noteOf = () => page.evaluate(() => document.getElementById('ed-group-note')?.textContent ?? '');
+  check(outer?.members.join() === 'pick_c' && (await doc()).groups.find((x) => x.name === 'West base').in === outer.id && s.tiles.length + s.entities.length === 4 && /^4 things kept together, 1 group among them/.test(await noteOf()), `a group grouped again lies in the new one, and a click picks the outermost (${JSON.stringify(s)}; ${await noteOf()})`);
+  await page.click('#ed-tab-outliner');
+  await frames(page, 2);
+  const rowOf = (name) => page.locator('#ed-ol-list .ed-ol-item', { hasText: name });
+  const listed = await page.evaluate(() => [...document.querySelectorAll('#ed-ol-list .ed-ol-item')].sort((a, b) => a.dataset.row - b.dataset.row).slice(0, 2).map((el) => ({ says: el.querySelector('.nm').textContent, left: parseFloat(getComputedStyle(el).paddingLeft), on: el.classList.contains('on') })));
+  await rowOf('West base (3)').locator('.nm').click();
+  await frames(page, 2);
+  s = await sel();
+  const inner = { sel: s, in: await page.inputValue('#ed-group-in'), on: await rowOf('West base (3)').evaluate((el) => el.classList.contains('on')) };
+  await shot('group-in-group');
+  check(listed.map((r) => r.says).join() === 'West side (4),West base (3)' && listed[1].left > listed[0].left && listed[0].on && !listed[1].on && s.tiles.length === 1 && s.entities.length === 2 && inner.in === outer.id && inner.on, `the outliner lists the groups, the inner one under the outer, and a click there picks it alone (${JSON.stringify({ listed, inner })})`);
+  // Taken out from its card, and back in; then Ungroup on the outer one opens one level.
+  await page.selectOption('#ed-group-in', '');
+  await frames(page, 2);
+  const out = (await doc()).groups;
+  await page.keyboard.press('Control+KeyZ');
+  await frames(page, 2);
+  check(out.length === 1 && out[0].name === 'West base' && !out[0].in && (await doc()).groups.length === 2, `Lies in: no other group takes it out (the one it left held a single thing, so it goes), and undo puts it back (${JSON.stringify(out)})`);
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: ['pick_c'] }));
+  await page.keyboard.press('Control+Shift+KeyG');
+  await frames(page, 2);
+  const one = (await doc()).groups;
+  check(one.length === 1 && one[0].name === 'West base' && !one[0].in && one[0].members.length === 3, `Ungroup opens one level: the group inside stays a group (${JSON.stringify(one)})`);
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Control+KeyZ');
+  await frames(page, 2);
+  check((await doc()).groups?.length === 1 && !(await doc()).entities.some((e) => e.id === 'pick_c'), 'and undo takes it all back');
 
   // ---- Copy and paste between maps: Ctrl+C the group, a new map, Ctrl+V at the pointer.
   await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: ['pick_b'] }));
@@ -23295,7 +23442,7 @@ const FLASHING_FALL = {
 const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint', 'portal09'] },
-  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'stormown'] },
+  flashing3: { night: ['firefall', 'rain', 'snow', 'loot', 'fixtures', 'stormown'] },
   // (flashing10 to flashing13 since 2026-12-19 (FLAKES.md CI03): flashing3's twelve night moments ran 495 and 790 s
   // on CI, flashing4 406 and 536 s, flashing 324 and 418 s (runs 50460852984, 50479023166), over a shard's 400 s a
   // flow; their moments moved, unchanged, into flows of 200-250 s of moments on the slower of those runs. pairtp went
@@ -25432,6 +25579,39 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       },
       seen: () => sim(page, (m) => m.projectiles.filter((p) => p.weapon === 'core.flare_gun').length),
       sees: (_on, n) => n >= 1,
+    },
+    {
+      // Fire from a burst high in the air on its way down (sim/match.ts fireFalls): the same small fireball, falling 4.5 m in
+      // front of you in the dark room, twice, and its patch as it lands.
+      name: 'firefall',
+      label: 'fire from a burst high up falling to the floor 4.5 m in front of you in the dark, twice, and burning there',
+      weapon: 'core.flare_gun',
+      me: [0, 0, -20],
+      look: aim([0, 0, -20], [0, 1.6, -28.8]),
+      bots: [],
+      before: () =>
+        sim(page, (m) => {
+          m.projectiles = m.projectiles.filter((p) => p.weapon !== 'core.flare_gun');
+          m.zones = m.zones.filter((z) => z.kind !== 'fire');
+        }),
+      at: Object.fromEntries(
+        [0, 20].map((t, i) => [
+          t,
+          () =>
+            sim(
+              page,
+              (m, me, x) => {
+                const { zone, gravity } = [...me.weapons.values()].find((w) => w.def.id === 'core.flare_gun').def.projectile;
+                m.spawnProjectile(me.slot, { speed: 0, gravity, fuseSeconds: 10, splashRadius: 0, splashDamage: 0, splashEdgeDamage: 0, selfDamageScale: 0, visual: 'flare', zone }, 'core.flare_gun', { x, y: 2.6, z: -24.5 }, { x: 0, y: 0, z: 0 });
+                m.projectiles.at(-1).ember = true;
+              },
+              i ? 1.2 : -1.2,
+            ),
+        ]),
+      ),
+      // (On the room's own floor: from above its ceiling it lay on the roof, and nothing was seen.)
+      seen: () => sim(page, (m) => m.zones.filter((z) => z.kind === 'fire' && z.pos.y < 0.5).length),
+      sees: (_on, n) => n === 2,
     },
     {
       // A white portal (MapMaker's Look 09, round: the Portal pack's brightest, white rim on violet) 4 m in front of you
@@ -31238,6 +31418,22 @@ async function couchHuds(browser, n, looks) {
   await until(() => /SPEED/i.test(document.querySelector('.hud-seat #powerups').innerText));
   const own = await lines();
   check([/STREAK 4/, /JETPACK/, /SPEED/i, /FREEZE DISCS ×3/].every((r) => r.test(own[1])) && own.every((t, i) => i === 1 || !/STREAK|JETPACK|SPEED|DISCS/i.test(t)), `${who} players: player 2 reads their own streak, jetpack, power-up and power disc, and nobody else does (${JSON.stringify(own)})`);
+  // The strip between the views: its clock and its scores change in the words that are there. (Put in anew, they had the page look over its styles again, four times a second.)
+  const strip = await page.evaluate(() => {
+    const el = document.getElementById('four-strip');
+    const words = () => {
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), out = [];
+      while (w.nextNode()) out.push(w.currentNode);
+      return out;
+    };
+    const now = (clock, score) => ({ left: `<div class="fs-side"><b>${score}</b></div>`, right: '<div class="fs-side"><b>4</b></div>', clock, line: 'Round 1', urgent: false, last: false, goal: '' });
+    window.__cs.hud.setStrip(now('1:30', 9));
+    const was = words(), said = was.map((n) => n.data).join(' ');
+    window.__cs.hud.setStrip(now('1:29', 10));
+    const is = words();
+    return { kept: was.length === is.length && was.every((n, i) => n === is[i]), said, now: is.map((n) => n.data).join(' ') };
+  });
+  check(strip.kept && strip.said === '9 1:30 Round 1 4' && strip.now === '10 1:29 Round 1 4', `${who} players: the strip's clock and scores count on in place (${JSON.stringify(strip)})`);
   // Classes: each one's class with its ability, in the word of their own controller (the longest there is, put in their hands here).
   const classed = await page.evaluate(() => new Promise((done) => {
     for (const o of window.__couch.seats) Object.defineProperty(o, 'myClass', { configurable: true, get: () => window.__classes ?? null, set() {} });

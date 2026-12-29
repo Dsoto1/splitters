@@ -1,4 +1,3 @@
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
@@ -27,19 +26,25 @@ const GUARD_GAP = 0.015;
  */
 export function undersideAt(positions: ArrayLike<number>, indices: ArrayLike<number>, x: number, y: number, z: number): number | null {
   const hits: { h: number; f: number }[] = [];
-  const p = (i: number) => [positions[i * 3]!, positions[i * 3 + 1]!, positions[i * 3 + 2]!] as const;
   for (let t = 0; t + 2 < indices.length; t += 3) {
-    const a = p(indices[t]!);
-    const b = p(indices[t + 1]!);
-    const c = p(indices[t + 2]!);
+    const a = indices[t]! * 3;
+    const b = indices[t + 1]! * 3;
+    const c = indices[t + 2]! * 3;
     // Barycentric coordinates of (x, z) in the triangle's projection on the ground plane.
-    const d = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2]);
+    const ax = positions[a]!;
+    const az = positions[a + 2]!;
+    const bx = positions[b]!;
+    const bz = positions[b + 2]!;
+    const cx = positions[c]!;
+    const cz = positions[c + 2]!;
+    const d = (bx - ax) * (cz - az) - (cx - ax) * (bz - az);
     if (Math.abs(d) < 1e-12) continue;
-    const u = ((x - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (z - a[2])) / d;
-    const v = ((b[0] - a[0]) * (z - a[2]) - (x - a[0]) * (b[2] - a[2])) / d;
+    const u = ((x - ax) * (cz - az) - (cx - ax) * (z - az)) / d;
+    const v = ((bx - ax) * (z - az) - (x - ax) * (bz - az)) / d;
     if (u < 0 || v < 0 || u + v > 1) continue;
     // (The sign of `d` is the sign of the face normal's y for these corners' winding.)
-    hits.push({ h: a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]), f: Math.sign(d) });
+    const ay = positions[a + 1]!;
+    hits.push({ h: ay + u * (positions[b + 1]! - ay) + v * (positions[c + 1]! - ay), f: Math.sign(d) });
   }
   if (!hits.length) return null;
   hits.sort((m, n) => n.h - m.h);
@@ -148,8 +153,17 @@ export function trianglesOver(positions: ArrayLike<number>, indices: ArrayLike<n
 export function guardFrom(positions: ArrayLike<number>, indices: ArrayLike<number>, support: readonly [number, number, number], minZ: number): Guard | null {
   const steps = Math.max(0, Math.floor((support[2] - minZ) / GUARD_STEP + 1e-6));
   const near = trianglesOver(positions, indices, support[0], support[2] - steps * GUARD_STEP, support[2]);
-  const at = (z: number) => undersideAt(positions, near, support[0], support[1], z);
-  const unders = Array.from({ length: steps + 1 }, (_, k) => at(support[2] - k * GUARD_STEP));
+  // Each step looks only at the triangles over it: they are small, and a gun has thousands along this line.
+  const over: number[][] = Array.from({ length: steps + 1 }, () => []);
+  for (let t = 0; t < near.length; t += 3) {
+    const az = positions[near[t]! * 3 + 2]!;
+    const bz = positions[near[t + 1]! * 3 + 2]!;
+    const cz = positions[near[t + 2]! * 3 + 2]!;
+    const first = Math.max(0, Math.floor((support[2] - Math.max(az, bz, cz) - OVER_ROOM) / GUARD_STEP));
+    const last = Math.min(steps, Math.ceil((support[2] - Math.min(az, bz, cz) + OVER_ROOM) / GUARD_STEP));
+    for (let k = first; k <= last; k++) over[k]!.push(near[t]!, near[t + 1]!, near[t + 2]!);
+  }
+  const unders = over.map((tris, k) => undersideAt(positions, tris, support[0], support[1], support[2] - k * GUARD_STEP));
   /** The guard's run back from step `k`: its undersides at about that one's height, a vertical grip's end not one. */
   const run = (k: number): number[] => {
     const u0 = unders[k];
@@ -203,23 +217,36 @@ export function guardOf(weapon: TransformNode, hold: WeaponHold, minZ: number): 
   if (cache.has(hold)) return cache.get(hold)!;
   weapon.computeWorldMatrix(true);
   const toModel = weapon.getWorldMatrix().clone().invert();
-  const positions: number[] = [];
-  const indices: number[] = [];
   const meshes = weapon.getChildMeshes(false).filter((m: AbstractMesh) => m.getTotalVertices() > 0);
   if (!meshes.length) return null;
+  const parts: { pos: ArrayLike<number>; idx: ArrayLike<number>; into: Float32Array | number[] }[] = [];
+  let points = 0;
+  let corners = 0;
   for (const m of meshes) {
     const pos = m.getVerticesData(VertexBuffer.PositionKind);
     const idx = m.getIndices();
     if (!pos || !idx) continue;
     m.computeWorldMatrix(true);
-    const into = m.getWorldMatrix().multiply(toModel);
-    const base = positions.length / 3;
-    const v = new Vector3();
+    parts.push({ pos, idx, into: Array.from(m.getWorldMatrix().multiply(toModel).m) });
+    points += pos.length;
+    corners += idx.length;
+  }
+  const positions = new Float64Array(points);
+  const indices = new Uint32Array(corners);
+  let p = 0;
+  let c = 0;
+  for (const { pos, idx, into: t } of parts) {
+    const base = p / 3;
     for (let i = 0; i < pos.length; i += 3) {
-      Vector3.TransformCoordinatesFromFloatsToRef(pos[i]!, pos[i + 1]!, pos[i + 2]!, into, v);
-      positions.push(v.x, v.y, v.z);
+      const x = pos[i]!;
+      const y = pos[i + 1]!;
+      const z = pos[i + 2]!;
+      const w = 1 / (x * t[3]! + y * t[7]! + z * t[11]! + t[15]!);
+      positions[p++] = (x * t[0]! + y * t[4]! + z * t[8]! + t[12]!) * w;
+      positions[p++] = (x * t[1]! + y * t[5]! + z * t[9]! + t[13]!) * w;
+      positions[p++] = (x * t[2]! + y * t[6]! + z * t[10]! + t[14]!) * w;
     }
-    for (let i = 0; i < idx.length; i++) indices.push(base + idx[i]!);
+    for (let i = 0; i < idx.length; i++) indices[c++] = base + idx[i]!;
   }
   const guard = guardFrom(positions, indices, s, minZ);
   cache.set(hold, guard);

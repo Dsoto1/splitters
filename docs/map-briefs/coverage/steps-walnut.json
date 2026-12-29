@@ -1,0 +1,17 @@
+{
+ "about": "The moving walnut block and bookcase in a lighter tint: with the old one (#6a4a34, on a wood that is dark already) their shaded sides were black.",
+ "steps": [
+  {
+   "op": "paint",
+   "id": "block_x8hxfg7p13",
+   "material": "core.pbr_walnut",
+   "tint": "#c29d7c"
+  },
+  {
+   "op": "paint",
+   "id": "block_lyq1nmb0fu",
+   "material": "core.pbr_walnut",
+   "tint": "#c29d7c"
+  }
+ ]
+}

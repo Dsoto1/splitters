@@ -760,6 +760,7 @@ function meetFloors(t: TerrainData, all: readonly WorldBox[], walk: (x: number, 
     }
   }
   let heights: number[] | null = null;
+  const moved: number[] = [];
   const cm = (y: number) => Math.floor((y - baseY) * 100 + 1e-6);
   for (const [i, p] of points) {
     if (p.out === -Infinity) continue;
@@ -770,8 +771,81 @@ function meetFloors(t: TerrainData, all: readonly WorldBox[], walk: (x: number, 
     if (to === h) continue;
     heights ??= [...t.heights];
     heights[i] = to;
+    moved.push(i);
   }
-  return heights ? { ...t, heights } : null;
+  if (!heights) return null;
+  // (Every floor: one between the ground's points holds none of those asked for.)
+  keepUnder(t, heights, moved.filter((i) => heights![i]! > t.heights[i]!), all);
+  return moved.some((i) => heights![i] !== t.heights[i]) ? { ...t, heights } : null;
+}
+
+/**
+ * What came up to meet one floor's edge (meetFloors; `raised`: those points) goes back down as far as it would run over a lower floor beside it
+ * (LAWN-UNDER-FLOORS): a planted bed along a house's wall has the house's floor half a metre on, a stair's upper slab the
+ * slab below it. Never lower than the ground was. Points under a floor were measured against its own edges, so only
+ * those beside it give way to it. A floor the ground lay over before (a cellar's) isn't looked at, nor the part of one
+ * that another floor lies on.
+ */
+function keepUnder(t: TerrainData, heights: number[], raised: readonly number[], floors: readonly WorldBox[]): void {
+  const { cols, rows, baseY, spacing: s } = t;
+  const [ox, oz] = t.origin;
+  // The ground's squares with a corner that came up.
+  const came = new Uint8Array(cols * rows);
+  let highest = -Infinity;
+  for (const i of raised) {
+    highest = Math.max(highest, heights[i]!);
+    came[i] = 1;
+    if (i % cols) came[i - 1] = 1;
+    if (i >= cols) came[i - cols] = 1;
+    if (i % cols && i >= cols) came[i - cols - 1] = 1;
+  }
+  const hidden = (b: WorldBox, x0: number, x1: number, z0: number, z1: number) =>
+    floors.some((a) => a.max[1] > b.max[1] && a.min[1] <= b.max[1] + STEP_GAP && a.min[0] <= x0 + 0.01 && a.max[0] >= x1 - 0.01 && a.min[2] <= z0 + 0.01 && a.max[2] >= z1 - 0.01);
+  const near = 0.01 / s;
+  for (const b of floors) {
+    // The floor on the ground's squares, counted in squares.
+    const [fx0, fx1, fz0, fz1] = [(b.min[0] - ox) / s, (b.max[0] - ox) / s, (b.min[2] - oz) / s, (b.max[2] - oz) / s];
+    const [c0, c1] = [Math.max(0, Math.floor(fx0)), Math.min(cols - 2, Math.ceil(fx1) - 1)];
+    const [r0, r1] = [Math.max(0, Math.floor(fz0)), Math.min(rows - 2, Math.ceil(fz1) - 1)];
+    const top = (b.max[1] - baseY) * 100;
+    if (highest <= top - STEP_GAP * 100) continue;
+    for (let r = r0; r <= r1; r++) {
+      // (This runs after every edit in MapMaker: the squares on a floor's edge alone, those inside have all corners under it.)
+      const step = r === r0 || r === r1 ? 1 : Math.max(1, c1 - c0);
+      for (let c = c0; c <= c1; c += step) {
+        const i = r * cols + c;
+        if (!came[i]) continue;
+        const corners = [i, i + 1, i + cols, i + cols + 1] as const;
+        // (Only what lies over the floor's height can carry the ground over it.)
+        if (Math.max(heights[i]!, heights[i + 1]!, heights[i + cols]!, heights[i + cols + 1]!) <= top - STEP_GAP * 100) continue;
+        const under = (n: number) => c + (n & 1) >= fx0 - near && c + (n & 1) <= fx1 + near && r + (n >> 1) >= fz0 - near && r + (n >> 1) <= fz1 + near;
+        const gives = corners.map((k, n) => heights[k]! > t.heights[k]! && !under(n));
+        if (!gives.includes(true)) continue;
+        const [u0, u1, v0, v1] = [Math.max(0, fx0 - c), Math.min(1, fx1 - c), Math.max(0, fz0 - r), Math.min(1, fz1 - r)];
+        // Where the ground can be highest on the floor's part of the square: its corners, and where the square's fold
+        // (two triangles, split from the low corner to the high one) enters and leaves it.
+        const places: [number, number][] = [[u0, v0], [u1, v0], [u0, v1], [u1, v1]];
+        const [d0, d1] = [Math.max(u0, v0), Math.min(u1, v1)];
+        if (d0 < d1) places.push([d0, d0], [d1, d1]);
+        let seen: boolean | null = null;
+        for (const [u, v] of places) {
+          const share = u >= v ? [1 - u, u - v, 0, v] : [1 - v, 0, v - u, u];
+          const at = (h: readonly number[]) => corners.reduce((sum, k, n) => sum + share[n]! * h[k]!, 0);
+          if (at(t.heights) > top) continue;
+          // (Again where a corner had less to give back than its part.)
+          for (let turn = 0; turn < 4; turn++) {
+            const over = at(heights) - (top - STEP_GAP * 100);
+            const parts = corners.map((k, n) => (gives[n] && heights[k]! > t.heights[k]! ? share[n]! : 0));
+            const sum = parts.reduce((q, x) => q + x, 0);
+            if (over <= 1e-6 || sum < 1e-6) break;
+            // (Asked last: it goes through every floor.)
+            if (!(seen ??= !hidden(b, ox + (c + u0) * s, ox + (c + u1) * s, oz + (r + v0) * s, oz + (r + v1) * s))) break;
+            corners.forEach((k, n) => { if (parts[n]! > 0) heights[k] = Math.max(t.heights[k]!, Math.floor(heights[k]! - over / sum)); });
+          }
+        }
+      }
+    }
+  }
 }
 
 /** `points` (1 each) and those up to `d` rows and columns from one. */

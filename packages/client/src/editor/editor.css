@@ -755,6 +755,8 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 :is(#ed-inspector, #ed-ms-body) .ed-group-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
 :is(#ed-inspector, #ed-ms-body) .ed-group-row > span { color: var(--muted); }
 :is(#ed-inspector, #ed-ms-body) .ed-group-row input { flex: 1; min-width: 100px; width: auto; }
+:is(#ed-inspector, #ed-ms-body) .ed-group-in { display: flex; flex-basis: 100%; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap; }
+:is(#ed-inspector, #ed-ms-body) .ed-group-in select { flex: 1; min-width: 0; width: auto; }
 :is(#ed-inspector, #ed-ms-body) .ed-group-row small { flex-basis: 100%; color: var(--muted); font-size: 11px; }
 /* Mirror… (mirrorDialog.ts). */
 .ed-mirror { max-width: 560px; }
