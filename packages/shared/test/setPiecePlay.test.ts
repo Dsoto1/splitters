@@ -142,6 +142,8 @@ const OPEN_SIDED = [
   'setpiece.refectory_servery',
   // The Roof Lookout (setPieceRoofLookout.test.ts walks it): a platform on a flat roof, open on three sides.
   'setpiece.roof_lookout',
+  // The Roof Tower Room (setPieceRoofTower.test.ts walks it): two doorways of its own, no walled port.
+  'setpiece.roof_tower',
   'setpiece.sea_wall',
   'setpiece.sea_wall_breach',
   'setpiece.shop_unit',

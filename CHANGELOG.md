@@ -33,6 +33,8 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: the bare landings under the roofs have a use: two cadets' rooms, a lounge, a table to plan at and a board of honours.
 - St. Jasper's Military Academy: DeVarne Hall's third-floor landing is a study lounge, with a sofa, class photographs and a desk by the window.
 - St. Jasper's Military Academy: the mounted machine gun on DeVarne Hall's roof is gone; the sniper rifle stays.
+- St. Jasper's Military Academy: DeVarne Hall's gate tower is a whole tower on the roof too, with a room you can walk through.
+- MapMaker: a new set piece, Roof Tower Room, makes a tower of a front that stands before a flat-roofed hall.
 - St. Jasper's Military Academy: King of the Hill has five more hills: in the gym, the dining hall, the library and the chapel, and on DeVarne Hall's roof.
 - St. Jasper's Military Academy: in Capture the Flag, Tide's flag stands in the gym, in the middle of the court.
 - St. Jasper's Military Academy: the gym's west entrance is wider.
@@ -48,7 +50,6 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: bots watch the campus from six look-outs on its upper floors and on DeVarne Hall's roof.
 - St. Jasper's Military Academy: on the third floor a wide open passage leads from DeVarne Hall's stair landing to Wexcombe Hall, where a single door stood.
 - St. Jasper's Military Academy: a trodden way crosses the green from the avenue to DeVarne Hall.
-- St. Jasper's Military Academy: a stone lookout stands on DeVarne Hall's roof before the Gate Tower, with steps on three sides and low battlements for cover.
 - St. Jasper's Military Academy: the pool has a shallow north end with wide steps out and a deep end under the diving board, both marked in tiles on the deck.
 - MapMaker: the Pool Hall can have a shallow and a deep end (Depth), with wide steps out, a ladder at the deep end and the depths in tiles on the deck.
 - MapMaker: the three-floor Stair End Bay can have an open passage on its top floor (Top-floor door), 6 m wide and without a door.

@@ -5512,6 +5512,21 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
     ],
   },
   {
+    id: 'setpiece.roof_tower',
+    displayName: 'Roof Tower Room (arched doorways)',
+    family: 'campus_roof',
+    category: 'Towers',
+    blurb: 'The rest of a tower whose front stands before a hall: on the hall\'s flat roof a stone room behind that front, with a broad pointed doorway onto the roof, a second one through its side, and the front\'s band and battlements carried round it.',
+    packs: ['collegiate', 'gothic'],
+    footprint: { cells: [[0, 0]], levels: [0, 1] },
+    mirror: 'none',
+    ports: [
+    ],
+    parts: [
+      { kind: 'tile', tile: 'gothic.roof_tower', x: 0, y: 0, z: 1, rotation: 0, surfaces: { floor: { role: 'paving' }, walls: { role: 'stone' }, solids: { material: 'core.collegiate_trim', tint: '#b5b1a6' }, underside: { role: 'paving' }, trim: { role: 'trim' }, metal: { material: 'core.stone_trim', tint: '#7a58c4' } } },
+    ],
+  },
+  {
     id: 'setpiece.carriageway_1',
     displayName: 'Carriageway',
     family: 'carriageway',

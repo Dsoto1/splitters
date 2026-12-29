@@ -384,6 +384,7 @@ function gothicTiles(): TileDefinition[] {
     clockTower(true),
     clockTower(true, true),
     roofLookout(),
+    roofTower(),
   ];
 }
 
@@ -818,6 +819,107 @@ function roofLookout(): TileDefinition {
     category: 'Vertical',
     displayName: 'Roof Lookout',
     blurb: 'A stone screen on the roof below, at its edge with a tower behind it: three steps up, three pointed arches between stepped buttresses, a gable with a shield, a low battlement at the two front corners',
+    cells: footprint(1, 1, 1),
+    floors: [],
+    ports: [],
+    open: true,
+    edgeDefault: 'open',
+    unlisted: true,
+    solids: out.map((box) => ({ ...box, min: down(box.min), max: down(box.max) })),
+  };
+}
+
+/**
+ * The Roof Tower's measures (metres; heights over the roof it stands on): half the room's width and half the tower's, the roof-side
+ * wall's two faces, how far back the side walls run (past the cell, to the tower's face behind), the band's foot and head, the
+ * battlement's foot and head, and its two doorways (half width, springing, rise).
+ */
+export const ROOF_TOWER = { room: 3.1, half: 3.8, face: -2, inner: -1.3, back: 4.62, band: 6.3, parapet: 6.6, crenel: 8.2, merlon: 8.8, roof: 7.3, door: { w: 1.5, y: 2.05, h: 1.75 }, side: { at: 0.75, w: 1, y: 2, h: 1.2 } } as const;
+
+/**
+ * Roof Tower (St. Jasper's, 2026-12-29: "a tower that extends onto the roof"): what a gate tower's front needs to be a tower when it is
+ * seen from the roof behind it. Two side walls and a roof-side wall round a room at roof level, 6.2 m wide and 4.7 m deep, the pale band
+ * and the battlement of the Gate Tower Front (setpiece.gate_tower_front) carried round them at the same heights. A broad pointed arch
+ * opens onto the roof, 3 m wide; a second one, 2 m wide, through the side at +x: a way through for players and bots, without a step.
+ * Under the ceiling three dark beams, along the tower's wall a stone bench over the hall's own parapet. The slits are blind and the
+ * battlement is out of reach: whoever stands in the room sees the roof through two doorways and can be seen through both.
+ *
+ * Like the Roof Lookout it hangs down from the cell over the roof (cell y -4 m), so the roof slab and the parapet below stay. The wall
+ * of the tower behind stands 0.6 m past the cell's +z edge, and the side walls run on to it.
+ */
+function roofTower(): TileDefinition {
+  const { room: R, half: H, face: F, inner: I, back: B, band, parapet, crenel, merlon, roof, door: DOOR, side: SIDE } = ROOF_TOWER;
+  const out: Box[] = [];
+  /** A frame along a wall: `u` along it, `v` across it. The roof-side wall runs along x, a side wall along z. */
+  type Put = (u0: number, y0: number, v0: number, u1: number, y1: number, v1: number, kind?: LocalBox['kind']) => Box;
+  const along: Put = (u0, y0, v0, u1, y1, v1, kind) => b(Math.min(u0, u1), y0, Math.min(v0, v1), Math.max(u0, u1), y1, Math.max(v0, v1), kind);
+  const across: Put = (u0, y0, v0, u1, y1, v1, kind) => b(Math.min(v0, v1), y0, Math.min(u0, u1), Math.max(v0, v1), y1, Math.max(u0, u1), kind);
+  /** A wall from u0 to u1 with a pointed doorway through it (two arcs that meet in a point), dressed stones round it on both faces. */
+  const doorway = (put: Put, turned: boolean, u0: number, u1: number, v0: number, v1: number, at: number, a: { w: number; y: number; h: number }): Box[] => {
+    const parts: Box[] = [put(u0, 0, v0, at - a.w, band, v1, 'wall'), put(at + a.w, 0, v0, u1, band, v1, 'wall'), put(at - a.w, a.y + a.h, v0, at + a.w, band, v1, 'wall')];
+    const c = (a.h * a.h - a.w * a.w) / (2 * a.w);
+    const r = a.w + c;
+    const span = (y: number) => -c + Math.sqrt(r * r - y * y);
+    const courses = 10;
+    for (let i = 1; i < courses; i++) {
+      const [y0, y1] = [(i * a.h) / courses, ((i + 1) * a.h) / courses];
+      for (const s of [1, -1] as const) parts.push(put(at + s * span(y0), a.y + y0, v0, at + s * a.w, a.y + y1, v1, 'wall'));
+    }
+    const [T, n, turn] = [0.24, 7, Math.atan2(a.h, c)];
+    const lo = Math.min(v0, v1) - 0.05;
+    const hi = Math.max(v0, v1) + 0.05;
+    for (let i = 0; i < n; i++) {
+      const q = ((i + 0.5) * turn) / n;
+      const long = (r + T) * (turn / n) + 0.02;
+      for (const s of [1, -1] as const) {
+        const [u, y] = [at + s * (-c + (r + T / 2 - 0.03) * Math.cos(q)), a.y + (r + T / 2 - 0.03) * Math.sin(q)];
+        parts.push(turned ? tilted((lo + hi) / 2, y, u, [hi - lo, long, T], { pitch: s * q, kind: 'trim' }) : tilted(u, y, (lo + hi) / 2, [T, long, hi - lo], { roll: s * q, kind: 'trim' }));
+      }
+    }
+    parts.push(put(at - 0.13, a.y + a.h - 0.06, lo - 0.03, at + 0.13, a.y + a.h + 0.36, hi + 0.03, 'trim'));
+    for (const s of [1, -1] as const) {
+      parts.push(put(at + s * (a.w - 0.03), 0, lo, at + s * (a.w + T - 0.03), a.y, hi, 'trim'));
+      parts.push(put(at + s * (a.w - 0.055), a.y - 0.14, lo - 0.03, at + s * (a.w + T), a.y + 0.04, hi + 0.03, 'trim'));
+    }
+    return parts;
+  };
+  // The walls: the side at +x with its doorway, the side at -x whole, the roof side between them.
+  out.push(...doorway(across, true, F, B, R, H, SIDE.at, SIDE));
+  out.push(b(-H, 0, F, -R, band, B, 'wall'));
+  out.push(...doorway(along, false, -R, R, F, I, 0, DOOR));
+  // The band and the battlement, as on the tower's front: merlons 0.9 m wide, 1.6 m apart.
+  out.push(b(-H - 0.1, band, F - 0.1, H + 0.1, parapet, I + 0.1, 'trim'));
+  out.push(b(-R, parapet, F, R, crenel, I, 'wall'));
+  for (const s of [1, -1] as const) {
+    out.push(b(Math.min(s * (R - 0.1), s * (H + 0.1)), band, I + 0.1, Math.max(s * (R - 0.1), s * (H + 0.1)), parapet, B - 0.02, 'trim'));
+    out.push(b(Math.min(s * R, s * H), parapet, F, Math.max(s * R, s * H), crenel, B, 'wall'));
+    out.push(b(Math.min(s * (H - 0.9), s * H), crenel, F, Math.max(s * (H - 0.9), s * H), merlon, I, 'wall'));
+    out.push(b(Math.min(s * R, s * H), crenel, I, Math.max(s * R, s * H), merlon, F + 0.9, 'wall'));
+    for (const z of [0.4, 2]) out.push(b(Math.min(s * R, s * H), crenel, z - 0.45, Math.max(s * R, s * H), merlon, z + 0.45, 'wall'));
+  }
+  for (const x of [-1.45, 0, 1.45]) out.push(b(x - 0.45, crenel, F, x + 0.45, merlon, I, 'wall'));
+  // The ceiling, thick enough that nothing falls in behind the battlement, and its beams.
+  out.push(b(-R, band - 0.4, I, R, roof, B, 'floor'));
+  for (const z of [0, 1.6, 3.2]) out.push(paint(trim(-R, band - 0.68, z - 0.14, R, band - 0.4, z + 0.14), 'pbr_walnut', '#a07c56'));
+  // A base course outside, the bench over the hall's parapet inside.
+  for (const s of [1, -1] as const) out.push(trim(Math.min(s * (DOOR.w + 0.21), s * (H + 0.06)), 0, F - 0.06, Math.max(s * (DOOR.w + 0.21), s * (H + 0.06)), 0.3, F));
+  out.push(trim(-H - 0.06, 0, F, -H, 0.3, B - 0.4), trim(H, 0, F, H + 0.06, 0.3, SIDE.at - SIDE.w - 0.21), trim(H, 0, SIDE.at + SIDE.w + 0.21, H + 0.06, 0.3, B - 0.4));
+  out.push(b(-R, 0, 3.35, R, 0.8, B, 'wall'), trim(-R, 0.8, 3.3, R, 0.87, B));
+  // Blind slits, as on the front, and the shield over the doorway: a pale border, a painted field, a pale chevron.
+  const slit = (box: Box) => paint({ ...box, kind: 'trim' }, 'pbr_marble_black');
+  for (const s of [1, -1] as const) out.push(slit(b(s * 2.45 - 0.1, 3.6, F - 0.04, s * 2.45 + 0.1, 4.7, F)), slit(b(Math.min(s * H, s * (H + 0.04)), 3.8, 0.65, Math.max(s * H, s * (H + 0.04)), 4.9, 0.85)));
+  const cy = 5.25;
+  const pale = (box: Box): Box => paint(box, 'stone_trim', '#e2ddd0');
+  const shield = (w: number, h: number, z0: number, z1: number, field?: 'metal'): Box[] =>
+    [trim(-w, cy - h * 0.15, z0, w, cy + h * 0.5, z1), ...([1, -1] as const).map((s) => tilted((s * w) / 4, cy - h * 0.15 - w / 4, (z0 + z1) / 2, [w * Math.SQRT2, w * Math.SQRT1_2, z1 - z0 - 0.004], { roll: (s * Math.PI) / 4, kind: 'trim' }))].map((box) => (field ? { ...box, paint: field } : box));
+  out.push(...shield(0.56, 1.08, F - 0.12, F).map(pale), ...shield(0.45, 0.9, F - 0.15, F - 0.1, 'metal'));
+  for (const s of [1, -1] as const) out.push(pale(tilted(s * 0.195, cy - 0.04, F - 0.155, [0.5, 0.16, 0.05], { roll: -s * 0.66, kind: 'trim' })));
+  const down = (v: readonly [number, number, number]) => [v[0], v[1] - 4, v[2]] as const;
+  return {
+    id: 'gothic.roof_tower',
+    category: 'Vertical',
+    displayName: 'Roof Tower',
+    blurb: 'A stone tower room on the roof below, against a tower front behind it: a broad pointed doorway onto the roof, a second one through its side, band and battlements round it',
     cells: footprint(1, 1, 1),
     floors: [],
     ports: [],

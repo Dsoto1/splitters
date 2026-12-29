@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_o62wlpdbv765k3jt",
-      "revision": 95,
-      "contentHash": "sha256:dc54f3241ac1cff1b4cddccb0b462b9813d8f7f61d8aacb3b964fea4140b90f1",
+      "versionId": "v_yq4dzm4wmqfhyxxw",
+      "revision": 96,
+      "contentHash": "sha256:c7a280f7ba829cd71902846c33fbb68ef35891ba048f1eb2876b1ab20fec8cc9",
       "schemaVersion": 82,
-      "releasedAt": "2026-12-29T12:55:46.660Z"
+      "releasedAt": "2026-12-29T14:51:56.033Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -8560,6 +8560,15 @@
       "piece": "setpiece.officer_end_bay",
       "x": 14,
       "y": -61,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false
+    },
+    {
+      "id": "setpiece_gqlpha3abj",
+      "piece": "setpiece.roof_tower",
+      "x": -19,
+      "y": -1,
       "z": 0,
       "rotation": 0,
       "mirror": false

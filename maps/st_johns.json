@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 81,
+  "formatVersion": 82,
   "metadata": {
     "id": "st_johns",
     "name": "St. Jasper's Military Academy",
@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_fs7j7xbkiwccfx3t",
-      "revision": 202,
-      "contentHash": "sha256:0ceef7994fc16d43e18cecfb42438d1479798cbf52fad57c2934fb66d8f829c2",
-      "schemaVersion": 81,
-      "releasedAt": "2026-12-29T14:24:42.666Z"
+      "versionId": "v_ovu3vgnywecw27zg",
+      "revision": 203,
+      "contentHash": "sha256:57bbc45aacc9027acb1b05c413df332fc72ba6eae909ed4090ac11cc52b871ba",
+      "schemaVersion": 82,
+      "releasedAt": "2026-12-29T14:50:55.334Z"
     },
     "category": "modern"
   },
@@ -31746,72 +31746,6 @@
       "health": 120
     },
     {
-      "id": "block_gu5leceo76",
-      "position": [
-        35.7,
-        12,
-        -48
-      ],
-      "kind": "block",
-      "size": [
-        0.6,
-        3.03,
-        6.2
-      ],
-      "yaw": 0,
-      "material": "core.pbr_collegiate_rubble",
-      "tint": "#c8cad2",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_97t1fh7hwo",
-      "position": [
-        35.95,
-        12,
-        -44.6
-      ],
-      "kind": "block",
-      "size": [
-        0.9,
-        3.03,
-        0.62
-      ],
-      "yaw": 0,
-      "material": "core.pbr_collegiate_rubble",
-      "tint": "#fffaed",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_svzzzdnn5t",
-      "position": [
-        35.95,
-        12,
-        -51.4
-      ],
-      "kind": "block",
-      "size": [
-        0.9,
-        3.03,
-        0.62
-      ],
-      "yaw": 0,
-      "material": "core.pbr_collegiate_rubble",
-      "tint": "#fffaed",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
       "id": "prop_vjtkxr0pnb",
       "position": [
         -16,
@@ -41566,15 +41500,6 @@
       }
     },
     {
-      "id": "setpiece_6n9q0hm3l2",
-      "piece": "setpiece.roof_lookout",
-      "x": 5,
-      "y": -6,
-      "z": 3,
-      "rotation": 3,
-      "mirror": false
-    },
-    {
       "id": "setpiece_awidogajy2",
       "piece": "setpiece.stair_end_bay_roof",
       "x": -5,
@@ -41600,6 +41525,15 @@
       "y": 4,
       "z": 0,
       "rotation": 0,
+      "mirror": false
+    },
+    {
+      "id": "setpiece_w78p7rpw98",
+      "piece": "setpiece.roof_tower",
+      "x": 5,
+      "y": -6,
+      "z": 3,
+      "rotation": 3,
       "mirror": false
     }
   ],
