@@ -578,17 +578,18 @@ export function floorLightMesh(seed, size, g, look, level) {
   return done(apart(m, layerStep(size, level)), size);
 }
 
-/** A vent grille in the floor, a frame with slats in it. Walked over. `g.slats`. */
+/** A vent grille in the floor, a frame with slats in it. Walked over. `g.slats`; `g.rim`: how wide the frame is across its ends and its sides. */
 export function floorVentMesh(seed, size, g, look, level) {
   const [w, h, d] = size;
   const { m, c, dark } = begin(seed, look);
   const [X, Z] = [w / 2, d / 2];
-  const [bx, bz] = [0.16, 0.12];
+  const [bx, bz] = g.rim ?? [0.16, 0.12];
+  const slope = Math.min(0.05, bz * 0.6);
   for (const s of [-1, 1]) {
-    prism(m, 0, [[s * Z, 0], [s * Z, 0.02], [s * (Z - 0.05), h], [s * (Z - bz), h], [s * (Z - bz), 0]], -X + 0.03, X - 0.03, c.paint(1), { skip: [4] });
-    prism(m, 2, [[s * X, 0], [s * X, 0.02], [s * (X - 0.05), h], [s * (X - bx), h], [s * (X - bx), 0]], -Z + bz, Z - bz, c.paint(1.03), { ends: false, skip: [4] });
+    prism(m, 0, [[s * Z, 0], [s * Z, 0.02], [s * (Z - slope), h], [s * (Z - bz), h], [s * (Z - bz), 0]], -X + 0.03, X - 0.03, c.paint(1), { skip: [4] });
+    prism(m, 2, [[s * X, 0], [s * X, 0.02], [s * (X - (g.rim ? 0.03 : 0.05)), h], [s * (X - bx), h], [s * (X - bx), 0]], -Z + bz, Z - bz, c.paint(1.03), { ends: !!g.rim, skip: [4] });
   }
-  { const [u, v] = [X - bx + 0.04, Z - bz + 0.04]; quadN(m, [-u, 0.01, -v], [u, 0.01, -v], [u, 0.01, v], [-u, 0.01, v], [0, 1, 0], scale3(dark, 0.6)); }
+  { const [u, v] = [X - bx + 0.04, Z - bz + Math.min(0.04, bz * 0.4)]; quadN(m, [-u, 0.01, -v], [u, 0.01, -v], [u, 0.01, v], [-u, 0.01, v], [0, 1, 0], scale3(dark, 0.6)); }
   if (level === 2) return done(apart(m, layerStep(size, level)), size);
   const n = level === 0 ? g.slats : Math.round(g.slats / 2);
   for (let k = 0; k < n; k++) { const x = -X + bx + ((k + 0.5) * (w - 2 * bx)) / n; const t = ((w - 2 * bx) / n) * 0.28; for (const s of [-1, 1]) quadN(m, [x - t, 0.022, -Z + bz], [x + t, h - 0.012, -Z + bz], [x + t, h - 0.012, Z - bz], [x - t, 0.022, Z - bz], [-s * 0.4, s, 0], c.iron(s > 0 ? 1.25 : 0.5)); }

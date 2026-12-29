@@ -241,6 +241,57 @@
         { "index": 1, "name": "blue", "seed": 62252, "look": { "wood": "#94775a", "dark": "#574434", "iron": "#5a4438", "tar": "#3a2e26", "paint": "#2f5f80" } },
         { "index": 2, "name": "weathered", "seed": 62253, "look": { "wood": "#978d7a", "dark": "#5f564a", "iron": "#5a4438" } }
       ]
+    },
+    {
+      "id": "kit.camp.log_stack",
+      "displayName": "Log Stack",
+      "category": "Rocks & Wood",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): five felled logs, two lying on three, both ends sawn, a few lopped stubs. The size, the boxes and the bullet class (bark) of the old Log Stack (`prop.log_stack`)."},
+      "size": [2.562, 1.4, 2.869],
+      "surface": "bark",
+      "detail": "wood",
+      "generator": {"kind": "logstack", "sides": 11, "logs": [[0.777, 0.375, 0.41, 0.39, -1.4345, 1.4345], [-0.031, 0.375, 0.41, 0.39, -1.4345, 1.4345], [-0.839, 0.375, 0.41, 0.39, -1.354, 1.354], [0.373, 0.99, 0.425, 0.41, -1.354, 1.354], [-0.435, 0.99, 0.425, 0.41, -1.405, 1.405]], "stubs": [[0, 0.74, 1.25, 0.1, 0.055], [2, -0.7, -1.35, 0.042, 0.06], [3, -0.7, 0.85, 0.05, 0.055], [4, 0.74, -0.95, 0.05, 0.05]], "boxes": [[0.459, 0, -1.435, 1.095, 0.2, 1.435], [-0.349, 0, -1.435, 0.286, 0.2, 1.435], [-1.1, 0, -1.435, -0.5, 0.8, 1.435], [-1.2, 0.101, -1.354, -1.1, 0.6, 1.354], [-1.252, 0.2, -1.435, 1.182, 0.5, 1.435], [-1.1, 0.5, -1.435, 1.1, 0.7, 1.435], [-1.281, 0.5, -0.85, -1.1, 0.643, -0.55], [1.1, 0.5, 0.655, 1.281, 0.671, 0.823], [-0.8, 0.7, -1.435, 0.7, 1.3, 1.435], [-0.84, 0.9, -1.435, 0.785, 1.2, 1.435], [-0.8, 1.2, -1.435, -0.118, 1.4, 1.435], [0.1, 1.2, -1.354, 0.7, 1.4, 1.354], [0.7, 1.2, -0.801, 0.814, 1.343, -0.614], [-0.939, 1.2, 0.65, -0.7, 1.371, 0.85]]},
+      "lods": [{"distance": 0}, {"distance": 22}, {"distance": 62}],
+      "variants": [
+        {"index": 0, "name": "oak", "seed": 82151, "look": {"bark": "#a5714f", "crack": "#5c3b28", "cut": "#cfa878", "heart": "#a5764a"}},
+        {"index": 1, "name": "mossy", "seed": 82152, "look": {"bark": "#5a4a3a", "crack": "#33281e", "cut": "#a08a68", "heart": "#6f5438", "moss": "#66763a", "mossy": 0.45}},
+        {"index": 2, "name": "birch", "seed": 82153, "look": {"bark": "#d3ccbd", "crack": "#5b534a", "cut": "#d8b98a", "heart": "#b58a5a", "scars": true}}
+      ]
+    },
+    {
+      "id": "kit.camp.raft",
+      "displayName": "Rubber Raft",
+      "category": "Rocks & Wood",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): a rubber boat with turned-up ends, a ribbed floor and two thwarts. The size, the boxes and the bullet class (concrete) of the old Raft (`prop.sv_raft`)."},
+      "size": [1.391, 0.5, 2.748],
+      "surface": "planks_as_concrete",
+      "detail": "fabric",
+      "generator": {"kind": "raft", "tube": 0.165, "rise": 0.17, "thwarts": [-0.42, 0.42], "boxes": [[0.3, 0, -1.1, 0.695, 0.3, 1.1], [-0.695, 0, -1, -0.3, 0.3, 1], [-0.695, 0, -0.9, 0.695, 0.2, 0.9], [-0.6, 0.1, -1.231, 0.6, 0.2, 1.231], [-0.4, 0.2, -1.374, 0.4, 0.4, -0.6], [0.3, 0.2, -1.305, 0.6, 0.4, 1.305], [-0.6, 0.2, -1.3, -0.3, 0.4, 1.305], [-0.682, 0.2, -1, 0.682, 0.4, -0.2], [-0.682, 0.2, 0.2, 0.682, 0.375, 0.8], [-0.4, 0.2, 0.6, 0.3, 0.3, 1.307], [-0.5, 0.3, -1.374, 0.5, 0.5, -0.8], [-0.5, 0.3, 0.8, 0.5, 0.5, 1.374]]},
+      "lods": [{"distance": 0}, {"distance": 16}, {"distance": 45}],
+      "variants": [
+        {"index": 0, "name": "yellow", "seed": 82231, "look": {"rubber": "#b9a23f", "patch": "#4a4a34", "floor": "#8a7c42"}},
+        {"index": 1, "name": "orange", "seed": 82232, "look": {"rubber": "#c05f2a", "patch": "#33363a", "floor": "#6f6a60"}},
+        {"index": 2, "name": "grey", "seed": 82233, "look": {"rubber": "#737a7c", "patch": "#33363a", "floor": "#565b5c"}}
+      ]
+    },
+    {
+      "id": "kit.camp.bear_trap",
+      "displayName": "Bear Trap",
+      "category": "Rocks & Wood",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): an open trap: two toothed jaws, a pan between them, a leaf spring at each end, a ring for its chain. Nobody collides with it. The size of the old Bear Trap (`prop.sv_beartrap`)."},
+      "size": [0.665, 0.15, 0.787],
+      "collide": "none",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {"kind": "beartrap"},
+      "lods": [{"distance": 0}, {"distance": 10}, {"distance": 28}],
+      "variants": [
+        {"index": 0, "name": "steel", "seed": 82241, "look": {"steel": "#45484c", "pan": "#7c8084", "rust": 0.25}},
+        {"index": 1, "name": "rusty", "seed": 82242, "look": {"steel": "#574539", "pan": "#7a6250", "rust": 0.9}}
+      ]
     }
   ]
 }

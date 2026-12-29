@@ -137,6 +137,23 @@
         {"index": 1, "name": "pale", "seed": 82032, "look": {"concrete": "#aaa79d", "fresh": "#c6c3b8", "grime": 0.35}},
         {"index": 2, "name": "yellow_top", "seed": 82033, "look": {"concrete": "#9b9890", "fresh": "#bdbab0", "grime": 0.4, "paint": "#c49a2a"}}
       ]
+    },
+    {
+      "id": "kit.barrier.road",
+      "displayName": "Road Barrier",
+      "category": "Neon Megacity",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): a cast road barrier with its corners cut off, slots under it for a fork, a groove along its wall. The size, the boxes and the bullet class of the old Road Barrier (`prop.nc_road_barrier`)."},
+      "size": [1.147, 1.1, 1.904],
+      "surface": "concrete",
+      "detail": "concrete",
+      "generator": {"kind": "roadbarrier", "profile": [[0.5735, 0], [0.5735, 0.338], [0.391, 0.508], [0.255, 1.1]], "cut": 0.085, "band": 0.72, "slots": [[-0.45, 0.17, 0.11], [0.45, 0.17, 0.11]], "boxes": [[-0.573, 0, -0.952, 0.573, 0.5, 0.952], [-0.399, 0.5, -0.952, 0.399, 1.1, 0.952]]},
+      "lods": [{"distance": 0}, {"distance": 18}, {"distance": 50}],
+      "variants": [
+        {"index": 0, "name": "blue_grey", "seed": 82101, "look": {"concrete": "#a3a6ba", "grime": 0.35}},
+        {"index": 1, "name": "pale", "seed": 82102, "look": {"concrete": "#b0ac9c", "grime": 0.4}},
+        {"index": 2, "name": "orange_top", "seed": 82103, "look": {"concrete": "#9b9890", "grime": 0.4, "paint": "#c8692c"}}
+      ]
     }
   ]
 }

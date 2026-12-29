@@ -1076,6 +1076,40 @@
           }
         }
       ]
+    },
+    {
+      "id": "kit.oddments.spring",
+      "displayName": "Spring",
+      "category": "Decor",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): a round cushion on a coil spring. Nobody collides with it. The size of the old Spring (`prop.spring`)."},
+      "size": [0.801, 0.5, 0.801],
+      "collide": "none",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {"kind": "springpad"},
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 40}],
+      "variants": [
+        {"index": 0, "name": "orange", "seed": 82251, "look": {"cushion": "#cf5a2c", "rim": "#4b4e53", "coil": "#9a9ea2"}},
+        {"index": 1, "name": "blue", "seed": 82252, "look": {"cushion": "#3a6ea5", "rim": "#4b4e53", "coil": "#9a9ea2"}}
+      ]
+    },
+    {
+      "id": "kit.oddments.pennant",
+      "displayName": "Pennant",
+      "category": "Decor",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): a plain pointed pennant on a stout eight-cornered post, the cloth towards -z. The size, the box (its post) and the bullet class (concrete) of the old Pennant (`prop.pennant`)."},
+      "size": [0.492, 4, 2.652],
+      "surface": "planks_as_concrete",
+      "detail": "fabric",
+      "generator": {"kind": "postpennant", "z": 1.08, "boxes": [[-0.246, 0, 0.826, 0.246, 4, 1.326]]},
+      "lods": [{"distance": 0}, {"distance": 20}, {"distance": 60}],
+      "variants": [
+        {"index": 0, "name": "blue", "seed": 82261, "look": {"cloth": "#3c63b4", "border": "#d9dbe2", "wood": "#9a5c3e", "band": "#3c63b4"}},
+        {"index": 1, "name": "red", "seed": 82262, "look": {"cloth": "#96302b", "border": "#c9a24a", "wood": "#9a5c3e", "band": "#96302b"}},
+        {"index": 2, "name": "green", "seed": 82263, "look": {"cloth": "#3f6a48", "border": "#d6d2c6", "wood": "#9a5c3e", "band": "#3f6a48"}}
+      ]
     }
   ]
 }

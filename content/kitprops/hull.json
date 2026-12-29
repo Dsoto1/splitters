@@ -3982,6 +3982,108 @@
       "generator": {"kind": "railing", "bar": 0.018, "pitch": 0.33, "post": 0.05, "kerb": 0, "handrail": true, "whole": true},
       "lods": [{"distance": 0}, {"distance": 14}, {"distance": 40}],
       "variants": [{"index": 0, "name": "steel", "seed": 70401, "look": {"iron": "#5c6066", "rust": "#5f3a26", "stone": "#7b786f", "rusty": 0.05}}, {"index": 1, "name": "black", "seed": 70402, "look": {"iron": "#1b1c1e", "rust": "#3a2a20", "stone": "#7b786f", "rusty": 0.06}}]
+    },
+    {
+      "id": "kit.hull.stairs_wide",
+      "displayName": "Wide Stairs (2 m up)",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): nine treads 0.45 m deep and 0.22 m high between closed sides, a dull strip up the middle, their foot at the back and their head in front. The size and the boxes of the old Wide Stairs (`prop.sf_stairs_wide`): one climbs them as before."},
+      "size": [4, 2.008, 4.083],
+      "surface": "metal_as_concrete",
+      "detail": "painted_metal",
+      "generator": {"kind": "widestairs", "steps": 9, "strip": 0.5, "boxes": [[-2, 0, -2.042, 2, 0.223, 2.042], [-2, 0, -1.588, 2, 0.446, 2.042], [-2, 0, -1.134, 2, 0.669, 2.042], [-2, 0, -0.681, 2, 0.892, 2.042], [-2, 0, -0.227, 2, 1.116, 2.042], [-2, 0, 0.227, 2, 1.339, 2.042], [-2, 0, 0.68, 2, 1.562, 2.042], [-2, 0, 1.134, 2, 1.785, 2.042], [-2, 0, 1.588, 2, 2.008, 2.042]]},
+      "lods": [{"distance": 0}, {"distance": 22}, {"distance": 60}],
+      "variants": [
+        {"index": 0, "name": "grey_red", "seed": 82161, "look": {"tread": "#8a8781", "riser": "#5c5a57", "side": "#33353a", "strip": "#8f3434"}},
+        {"index": 1, "name": "steel_blue", "seed": 82162, "look": {"tread": "#8d959c", "riser": "#565e66", "side": "#343d47", "strip": "#3f6288"}},
+        {"index": 2, "name": "white_amber", "seed": 82163, "look": {"tread": "#b9bcbb", "riser": "#83878a", "side": "#5b6066", "strip": "#b98a35"}}
+      ]
+    },
+    {
+      "id": "kit.hull.slot_vent",
+      "displayName": "Slot Vent",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): a long narrow grille in the floor. Walked over. The size of the old Slot Vent (`prop.sf_vent_wide`)."},
+      "size": [1.938, 0.07, 0.291],
+      "collide": "none",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {"kind": "floorvent", "slats": 26, "rim": [0.17, 0.055]},
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 40}],
+      "variants": [
+        {"index": 0, "name": "grey", "seed": 82281, "look": {"paint": "#a5a4a0", "trim": "#7e848c", "iron": "#5d6270", "steel": "#90969a", "dark": "#1d2126", "rust": 0.08}},
+        {"index": 1, "name": "dark", "seed": 82282, "look": {"paint": "#565c64", "trim": "#7e848c", "iron": "#4b4f57", "steel": "#7c8288", "dark": "#15181c", "rust": 0.12}}
+      ]
+    },
+    {
+      "id": "kit.hull.mark_warning",
+      "displayName": "Warning Triangle (floor)",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): a triangle within a triangle painted on a dark patch of floor. No letter, no brand. Walked over. The size of the old Caution decal (`prop.sf_decal_caution`)."},
+      "size": [0.689, 0.02, 0.616],
+      "collide": "none",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {"kind": "floormark", "mark": "warning"},
+      "lods": [{"distance": 0}, {"distance": 18}],
+      "variants": [
+        {"index": 0, "name": "white", "seed": 82285, "look": {"patch": "#26282b", "paint": "#d9dad6"}},
+        {"index": 1, "name": "amber", "seed": 82286, "look": {"patch": "#26282b", "paint": "#d39a35"}}
+      ]
+    },
+    {
+      "id": "kit.hull.mark_dashes",
+      "displayName": "Slanted Dashes (floor)",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): five slanted bars painted on a dark patch of floor. No letter, no brand. Walked over. The size of the old Dashes decal (`prop.sf_decal_dashes`)."},
+      "size": [1.073, 0.02, 0.332],
+      "collide": "none",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {"kind": "floormark", "mark": "dashes"},
+      "lods": [{"distance": 0}, {"distance": 18}],
+      "variants": [
+        {"index": 0, "name": "white", "seed": 82287, "look": {"patch": "#26282b", "paint": "#d9dad6"}},
+        {"index": 1, "name": "amber", "seed": 82288, "look": {"patch": "#26282b", "paint": "#d39a35"}}
+      ]
+    },
+    {
+      "id": "kit.hull.mark_cross",
+      "displayName": "Painted Cross (floor)",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): a slanted cross painted on a dark patch of floor. No letter, no brand. Walked over. The size of the old Cross decal (`prop.sf_decal_x`)."},
+      "size": [0.361, 0.02, 0.342],
+      "collide": "none",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {"kind": "floormark", "mark": "cross"},
+      "lods": [{"distance": 0}, {"distance": 18}],
+      "variants": [
+        {"index": 0, "name": "white", "seed": 82289, "look": {"patch": "#26282b", "paint": "#d9dad6"}},
+        {"index": 1, "name": "amber", "seed": 82290, "look": {"patch": "#26282b", "paint": "#d39a35"}}
+      ]
+    },
+    {
+      "id": "kit.hull.mark_round",
+      "displayName": "Round Mark (floor)",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): a ring round a disc between two bars painted on a dark patch of floor. No letter, no brand. Walked over. The size of the old Logo decal (`prop.sf_decal_logo`)."},
+      "size": [2.292, 0.02, 1.417],
+      "collide": "none",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {"kind": "floormark", "mark": "round"},
+      "lods": [{"distance": 0}, {"distance": 18}],
+      "variants": [
+        {"index": 0, "name": "white", "seed": 82291, "look": {"patch": "#26282b", "paint": "#d9dad6"}},
+        {"index": 1, "name": "amber", "seed": 82292, "look": {"patch": "#26282b", "paint": "#d39a35"}}
+      ]
     }
   ]
 }

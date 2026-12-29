@@ -126,6 +126,59 @@
         { "index": 1, "name": "beeswax", "seed": 62232, "look": { "wax": "#d9a94a", "old": "#8a5f22" } },
         { "index": 2, "name": "red", "seed": 62233, "look": { "wax": "#a83428", "old": "#5e1e18" } }
       ]
+    },
+    {
+      "id": "kit.tomb.chest_small",
+      "displayName": "Small Chest",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): a small planked chest with a round lid, two narrow iron bands, a hasp and a padlock, its front towards +z. The size, the health and the bullet class of the old Chest (`prop.chest`), and it collides as its whole size, as before."},
+      "size": [0.709, 0.7, 0.74],
+      "breakable": {"health": 80, "debris": "#8a5a32"},
+      "surface": "planks_as_concrete",
+      "detail": "wood",
+      "generator": {"kind": "chest", "boards": 3, "staves": 7, "bands": [[0.2, 0.024, true], [0.318, 0.026, false]]},
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 40}],
+      "variants": [
+        {"index": 0, "name": "oak", "seed": 82201, "look": {"wood": "#a8633f", "dark": "#7c462b", "iron": "#6b6f7c", "rust": 0.25, "lock": "#8b8f92"}},
+        {"index": 1, "name": "dark", "seed": 82202, "look": {"wood": "#5b3a26", "dark": "#33211a", "iron": "#8f7434", "rust": 0.1, "lock": "#c9a552"}},
+        {"index": 2, "name": "painted", "seed": 82203, "look": {"wood": "#4d6858", "dark": "#2f4238", "iron": "#4b4d50", "rust": 0.4, "lock": "#a8853f"}}
+      ]
+    },
+    {
+      "id": "kit.tomb.chest_treasure",
+      "displayName": "Treasure Chest",
+      "category": "Dark Dungeon",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): a deep planked chest with broad iron bands, a hasp and a padlock, its front towards +z. The size, the health and the bullet class of the old Treasure Chest (`prop.dungeon_chest`), and it collides as its whole size, as before."},
+      "size": [0.889, 0.8, 0.889],
+      "breakable": {"health": 80, "debris": "#8a5a32"},
+      "surface": "planks_as_concrete",
+      "detail": "wood",
+      "generator": {"kind": "chest", "boards": 4, "staves": 8, "bands": [[0.348, 0.088, false]]},
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 40}],
+      "variants": [
+        {"index": 0, "name": "oak", "seed": 82211, "look": {"wood": "#a3603e", "dark": "#74412a", "iron": "#8b8fa3", "rust": 0.2, "lock": "#c9a552"}},
+        {"index": 1, "name": "dark", "seed": 82212, "look": {"wood": "#4b3024", "dark": "#2c1d17", "iron": "#a5853c", "rust": 0.08, "lock": "#d8b75e"}},
+        {"index": 2, "name": "weathered", "seed": 82213, "look": {"wood": "#8f8574", "dark": "#5d5449", "iron": "#5a4438", "rust": 0.9, "lock": "#6f6a5c"}}
+      ]
+    },
+    {
+      "id": "kit.tomb.floor_spikes",
+      "displayName": "Floor Spikes",
+      "category": "Dark Dungeon",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): thirty-six iron spikes in a plate in the floor. Nobody collides with them. The size of the old Floor Spikes (`prop.dg_spikes`)."},
+      "size": [0.751, 0.5, 0.751],
+      "collide": "none",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {"kind": "floorspikes", "count": 6},
+      "lods": [{"distance": 0}, {"distance": 12}, {"distance": 36}],
+      "variants": [
+        {"index": 0, "name": "iron", "seed": 82221, "look": {"plate": "#2b2c2f", "steel": "#222327", "tip": "#4a4d52", "rust": 0.12}},
+        {"index": 1, "name": "rusty", "seed": 82222, "look": {"plate": "#4b4038", "steel": "#5a4a3e", "tip": "#a08c78", "rust": 0.9}}
+      ]
     }
   ]
 }

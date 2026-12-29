@@ -432,7 +432,10 @@ export function bareTreeMesh(seed, size, g, look, level) {
   return done(m, size, level, g);
 }
 
-/** A long banner hung from a wooden bar (along z), its foot cut to a point, a paler border. `g.boxes`. `look`: `cloth`, `border`, `wood`, `metal`. */
+/** A long banner hung from a wooden bar (along z), its foot cut to a point, a paler border. `g.boxes`; `g.slim`: how deep
+ * the bar's knobs and the hook may be (none: 9 cm to each side); `g.inside`: how much narrower the cloth is than the bar, at each end; `g.thick`: half as
+ * thick as the cloth is, with a hem all round (none: a sheet, which stops every
+ * round); `g.band`: how broad the paler bands up its sides are (none: a narrow line). `look`: `cloth`, `border`, `wood`, `metal`. */
 export function hungBannerMesh(seed, size, g, look, level) {
   const m = new Mesh();
   const [, h, d] = size;
@@ -440,26 +443,36 @@ export function hungBannerMesh(seed, size, g, look, level) {
   const n1 = noise3(seed + 8);
   const [cloth, border, wood, metal] = [look.cloth, look.border, look.wood, look.metal].map(hex);
   const [y1, y0] = [h - (level < 2 ? 0.17 : 0.1), 0.02]; // (No loops from afar: the cloth goes up to its bar.)
-  const half = Z - 0.16;
+  const half = Z - (g.inside ?? 0.16);
+  const slim = g.slim ?? 0.09;
   // How far the cloth stands off its plane: folds that grow downwards.
-  const wave = (z, y) => (level ? 0 : 0.034 * Math.sin((z / half) * 4.4 + 0.6) * clamp01((y1 - y) / 1.1) + 0.01 * n1(z * 2, y * 1.5, 1));
+  const thick = g.thick ?? 0;
+  const calm = g.slim ? (g.slim - thick) / 0.045 : 1;
+  const wave = (z, y) => (level ? 0 : calm * (0.034 * Math.sin((z / half) * 4.4 + 0.6) * clamp01((y1 - y) / 1.1) + 0.01 * n1(z * 2, y * 1.5, 1)));
   const foot = (z) => y0 + 0.42 * Math.abs(z / half);
   // Its two sides lie on each other: a round finds no way out of a sheet without a thickness and stops, as it did in the old banner (kit/vessel.mjs, `skin`).
   // A paler band is sewn round its foot and up its sides: its lines are lines of the cloth.
-  const zs = level === 0 ? [-half, -half + 0.05, -half + 0.09, -half * 0.42, 0, half * 0.42, half - 0.09, half - 0.05, half] : [-half, 0, half];
+  const [b0, b1] = g.band ? [0.014, g.band] : [0.05, 0.09];
+  const zs = level === 0 ? [-half, -half + b0, -half + b1, -half * 0.42, 0, half * 0.42, half - b1, half - b0, half] : g.band ? [-half, -half + b1, 0, half - b1, half] : [-half, 0, half];
   const up = level === 0 ? [0, 0.05, 0.12, 0.42, 0.75, 1.1, 1.5, 1.9] : level === 1 ? [0, 0.05, 0.12] : [0];
   const ys = (z) => [...up.map((u) => foot(z) + u), y1];
-  const seams = level === 0 ? [1, 2, 6, 7] : [];
+  const seams = level === 0 ? [1, 2, 6, 7] : g.band ? [1, 3] : [];
+  const side = (strip) => (level === 0 ? strip === 1 || strip === 6 : !!g.band && (strip === 0 || strip === 3));
   for (const s of [1, -1]) {
-    const P = Array.from({ length: up.length + 1 }, (_, k) => zs.map((z) => { const y = ys(z)[k]; return [wave(z, y), y, z]; }));
-    skin(m, s > 0 ? P.map((q) => [...q].reverse()) : P, (p, n, band, strip) => scale3(level < 2 && (band === 1 || (level === 0 && band > 1 && (strip === 1 || strip === 6))) ? border : cloth, (0.9 + 0.12 * n1(p[0], p[1] * 2, p[2] * 5)) * (0.86 + 0.14 * clamp01(p[1] / 2))), { seam: (c) => seams.includes(c) });
+    const P = Array.from({ length: up.length + 1 }, (_, k) => zs.map((z) => { const y = ys(z)[k]; return [wave(z, y) + s * thick, y, z]; }));
+    skin(m, s > 0 ? P.map((q) => [...q].reverse()) : P, (p, n, band, strip) => scale3((level < 2 && band === 1) || ((band > 1 || (g.band && level)) && side(strip)) ? border : cloth, (0.9 + 0.12 * n1(p[0], p[1] * 2, p[2] * 5)) * (0.86 + 0.14 * clamp01(p[1] / 2))), { seam: (c) => seams.includes(c) });
+  }
+  if (thick) {
+    const hem = (a, b, n) => quadN(m, ...[[a, -1], [b, -1], [b, 1], [a, 1]].map(([[z, y], s]) => [wave(z, y) + s * thick, y, z]), n, scale3(level < 2 ? border : cloth, 0.8));
+    for (const s of [-1, 1]) { const Y = ys(s * half); for (let k = 0; k + 1 < Y.length; k++) hem([s * half, Y[k]], [s * half, Y[k + 1]], [0, 0, s]); }
+    for (let i = 0; i + 1 < zs.length; i++) hem([zs[i], foot(zs[i])], [zs[i + 1], foot(zs[i + 1])], [0, -1, 0.3 * Math.sign(zs[i] + zs[i + 1])]);
   }
   // The bar, its knobs, the loops the cloth hangs from.
   tube(m, [[0, h - 0.07, -Z + 0.05], [0, h - 0.07, Z - 0.05]], 0.032, [9, 5, 4][level], (p) => scale3(wood, 0.9 + 0.2 * n1(p[0] * 30, p[1] * 30, p[2] * 4)), { caps: level > 0 });
-  if (level === 0) for (const s of [-1, 1]) spun(m, [0, h - 0.07, s * (Z - 0.075)], [0, 0, s], [[0.034, 0], [0.056, 0.02], [0.06, 0.045], [0.03, 0.068], [0, 0.075]], 9, () => metal);
+  if (level === 0) for (const s of [-1, 1]) spun(m, [0, h - 0.07, s * (Z - 0.075)], [0, 0, s], [[0.034, 0], [0.056, 0.02], [0.06, 0.045], [0.03, 0.068], [0, 0.075]].map(([k, y]) => [k * (g.slim ? 0.75 : 1), y]), 9, () => metal);
   const loops = level === 2 ? [] : [-0.78, -0.26, 0.26, 0.78];
   for (const k of loops) box(m, [-0.04, y1 - 0.02, k * half - 0.075], [0.04, h - 0.03, k * half + 0.075], (p) => scale3(cloth, p[1] > h - 0.1 ? 1.05 : 0.85), level ? ['ny', 'py', 'nz', 'pz'] : []);
-  box(m, [-0.09, h - 0.02, -0.03], [0.09, h, 0.03], metal, level ? ['ny'] : []);
+  box(m, [-slim, h - 0.02, -0.03], [slim, h, 0.03], metal, level ? ['ny'] : []);
   return done(m, size, level, g);
 }
 

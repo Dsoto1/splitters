@@ -1883,6 +1883,23 @@
         {"index": 1, "name": "white", "seed": 82062, "look": {"paint": "#cdd1d2", "trim": "#58789a", "iron": "#5d6270", "steel": "#90969a", "rust": 0.05, "dark": "#1d2126", "glass": "#0d2029", "ink": "#7fd0ea", "mark": "#d9a54a"}},
         {"index": 2, "name": "green", "seed": 82063, "look": {"paint": "#6f8f78", "trim": "#8b8f94", "iron": "#5d6270", "steel": "#90969a", "rust": 0.05, "dark": "#1d2126", "glass": "#0d2029", "ink": "#7fd0ea", "mark": "#d9a54a"}}
       ]
+    },
+    {
+      "id": "kit.station.transmitter",
+      "displayName": "Transmitter",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): a housing with two ducts and a sloping cab on a plate, two rods. Nothing on it glows. The size, the boxes and the bullet class of the old Transmitter (`prop.os_transmitter`)."},
+      "size": [1.875, 1.5, 1.25],
+      "surface": "metal_as_concrete",
+      "detail": "painted_metal",
+      "generator": {"kind": "transmitter", "deck": [-0.812, 0.062, 0.5, 0.376], "cab": [0.375], "spine": 0.125, "cheek": [[0.055, 0.12], [0.687, 0.12], [0.687, 0.375], [0.437, 0.625], [0.055, 0.625]], "ridge": [[0.055, 0.12], [0.812, 0.12], [0.812, 0.4375], [0.5, 0.75], [0.055, 0.75]], "rods": [[0.125, -0.4375, 1.5, 0.032, 0.016], [0.375, -0.4375, 1, 0.03, 0.016]], "boxes": [[-0.937, 0, -0.625, 0.937, 0.2, 0.625], [0.05, 0.2, -0.5, 0.75, 0.7, 0.45], [0.35, 0.2, -0.5, 0.45, 1, -0.35], [-0.812, 0.2, -0.5, 0.15, 0.4, 0.5], [0.05, 0.2, -0.15, 0.812, 0.75, 0.15], [-0.437, 0.4, -0.25, 0.05, 0.498, 0.25], [0.1, 0.7, -0.462, 0.15, 1.5, -0.412]]},
+      "lods": [{"distance": 0}, {"distance": 20}],
+      "variants": [
+        {"index": 0, "name": "white_amber", "seed": 82141, "look": {"shell": "#dcdfe0", "accent": "#dda23a", "frame": "#a9adb4", "mast": "#5d6270"}},
+        {"index": 1, "name": "white_blue", "seed": 82142, "look": {"shell": "#cdd1d2", "accent": "#4f7299", "frame": "#7e848c", "mast": "#4d525c"}},
+        {"index": 2, "name": "olive", "seed": 82143, "look": {"shell": "#7c8068", "accent": "#5b6049", "frame": "#4b4f44", "mast": "#3a3d38"}}
+      ]
     }
   ]
 }

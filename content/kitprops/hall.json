@@ -2234,6 +2234,57 @@
         {"index": 1, "name": "sandstone", "seed": 82052, "look": {"stone": "#a8977a", "moss": "#7d7a4c"}},
         {"index": 2, "name": "mossy", "seed": 82053, "look": {"stone": "#77786f", "moss": "#4f6a34", "much": 0.8}}
       ]
+    },
+    {
+      "id": "kit.hall.crypt_small",
+      "displayName": "Small Crypt",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): four walls of dressed stone without a roof on a plinth, a stout post on a block at each corner, a round-arched doorway with a keystone. The size, the boxes and the bullet class of the old Small Crypt (`prop.crypt`); one walks in through the doorway as before."},
+      "size": [4.32, 3.2, 4.48],
+      "surface": "concrete",
+      "detail": "stone",
+      "generator": {"kind": "crypt", "wall": [1.6, 1.68, 0.32, 3.04], "post": [1.6, 1.68], "door": [0.528, 1.805], "arch": [0.88, 1.328, 1.92], "rise": 1.04, "key": [0.085, 0.286, 2.201, 2.841, [1.248, 2]], "shaft": [0.33, 0.355], "plinth": [0.16, 0.48, 0.62], "rows": 6, "boxes": [[1.1, 0, -2.24, 2.16, 1, -1.05], [-2.16, 0, -2.24, -1.1, 1, -1.05], [1, 0, -2.15, 2.16, 1, -1.35], [-2.16, 0, -2.15, -1, 1, -1.35], [-2.16, 0, -1.85, 1, 0.6, -1.35], [1.2, 0, -1.15, 1.8, 0.6, 2.24], [-1.8, 0, -1.15, -1.2, 0.6, 2.24], [1.1, 0, 1.05, 2.16, 1, 2.24], [-2.16, 0, 1.05, -1.1, 1, 2.24], [0.5, 0, 1.328, 0.9, 2.2, 1.92], [-0.9, 0, 1.328, -0.5, 2.2, 1.92], [0.5, 0, 1.35, 2, 3.1, 1.75], [-2.16, 0, 1.35, -0.9, 1, 2.15], [1, 0, 1.75, 2.16, 1, 2.15], [0.528, 0, 1.75, 1.2, 0.6, 1.85], [-2.121, 0.6, -1.75, 1, 1, -1.35], [1.2, 0.6, -1.35, 1.7, 3.1, 1.85], [-1.7, 0.6, -1.35, -1.2, 3.1, 1.85], [1.2, 1, -2.035, 1.955, 3.2, -1.35], [-1.955, 1, -2.035, -1.2, 3.2, -1.35], [-1.953, 1, -1.75, 1.953, 3.1, -1.35], [-1.9, 1, 1.35, -0.8, 3.1, 1.75], [-1.955, 1, 1.45, -1.2, 3.2, 2.035], [1.258, 1, 1.75, 1.942, 3.2, 2.035], [-0.9, 1.9, 1.328, -0.374, 2.2, 1.92], [0.3, 1.946, 1.328, 0.5, 2.7, 1.92], [-0.8, 2.2, 1.25, 0.8, 2.5, 1.95], [-0.3, 2.201, 1.248, 0.3, 2.9, 2], [-1.953, 2.3, 1.35, 1.953, 3.1, 1.75], [-0.6, 2.5, 1.25, 0.6, 2.7, 1.95], [1.2, 2.7, -2.035, 1.955, 3.2, -1.25], [-1.955, 2.7, -2.035, -1.2, 3.2, -1.25], [1.2, 2.7, 1.25, 1.955, 3.2, 2.035], [-1.955, 2.7, 1.25, -1.2, 3.2, 2.035]]},
+      "lods": [{"distance": 0}, {"distance": 28}, {"distance": 80}],
+      "variants": [
+        {"index": 0, "name": "blue_grey", "seed": 82121, "look": {"stone": "#a0a3b8", "moss": "#6d7458", "wall": "#62667d"}},
+        {"index": 1, "name": "sandstone", "seed": 82122, "look": {"stone": "#b39c72", "moss": "#6f7444", "wall": "#8d7a57"}},
+        {"index": 2, "name": "mossy", "seed": 82123, "look": {"stone": "#7f8474", "moss": "#4f6a34", "much": 0.75, "wall": "#626a57"}}
+      ]
+    },
+    {
+      "id": "kit.hall.column_cross",
+      "displayName": "Cross Column",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): a slim square column on a stepped foot, a collar with a groove, a plain cross on its cap. The size, the boxes and the bullet class of the old Cross Column (`prop.cross_column`)."},
+      "size": [0.809, 2.6, 0.809],
+      "surface": "concrete",
+      "detail": "stone",
+      "generator": {"kind": "crosscolumn", "rows": [[0.4045, 0, 0.09], [0.4045, 0.1, 0.09], [0.394, 0.112, 0.09], [0.394, 0.166, 0.09], [0.384, 0.18, 0.09], [0.314, 0.182, 0.04], [0.314, 0.25, 0.04], [0.262, 0.47, 0.035], [0.262, 0.5, 0.035], [0.222, 0.522, 0.03], [0.205, 0.56, 0.025], [0.205, 1.33, 0.025], [0.236, 1.352, 0.045], [0.236, 1.372, 0.045], [0.257, 1.386, 0.049], [0.257, 1.556, 0.049], [0.246, 1.561, 0.049, 1], [0.246, 1.571, 0.049, 1], [0.257, 1.576, 0.049], [0.257, 1.765, 0.049], [0.246, 1.782, 0.049], [0.178, 1.935, 0.034], [0.16, 1.955, 0.03], [0.137, 2.255, 0.026], [0.12, 2.266, 0.02]], "far": [[0, 4, 5, 8, 10, 11, 14, 19, 21, 24], [0, 4, 8, 11, 14, 19, 24]], "arm": [0.113, 2.25, 2.457, 2.525, 0.041], "boxes": [[-0.404, 0, -0.404, 0.404, 0.2, 0.404], [-0.31, 0.2, -0.31, 0.31, 0.6, 0.31], [-0.25, 0.6, -0.25, 0.25, 2.3, 0.25], [-0.257, 1.3, -0.257, 0.257, 1.8, 0.257], [-0.113, 2.3, -0.041, 0.113, 2.6, 0.041]]},
+      "lods": [{"distance": 0}, {"distance": 18}, {"distance": 52}],
+      "variants": [
+        {"index": 0, "name": "blue_grey", "seed": 82131, "look": {"stone": "#a0a3b8", "moss": "#6d7458", "cross": "#5d6070"}},
+        {"index": 1, "name": "sandstone", "seed": 82132, "look": {"stone": "#b39c72", "moss": "#6f7444", "cross": "#6b5a3e"}},
+        {"index": 2, "name": "mossy", "seed": 82133, "look": {"stone": "#7f8474", "moss": "#4f6a34", "much": 0.75, "cross": "#4a5044"}}
+      ]
+    },
+    {
+      "id": "kit.hall.banner_long",
+      "displayName": "Tall Hanging Banner",
+      "category": "Town & Market",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): a long plain cloth with a pointed foot, five metres high, hung by loops from a slim wooden bar (along z). The size, the box (its middle half metre) and the bullet class (concrete) of the old Long Banner (`prop.banner_long`)."},
+      "size": [0.092, 5, 1.452],
+      "surface": "planks_as_concrete",
+      "detail": "fabric",
+      "generator": {"kind": "hungbanner", "slim": 0.046, "inside": 0.075, "band": 0.27, "thick": 0.034, "boxes": [[-0.046, 0, -0.25, 0.046, 5, 0.25]]},
+      "lods": [{"distance": 0}, {"distance": 24}, {"distance": 66}],
+      "variants": [
+        {"index": 0, "name": "blue", "seed": 82271, "look": {"cloth": "#3c63b4", "border": "#d9dbe2", "wood": "#7a5a3a", "metal": "#a5824a"}},
+        {"index": 1, "name": "red", "seed": 82272, "look": {"cloth": "#96302b", "border": "#c9a24a", "wood": "#7a5a3a", "metal": "#a5824a"}},
+        {"index": 2, "name": "green", "seed": 82273, "look": {"cloth": "#3f6a48", "border": "#d6d2c6", "wood": "#7a5a3a", "metal": "#a5824a"}}
+      ]
     }
  ]
 }

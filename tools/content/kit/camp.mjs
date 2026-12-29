@@ -595,6 +595,41 @@ export function logMesh(seed, size, g, look, level) {
 // ---------------------------------------------------------------- the long tent
 
 /**
+ * Felled logs stacked along z, three on the ground and two on them: each as a `logMesh`, both ends sawn, a lopped stub on some. `g.logs`: [[x, y, half
+ * across, half high, z0, z1], …]; `g.stubs`: [[log, z, angle from straight up towards +x, how far it stands out, radius], …]; `g.boxes`. `look`: as for a log.
+ */
+export function logStackMesh(seed, size, g, look, level) {
+  const r = rng(seed);
+  const m = new Mesh();
+  const sides = [g.sides, 8, 6][level];
+  const col = barkColours(seed, look, 0.35);
+  g.logs.forEach(([x, y, rx, ry, z0, z1], k) => {
+    const n = level === 0 ? 3 : 1;
+    const zs = Array.from({ length: n + 1 }, (_, i) => z0 + ((z1 - z0) * i) / n);
+    const wob = Array.from({ length: sides }, () => r.range(0.98, 1.015));
+    const turn = level === 0 ? r.range(0, 1) : 0.5;
+    const tone = r.range(0.86, 1.1);
+    const P = zs.map((z, q) => { const swell = level === 0 && q > 0 && q < n ? r.range(0.98, 1) : 1; return Array.from({ length: sides }, (_, i) => { const a = (-(i + turn) / sides) * Math.PI * 2; const u = (level === 0 ? wob[i] * swell : 1.03) ; return [x + Math.cos(a) * rx * u, Math.max(0, y + Math.sin(a) * ry * u), z]; }); });
+    skin(m, P, (p, q, b, c) => scale3(col(p, q, c), tone), { wrap: true, lay: (row, c) => [zs[row], (c / sides) * 2 * Math.PI * ry + k] });
+    if (look.scars && level === 0) scars(m, P, 9, r, hex(look.crack));
+    for (const [q, s] of [[0, -1], [n, 1]]) sawn(m, P[q], [x + r.jitter(0.02), y, zs[q]], [0, 0, s], look, { rings: level === 0 ? [0.92, 0.45] : level === 1 ? [0.9] : [], tone: r.range(0.92, 1.06) });
+  });
+  if (level < 2) for (const [k, z, tilt, out, rad] of g.stubs) {
+    const [x, y, rx, ry] = g.logs[k];
+    const [s, c] = [Math.sin(tilt), Math.cos(tilt)];
+    const from = [x + s * rx * 0.8, y + c * ry * 0.8, z];
+    const to = [x + s * (rx + out), y + c * (ry + out), z + 0.015];
+    const n = level === 0 ? 6 : 3;
+    tube(m, [from, to], [rad * 1.35, rad], n, (p, q) => col(p, q, 0));
+    const dir = norm(sub(to, from));
+    const u = norm(cross(dir, [0, 0, 1]));
+    const v = cross(u, dir);
+    sawn(m, Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return [0, 1, 2].map((j) => to[j] + (u[j] * Math.cos(a) + v[j] * Math.sin(a)) * rad * 0.99); }), to, dir, look, { rings: [], tone: 0.92 });
+  }
+  return Object.assign(fill(m, size), { boxes: g.boxes });
+}
+
+/**
  * A ridge tent pitched for a while: canvas sewn in widths over a ridge between two poles, steep below and sagging above, low
  * walls, one end laced shut, at the other (+z) one flap closed and one tied back with the dark behind it; ropes to pegs fore
  * and aft and at the four corners. Settings `g`: `half` [[x, y], …], its section from the ground to the ridge in metres;
