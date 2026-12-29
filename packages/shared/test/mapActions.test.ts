@@ -785,6 +785,14 @@ describe('MapActions: a surface, a light, a block, a path, the hour', () => {
       expect(m.step({ op: 'pathlength', id: 'path_a', length: 25 })).toMatch(/^path_a: 25(\.0\d)? m long$/);
       expect(pathGeometry(m.doc.paths![0]!).length).toBeCloseTo(25, 1);
       expect(() => m.step({ op: 'pathlength', id: 'path_a', length: 1 })).toThrow(/at least 2 m/);
+      // One-way and back, as the pane's tick; only on or off, and only of a path.
+      const way = () => (m.doc.paths ?? []).find((p) => p.id === 'path_a')?.oneWay;
+      expect(m.step({ op: 'pathoneway', id: 'path_a', on: true })).toBe('path_a: one-way');
+      expect(way()).toBe(true);
+      expect(m.step({ op: 'pathoneway', id: 'path_a', on: false })).toBe('path_a: two-way');
+      expect(way()).toBeUndefined();
+      expect(() => m.step({ op: 'pathoneway', id: 'path_a' })).toThrow(/on: true or on: false/);
+      expect(() => m.step({ op: 'pathoneway', id: 'no_such_path', on: true })).toThrow(/no_such_path/);
       expect(() => m.step({ op: 'pathmove', id: 'path_a', point: 7, to: [0, 0] })).toThrow(/has no point 7/);
       expect(() => m.step({ op: 'pathmove', id: 'path_a', to: [0, 0] })).toThrow('the step needs `point`');
       expect(() => m.step({ op: 'pathmove', id: 'nope', point: 0, to: [0, 0] })).toThrow('no path nope');

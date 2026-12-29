@@ -7,6 +7,12 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: Aldergrove Hall's short wing is one officer's apartment over both floors, with a bay window, a dining room, two bedrooms and two baths.
+- St. Jasper's Military Academy: Aldergrove Hall's north-west corner stands a low storey taller, with battlements and a slate cap; the stair ends in an attic with a door to the roof.
+- St. Jasper's Military Academy: Aldergrove Hall's washrooms lie in the corner on both floors, with one more cadets' room beside each, and brick paving and a planted bed lead to its entrance.
+- St. Jasper's Military Academy: new toilets in every washroom.
+- MapMaker: the Officer's End Bay is a new set piece, the dorm corner bay can hold the washroom (The corner), and a dorm room can be one piece with its open door.
+- MapMaker: two toilets, a basin, a shower, a kitchen sink and two bathtubs of our own, each in three looks.
 - St. Jasper's Military Academy: ten class stones stand in planted beds along the central brick walk and on its lawns, each with the year and names of a class, two benches and low bushes, and six more trees.
 - St. Jasper's Military Academy: the visitor road runs on past the brick entrance to Tamarack Street, and at the gate two rows of parking bays lie along low fieldstone walls.
 - St. Jasper's Military Academy: a stone path crosses the lawn from the junction to the gym, between two low welcome walls.
@@ -36,6 +42,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: the Roof Lookout is a new set piece for a flat roof, three steps up to a shallow platform before pointed arches, with low battlements.
 - St. Jasper's Military Academy: the stair beside Harlan Pryce Hall's lounge reaches the wall, without the empty gap behind it.
 - St. Jasper's Military Academy: six mature trees stand on the green before Brennock Hall, and its north door has a brick threshold between two planted beds.
+- Fighters farther off, or in a crowd, no longer run with empty hands for a moment after every change of weapon.
 - Bakery and produce stands, market stalls, pennants, bus stops, framed crates and some pipes no longer flicker where two of their colours met.
 - Windows, signs, doors, shop fronts and stonework keep their look from far away. From about 60 m on, a pane or a line could change places with what is behind it, and flickered as you moved. Glazed gables show their glazing bars. Shop headers, chests and carts keep their colours from far away.
 - MapMaker: 18 hall and churchyard pieces of our own, each in three looks: a burning torch in a wall bracket and an iron fire bowl, a bench with a back, a short column, an eight-sided pillar and a pedestal, a bale of hay, a cross, a round and a broken headstone, a tall cask, a bare tree, a long banner, a trestle table, a carved chair, a rack of swords, an open coffin and a desk computer.
@@ -44,6 +51,8 @@ made only on a commit that passed CI on a check branch.
 - Broadleaf trees from 30 m on cost the graphics card a third less to draw and keep their shape: a birch no longer turns into a ball at that distance.
 - Tents, carts, logs, stumps, barrels, urns, coffins, chests, lanterns, camp fires, banners and other old camp and ruin pieces are drawn as our own new ones, on every map that has them: same places, same cover.
 
+- Chaos: a Gravity Inverter waits 30 seconds, not 90. If nobody has stepped on it by then, it goes off for any enemy in its square, a floor up or down too; with none there it just goes.
+- Capture the Flag, and every mode with signs on the minimap, takes less work: a marker's changing distance no longer has the page work out the whole display again.
 - Big fights: many fighters starting, stopping or changing their movement at the same moment ask less of the computer.
 - **Fires:** on Medium and High a torch, camp fire or fire bowl burns with its real flame alone again. A stiff painted one stood inside it.
 - A fighter killed in the very moment they came into view could lie there unseen on a slow computer. Every fallen body shows now.
@@ -52,7 +61,9 @@ made only on a commit that passed CI on a check branch.
 - Smoother big fights: players behind a wall, fallen bodies and sheep grenades you can't see are no longer drawn, flags and flying shots take fewer pieces, and doors, parked vehicles, fallen bodies and trodden grass are only worked out while they move. The picture is the same.
 - Fights throw less away as they go: fired nails, darts, rockets and the walking sheep use the bodies of the last ones again, so the browser has less to clean up.
 - Big matches on maps with parked vehicles take less work, and the performance display (F3) no longer slows the pictures it counts: its numbers change four times a second.
+- A match takes every sight and attachment you picked, also more than 64; your account keeps the 64 newest.
 - Players and bots climb ladders and vines hand over hand, their hands and feet on the rungs and the gun on the back until they use it. Before, they hung in the air beside them.
+- Stone arches: from below, no more light tabs and dotted lines between their stones.
 - Fixed: a menu opened in the Bots window right as it comes up keeps the keys; they could jump to Add bot.
 - A gun new in your hands no longer holds up the picture as its paint comes in.
 - Fixed: on Low, the gun of a see-through player (the Phantom power-up, a cloaked Shade) wasn't drawn. It is seen as faintly as they are, as on Medium and High.

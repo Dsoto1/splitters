@@ -313,7 +313,7 @@ export function deskGroup(m, seed, g, look, level, solids) {
   const r = rng(seed);
   const wood = hex(look.wood);
   const [X, Z] = DESK;
-  solids.push([-X, 0, -Z, X, TOP, Z], ...chairBoxes(0, -0.73, -1, 0.25, 0.23, 0.5, 0.05, 1.08), ...(guests ? [-0.44, 0.44] : []).flatMap((x) => chairBoxes(x, 0.74, 1, 0.205, 0.2, 0.485, 0.045, 0.95)));
+  solids.push([-X, 0, -Z, X, TOP + 0.03, Z], ...chairBoxes(0, -0.73, -1, 0.32, 0.25, 0.72, 0.07, 1.12), ...(guests ? [-0.44, 0.44] : []).flatMap((x) => chairBoxes(x, 0.74, 1, 0.205, 0.2, 0.485, 0.045, 0.95)));
   if (level >= 2) {
     box(m, [-X, TOP - 0.06, -Z], [X, TOP, Z], wood, ['ny']);
     for (const s of [-1, 1]) box(m, [s > 0 ? 0.42 : -0.8, 0, -Z + 0.05], [s > 0 ? 0.8 : -0.42, TOP - 0.06, Z - 0.05], scale3(wood, 0.85), ['ny', 'py', s > 0 ? 'nx' : 'px']);
@@ -353,7 +353,7 @@ export function tableGroup(m, seed, g, look, level, solids) {
   const r = rng(seed);
   const wood = hex(look.wood);
   const [X, Z] = LONG;
-  solids.push([-X, 0, -Z, X, TOP, Z], ...[-1, 1].flatMap((s) => THREE.map((x) => [x - 0.205, 0, s > 0 ? Z : -TUCKED, x + 0.205, 0.955, s > 0 ? TUCKED : -Z])));
+  solids.push([-X, 0, -Z, X, TOP + 0.03, Z], ...[-1, 1].flatMap((s) => THREE.map((x) => [x - 0.205, 0, s > 0 ? Z : -TUCKED, x + 0.205, 0.955, s > 0 ? TUCKED : -Z])));
   if (level >= 2) {
     box(m, [-X, TOP - 0.08, -Z], [X, TOP, Z], wood, ['ny']);
     box(m, [-X + 0.12, 0, -0.1], [X - 0.12, TOP - 0.08, 0.1], scale3(wood, 0.6), ['ny', 'py']);

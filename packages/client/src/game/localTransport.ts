@@ -15,7 +15,7 @@ import type { RemoteLink, Transport } from './transport.ts';
 import { checkTicket, helloTicket } from './ticketCheck.ts';
 import type { BotDebugFrame } from '@tiletrigger/shared/match';
 import { PlayTracker } from './communityPlays.ts';
-import { myOptics } from '../opticPrefs.ts';
+import { usedOf, usedPicks } from '../opticPrefs.ts';
 import type { StartStage } from './startProgress.ts';
 
 export type { RemoteLink } from './transport.ts';
@@ -332,7 +332,7 @@ export class LocalTransport implements Transport {
     const akimbo = typeof location !== 'undefined' && new URLSearchParams(location.search).get('akimbo') === '1' && allowedHere();
     // Split screen: the session asks for the same seats once it has built the map (sitCouch).
     const seats = couchOthers();
-    const start: ToSimHost = { k: 'start', map: this.map, opts: { selfKey: account ? `sub:${account.sub}` : `pk:${playerKey()}`, maxPlayers: deviceMaxPlayers(), ...(Object.keys(myOptics()).length ? { optics: myOptics() } : {}), ...(drive === 'classic' || drive === 'rigid' || drive === 'own' ? { drive } : {}), ...(akimbo ? { akimbo: true } : {}), ...(perfOn('splashnet') ? {} : { splashNet: false }), ...(seats.length ? { seats } : {}), ...this.opts }, hidden: document.hidden };
+    const start: ToSimHost = { k: 'start', map: this.map, opts: { selfKey: account ? `sub:${account.sub}` : `pk:${playerKey()}`, maxPlayers: deviceMaxPlayers(), ...(Object.keys(usedPicks()).length ? { optics: { ...usedPicks() } } : {}), ...(drive === 'classic' || drive === 'rigid' || drive === 'own' ? { drive } : {}), ...(akimbo ? { akimbo: true } : {}), ...(perfOn('splashnet') ? {} : { splashNet: false }), ...(seats.length ? { seats } : {}), ...this.opts }, hidden: document.hidden };
     if (!(simThreadWanted() === 'worker' && this.startWorker(start))) this.startHere(start);
     if (this.onBotDebug) this.toHost({ k: 'botdebug', on: true });
     // Bullets' shot shapes: the prop models this page's renderer has loaded, and loads from now on, to the match's

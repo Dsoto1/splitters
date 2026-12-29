@@ -719,6 +719,8 @@ interface Projectile {
   in?: { handle: number; dir: Vec3 };
   /** A planted shootable mine hit (Match.popMine): it goes off, or breaks, on the next step of the projectiles. */
   popped?: boolean;
+  /** A Gravity Inverter with its weapon set's own fuse (WeaponSetDef `rare.fuseSeconds`, as it was thrown): its time up, it goes off if an enemy is anywhere it would lift. */
+  lastLook?: boolean;
   /** Switched off by an EMP (Match.pulse) until this tick, the one it is armed again (its `armAt`): its own time stands still till then. */
   offUntil?: number;
   bounces?: number;
@@ -5133,6 +5135,8 @@ export class Match {
   private launch(shooter: Combatant, spec: ProjectileSpec, weapon: string, along: Vec3, o: { muzzle?: boolean; spread?: number } = {}): void {
     const eye = this.eyeOf(shooter);
     const aim = this.spreadDir(along, o.spread ?? 0);
+    const rare = this.weaponSet?.rare;
+    const own = rare?.fuseSeconds !== undefined && weapon === throwableWeaponId(rare.kind) ? rare.fuseSeconds : null;
     this.projectiles.push({
       id: this.nextProjectileId++,
       owner: shooter.slot,
@@ -5142,8 +5146,9 @@ export class Match {
       weapon,
       pos: add(eye, scale(aim, 0.5)),
       vel: scale(aim, spec.speed),
-      ticksLeft: Math.round(spec.fuseSeconds * TICK_RATE),
+      ticksLeft: Math.round((own ?? spec.fuseSeconds) * TICK_RATE),
       age: 0,
+      ...(own !== null && spec.float ? { lastLook: true } : {}),
       ...(shooter.mount ? { fromMount: shooter.mount.index } : {}),
       ...(o.muzzle && this.gunSeatOf(shooter) === null ? { muzzle: true } : {}),
     });
@@ -6138,6 +6143,8 @@ export class Match {
             continue;
           }
           if (--p.ticksLeft > 0) keep.push(p);
+          // Its time up, in a set that has it look once more (Chaos): an enemy anywhere it would lift sets it off; else it just goes.
+          else if (p.lastLook && armed && this.actors().some((c) => this.inLift(p, c) && this.hostile(by, c))) this.lift(p, by);
           continue;
         }
         if (spec.rewind) {
@@ -6733,6 +6740,13 @@ export class Match {
     return c.alive && !c.mount && c.ice === undefined && c.move.zip === undefined && this.tick >= (c.liftFrom ?? 0) && !this.shielded(c);
   }
 
+  /** Whether the Gravity Inverter `p` going off now would lift `c`: in its square, on its level or the one above or below. */
+  private inLift(p: Projectile, c: Combatant): boolean {
+    const half = p.spec.float!.across / 2;
+    const at = c.move.pos;
+    return Math.abs(at.x - p.pos.x) <= half && Math.abs(at.z - p.pos.z) <= half && Math.abs(at.y - p.pos.y) < LIFT_LEVELS && this.liftable(c);
+  }
+
   /**
    * A Gravity Inverter of `by`'s goes off (stepProjectiles): everybody in the square of `float.across` m round it, square to
    * the map, on its level, the one above and the one below (LIFT_LEVELS), whoever laid it and their side too; walls and
@@ -6742,11 +6756,7 @@ export class Match {
   private lift(p: Projectile, by: Combatant): void {
     const f = p.spec.float!;
     const total = Math.round(f.seconds * TICK_RATE);
-    const half = f.across / 2;
-    const on = this.actors().filter((c) => {
-      const at = c.move.pos;
-      return this.liftable(c) && Math.abs(at.x - p.pos.x) <= half && Math.abs(at.z - p.pos.z) <= half && Math.abs(at.y - p.pos.y) < LIFT_LEVELS;
-    });
+    const on = this.actors().filter((c) => this.inLift(p, c));
     for (const c of on) {
       c.float = { t: 0, total, height: f.height };
       c.lifted = { by, side: p.side, until: this.tick + total + LIFT_LOST };

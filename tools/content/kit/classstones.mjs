@@ -13,7 +13,7 @@ import { engrave, engravedWidth } from './lettering.mjs';
 
 /** The plinth's height, the body's half width and height, the top's half width: what every stone collides as. */
 const PLINTH = 0.12;
-const FRAME = (d) => [[-0.65, 0, -d, 0.65, PLINTH, d], [-0.55, PLINTH, -0.16, 0.55, 0.92, 0.16], [-0.36, 0.92, -0.14, 0.36, 1.14, 0.14]];
+const FRAME = (d) => [[-0.65, 0, -d, 0.65, PLINTH, d], [-0.64, PLINTH, -0.2, 0.64, 0.92, 0.2], [-0.52, 0.92, -0.2, 0.52, 1.18, 0.2]];
 
 /** A stone's colour where it stands: darker at the foot, paler along the top, and cloudy. */
 function weathered(seed, tone, level) {

@@ -17,6 +17,7 @@ import { CORE_LOOKS, PICKABLE_LOOKS, PLAYER, armsLookFor, getWeapon, offhandShie
 import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
 import { CharacterLibrary } from '../content/characters.ts';
 import { ModelLibrary } from '../content/models.ts';
+import { attachPieces } from '../game/gunPieces.ts';
 import { gripInside } from './gripInside.ts';
 import { CharacterAnimator, PISTOL, setCurlShare, setPistolTune, setStandShare, useShieldArm3p, type MotionState } from '../game/characterAnimator.ts';
 import { SHIELD_ARM_3P, scaleWeaponModel, setMeleeWrist } from '../game/shieldArm3p.ts';
@@ -233,7 +234,14 @@ export async function openGripSheet(engine: AbstractEngine): Promise<void> {
       const w = own ? getWeapon(own[own.length - 1]!) : def;
       const shield = own ? offhandShield(w, own.map((id) => getWeapon(id))) : null;
       const node = await models.instantiate(w.view.model, 'grip_weapon');
+      if (window.__pieces) models.attachHeldLod(w.view.model, node);
       if (own) scaleWeaponModel(node, w);
+      // Gun pieces (game/gunPieces.ts): `window.__pieces`.
+      await attachPieces(node, w.id, false, window.__pieces ?? {}, async (path) => {
+        const piece = await models.instantiate(path, 'grip_piece');
+        models.attachLods(path, 'grip_piece', piece);
+        return piece;
+      });
       anim.hold(node, w.view.hold);
       if (shield) {
         const sn = await models.instantiate(shield.view.model, 'grip_shield');
