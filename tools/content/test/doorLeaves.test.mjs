@@ -24,6 +24,23 @@ describe('door leaves', () => {
     });
   });
 
+  it('under paint the wood’s grain hardly shows; bare oak keeps all of it', () => {
+    const extras = (name, colour) => {
+      const glb = readFileSync(new URL(`../../../packages/client/public/kit/door.${name}.${colour}.glb`, import.meta.url));
+      return JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()).materials[0].extras;
+    };
+    for (const name of ['leaf_chapel', 'leaf_gothic']) {
+      const oak = extras(name, 'oak');
+      expect(oak.surface).toBe('wood');
+      for (const colour of ['red', 'green']) {
+        const { surface, detail } = extras(name, colour);
+        expect(surface).toBe('wood');
+        expect(detail[0], `${name} ${colour}`).toBeLessThan(oak.detail[0] / 3);
+        expect(detail[2]).toBe(oak.detail[2]);
+      }
+    }
+  });
+
   it('both faces are alike, so a leaf turned half round is the other hand’s', () => {
     for (const { m, name } of [...made, ...hardware]) {
       const all = corners(m);

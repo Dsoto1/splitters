@@ -1268,7 +1268,7 @@
       ],
       "bounds": "within",
       "surface": "wood",
-      "detail": "painted_wood",
+      "detail": "wood",
       "generator": {
         "kind": "doorleaf",
         "leaf": "chapel",
@@ -1295,7 +1295,8 @@
             "iron": "#26282b",
             "jitter": 0.06,
             "grime": 0.25
-          }
+          },
+          "grain": 0.25
         },
         {
           "index": 1,
@@ -1317,7 +1318,8 @@
             "iron": "#26282b",
             "jitter": 0.06,
             "grime": 0.25
-          }
+          },
+          "grain": 0.25
         }
       ]
     },
@@ -1336,7 +1338,7 @@
       ],
       "bounds": "within",
       "surface": "wood",
-      "detail": "painted_wood",
+      "detail": "wood",
       "generator": {
         "kind": "doorleaf",
         "leaf": "chapel",
@@ -1363,7 +1365,8 @@
             "iron": "#26282b",
             "jitter": 0.06,
             "grime": 0.25
-          }
+          },
+          "grain": 0.25
         },
         {
           "index": 1,
@@ -1385,7 +1388,8 @@
             "iron": "#26282b",
             "jitter": 0.06,
             "grime": 0.25
-          }
+          },
+          "grain": 0.25
         }
       ]
     },
