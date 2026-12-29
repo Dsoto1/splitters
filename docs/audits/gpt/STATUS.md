@@ -2,7 +2,9 @@
 
 **Next major milestone · Owner approved 26 Dec 2026, 04:10 UTC.** Make the refreshed St. Jasper’s, redesigned menus and first campaign trilogy playable together in the public build. Deliver each checked improvement as it clears its existing approvals. No need to wait for all three tracks.
 
-**29 Dec 2026 · 18:26 UTC · MapMaker and River Gallery claimed.** [A’s Helper 3](https://github.com/Dsoto1/splitters/blob/7142a6ac92b7e3aefda252d6d4ebd5b15e426bf9/HANDOFF.md#L947) will propose how [MapMaker](MASTER.md#jade-mapmaker) can preserve the same finishes players see in official builds. [B’s Architecture team](https://github.com/Dsoto1/splitters/blob/d3849deaca7b513f5494dd2ee57bf964c75e6a25/HANDOFF.md#L1326) will show [River Gallery](MASTER.md#jade-lane-support) with current tools first, then Look D. A will rebuild it from B’s steps. The proposal and pictures are pending. The owner retains the format and wider rollout decisions.
+**29 Dec 2026 · 18:48 UTC · Owner approved [Aldergrove’s south entrance, façade and roof](MASTER.md#aldergrove-south).** Keep the entrance square to the wall. Lane A can pick it up in normal campus order. No specific claim yet. The [eight planned map mergers](PLAN.md#planned-map-mergers) remain on the roadmap. No other map has been released for work by this decision.
+
+B has a private [River Gallery draft](MASTER.md#jade-lane-support) to revise before review. A has a [MapMaker format proposal](MASTER.md#jade-mapmaker) and an initial save change on a branch. The format and wider rollout still need owner decisions.
 
 A built [Vex’s move to Machines](MASTER.md#vex-machines) on the menu branch. The approved [Story rows](MASTER.md#story-sector-rows) and [Swarm visuals](MASTER.md#swarm-launcher-visuals) have branch builds. Existing priorities and holds stand.
 
