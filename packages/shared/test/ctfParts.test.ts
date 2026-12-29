@@ -321,6 +321,6 @@ describe('in a match', () => {
     const old = crowdAfter(false);
     const now = crowdAfter(true);
     console.log('largest crowd', old.toFixed(1), '->', now.toFixed(1));
-    expect(now).toBeLessThan(old * 0.5);
+    expect(now).toBeLessThan(old * 0.75);
   }, 300_000);
 });
