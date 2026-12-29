@@ -14,7 +14,6 @@
 
 import { rng } from '../env/rng.mjs';
 import { Mesh, box, clamp01, groundShade, hex, mix3, quadN, scale3, standIn, triN } from './geom.mjs';
-import { woodTone } from './crate.mjs';
 
 const lerp = (p, q, t) => p + (q - p) * t;
 
@@ -53,108 +52,6 @@ function handle(m, lo, hi, z0, colour) {
     b[k] = lo[k] + L * f + (hi[1 - k] - lo[1 - k]) / 2;
     box(m, a, b, colour, ['nz', 'pz']);
   }
-}
-
-/**
- * A cabinet. Settings `g`: `side` (carcass board thickness, m), `top` (top thickness), `plinth` (plinth height),
- * `kick` (how far the plinth sits back), `over` (how far the top overhangs the fronts: the handles' room), `bays`
- * (side by side), `open` (indices of bays left open, a shelf in each), `stack` (indices of bays that are a stack of
- * `drawers`), `drawerRow` (height of a drawer above each door, 0 for none), `device` (true: a set-top box on an open
- * bay's shelf). `look`: `wood`, `door` (hex: the fronts, default the wood), `top` (hex), `back` (hex: the inside),
- * `metal` (hex: handles), `jitter`, `grime`.
- */
-export function cabinetMesh(seed, size, g, look, level) {
-  const [w, h, d] = size;
-  const wood = hex(look.wood);
-  const topC = hex(look.top ?? look.wood);
-  if (level >= 2) return standIn(size, topC, scale3(hex(look.door ?? look.wood), 0.8));
-  const r = rng(seed);
-  const m = new Mesh();
-  const tone = (c, k) => woodTone(c, r, look, seed + k);
-  const s = g.side ?? 0.02;
-  const t = g.top ?? 0.03;
-  const plinth = g.plinth ?? 0.1;
-  const over = g.over ?? 0.02;
-  const doorT = 0.018;
-  const bays = Math.max(1, g.bays ?? 2);
-  const open = new Set(g.open ?? []);
-  const stack = new Set(g.stack ?? []);
-  const zf = d / 2 - over;
-  const zc = zf - doorT;
-  const yT = h - t;
-  const doorC = hex(look.door ?? look.wood);
-  const inside = scale3(hex(look.back ?? look.wood), look.back ? 0.8 : 0.45);
-  const bayW = (w - s * 2 - s * (bays - 1)) / bays;
-  const bayX = (b) => -w / 2 + s + b * (bayW + s);
-  // The top: the full footprint.
-  box(m, [-w / 2, yT, -d / 2], [w / 2, h, d / 2], tone(topC, 1), level ? ['ny'] : []);
-  const body = tone(wood, 2);
-  if (level === 1) {
-    // The case as one block; its front in flat panels: the two sides' edges, the plinth, a panel a bay.
-    box(m, [-w / 2, 0, -d / 2], [w / 2, yT, zf], body, ['ny', 'py', 'pz']);
-    const face = (xa, ya, xb, yb2, c) => quadN(m, [xa, ya, zf], [xb, ya, zf], [xb, yb2, zf], [xa, yb2, zf], [0, 0, 1], c);
-    face(-w / 2, 0, -w / 2 + s, yT, body);
-    face(w / 2 - s, 0, w / 2, yT, body);
-    face(-w / 2 + s, 0, w / 2 - s, plinth, scale3(wood, 0.3));
-    for (let b = 0; b < bays; b++) face(lerp(-w / 2 + s, w / 2 - s, b / bays), plinth, lerp(-w / 2 + s, w / 2 - s, (b + 1) / bays), yT, open.has(b) ? inside : tone(scale3(doorC, 1.04), 40 + b));
-    return m;
-  }
-  // The carcass: sides to the floor, the back, the plinth set back between the sides, the bottom board, dividers.
-  for (const sx of [-1, 1]) box(m, [sx < 0 ? -w / 2 : w / 2 - s, 0, -d / 2], [sx < 0 ? -w / 2 + s : w / 2, yT, zc], body, ['ny', 'py']);
-  box(m, [-w / 2 + s, 0, -d / 2], [w / 2 - s, yT, -d / 2 + 0.012], (p, n) => (n[2] > 0 ? inside : body(p, n)), ['nx', 'px', 'ny', 'py', ...(open.size ? [] : ['pz'])]);
-  const zk = zc - (g.kick ?? 0.05);
-  quadN(m, [-w / 2 + s, 0, zk], [w / 2 - s, 0, zk], [w / 2 - s, plinth, zk], [-w / 2 + s, plinth, zk], [0, 0, 1], scale3(wood, 0.3));
-  const floor = plinth + 0.018;
-  box(m, [-w / 2 + s, plinth, zk], [w / 2 - s, floor, zc], tone(scale3(wood, 0.9), 4), ['nx', 'px', 'nz', ...(open.size ? [] : ['py'])]);
-  if (open.size) quadN(m, [-w / 2 + s, floor, -d / 2 + 0.012], [w / 2 - s, floor, -d / 2 + 0.012], [w / 2 - s, floor, zk], [-w / 2 + s, floor, zk], [0, 1, 0], inside);
-  for (let b = 1; b < bays; b++) box(m, [bayX(b) - s, floor, -d / 2 + 0.012], [bayX(b), yT, zc], body, ['ny', 'py', 'nz']);
-  const metal = hex(look.metal ?? '#8b8d8f');
-  const hd = Math.min(0.014, over - 0.003);
-  const front = (xa, ya, xb, yb2, k) => box(m, [xa, ya, zc], [xb, yb2, zf], tone(scale3(doorC, 1.05), k), ['nz']);
-  const pull = (xa, ya, xb, yb2) => box(m, [xa, ya, zf], [xb, yb2, zf + hd], metal, ['nz']);
-  const row = g.drawerRow ?? 0;
-  for (let b = 0; b < bays; b++) {
-    const x0 = bayX(b);
-    const x1 = x0 + bayW;
-    if (open.has(b)) {
-      // An open bay: a shelf half way up, and perhaps a set-top box on it.
-      const y = lerp(floor, yT, 0.5);
-      box(m, [x0, y - 0.009, -d / 2 + 0.012], [x1, y + 0.009, zc - 0.012], tone(scale3(wood, 0.95), 10 + b), ['nx', 'px', 'nz']);
-      if (g.device) {
-        const dw = Math.min(bayW * 0.7, 0.36);
-        const x = lerp(x0 + 0.02, x1 - dw - 0.02, r.next());
-        box(m, [x, y + 0.009, zc - 0.2], [x + dw, y + 0.062, zc - 0.03], (p, n) => scale3(hex('#1c1d20'), n[1] > 0.5 ? 1.6 : 1), ['ny', 'nz']);
-      }
-      continue;
-    }
-    // The fronts lie over the carcass's edges: half a board each side, the whole of an end's.
-    const xa = (b === 0 ? -w / 2 : x0 - s / 2) + 0.002;
-    const xb = (b === bays - 1 ? w / 2 : x1 + s / 2) - 0.002;
-    const ya = plinth + 0.004;
-    const yb2 = yT - 0.004;
-    if (stack.has(b)) {
-      const n = Math.max(2, g.drawers ?? 3);
-      for (let k = 0; k < n; k++) {
-        const y0 = lerp(ya, yb2, k / n) + (k ? 0.003 : 0);
-        const y1 = lerp(ya, yb2, (k + 1) / n) - (k < n - 1 ? 0.003 : 0);
-        front(xa, y0, xb, y1, 60 + b * 8 + k);
-        pull((xa + xb) / 2 - 0.07, (y0 + y1) / 2 - 0.007, (xa + xb) / 2 + 0.07, (y0 + y1) / 2 + 0.007);
-      }
-      continue;
-    }
-    let yd = yb2;
-    if (row > 0) {
-      yd = yb2 - row - 0.006;
-      front(xa, yb2 - row, xb, yb2, 50 + b);
-      pull((xa + xb) / 2 - 0.07, yb2 - row / 2 - 0.007, (xa + xb) / 2 + 0.07, yb2 - row / 2 + 0.007);
-    }
-    front(xa, ya, xb, yd, 40 + b);
-    // A door's pull stands upright near the edge it opens at: pairs of doors meet in the middle.
-    const hx = b % 2 === 0 && b < bays - 1 ? xb - 0.045 : xa + 0.045;
-    const hl = Math.min(0.14, (yd - ya) * 0.4);
-    pull(hx - 0.007, yd - 0.05 - hl, hx + 0.007, yd - 0.05);
-  }
-  return m;
 }
 
 /**

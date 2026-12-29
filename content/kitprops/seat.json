@@ -134,9 +134,10 @@
       "id": "kit.seat.bench",
       "displayName": "Bench",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a bench with a back, the size of the Kenney bench (0.783 \u00d7 0.92 \u00d7 0.391 m)."
+        "1": "First version: a bench with a back, the size of the Kenney bench (0.783 \u00d7 0.92 \u00d7 0.391 m).",
+        "2": "Drawn again (look only): tapered legs, a back that leans, a bowed crest rail, slats or rails, an eased seat; the far shapes keep the outline. Size, solid, looks and breaking as before."
       },
       "size": [
         0.783,
@@ -150,7 +151,7 @@
         "debris": "#8a5a32"
       },
       "generator": {
-        "kind": "seat",
+        "kind": "woodchair",
         "seat": 0.47,
         "seatT": 0.04,
         "leg": 0.045,
@@ -235,9 +236,10 @@
       "id": "kit.seat.chair_cushion",
       "displayName": "Cushioned Chair",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a wooden chair with a padded seat and back, the size of the Kenney cushioned chair (0.413 \u00d7 0.95 \u00d7 0.413 m)."
+        "1": "First version: a wooden chair with a padded seat and back, the size of the Kenney cushioned chair (0.413 \u00d7 0.95 \u00d7 0.413 m).",
+        "2": "Drawn again (look only): the chair's tapered legs, leaning back and bowed crest rail, stuffed seat and back; quieter fabrics; the far shapes keep the outline. Size, solid, looks and breaking as before."
       },
       "size": [
         0.413,
@@ -251,7 +253,7 @@
         "debris": "#8a5a32"
       },
       "generator": {
-        "kind": "seat",
+        "kind": "woodchair",
         "seat": 0.5,
         "seatT": 0.06,
         "leg": 0.04,
@@ -278,8 +280,8 @@
             "wood": "#a67c4e",
             "jitter": 0.08,
             "grime": 0.25,
-            "seat": "#b9706a",
-            "back": "#b9706a"
+            "seat": "#a16a62",
+            "back": "#a16a62"
           }
         },
         {
@@ -290,8 +292,8 @@
             "wood": "#6b4a30",
             "jitter": 0.08,
             "grime": 0.25,
-            "seat": "#4f6b4a",
-            "back": "#4f6b4a"
+            "seat": "#47593f",
+            "back": "#47593f"
           }
         },
         {
@@ -302,8 +304,8 @@
             "wood": "#c09a66",
             "jitter": 0.08,
             "grime": 0.25,
-            "seat": "#46607c",
-            "back": "#46607c"
+            "seat": "#40556a",
+            "back": "#40556a"
           }
         },
         {
@@ -314,8 +316,8 @@
             "wood": "#4e382a",
             "jitter": 0.08,
             "grime": 0.25,
-            "seat": "#6e4a34",
-            "back": "#6e4a34"
+            "seat": "#684531",
+            "back": "#684531"
           }
         },
         {
@@ -326,8 +328,8 @@
             "wood": "#d9d4c6",
             "jitter": 0.08,
             "grime": 0.25,
-            "seat": "#b8ad92",
-            "back": "#b8ad92"
+            "seat": "#a89d84",
+            "back": "#a89d84"
           }
         }
       ]
@@ -336,9 +338,10 @@
       "id": "kit.seat.office",
       "displayName": "Office Chair",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a swivel chair on a five-star base with castors, a gas column, a padded seat and back and arm rests, the size of the Kenney desk chair (0.695 \u00d7 1.26 \u00d7 0.652 m); six collision boxes, as it had."
+        "1": "First version: a swivel chair on a five-star base with castors, a gas column, a padded seat and back and arm rests, the size of the Kenney desk chair (0.695 \u00d7 1.26 \u00d7 0.652 m); six collision boxes, as it had.",
+        "2": "Drawn again (look only): a back bent round the sitter, a seat that rolls over in front, a star foot on castors, arms on brackets or bent straps; quieter fabrics. Size, solid, looks and breaking as before."
       },
       "size": [
         0.695,
@@ -352,7 +355,7 @@
         "debris": "#3a3a3a"
       },
       "generator": {
-        "kind": "officechair",
+        "kind": "taskchair",
         "seat": 0.484,
         "hub": 0.02,
         "base": [
@@ -394,6 +397,9 @@
           "index": 0,
           "name": "grey",
           "seed": 9501,
+          "set": {
+            "arms": "post"
+          },
           "look": {
             "grime": 0.15,
             "fabric": "#5a5d63",
@@ -406,7 +412,8 @@
           "name": "black",
           "seed": 9502,
           "set": {
-            "headrest": true
+            "headrest": true,
+            "arms": "post"
           },
           "look": {
             "grime": 0.15,
@@ -419,9 +426,12 @@
           "index": 2,
           "name": "blue",
           "seed": 9503,
+          "set": {
+            "arms": "loop"
+          },
           "look": {
             "grime": 0.15,
-            "fabric": "#3f5f8a",
+            "fabric": "#3f5674",
             "frame": "#2b2d30",
             "metal": "#8b8d8f"
           }
@@ -431,11 +441,12 @@
           "name": "red",
           "seed": 9504,
           "set": {
-            "headrest": true
+            "headrest": true,
+            "arms": "post"
           },
           "look": {
             "grime": 0.15,
-            "fabric": "#8a2f2b",
+            "fabric": "#7a352f",
             "frame": "#3a3c40",
             "metal": "#b8babd",
             "pad": "#1c1d1f"
@@ -445,12 +456,16 @@
           "index": 4,
           "name": "tan",
           "seed": 9505,
+          "set": {
+            "arms": "loop",
+            "channels": 5
+          },
           "look": {
             "grime": 0.15,
-            "fabric": "#a8875c",
+            "fabric": "#9a7d58",
             "frame": "#cfc9bb",
             "metal": "#b8babd",
-            "pad": "#6e4a34"
+            "pad": "#684531"
           }
         }
       ]

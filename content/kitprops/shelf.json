@@ -306,9 +306,10 @@
       "id": "kit.shelf.wall",
       "displayName": "Wall Shelf",
       "category": "Home",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (owner, 2026-11-16: the Quaternius Wall Shelf was a tiny bookcase): a plank on two brackets with books, jars or a plant, 0.4 m high and 14 cm deep, its back where the wall was behind the Quaternius piece (MapMaker's Dress room hung that one 3 cm off the wall), so it takes that piece's place on the maps (content alias). No collision, as the piece it replaces."
+        "1": "First version (owner, 2026-11-16: the Quaternius Wall Shelf was a tiny bookcase): a plank on two brackets with books, jars or a plant, 0.4 m high and 14 cm deep, its back where the wall was behind the Quaternius piece (MapMaker's Dress room hung that one 3 cm off the wall), so it takes that piece's place on the maps (content alias). No collision, as the piece it replaces.",
+        "2": "Drawn again (look only): a round-edged board on scrolled iron or sawn wooden brackets; books in sets, jars with lids, a plant and a picture. Size, solid, looks and breaking as before."
       },
       "size": [
         0.8,
@@ -320,7 +321,7 @@
       "surface": "wood",
       "detail": "wood",
       "generator": {
-        "kind": "wallshelf",
+        "kind": "hungshelf",
         "back": -0.071,
         "depth": 0.142,
         "plank": [
@@ -346,6 +347,9 @@
           "index": 0,
           "name": "books",
           "seed": 8701,
+          "set": {
+            "bracket": "scroll"
+          },
           "look": {
             "wood": "#9a6b3f",
             "bracket": "#3a3a3c",
@@ -356,28 +360,30 @@
           "index": 1,
           "name": "jars",
           "seed": 8702,
+          "set": {
+            "stock": "jars",
+            "fill": 0.75,
+            "bracket": "corbel"
+          },
           "look": {
             "wood": "#c9a77a",
             "bracket": "#e8e4dc",
             "grime": 0.1
-          },
-          "set": {
-            "stock": "jars",
-            "fill": 0.75
           }
         },
         {
           "index": 2,
           "name": "decor",
           "seed": 8703,
+          "set": {
+            "stock": "decor",
+            "fill": 0.7,
+            "bracket": "corbel"
+          },
           "look": {
             "wood": "#6f4a2f",
             "bracket": "#2a2a2a",
             "grime": 0.2
-          },
-          "set": {
-            "stock": "decor",
-            "fill": 0.7
           }
         }
       ]

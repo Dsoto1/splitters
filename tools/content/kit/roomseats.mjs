@@ -18,7 +18,7 @@ import { along, fill, sheet, skin, tube } from './vessel.mjs';
 const lerp = (p, q, t) => p + (q - p) * t;
 
 /** A block from a lower rectangle to an upper one, [x0, z0, x1, z1, y] each: its sides (but for `skip`: 'nz' 'px' 'pz' 'nx') and its top (but for 'py'). */
-function slab(m, a, b, colour, skip = []) {
+export function slab(m, a, b, colour, skip = []) {
   const at = ([x0, z0, x1, z1, y]) => [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]];
   const [P, Q] = [at(a), at(b)];
   [['nz', [0, 0, -1]], ['px', [1, 0, 0]], ['pz', [0, 0, 1]], ['nx', [-1, 0, 0]]].forEach(([side, n], k) => { if (!skip.includes(side)) quadN(m, P[k], P[(k + 1) % 4], Q[(k + 1) % 4], Q[k], n, colour); });
@@ -54,7 +54,7 @@ function farSofa(m, size, g, look, col, cushion, level) {
  * A stuffed or eased block from `lo` to `hi`: its upright edges cut `r` round, its upper edge drawn in the same way, its lower one by `foot`. Smooth all
  * round, two corners an edge (the house set's `pillow` has three, for bigger pieces). `bend(p)` moves its corners.
  */
-function soft(m, lo, hi, r, colour, { bend = (p) => p, foot = 0, under = false, high = r } = {}) {
+export function soft(m, lo, hi, r, colour, { bend = (p) => p, foot = 0, under = false, high = r } = {}) {
   const [cx, cz, hx, hz] = [(lo[0] + hi[0]) / 2, (lo[2] + hi[2]) / 2, (hi[0] - lo[0]) / 2, (hi[2] - lo[2]) / 2];
   const ring = (y, i) => [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([sx, sz], k) => (k % 2 ? [[hx - i - r, hz - i], [hx - i, hz - i - r]] : [[hx - i, hz - i - r], [hx - i - r, hz - i]]).map(([x, z]) => bend([cx + sx * x, y, cz + sz * z])));
   const rows = [...(foot ? [[lo[1], foot], [lo[1] + foot, 0]] : [[lo[1], 0]]), [hi[1] - high, 0], [hi[1] - high * 0.28, r * 0.3], [hi[1], r]];
@@ -360,7 +360,7 @@ export function woodChairMesh(seed, size, g, look, level) {
     rail(y0, 0.014, 4);
     bare(m, () => {
       const P = [[y0 + 0.012, 0.004], [y0 + 0.04, 0.02], [y1 - 0.02, 0.02], [y1 + 0.006, 0.004]].map(([y, o]) => Array.from({ length: 5 }, (_, i) => { const x = lerp(-px + t * 0.8, px - t * 0.8, i / 4); return [x, y, zAt(y) + bow(x) + (i === 0 || i === 4 ? o * 0.35 : o)]; }));
-      skin(m, P, c);
+      skin(m, P.map((row) => [...row].reverse()), c);
       quadN(m, ...[P[0][0], P[0][4], P[3][4], P[3][0]].map(([x, y, z]) => [x, y, z - 0.014]), [0, 0, -1], (p, n) => scale3(c(p, n), 0.8));
     });
   } else if (g.slats) {
@@ -388,13 +388,13 @@ export function woodChairMesh(seed, size, g, look, level) {
 
 // ---------------------------------------------------------------- casework: desks and bookcases
 
-const ringOf = (u0, v0, u1, v1, i) => [[u0 + i, v0 + i], [u1 - i, v0 + i], [u1 - i, v1 - i], [u0 + i, v1 - i]];
+export const ringOf = (u0, v0, u1, v1, i) => [[u0 + i, v0 + i], [u1 - i, v0 + i], [u1 - i, v1 - i], [u0 + i, v1 - i]];
 
 /**
  * A raised and fielded panel or drawer front: `place(u, v, o)` is the point (u, v) of its plane, `o` proud of it. Its edge stands `proud` off the plane, a
  * bevel `rim` wide rises from there to the field in its middle. `flat`: a plain front with eased edges.
  */
-function fielded(m, place, [u0, v0, u1, v1], c, { proud = 0.01, rise = 0.01, rim = 0.026, flat = false } = {}) {
+export function fielded(m, place, [u0, v0, u1, v1], c, { proud = 0.01, rise = 0.01, rim = 0.026, flat = false } = {}) {
   const i = flat ? 0.005 : Math.min(rim, (v1 - v0) * 0.26, (u1 - u0) * 0.26);
   const up = flat ? 0.005 : rise;
   const [a, b, f] = [[0, 0], [0, proud], [i, proud + up]].map(([k, o]) => ringOf(u0, v0, u1, v1, k).map(([u, v]) => place(u, v, o)));
@@ -409,8 +409,24 @@ function fielded(m, place, [u0, v0, u1, v1], c, { proud = 0.01, rise = 0.01, rim
   }
 }
 
+/** A framed door: a flat frame `rail` wide round a panel set back; `place` as `fielded`'s. */
+export function framed(m, place, [u0, v0, u1, v1], c, { proud = 0.014, deep = 0.009, rail = 0.05 } = {}) {
+  const q = Math.min(rail, (v1 - v0) * 0.28, (u1 - u0) * 0.28);
+  const [a, b, f, e] = [[0, 0], [0, proud], [q, proud], [q, proud - deep]].map(([k, o]) => ringOf(u0, v0, u1, v1, k).map(([u, v]) => place(u, v, o)));
+  const mid = place((u0 + u1) / 2, (v0 + v1) / 2, 0);
+  const out = sub(place((u0 + u1) / 2, (v0 + v1) / 2, 1), mid);
+  quadN(m, ...e, out, (p, n) => scale3(c(p, n), 0.94));
+  for (let k = 0; k < 4; k++) {
+    const j = (k + 1) % 4;
+    const away = sub([0, 1, 2].map((i) => (a[k][i] + a[j][i]) / 2), mid);
+    quadN(m, a[k], a[j], b[j], b[k], away, (p, n) => scale3(c(p, n), 0.62));
+    quadN(m, b[k], b[j], f[j], f[k], out, c);
+    quadN(m, f[k], f[j], e[j], e[k], away.map((v) => -v), (p, n) => scale3(c(p, n), k === 2 ? 0.45 : 0.75));
+  }
+}
+
 /** A drawer's pull in the middle of (x, y), before the plane `z`: a `cup`, a brass `drop` on its plate, a turned `knob` or a `bar`. */
-function pullOn(m, kind, x, y, z, metal) {
+export function pullOn(m, kind, x, y, z, metal) {
   const shine = (p, n) => scale3(metal, 0.72 + 0.5 * clamp01(n[1] * 0.6 + 0.4));
   bare(m, () => {
     if (kind === 'knob') spun(m, [x, y, z - 0.002], [0, 0, 1], [[0.008, 0], [0.008, 0.01], [0.018, 0.017], [0.015, 0.026], [0, 0.029]], 6, shine);
@@ -430,13 +446,13 @@ function pullOn(m, kind, x, y, z, metal) {
   });
 }
 
-/** A leg at (x, z) from the floor to `h`, a squared head on it: turned, or squared and tapered. */
-function deskLeg(m, kind, [x, z], h, colour) {
-  const [head, t] = [kind === 'turned' ? h - 0.15 : h - 0.12, 0.03];
+/** A leg at (x, z) from the floor to `h`, a squared head `t` half wide on it: turned, or squared and tapered. */
+export function deskLeg(m, kind, [x, z], h, colour, t = 0.03) {
+  const [head, k] = [kind === 'turned' ? h - 0.15 : h - 0.12, t / 0.03];
   along(m, [0, 1, 0], () => {
     box(m, [x - t, head, z - t], [x + t, h, z + t], colour, ['py']);
-    if (kind === 'turned') spun(m, [x, 0, z], [0, 1, 0], [[0.015, 0], [0.024, 0.035], [0.014, 0.075], [0.021, 0.16], [0.029, head - 0.12], [0.019, head - 0.05], [0.029, head - 0.026], [0.024, head]], 7, colour);
-    else tube(m, [[x, 0, z], [x, head, z]], [0.018 * Math.SQRT2, t * Math.SQRT2], 4, colour, { phase: Math.PI / 4, flat: true, up: [0, 0, 1] });
+    if (kind === 'turned') spun(m, [x, 0, z], [0, 1, 0], [[0.015, 0], [0.024, 0.035], [0.014, 0.075], [0.021, 0.16], [0.029, head - 0.12], [0.019, head - 0.05], [0.029, head - 0.026], [0.024, head]].map(([q, y]) => [q * k, y]), 7, colour);
+    else tube(m, [[x, 0, z], [x, head, z]], [0.6 * t * Math.SQRT2, t * Math.SQRT2], 4, colour, { phase: Math.PI / 4, flat: true, up: [0, 0, 1] });
   });
 }
 
@@ -692,7 +708,7 @@ const PAPER = [0.5, 0.46, 0.38];
  * A shelf's books between x = `a` and `b`, standing on `y` with `room` over it, their spines near `zf`: sets of one binding, single ones, now and then a pile
  * lying down, the last one leaning on the row. From farther off, the row as one block with a broken top.
  */
-function shelfOfBooks(m, r, [a, b], y, room, zf, deep, look, g, level) {
+export function shelfOfBooks(m, r, [a, b], y, room, zf, deep, look, g, level) {
   const colourful = Number(look.books ?? 0.8);
   const stop = lerp(a, b, Math.min(1, (g.fill ?? 0.8) + r.jitter(0.15)));
   const pick = () => scale3(hex(r.next() < colourful ? BOOKS[r.int(0, BOOKS.length - 1)] : ['#9a8f78', '#8c7a5c', '#6e5a42'][r.int(0, 2)]), r.range(0.68, 0.92));

@@ -20,7 +20,7 @@
 import { rng } from '../env/rng.mjs';
 import { around } from './boxes.mjs';
 import { Mesh, annulus, bar, box, cyl, disc, hex, lathe, mix3, ovalDisc, ovalShell, quadN, scale3, triN } from './geom.mjs';
-import { lerp, onX, onY, onZ, round, solid, tone } from './machines.mjs';
+import { lerp, onY, round, solid, tone } from './machines.mjs';
 
 const DARK = '#17191b';
 
@@ -177,83 +177,6 @@ export function pipeStubMesh(seed, size, g, look, level) {
 }
 
 // ---------------------------------------------------------------- the workbench
-
-/**
- * A workbench: a cabinet under a thick top that overhangs it (further at +x), a vice on the −x end with its
- * screw out to the bounds, things left on the top. Settings `g`: `front` ('drawers' or 'doors': the cabinet's −z
- * face), `drawers` (how many), `kit` ('toolbox', 'cans' or 'board': what lies on the top). `look`: `wood` (the
- * top), `cabinet`, `vice`, `tool` (the toolbox or the cans), `trim`, `grime`.
- */
-export function workbenchMesh(seed, size, g, look, level) {
-  const [w, h, d] = size;
-  const X = w / 2;
-  const Z = d / 2;
-  const woodC = hex(look.wood);
-  const cabC = hex(look.cabinet ?? look.wood);
-  const m = new Mesh();
-  if (level >= 2) {
-    solid(m, [-0.4, 0, -0.45, 0.5, 0.6, 0.45], scale3(cabC, 0.85), ['ny', 'py']);
-    solid(m, [-0.5, 0.6, -Z, X, 0.9, Z], scale3(woodC, 0.95));
-    return m;
-  }
-  // Solid: the cabinet, the top and its apron, the vice and what lies on the top (one low block, as it was).
-  m.boxes = [
-    [-0.4, 0, -0.45, 0.5, 0.6, 0.45],
-    [-0.5, 0.6, -Z, X, 0.9, Z],
-    [-X, 0.8, -0.35, X, h, 0.35],
-  ];
-  const r = rng(seed);
-  const fine = level === 0;
-  const grime = look.grime ?? 0.3;
-  const wood = (k = 1) => tone(scale3(woodC, k * (1 + r.jitter(0.03))), grime * 0.6);
-  const cab = tone(cabC, grime);
-  const viceC = hex(look.vice ?? '#3d5a78');
-  const vice = tone(viceC, grime * 0.5);
-  const trim = scale3(hex(look.trim ?? '#8b9094'), 0.85);
-  solid(m, [-0.4, 0, -0.45, 0.5, 0.6, 0.45], cab, ['ny', 'py']);
-  solid(m, [-0.46, 0.6, -0.49, 0.53, 0.78, 0.49], wood(0.8), ['py']);
-  solid(m, [-0.5, 0.78, -Z, X, 0.9, Z], wood());
-  // The vice: its clamp under the end of the top, its two jaws, its screw out to the bounds.
-  solid(m, [-X + 0.03, 0.8, -0.08, -0.5, 0.9, 0.08], vice, ['px']);
-  solid(m, [-0.4, 0.9, -0.1, -0.3, h, 0.1], vice, ['ny']);
-  solid(m, [-0.5, 0.9, -0.1, -0.44, h, 0.1], vice, ['ny']);
-  bar(m, [-X, 0.94, 0], [-0.5, 0.94, 0], 0.04, tone(hex(look.trim ?? '#8b9094'), 0), { ends: true });
-  // What lies on the top.
-  const kit = g.kit ?? 'toolbox';
-  const toolC = hex(look.tool ?? '#a8261e');
-  if (kit === 'toolbox') {
-    solid(m, [0.08, 0.9, -0.17, 0.5, h - 0.012, 0.17], tone(toolC, grime * 0.4), ['ny']);
-    if (fine) {
-      onY(m, 0.2, -0.025, 0.38, 0.025, h - 0.012, trim);
-      onZ(m, 0.25, 0.925, 0.33, 0.955, -0.17, -1, trim);
-    }
-  } else if (kit === 'cans') {
-    for (const [x, z, rad, k] of [[0.38, 0.12, 0.07, 1], [0.2, -0.08, 0.06, 0.8], [0.42, -0.14, 0.05, 1.15]]) cyl(m, 1, z, x, 0.9, h - 0.012, rad, fine ? 8 : 4, round(scale3(toolC, k), grime * 0.4), { caps: '1' });
-  } else {
-    solid(m, [-0.15, 0.9, -0.32, 0.5, 0.94, -0.12], wood(1.15), ['ny']);
-    solid(m, [0.05, 0.9, 0.05, 0.45, h - 0.012, 0.25], tone(toolC, grime * 0.4), ['ny']);
-    if (fine) onY(m, -0.05, -0.27, 0.35, -0.17, 0.94, trim);
-  }
-  if (!fine) return m;
-  // The cabinet's front (−z): drawers, or two doors; a panel in its back.
-  const dark = scale3(mix3(cabC, hex(DARK), 0.55), 1);
-  if ((g.front ?? 'drawers') === 'drawers') {
-    const n = Math.max(1, g.drawers ?? 3);
-    for (let k = 0; k < n; k++) {
-      const [y0, y1] = [lerp(0.06, 0.56, k / n) + 0.012, lerp(0.06, 0.56, (k + 1) / n) - 0.012];
-      onZ(m, -0.34, y0, 0.44, y1, -0.45, -1, scale3(cabC, 1.12));
-      onZ(m, -0.06, (y0 + y1) / 2 - 0.012, 0.16, (y0 + y1) / 2 + 0.012, -0.452, -1, trim);
-    }
-  } else {
-    for (const s of [-1, 1]) {
-      onZ(m, s > 0 ? 0.06 : -0.34, 0.06, s > 0 ? 0.44 : 0.04, 0.56, -0.45, -1, scale3(cabC, 1.12));
-      onZ(m, s > 0 ? 0.09 : -0.01, 0.26, s > 0 ? 0.11 : 0.01, 0.4, -0.452, -1, trim);
-    }
-  }
-  onZ(m, -0.3, 0.1, 0.4, 0.5, 0.45, 1, dark);
-  for (const s of [-1, 1]) onX(m, -0.35, 0.1, 0.35, 0.5, s > 0 ? 0.5 : -0.4, s, scale3(cabC, 0.86));
-  return m;
-}
 
 // ---------------------------------------------------------------- the traffic cone
 
