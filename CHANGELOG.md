@@ -11,6 +11,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: seven more pieces of our own for cover and ways up (a Road Barrier, a Board Barrier, a Small Crypt, a Cross Column, a Transmitter, a Log Stack and Wide Stairs), in three looks each.
 - MapMaker: a Tall Hanging Banner, a Pennant, a Small Chest, a Treasure Chest, a Rubber Raft, Floor Spikes, a Bear Trap, a Spring, a Slot Vent and four marks for the floor of our own, in two or three looks each.
 - MapMaker: a Large Dish and a Small Dish of our own for an outpost, in three looks each.
+- MapMaker: two Small Engines of our own, one with a round boiler and one with square tanks, in three looks each.
 - MapMaker: Rubble, Brick Rubble, a Concrete Block, a Broken Barrier, a Stone Altar, a stout Column, a Wide Container and Hanging Moss of our own, in three looks each.
 - MapMaker: a Flat Television, a Wide Rug, a High Bar Stool, a Pail, a Corner Desk and a Tavern Table of our own, in three looks each.
 - MapMaker: 11 oddments of our own (a flag on a pole, a round shield, a pipe rack, a grave mound, two skips, an old bookcase, a generator, a canister rack, a station table and a carved pumpkin), each in three looks or more.

@@ -62,11 +62,11 @@
       "tenniscourt": 320000,
       "palm": 170000,
       "flatwagon": 170000,
-      "locomotive": 320000, "passenger": 255000, "hopperwagon": 187000, "containercar": 231000, "tankcar": 218000, "diesel": 256000, "metrocar": 207000, "lightwagon": 164000,
+      "locomotive": 320000, "smallengine": 335000, "passenger": 255000, "hopperwagon": 187000, "containercar": 231000, "tankcar": 218000, "diesel": 256000, "metrocar": 207000, "lightwagon": 164000,
       "storagetank": 200000, "watertower": 200000, "armytruck": 200000
     },
     "triangles": {
-      "smalldish": [2200, 480, 240], "largedish": [2200, 420, 200], "floormark": [210, 120], "postpennant": [360, 170, 90], "raft": [520, 196, 92], "springpad": [640, 220, 96], "beartrap": [620, 280, 120], "floorspikes": [700, 240, 120], "widestairs": [900, 200, 110], "logstack": [1060, 360, 180], "transmitter": [610, 174], "crosscolumn": [600, 200, 150], "crypt": [1900, 600, 330], "boardbarrier": [200, 140, 64], "roadbarrier": [360, 100, 70], "rubble": [340, 170, 80], "brickrubble": [420, 88, 80], "castblock": [220, 12], "brokenbarrier": [440, 40, 32], "stonealtar": [800, 166, 90], "stoutcolumn": [600, 104], "hangingmoss": [820, 52, 14],
+      "smallengine": [5200, 1700, 700], "smalldish": [2200, 480, 240], "largedish": [2200, 420, 200], "floormark": [210, 120], "postpennant": [360, 170, 90], "raft": [520, 196, 92], "springpad": [640, 220, 96], "beartrap": [620, 280, 120], "floorspikes": [700, 240, 120], "widestairs": [900, 200, 110], "logstack": [1060, 360, 180], "transmitter": [610, 174], "crosscolumn": [600, 200, 150], "crypt": [1900, 600, 330], "boardbarrier": [200, 140, 64], "roadbarrier": [360, 100, 70], "rubble": [340, 170, 80], "brickrubble": [420, 88, 80], "castblock": [220, 12], "brokenbarrier": [440, 40, 32], "stonealtar": [800, 166, 90], "stoutcolumn": [600, 104], "hangingmoss": [820, 52, 14],
       "television": [700, 200, 90], "widerug": [700, 200, 60], "pail": [700, 260, 80], "cornerdesk": [500, 200, 160], "taverntable": [900, 320, 160],
       "piperack": [1200, 640, 200], "oldbookcase": [1500, 520, 260], "fusiongenerator": [700, 220, 110], "slopedskip": [560, 170, 60], "townskip": [420, 260, 90], "canisterrack": [1500, 290, 205], "stationtable": [300, 180, 130], "poleflag": [520, 200, 100], "gravemound": [420, 190, 50], "pumpkin": [900, 240, 90], "roundshield": [1100, 200, 130],
       "stag": [1080, 570, 190], "fox": [920, 510, 200], "blockwall": [1000, 390, 170], "roundarch": [920, 370, 145], "signpost": [150, 50, 50], "tallcolumn": [1180, 185, 110], "wallpier": [230, 80, 45], "rockspire": [450, 195, 90], "timbersupport": [400, 90, 90],
