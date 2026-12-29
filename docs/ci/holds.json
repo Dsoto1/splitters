@@ -31,18 +31,21 @@
       "since": "2026-12-18"
     },
     {
-      "branch": "wip/update-size-20261229",
-      "reason": "deploys the hub (infra/tiletrigger-update.sh: 1.5 GiB archives, disk check, clear download failures; infra/test/update-dry-run.sh; no packages/server change)",
-      "next": "wip/release-room-20261229 landed first (this branch is on top of it); its check on the latest main; then the owner's backup and that day's go. BOX_LIMIT stays 1 GiB until the live box shows updater revision 2",
-      "owner": "lane A lead",
-      "since": "2026-12-29"
-    },
-    {
       "branch": "wip/site-packs-20261229",
       "reason": "deploys the hub (SITE-IN-PACKS: on top of wip/update-size-20261229, changes infra/tiletrigger-update.sh to revision 3, infra/test, and what the release job publishes)",
-      "next": "updater revision 2 landed and on the box; this branch's check on the latest main; then, before landing, a new backup and a same-day go of its own from the owner (docs/design/2026-12-29-site-packs.md, \"The order to live\")",
+      "next": "the live box shows updater revision 2 (it landed as 03fc12c4c); this branch's check on the latest main; then, before landing, a new backup and a same-day go of its own from the owner (docs/design/2026-12-29-site-packs.md, \"The order to live\")",
       "owner": "lane A lead",
       "since": "2026-12-29"
+    }
+  ],
+  "hubGo": [
+    {
+      "branch": "wip/update-size-20261229",
+      "sha": "9e3f42a0ab9cc130028bdcffdef74e627afe0e48",
+      "from": "2026-12-29T02:48:11Z",
+      "until": "2026-12-30T00:00:00Z",
+      "backup": "the owner's backup, uploaded 02:33:04 UTC 2026-12-29 (GPT's MASTER 5f11f7572)",
+      "go": "owner, 02:48 UTC 2026-12-29 (GPT's MASTER 5f11f7572): \"yea lets go ahead and give lane A the green light to land the permanent updater fix today once checks pass. keep incremental downloads separate and update the master list.\""
     }
   ]
 }
