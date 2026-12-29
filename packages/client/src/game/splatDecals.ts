@@ -176,6 +176,12 @@ function mayReceive(m: AbstractMesh): boolean {
   return !(md && (md.effect || md.splat || md.shadowProxy || md.envShadow));
 }
 
+/** Will never take a mark, whatever happens: carried or moving (NO_SPLAT), or drawn without light (a tracer, a spark, a stand-in). */
+function neverTakes(m: AbstractMesh): boolean {
+  const mat = m.material as { disableLighting?: boolean; disableColorWrite?: boolean } | null;
+  return !!(mat?.disableLighting || mat?.disableColorWrite) || underNoSplat(m);
+}
+
 /** The splats a view draws: one for the whole match, shared by blood and the hazards. */
 export class Splats {
   private list: Splat[] = [];
@@ -810,14 +816,14 @@ export class Splats {
       this.receiverIndex = new ReceiverIndex<AbstractMesh>([]);
       for (const m of this.scene.meshes) this.index(m, this.receiverIndex);
     }
-    for (const m of this.added) if (!m.isDisposed() && mayReceive(m)) this.receiverIndex.add(m);
+    for (const m of this.added) if (!m.isDisposed() && mayReceive(m) && !(this.keptBoxes && neverTakes(m))) this.receiverIndex.add(m);
     this.added.length = 0;
     return this.receiverIndex.near(box);
   }
 
   /** Put `m` into `index`, if it could ever take a mark. */
   private index(m: AbstractMesh, index: ReceiverIndex<AbstractMesh>): void {
-    if (m.isDisposed() || !mayReceive(m) || (this.noMovers && underNoSplat(m))) return;
+    if (m.isDisposed() || !mayReceive(m) || (this.noMovers && underNoSplat(m)) || (this.keptBoxes && neverTakes(m))) return;
     const { minimumWorld: lo, maximumWorld: hi } = m.getBoundingInfo().boundingBox;
     let box = this.lastBoxes.get(m);
     // Still: a frozen world matrix, or the same box as when the index was last made (RECEIVERS_MS ago).
@@ -830,7 +836,24 @@ export class Splats {
     box.max[0] = hi.x;
     box.max[1] = hi.y;
     box.max[2] = hi.z;
-    index.put(m, still ? box : null);
+    // (A batch's box follows its copies, frozen as it is: it is asked itself.)
+    if (this.keptBoxes && m.isWorldMatrixFrozen && !((m as Mesh).thinInstanceCount > 0)) {
+      index.fixed.put(m, box);
+      this.watchFixed(m);
+    } else index.put(m, still ? box : null);
+  }
+
+  /** `markboxes`: what stands for good is found by its kept box (splatSurfaces.ts FixedBoxes), and what never takes a mark isn't listed. */
+  readonly keptBoxes = perfOn('markboxes');
+  private readonly watchedFixed = new WeakSet<AbstractMesh>();
+  /** Should it move after all, or its shape change, it is asked itself from that moment on. (A frozen mesh tells nothing: it costs nothing.) */
+  private watchFixed(m: AbstractMesh): void {
+    if (this.watchedFixed.has(m)) return;
+    this.watchedFixed.add(m);
+    m.onAfterWorldMatrixUpdateObservable.add(() => {
+      if (this.receiverIndex?.fixed.drop(m)) this.receiverIndex.add(m);
+      if (this.remaking?.index.fixed.drop(m)) this.remaking.index.add(m);
+    });
   }
 
   /**

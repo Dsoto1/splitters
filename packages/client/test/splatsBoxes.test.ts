@@ -1,0 +1,151 @@
+/**
+ * What stands for good is found by boxes kept side by side (splatSurfaces.ts FixedBoxes; docs/perf/2026-12-29-under-a-mark):
+ * the same triangles under every mark, and what moves, breaks or is hidden gone from them in the same picture.
+ */
+import { afterEach, describe, expect, it } from 'vitest';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Scene } from '@babylonjs/core/scene';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import '@babylonjs/core/Meshes/thinInstanceMesh';
+import { Splats } from '../src/game/splatDecals.ts';
+import { FixedBoxes, type Box3, type Soup } from '../src/game/splatSurfaces.ts';
+
+const engines: NullEngine[] = [];
+afterEach(() => {
+  for (const e of engines.splice(0)) e.dispose();
+});
+const UP = { x: 0, y: 1, z: 0 };
+type Inside = {
+  keptBoxes: boolean;
+  receiverIndex: { fixed: FixedBoxes<unknown> } | null;
+  gather(pl: object, depth: number): readonly { g: Soup; bias: { factor: number; units: number } }[];
+};
+
+/** A map of `n` slabs and crates, all frozen but every seventh, and Splats over it. */
+function map(n: number, keptBoxes: boolean) {
+  const engine = new NullEngine();
+  engines.push(engine);
+  const scene = new Scene(engine);
+  scene.activeCamera = new FreeCamera('eye', new Vector3(0, 2, -4), scene);
+  let seed = 5;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const mat = new StandardMaterial('m', scene);
+  const all: Mesh[] = [];
+  const box = (name: string, w: number, h: number, d: number, x: number, y: number, z: number, freeze = true) => {
+    const m = CreateBox(name, { width: w, height: h, depth: d }, scene);
+    m.material = mat;
+    m.position.set(x, y, z);
+    m.rotation.y = rnd() * 3;
+    if (freeze) m.freezeWorldMatrix();
+    else m.computeWorldMatrix(true);
+    all.push(m);
+    return m;
+  };
+  box('map_ground', 400, 0.2, 400, 0, -0.1, 0);
+  for (let i = 0; i < n; i++) box(`crate_${i}`, 0.4 + rnd() * 6, 0.2 + rnd(), 0.4 + rnd() * 6, rnd() * 120 - 60, rnd() * 0.6, rnd() * 120 - 60, i % 7 !== 0);
+  const splats = new Splats(scene, () => null);
+  const inside = splats as unknown as Inside;
+  inside.keptBoxes = keptBoxes;
+  /** The triangles under a mark, in any order. */
+  const under = (x: number, z: number, size: number): string[] =>
+    inside.gather({ at: { x, y: 0.5, z }, normal: UP, size, form: 'pool' }, 1.4).flatMap(({ g, bias }) => {
+      const p = g.positions;
+      return Array.from({ length: g.count }, (_, t) => `${bias.factor}/${bias.units}:${p.slice(t * 9, t * 9 + 9).join()}`);
+    }).sort();
+  return { scene, all, box, inside, splats, under, rnd };
+}
+
+describe('the boxes of what stands for good', () => {
+  it('find what a look at every box finds, narrow and wide, over cell edges, each once', () => {
+    let seed = 9;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const boxOf = (span: number): Box3 => {
+      const [x, y, z] = [rnd() * 600 - 300, rnd() * 20, rnd() * 600 - 300];
+      return { min: [x, y, z], max: [x + rnd() * span, y + rnd() * 5, z + rnd() * span] };
+    };
+    const f = new FixedBoxes<number>();
+    const boxes = Array.from({ length: 900 }, (_, i) => boxOf(i % 20 ? 12 : 300));
+    boxes.forEach((b, i) => f.put(i, b));
+    for (const i of [3, 40, 41]) expect(f.drop(i)).toBe(true);
+    expect(f.drop(3)).toBe(false);
+    expect(f.size).toBe(897);
+    let found = 0;
+    for (let k = 0; k < 300; k++) {
+      const b = boxOf(k % 3 ? 2 : 30);
+      const out: number[] = [];
+      f.near(b, out);
+      const want = boxes.flatMap((q, i) => (![3, 40, 41].includes(i) && [0, 1, 2].every((a) => q.min[a]! <= b.max[a]! && q.max[a]! >= b.min[a]!) ? [i] : []));
+      expect([...out].sort((a, c) => a - c)).toEqual(want);
+      found += want.length;
+    }
+    expect(found).toBeGreaterThan(150);
+  });
+
+  it('lay every mark on the same triangles as asking each mesh', () => {
+    const [kept, asked] = [map(500, true), map(500, false)];
+    let triangles = 0;
+    for (let i = 0; i < 200; i++) {
+      const [x, z, size] = [kept.rnd() * 130 - 65, kept.rnd() * 130 - 65, [0.2, 1.5, 7][i % 3]!];
+      const a = kept.under(x, z, size);
+      expect(a).toEqual(asked.under(x, z, size));
+      triangles += a.length;
+    }
+    expect(triangles).toBeGreaterThan(1000);
+    expect(kept.inside.receiverIndex!.fixed.size).toBeGreaterThan(400);
+    expect(asked.inside.receiverIndex!.fixed.size).toBe(0);
+  });
+
+  it('forget in the same picture what moves, breaks or is hidden, and find it where it is now', () => {
+    for (const keptBoxes of [true, false]) {
+      const m = map(0, keptBoxes);
+      const [door, crate, plank] = [m.box('door', 2, 0.6, 2, 10, 0.3, 0), m.box('crate', 2, 0.6, 2, 20, 0.3, 0), m.box('plank', 2, 0.6, 2, 30, 0.3, 0)];
+      const [bare, on] = [m.under(50, 0, 1).length, (x: number) => m.under(x, 0, 1).length];
+      for (const x of [10, 20, 30]) expect(on(x)).toBeGreaterThan(bare);
+      // Moved, frozen again where it is now.
+      door.unfreezeWorldMatrix();
+      door.position.x = 40;
+      door.freezeWorldMatrix();
+      expect(on(10)).toBe(bare);
+      // (Asked each itself, it was looked for only in the 16 m squares it stood in, until they are gone through again.)
+      if (keptBoxes) expect(on(40)).toBeGreaterThan(bare);
+      crate.setEnabled(false);
+      expect(on(20)).toBe(bare);
+      crate.setEnabled(true);
+      expect(on(20)).toBeGreaterThan(bare);
+      plank.dispose();
+      expect(on(30)).toBe(bare);
+    }
+  });
+
+  it("follow a batch as its copies come and go, and never list what is carried or drawn without light", () => {
+    const m = map(0, true);
+    const batch = m.box('props', 1, 0.6, 1, 0, 0, 0);
+    batch.rotation.y = 0;
+    batch.freezeWorldMatrix();
+    const put = (...xs: number[]) => {
+      const b = new Float32Array(xs.length * 16);
+      xs.forEach((x, i) => Matrix.Translation(x, 0.3, 0).copyToArray(b, i * 16));
+      batch.thinInstanceSetBuffer('matrix', b, 16, false);
+      batch.thinInstanceRefreshBoundingInfo(true);
+    };
+    put(5);
+    const bare = m.under(50, 0, 1).length;
+    expect(m.under(5, 0, 1).length).toBeGreaterThan(bare);
+    put(5, 12);
+    expect(m.under(12, 0, 1).length).toBeGreaterThan(bare);
+    put(5);
+    expect(m.under(12, 0, 1).length).toBe(bare);
+    const tracer = m.box('tracer', 1, 0.6, 1, 60, 0.3, 0, false);
+    const glow = new StandardMaterial('glow', m.scene);
+    glow.disableLighting = true;
+    tracer.material = glow;
+    (m.inside as unknown as { added: Mesh[] }).added.push(tracer);
+    expect(m.under(60, 0, 1).length).toBe(bare);
+    const loose = (m.inside.receiverIndex as unknown as { loose: Mesh[] }).loose;
+    expect(loose).not.toContain(tracer);
+  });
+});

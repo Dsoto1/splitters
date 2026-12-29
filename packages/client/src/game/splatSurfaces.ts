@@ -368,6 +368,8 @@ export class ReceiverIndex<T> {
   private readonly loose: T[] = [];
   private readonly picked = new Set<T>();
   private readonly out: T[] = [];
+  /** What stands for good (FixedBoxes). */
+  readonly fixed = new FixedBoxes<T>();
 
   /** Make it from `items`, each still (with its world box) or not. */
   constructor(items: Iterable<{ item: T; still: Box3 | null }>) {
@@ -413,6 +415,7 @@ export class ReceiverIndex<T> {
         }
       }
     }
+    this.fixed.near(box, out);
     for (const m of this.loose) out.push(m);
     return out;
   }
@@ -422,6 +425,88 @@ export class ReceiverIndex<T> {
     const still = new Set<T>();
     for (const list of this.cells.values()) for (const m of list) still.add(m);
     return { still: still.size, loose: this.loose.length };
+  }
+}
+
+/**
+ * What stands for good (a frozen world matrix: the level, props), its world boxes side by side in one array: a mark's
+ * box is held against numbers, and only what it meets is asked anything. Asking hundreds of meshes scattered over
+ * memory for their boxes was a third of what a mark cost to lay (docs/perf/2026-12-29-under-a-mark).
+ */
+export class FixedBoxes<T> {
+  private readonly items: T[] = [];
+  private boxes = new Float64Array(6 * 256);
+  private seen = new Int32Array(256);
+  private stamp = 0;
+  private readonly cells = new Map<number, number[]>();
+  /** Those too wide for cells. */
+  private readonly wide: number[] = [];
+  private readonly at = new Map<T, number>();
+
+  put(item: T, b: Box3): void {
+    const n = this.items.length;
+    if (n * 6 >= this.boxes.length) {
+      const [boxes, seen] = [new Float64Array(this.boxes.length * 2), new Int32Array(this.seen.length * 2)];
+      boxes.set(this.boxes);
+      seen.set(this.seen);
+      this.boxes = boxes;
+      this.seen = seen;
+    }
+    this.items.push(item);
+    this.at.set(item, n);
+    this.boxes.set(b.min, n * 6);
+    this.boxes.set(b.max, n * 6 + 3);
+    if (!(b.max[0] - b.min[0] <= RECEIVER_SPAN) || !(b.max[2] - b.min[2] <= RECEIVER_SPAN)) {
+      this.wide.push(n);
+      return;
+    }
+    const [i0, i1, j0, j1] = cellSpan(b);
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const k = cellKey(i, j);
+        const list = this.cells.get(k);
+        if (list) list.push(n);
+        else this.cells.set(k, [n]);
+      }
+    }
+  }
+
+  /** It moves after all: no longer found here. False when it wasn't (any more). */
+  drop(item: T): boolean {
+    const n = this.at.get(item);
+    if (n === undefined) return false;
+    this.at.delete(item);
+    this.boxes.fill(NaN, n * 6, n * 6 + 6);
+    return true;
+  }
+
+  private meets(n: number, box: Box3): boolean {
+    const b = this.boxes;
+    const k = n * 6;
+    return b[k]! <= box.max[0] && b[k + 3]! >= box.min[0] && b[k + 1]! <= box.max[1] && b[k + 4]! >= box.min[1] && b[k + 2]! <= box.max[2] && b[k + 5]! >= box.min[2];
+  }
+
+  /** Those whose boxes meet `box`, each once, added to `out`. */
+  near(box: Box3, out: T[]): void {
+    const stamp = ++this.stamp;
+    const [i0, i1, j0, j1] = cellSpan(box);
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const list = this.cells.get(cellKey(i, j));
+        if (!list) continue;
+        for (let q = 0; q < list.length; q++) {
+          const n = list[q]!;
+          if (this.seen[n] === stamp) continue;
+          this.seen[n] = stamp;
+          if (this.meets(n, box)) out.push(this.items[n]!);
+        }
+      }
+    }
+    for (let q = 0; q < this.wide.length; q++) if (this.meets(this.wide[q]!, box)) out.push(this.items[this.wide[q]!]!);
+  }
+
+  get size(): number {
+    return this.at.size;
   }
 }
 
