@@ -103,21 +103,15 @@ describe('retired props', () => {
 });
 
 /**
- * The nine stock set pieces that still hold an old piece (14 until 29 December 2026), and which: a known exception until each is rebuilt with pieces of
+ * The three stock set pieces that still hold an old piece (14 until 29 December 2026), and which: a known exception until each is rebuilt with pieces of
  * ours, when it leaves this list. MapMaker offers these set pieces as before, so placing one, or "Explode to tiles" on it,
  * is one way an old piece still gets onto a map anew. The other: copy, paste and duplicate of what a map has, and a
  * player's own saved set piece that holds some (packages/shared/test/legacyPieces.test.ts).
  */
 const HOLD_OLD_PIECES: Record<string, string[]> = {
-  'setpiece.dorm_bay_end': ['prop.hm_shower'],
-  'setpiece.dorm_office_bay': ['prop.hm_shower', 'prop.hm_toilet'],
-  'setpiece.dorm_corner_bay': ['prop.hm_shower', 'prop.hm_toilet'],
   'setpiece.refectory_bay': ['prop.dg_banner'],
-  'setpiece.gym_front': ['prop.hm_toilet'],
-  'setpiece.pool_locker_wing': ['prop.hm_shower', 'prop.hm_toilet'],
   'setpiece.loading_dock': ['prop.supply_truck'],
   'setpiece.crossroads_plaza': ['prop.yard_lamp'],
-  'setpiece.reactor_room': ['prop.os_generator'],
 };
 
 /**
@@ -129,7 +123,7 @@ const HOLD_OLD_PIECES: Record<string, string[]> = {
 describe("the two old asset packs' props", () => {
   const old = new Set(LEGACY_PACK_PROPS);
 
-  it('are held by nine stock set pieces and no other', () => {
+  it('are held by three stock set pieces and no other', () => {
     const held = [...builtInSetPieces().pieces].flatMap(([id, def]) => {
       const models = [...new Set(def.parts.flatMap((q) => (q.kind === 'prop' && old.has(q.model) ? [q.model] : [])))].sort();
       return models.length ? [[id, models] as const] : [];

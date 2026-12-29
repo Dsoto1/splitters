@@ -266,10 +266,15 @@ describe('kit aliases', () => {
   });
 
   it('point at pieces the last version has: a page of that version can join a map played with them', () => {
-    // A family ships one version before an old id points at it, or an older page meets a piece it doesn't know (docs/CONTENT_PIPELINE.md, "Aliases"). The
-    // fixture names the aliased families version 0.13.0 has. A new alias: once its family is in a released version, add it there.
-    const has = JSON.parse(readFileSync(new URL('./fixtures/aliased-in-0.13.0.json', import.meta.url), 'utf8')) as Record<string, string[]>;
-    const known = new Set(Object.entries(has).flatMap(([type, names]) => names.map((n) => `kit.${type}.${n}`)));
+    // A family ships one version before an old id points at it, or an older page meets a piece it doesn't know (docs/CONTENT_PIPELINE.md, "Aliases").
+    // The fixtures name the aliased families 0.13.0 has, and those that came after it: these count once this tree is past 0.13.0, with that version cut.
+    // (So this is red on purpose on wip/kit-swap-2-20261229 until main brings the next version into it.)
+    const names = (file: string) => {
+      const has = JSON.parse(readFileSync(new URL(`./fixtures/${file}`, import.meta.url), 'utf8')) as Record<string, string[]>;
+      return Object.entries(has).flatMap(([type, list]) => list.map((n) => `kit.${type}.${n}`));
+    };
+    const { version } = JSON.parse(readFileSync(new URL('../../client/package.json', import.meta.url), 'utf8')) as { version: string };
+    const known = new Set([...names('aliased-in-0.13.0.json'), ...(version === '0.13.0' ? [] : names('aliased-after-0.13.0.json'))]);
     expect(KIT_ALIASES.filter((a) => !known.has(a.model)).map((a) => `${a.from} -> ${a.model}`)).toEqual([]);
   });
 

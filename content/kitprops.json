@@ -1658,8 +1658,18 @@
       "scale": 1,
       "ownSize": true
     },
+    "prop.hm_chair_wood": {
+      "model": "kit.house.chair",
+      "variant": 0,
+      "scale": 1
+    },
     "prop.rail_track": {
       "model": "kit.train.track_narrow",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hm_chair_office": {
+      "model": "kit.house.chair_padded",
       "variant": 0,
       "scale": 1
     },
@@ -1674,6 +1684,11 @@
       "scale": 1,
       "why": "collides as its post and its foot, inside the old post's half metre"
     },
+    "prop.potted_plant": {
+      "model": "kit.supply.potted_plant",
+      "variant": 0,
+      "scale": 1
+    },
     "prop.hm_floor_lamp": {
       "model": "kit.house.floor_lamp",
       "variant": 0,
@@ -1685,9 +1700,19 @@
       "variant": 1,
       "scale": 1
     },
+    "prop.hm_toilet": {
+      "model": "kit.washroom.toilet",
+      "variant": 0,
+      "scale": 1
+    },
     "prop.hm_shelf_large": {
       "model": "kit.house.shelf_open_wide",
       "variant": 3,
+      "scale": 1
+    },
+    "prop.dg_wall_torch": {
+      "model": "kit.hall.wall_torch",
+      "variant": 0,
       "scale": 1
     },
     "prop.hm_bookshelf": {
@@ -1711,6 +1736,11 @@
       "variant": 0,
       "scale": 1
     },
+    "prop.hm_bathroom_sink": {
+      "model": "kit.washroom.basin",
+      "variant": 0,
+      "scale": 1
+    },
     "prop.computer_bank": {
       "model": "kit.station.computer_bank",
       "variant": 1,
@@ -1718,6 +1748,11 @@
     },
     "prop.hm_bunk_bed": {
       "model": "kit.bedroom.bunk_bed",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sv_gas_can": {
+      "model": "kit.supply.petrol_can",
       "variant": 0,
       "scale": 1
     },
@@ -1743,8 +1778,23 @@
       "scale": 0.67,
       "ownSize": true
     },
+    "prop.sv_trashcan_metal": {
+      "model": "kit.supply.wheelie_bin",
+      "variant": 0,
+      "scale": 1
+    },
     "prop.hm_fireplace": {
       "model": "kit.home.fireplace",
+      "variant": 2,
+      "scale": 1
+    },
+    "prop.graveyard_bench": {
+      "model": "kit.hall.bench_backed",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_column_broken": {
+      "model": "kit.hall.column_short",
       "variant": 2,
       "scale": 1
     },
@@ -1780,6 +1830,11 @@
       "scale": 1,
       "why": "round: eight boxes in the outline of the old square one"
     },
+    "prop.hm_shower": {
+      "model": "kit.washroom.shower",
+      "variant": 0,
+      "scale": 1
+    },
     "prop.space_chair": {
       "model": "kit.station.chair",
       "variant": 1,
@@ -1790,13 +1845,39 @@
       "variant": 0,
       "scale": 1
     },
+    "prop.hay_bale": {
+      "model": "kit.hall.hay_bale",
+      "variant": 0,
+      "scale": 1
+    },
     "prop.barrier_high": {
       "model": "kit.depot.guard_frame_high",
       "variant": 1,
       "scale": 1
     },
+    "prop.gravestone_cross": {
+      "model": "kit.hall.cross_stone",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.toilet": {
+      "model": "kit.washroom.toilet_long",
+      "variant": 0,
+      "scale": 1
+    },
     "prop.candles": {
       "model": "kit.home.candles",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.gravestone_round": {
+      "model": "kit.hall.headstone_round",
+      "variant": 0,
+      "scale": 1,
+      "why": "collides as a stone with a round head, where the old one was one box"
+    },
+    "prop.sv_backpack": {
+      "model": "kit.supply.rucksack",
       "variant": 0,
       "scale": 1
     },
@@ -1830,6 +1911,11 @@
       "variant": 0,
       "scale": 1
     },
+    "prop.dg_barrel": {
+      "model": "kit.hall.cask_tall",
+      "variant": 0,
+      "scale": 1
+    },
     "prop.container_tall": {
       "model": "kit.station.tall_canister",
       "variant": 2,
@@ -1845,6 +1931,12 @@
       "variant": 1,
       "scale": 1
     },
+    "prop.rn_dead_tree": {
+      "model": "kit.hall.bare_tree",
+      "variant": 1,
+      "scale": 1,
+      "why": "the same trunk; its boughs are above a head, as before"
+    },
     "prop.os_terminal": {
       "model": "kit.station.desk_terminal",
       "variant": 0,
@@ -1857,6 +1949,21 @@
     },
     "prop.hm_houseplant": {
       "model": "kit.house.plant_leafy",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sv_torch_stand": {
+      "model": "kit.supply.torch",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_statue_stag": {
+      "model": "kit.garden.statue_stag",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.fire_basket": {
+      "model": "kit.hall.fire_bowl",
       "variant": 0,
       "scale": 1
     },
@@ -1878,6 +1985,27 @@
     },
     "prop.railroad": {
       "model": "kit.train.track",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.banner_red": {
+      "model": "kit.hall.banner_hung",
+      "variant": 0,
+      "scale": 1,
+      "why": "the same box in the middle; the rest of the cloth is walked through, as before"
+    },
+    "prop.stone_pillar_town": {
+      "model": "kit.hall.pillar_stone",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_pedestal": {
+      "model": "kit.hall.pedestal_cluster",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.shield": {
+      "model": "kit.oddments.round_shield",
       "variant": 0,
       "scale": 1
     },
@@ -1908,8 +2036,38 @@
       "variant": 0,
       "scale": 1
     },
+    "prop.dg_table_small": {
+      "model": "kit.hall.table_trestle",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hm_kitchen_sink": {
+      "model": "kit.washroom.kitchen_sink",
+      "variant": 2,
+      "scale": 1
+    },
     "prop.sf_fan": {
       "model": "kit.hull.floor_fan",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dungeon_chair": {
+      "model": "kit.hall.chair_carved",
+      "variant": 2,
+      "scale": 1
+    },
+    "prop.gravestone_broken": {
+      "model": "kit.hall.headstone_broken",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.bathtub": {
+      "model": "kit.washroom.bathtub",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_statue_fox": {
+      "model": "kit.garden.statue_fox",
       "variant": 0,
       "scale": 1
     },
@@ -1934,8 +2092,28 @@
       "variant": 0,
       "scale": 1
     },
+    "prop.hm_bathtub": {
+      "model": "kit.washroom.bathtub_long",
+      "variant": 0,
+      "scale": 1
+    },
     "prop.hm_chandelier": {
       "model": "kit.house.chandelier_glass",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_sword_mount": {
+      "model": "kit.hall.sword_rack",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_wall_broken": {
+      "model": "kit.garden.wall_broken",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sf_pipe_rack": {
+      "model": "kit.oddments.pipe_rack",
       "variant": 0,
       "scale": 1
     },
@@ -1969,8 +2147,23 @@
       "variant": 0,
       "scale": 1
     },
+    "prop.grave": {
+      "model": "kit.oddments.grave_mound",
+      "variant": 0,
+      "scale": 1
+    },
     "prop.sf_floor_light": {
       "model": "kit.hull.floor_light",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.woodpile": {
+      "model": "kit.supply.fallen_log",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_bookcase": {
+      "model": "kit.oddments.bookcase_old",
       "variant": 0,
       "scale": 1
     },
@@ -1979,9 +2172,19 @@
       "variant": 0,
       "scale": 1
     },
+    "prop.hm_washer": {
+      "model": "kit.house.washer",
+      "variant": 0,
+      "scale": 1
+    },
     "prop.hm_oven": {
       "model": "kit.house.oven_slim",
       "variant": 2,
+      "scale": 1
+    },
+    "prop.coffin_old": {
+      "model": "kit.hall.coffin_open",
+      "variant": 0,
       "scale": 1
     },
     "prop.display_table": {
@@ -1989,8 +2192,34 @@
       "variant": 1,
       "scale": 1
     },
+    "prop.signpost": {
+      "model": "kit.garden.signpost",
+      "variant": 0,
+      "scale": 1,
+      "why": "collides as its post and its boards, where the old one was a post half a metre wide"
+    },
+    "prop.os_generator": {
+      "model": "kit.oddments.generator",
+      "variant": 0,
+      "scale": 1
+    },
     "prop.os_power_unit": {
       "model": "kit.station.power_unit",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sv_radio": {
+      "model": "kit.supply.radio",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.campfire_stones": {
+      "model": "kit.supply.fire_ring",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.crate_open": {
+      "model": "kit.home.carton_tall",
       "variant": 0,
       "scale": 1
     },
@@ -1999,8 +2228,49 @@
       "variant": 0,
       "scale": 1
     },
+    "prop.rn_column_round": {
+      "model": "kit.garden.column_round",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.planks_stack": {
+      "model": "kit.supply.loose_planks",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.powder_keg": {
+      "model": "kit.supply.powder_keg",
+      "variant": 0,
+      "scale": 1
+    },
     "prop.sf_column_round": {
       "model": "kit.hull.column_round",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.wood_support": {
+      "model": "kit.garden.timber_support",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.nc_dumpster": {
+      "model": "kit.oddments.skip_town",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.stone_pillar": {
+      "model": "kit.garden.rock_spire",
+      "variant": 0,
+      "scale": 1,
+      "why": "three boxes that follow the rock, where the old one was one block"
+    },
+    "prop.rn_buttress": {
+      "model": "kit.garden.buttress",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sv_campfire": {
+      "model": "kit.supply.campfire",
       "variant": 0,
       "scale": 1
     },
@@ -2009,11 +2279,26 @@
       "variant": 1,
       "scale": 1
     },
+    "prop.space_table": {
+      "model": "kit.oddments.station_table",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_crate": {
+      "model": "kit.hall.crate",
+      "variant": 0,
+      "scale": 1
+    },
     "prop.sf_crate": {
       "model": "kit.station.cargo_crate",
       "variant": 0,
       "scale": 0.8929,
       "why": "one box still; the larger crate at 0.8929 of its size"
+    },
+    "prop.os_canister_rack": {
+      "model": "kit.oddments.canister_rack",
+      "variant": 0,
+      "scale": 1
     },
     "prop.space_bed": {
       "model": "kit.bedroom.crew_bunk",
@@ -2035,6 +2320,16 @@
       "variant": 1,
       "scale": 1
     },
+    "prop.dg_woodfire": {
+      "model": "kit.hall.wood_fire",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dumpster": {
+      "model": "kit.oddments.skip_sloped",
+      "variant": 0,
+      "scale": 1
+    },
     "prop.os_truss": {
       "model": "kit.hull.truss",
       "variant": 0,
@@ -2049,6 +2344,17 @@
       "model": "kit.home.rug_round_large",
       "variant": 0,
       "scale": 1
+    },
+    "prop.pumpkin": {
+      "model": "kit.oddments.pumpkin",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_wall": {
+      "model": "kit.garden.wall_whole",
+      "variant": 0,
+      "scale": 1,
+      "why": "one box still"
     },
     "prop.subway_car": {
       "model": "kit.train.metro_car",
@@ -2075,6 +2381,12 @@
       "variant": 0,
       "scale": 1
     },
+    "prop.sf_railing_4": {
+      "model": "kit.hull.railing",
+      "variant": 0,
+      "scale": 1,
+      "why": "one sheet still, 6.7 cm thick, where the old one was 20"
+    },
     "prop.sf_vent": {
       "model": "kit.hull.floor_vent",
       "variant": 0,
@@ -2089,6 +2401,12 @@
       "model": "kit.train.flatcar",
       "variant": 0,
       "scale": 1
+    },
+    "prop.banner_green": {
+      "model": "kit.hall.banner_hung",
+      "variant": 2,
+      "scale": 1,
+      "why": "the same box in the middle; the rest of the cloth is walked through, as before"
     },
     "prop.os_wall_column": {
       "model": "kit.hull.column",
@@ -2105,6 +2423,27 @@
       "variant": 0,
       "scale": 1
     },
+    "prop.rn_wall_arch_ivy": {
+      "model": "kit.garden.wall_arched",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_wall_half": {
+      "model": "kit.garden.wall_half",
+      "variant": 0,
+      "scale": 1,
+      "why": "one box still"
+    },
+    "prop.rn_arch_round": {
+      "model": "kit.garden.arch_round",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sv_cook_pot": {
+      "model": "kit.supply.cook_pot",
+      "variant": 0,
+      "scale": 1
+    },
     "prop.sf_low_wall_plates": {
       "model": "kit.hull.wall_low",
       "variant": 0,
@@ -2116,6 +2455,11 @@
       "variant": 0,
       "scale": 1,
       "why": "drawn 20 cm thick, as thick as the old one stopped people; that one was drawn as a sheet"
+    },
+    "prop.sv_shovel": {
+      "model": "kit.supply.shovel",
+      "variant": 0,
+      "scale": 1
     },
     "prop.mine_rails": {
       "model": "kit.train.rails",
@@ -2155,6 +2499,16 @@
     "prop.nc_skytrain_front": {
       "model": "kit.skytrain.cab",
       "variant": 1,
+      "scale": 1
+    },
+    "prop.urn": {
+      "model": "kit.vessel.urn_lidded",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_wall_hole": {
+      "model": "kit.garden.wall_hole",
+      "variant": 0,
       "scale": 1
     },
     "prop.tram": {
@@ -2197,6 +2551,11 @@
       "variant": 0,
       "scale": 1,
       "why": "2 mm higher; drawn 20 cm thick, as thick as the old one stopped people; that one was drawn as a sheet"
+    },
+    "prop.sv_propane": {
+      "model": "kit.supply.gas_bottle",
+      "variant": 0,
+      "scale": 1
     }
   }
 }

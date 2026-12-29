@@ -1,0 +1,11 @@
+{
+  "garden": ["arch_round", "buttress", "column_round", "rock_spire", "signpost", "statue_fox", "statue_stag", "timber_support", "wall_arched", "wall_broken", "wall_half", "wall_hole", "wall_whole"],
+  "hall": ["banner_hung", "bare_tree", "bench_backed", "cask_tall", "chair_carved", "coffin_open", "column_short", "crate", "cross_stone", "fire_bowl", "hay_bale", "headstone_broken", "headstone_round", "pedestal_cluster", "pillar_stone", "sword_rack", "table_trestle", "wall_torch", "wood_fire"],
+  "home": ["carton_tall"],
+  "house": ["chair", "chair_padded", "washer"],
+  "hull": ["railing"],
+  "oddments": ["bookcase_old", "canister_rack", "generator", "grave_mound", "pipe_rack", "pumpkin", "round_shield", "skip_sloped", "skip_town", "station_table"],
+  "supply": ["campfire", "cook_pot", "fallen_log", "fire_ring", "gas_bottle", "loose_planks", "petrol_can", "potted_plant", "powder_keg", "radio", "rucksack", "shovel", "torch", "wheelie_bin"],
+  "vessel": ["urn_lidded"],
+  "washroom": ["basin", "bathtub", "bathtub_long", "kitchen_sink", "shower", "toilet", "toilet_long"]
+}
