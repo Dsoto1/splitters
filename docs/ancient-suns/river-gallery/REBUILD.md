@@ -27,7 +27,8 @@ is 4 m. I ran these steps through MapMaker's own actions as a list; I haven't cl
 12. Two houses, 3 x 3 bays: one arch, four windows, hip roof. Same dress, roof in palm thatch.
 13. Two shelters on the landing: floor, timber posts, two or three walls, gable roof. Jungle style, wattle walls, thatch.
 14. **Version 1:** the jade band as blocks 0.5 m high and 12 cm deep, 3 m above the floor, ended 1.5 m from each arch's middle
-    by a small limestone block; 56 blocks. **Version 2:** leave this step out and switch look D on for the gallery and both houses.
+    by a small limestone block; 56 blocks. **Version 2:** leave this step out and switch look D on for the gallery and both houses; keep the
+    style's sills, lintels and wall piers.
 15. Six beams under the gallery's roof, and two lanterns with a bulb each.
 
 **The monument**

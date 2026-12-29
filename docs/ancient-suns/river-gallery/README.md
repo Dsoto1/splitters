@@ -6,6 +6,7 @@ nothing is in `maps/`, and no style, format or code of the game is changed.
 
 - **Version 1** uses today's MapMaker tools only. Its jade band is laid by hand as blocks.
 - **Version 2** is the same scene with look D (jade frieze, damp foot, cornice), switched on locally. The hand-laid band is out.
+  The style's window sills, lintels and stone wall piers stay.
 
 Built on main 54ccc0b0f from a blank map: 1,063 MapMaker steps for version 1 and 1,007 for version 2, none refused. The
 pictures come from the running game at eye height, 09:30 on the map's clock, drawn in software. I have looked at each of
@@ -61,17 +62,14 @@ Left is version 1, right is look D. Same cameras, same light.
 with the cornice, and both houses now belong to the gallery. At 18 m it reads as one drawn line. In version 1 the houses have
 no band at all, because laying it by hand costs 56 blocks for the gallery alone.
 
-**What D loses or gets wrong here**
+**What to know about it**
 
-1. Imperial's own stone foot, skirting boards, window sills, lintels and wall piers are gone, because D is only its three
-   parts. The houses' windows look bare for it, and a player will want to keep some of those.
-2. The keystone and the top of the arch hood stand in front of the band and cut it. The band has no end or step there.
-3. At the house's tall door the band just stops, with no end piece.
-4. The band covers the top corner stone.
-5. The damp foot is hard to see on dark red in shade; it shows best in the sun. On the house in shade a fine dotted line runs
-   along the foot. I don't know yet whether a real graphics card draws it too.
-
-**My choice:** D, with the sills and lintels kept.
+1. D's damp foot takes the place of Imperial's stone foot. Imperial's dark skirting boards indoors are gone as well.
+2. The arch hood stands in front of the band, and the band covers the top corner stone. Both may stay (the lead's word).
+3. Beside the house's door the piers leave only one step of the band on each side, and it stops at the door without an end piece.
+4. The damp foot is hard to see on dark red in shade; it shows best in the sun.
+5. A fine dotted line runs along the foot on dark red in shade. It is known from the earlier study of look D (its Defect 1:
+   the thin top edge of the damp slab) and needs our code.
 
 ## The same to play on
 
@@ -83,7 +81,7 @@ no band at all, because laying it by hand costs 56 blocks for the gallery alone.
 | Only in this version | 56, all of the hand-laid band | none |
 | Terrain, spawns | same | same |
 | Bots' ways (12 pairs of places) | same lengths and headroom | same |
-| Trim boxes, drawn only | 244 | 412 |
+| Trim boxes, drawn only | 244 | 444 |
 
 So routes, cover and sight lines are the same, with one small exception: the hand-laid band is solid. It stands out from the
 wall by 4 to 7 cm, 3 m above the floor. A shot or a grenade can touch it in version 1; look D's band is only drawn.
@@ -102,16 +100,16 @@ wall by 4 to 7 cm, 3 m above the floor. A shot or a grenade can touch it in vers
 
 ## Not proven
 
-Frame time, draw calls (look D adds 168 drawn boxes), two players, how easily a fighter is seen, and any real match. No tests were run: no code changed.
+Frame time, draw calls (look D adds 200 drawn boxes), two players, how easily a fighter is seen, and any real match. No tests were run: no code changed.
 
 ## Effects that need our code
 
 What a player can't get from today's MapMaker, in the order I would build it:
 
 1. **Look D's three parts as switches on a building**: frieze, damp foot, cornice, each on or off, with the band's material.
-   Main can already draw all three from a style's file; only the way in for a player is missing. Turning D on should keep the
-   style's sills and lintels.
-2. **The band at arches and tall doors:** step round the hood, or end in a small stone as in version 1.
+   Main can already draw all three from a style's file; only the way in for a player is missing. Turning D on keeps the style's
+   sills, lintels and wall piers.
+2. **The dotted line on the damp foot** (Defect 1 of the earlier study), and an end piece for the band at tall doors.
 3. **A tint for a plain block.** Red plaster is possible on a building, not on a block.
 4. **A river's colour and edge.** The strip along the water is always gravel.
 5. **The plants of the border forest.** Its orange shrubs don't suit a jungle.

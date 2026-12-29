@@ -40,6 +40,15 @@
       },
       "cornice": {
         "role": "trim"
+      },
+      "sills": {
+        "role": "trim"
+      },
+      "lintels": {
+        "role": "trim"
+      },
+      "pilasters": {
+        "role": "trim"
       }
     }
   }
