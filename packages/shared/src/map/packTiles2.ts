@@ -389,6 +389,8 @@ function gothicTiles(): TileDefinition[] {
     roofStairCover(),
     roofStairCover(true),
     hallTowerFront(),
+    windowHeads(),
+    windowHeads(true),
   ];
 }
 
@@ -1157,6 +1159,44 @@ function hallTowerFront(): TileDefinition {
     edgeDefault: 'open',
     unlisted: true,
     solids: out.map((box) => ({ ...box, min: down(box.min), max: down(box.max) })),
+  };
+}
+
+/**
+ * Window Heads (the set piece Arched Window Heads; St. Jasper's Aldergrove Hall, 2026-12-29: "paired windows with arched heads down the
+ * long wing"): over the two sash windows (4 m apart) in a cell's -z wall a low brick arch each with dark glass in it, so that the window
+ * reads as an arched one. It hangs from the second cell over a two-floor hall (one right on the hall's roof would take its battlements away): on both
+ * floors, or (`below`) on the lower one only. Looks only, a hand's breadth proud of a
+ * built facade's brick frames.
+ */
+function windowHeads(below = false): TileDefinition {
+  const out: Box[] = [];
+  const [WALL, foot] = [-4, 3.0];
+  for (const floor of below ? [-12] : [-12, -8])
+    for (const x of [-2, 2]) {
+      // Steps of a low arch `w` to either side and `h` high, `d` before the wall.
+      const arch = (w: number, h: number, n: number, d: number, material: string, tint: string) => {
+        for (let i = 0; i < n; i++) {
+          const half = w * Math.sqrt(1 - ((i + 0.35) / (n + 0.35)) ** 2);
+          out.push(trim(x - half, floor + foot + (i * h) / n, WALL - d, x + half, floor + foot + ((i + 1) * h) / n, WALL, material, tint));
+        }
+      };
+      arch(0.86, 0.52, 8, 0.25, 'pbr_brick_red', '#b8705c');
+      arch(0.6, 0.32, 5, 0.262, 'pbr_marble_black', '#6c7c88');
+      out.push(trim(x - 0.03, floor + foot, WALL - 0.275, x + 0.03, floor + foot + 0.31, WALL), trim(x - 0.62, floor + foot - 0.03, WALL - 0.275, x + 0.62, floor + foot + 0.04, WALL));
+    }
+  return {
+    id: below ? 'gothic.window_heads_below' : 'gothic.window_heads',
+    category: 'Vertical',
+    displayName: below ? 'Window Heads, lower floor' : 'Window Heads',
+    blurb: 'Low brick arches over a pair of sash windows, on the two floors 12 m and 8 m under it',
+    cells: footprint(1, 1, 1),
+    floors: [],
+    ports: [],
+    open: true,
+    edgeDefault: 'open',
+    unlisted: true,
+    solids: out,
   };
 }
 

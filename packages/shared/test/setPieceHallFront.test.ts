@@ -1,8 +1,9 @@
-// The Stair End Bay with Tower's front "Porch between turret and tower" (one tile, St. Jasper's Aldergrove Hall): the way in for bots and
-// players of every size, nobody held on the tower's cap, the porch's roof or the turret.
+// The Stair End Bay with Tower's front "Porch between turret and tower" (one tile, St. Jasper's Aldergrove Hall) and the Arched Window
+// Heads for a dorm hall: the way in for bots and players of every size, nobody held on the tower's cap, the porch's roof or the turret, and
+// the window heads looks only.
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
-  BODY_SIZES, PhysicsWorld, buildMapGeometry, emptyInput, initPhysics, loadMap, mapTerrainMesh, navLinks, newTerrain, serializeMap, stepMovement,
+  BODY_SIZES, PhysicsWorld, buildMapDecor, buildMapGeometry, emptyInput, initPhysics, loadMap, mapTerrainMesh, navLinks, newTerrain, serializeMap, stepMovement,
   type MapDocument, type MoveState, type SetPiecePlacement, type Vec3,
 } from '../src/index.ts';
 import { NavWorld, initNavigation } from '../src/match.ts';
@@ -11,6 +12,7 @@ import { makeMap } from './helpers.ts';
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
 const V = (x: number, y: number, z: number): Vec3 => ({ x, y, z });
+const key = (b: { min: readonly number[]; max: readonly number[] }) => [...b.min, ...b.max].map((v) => v.toFixed(3)).join(' ');
 const placed = (id: string, piece: string, at: [number, number, number], options: Record<string, string>): SetPiecePlacement =>
   ({ id, piece, x: at[0], y: at[1], z: at[2], rotation: 0, mirror: false, pack: 'collegiate', overrides: { options } }) as SetPiecePlacement;
 function lawn(setPieces: SetPiecePlacement[]): MapDocument {
@@ -53,5 +55,20 @@ describe('the hall front with its porch between turret and tower', () => {
         });
         expect(off, `${where}, ${size}: off again`).toBe(true);
       }
+  });
+});
+
+describe('setpiece.window_heads', () => {
+  it('stands over a two-floor dorm bay, both floors, and adds looks only', () => {
+    const bays = [0, 1].map((z) => placed(`bay_${z}`, 'setpiece.dorm_bay', [0, 0, z], {}));
+    for (const [sides, count] of [['both', 4], ['lower_south', 3], ['north', 2]] as const) {
+      const [bare, dressed] = [lawn(bays), lawn([...bays, placed('heads', 'setpiece.window_heads', [0, 0, 2], { sides })])];
+      expect(buildMapGeometry(dressed).map(key).sort(), sides).toEqual(buildMapGeometry(bare).map(key).sort());
+      const was = new Set(buildMapDecor(bare).map(key));
+      const own = buildMapDecor(dressed).filter((b) => !was.has(key(b)));
+      // Two windows a side and floor, fifteen boxes each.
+      expect(own, sides).toHaveLength(count * 2 * 15);
+      expect(Math.max(...own.map((b) => b.max[1])), sides).toBeLessThan(7.6);
+    }
   });
 });

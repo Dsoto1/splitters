@@ -146,6 +146,8 @@ const OPEN_SIDED = [
   'setpiece.roof_lookout',
   // The Roof Tower Room (setPieceRoofTower.test.ts walks it): two doorways of its own, no walled port.
   'setpiece.roof_tower',
+  // The Arched Window Heads (setPieceHallFront.test.ts): looks on a hall's walls, hung from its roof; nothing to walk through.
+  'setpiece.window_heads',
   'setpiece.sea_wall',
   'setpiece.sea_wall_breach',
   'setpiece.shop_unit',
