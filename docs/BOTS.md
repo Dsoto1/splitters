@@ -183,6 +183,11 @@ matches: falls of over 3 m into a shaft 95 → 14, health lost in them 844 → 4
 Both lift rules together, five maps in nine rows (two seeds, three minutes each): falls into a shaft 118 → 30, kills 1,841 → 1,812; and a fast lift, which used to run
 over whoever jumped in it or stood beside it, killed nobody any more (20 of 778 deaths before, 0 of 717 after).
 
+**A lift's platform is all of its floor (2026-12-29).** The lift rules took a mover's first block for the platform. Express Lobby's six cabs name their door sill
+first (0.6 m wide, at the cab's edge), so a bot on the landing up to 1.1 m before the cab counted as standing in it, and held still while cab after cab left: 26.6 stands
+of 10 s and more a match at its lifts, up to 201 s. The platform is now the first block with every other one level with it to within 0.3 m (`platformOf`,
+sim/scenario.ts); 1.9 such stands since. The lift's links are as they were. `botPerches.test.ts`; numbers in docs/bots/2026-12-29-jam-lobby/.
+
 **A rail before a ladder's head (2026-12-26).** Ten of Express Lobby's twelve ladders and all six of Norman Shores' have something hop-high between their head and
 the floor, so nobody walks onto them from above. A bot that goes down by one hops over it as soon as it holds it up (`railAtHead`: something in the way at 0.5 m,
 nothing at 1.3 m) and steers in the air for 0.55 m before the rungs, where they take hold of a body by themselves. The first three ticks it holds the forward key
