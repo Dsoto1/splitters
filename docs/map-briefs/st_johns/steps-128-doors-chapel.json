@@ -1,0 +1,9 @@
+{"steps": [
+  {"op": "note", "text": "The 14 entrances, second group: the chapel. At the rear and in the main front the Chapel door, each with its own round doorway, 3.2 m high; the front's door wall, a block of the Great Chapel Front, gives way to one of ours as big and in the same stone. In the cellar the Oak entrance, opened by hand"},
+  {"op": "door", "edge": [3, 14, "E"], "level": 0, "kind": "chapel", "parts": {"finish": "oak"}, "opens": "near", "what": "2. the chapel's rear"},
+  {"op": "hide", "find": {"piece": "setpiece.chapel_great_front", "at": [-5, 6, 0]}, "parts": [10, 11], "what": "the front's door wall and its two still leaves"},
+  {"op": "place", "pick": "scenario:block:solid", "x": -41.6, "z": 56, "pos": [-41.6, 0, 56], "facing": 0, "fields": {"Width": 0.5, "Thickness": 4.7, "Depth": 9.68}, "rowSelects": {"Material": "core.pbr_collegiate_rubble"}, "what": "a door wall of ours"},
+  {"op": "paint", "id": "block_pa3nfipo1q", "material": "core.pbr_collegiate_rubble", "tint": "#fffaed", "what": "in the front's own tint"},
+  {"op": "place", "pick": "scenario:door", "x": -41.6, "z": 56, "pos": [-41.6, 0, 56], "facing": 90, "door": {"kind": "chapel", "opens": "near"}, "what": "3. the chapel's main front"},
+  {"op": "door", "edge": [2, 14, "N"], "level": -1, "kind": "entrance", "opens": "press", "what": "12. the chapel's cellar"}
+]}
