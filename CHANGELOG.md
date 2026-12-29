@@ -29,6 +29,7 @@ made only on a commit that passed CI on a check branch.
 - Large maps: a vehicle on the move or an opening door no longer costs every player's page extra time with each picture.
 - Capture the Flag and the other modes with signs on the map: the minimap costs far less with each picture.
 - Fire from a flare or fire bomb that goes off high in the air now falls to the floor below and burns there; it used to hang in the air. A flare stuck high on a wall still burns where it sticks.
+- Reloading in first person: rifles tilt in and change their magazine, an emptied gun is chambered, shotguns take their shells one by one, heavy guns move with weight. No reload is faster or slower for it.
 - **Seven famous people join Historical:** Annie Oakley, Amelia Earhart, Cleopatra, Leonardo da Vinci, Harry Houdini, Joan of Arc and Rasputin, each with their own painting in Collection and on Home.
 - Home on a computer shows more of your character's painting: it is a little smaller, and the footer no longer cuts off its foot. In Cyber Commando Ziggy's painting the stray mark under his right eye is gone, and Albert Einstein no longer squints in his.
 - Characters stand with both feet on the ring in Collection, whatever their size, and so do the ones that hover in a match. Before, their feet dangled.

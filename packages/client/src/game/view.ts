@@ -250,6 +250,9 @@ import { uploadSpread, WARM_FAR_ROW, WARMUP_BODIES, warmupList, warmupPlaces } f
 import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
 import { nameNewShaders, type ShaderBuilt } from './shaderNames.ts';
 import { decodeBeside, lateImages, spreadImageUploads } from './lateUploads.ts';
+import { carry, freeMagazine, magazineOf } from './magazinePart.ts';
+import type { ReloadRun } from '@tiletrigger/shared';
+import { ReloadMotion, reloadShape, type ReloadPose } from './reloadView.ts';
 import { handMarksAhead } from './handProbe.ts';
 import { CharacterAnimator, useClimbPose, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { CLIMB_PARTS } from './ladderPose.ts';
@@ -914,6 +917,9 @@ class SeatView {
   /** The last kick was a melee weapon's barrel going off (a gun's recoil, heavier), not a swing. */
   kickShot = false;
   bobPhase = 0;
+  /** This player's one gun through its reload as drawn (reloadView.ts), and the gun it is drawn on. */
+  readonly reloadMotion = new ReloadMotion();
+  reloadOn: TransformNode | undefined;
   /** Weapon bob strength (0..1), eased so starting or stopping doesn't pop the gun. */
   bobAmount = 0;
   readonly ownStar = new OwnStar();
@@ -4458,6 +4464,7 @@ export class GameView {
       attachOptic(this.scene, node, def, true, carried, this.opticModels, this.atmosphere.quality);
       // Its attachments on it; a muzzle attachment moves the muzzle (the flash) to its front end.
       attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
+      freeMagazine(node, def.id);
       void attachPieces(node, def.id, true, piecesFor(def, this.pickSlot), this.opticModels);
       const v: KeptViewmodel = { node, ...size, optic: carried, att };
       // (A gun built for an optic you have since changed is not kept: the next setViewmodel builds it again.)
@@ -4753,6 +4760,7 @@ export class GameView {
         for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
         attachOptic(this.scene, node, def, true, v.optic, this.opticModels, this.atmosphere.quality);
         attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
+      freeMagazine(node, def.id);
         void attachPieces(node, def.id, true, piecesFor(def, this.pickSlot), this.opticModels);
         const old = v.node;
         // On or off by the old copy's own switch (not its parents': scoped or in third person the view's root is off).
@@ -5277,12 +5285,42 @@ export class GameView {
   /** Spent cases thrown from your own guns so far, by the side they went (tests). */
   readonly ownCasings = { right: 0, left: 0, right3p: 0, left3p: 0 };
 
+  /** Work the gun in hand through its reload: its magazine and the off hand (null: nothing to draw). The gun's own place is the caller's. */
+  private workReload(dt: number, def: WeaponDefinition, now: { run: ReloadRun; def: WeaponDefinition } | null): ReloadPose | null {
+    const { seat } = this;
+    const motion = seat.reloadMotion;
+    if (seat.reloadOn !== this.viewmodel) {
+      // Another gun in hand (or its sharper copy): the one put away is whole again.
+      if (motion.active) {
+        magazineOf(seat.reloadOn)?.move(0);
+        carry(seat.reloadOn, null, [0, 0, 0]);
+      }
+      if (now === null) motion.clear();
+      seat.reloadOn = this.viewmodel;
+    }
+    const was = motion.active;
+    if (!was && !now) return null;
+    const shape = reloadShape(now?.def ?? def);
+    motion.step(dt, shape, now?.run ?? null);
+    const p = motion.active ? motion.pose : null;
+    const magazine = magazineOf(this.viewmodel);
+    // (It goes where the hand goes.)
+    if (p?.magOut && shape) magazine?.move(p.mag, p.hand[0] - shape.magazine[0], p.hand[2] - shape.magazine[2]);
+    else magazine?.move(0);
+    const grip = def.view.hold?.grip;
+    carry(this.viewmodel, grip && p ? p.carry : null, grip && p ? [grip[0] + p.hand[0] + 0.012, grip[1] + p.hand[1] + 0.035, grip[2] + p.hand[2]] : [0, 0, 0]);
+    const hand = p && p.away > 0 ? p : null;
+    this.fpArms?.anim?.offHand(hand);
+    if (this.fpBody?.a.anim instanceof CharacterAnimator) this.fpBody.a.anim.offHand(hand);
+    return p;
+  }
+
   /**
    * Position the viewmodel: offset, bob while moving, recoil, and dips for raising/reloading. `pair`: a pair is in
    * hand (dual wielding): the second gun's raise time (s) and how far into its own reload dip it is (0..1; `reload`
    * is then the first gun's own, each gun dipping out of view by itself).
    */
-  updateViewmodel(dt: number, o: { moving: boolean; raise: number; reload: number; hidden: boolean; ads?: number; speed?: number; pair?: { raise: number; reload: number } | null; braced?: boolean; shield?: string | null; shieldUp?: boolean; shieldLeft?: number }): void {
+  updateViewmodel(dt: number, o: { moving: boolean; raise: number; reload: number; hidden: boolean; ads?: number; speed?: number; pair?: { raise: number; reload: number } | null; braced?: boolean; shield?: string | null; shieldUp?: boolean; shieldLeft?: number; reloadRun?: { run: ReloadRun; def: WeaponDefinition } | null }): void {
     // A bipod's legs down crouched or prone (game/attachments.ts).
     if (this.viewmodel) setBraced(this.viewmodel.getChildTransformNodes(true).find((n) => n.name.startsWith('attachments_')), !!o.braced);
     const def = this.viewWeapon ? getWeapon(this.viewWeapon) : undefined;
@@ -5343,10 +5381,13 @@ export class GameView {
     // view) and goes out to the right with its size, so it reads larger and less upright (gunLens.ts).
     const y = y0 / gunLens(def, ads);
     // One hand reloads a pair's gun: it dips out of view and comes back (pairView.ts), by itself.
+    // One gun's reload is worked through its stages (reloadView.ts); a weapon without a grip to work it by dips as ever.
     const dip = pairReloadDip(o.reload);
-    const drop = o.reload * 0.08 * (1 - up) + dip.drop * up;
-    const tip = o.reload * 0.6 * (1 - up) + dip.pitch * up;
-    const roll = o.reload * 0.4 * (1 - up) + dip.roll * up;
+    const worked = this.workReload(dt, def, up > 0 ? null : (o.reloadRun ?? null));
+    const plain = worked || (o.reloadRun !== undefined && reloadShape(o.reloadRun?.def ?? def)) ? 0 : o.reload * (1 - up);
+    const drop = plain * 0.08 + dip.drop * up + (worked?.drop ?? 0);
+    const tip = plain * 0.6 + dip.pitch * up + (worked?.pitch ?? 0);
+    const roll = plain * 0.4 + dip.roll * up + (worked?.roll ?? 0);
     // The sight picture: a gun with a glass, and a long gun's iron sights, are drawn larger about the view axis as the gun
     // comes up (optics.ts), and its bob
     // and kick are drawn that much smaller, so they move the window on screen as far as they did.
@@ -5361,11 +5402,11 @@ export class GameView {
     const heavy = this.kickShot ? 2.6 : 1;
     const kick = (this.kickAmount * still) / picture;
     this.viewRoot.position.set(
-      x + Math.sin(this.bobPhase) * 0.012 * bob,
+      x + Math.sin(this.bobPhase) * 0.012 * bob - (worked?.inward ?? 0),
       y + Math.abs(Math.cos(this.bobPhase)) * 0.01 * bob - o.raise * 0.25 - drop,
-      z - kick * (melee ? -0.25 : 0.06 * heavy) * (1 - ads * 0.5),
+      z - kick * (melee ? -0.25 : 0.06 * heavy) * (1 - ads * 0.5) - (worked?.back ?? 0),
     );
-    this.viewRoot.rotation.set(aim.pitch - kick * (melee ? -0.6 : 0.12 * heavy) + tip, aim.yaw + (melee ? kick * 0.5 : 0), roll);
+    this.viewRoot.rotation.set(aim.pitch - kick * (melee ? -0.6 : 0.12 * heavy) + tip, aim.yaw + (melee ? kick * 0.5 : 0) + (worked?.yaw ?? 0), roll);
     if (isLongMelee(def) && up === 0) {
       // A long melee weapon (meleeView.ts): placed by its grip so both hands show, raised at rest, swung on a pose
       // curve, drawn up from the shoulder; its barrel going off (the Battle Axe) brings it level to the aim with a

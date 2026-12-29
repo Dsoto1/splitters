@@ -141,7 +141,7 @@ export function attachAttachments(gun: TransformNode, def: WeaponDefinition, own
 }
 
 /** What of a gun is its own model, not built or hung on it (an optic, a scope, attachments, a sight's glass). */
-function ownPart(m: Mesh, gun: TransformNode): boolean {
+export function ownPart(m: Mesh, gun: TransformNode): boolean {
   for (let n: TransformNode | null = m; n && n !== gun; n = n.parent as TransformNode | null) if (/^(optic|scope_|attachment|sight_scope|sight_attachment|beam_)/.test(n.name)) return false;
   return true;
 }
