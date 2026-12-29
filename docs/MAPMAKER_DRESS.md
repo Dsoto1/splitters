@@ -120,6 +120,12 @@ holds: build on the systems we have; nothing new beside an old one left derelict
   building (its own `posts`). Of what a shipped style gives beyond materials, only the upper storeys' own still go, and the
   dialog says so. A piece or a style that uses the new fields is wrapped where it is kept outside a map (`map/needs.ts`).
 
+- **STYLE-TRIM F2b** (with F2a): **Trim…** beside Rename… in Dress → Styles → My styles sets a style's patterned band, damp
+  base (light, medium, strong) and cornice, each in a material of the style or one from the library; what else its trim holds
+  stays and is named. In My styles and in the map, one undo step (`editor/lookTrim.ts`, client `lookTrimDialog.ts`).
+- **STYLE-TRIM F1**: **Mark as walls** on the card of a set piece of your own ("Edit the piece: every copy"); a step list's
+  `{"op": "walls", "sides": "both"}`. The rules: `editor/wallTrim.ts`; pictures: docs/design/art/2026-12-29-style-trim/F1.md.
+
 - **3b** (`wip/mapmaker-dress-3b`, no map format change, no protocol change, 2026-12-18): the Trim pass.
   - **In the style file:** `building.trim` (content/styles/<id>.json; README there) names the kinds a style gives, each
     in a material role (`{ "role": "trim" }`, through the building's ladder: Materials, a storey's style, the upper
