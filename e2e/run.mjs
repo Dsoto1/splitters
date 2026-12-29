@@ -5364,13 +5364,16 @@ async function editordressFlow(browser) {
     );
     await settle();
   };
-  const shot = async (name) => {
+  // (`asIs`: with what is open and selected; else nothing selected, which closes the question a click asked.)
+  const shot = async (name, asIs = false) => {
     if (!shots) return;
-    await page.mouse.move(1300, 300);
-    await page.evaluate(() => {
-      window.__editor.hoverPoint = null;
-      window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] });
-    });
+    if (!asIs) {
+      await page.mouse.move(1300, 300);
+      await page.evaluate(() => {
+        window.__editor.hoverPoint = null;
+        window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] });
+      });
+    }
     await frames(page, 4);
     await page.screenshot({ path: `${shots}/editordress-${name}.png` }).catch(() => {});
   };
@@ -5708,7 +5711,7 @@ async function editordressFlow(browser) {
     await page.selectOption('#ed-style-scope', 'copy');
     const first = await dress(two, 'collegiate');
     check(first.asks && /The click asks/.test(first.says) && (await packs()).join() === ',', `Change style on a linked copy asks whom it is for (${JSON.stringify(first)})`);
-    await shot('one-copy-asked');
+    await shot('one-copy-asked', true);
     await tap('#ed-ask-one');
     await settle();
     check((await packs()).join() === ',collegiate' && (await style()) === 'medieval' && JSON.stringify(await storeyMats(one)) === mats1, `Only this copy: it wears Collegiate Gothic, the other one what it wore (${JSON.stringify(await packs())})`);
