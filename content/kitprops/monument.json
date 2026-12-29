@@ -87,10 +87,11 @@
       "id": "kit.monument.cairn_arch",
       "displayName": "Fieldstone Cairn (open arch)",
       "category": "Gothic",
-      "assetVersion": 2,
+      "assetVersion": 3,
       "notes": {
         "1": "First version (St. Jasper's, the owner's photos 3 to 5: the cairn by the entrance): a shaft of rounded field stones on a dressed plinth 2.6 m square, tapering from 2.3 m to 1.5 m up to 3.6 m, under an open pointed arch of dressed reddish and grey blocks to 5.5 m, open front to back, an iron bowl with a painted flame standing in it, a dark plaque low on its front (+z). Collides as the plinth, three steps up the shaft and the arch's legs.",
-        "2": "Back to the first version after a cobble-cairn rework (the owner, 2026-12-01: the squared stones version was better)."
+        "2": "Back to the first version after a cobble-cairn rework (the owner, 2026-12-01: the squared stones version was better).",
+        "3": "A cast bronze plate with a rim and raised general words on the dark slab. The stonework, the size and the solid are as they were."
       },
       "size": [
         2.6,
@@ -380,9 +381,10 @@
       "id": "kit.monument.bird",
       "displayName": "Bronze Bird on a Pedestal",
       "category": "Gothic",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. Jasper's step 8b; the owner's photo: a small bronze sculpture of a bird on a stone pedestal on the lawn by the library's walk): a bronze bird alighting with its wings raised, 0.85 m across them, on a stone pedestal 0.7 m square and 0.95 m high with a blank bronze plate; 1.9 m to the wingtips. Our own shape, no writing. Collides as the pedestal's box and one over the bird."
+        "1": "First version (St. Jasper's step 8b; the owner's photo: a small bronze sculpture of a bird on a stone pedestal on the lawn by the library's walk): a bronze bird alighting with its wings raised, 0.85 m across them, on a stone pedestal 0.7 m square and 0.95 m high with a blank bronze plate; 1.9 m to the wingtips. Our own shape, no writing. Collides as the pedestal's box and one over the bird.",
+        "2": "A rounded body, wings and tail feather by feather, a hooked beak, a moulded foot and cap on the pedestal, a bronze plate with raised general words. The same size and the same solid."
       },
       "size": [
         0.9,
@@ -824,158 +826,215 @@
     },
     {
       "id": "kit.monument.class_bed",
-      "displayName": "Class Stone in its Bed (two benches)",
+      "displayName": "Class Stone in its Setting",
       "category": "Gothic",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. Jasper's central walk, 2026-12): a Class Stone between two stone benches in a mulched bed 6.4 × 2.2 m, one prop instead of four. The same ten stones. Low bushes go behind it."
+        "1": "First version (St. Jasper's central walk, 2026-12): a Class Stone between two stone benches in a mulched bed 6.4 × 2.2 m, one prop instead of four. The same ten stones. Low bushes go behind it.",
+        "2": "Each stone in a setting of its own (the owner, 2026-12-29): field stones, brick, dressed steps, gravel in slate, a five-sided bed, a flagged walk-up, split slate, a dial, a granite kerb, setts. No benches (kit.seat.bench_stone, the map's to place); 2.6 x 2.2 m and 6 cm high at most, one walks over it. The ten stones are the same."
       },
-      "size": [6.4, 1.3, 2.2],
+      "size": [
+        2.6,
+        1.23,
+        2.2
+      ],
       "bounds": "within",
       "surface": "stone",
       "detail": "stone",
-      "generator": { "kind": "set" },
-      "lods": [{ "distance": 0 }, { "distance": 9 }, { "distance": 45 }],
+      "generator": {
+        "kind": "classbed"
+      },
+      "lods": [
+        { "distance": 0 },
+        { "distance": 9 },
+        { "distance": 45 }
+      ],
       "variants": [
         {
           "index": 0,
           "name": "class_1921_boulder",
           "seed": 71301,
-          "look": {},
-          "set": {
-            "of": [
-              { "prop": "kit.monument.mulch_bed", "variant": 0, "at": [0, 0, 0] },
-              { "prop": "kit.monument.class_stone", "variant": 0, "at": [0, 0.1, 0.42] },
-              { "prop": "kit.seat.bench_stone", "variant": 0, "at": [-2.02, 0.08, 0.5] },
-              { "prop": "kit.seat.bench_stone", "variant": 0, "at": [2.02, 0.08, 0.5] }
-            ]
+          "look": {
+            "shape": "boulder",
+            "stone": "#86857f",
+            "ink": "#d9b25a",
+            "metal": "#4c3519",
+            "base": "#77746c",
+            "year": "1921",
+            "names": ["A. CORVANE", "B. ALDERMOOR", "J. BRASKWELL", "L. CARNSTOW", "N. DUNFALLOW", "O. EASTERBANE"],
+            "setting": { "of": "fieldstones", "edge": "#8d877c", "second": "#6f6a63", "ground": "#3d3226", "stoneSeed": 71101 }
           }
         },
         {
           "index": 1,
           "name": "class_1926_book",
           "seed": 71302,
-          "look": {},
-          "set": {
-            "of": [
-              { "prop": "kit.monument.mulch_bed", "variant": 0, "at": [0, 0, 0] },
-              { "prop": "kit.monument.class_stone", "variant": 1, "at": [0, 0.1, 0.42] },
-              { "prop": "kit.seat.bench_stone", "variant": 0, "at": [-2.02, 0.08, 0.5] },
-              { "prop": "kit.seat.bench_stone", "variant": 0, "at": [2.02, 0.08, 0.5] }
-            ]
+          "look": {
+            "shape": "book",
+            "stone": "#d3ccb8",
+            "second": "#b4ab95",
+            "ink": "#3a332b",
+            "base": "#a59d8a",
+            "year": "1926",
+            "names": ["J. ELDRINGHAM", "C. FARRADINE", "D. GILSTROKE", "M. HARROWDENE", "P. IVENSHAW", "R. JESSOLINE"],
+            "setting": { "of": "bricks", "edge": "#96523f", "second": "#7c4334", "ground": "#6f675c", "stoneSeed": 71102 }
           }
         },
         {
           "index": 2,
           "name": "class_1931_pillar",
           "seed": 71303,
-          "look": {},
-          "set": {
-            "of": [
-              { "prop": "kit.monument.mulch_bed", "variant": 0, "at": [0, 0, 0] },
-              { "prop": "kit.monument.class_stone", "variant": 2, "at": [0, 0.1, 0.42] },
-              { "prop": "kit.seat.bench_stone", "variant": 0, "at": [-2.02, 0.08, 0.5] },
-              { "prop": "kit.seat.bench_stone", "variant": 0, "at": [2.02, 0.08, 0.5] }
-            ]
+          "look": {
+            "shape": "pillar",
+            "stone": "#97989a",
+            "ink": "#2d2f33",
+            "base": "#77787a",
+            "year": "1931",
+            "names": ["T. FENMARROW", "E. KELLSBRAY", "F. LANGARROW", "G. MERROWDEN", "H. NETHERCOMB", "S. OAKENRIDD"],
+            "setting": { "of": "steps", "edge": "#8f9092", "second": "#a3a4a6", "ground": "#6c6d6f", "stoneSeed": 71103 }
           }
         },
         {
           "index": 3,
           "name": "class_1935_millstone",
           "seed": 71304,
-          "look": {},
-          "set": {
-            "of": [
-              { "prop": "kit.monument.mulch_bed", "variant": 0, "at": [0, 0, 0] },
-              { "prop": "kit.monument.class_stone", "variant": 3, "at": [0, 0.1, 0.42] },
-              { "prop": "kit.seat.bench_stone", "variant": 0, "at": [-2.02, 0.08, 0.5] },
-              { "prop": "kit.seat.bench_stone", "variant": 0, "at": [2.02, 0.08, 0.5] }
-            ]
+          "look": {
+            "shape": "millstone",
+            "stone": "#c2a071",
+            "second": "#a5865c",
+            "ink": "#3b2b1a",
+            "base": "#8f7551",
+            "year": "1935",
+            "names": ["W. HALDERSBY", "A. PELLAMORE", "D. QUARRENDEN", "I. RAVELSTOKE", "K. SANDERLOCK", "V. TILLINGSHAW"],
+            "setting": { "of": "gravel", "edge": "#4d5761", "second": "#c9b893", "ground": "#a8987a", "stoneSeed": 71104 }
           }
         },
         {
           "index": 4,
           "name": "class_1940_star",
           "seed": 71305,
-          "look": {},
-          "set": {
-            "of": [
-              { "prop": "kit.monument.mulch_bed", "variant": 0, "at": [0, 0, 0] },
-              { "prop": "kit.monument.class_stone", "variant": 4, "at": [0, 0.1, 0.42] },
-              { "prop": "kit.seat.bench_stone", "variant": 0, "at": [-2.02, 0.08, 0.5] },
-              { "prop": "kit.seat.bench_stone", "variant": 0, "at": [2.02, 0.08, 0.5] }
-            ]
+          "look": {
+            "shape": "star",
+            "stone": "#26272a",
+            "ink": "#c9b06a",
+            "base": "#6c6a66",
+            "year": "1940",
+            "names": ["R. INGLEVANE", "B. UMBERLEIGH", "C. VANSTROW", "J. WESTERLORN", "L. YARNFOLD", "T. ZELLINGHAM"],
+            "setting": { "of": "five", "edge": "#8b8c8e", "second": "#26272a", "ground": "#4a3020", "stoneSeed": 71105 }
           }
         },
         {
           "index": 5,
           "name": "class_1944_arch",
           "seed": 71306,
-          "look": {},
-          "set": {
-            "of": [
-              { "prop": "kit.monument.mulch_bed", "variant": 0, "at": [0, 0, 0] },
-              { "prop": "kit.monument.class_stone", "variant": 5, "at": [0, 0.1, 0.42] },
-              { "prop": "kit.seat.bench_stone", "variant": 0, "at": [-2.02, 0.08, 0.5] },
-              { "prop": "kit.seat.bench_stone", "variant": 0, "at": [2.02, 0.08, 0.5] }
-            ]
+          "look": {
+            "shape": "arch",
+            "stone": "#dcdad4",
+            "ink": "#3c3f45",
+            "base": "#aeaca5",
+            "year": "1944",
+            "names": ["C. LORRINGDALE", "E. ASHCOMBER", "G. BELLINGROVE", "M. CROSSWENDEN", "N. DRUMMERSLEY", "P. ELLERSTOKE"],
+            "setting": { "of": "flagged", "edge": "#b9b4a6", "second": "#aeaca5", "ground": "#46301f", "stoneSeed": 71106 }
           }
         },
         {
           "index": 6,
           "name": "class_1949_slate",
           "seed": 71307,
-          "look": {},
-          "set": {
-            "of": [
-              { "prop": "kit.monument.mulch_bed", "variant": 0, "at": [0, 0, 0] },
-              { "prop": "kit.monument.class_stone", "variant": 6, "at": [0, 0.1, 0.42] },
-              { "prop": "kit.seat.bench_stone", "variant": 0, "at": [-2.02, 0.08, 0.5] },
-              { "prop": "kit.seat.bench_stone", "variant": 0, "at": [2.02, 0.08, 0.5] }
-            ]
+          "look": {
+            "shape": "slate",
+            "stone": "#59646f",
+            "second": "#48525c",
+            "ink": "#dcd5bd",
+            "base": "#6d6f70",
+            "year": "1949",
+            "names": ["E. MARSHWICK", "A. FOXHOLLIN", "H. GREYMANTLE", "O. HOLLOWBECK", "S. IRONSTEAD", "W. KINGSBARROW"],
+            "setting": { "of": "crazy", "edge": "#59646f", "second": "#74706a", "ground": "#33383d", "stoneSeed": 71107 }
           }
         },
         {
           "index": 7,
           "name": "class_1953_sundial",
           "seed": 71308,
-          "look": {},
-          "set": {
-            "of": [
-              { "prop": "kit.monument.mulch_bed", "variant": 0, "at": [0, 0, 0] },
-              { "prop": "kit.monument.class_stone", "variant": 7, "at": [0, 0.1, 0.42] },
-              { "prop": "kit.seat.bench_stone", "variant": 0, "at": [-2.02, 0.08, 0.5] },
-              { "prop": "kit.seat.bench_stone", "variant": 0, "at": [2.02, 0.08, 0.5] }
-            ]
+          "look": {
+            "shape": "sundial",
+            "stone": "#cbc3ae",
+            "ink": "#3a332b",
+            "metal": "#7a5a2a",
+            "base": "#a29a87",
+            "year": "1953",
+            "names": ["H. OSTERMERE", "D. LARKENFIELD", "F. MILLWARREN", "I. NORTHLEIGH", "R. OVERSTREAM", "V. PENHARGAN"],
+            "setting": { "of": "dial", "edge": "#cbc3ae", "second": "#b3a98f", "ground": "#7a5a2a", "stoneSeed": 71108 }
           }
         },
         {
           "index": 8,
           "name": "class_1958_slabs",
           "seed": 71309,
-          "look": {},
-          "set": {
-            "of": [
-              { "prop": "kit.monument.mulch_bed", "variant": 0, "at": [0, 0, 0] },
-              { "prop": "kit.monument.class_stone", "variant": 8, "at": [0, 0.1, 0.42] },
-              { "prop": "kit.seat.bench_stone", "variant": 0, "at": [-2.02, 0.08, 0.5] },
-              { "prop": "kit.seat.bench_stone", "variant": 0, "at": [2.02, 0.08, 0.5] }
-            ]
+          "look": {
+            "shape": "slabs",
+            "stone": "#85473d",
+            "second": "#6f3a32",
+            "ink": "#e6d6b0",
+            "base": "#5e5552",
+            "year": "1958",
+            "names": ["P. QUILLSTONE", "C. RAMSHOLT", "J. SILVERCOMB", "K. THORNACRE", "M. UPPERDINE", "T. VALEWORTHY"],
+            "setting": { "of": "kerbed", "edge": "#8b8c8e", "second": "#6f7072", "ground": "#3b2a20", "stoneSeed": 71109 }
           }
         },
         {
           "index": 9,
           "name": "class_1962_shield",
           "seed": 71310,
-          "look": {},
-          "set": {
-            "of": [
-              { "prop": "kit.monument.mulch_bed", "variant": 0, "at": [0, 0, 0] },
-              { "prop": "kit.monument.class_stone", "variant": 9, "at": [0, 0.1, 0.42] },
-              { "prop": "kit.seat.bench_stone", "variant": 0, "at": [-2.02, 0.08, 0.5] },
-              { "prop": "kit.seat.bench_stone", "variant": 0, "at": [2.02, 0.08, 0.5] }
-            ]
+          "look": {
+            "shape": "shield",
+            "stone": "#4f6456",
+            "second": "#7b7c78",
+            "ink": "#e0d3a8",
+            "base": "#6b6c68",
+            "year": "1962",
+            "names": ["S. THARNFIELD", "B. WINTERMOOR", "E. ABBERSTOW", "G. BRIARMOUNT", "L. COLDWATHER", "N. DALLOWGATE"],
+            "setting": { "of": "setts", "edge": "#6f716c", "second": "#9a958a", "ground": "#4a4a46", "stoneSeed": 71110 }
           }
+        }
+      ]
+    },
+    {
+      "id": "kit.monument.lawn_monument",
+      "displayName": "Lawn Memorial",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's lawns; the owner, 2026-12-29): a slanted granite stone on two steps, 1.3 x 1.2 x 0.9 m, with an open bronze book or a bronze relief of a laurel wreath about a star; general words, no person. Both looks share one solid."
+      },
+      "size": [
+        1.3,
+        1.2,
+        0.9
+      ],
+      "bounds": "within",
+      "surface": "stone",
+      "detail": "stone",
+      "generator": {
+        "kind": "lawnmonument"
+      },
+      "lods": [
+        { "distance": 0 },
+        { "distance": 18 },
+        { "distance": 60 }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "book",
+          "seed": 71471,
+          "look": { "on": "book", "stone": "#86878a", "base": "#77787a", "bronze": "#5c4f2c", "patina": "#4f7060", "ink": "#25272a" }
+        },
+        {
+          "index": 1,
+          "name": "relief",
+          "seed": 71472,
+          "look": { "on": "relief", "stone": "#8f8a80", "base": "#7d786e", "bronze": "#524728", "patina": "#4f7060", "ink": "#2b2825" }
         }
       ]
     }
