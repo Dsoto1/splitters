@@ -836,8 +836,9 @@ export class Splats {
     box.max[0] = hi.x;
     box.max[1] = hi.y;
     box.max[2] = hi.z;
-    // (A batch's box follows its copies, frozen as it is: it is asked itself.)
-    if (this.keptBoxes && m.isWorldMatrixFrozen && !((m as Mesh).thinInstanceCount > 0)) {
+    // (A batch's box follows its copies, frozen as it is: it is asked itself, also while it has none, as a tree's or a
+    // prop's level nobody is near enough for.)
+    if (this.keptBoxes && m.isWorldMatrixFrozen && !(m as unknown as { _thinInstanceDataStorage?: { matrixData: unknown } })._thinInstanceDataStorage?.matrixData) {
       index.fixed.put(m, box);
       this.watchFixed(m);
     } else index.put(m, still ? box : null);

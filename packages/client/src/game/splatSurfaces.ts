@@ -442,7 +442,8 @@ export class ReceiverIndex<T> {
 
   /** One more, still (with its world box) or not. */
   put(item: T, still: Box3 | null): void {
-    if (!still || !(still.max[0] - still.min[0] <= RECEIVER_SPAN) || !(still.max[2] - still.min[2] <= RECEIVER_SPAN)) {
+    // (An empty batch's box is turned inside out: it stands in no square, and is looked at whole too.)
+    if (!still || !(still.max[0] >= still.min[0]) || !(still.max[0] - still.min[0] <= RECEIVER_SPAN) || !(still.max[2] - still.min[2] <= RECEIVER_SPAN)) {
       this.loose.push(item);
       return;
     }

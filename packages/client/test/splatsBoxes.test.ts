@@ -121,6 +121,24 @@ describe('the boxes of what stands for good', () => {
     }
   });
 
+  it('ask a batch that had no copies when it was listed, once it has some', () => {
+    const m = map(0, true);
+    const batch = m.box('level', 1, 0.6, 1, 0, 0, 0);
+    batch.rotation.y = 0;
+    batch.freezeWorldMatrix();
+    const data = new Float32Array(32);
+    batch.thinInstanceSetBuffer('matrix', data, 16, false);
+    batch.thinInstanceCount = 0;
+    const bare = m.under(50, 0, 1).length;
+    expect(m.under(5, 0, 1).length).toBe(bare);
+    [5, 12].forEach((x, i) => Matrix.Translation(x, 0.3, 0).copyToArray(data, i * 16));
+    batch.thinInstanceCount = 2;
+    batch.thinInstanceBufferUpdated('matrix');
+    batch.thinInstanceRefreshBoundingInfo(true);
+    expect(m.under(5, 0, 1).length).toBeGreaterThan(bare);
+    expect(m.under(12, 0, 1).length).toBeGreaterThan(bare);
+  });
+
   it("follow a batch as its copies come and go, and never list what is carried or drawn without light", () => {
     const m = map(0, true);
     const batch = m.box('props', 1, 0.6, 1, 0, 0, 0);
