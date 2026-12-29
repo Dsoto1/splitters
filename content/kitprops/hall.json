@@ -2137,6 +2137,69 @@
       "generator": {"kind": "litcampfire", "fire": 0.6, "logs": 5, "boxes": [[-0.281, 0, -0.2995, 0.281, 0.25, 0.2995], [-0.17, 0.25, -0.17, 0.17, 0.6, 0.17]]},
       "lods": [{"distance": 0}, {"distance": 13}, {"distance": 38}],
       "variants": [{"index": 0, "name": "oak", "seed": 69411, "look": {"bark": "#5d4632", "split": "#b08a5a", "ash": "#6b6762", "ember": "#ff6a24", "flame": "#ff9a3a", "heart": "#ffe2a0"}}, {"index": 1, "name": "birch", "seed": 69412, "look": {"bark": "#b5ab98", "split": "#d0b888", "ash": "#7a766f", "ember": "#ff6a24", "flame": "#ff9a3a", "heart": "#ffe2a0"}}, {"index": 2, "name": "pine", "seed": 69413, "look": {"bark": "#7d4f34", "split": "#c49a68", "ash": "#5d5955", "ember": "#ff6a24", "flame": "#ff9a3a", "heart": "#ffe2a0"}}]
+    },
+  {
+   "id": "kit.hall.table_tavern",
+   "displayName": "Tavern Table",
+   "category": "Medieval",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (29 December 2026): thick planks with clipped corners on a deep frame and four stout legs that widen to the floor. The size and the bullet class (wood) of the old Tavern Table (`prop.dungeon_table`)."
+   },
+   "size": [
+    2.225,
+    0.8,
+    1.653
+   ],
+   "surface": "wood",
+   "detail": "wood",
+   "generator": {
+    "kind": "taverntable",
+    "boxes": [[-1.1125, 0.71, -0.6065, 1.1125, 0.8, 0.6065], [-1.0025, 0.71, -0.7165, 1.0025, 0.8, 0.7165], [-0.8925, 0.71, -0.8265, 0.8925, 0.8, 0.8265], [-1.0675, 0.5, -0.5815, 1.0675, 0.71, 0.5815], [-0.9675, 0.5, -0.6815, 0.9675, 0.71, 0.6815], [-0.8675, 0.5, -0.7815, 0.8675, 0.71, 0.7815], [-1.04, 0, -0.725, -0.665, 0.5, -0.395], [-1.04, 0, 0.395, -0.665, 0.5, 0.725], [0.665, 0, -0.725, 1.04, 0.5, -0.395], [0.665, 0, 0.395, 1.04, 0.5, 0.725]]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 15
+    },
+    {
+     "distance": 42
     }
-  ]
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "red_brown",
+     "seed": 68601,
+     "look": {
+      "wood": "#a8623f",
+      "dark": "#7a4430",
+      "iron": "#2f3133"
+     }
+    },
+    {
+     "index": 1,
+     "name": "oak",
+     "seed": 68602,
+     "look": {
+      "wood": "#a5784a",
+      "dark": "#6b4a2c",
+      "iron": "#4a4d50"
+     }
+    },
+    {
+     "index": 2,
+     "name": "grey",
+     "seed": 68603,
+     "look": {
+      "wood": "#847868",
+      "dark": "#4f473c",
+      "iron": "#5a4a3e"
+     }
+    }
+   ]
+  }
+ ]
 }

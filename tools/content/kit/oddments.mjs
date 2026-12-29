@@ -11,7 +11,7 @@ import { apart, layerStep } from './coplanar.mjs';
 /** How far a layer stands off what is under it at the middle and the far level (m; kit/coplanar.mjs), but no more than a small thing bears. */
 const step = (size, level) => Math.min(layerStep(size, level), 0.04 * Math.min(...size));
 /** A piece from what draws it, drawn out to its box as its near level needs it and the other levels by just as much. `g.boxes`: what it collides as. */
-const piece = (draw) => (seed, size, g, look, level) => {
+export const piece = (draw) => (seed, size, g, look, level) => {
   const made = (l) => { const m = new Mesh(); draw(m, seed, size, g, look, l); return m; };
   const m = made(level);
   const [lo, hi] = (level === 0 ? m : made(0)).bounds();
@@ -30,7 +30,7 @@ const rng = (seed) => { const s = stream(seed); return () => s.range(0, 1); };
 const tube = (m, path, r, sides, c, o) => shellTube(m, path, r, sides, typeof c === 'function' ? c : () => c, o);
 
 /** Painted metal: cloudy, dark at the ground, rust where it is worn (`rust` 0 to 1). */
-function paint(seed, c, { rust = 0, rusty = [0.13, 0.045, 0.02], reach = 0.3 } = {}) {
+export function paint(seed, c, { rust = 0, rusty = [0.13, 0.045, 0.02], reach = 0.3 } = {}) {
   const n = noise3(seed + 7);
   return (p, q = [0, 0, 1]) => {
     const k = 1 + 0.1 * n(p[0] * 2.7, p[1] * 2.7, p[2] * 2.7);
