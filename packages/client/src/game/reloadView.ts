@@ -93,8 +93,12 @@ const POUCH: readonly [number, number, number] = [-0.12, -0.42, 0.02];
 /** Ticks a knock takes to die away, and the off hand to get back to its place at the end. */
 const KNOCK = 9;
 const RETURN = 14;
+/** Ticks before the end it is there, as the drawn hand comes a little behind. */
+const BACK = 2;
 /** How far (model m) a magazine is drawn out of its seat before it is gone from view. */
 const MAG_DROP = 0.34;
+/** How much of that way the new one waits under the gun before it is pushed in. */
+const UNDER = 0.18;
 
 /** The pose of a reload `run` of a gun of `shape` (its ticks and stages, sim/gunplay.ts). */
 export function reloadPose(shape: ReloadShape, run: Pick<ReloadRun, 'kind' | 't' | 'total' | 'stage'>): ReloadPose {
@@ -147,7 +151,8 @@ export function reloadPose(shape: ReloadShape, run: Pick<ReloadRun, 'kind' | 't'
   // The stages as stepReload rounds them. A gun whose new magazine counts only at the very end is seen to take it a
   // little sooner, so the hand is back on the gun when it's done.
   const outAt = chamber ? 0 : Math.max(1, Math.round(total * spec.out));
-  const inAt = chamber ? 0 : Math.min(Math.max(outAt, Math.round(total * spec.in)), Math.round(total * 0.84));
+  const counts = Math.max(outAt, Math.round(total * spec.in));
+  const inAt = chamber ? 0 : Math.min(counts, Math.max(Math.round(total * 0.84), total - RETURN - 4));
   if (!chamber && t < inAt) {
     if (t < outAt) {
       // To the magazine, and a tug on it.
@@ -156,11 +161,13 @@ export function reloadPose(shape: ReloadShape, run: Pick<ReloadRun, 'kind' | 't'
       return p;
     }
     // Out and away with the old one; up with the new.
-    const turn = outAt + (inAt - outAt) * 0.42;
+    const turn = outAt + (inAt - outAt) * 0.35;
+    // (The new one is up under the gun early, to be seen, and pushed home at the end.)
+    const under = turn + (inAt - turn) * 0.6;
     p.away = 1;
     p.magOut = true;
     if (pistol) p.carry = 'magazine';
-    const gone = t < turn ? ramp(t, outAt, turn) : 1 - ramp(t, turn, inAt);
+    const gone = t < turn ? ramp(t, outAt, turn) : 1 - (1 - UNDER) * ramp(t, turn, under) - UNDER * ramp(t, under + 1, inAt - 1);
     p.mag = gone * MAG_DROP;
     p.hand = [shape.magazine[0] + POUCH[0] * gone, shape.magazine[1] - p.mag, shape.magazine[2] + (POUCH[2] - shape.magazine[2]) * gone * 0.5];
     p.drop += 0.012 * push * knock(t, outAt - 2, KNOCK);
@@ -172,8 +179,9 @@ export function reloadPose(shape: ReloadShape, run: Pick<ReloadRun, 'kind' | 't'
     p.drop -= 0.022 * push * k;
     p.pitch -= 0.07 * push * k;
   }
-  if (run.kind === 'tactical') {
-    p.away = 1 - ramp(t, inAt + 2, Math.min(total, inAt + 2 + RETURN));
+  // (Loaded only at the very end, there is no time left to work the bolt: the hand would still be off a gun that fires.)
+  if (run.kind === 'tactical' || (!chamber && counts >= total)) {
+    p.away = 1 - ramp(t, inAt + 2, Math.min(total - BACK, inAt + 2 + RETURN));
     return p;
   }
   // Chambered: the hand to the bolt, back with it, let go.
@@ -181,7 +189,7 @@ export function reloadPose(shape: ReloadShape, run: Pick<ReloadRun, 'kind' | 't'
   const at = inAt + span * 0.35;
   const go = inAt + span * 0.62;
   const from = chamber ? shape.port : shape.magazine;
-  p.away = (chamber ? ramp(t, 0, span * 0.25) : 1) * (1 - ramp(t, go + 2, total));
+  p.away = (chamber ? ramp(t, 0, span * 0.25) : 1) * (1 - ramp(t, go + 1, total - BACK));
   const drawn = ramp(t, at, go) * (t < go ? 1 : 0);
   p.hand = mix(from, shape.bolt, ramp(t, inAt + 2, at));
   p.hand[2] -= drawn * 0.06;
@@ -194,6 +202,9 @@ export function reloadPose(shape: ReloadShape, run: Pick<ReloadRun, 'kind' | 't'
 /** How quickly (1/s) the drawn gun follows its reload: a light gun, and the heaviest. Also how an interrupted reload lets go. */
 const FOLLOW = 26;
 const FOLLOW_HEAVY = 14;
+/** The off hand and the magazine in it, quicker: a new magazine is seen to go in as it counts. */
+const FOLLOW_HAND = 48;
+const FOLLOW_HAND_HEAVY = 34;
 
 /** One gun's reload as drawn: eased onto its pose, and back off it when the reload ends or is broken off. */
 export class ReloadMotion {
@@ -218,11 +229,13 @@ export class ReloadMotion {
     if (!to && !this.on) return;
     const p = this.pose;
     const k = 1 - Math.exp(-dt * (FOLLOW + (FOLLOW_HEAVY - FOLLOW) * (shape?.weight ?? 0)));
-    const near = (a: number, b: number) => a + (b - a) * k;
+    const quick = 1 - Math.exp(-dt * (FOLLOW_HAND + (FOLLOW_HAND_HEAVY - FOLLOW_HAND) * (shape?.weight ?? 0)));
+    const near = (a: number, b: number, by = k) => a + (b - a) * by;
     const t = to ?? RESTING;
     // The hand's point starts where it is wanted: `away` is what brings the hand there.
-    for (let i = 0; i < 3; i++) p.hand[i] = to ? (p.away < 0.02 ? to.hand[i]! : near(p.hand[i]!, to.hand[i]!)) : p.hand[i]!;
-    for (const key of ['drop', 'back', 'inward', 'pitch', 'roll', 'yaw', 'away', 'mag'] as const) p[key] = near(p[key], t[key]);
+    for (let i = 0; i < 3; i++) p.hand[i] = to ? (p.away < 0.02 ? to.hand[i]! : near(p.hand[i]!, to.hand[i]!, quick)) : p.hand[i]!;
+    for (const key of ['drop', 'back', 'inward', 'pitch', 'roll', 'yaw'] as const) p[key] = near(p[key], t[key]);
+    for (const key of ['away', 'mag'] as const) p[key] = near(p[key], t[key], to ? quick : k);
     p.magOut = to ? to.magOut || p.mag > 0.004 : p.mag > 0.004;
     p.carry = to?.carry ?? null;
     this.on = !!to || Math.max(Math.abs(p.drop), Math.abs(p.pitch), Math.abs(p.roll), p.away, p.mag) > 0.002;

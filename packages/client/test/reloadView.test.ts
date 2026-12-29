@@ -77,6 +77,29 @@ describe('the reload you see', () => {
     expect(bolt.some((x) => x.pose.away > 0.9)).toBe(true);
   });
 
+  it('as drawn, the new magazine is under the gun before it counts, home with the count, and the hand is back when the gun can fire', () => {
+    for (const def of guns()) {
+      const shape = reloadShape(def)!;
+      if (shape.spec.type !== 'magazine') continue;
+      for (const mag of [0, Math.max(1, def.magazine - 1)]) {
+        const all = played(def, mag);
+        if (all.length < 40) continue;
+        const motion = new ReloadMotion();
+        const drawn = all.map(({ run }) => {
+          motion.step(1 / 60, shape, run);
+          return { t: run.t, stage: run.stage, mag: motion.pose.mag, away: motion.pose.away };
+        });
+        expect(drawn.at(-1)!.away, `${def.id} the hand at the end`).toBeLessThan(0.25);
+        const total = all[0]!.run.total;
+        const home = Math.round(total * shape.spec.in);
+        const early = drawn.find((x) => x.t === Math.min(home, total) - 4);
+        if (early) expect(early.mag, `${def.id} up in time`).toBeLessThan(0.12);
+        const after = drawn.find((x) => x.t === home + 2);
+        if (after) expect(after.mag, `${def.id} home`).toBeLessThan(0.02);
+      }
+    }
+  });
+
   it('a shotgun takes one shell after another, the hand at the port as each goes in', () => {
     const def = CORE_WEAPONS['core.shotgun']!;
     const shape = reloadShape(def)!;
@@ -118,14 +141,19 @@ describe('the reload you see', () => {
     for (const n of file.rootNodes) (n as TransformNode).parent = gun;
     const meshes = gun.getChildMeshes(false).filter((m) => m.getTotalVertices()) as Mesh[];
     const drawn = () => gun.getChildMeshes(false).filter((m) => m.isEnabled() && m.getTotalVertices()).reduce((a, m) => a + m.subMeshes.reduce((b, s) => b + s.indexCount, 0), 0);
-    freeMagazine(gun, def.id);
     const whole = drawn();
+    const points = meshes.map((m) => m.geometry!.getVertexBuffer('position')!.effectiveBuffer);
+    freeMagazine(gun, def.id);
     const mag = magazineOf(gun)!;
     expect(mag).toBeDefined();
     expect(drawn()).toBe(whole);
     expect(gun.getChildMeshes(false).filter((m) => m.isEnabled() && m.getTotalVertices()).length).toBe(meshes.length);
+    // The gun's own points are those of its file still, not a copy of them for each gun drawn.
+    expect(meshes.map((m) => m.geometry!.getVertexBuffer('position')!.effectiveBuffer)).toEqual(points);
     mag.move(0.2);
-    expect(drawn()).toBe(whole);
+    // Out: the gun's triangles and the magazine's, those across the cut divided and both ends closed.
+    expect(drawn()).toBeGreaterThan(whole);
+    expect(drawn()).toBeLessThan(whole * 1.2);
     const loose = gun.getChildMeshes(false).filter((m) => /_magazine$/.test(m.name) && m.isEnabled());
     expect(loose.length).toBeGreaterThan(0);
     // Cut clean: nothing of the magazine stands above the cut, nothing of the gun below it there.
