@@ -153,6 +153,37 @@ export function barrelRowPose(r: readonly number[]): { pos: Vec3; rot: Rot } {
   return { pos: { x: r[1]! / 100, y: r[2]! / 100, z: r[3]! / 100 }, rot: { x: rot.x / l, y: rot.y / l, z: rot.z / l, w: rot.w / l } };
 }
 
+/**
+ * What somebody walking (`walkInto`) does to one barrel this tick: its change of speed and where on it, or null: out of
+ * reach, not walked toward, or already going as fast. The page reckons its own player's pushes with it too (barrelGive.ts).
+ */
+export function walkPush(b: Pick<BarrelRt, 'pos' | 'rot' | 'half' | 'radius' | 'vel'>, feet: Vec3, radius: number, height: number, wish: { x: number; z: number }): { dv: Vec3; at: Vec3 } | null {
+  const ws = Math.hypot(wish.x, wish.z);
+  if (ws < 0.5) return null;
+  const reach = radius + b.radius + b.half + 0.2;
+  if (Math.abs(b.pos.x - feet.x) > reach || Math.abs(b.pos.z - feet.z) > reach) return null;
+  const p0 = { x: feet.x, y: feet.y + radius, z: feet.z };
+  const p1 = { x: feet.x, y: feet.y + Math.max(radius, height - radius), z: feet.z };
+  const [a, q] = barrelAxis(b);
+  const [onMe, onIt] = closestOnSegments(p0, p1, a, q);
+  const dx = onIt.x - onMe.x;
+  const dz = onIt.z - onMe.z;
+  const gap = Math.hypot(dx, onIt.y - onMe.y, dz);
+  if (gap > radius + b.radius + 0.1) return null;
+  const h = Math.hypot(dx, dz);
+  if (h < 1e-4) return null;
+  const nx = dx / h;
+  const nz = dz / h;
+  const toward = (wish.x * nx + wish.z * nz) / ws;
+  if (toward < 0.3) return null;
+  const want = Math.min(BARREL_PHYSICS.maxPlayerPush, ws * BARREL_PHYSICS.playerPush * toward);
+  const now = b.vel.x * nx + b.vel.z * nz;
+  if (now >= want) return null;
+  // Half the gap a tick: it gets going over a few ticks, as something heavy does.
+  const k = (want - now) * 0.5;
+  return { dv: { x: nx * k, y: 0, z: nz * k }, at: { x: onIt.x - nx * b.radius, y: onIt.y, z: onIt.z - nz * b.radius } };
+}
+
 /** The map's physics barrels, run by the Scenario (pushes come from the Match). */
 export class Barrels {
   readonly list: BarrelRt[] = [];
@@ -328,32 +359,9 @@ export class Barrels {
    * level). A barrel touching them that they walk toward is pushed along at about their speed.
    */
   walkInto(feet: Vec3, radius: number, height: number, wish: { x: number; z: number }, by: number | null): void {
-    const ws = Math.hypot(wish.x, wish.z);
-    if (ws < 0.5) return;
-    const p0 = { x: feet.x, y: feet.y + radius, z: feet.z };
-    const p1 = { x: feet.x, y: feet.y + Math.max(radius, height - radius), z: feet.z };
     for (const b of this.list) {
-      if (!b.alive) continue;
-      const reach = radius + b.radius + b.half + 0.2;
-      if (Math.abs(b.pos.x - feet.x) > reach || Math.abs(b.pos.z - feet.z) > reach) continue;
-      const [a, q] = barrelAxis(b);
-      const [onMe, onIt] = closestOnSegments(p0, p1, a, q);
-      const dx = onIt.x - onMe.x;
-      const dz = onIt.z - onMe.z;
-      const gap = Math.hypot(dx, onIt.y - onMe.y, dz);
-      if (gap > radius + b.radius + 0.1) continue;
-      const h = Math.hypot(dx, dz);
-      if (h < 1e-4) continue;
-      const nx = dx / h;
-      const nz = dz / h;
-      const toward = (wish.x * nx + wish.z * nz) / ws;
-      if (toward < 0.3) continue;
-      const want = Math.min(BARREL_PHYSICS.maxPlayerPush, ws * BARREL_PHYSICS.playerPush * toward);
-      const now = b.vel.x * nx + b.vel.z * nz;
-      if (now >= want) continue;
-      // Half the gap a tick: it gets going over a few ticks, as something heavy does.
-      const k = (want - now) * 0.5;
-      this.push(b.i, { x: nx * k, y: 0, z: nz * k }, { x: onIt.x - nx * b.radius, y: onIt.y, z: onIt.z - nz * b.radius }, by);
+      const p = b.alive ? walkPush(b, feet, radius, height, wish) : null;
+      if (p) this.push(b.i, p.dv, p.at, by);
     }
   }
 
