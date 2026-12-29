@@ -70,7 +70,7 @@ Looked at one by one, with each bot's state every 0.2 s, in six of the matches a
 - **A runner with the door shut in its face**, beside the middle of the door: a runner looks straight ahead, so it never faced
   the door and ran against it (1.8 s in `glasswork_office` seed 1; 2.2 s in the test, now 0.2 s).
 
-One rule mends both: a bot that a shut door on its way holds (slower than 1 m/s, the door in reach) turns to it and opens it,
+One rule mends both: a bot that a shut door on its way holds (slower than 1 m/s for 0.15 s, the door in reach) turns to it and opens it,
 and doesn't fire or run for that moment. Without doors by hand on the map nothing of it runs.
 
 In the matches it is a small thing. The first arm below has the mend for falling back already; twelve of the 18 came out with
@@ -86,3 +86,15 @@ the same numbers:
 
 Differences of that size in stops and kills can be chance: once one bot does something else, the whole match goes another way.
 The tests are what shows the mend.
+
+### Slow for a moment isn't held (lane B's lead's point)
+
+At first one slow tick was enough. Counted over the same 18 matches: 45 times it came up in a bot that was aiming. 29 lasted under
+0.15 s; 5 of those led to a press, and 25 held back its fire (59 ticks in all). All 16 longer ones led to a press. So the door
+holds a bot only when it has been slow for 0.15 s with the door in reach. In the test (it stands 5 ticks in 15 beside the door, an
+enemy in sight) it looked away 174 of 239 ticks and fired 12 shots before, and 0 ticks and 48 shots now.
+
+The 18 matches with it: 16 stops over 1 s, 1 over 3 s (the guard), 40 stuck at a door, 1137 kills, 787 doors opened. The stops over a second in
+the five of `glasswork_office` and `maple_court` that have any: bots in cover or in ambush, and one that opened its door after 1.2 s.
+
+Everything else: the 103 matches of 14 modes on 17 maps (60 s, no doors made by hand for the purpose) are tick for tick those of 8ed824812.
