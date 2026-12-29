@@ -226,6 +226,7 @@ import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
 import { couchLineup, couchSeats, lineupPads, seatName, seatSecond, unseatSecond } from '../couchSeats.ts';
 import { couchLineOf, couchLineShown } from './couchJoin.ts';
 import { type HeldChange, HeldPicture, type Programs } from './heldPicture.ts';
+import { reloadShown } from './reloadShown.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
 import { noticedCueOn } from './combatReadoutPrefs.ts';
 import { NoticedCue, type NoticedEntry } from './noticedCue.ts';
@@ -6251,8 +6252,8 @@ export class GameSession {
       if (seatGun && this.seat) this.hud.setMountedGun(seatGun.displayName, this.seat[2], this.seat[3], gunSeat === null ? undefined : ride?.def.seats[gunSeat]?.ammo?.max);
       else {
         const second = local.paired ? local.offs.get(local.held) : undefined;
-        const [busy, busy2] = second ? local.pairReloading() : [local.reloadTicks > 0, false];
-        this.hud.setWeapons(local.inventory, local.held, busy, local.alive, handsBusy, second ? { mag: second.mag, reloading: busy2 } : null);
+        const load = reloadShown(local);
+        this.hud.setWeapons(local.inventory, local.held, !!load?.main, local.alive, handsBusy, second ? { mag: second.mag, reloading: !!load?.off } : null, load);
         if (local.weapon?.projectile?.emp) this.view.empCharge(local.windNow ?? 0);
         if (local.weapon?.projectile?.cover) this.view.foamCharges(this.hud.emp.out ? null : (local.inventory.get(local.held)?.[0] ?? 0));
       }

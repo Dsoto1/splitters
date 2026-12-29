@@ -431,6 +431,15 @@ export class LocalPlayer {
     return reloadNow(def, { reload: this.reload, reload2: this.reload2, paired: this.pairOf() !== null, mag: this.inventory.get(this.held)?.[0] ?? 0, mag2: this.offs.get(this.held)?.mag ?? 0 }, part);
   }
 
+  private readonly emptyChambers: [boolean, boolean] = [false, false];
+  /** Magazine in, nothing chambered (an empty reload broken off, or on its last stage), [the gun you hold, a pair's second]: the count says 30 and the gun is dead. */
+  get notChambered(): readonly [boolean, boolean] {
+    const own = this.alive && !this.seatGun;
+    this.emptyChambers[0] = own && this.unchambered.has(this.held);
+    this.emptyChambers[1] = own && this.pairOf() !== null && this.offs.get(this.held)!.unchambered;
+    return this.emptyChambers;
+  }
+
   /** Whether the Reload key would load something now, with the gun as it is fitted, in either hand (touch shows its button by this). */
   get canReload(): boolean {
     const def = this.weapon;

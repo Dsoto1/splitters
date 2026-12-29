@@ -804,6 +804,12 @@ export function stepReload(def: WeaponDefinition, w: AmmoBox, run: ReloadRun): R
 const magazineOut = (total: number, out: number): number => Math.max(1, Math.round(total * out));
 const magazineIn = (total: number, out: number, into: number): number => Math.max(magazineOut(total, out), Math.round(total * into));
 
+/** How far through an empty reload its chambering begins (0..1; 1: it has none of its own, the gun is ready with its magazine). `paired`: at a pair's pace. */
+export function chamberFrom(def: WeaponDefinition, paired = false): number {
+  const r = gunplayOf(paired ? akimboLoader(def) : def).reload;
+  return r.type === 'shell' ? 1 : Math.min(1, magazineIn(r.empty, r.out, r.in) / Math.max(1, r.empty));
+}
+
 /** Where a reload is, for what shows and sounds it (reloadNow). */
 export interface ReloadNow {
   /** The gun a hand is on: the one you held, or a pair's second. The gun that waits its turn is never reported. */

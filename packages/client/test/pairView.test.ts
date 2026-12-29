@@ -4,8 +4,8 @@
  * sounds are placed, and Reduce flashing's one shared flash. The pictures are the driver's (the spec, "As built: the
  * pair in first person"); the pair's rules are in akimbo.test.ts here and in shared.
  */
-import { describe, expect, it } from 'vitest';
-import { SHIELD_ARM_TURN, SHIELD_FACE_YAW, getWeapon, type WeaponDefinition } from '@tiletrigger/shared';
+import { weaponByCode, describe, expect, it } from 'vitest';
+import { weaponByCode, SHIELD_ARM_TURN, SHIELD_FACE_YAW, getWeapon, type WeaponDefinition } from '@tiletrigger/shared';
 import type { AudioSystem, PlayOptions } from '../src/audio/audio.ts';
 import { SessionAudio } from '../src/game/sessionAudio.ts';
 import type { LocalPlayer } from '../src/game/prediction.ts';
@@ -158,7 +158,7 @@ describe('where a pair sounds', () => {
     const { played, sfx } = heard();
     const done: [number, number] = [0, 0];
     let hand: 'main' | 'off' | null = null;
-    const local = { alive: true, held: 14, paired: false, reloadsDone: done, reloadNow: () => (hand ? { hand, done: 0.2 } : null) } as unknown as LocalPlayer & { paired: boolean };
+    const local = { alive: true, held: 14, weapon: weaponByCode(14), paired: false, reloadsDone: done, reloadNow: () => (hand ? { hand, kind: 'empty', stage: 'out', at: 0, done: 0.2, loaded: 0, toLoad: 0 } : null) } as unknown as LocalPlayer & { paired: boolean };
     const frame = (on: typeof hand, finished?: 0 | 1) => {
       hand = on;
       if (finished !== undefined) done[finished]++;
