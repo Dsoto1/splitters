@@ -105,6 +105,8 @@ const NO_COLLISION = new Set([
   'kit.hull.floor_plate', 'kit.hull.floor_vent', 'kit.hull.cables_floor', 'kit.hull.cables_long', 'kit.hull.cables_hanging', 'kit.hull.viewport', 'kit.house.desk_lamp', 'kit.house.floor_lamp', 'kit.house.plant_column', 'kit.house.plant_leafy', 'kit.house.chandelier_glass',
   // The home interiors (2026-12-28): walked through, as the old pieces were.
   'kit.home.candles', 'kit.home.coat_rack', 'kit.home.first_aid', 'kit.home.palm', 'kit.home.rug_round', 'kit.home.rug_round_large',
+  // Its rug, its high stool and its pail, as the old ones (docs/coordination/2026-12-29-living.md).
+  'kit.house.rug_wide', 'kit.house.bar_stool_high', 'kit.house.pail',
   // The railway's track (2026-12-28) is stepped over, as the old track was: a rail's head stands 0.26 m over the ballast.
   'kit.train.track', 'kit.train.track_narrow', 'kit.train.rails',
   // Supplies one walks through, as through the old ones.
