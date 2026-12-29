@@ -89,7 +89,7 @@ describe('Style Pack 14 Urban & Civilian', () => {
     // Rappelling Tower's Worn Red Boards, then St. Jasper's Collegiate Trim, Mown Lawn and Worn Flagstones) is appended after them.
     const at = CORE_MATERIALS.findIndex((m) => m.id === made[0]);
     expect(CORE_MATERIALS.slice(at, at + 4).map((m) => m.id)).toEqual(made);
-    expect(CORE_MATERIALS.slice(at + 4).map((m) => m.id)).toEqual(['core.rippled_sand', 'core.red_clay', 'core.river_silt', 'core.jade_band', 'core.lapis_fan', 'core.worn_red_boards', 'core.collegiate_trim', 'core.mown_lawn', 'core.worn_flagstones']);
+    expect(CORE_MATERIALS.slice(at + 4).map((m) => m.id)).toEqual(['core.rippled_sand', 'core.red_clay', 'core.river_silt', 'core.jade_band', 'core.lapis_fan', 'core.worn_red_boards', 'core.collegiate_trim', 'core.mown_lawn', 'core.worn_flagstones', 'core.city_pavement', 'core.city_asphalt', 'core.city_road_paint']);
     // What a round does to them: asphalt as the game's other asphalt, paving as stone, brick, plaster.
     expect(made.map((id) => surfaceMaterial(id))).toEqual([surfaceMaterial('core.pbr_asphalt'), 'stone', 'brick', 'drywall']);
   });

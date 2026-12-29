@@ -4641,6 +4641,99 @@
    "found": true,
    "ballistic": "stone",
    "terrain": "stone"
+  },
+  {
+   "material": {
+    "id": "core.city_pavement",
+    "displayName": "City Pavement",
+    "category": "Stone",
+    "pattern": "pavement",
+    "base": "#5d5c5b",
+    "accent": "#323130",
+    "scale": 7,
+    "shine": 0.05,
+    "surface": "concrete",
+    "shadeLift": 0.35
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "surface",
+    "shadeLift"
+   ],
+   "found": true,
+   "ballistic": "concrete",
+   "terrain": "gravel"
+  },
+  {
+   "material": {
+    "id": "core.city_asphalt",
+    "displayName": "City Asphalt",
+    "category": "Ground",
+    "pattern": "plain",
+    "base": "#7a7a7a",
+    "accent": "#7a7a7a",
+    "scale": 4,
+    "shine": 0.08,
+    "texture": "Asphalt031",
+    "surface": "concrete",
+    "ballistic": "soil",
+    "shadeLift": 0.35
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "texture",
+    "surface",
+    "ballistic",
+    "shadeLift"
+   ],
+   "found": true,
+   "ballistic": "soil",
+   "terrain": "stone"
+  },
+  {
+   "material": {
+    "id": "core.city_road_paint",
+    "displayName": "City Road Paint",
+    "category": "Paint",
+    "pattern": "plain",
+    "base": "#bebebc",
+    "accent": "#bebebc",
+    "scale": 3,
+    "shine": 0.08,
+    "texture": "PaintedPlaster017",
+    "surface": "concrete",
+    "shadeLift": 0.35
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "texture",
+    "surface",
+    "shadeLift"
+   ],
+   "found": true,
+   "ballistic": "concrete",
+   "terrain": "stone"
   }
  ],
  "palette": [
@@ -4808,7 +4901,10 @@
   "core.worn_red_boards",
   "core.collegiate_trim",
   "core.mown_lawn",
-  "core.worn_flagstones"
+  "core.worn_flagstones",
+  "core.city_pavement",
+  "core.city_asphalt",
+  "core.city_road_paint"
  ],
  "themes": [
   {

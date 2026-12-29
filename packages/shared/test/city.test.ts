@@ -71,7 +71,7 @@ describe('city kit', () => {
     expect(tileModels(map)).toEqual([]);
     expect(boxes.filter((b) => b.kind === 'trim')).toEqual([]);
     const drawn = buildMapDecor(map).filter((b) => ['x', 's', 'n'].includes(b.sourceId));
-    expect(['x', 's', 'n'].map((id) => drawn.filter((b) => b.sourceId === id).length)).toEqual([127, 23, 23]);
+    expect(['x', 's', 'n'].map((id) => drawn.filter((b) => b.sourceId === id).length)).toEqual([171, 23, 23]);
     expect(drawn.every((b) => b.kind === 'trim' && b.surface && b.min[1] >= 0 && b.max[1] <= 0.07)).toBe(true);
     const all = [...boxes, ...drawn];
     expect(coplanarOverlaps(all, { faces: visibleFaces(all) })).toEqual([]);

@@ -1002,6 +1002,40 @@ function wornBoardsPaint(u: number, v: number, b: RGB, a: RGB): RGB {
   return f < 0.09 ? shade(c, 0.42) : f > 0.9 ? shade(c, 1.1) : c;
 }
 
+/** A pavement's hairline cracks: wandering lines of [u, v] points in the repeat's square (none crosses its edge), each with the [u0, u1, v0, v1] it lies in. */
+const PAVEMENT_CRACKS = ([[0.08, 0.16, 0.34, 0.33, 0], [0.61, 0.72, 0.3, -0.12, 1]] as const).map(([u, v, du, dv, k]) => {
+  const line = Array.from({ length: 19 }, (_, i) => [u + (i / 18) * du + (hash(i, k, 421) - 0.5) * 0.022, v + (i / 18) * dv + (hash(i, k, 423) - 0.5) * 0.03] as const);
+  const us = line.map((p) => p[0]), vs = line.map((p) => p[1]), e = 0.01;
+  return { line, box: [Math.min(...us) - e, Math.max(...us) + e, Math.min(...vs) - e, Math.max(...vs) + e] as const };
+});
+
+/**
+ * Pavement slabs' concrete (City Street and City Crossroads; the joints are the tile's own boxes): the base, its tone
+ * drifting softly, broad old stains toward the accent, a fine grain, a few pores and two hairline cracks. Kept quiet,
+ * with nothing that has a direction, so the 7 m repeat doesn't read along a street. The tone is in the picture, not in
+ * a tint: a tint does little under more than full light, and the pavement would go pale by day.
+ */
+function pavementPaint(u: number, v: number, b: RGB, a: RGB): RGB {
+  const grain = hash(Math.floor(u * 512), Math.floor(v * 512), 425);
+  const fine = noise(u, v, 128, 427);
+  const drift = noise(u, v, 3, 429) * 0.6 + noise(u, v, 7, 431) * 0.4;
+  let c = shade(b, 0.92 + drift * 0.1 + (fine - 0.5) * 0.07 + (grain - 0.5) * 0.05);
+  // Stains: broad, their edges soft and ragged.
+  const stain = clamp01((noise(u, v, 5, 433) * 0.66 + noise(u, v, 13, 435) * 0.24 + noise(u, v, 40, 437) * 0.1 - 0.56) / 0.2);
+  c = mix(c, a, stain * 0.3);
+  // Rubbed paler places, fewer.
+  c = shade(c, 1 + clamp01((noise(u, v, 6, 439) * 0.7 + noise(u, v, 24, 441) * 0.3 - 0.66) / 0.16) * 0.09);
+  // Pores: small round pits, one in every ninth square of a 14 cm grid.
+  const pu = Math.floor(u * 50), pv = Math.floor(v * 50), pit = hash(pu, pv, 443);
+  if (pit > 0.89) c = shade(c, 1 - clamp01(1.6 - Math.hypot(fract(u * 50) - 0.2 - hash(pu, pv, 447) * 0.6, fract(v * 50) - 0.2 - hash(pu, pv, 449) * 0.6) * 14) * 0.16);
+  for (const { line, box } of PAVEMENT_CRACKS) {
+    if (u < box[0] || u > box[1] || v < box[2] || v > box[3]) continue;
+    const d = lineDist(u, v, line);
+    if (d < 0.0021) c = mix(c, a, clamp01((0.0021 - d) / 0.0014) * (0.3 + noise(u, v, 16, 445) * 0.4));
+  }
+  return c;
+}
+
 const PAINTERS: Record<PatternId, Painter> = {
   worn_boards: wornBoardsPaint,
   sandbags: sandbagPaint,
@@ -1213,13 +1247,14 @@ const PAINTERS: Record<PatternId, Painter> = {
   silt: siltPaint,
   stepped_band: steppedBandPaint,
   fan_tile: fanTilePaint,
+  pavement: pavementPaint,
 };
 
 const cache = new Map<string, Uint8Array>();
 
 /** Fine patterns (hieroglyphs, mosaics, cobbles, half-timbering, roof tiles, decking, shingle, ice, prefab panels, sandstone ashlar, dome tiles, zellige, rugs, lattices, temple carvings, inlay, roots, slabs, bay lines, studs, graffiti, fallen plaster) are painted at twice the usual size so their shapes read. */
 const FINE_PATTERNS = new Set<PatternId>(['glyphs', 'glyphs_painted', 'mosaic', 'cobbles', 'timber', 'pantiles', 'decking', 'pebbles', 'ice', 'prefab', 'sandstone_ashlar', 'scales', 'zellige', 'rug', 'lattice', 'fret', 'relief', 'inlay', 'roots', 'slabs', 'sandbags', 'parking_bays', 'tactile', 'graffiti', 'spalled_plaster']);
-export const patternSize = (def: MaterialDefinition): number => (def.pattern === 'worn_boards' ? 512 : FINE_PATTERNS.has(def.pattern) ? 256 : 128);
+export const patternSize = (def: MaterialDefinition): number => (def.pattern === 'worn_boards' || def.pattern === 'pavement' ? 512 : FINE_PATTERNS.has(def.pattern) ? 256 : 128);
 
 /** RGBA pixels for a material's pattern (cached per material). */
 export function materialPixels(def: MaterialDefinition, size = 128): Uint8Array {

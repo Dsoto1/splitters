@@ -203,6 +203,12 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
   { id: 'core.mown_lawn', displayName: 'Mown Lawn', category: 'Ground', pattern: 'plain', base: '#617833', accent: '#617833', scale: 3, shine: 0.08, texture: 'Grass005', surface: 'grass' },
   // design: An old floor of staggered limestone slabs, stained and rubbed (St. Jasper's chapel). Its photo is no brighter than the floor should look, so it is right under any light: a floor under open windows gets more than full light, where a tint does nothing.
   { id: 'core.worn_flagstones', displayName: 'Worn Flagstones', category: 'Tile', pattern: 'plain', base: '#a0927f', accent: '#a0927f', scale: 4, shine: 0.1, texture: 'Tiles143', surface: 'stone' },
+  // design: The pavements of City Street and City Crossroads: concrete slabs' faces with old stains and two hairline cracks a repeat, painted in-house at 512 px. The joints aren't in it (the tiles draw them), so it lies on any slab. Accent: the stains and cracks. Lifted in shade, as the street's other two: a street lies under long shadows and must still read as one.
+  { id: 'core.city_pavement', displayName: 'City Pavement', category: 'Stone', pattern: 'pavement', base: '#5d5c5b', accent: '#323130', scale: 7, shine: 0.05, surface: 'concrete', shadeLift: 0.35 },
+  // design: City Street's road: Asphalt's own picture (no second copy), lifted in shade.
+  { id: 'core.city_asphalt', displayName: 'City Asphalt', category: 'Ground', pattern: 'plain', base: '#7a7a7a', accent: '#7a7a7a', scale: 4, shine: 0.08, texture: 'Asphalt031', surface: 'concrete', ballistic: 'soil', shadeLift: 0.35 },
+  // design: City Street's lines and the crossings' stripes: White Plaster's own picture (no second copy), lifted in shade.
+  { id: 'core.city_road_paint', displayName: 'City Road Paint', category: 'Paint', pattern: 'plain', base: '#bebebc', accent: '#bebebc', scale: 3, shine: 0.08, texture: 'PaintedPlaster017', surface: 'concrete', shadeLift: 0.35 },
 ];
 
 /** Themes: each surface slot's default material and tint, and the sky colour. */
