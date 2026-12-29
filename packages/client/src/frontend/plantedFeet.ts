@@ -9,8 +9,9 @@ import { freshWorld } from '../game/freshWorld.ts';
 /**
  * The menu's figure stands on its floor (owner, 28 Dec 2026: the feet dangled). The standing clips are a rifleman's, made for other
  * proportions: one foot before the other, the toes pointing down, the soles up to 6 cm over the floor or 4 cm under it, and a body that hovers
- * in play hung over it. Here both feet stay where the body was bound, which is a relaxed stance with flat soles; the hips, all above them and
- * what the hands hold move as the clips have them, a little higher, and the knees follow. Matches don't use this.
+ * in play hung over it. Here both feet keep flat soles, as the body was bound, and stand at ease (owner, 29 Dec 2026: with the boots side by
+ * side a figure stood to attention): room between the feet, the left a little ahead, the toes a little out, the body more over the right leg.
+ * The hips, all above them and what the hands hold move as the clips have them, a little higher, and the knees follow. Matches don't use this.
  */
 
 type Side = 'l' | 'r';
@@ -28,18 +29,31 @@ interface Leg {
   shin: Vector3;
   turns: [thigh: Quaternion, calf: Quaternion, foot: Quaternion];
   toes: Quaternion;
+  /** Where its knee points, in the skeleton's space: over the toes. */
+  ahead: Vector3;
 }
 
 /** A leg stretches to this share of its length: a knee quite straight looks locked. */
-const REACH = 0.99;
+const REACH = 0.985;
+/** At ease, in shares of a leg's length: how far the left foot is ahead of the hips and the right behind them, and the room between the boots. */
+const STEP = { l: 0.1, r: -0.07 };
+const ROOM = 0.08;
+/** The left foot makes this share of the room, so the body stands more over the right leg. */
+const FREE = 0.65;
+/** How far (rad) the toes turn out. */
+const TOES_OUT = { l: 0.16, r: 0.1 };
 /** Some bodies were bound with one foot up to this much (m) higher than the other. */
 const EVEN = 0.05;
 
 const up = Vector3.UpReadOnly;
 
-/** How high (m) the lowest point of each foot is over the origin's floor, as the body stands now; null: it has no feet. */
-function soles(ch: Pick<CharacterInstance, 'meshes'>): Record<Side, number> | null {
+/**
+ * How high (m) the lowest point of each foot is over the origin's floor, as the body stands now, and how much room (m) is between the two
+ * boots along `across` (from the left to the right, in the world); null: it has no feet.
+ */
+function soles(ch: Pick<CharacterInstance, 'meshes'>, across: Vector3): (Record<Side, number> & { room: number }) | null {
   const low = { l: Infinity, r: Infinity };
+  const inner = { l: -Infinity, r: Infinity };
   const [at, y] = [new Vector3(), new Vector3()];
   for (const m of ch.meshes) {
     const bones = m.skeleton?.bones;
@@ -48,26 +62,32 @@ function soles(ch: Pick<CharacterInstance, 'meshes'>): Record<Side, number> | nu
     // Which foot a bone's skin is on (some bodies' soles hang on the shin), and what brings a vertex of it into the world.
     const parts = bones.map((b) => {
       const joint = b.getTransformNode();
-      return { side: /^(?:foot|ball|calf)\w*_([lr])$/.exec(joint?.name ?? '')?.[1] as Side | undefined, world: joint ? b.getAbsoluteInverseBindMatrix().multiply(freshWorld(joint)) : null };
+      return { side: /^(?:foot|ball|calf)\w*_([lr])$/.exec(joint?.name ?? '')?.[1] as Side | undefined, boot: /^(?:foot|ball)/.test(joint?.name ?? ''), world: joint ? b.getAbsoluteInverseBindMatrix().multiply(freshWorld(joint)) : null };
     });
     for (let v = 0; v < points.length / 3; v++) {
       let most = v * 4;
       for (let k = most + 1; k < v * 4 + 4; k++) if (share[k]! > share[most]!) most = k;
       const side = parts[of[most]!]?.side;
       if (!side) continue;
-      let high = 0;
+      let [high, along] = [0, 0];
       at.set(points[v * 3]!, points[v * 3 + 1]!, points[v * 3 + 2]!);
       for (let k = v * 4; k < v * 4 + 4; k++) {
         const { world } = parts[of[k]!] ?? {};
-        if (world && share[k]! > 0) high += Vector3.TransformCoordinatesToRef(at, world, y).y * share[k]!;
+        if (!world || !(share[k]! > 0)) continue;
+        Vector3.TransformCoordinatesToRef(at, world, y);
+        high += y.y * share[k]!;
+        along += Vector3.Dot(y, across) * share[k]!;
       }
       low[side] = Math.min(low[side], high);
+      if (!parts[of[most]!]!.boot) continue;
+      inner[side] = side === 'l' ? Math.max(inner.l, along) : Math.min(inner.r, along);
     }
   }
   if (!Number.isFinite(low.l + low.r)) return null;
   // (Higher than that: its sole hangs on some other joint, Brickman's on the other foot's. Bound, both stand on one floor.)
   const floor = Math.min(low.l, low.r);
-  return Math.abs(low.l - low.r) > EVEN ? { l: floor, r: floor } : low;
+  const room = Number.isFinite(inner.r - inner.l) ? inner.r - inner.l : 0;
+  return Math.abs(low.l - low.r) > EVEN ? { l: floor, r: floor, room } : { ...low, room };
 }
 
 /** The way from one place to another. */
@@ -88,9 +108,10 @@ const metre = (space: SkeletonSpace) => space.point(up).subtractInPlace(space.po
  * hovers in play stands here like everyone else; one without feet (a sheet, a wheel, a ball of snow) moves as it does in play.
  */
 export function plantFeet(scene: Scene, ch: CharacterInstance): void {
-  const low = ch.locomotion === 'roll' ? null : soles(ch);
-  const root = ch.joints.get('root');
-  if (!low || !root) return;
+  const [root, left, right] = ['root', 'thigh_l', 'thigh_r'].map((n) => ch.joints.get(n));
+  if (ch.locomotion === 'roll' || !root || !left || !right) return;
+  const low = soles(ch, way(freshWorld(left).getTranslation(), freshWorld(right).getTranslation()).normalize());
+  if (!low) return;
   const space = new SkeletonSpace(root);
   const high = metre(space);
   const legs: Leg[] = [];
@@ -106,11 +127,27 @@ export function plantFeet(scene: Scene, ch: CharacterInstance): void {
       shin: way(knee, ankle),
       turns: [space.rot(thigh), space.rot(calf), space.rot(foot)],
       toes: ball.rotationQuaternion.clone(),
+      ahead: Vector3.Zero(),
     });
   }
   // The knees bend the way the body faces: across its hips, to the toes' side.
   const ahead = Vector3.Cross(high, way(legs[0]!.hip, legs[1]!.hip)).normalize();
   if (Vector3.Dot(ahead, toes) < 0) ahead.scaleInPlace(-1);
+  // At ease: worked out once, for this body's legs and boots.
+  const long = Math.min(...legs.map((l) => Vector3.Distance(l.hip, l.knee) + l.shin.length()));
+  const sideways = way(legs[0]!.hip, legs[1]!.hip);
+  sideways.subtractInPlace(ahead.scale(Vector3.Dot(sideways, ahead))).normalize();
+  const wider = Math.max(0, ROOM * long - low.room * high.length());
+  legs.forEach((l, i) => {
+    const side = i ? 'r' : 'l';
+    l.ankle.addInPlace(ahead.scale(STEP[side] * long)).addInPlace(sideways.scale(wider * (i ? 1 - FREE : -FREE)));
+    // About the vertical alone: the sole stays flat. (Which way round is out depends on the skeleton's own space: from ahead to its side.)
+    const out = Quaternion.Identity();
+    const toward = ahead.scale(Math.cos(TOES_OUT[side])).addInPlace(sideways.scale((i ? 1 : -1) * Math.sin(TOES_OUT[side])));
+    Quaternion.FromUnitVectorsToRef(ahead, toward.normalize(), out);
+    l.turns[2] = out.multiply(l.turns[2]);
+    l.ahead = toward;
+  });
   delete ch.locomotion;
   delete ch.hover;
   delete ch.hoverPose;
@@ -129,7 +166,7 @@ export function plantFeet(scene: Scene, ch: CharacterInstance): void {
       for (const [j, turn] of turns) j.rotationQuaternion!.copyFrom(turn);
     });
     // (The figure itself goes up, not its hips: a gun in its hands hangs on it.)
-    ch.root.position.y += stand(new SkeletonSpace(root), legs, ahead) / ((ch.root.parent as TransformNode | null)?.absoluteScaling.y || 1);
+    ch.root.position.y += stand(new SkeletonSpace(root), legs) / ((ch.root.parent as TransformNode | null)?.absoluteScaling.y || 1);
   });
   ch.root.onDisposeObservable.addOnce(() => {
     scene.onBeforeAnimationsObservable.remove(back);
@@ -138,7 +175,7 @@ export function plantFeet(scene: Scene, ch: CharacterInstance): void {
 }
 
 /** Sets the legs for a body that comes up by the height (m) it gives back: as high as both legs reach. */
-function stand(space: SkeletonSpace, legs: readonly Leg[], ahead: Vector3): number {
+function stand(space: SkeletonSpace, legs: readonly Leg[]): number {
   const high = metre(space);
   const size = high.length();
   high.scaleInPlace(1 / size);
@@ -156,7 +193,7 @@ function stand(space: SkeletonSpace, legs: readonly Leg[], ahead: Vector3): numb
     const to = way(hip, l.ankle).subtractInPlace(down);
     const far = Math.min(to.length(), (thigh + shin) * 0.9999);
     to.normalize();
-    const bend = ahead.subtract(to.scale(Vector3.Dot(ahead, to))).normalize();
+    const bend = l.ahead.subtract(to.scale(Vector3.Dot(l.ahead, to))).normalize();
     const cos = Math.min(1, (thigh * thigh + far * far - shin * shin) / (2 * thigh * far));
     const knee = to.scale(thigh * cos).addInPlace(bend.scaleInPlace(thigh * Math.sqrt(1 - cos * cos)));
     space.setRot(l.thigh, turned(l.turns[0], way(l.hip, l.knee), knee), 1);
