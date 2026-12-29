@@ -390,6 +390,8 @@ const RULES = [
   // check's day scene walks up to a row of shop shelves and away: flashing5's `shelves` and `shelffade`).
   [/^packages\/client\/src\/game\/(propBatches|propFade|propLod|propMerge|kitOne)\.ts$/, [...MAP_FLOWS, 'scenery', 'setpieces', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],
   [/^packages\/client\/src\/game\/(scenarioVisuals|scenarioState|pickupVisuals|propVisuals|canopyVisuals|cityVisuals|creatureAnimator|gait|torsoSurface|minimap|perfProbe)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'zombies', ...CHARACTER_FLOWS, ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2'], ['client']],
+  // A loose barrel giving way to who pushes it, for each player on the screen.
+  [/^packages\/client\/src\/game\/barrelGive\.ts$/, ['offline', 'coverage', 'outpost', 'physicsfx', 'splitscreen6'], ['client']],
   // (The match's sounds: as the row above, and a second player's own sounds on a shared screen in `splitscreen8`.)
   [/^packages\/client\/src\/game\/sessionAudio\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'zombies', ...CHARACTER_FLOWS, ...FLASHING_FLOWS, 'splitscreen8'], ['client']],
   // The borders past the map's edge: as the row below, and MapMaker's choice per side in `editorenv` (it draws the coast
