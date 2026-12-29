@@ -188,6 +188,29 @@ describe('spare bodies stay in the world, out of the way (STJ-BODIES)', () => {
     w.free();
   });
 
+  it('given up twice, one is still only one spare', () => {
+    const w = world();
+    const q = { x: 0, y: 0, z: 0, w: 1 };
+    const box = { kind: 'box', half: { x: 0.1, y: 0.1, z: 0.1 } } as const;
+    const cap = { kind: 'capsule', halfHeight: 0.2, radius: 0.1 } as const;
+    const a = w.addBody(box, { x: 0, y: 1, z: 0 }, q, 'debris');
+    w.remove(a);
+    w.remove(a);
+    expect(w.addBody(box, { x: 0, y: 1, z: 0 }, q, 'debris')).toBe(a);
+    expect(w.addBody(box, { x: 2, y: 1, z: 0 }, q, 'debris')).not.toBe(a);
+    const p = w.takeRagdollBody('k', cap, { x: 4, y: 1, z: 0 }, q);
+    w.parkRagdollBody('k', p);
+    w.parkRagdollBody('k', p);
+    expect(w.pooledOut).toBe(0);
+    expect(w.takeRagdollBody('k', cap, { x: 4, y: 1, z: 0 }, q)).toBe(p);
+    expect(w.takeRagdollBody('k', cap, { x: 6, y: 1, z: 0 }, q)).not.toBe(p);
+    // In play again, it can be given up again.
+    w.remove(a);
+    w.step(1 / 60);
+    expect(a.translation().y).toBeLessThan(-900);
+    w.free();
+  });
+
   it('are kept up to a number', () => {
     const w = world();
     const n = w.world.bodies.len();

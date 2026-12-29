@@ -453,6 +453,7 @@ export class EffectsWorld {
 
   /** Give a ragdoll part back to the pool (its joints must be gone). */
   parkRagdollBody(key: string, body: RAPIER.RigidBody): void {
+    if (this.away.has(body.handle)) return;
     this.pooledOut--;
     const shape = this.shapes.get(body.handle);
     if (!shape) {
@@ -470,13 +471,14 @@ export class EffectsWorld {
 
   /** A body no longer needed. */
   remove(body: RAPIER.RigidBody): void {
+    // (Asked twice, it would be two spares, and two chunks would share it.)
+    if (this.away.has(body.handle)) return;
     if (this.debris.has(body.handle) && this.spareDebris.length < SPARE_DEBRIS_MAX) {
       this.sendAway(body);
       this.spareDebris.push(body);
       return;
     }
     this.debris.delete(body.handle);
-    this.away.delete(body.handle);
     removeBodyQuick(this.world, body);
   }
 
