@@ -658,8 +658,9 @@ export type GameEvent =
  */
 export interface ScenarioSnapshot {
   /** Entity states as [entity index, a, b]. door: open 0..100, locked; button: enabled, lit; destructible: health %, 0;
-   *  zone: enabled, players inside; trap: flags (TRAP_* bits), 0. */
-  es?: [number, number, number][];
+   *  zone: enabled, players inside; trap: flags (TRAP_* bits), 0.
+   *  A door that opens away from people has a fourth number, -1, while it stands to its -z side (older pages read three). */
+  es?: [number, number, number, number?][];
   /** Every objective's state (index into OBJECTIVE_STATES), when any changed. */
   ob?: number[];
   /** Visible running timers as [timer index, seconds left], when the list changed. */

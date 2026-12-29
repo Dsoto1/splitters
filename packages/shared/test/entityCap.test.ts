@@ -9,6 +9,7 @@ import {
   SnapshotDecoder,
   SnapshotStream,
   encodeSnapshots,
+  type ScenarioSnapshot,
   initPhysics,
   loadMap,
   migrateMapDocument,
@@ -127,7 +128,7 @@ describe('the entity cap: 8,192 a map', () => {
     // The snapshot stream: the last door's state, by its index, through encode and decode.
     const decoder = new SnapshotDecoder();
     const stream = new SnapshotStream();
-    let seen: [number, number, number] | undefined;
+    let seen: NonNullable<ScenarioSnapshot['es']>[number] | undefined;
     for (let i = 0; i < SNAPSHOT_INTERVAL_TICKS * 2; i++) {
       pending.push(...match.step());
       if (match.tick % SNAPSHOT_INTERVAL_TICKS) continue;

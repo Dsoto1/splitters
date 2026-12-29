@@ -588,29 +588,49 @@ export const trapDamage = (e: Extract<MapEntity, { kind: 'trap' }>): number => e
 
 // ---------------------------------------------------------------- collision bodies
 
+type DoorEntity = Extract<MapEntity, { kind: 'door' }>;
+/** How a door's leaves move: doorMotion, but for a test with a door of its own. */
+export type DoorMotionOf = (e: DoorEntity) => readonly LeafMotion[];
+interface DoorBodies {
+  motion: readonly LeafMotion[];
+  leaves: RAPIER.Collider[];
+  /** What stops bodies at a door that swings (its leaves stop shots only once they move). */
+  bar: RAPIER.Collider | null;
+}
+/** A swinging door lets bodies through from this far open. */
+export const SWING_ROOM = 0.5;
+
 /**
  * Colliders for doors and destructibles. The server and each predicting
  * client build the same bodies from the map and drive them from the same
  * entity state, so movement against doors predicts like static walls.
  */
 export class ScenarioBodies {
-  private readonly doors = new Map<number, RAPIER.Collider[]>();
+  private readonly doors = new Map<number, DoorBodies>();
   /** Each scenario body's colliders (one, or a breakable prop's `parts`). */
   private readonly solids = new Map<number, RAPIER.Collider[]>();
   /** A breakable wall's remains (sim/breakWalls.ts): they collide once it is broken. */
   private readonly remains = new Map<number, RAPIER.Collider[]>();
   private readonly byHandle = new Map<number, number>();
   private readonly doorOpen = new Map<number, number>();
+  private readonly doorSide = new Map<number, 1 | -1>();
 
   constructor(
     private readonly physics: PhysicsWorld,
     private readonly map: MapDocument,
+    private readonly motionOf: DoorMotionOf = doorMotion,
   ) {
     const dynamic = dynamicBlockIds(map);
     map.entities.forEach((e, i) => {
       if (e.kind === 'door') {
-        const leaves = doorLeaves(e, 0).map((b) => physics.createBox(b.center, b.half, b.yaw));
-        this.doors.set(i, leaves);
+        const motion = this.motionOf(e);
+        const leaves = motion.map((m) => {
+          const b = leafBox(m, entityPos(e), e.yaw, 0);
+          return physics.createBox(b.center, b.half, b.yaw);
+        });
+        const way = doorway(e);
+        const bar = motion.some((m) => m.kind === 'swing') ? physics.createBox(way.center, { ...way.half, z: DOOR.thickness / 2 }, way.yaw, undefined, true) : null;
+        this.doors.set(i, { motion, leaves, bar });
         this.doorOpen.set(i, 0);
         for (const c of leaves) this.byHandle.set(c.handle, i);
         this.setDoorOpen(i, e.startOpen ? 1 : 0);
@@ -659,20 +679,43 @@ export class ScenarioBodies {
     return this.byHandle.get(handle);
   }
 
-  setDoorOpen(index: number, open: number): void {
-    const leaves = this.doors.get(index);
+  /** Whether a door swings away from whoever opens it: the side it went to is part of its state then. */
+  opensAway(index: number): boolean {
+    return !!this.doors.get(index)?.motion.some((m) => m.kind === 'swing' && m.into === 'away');
+  }
+
+  /** The side a door that opens away from people stands or last stood on, along its z. */
+  sideOf(index: number): 1 | -1 {
+    return this.doorSide.get(index) ?? 1;
+  }
+
+  /** Seconds a door takes from shut to open (its slowest leaf). */
+  doorSeconds(index: number): number {
+    return Math.max(...(this.doors.get(index)?.motion.map((m) => m.seconds) ?? [DOOR.travelSeconds]));
+  }
+
+  /** A door's leaves at `open` 0..1; `side`: where one that opens away from people went, along the door's z. */
+  setDoorOpen(index: number, open: number, side: 1 | -1 = 1): void {
+    const door = this.doors.get(index);
     const e = this.map.entities[index];
-    if (!leaves || e?.kind !== 'door' || this.doorOpen.get(index) === open) return;
+    if (!door || e?.kind !== 'door' || (this.doorOpen.get(index) === open && this.sideOf(index) === side)) return;
     this.doorOpen.set(index, open);
-    const boxes = doorLeaves(e, open);
-    leaves.forEach((c, k) => {
-      const b = boxes[k]!;
-      // (A leaf of a door made of parts turns as well.)
-      if (doorMake(e.style)) this.physics.setBoxTransform(c, b.center, yawRot(b.yaw));
-      else this.physics.moveBox(c, b.center);
+    this.doorSide.set(index, side);
+    door.leaves.forEach((c, k) => {
+      const m = door.motion[k]!;
+      const b = leafBox(m, entityPos(e), e.yaw, open, side);
+      if (m.kind === 'swing') {
+        // Shut, a wall like any other. Once it moves it stops shots wherever it stands, and never a body: nobody is caught by it.
+        this.physics.setBoxPose(c, b.center, b.yaw);
+        this.physics.setShotsOnly(c, open > 0);
+        return;
+      }
+      this.physics.moveBox(c, b.center);
+      // Fully open leaves sit inside the wall; disabling them keeps the doorway clean for movement and shots.
+      this.physics.setBoxEnabled(c, open < 0.999);
     });
-    // Fully open leaves sit inside the wall; disabling them keeps the doorway clean for movement and shots.
-    for (const c of leaves) this.physics.setBoxEnabled(c, open < 0.999);
+    // What stops bodies at a swinging door stands still in the doorway until there is room to go through.
+    if (door.bar) this.physics.setBoxEnabled(door.bar, open < SWING_ROOM);
   }
 
   /** Put a physics barrel's cylinder where its body is (`center`: the cylinder's middle). */

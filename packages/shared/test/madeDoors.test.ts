@@ -290,7 +290,8 @@ describe('a door made of parts', () => {
     const doc: MapDocument = { ...blank(), entities: [door('dorm')] };
     const physics = new PhysicsWorld([]);
     const bodies = new ScenarioBodies(physics, doc);
-    const reach = (x: number) => physics.raycastWorld({ x, y: 1.2, z: -3 }, { x: 0, y: 0, z: 1 }, 6);
+    // (A shot's way: on its way or open, a leaf that swings stops shots, not bodies.)
+    const reach = (x: number) => physics.raycastHit({ x, y: 1.2, z: -3 }, { x: 0, y: 0, z: 1 }, 6)?.dist ?? null;
     const shut = [-0.8, 0, 0.8].map(reach);
     for (const r of shut) expect(r).toBeCloseTo(3 - 0.04, 3);
     bodies.setDoorOpen(0, 0.5);

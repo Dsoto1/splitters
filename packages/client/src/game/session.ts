@@ -205,6 +205,7 @@ import { BULLET_SPEED } from './impactVisuals.ts';
 import { bindFullscreenButton, browserTookEscape, dropLateMouse, isFullscreen, pageHoldsEscape, releasePointer, requestMouse, toggleFullscreen } from '../fullscreen.ts';
 import { testMode } from '../testMode.ts';
 import { frameBudgetMs, governor } from './frameGovernor.ts';
+import { doorSoundIds } from './doorSounds.ts';
 import { EventFx, fxBudgetFrom } from './eventFx.ts';
 import { PAD, hintMode, lastPadIndex, onPadPress, setFirstPad } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
@@ -3408,6 +3409,7 @@ export class GameSession {
             if (id) this.opts.audio.want([id]);
           }
           if (loaded.map.entities.some((e) => e.kind === 'mount')) this.opts.audio.want(ENGINE_SOUNDS);
+          this.opts.audio.want(doorSoundIds(loaded.map));
         }
         // The characters' files first, from here (the map asks for its props and every gun as it builds): prepareMatch.
         // The match's own guns (what everyone starts with, the set's, the pickups') go with the map's props, ahead of
@@ -3523,6 +3525,7 @@ export class GameSession {
           this.sfx.gameplayMoment(key, at);
         });
         this.scenario = new ScenarioState(loaded.map, physics);
+        this.scenario.onDoorShuts = (i) => void (document.hidden || this.sfx.door(i, 'close'));
         if (this.scenario.movers.defs.length) this.local.platforms = this.scenario;
         if (this.local.portals.length) this.local.portalOn = this.scenario.portalOn;
         this.mounts = new MountState(loaded.map, physics);
@@ -3762,6 +3765,7 @@ export class GameSession {
         const simMs = (msg.tick * 1000) / TICK_RATE;
         for (const ev of msg.ev) {
           if (ev.e === 'spawn') this.riderPlacement.forget(ev.s);
+          if (ev.e === 'door') this.scenario?.doorSet(ev.i, !!ev.open);
           // (Back in play: the box about your death goes here too. Down and back between two pictures, the page behind another
           // tab, the loop below never saw you out of play, and the box stayed up for the whole new life.)
           if (ev.e === 'spawn' && ev.s === this.slot) this.hideRecap();
