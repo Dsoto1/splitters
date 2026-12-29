@@ -6,9 +6,10 @@
       "id": "kit.seat.chair",
       "displayName": "Chair",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a wooden chair with a slatted or ladder back, the size of the Kenney chair (0.404 \u00d7 0.95 \u00d7 0.404 m)."
+        "1": "First version: a wooden chair with a slatted or ladder back, the size of the Kenney chair (0.404 \u00d7 0.95 \u00d7 0.404 m).",
+        "2": "Drawn again (look only): tapered legs, a back that leans, a bowed crest rail, an eased seat on an apron, round stretchers. Size, solid, looks and breaking as before."
       },
       "size": [
         0.404,
@@ -22,7 +23,7 @@
         "debris": "#8a5a32"
       },
       "generator": {
-        "kind": "seat",
+        "kind": "woodchair",
         "seat": 0.485,
         "seatT": 0.035,
         "leg": 0.04,

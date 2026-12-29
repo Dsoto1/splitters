@@ -109,9 +109,10 @@
       "id": "kit.table.desk",
       "displayName": "Desk",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a desk with a drawer pedestal, a panel leg and a modesty panel, the size of the Kenney desk (1.529 × 0.8 × 0.816 m)."
+        "1": "First version: a desk with a drawer pedestal, a panel leg and a modesty panel, the size of the Kenney desk (1.529 × 0.8 × 0.816 m).",
+        "2": "Drawn again (look only): an eased top, a pedestal on a plinth, drawers in dark joints with pulls, a drawer over the knees, a framed end and a modesty panel. Size, solid, looks and breaking as before."
       },
       "size": [
         1.529,
@@ -125,7 +126,7 @@
         "debris": "#8a5a32"
       },
       "generator": {
-        "kind": "table",
+        "kind": "writingdesk",
         "style": "desk",
         "top": 0.04,
         "leg": 0.04,
