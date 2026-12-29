@@ -19,6 +19,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker's check tells you when a set piece or structure marked breakable has no wall that can break (its walls are built of blocks or models).
 - MapMaker's orange mark for breakable walls now shows on the front of a building, not only on the wall hidden behind it.
 
+- Updating the public server takes larger versions of the game (up to 1.5 GiB), checks for disk space first, and says plainly why a download failed.
 
 - **Seven famous people join Historical:** Annie Oakley, Amelia Earhart, Cleopatra, Leonardo da Vinci, Harry Houdini, Joan of Arc and Rasputin, each with their own painting in Collection and on Home.
 - Home on a computer shows more of your character's painting: it is a little smaller, and the footer no longer cuts off its foot. In Cyber Commando Ziggy's painting the stray mark under his right eye is gone, and Albert Einstein no longer squints in his.

@@ -313,31 +313,46 @@ the release job publishes that check run's package (kept 14 days), so `main`
 ships the very bytes the check run tested (it builds again only if that
 package has expired).
 
-**The package's size.** The box's updater downloads and verifies up to 1 GiB
-(1,073,741,824 bytes: curl's `--max-filesize` and cosign's limit in
-`infra/tiletrigger-update.sh`). `client-release.sh package` refuses a larger
-one, so a change that would outgrow the box goes red on its check branch;
-`publish` asks again before anything is uploaded (main publishes its check
-run's package without packing it again). It warns from 999 MiB on. On 2026-12-29 main's package (`fd0ea6319`) was
-1,073,957,396 bytes, 216 kB over, and the page could not be updated: the
-installer stopped at the download (curl error 63) and the old page stayed.
-What cured it: the build leaves out the 234 characters' own first-person arms
-(94 MB), which the game stopped asking for when everyone got the universal
-arms (`packages/client/unwornArmsPlugin.ts`). Raising the box's limit is a
-change to `infra/`, under the hub rule: raise both numbers there first, let
-the box take that updater, then raise `BOX_LIMIT`.
+**The package's size.** Two limits, and the first must never be over the second:
+
+| | Limit | Where |
+|---|---|---|
+| What CI publishes | 1 GiB (1,073,741,824 bytes); a warning from 999 MiB on | `BOX_LIMIT` in `tools/ci/client-release.sh` |
+| What the box takes, from updater revision 2 on | 1.5 GiB (1,610,612,736 bytes) | `ARCHIVE_LIMIT` in `infra/tiletrigger-update.sh` |
+| What the box takes, updaters before that | 1 GiB | curl's `--max-filesize` and cosign's limit there |
+
+`client-release.sh package` refuses a larger package, so a change that would
+outgrow the box goes red on its check branch; `publish` asks again before
+anything is uploaded (main publishes its check run's package without packing it
+again). **`BOX_LIMIT` stays at 1 GiB until the live box runs updater revision 2**
+(`sudo tiletrigger-update --status` says so in its `updater:` line); raising it
+is a later commit of its own.
+
+On 2026-12-29 main's package (`fd0ea6319`) was 1,073,957,396 bytes, 216 kB over,
+and the page could not be updated: the installer stopped at the download (curl
+error 63) and the old page stayed. What cured it: the build leaves out the 234
+characters' own first-person arms (94 MB), which the game stopped asking for when
+everyone got the universal arms (`packages/client/unwornArmsPlugin.ts`).
 
 **On the box** (`sudo tiletrigger-update`, from `infra/tiletrigger-update.sh`):
 
 1. Which commit: `main-latest`'s `build.json` (default), `--release vX.Y.Z`,
    `--channel stable` (the newest release), `--sha <commit>`, or
    `--branch check/<name>` (its head; its build from `check-builds`).
-2. Download `tiletrigger-client-<sha>.tar.gz`, `.json`, `.sha256` and
-   `.sigstore.json` (HTTPS only; 968 MB for 0.12.0 in December 2026, 303 MB for
+2. Check the disk has room for the archive, the unpacked site beside the kept
+   builds and 512 MiB to spare (asked again, with the verified archive's real
+   contents, before unpacking); too little stops it there, saying how much is
+   needed and free. It never deletes a kept build to make room. Then download
+   `tiletrigger-client-<sha>.tar.gz`, `.json`, `.sha256` and
+   `.sigstore.json` (HTTPS only; at most 1.5 GiB for the archive and 1 MiB for
+   each of the others; given up when it stays under 50 kB/s, four tries of a minute, or after 45 minutes. A
+   failed transfer stops there with the reason, and leaves nothing behind; 968 MB for 0.12.0 in December 2026, 303 MB for
    0.10.0 a month before; GitHub takes at most 2 GB a file).
 3. Verify: SHA-256 sums; the build-provenance attestation (made by this
    repository's `ci.yml` on `main`, a `v*` tag or, for `--branch`, a
-   `check/**` branch, for this very commit); only plain files and folders,
+   `check/**` branch, for this very commit; cosign is given the archive's
+   SHA-256, worked out on the box from the file, since it would read the whole
+   file into memory: 3.4 GB for 1.5 GiB); only plain files and folders,
    all inside the site. Anything off: refused, nothing changes.
 4. Unpack into `/opt/tiletrigger-site/releases/<sha>/site` (root-owned; the
    hub can read it, not change it).
@@ -381,6 +396,83 @@ building (wait for CI, pick a published build, or pass `--build-here`
 deliberately; `infra/deploy-multiplayer.sh --build-here` also grows the swap
 to the 4 GB such a build needs).
 
+**The updater updates itself** from the commit it installed, for the next run,
+unless that commit's updater is of a lower revision (`UPDATER_REV`): an older
+build or a rollback doesn't bring an old limit back. An updater before revision 2
+doesn't know this: with one of those, installing an older commit does.
+
+#### Refreshing only the updater (once, for the 1.5 GiB limit)
+
+**Not to be run before the owner's own approval for that day.** It is needed only
+if a package over 1 GiB must be installed before the box has installed a commit
+with updater revision 2: installing such a commit the normal way brings the new
+updater by itself.
+
+It changes one file, `/usr/local/bin/tiletrigger-update`. It installs no site and
+doesn't restart the hub. On anything unexpected it stops and leaves the old
+updater in place. `SHA` is a full commit on `main`, `WANT` the SHA-256 of
+`infra/tiletrigger-update.sh` at that commit; the lead fills both in after
+landing (`git show <sha>:infra/tiletrigger-update.sh | sha256sum`). As it stands
+here it refuses to run.
+
+<!-- updater-refresh: infra/test/update-dry-run.sh runs this very block -->
+```bash
+sudo bash <<'REFRESH'
+{
+set -euo pipefail
+umask 077
+SHA=FILL_IN_AFTER_LANDING
+WANT=FILL_IN_AFTER_LANDING
+BIN=/usr/local/bin/tiletrigger-update
+KEPT=/root/tiletrigger-update.before-refresh
+URL="https://raw.githubusercontent.com/Dsoto1/splitters/$SHA/infra/tiletrigger-update.sh"
+stop() { echo "NOT REFRESHED: $*. The updater is still the old one." >&2; exit 1; }
+[[ "$SHA" =~ ^[0-9a-f]{40}$ && "$WANT" =~ ^[0-9a-f]{64}$ ]] || stop "SHA and WANT are not filled in"
+[ -f "$BIN" ] || stop "there is no $BIN on this machine"
+exec 9<>/opt/tiletrigger-site/state/lock || stop "no update lock found"
+flock -n 9 || stop "an update is running; wait for it to end"
+OLD="$(sha256sum < "$BIN" | cut -d' ' -f1)"
+TMP="$(mktemp -d /root/tt-refresh.XXXXXX)"
+trap 'rm -rf "$TMP" "$BIN.new"' EXIT
+curl -fsS --proto '=https' --max-time 60 --max-filesize 1048576 -o "$TMP/new" "$URL" </dev/null || stop "the download failed"
+GOT="$(sha256sum < "$TMP/new" | cut -d' ' -f1)"
+[ "$GOT" = "$WANT" ] || stop "the file's SHA-256 is $GOT, not $WANT"
+bash -n "$TMP/new" || stop "the file isn't a valid script"
+if [ "$OLD" != "$WANT" ]; then
+  install -o root -g root -m 700 "$BIN" "$KEPT" || stop "couldn't keep a copy of the old one"
+  install -o root -g root -m 755 "$TMP/new" "$BIN.new" || stop "couldn't write the new one"
+  [ "$(sha256sum < "$BIN.new" | cut -d' ' -f1)" = "$WANT" ] || stop "the written copy is wrong"
+  mv -fT "$BIN.new" "$BIN" || stop "couldn't put the new one in place"
+fi
+echo "Updater refreshed. No site was installed and the hub was not restarted."
+echo "before: $OLD (kept as $KEPT)"
+echo "now:    $(sha256sum < "$BIN" | cut -d' ' -f1)"
+"$BIN" --status </dev/null || echo "(The refresh is done; only the status above could not be read in full.)"
+}
+REFRESH
+```
+
+To undo it (the old updater back; again no site, no restart):
+
+<!-- updater-undo -->
+```bash
+sudo bash -c 'set -e; install -o root -g root -m 755 /root/tiletrigger-update.before-refresh /usr/local/bin/tiletrigger-update.new; mv -fT /usr/local/bin/tiletrigger-update.new /usr/local/bin/tiletrigger-update; sha256sum /usr/local/bin/tiletrigger-update'
+```
+
+Separate steps, each only with the owner's go for that day: the backup first,
+
+```
+sudo tiletrigger-backup
+```
+
+then the install, pinned to the full commit on `main` (this one switches the site,
+and restarts the hub if its code changed), and the look afterwards:
+
+```
+sudo tiletrigger-update --sha <full commit>
+sudo tiletrigger-update --status
+```
+
 **Automatic updates (off by default).** `sudo systemctl enable --now
 tiletrigger-update.timer` (or `infra/deploy-multiplayer.sh --auto-update on`)
 checks `main-latest` hourly (one small HTTPS request; random delay up to 15
@@ -416,7 +508,14 @@ HTTP, the real hub behind a stand-in `systemctl`): first install, no-op,
 site-only update without a restart, hub restart on hub changes, `--auto`,
 checksum mismatch, missing attestation, unsafe tarball, missing build,
 health-check failure and automatic rollback, `--rollback`, `--release`,
-`--channel stable`, pruning.
+`--channel stable`, pruning. Then the size cases: the 1 GiB updater failing on a
+larger archive as on 2026-12-29, the refresh block above (run as it stands here,
+with its paths, address and two values substituted), that archive installed, the
+next normal update, rollback, an older target, an archive over 1.5 GiB, too
+little disk, and transfers that break, stall, fail or are interrupted.
+`TT_TEST_DIST=tiny` skips packaging the built site five times;
+`TT_TEST_REAL=<folder>` with `TT_TEST_COSIGN` and `TT_TEST_TRUSTED_ROOT` uses a
+real published build over 1 GiB with its real signature.
 
 **Moving the live box to this (once).** Fast-forward `main` to this change
 and wait for its CI run to publish `main-latest` (the release job; the
