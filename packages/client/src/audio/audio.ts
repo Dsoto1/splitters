@@ -5,6 +5,8 @@ import { versioned } from '../assetUrl.ts';
 
 import { echoShareOf, ROOM, type EchoPlace, type RoomSize } from './roomEcho.ts';
 import { heardAs, nearestEar, type Ear } from './ears.ts';
+import { partsProven, SoundParts, type PartsSet } from './soundParts.ts';
+import { perfOn } from '../game/perfSwitches.ts';
 
 export const SOUND_BASE = `${import.meta.env.BASE_URL}sounds/`;
 /** The lines themselves are listed by the announcer (audio/announcer.ts), which loads with a match: not in the menu's first JS. */
@@ -376,6 +378,10 @@ export class AudioSystem {
   private master: GainNode | null = null;
   private buffers = new Map<string, AudioBuffer[]>();
   private voices: Voice[] = [];
+  /** The parts of the world's sounds, used again (soundParts.ts; `?perfoff=soundparts`: made new for each). */
+  readonly parts = new SoundParts();
+  /** Whether this browser may use them again (tests set it). */
+  reuseParts = partsProven();
   private readonly loops = new Set<LoopHandle & { kill(): void; place(): void }>();
   private loading: Promise<void> | null = null;
   /** Lazy sounds asked for (`want`), loaded with the rest; and each lazy sound's own load once started. */
@@ -847,8 +853,19 @@ export class AudioSystem {
     const buffer = list[opts.run === undefined ? Math.floor(Math.random() * list.length) : takeOf(opts.run, list.length)]!;
     src.buffer = buffer;
     src.playbackRate.value = (def.rate ?? 1) * (opts.rate ?? 1) * (1 + (Math.random() * 2 - 1) * (def.jitter ?? 0));
-    const gain = ctx.createGain();
-    gain.gain.value = (def.gain ?? 1) * (opts.gain ?? 1);
+    const loud = (def.gain ?? 1) * (opts.gain ?? 1);
+    // Another player's ear hears it (split screen): it goes where the listener hears it the same, and is kept there.
+    const hearer = near && near.ear > 0 ? this.others[near.ear - 1] : undefined;
+    // Air absorption: far sounds lose their top end.
+    const air = Math.min(opts.lowpass ?? 20000, Math.max(1200, 20000 / (1 + dist / 12)));
+    // A sound in the world goes through parts another one is done with (a suppressor's own filter comes between them: new ones).
+    let set: PartsSet | null = null;
+    if (at && !opts.muffle && this.reuseParts && perfOn('soundparts')) {
+      const p = hearer ? heardAs(at, hearer, this.listenerEar(), PLACE) : at;
+      set = this.parts.take(ctx, { gain: loud, lowpass: air, ref: range.ref, rolloff: range.rolloff, max: cull, x: p.x, y: p.y, z: -p.z });
+    }
+    const gain = set?.gain ?? ctx.createGain();
+    if (!set) gain.gain.value = loud;
     let tail: AudioNode = gain;
     src.connect(gain);
     if (opts.muffle) {
@@ -859,14 +876,12 @@ export class AudioSystem {
       tail.connect(mf);
       tail = mf;
     }
-    // Another player's ear hears it (split screen): it goes where the listener hears it the same, and is kept there.
-    const hearer = near && near.ear > 0 ? this.others[near.ear - 1] : undefined;
     let placed: PannerNode | null = null;
-    if (at) {
-      // Air absorption: far sounds lose their top end.
+    if (set) tail = placed = set.place;
+    else if (at) {
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.value = Math.min(opts.lowpass ?? 20000, Math.max(1200, 20000 / (1 + dist / 12)));
+      lp.frequency.value = air;
       const p = hearer ? heardAs(at, hearer, this.listenerEar(), PLACE) : at;
       const panner = new PannerNode(ctx, {
         panningModel: 'HRTF',
@@ -905,7 +920,8 @@ export class AudioSystem {
     }
     const bus = echo > 0 ? this.echoFor(room) : null;
     if (bus) {
-      send = ctx.createGain();
+      send = set?.send ?? ctx.createGain();
+      if (set) set.send = send;
       send.gain.value = Math.min(1, echo);
       tail.connect(send);
       send.connect(bus);
@@ -929,6 +945,7 @@ export class AudioSystem {
       const i = this.voices.indexOf(voice);
       if (i >= 0) this.voices.splice(i, 1);
       src.disconnect();
+      if (set) return this.parts.give(set, ctx.currentTime);
       tail.disconnect();
       send?.disconnect();
     };
@@ -1128,5 +1145,6 @@ export class AudioSystem {
   stopAll(): void {
     for (const v of [...this.voices]) this.stop(v);
     for (const l of [...this.loops]) l.stop(0.05);
+    this.parts.clear();
   }
 }
