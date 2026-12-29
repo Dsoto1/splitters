@@ -1364,8 +1364,8 @@ cold hearth), `kit.wall.panel_window` (dark panelling with a tall narrow window 
 `kit.door.walk_in` (a walk-in cooler's door, a still prop).
 **Doors made of parts** (`tools/content/kit/doors.mjs`, docs/design/2026-12-28-modular-doors.md; pictures docs/verify/2026-12-28-door-leaves):
 seven **leaves** without a frame, `kit.door.leaf_{dorm,panel,utility}` (1.88 × 2.54 m), `leaf_{entrance,gym}` (1.44 × 2.94),
-`leaf_chapel` (1.5 wide, its top on a round arch from 2.1 m at the hinge to 3.6 in the middle) and `leaf_gothic` (the same under
-a pointed arch: from 1.3 m, an arc of 2.51 m), and eight pieces of **hardware**,
+`leaf_chapel` (1.5 wide, its top on a round arch from 1.7 m at the hinge to 3.2 in the middle) and `leaf_gothic` (the same under
+a pointed arch: from 1 m to 3.2, an arc of 2.36 m, so the doorway's ring of stones still fits under a 3.5 m ceiling), and eight pieces of **hardware**,
 `kit.hardware.{straps,straps_chapel,straps_gothic,knob,lever,ring,pull,push_bar}`, in iron, brass and steel. A leaf is centred on x like every
 piece (hinge edge at −w/2, latch edge at +w/2), 8 cm thick and alike on both faces, so one model hangs on either post. The
 hardware's x = 0 is the leaf's edge: straps reach in from the hinge edge (+x), handles from the latch edge (−x), so any

@@ -1259,11 +1259,11 @@
       "category": "Gothic",
       "assetVersion": 1,
       "notes": {
-        "1": "First version: planks under half a round head (the Arched doorway's: springs at 2.1 m, 3.6 m at the crown), a nailed border along the curve. A leaf without its frame and its handles, for doors put together from parts (docs/design/2026-12-28-modular-doors.md; its hardware is kit.hardware.*): its hinge edge at x = -w/2, both faces alike, so turned half round it is the other hand's. As a still prop it collides as its slab."
+        "1": "First version: planks under half a round head (springs at 1.7 m, 3.2 m at the crown: the ring of stones over it still stands under a 3.5 m ceiling), a nailed border along the curve. A leaf without its frame and its handles, for doors put together from parts (docs/design/2026-12-28-modular-doors.md; its hardware is kit.hardware.*): its hinge edge at x = -w/2, both faces alike, so turned half round it is the other hand's. As a still prop it collides as its slab."
       },
       "size": [
         1.5,
-        3.6,
+        3.2,
         0.132
       ],
       "bounds": "within",
@@ -1272,7 +1272,7 @@
       "generator": {
         "kind": "doorleaf",
         "leaf": "chapel",
-        "spring": 2.1
+        "spring": 1.7
       },
       "lods": [
         {
@@ -1327,11 +1327,11 @@
       "category": "Gothic",
       "assetVersion": 1,
       "notes": {
-        "1": "First version: the chapel leaf's planks under half a pointed arch (the Pointed doorway's: springs at 1.3 m, 3.6 m at the point, each side an arc of 2.51 m), a nailed border along the curve. A leaf without its frame and its handles, for doors put together from parts (docs/design/2026-12-28-modular-doors.md; its hardware is kit.hardware.*): its hinge edge at x = -w/2, both faces alike, so turned half round it is the other hand's. As a still prop it collides as its slab."
+        "1": "First version: the chapel leaf's planks under half a pointed arch (the Pointed doorway's: springs at 1 m, 3.2 m at the point, each side an arc of 2.36 m: the ring of stones over it still stands under a 3.5 m ceiling), a nailed border along the curve. A leaf without its frame and its handles, for doors put together from parts (docs/design/2026-12-28-modular-doors.md; its hardware is kit.hardware.*): its hinge edge at x = -w/2, both faces alike, so turned half round it is the other hand's. As a still prop it collides as its slab."
       },
       "size": [
         1.5,
-        3.6,
+        3.2,
         0.132
       ],
       "bounds": "within",
@@ -1340,7 +1340,7 @@
       "generator": {
         "kind": "doorleaf",
         "leaf": "chapel",
-        "spring": 1.3
+        "spring": 1
       },
       "lods": [
         {
