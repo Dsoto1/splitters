@@ -8544,10 +8544,7 @@ export class Match {
     }
     else if (m.speed !== seen.speed) {
       // Its speed changed from outside (stopped dead, a crash's loss, a test): its speed along its heading becomes that.
-      const f = { x: Math.sin(m.yaw), z: Math.cos(m.yaw) };
-      const along = s.vel.x * f.x + s.vel.z * f.z;
-      s.vel = { x: s.vel.x + f.x * (m.speed - along), y: s.vel.y, z: s.vel.z + f.z * (m.speed - along) };
-      if (m.speed === 0) s.spin = { x: 0, y: 0, z: 0 };
+      this.takeSpeed(m, s);
     }
     // Pushes (blasts, being rammed): straight into its speed.
     if (m.push.x || m.push.z) {
@@ -8569,6 +8566,10 @@ export class Match {
     const queue = m.driveQueue ?? [];
     m.driveQueue = [];
     const driven = m.def.seats.some((seat, i) => seat.role === 'driver' && m.seats[i] !== null);
+    const atWheel = (): Combatant | null => {
+      const slot = m.seats[m.def.seats.findIndex((seat) => seat.role === 'driver')] ?? null;
+      return slot === null ? null : (this.actor(slot) ?? null);
+    };
     const run = (asked: MountRt['drive']) => {
       const drive = off ? NO_DRIVE : asked;
       const r = stepRigid(s, t, world, { forward: drive.forward, right: drive.right, brake: !!drive.brake, piloted, grip: road.grip, speed: road.speed }, TICK_DT);
@@ -8580,7 +8581,17 @@ export class Match {
       m.driveWait = 0;
       m.driveFed = false;
     } else if (queue.length) {
-      for (const drive of queue) run(drive);
+      // Two inputs in a tick: a crash is looked for between their steps too, as had each come in a tick of its own.
+      // (Only at the tick's end, a vehicle at 16 m/s went from half a metre off to stopped dead against the other: no crash.)
+      for (let k = 0; k < queue.length && m.alive; k++) {
+        run(queue[k]!);
+        if (k === queue.length - 1) break;
+        m.pos = { ...s.pos };
+        m.yaw = yawPitchRoll(s.q).yaw;
+        const speed = (m.speed = rigidSpeeds(s).forward);
+        this.ramMounts(m, s.vel.x, s.vel.z, atWheel());
+        if (m.speed !== speed) this.takeSpeed(m, s);
+      }
       m.driveWait = 0;
       m.driveFed = true;
     } else {
@@ -8624,14 +8635,21 @@ export class Match {
       m.stall = 0;
     }
     void blocked;
-    const driverSlot = m.seats[m.def.seats.findIndex((seat) => seat.role === 'driver')] ?? null;
-    const driver = driverSlot === null ? null : (this.actor(driverSlot) ?? null);
+    const driver = atWheel();
     m.vel = { x: s.vel.x, z: s.vel.z };
     const speed = m.speed;
     this.ramMounts(m, s.vel.x, s.vel.z, driver);
     m.rigidSeen = { pos: m.pos, yaw: m.yaw, speed };
     if (!m.alive) return;
     this.runOver(m, driver);
+  }
+
+  /** A rigid vehicle's speed was changed from outside (`m.speed`): its speed along its heading becomes that. */
+  private takeSpeed(m: MountRt, s: RigidState): void {
+    const f = { x: Math.sin(m.yaw), z: Math.cos(m.yaw) };
+    const along = s.vel.x * f.x + s.vel.z * f.z;
+    s.vel = { x: s.vel.x + f.x * (m.speed - along), y: s.vel.y, z: s.vel.z + f.z * (m.speed - along) };
+    if (m.speed === 0) s.spin = { x: 0, y: 0, z: 0 };
   }
 
   /** Suspension rays cast this tick (stepMounts resets it): past SUSPENSION_RAY_BUDGET, vehicles sample less often. */
