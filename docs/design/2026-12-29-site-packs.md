@@ -2,7 +2,8 @@
 
 Lane A, helper 4, 29 Dec 2026. The owner approved the design and an isolated test ("Design the packs", 01:08 UTC). The
 prototype is built and rehearsed on this branch, under a hub hold. Nothing here has changed the owner's server or
-published anything. The owner decides whether it goes on.
+published anything. The owner has approved both, this after the updater (recorded by the lead and GPT, 02:32 UTC); its
+landing still needs its own backup and same-day go ("The order to live", below).
 
 ## In short
 
@@ -238,16 +239,28 @@ The running version is never touched before step 7. The rehearsal must show each
 - The table's history is worked out from folder ratios. The real packer confirmed the last row it could: 3 packs and
   19.0 MB for `fd0ea6319`, where the estimate said 18.9.
 
-## What is left before it could go live
+## The order to live
 
-1. The owner's decision. Then updater revision 2 (`wip/update-size-20261229`) lands first; this branch is on top of it.
-2. A check run (no packs in it: only `main` and versions make them).
-3. **Watching the first real publication**, right after landing. Nothing before it shows GitHub's side. The lead looks at
-   main's release job: `packs: 156 new`, `published the packs of <sha>`, no "Site packs not published"; how long it took;
-   then, off the box, that the manifest's attestation verifies with the pinned cosign, and that an isolated updater
-   installs that commit by packs. Until all of that is seen the owner isn't told to use it. If the packs failed, the
-   archive is out and nothing is urgent.
-4. The owner's backup and that day's go, as for any hub change.
+Landing on `main` is the step that can change the box: `main` is what it installs, by the owner's command or by the
+update timer if that is on. So the backup and the go come before landing, not only before the install.
+
+1. Updater revision 2 (`wip/update-size-20261229`) lands on its own backup and go, and is on the box: `--status` says
+   `updater:  revision 2`.
+2. This branch merges the newest `main`, passes prepush and a check run, under its hold (no packs in a check run: only
+   `main` and versions make them).
+3. **The owner makes a new backup** (`sudo tiletrigger-backup`; the updater's backup doesn't count for this).
+4. **The owner gives a go for that day, for landing this branch.** The lead writes it in place of the hold (`hubGo`: the
+   branch, the commit, the window, the backup, the owner's words). Without it the tools refuse the landing.
+5. It lands inside that window. CI publishes the archive, then the first real packs.
+6. **Watching the first real publication**, before the owner installs. Nothing earlier shows GitHub's side. The lead looks
+   at main's release job: `packs: 156 new`, `published the packs of <sha>`, no "Site packs not published"; how long it
+   took; then, off the box, that the manifest's attestation verifies with the pinned cosign, and that an isolated updater
+   installs that commit by packs. If the packs failed, the archive is out and nothing is urgent.
+7. The owner installs, on their word for that step: `sudo tiletrigger-update`. Revision 2 takes the archive once more and
+   brings revision 3. The next update is the first in packs.
+
+If it has to come off: `sudo tiletrigger-update --rollback`, as now. The updater stays at revision 3, which takes single
+archives too.
 
 Sources: [About releases (GitHub Docs)](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases),
 [About large files on GitHub (GitHub Docs)](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github).

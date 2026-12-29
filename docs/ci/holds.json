@@ -39,8 +39,8 @@
     },
     {
       "branch": "wip/site-packs-20261229",
-      "reason": "deploys the hub (SITE-IN-PACKS: on top of wip/update-size-20261229, will change infra/tiletrigger-update.sh; design page only so far)",
-      "next": "the lead's yes to docs/design/2026-12-29-site-packs.md; the rehearsal; the owner's decision; then its check, the owner's backup and that day's go",
+      "reason": "deploys the hub (SITE-IN-PACKS: on top of wip/update-size-20261229, changes infra/tiletrigger-update.sh to revision 3, infra/test, and what the release job publishes)",
+      "next": "updater revision 2 landed and on the box; this branch's check on the latest main; then, before landing, a new backup and a same-day go of its own from the owner (docs/design/2026-12-29-site-packs.md, \"The order to live\")",
       "owner": "lane A lead",
       "since": "2026-12-29"
     }
