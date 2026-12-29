@@ -1,8 +1,10 @@
 // MODULAR-DOORS step 3, the shared half (docs/design/2026-12-28-modular-doors.md; map format v82): the five looks of a door
 // made of parts. Each has its own doorway and leaves that move as they are drawn (sim/scenarioDefs.ts doorMotion), and one
 // may have other parts than its look comes with. An older door, and an older map, is what it was.
+import { twoRooms } from './kit20.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  offGrid,
   BUILD_OPENINGS,
   ARCHED_DOOR_HEIGHT,
   DOOR,
@@ -285,6 +287,33 @@ describe('a door made of parts', () => {
       expect(edgeTrimBoxes(style, 2, 3.5, true, 'all', { bare: true }).filter((p) => p.v0 < 0 && !p.tilt && Math.abs(p.y1 - spring) < 1e-9).map((p) => [p.u0, p.u1]), style).toEqual([[-1.77, -1.5], [1.5, 1.77]]);
   });
 
+  it('stands alone by a step list as well: put down, given its look and parts, its wall cut to fit; changed later', () => {
+    const m = new MapActions(twoRooms([]) as MapDocument);
+    const id = /placed (\S+)/.exec(m.step({ op: 'place', pick: 'scenario:door', pos: [4, 0, 0], x: 4, z: 0, facing: 90, door: { kind: 'dorm', parts: { into: 'back' }, opens: 'press' } }))![1]!;
+    const now = () => m.doc.entities.find((e): e is Door => e.id === id && e.kind === 'door')!;
+    expect(now()).toMatchObject({ style: 'dorm', parts: { into: 'back' }, auto: false, locked: false, position: [4, 0, 0] });
+    expect(Object.values(m.doc.classicStructure.tiles.flatMap((t) => Object.values(t.edges ?? {})))).toContain('door_room');
+    m.step({ op: 'set', id, door: { kind: 'gym', opens: 'near' } });
+    expect(now()).toMatchObject({ style: 'gym', auto: true, locked: false });
+    expect(now().parts).toBeUndefined();
+    expect(Object.values(m.doc.classicStructure.tiles.flatMap((t) => Object.values(t.edges ?? {})))).toContain('door');
+    expect(() => m.step({ op: 'set', id, door: { kind: 'oak', parts: { number: '1' } } })).toThrow('no parts to choose');
+    expect(() => m.step({ op: 'set', id, door: { kind: 'gym', size: 'room' } })).toThrow('one size');
+  });
+
+  it('comes with the Dorm Entry Bay where that is chosen (St. Jasper\'s, Aldergrove): a round oak door in its own doorway; the arch stays what the bay is without a choice', () => {
+    const bay = (wayIn?: string) => expandSetPieces({ ...blank(), setPieces: [{ id: 'bay', piece: 'setpiece.dorm_entry_bay', x: 0, y: 0, z: 0, rotation: 0, mirror: false, ...(wayIn ? { overrides: { options: { wayIn } } } : {}) }] } as unknown as MapDocument, builtInSetPieces()).map;
+    const doors = (m: MapDocument) => m.entities.filter((e): e is Door => e.kind === 'door');
+    const sides = (m: MapDocument) => m.classicStructure.tiles.flatMap((t) => Object.values(t.edges ?? {}));
+    expect(doors(bay())).toEqual([]);
+    expect(sides(bay())).toContain('arch_round');
+    expect(bay('arch').entities.map((e) => [e.kind, e.position])).toEqual(bay().entities.map((e) => [e.kind, e.position]));
+    const round = bay('round');
+    expect(doors(round).map((d) => [d.style, d.parts, d.auto, d.position])).toEqual([['chapel', { finish: 'oak' }, true, [0, 0, -3.75]]]);
+    expect(sides(round)).toContain('door_round');
+    expect(sides(round)).not.toContain('arch_round');
+  });
+
   it('is laid by a step list too, with its parts; one it has not is refused', () => {
     const m = new MapActions(blank());
     m.step({ op: 'room', rect: [1, 1, 3, 3] });
@@ -360,5 +389,15 @@ describe('map format v82', () => {
   it('a page that reads 81 is told to reload', () => {
     expect(mapFormatRefusal(82, 81)).toContain('This game runs a newer map format (v82; yours reads up to v81)');
     expect(mapFormatRefusal(81, 82)).toBeNull();
+  });
+
+  it('a loose door turned to a quarter stands exactly on it, so it is no slanted door; another turn is kept', () => {
+    for (const [facing, yaw] of [[90, Math.PI / 2], [-90, -Math.PI / 2], [45, 0.785]] as const) {
+      const m = new MapActions(newMapDocument('turned', new Date(0)));
+      m.step({ op: 'place', pick: 'scenario:door', x: 4, z: 4, facing, door: { kind: 'dorm' } });
+      const d = m.doc.entities.find((e): e is Door => e.kind === 'door')!;
+      expect(d.yaw).toBe(yaw);
+      expect(offGrid(d.yaw)).toBe(facing === 45);
+    }
   });
 });

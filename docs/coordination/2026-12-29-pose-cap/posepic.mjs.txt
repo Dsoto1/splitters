@@ -1,0 +1,69 @@
+// jump.mjs <dist> <seed> <pictures>: a live match at 60 pictures a second by the page's clock; each picture: draws by pass, casters by square, why a square was made afresh, characters animated and why.
+import { spawn } from 'node:child_process'; import { createRequire } from 'node:module'; import { setTimeout as sleep } from 'node:timers/promises'; import { writeFileSync, mkdirSync } from 'node:fs';
+const { chromium } = createRequire('/home/user/wt/belt/package.json')('playwright'); const [DIST, CASE = 'leap', OFF = '', TAG = 'new', SEED = '3'] = process.argv.slice(2), PORT = '4878', S = '/tmp/claude-0/s/944716166288/scratchpad/walk';
+const p0 = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', DIST, '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { cwd: '/home/user/wt/belt', stdio: 'ignore', detached: true }); const end = () => { try { process.kill(-p0.pid); } catch {} }; process.on('exit', end); for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => process.exit(1));
+for (let i = 0; i < 240 && !(await fetch(`http://127.0.0.1:${PORT}`).then((r) => r.ok, () => false)); i++) await sleep(250);
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'], executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' });
+const ctx = await browser.newContext({ viewport: { width: 1200, height: 600 } });
+await ctx.addInitScript(() => { localStorage.setItem('tiletrigger.graphics', 'high'); localStorage.setItem('cs.mapVote', '0'); window.__n = 0; window.__by = {}; window.__at = 'main'; const P = WebGL2RenderingContext.prototype; for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const d = P[f]; P[f] = function (...a) { window.__n++; window.__by[window.__at] = (window.__by[window.__at] ?? 0) + 1; if (!window.__noDraw) return d.apply(this, a); }; } for (const f of ['clear', 'blitFramebuffer', 'clearBufferfv']) { const d = P[f]; P[f] = function (...a) { if (!window.__noDraw) return d.apply(this, a); }; } });
+const page = await ctx.newPage(); page.on('pageerror', (e) => console.log('PAGE ERROR', e.message.slice(0, 300)));
+const t0 = Date.now(), say = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0), 's', ...a);
+await page.goto(`http://127.0.0.1:${PORT}/?test=1&seed=${SEED}&sim=main&offline=st_johns&gamemode=core.ctf&weapons=chaos&bots=63&seats=1${OFF ? `&perfoff=${OFF}` : ''}`, { timeout: 600000 });
+await page.waitForFunction(() => window.__cs?.view?.prewarmed && window.__cs.local && window.__cs.phase() === 'playing', null, { timeout: 1500000, polling: 1000 }); say('playing');
+await page.evaluate(() => window.__sim.eval('(m, me) => { window.__me = me; return 1; }'));
+
+mkdirSync(`${S}/posepic`, { recursive: true });
+await page.evaluate(() => {
+  const v = window.__cs.view, sc = v.scene; window.__noDraw = true; window.__pics = []; window.__i = 0; window.__from = Infinity;
+  const ask = window.requestAnimationFrame.bind(window); let clock = performance.now(); performance.now = () => clock; const q = []; window.__held = false;
+  window.requestAnimationFrame = (f) => { if (window.__held) { q.push(f); return 0; } return ask(() => f(clock)); };
+  window.__go = () => { window.__held = false; for (const f of q.splice(0)) window.requestAnimationFrame(f); };
+  let ran = []; const V3 = v.camera.position.constructor, M = v.camera.getWorldMatrix().constructor;
+  const hook = () => { for (const [slot, a] of v.avatars) if (a.anim?.stepAt && !a.anim.__h) { a.anim.__h = true; const st = a.anim.stepAt; a.anim.stepAt = function (t, step, ...r) { const run = st.call(this, t, step, ...r); if (step) ran.push([slot, run, step.frames, a.muzzle ? a.muzzle.node.isEnabled(false) : null, a.anim.clock.waits.since]); return run; }; } };
+  const render = sc.render; sc.render = function (...a) {
+    hook(); render.apply(this, a); window.__i++;
+    if (window.__i >= window.__from) {
+      const c = v.camera, e = sc.getEngine(), w = e.getRenderWidth(), h = e.getRenderHeight(), T = c.getTransformationMatrix(), vp = c.viewport.toGlobal(w, h);
+      const who = ran.map(([slot, run, f, gun, since]) => { const p = v.avatars.get(slot)?.root.position; if (!p) return null; const s = V3.Project(new V3(p.x, p.y + 1.9, p.z), M.Identity(), T, vp); return { slot, run, f, gun, since, x: Math.round(s.x), y: Math.round(s.y), z: s.z, d: +V3.Distance(p, c.globalPosition).toFixed(1), hid: !!v.bodyCull?.behind.has(v.avatars.get(slot).root), on: v.avatars.get(slot).anim.ch.root.isEnabled(false) }; }).filter(Boolean);
+      window.__pics.push({ i: window.__i, w, h, cam: [c.globalPosition.x, c.globalPosition.y, c.globalPosition.z], who, url: sc.getEngine().getRenderingCanvas().toDataURL('image/png') });
+      if (window.__pics.length >= window.__want) window.__held = true;
+    }
+    ran = []; clock += 1000 / 60; };
+});
+const until = async (n) => { while (await page.evaluate((n) => window.__i < n, n)) await sleep(100); };
+const run = async (n) => { const i = await page.evaluate(() => window.__i); await until(i + n); };
+const sim = (f, arg) => page.evaluate(([f, arg]) => window.__sim.eval(f, arg), [String(f), arg]);
+await run(400);
+// An open strip 56 m long and 16 m wide, level and with nothing standing on it, near the middle; and for `wall` two places 2.5 m apart, one hidden from it, one not.
+const plan = await sim((m, me, a) => {
+  const P = m.physics, g = (x, z) => { const d = P.groundBelow({ x, y: 40, z }, 80, undefined); return d === null ? null : 40 - d; };
+  let best = null;
+  for (let x = -150; x <= 150; x += 10) for (let z = -110; z <= 110; z += 10) for (let k = 0; k < 8; k++) {
+    const yaw = (k * Math.PI) / 4, fx = Math.sin(yaw), fz = Math.cos(yaw); let lo = 1e9, hi = -1e9, bad = 0, last = null;
+    for (let f = 0; f <= 56 && !bad; f += 4) for (let s = -8; s <= 8; s += 4) { const X = x + fx * f + fz * s, Z = z + fz * f - fx * s; if (Math.abs(X) > 185 || Math.abs(Z) > 135) { bad = 1; break; } const y = g(X, Z); if (y === null) { bad = 1; break; } if (s === 0) { if (last !== null && Math.abs(y - last) > 0.7) bad = 1; last = y; } lo = Math.min(lo, y); hi = Math.max(hi, y); if (hi - lo > (best ? best.r : 6)) { bad = 1; break; } }
+    if (bad) continue; const eye = { x, y: g(x, z) + 1.6, z }; for (let s = -8; s <= 8; s += 4) { const t = { x: fx * 56 + fz * s, y: 0, z: fz * 56 - fx * s }, L = Math.hypot(t.x, t.z); if (P.groundRay(eye, { x: t.x / L, y: (g(x + t.x, z + t.z) + 1.2 - eye.y) / L, z: t.z / L }, L * 0.97, undefined)) bad = 1; }
+    if (!bad && (!best || hi - lo < best.r)) best = { x, z, yaw, r: hi - lo };
+  }
+  if (!best) return null; const { x, z, yaw } = best, fx = Math.sin(yaw), fz = Math.cos(yaw), spots = []; for (let i = 0; i < 40; i++) { const f = 7 + i * 1.2, s = ((i * 7) % 13) - 6; const X = x + fx * f + fz * s, Z = z + fz * f - fx * s; spots.push([X, g(X, Z), Z]); }
+  const out = { me: [x, g(x, z), z], yaw, r: best.r, spots };
+  if (a === 'wall') {
+    const seen = (X, Y, Z) => { let n = 0; for (const s of spots) { const d = { x: s[0] - X, y: s[1] + 1.1 - Y, z: s[2] - Z }, L = Math.hypot(d.x, d.y, d.z); const wallAt = (h) => { const q = { x: d.x, y: s[1] + h - Y, z: d.z }, l = Math.hypot(q.x, q.y, q.z), r = P.groundRay({ x: X, y: Y, z: Z }, { x: q.x / l, y: q.y / l, z: q.z / l }, l, undefined); return r ? (r.terrain ? 0 : 1) : 0; }; if (!(wallAt(0.05) && wallAt(1.1) && wallAt(2.6))) n++; } return n; };
+    let w = null; const mid = spots[20]; for (let X = mid[0] - 90; X < mid[0] + 90; X += 2) for (let Z = mid[2] - 90; Z < mid[2] + 90; Z += 2) { const d = Math.hypot(X - mid[0], Z - mid[2]); if (d < 18 || Math.abs(X) > 185 || Math.abs(Z) > 135) continue; const y = g(X, Z); if (y === null || Math.abs(y - out.me[1]) > 3) continue; const n = seen(X, y + 1.6, Z); if (n > 4) continue; for (const [dx, dz] of [[3, 0], [-3, 0], [0, 3], [0, -3], [5, 0], [-5, 0], [0, 5], [0, -5]]) { const y2 = g(X + dx, Z + dz); if (y2 === null || Math.abs(y2 - y) > 0.4) continue; const n2 = seen(X + dx, y2 + 1.6, Z + dz); if (!w || n2 - n - d / 20 > w.v) w = { v: n2 - n - d / 20, n, n2, a: [X, y, Z], b: [X + dx, y2, Z + dz], d }; } }
+    out.wall = w; out.mid = mid;
+  }
+  return out;
+}, CASE);
+say(JSON.stringify({ ...plan, spots: plan?.spots.length })); if (!plan) process.exit(1);
+const put = (at, yaw) => Promise.all([sim((m, me, a) => { me.move = { ...me.move, pos: { x: a[0], y: a[1] + 0.05, z: a[2] }, velY: 0, vx: 0, vz: 0 }; me.health = 1e6; }, at), page.evaluate((y) => { window.__cs.input.yaw = y; window.__cs.input.pitch = 0; }, yaw)]);
+const crowd = () => sim((m, me, spots) => { let i = 0; for (const c of m.actors()) { if (c === me || !c.alive || i >= spots.length) continue; const s = spots[i++]; c.move = { ...c.move, pos: { x: s[0], y: s[1] + 0.05, z: s[2] }, velY: 0, vx: 0, vz: 0 }; c.health = 1e6; } return i; }, plan.spots);
+const far = [plan.me[0] - Math.sin(plan.yaw) * 25, plan.me[1] + 0.5, plan.me[2] - Math.cos(plan.yaw) * 25];
+await page.evaluate(() => (window.__cs.input.setTouchEngaged(true)));
+const START = 700;
+if (CASE === 'wall') { const w = plan.wall, yaw = Math.atan2(plan.mid[0] - w.a[0], plan.mid[2] - w.a[2]); await put(w.a, yaw); await run(40); say('crowd', await crowd()); await run(14); await page.evaluate(() => { window.__noDraw = false; window.__want = 6; window.__from = window.__i + 6; }); await run(5); await put(w.b, yaw); }
+else { await put(far, plan.yaw + Math.PI); await run(90); say('crowd', await crowd()); await page.evaluate(() => { window.__noDraw = false; }); await run(16);
+  await page.evaluate(() => { window.__want = 7; window.__from = window.__i + 2; });
+  if (CASE === 'dying') await sim((m, me, d) => { const near = m.actors().filter((c) => c !== me && c.alive).sort((p, q) => Math.hypot(p.move.pos.x - d[0], p.move.pos.z - d[2]) - Math.hypot(q.move.pos.x - d[0], q.move.pos.z - d[2])); m.kill(near[2], me, 'rifle'); m.kill(near[8], me, 'rifle'); }, plan.me);
+  await put(plan.me, plan.yaw); }
+while (!(await page.evaluate(() => window.__held))) await sleep(200);
+const pics = await page.evaluate(() => window.__pics); pics.forEach((p, k) => { writeFileSync(`${S}/posepic/${CASE}-${TAG}-${k}.png`, Buffer.from(p.url.split(',')[1], 'base64')); delete p.url; say(k, 'cam', p.cam.map((x) => x.toFixed(1)).join(','), 'in view', p.who.length, 'posed', p.who.filter((w) => w.run).length, 'waiting', p.who.filter((w) => !w.run && w.since >= 0).length); });
+writeFileSync(`${S}/posepic/${CASE}-${TAG}.json`, JSON.stringify({ plan, pics })); await browser.close(); process.exit(0);
