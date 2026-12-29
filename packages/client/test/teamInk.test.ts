@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TEAMS, TEAM_IDENTITIES, type Faction, type MapDocument, type ModeSnapshot } from '@tiletrigger/shared';
 import { contrast } from '../src/game/awardWho.ts';
 import { SEAT_COLORS } from '../src/game/couch.ts';
@@ -86,11 +86,18 @@ describe('team colours on the HUD', () => {
   });
 
   it("a minimap square's sign reads on it, on the corner's and on the whole map", () => {
+    // (A sign is written once on a canvas of its own and put down as a picture, signStamps.ts: the ink it was written in goes with it.)
+    const own = () => {
+      const c: { ink?: string; getContext: () => object } = { getContext: () => w };
+      const w = { fillStyle: '', scale: () => undefined, measureText: () => ({ width: 6, actualBoundingBoxAscent: 7 }), fillText: () => (c.ink = w.fillStyle) };
+      return c;
+    };
+    vi.stubGlobal('document', { createElement: own });
     for (const color of [...all, ...all.map(groundShade)]) {
       const drawn: [square: string, sign: string][] = [];
       let square = '';
       const g: Record<string, unknown> = new Proxy({} as Record<string, unknown>, {
-        get: (t, k) => (k === 'fillRect' ? () => (square = t.fillStyle as string) : k === 'fillText' ? () => drawn.push([square, t.fillStyle as string]) : (t[k as string] ?? (() => undefined))),
+        get: (t, k) => (k === 'fillRect' ? () => (square = t.fillStyle as string) : k === 'drawImage' ? (src: { ink?: string }) => src.ink && drawn.push([square, src.ink]) : (t[k as string] ?? (() => undefined))),
         set: (t, k, v) => ((t[k as string] = v), true),
       });
       const canvas = { width: 210, height: 210, hidden: false, getContext: () => g } as unknown as HTMLCanvasElement;
@@ -104,6 +111,7 @@ describe('team colours on the HUD', () => {
         expect(contrast(sign, on), `${sign} on ${on}`).toBeGreaterThanOrEqual(ON_PLATE);
       }
     }
+    vi.unstubAllGlobals();
   });
 
   it("the game's own colours look as they did: the dark ink, and written in themselves", () => {

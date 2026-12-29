@@ -27,7 +27,7 @@ function world(over: Partial<UseWorld> = {}, doors: Record<number, readonly [num
   const mounts = new MountState(map, physics);
   return {
     map,
-    scenario: { usable: (i: number) => i === DOOR || i === BUTTON, state: (i: number) => doors[i] } as never,
+    scenario: { usable: (i: number) => i === DOOR || i === BUTTON, state: (i: number) => doors[i], doorOpens: (i: number) => (doors[i]?.[0] ?? 0) > 50 } as never,
     mounts,
     tipped: () => false,
     ...over,

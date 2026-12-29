@@ -859,7 +859,8 @@ effect (content/vfx.json `map.lasting`, lastingFx.ts), started once and moved, t
   the jet licks the floor, 3.2 m out along the nozzle.
 
 Reduce flashing: the fireball is held still (`steady`: its core alone, no particles) and dimmer; the rings are held
-still and dimmer; a stream's trail is dimmer. The flicker check has a moment for the fireball (`fireball`, flashing3).
+still and dimmer; a stream's trail is dimmer. The flicker check has a moment for the fireball (`fireball`, flashing11)
+and one for fire falling from a burst high in the air, drawn as the same ball (`firefall`, flashing3).
 
 Performance: one trail per shooter (not per puff), a fireball only on rounds in flight (flares and molotovs, a few at
 a time), one ring per zone or trap and one jet per trap; all lasting places, so Low draws 4 loops, Medium 10, High 16, nearest first, and

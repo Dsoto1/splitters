@@ -195,7 +195,7 @@ import { ScopeGlints } from './scopeGlint.ts';
 import { GodotVfx, type VfxHandle } from './godotVfx.ts';
 import { LastingFx } from './lastingFx.ts';
 import { HeatHaze, exhaustHeat } from './heatHaze.ts';
-import { FIRE_FX, ballPlace } from './fireFx.ts';
+import { FIRE_FX, ballPlace, straightDown } from './fireFx.ts';
 import { PropFlames } from './propFlames.ts';
 import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from './propHoles.ts';
 import { landed, type OwnRound } from './ownRounds.ts';
@@ -1530,7 +1530,7 @@ export class GameView {
   private dropsSeen = 0;
   /** `at`: where the host has it (sampled); `stream`: a stream's piece, drawn from its shooter's muzzle (streamBlend.ts). */
   private readonly spentShots = new SpentShots();
-  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number; /** A mine an EMP switched off: when its arming begins anew. */ armFrom?: number; /** A Rewind Mine's dial, and its hand's step last drawn. */ dial?: RewindDial; step?: number }>();
+  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number; /** It last went straight down (fireFx.ts straightDown). */ falls?: boolean; /** A mine an EMP switched off: when its arming begins anew. */ armFrom?: number; /** A Rewind Mine's dial, and its hand's step last drawn. */ dial?: RewindDial; step?: number }>();
   /** Placed props by entity index (breakable ones disappear when broken). */
   private readonly props = new Map<number, TransformNode>();
   /** Breakable props a round can hole (propHoles.ts): their roots and collision boxes in the roots' frames. */
@@ -1736,6 +1736,7 @@ export class GameView {
       puff: (at, color, size) => this.impacts.puff(at, color, size, 1.4, 0.5),
       grass: (x, z, reach, strength) => this.environment?.materials.blast(x, z, reach, strength),
       oilNear: (at, reach) => this.zoneVisuals.oilNear(at, reach),
+      room: () => this.splats.room,
     });
     this.blood = new BloodVisuals(this.scene, () => this.physics, this.splats);
     this.chemBurst = new ChemBursts({
@@ -2433,8 +2434,9 @@ export class GameView {
     this.fires.clear();
     this.flashLights.clear();
     this.splats.clear();
+    this.blastMarks?.clear();
     try {
-      this.physics = new EffectsWorld(boxes, mapTerrainMesh(doc), environmentShapes(doc));
+      this.physics = new EffectsWorld(boxes, mapTerrainMesh(doc), environmentShapes(doc), { spares: perfOn('sparebodies'), walkOnce: perfOn('worldwalk') });
       for (const w of walls) this.physics.addWallRemains(w.k, w.remains);
       // A blast that kills ten takes its ragdolls from the pool rather than allocating them mid-fight.
       this.physics.prewarm(RAGDOLL_PREWARM, RAGDOLL_PREWARM_BODIES);
@@ -2990,7 +2992,7 @@ export class GameView {
   private readonly pushes = new Map<number, { v: Vec3; t: number; f: number }>();
   private lastFrame = performance.now();
   /** `scale`: a chunk's own size (an instance of the unit debris box), which its shrinking away multiplies. */
-  private debrisBodies: { mesh: Placed; body: ReturnType<EffectsWorld['addBody']>; born: number; shared?: boolean; scale?: number; life?: number }[] = [];
+  private debrisBodies: { mesh: Placed; body: ReturnType<EffectsWorld['addBody']>; born: number; shared?: boolean; scale?: number; life?: number; /** Drawn where it fell asleep. */ placed?: boolean }[] = [];
   /** The unit box every debris chunk is an instance of (one draw a pass however many lie about), white: each chunk's colour is its own. */
   /** Debris chunks: thin instances of one unit box, coloured each (debrisChunk). */
   private debrisBatch: ThinBatch | null = null;
@@ -4142,17 +4144,22 @@ export class GameView {
       });
       this.debrisBodies = this.debrisBodies.filter((d) => {
         const age = (now - d.born) / 1000;
-        // The safety net: a chunk that got under the world anyway (it fell through it, or off its edge) goes.
         const life = d.life ?? DEBRIS_LIFE;
-        if (age > life || this.physics!.belowWorld(d.body.translation().y)) {
+        // One that sleeps lies where it was last put: most of them, and reading a place makes objects.
+        const asleep = d.body.isSleeping();
+        const t = asleep && d.placed ? null : d.body.translation();
+        // The safety net: a chunk that got under the world anyway (it fell through it, or off its edge) goes.
+        if (age > life || (t && this.physics!.belowWorld(t.y))) {
           d.mesh.dispose();
           this.physics!.remove(d.body);
           return false;
         }
-        const t = d.body.translation();
-        const r = d.body.rotation();
-        d.mesh.position.set(t.x, t.y, t.z);
-        d.mesh.rotationQuaternion = new Quaternion(r.x, r.y, r.z, r.w);
+        if (t) {
+          const r = d.body.rotation();
+          d.mesh.position.set(t.x, t.y, t.z);
+          (d.mesh.rotationQuaternion ??= new Quaternion()).set(r.x, r.y, r.z, r.w);
+          d.placed = asleep;
+        }
         if (age > life - 0.6) d.mesh.scaling.setAll((d.scale ?? 1) * Math.max(0.01, (life - age) / 0.6));
         return true;
       });
@@ -4163,6 +4170,7 @@ export class GameView {
     this.flashLights.update(this.camera.globalPosition);
     this.glowLights.update(this.camera.globalPosition);
     this.splats.update();
+    this.blastMarks.update();
     if (prof) {
       perfProbe.add(SYS.fx, t);
       perfProbe.n[COUNT.lasting] = this.lasting.count;
@@ -7218,13 +7226,16 @@ export class GameView {
       p.at.set(pos[0], pos[1], pos[2]);
       p.node.position.copyFrom(p.at);
       const look = PROJECTILE_VISUALS[p.look];
-      if (moved.lengthSquared() > 1e-6) p.movedAt = now;
+      if (moved.lengthSquared() > 1e-6) {
+        p.movedAt = now;
+        p.falls = straightDown(moved);
+      }
       // A flare is a small fireball in flight (Fire VFX, map.lasting `fire.ball`) and burns where it sticks (Flame FX,
       // `fire.flare`); a molotov flies as a fireball (fireFx.ts). One lasting effect a round.
       if (look === 'flare') {
         const at = { x: pos[0], y: pos[1], z: pos[2] };
         const flying = now - (p.movedAt ?? -Infinity) < FIRE_FX.stuckMs;
-        if (flying) this.lasting.want(`proj:${id}`, 'fire.ball', at, ballPlace(moved, calm));
+        if (flying) this.lasting.want(`proj:${id}`, 'fire.ball', at, ballPlace(moved, calm, p.falls));
         else this.lasting.want(`proj:${id}`, 'fire.flare', at);
         // In flight the fireball stands in for its glow (shown again where it isn't drawn, and where it sticks).
         p.node.setEnabled(!(flying && this.lasting.drawn(`proj:${id}`)));
