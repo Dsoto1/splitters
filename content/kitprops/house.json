@@ -312,6 +312,22 @@
       ],
       "metal": "#9a9da0"
      }
+    },
+    {
+     "index": 3,
+     "name": "grey",
+     "seed": 67124,
+     "look": {
+      "wood": "#aeaca8",
+      "tone": "paint",
+      "metal": "#6b6e71",
+      "things": [
+       "#c9b48c",
+       "#8d8f92",
+       "#a8644a",
+       "#d8d4c8"
+      ]
+     }
     }
    ]
   },
@@ -467,6 +483,21 @@
      "seed": 67133,
      "look": {
       "wood": "#33353a",
+      "tone": "paint",
+      "things": [
+       "#c9b48c",
+       "#8d8f92",
+       "#a8644a",
+       "#d8d4c8"
+      ]
+     }
+    },
+    {
+     "index": 3,
+     "name": "grey",
+     "seed": 67134,
+     "look": {
+      "wood": "#aeaca8",
       "tone": "paint",
       "things": [
        "#c9b48c",
@@ -804,7 +835,7 @@
     1,
     0.663
    ],
-   "surface": "cast_iron",
+   "surface": "metal_as_concrete",
    "detail": "painted_metal",
    "generator": {
     "kind": "roundbin"
@@ -866,7 +897,7 @@
     1.9,
     0.748
    ],
-   "surface": "cast_iron",
+   "surface": "metal_as_concrete",
    "detail": "glazed",
    "generator": {
     "kind": "slimfridge",
@@ -1402,7 +1433,7 @@
     0.95,
     0.658
    ],
-   "surface": "cast_iron",
+   "surface": "metal_as_concrete",
    "detail": "glazed",
    "generator": {
     "kind": "slimoven"
@@ -1554,6 +1585,617 @@
       "door": "#5b675f",
       "top": "#81807f",
       "metal": "#b9bec3"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.chair",
+   "displayName": "Wooden Chair",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (29 December 2026): a plain ladder-back chair; it does not break. The size of the old Wooden Chair (`prop.hm_chair_wood`), 4 cm deeper than the Chair."
+   },
+   "size": [
+    0.409,
+    0.95,
+    0.444
+   ],
+   "surface": "wood",
+   "detail": "wood",
+   "generator": {
+    "kind": "seat",
+    "seat": 0.5,
+    "seatT": 0.035,
+    "leg": 0.04,
+    "back": 0.17,
+    "slats": 0,
+    "rails": 3
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 10
+    },
+    {
+     "distance": 28
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "dark",
+     "seed": 67401,
+     "look": {
+      "wood": "#625646",
+      "jitter": 0.08,
+      "grime": 0.25
+     }
+    },
+    {
+     "index": 1,
+     "name": "oak",
+     "seed": 67402,
+     "look": {
+      "wood": "#a67c4e",
+      "jitter": 0.08,
+      "grime": 0.25
+     }
+    },
+    {
+     "index": 2,
+     "name": "painted",
+     "seed": 67403,
+     "set": {
+      "rails": 2
+     },
+     "look": {
+      "wood": "#d9d4c6",
+      "jitter": 0.08,
+      "grime": 0.25
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.chair_padded",
+   "displayName": "Chair with a Seat Cushion",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (29 December 2026): a dark chair with upright slats and a seat cushion; it does not break. The size of the old Office Chair (`prop.hm_chair_office`), which was such a chair by its shape."
+   },
+   "size": [
+    0.45,
+    1,
+    0.494
+   ],
+   "surface": "wood",
+   "detail": "wood",
+   "generator": {
+    "kind": "seat",
+    "seat": 0.518,
+    "seatT": 0.07,
+    "leg": 0.04,
+    "back": 0.17,
+    "slats": 3
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 10
+    },
+    {
+     "distance": 28
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "taupe",
+     "seed": 67411,
+     "look": {
+      "wood": "#4c3f33",
+      "jitter": 0.08,
+      "grime": 0.25,
+      "seat": "#8d847a"
+     }
+    },
+    {
+     "index": 1,
+     "name": "green",
+     "seed": 67412,
+     "look": {
+      "wood": "#6b4a30",
+      "jitter": 0.08,
+      "grime": 0.25,
+      "seat": "#4f6b4a"
+     }
+    },
+    {
+     "index": 2,
+     "name": "blue",
+     "seed": 67413,
+     "look": {
+      "wood": "#a67c4e",
+      "jitter": 0.08,
+      "grime": 0.25,
+      "seat": "#46607c"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.washer",
+   "displayName": "Washing Machine, Solid",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (29 December 2026): the washing machine 4 cm wider, stopping a round as the old one did (class concrete by `cast_iron`), and it does not break. The size and the box of the old Washing Machine (`prop.hm_washer`)."
+   },
+   "size": [
+    0.791,
+    0.9,
+    0.81
+   ],
+   "surface": "metal_as_concrete",
+   "detail": "painted_metal",
+   "generator": {
+    "kind": "appliance",
+    "style": "washer",
+    "foot": 0.05,
+    "proud": 0.035
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 10
+    },
+    {
+     "distance": 28
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "grey",
+     "seed": 67421,
+     "look": {
+      "paint": "#a9aaa7",
+      "grime": 0.2,
+      "trim": "#878b8d",
+      "panel": "#969896"
+     }
+    },
+    {
+     "index": 1,
+     "name": "white",
+     "seed": 67422,
+     "look": {
+      "paint": "#e4e7e4",
+      "grime": 0.2,
+      "trim": "#a3b0b0",
+      "panel": "#d3d8d6"
+     }
+    },
+    {
+     "index": 2,
+     "name": "cream",
+     "seed": 67423,
+     "look": {
+      "paint": "#d8cfae",
+      "grime": 0.35,
+      "trim": "#8b8d8f",
+      "panel": "#c2b78f"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.tv",
+   "displayName": "Flat Television",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (29 December 2026): a flat case with a dark screen on a foot plate, vents in its back. The screen is off and shines on nothing. The size, the box and the bullet class (concrete) of the old Television (`prop.tv`)."
+   },
+   "size": [
+    1.129,
+    0.75,
+    0.212
+   ],
+   "surface": "concrete",
+   "detail": "plastic",
+   "generator": {
+    "kind": "television"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 12
+    },
+    {
+     "distance": 35
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "silver",
+     "seed": 67501,
+     "look": {
+      "case": "#9aa2a8",
+      "foot": "#7c848a",
+      "screen": "#15191d"
+     }
+    },
+    {
+     "index": 1,
+     "name": "black",
+     "seed": 67502,
+     "look": {
+      "case": "#26282b",
+      "foot": "#3a3d41",
+      "screen": "#0d0f12"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 67503,
+     "look": {
+      "case": "#d2d1cb",
+      "foot": "#a9aaa7",
+      "screen": "#14171b"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.rug_wide",
+   "displayName": "Wide Rug",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (29 December 2026): the library's worn rug, wider than deep, its fringes to the sides. The size of the old Rug (`prop.rug`); nobody collides with it."
+   },
+   "size": [
+    3.14,
+    0.02,
+    1.84
+   ],
+   "collide": "none",
+   "bounds": "within",
+   "surface": "fabric",
+   "detail": "fabric",
+   "generator": {
+    "kind": "widerug",
+    "flat": true,
+    "rows": [
+     4,
+     7
+    ],
+    "medallion": true
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "rose",
+     "seed": 67511,
+     "look": {
+      "field": "#bd7a70",
+      "border": "#94524b",
+      "motif": "#dcc3a6",
+      "fringe": "#e0d4c0",
+      "wear": "0.3"
+     }
+    },
+    {
+     "index": 1,
+     "name": "blue",
+     "seed": 67512,
+     "look": {
+      "field": "#4a5f84",
+      "border": "#2c3750",
+      "motif": "#c2b48c",
+      "fringe": "#d0cab8",
+      "wear": "0.3"
+     }
+    },
+    {
+     "index": 2,
+     "name": "sand",
+     "seed": 67513,
+     "look": {
+      "field": "#a08e70",
+      "border": "#6a5a46",
+      "motif": "#d8ccb0",
+      "fringe": "#ddd4c0",
+      "wear": "0.35"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.bar_stool_high",
+   "displayName": "High Bar Stool",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (29 December 2026): the bar stool on longer legs, its stuffed seat a little wider than deep. The size of the old Bar Stool (`prop.bar_stool`); nobody collides with it, as with that one."
+   },
+   "size": [
+    0.458,
+    0.75,
+    0.396
+   ],
+   "collide": "none",
+   "surface": "planks_as_concrete",
+   "detail": "wood",
+   "generator": {
+    "kind": "barstool",
+    "foot": 0.19
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 9
+    },
+    {
+     "distance": 26
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "beech",
+     "seed": 67521,
+     "look": {
+      "wood": "#cba582",
+      "hoop": "#7a7d80",
+      "seat": "#b8655f"
+     }
+    },
+    {
+     "index": 1,
+     "name": "walnut",
+     "seed": 67522,
+     "look": {
+      "wood": "#6b4a33",
+      "hoop": "#8a7446",
+      "seat": "#8b8376"
+     }
+    },
+    {
+     "index": 2,
+     "name": "black",
+     "seed": 67523,
+     "look": {
+      "wood": "#403c38",
+      "hoop": "#9a9da0",
+      "seat": "#4d6b5a"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.pail",
+   "displayName": "Pail",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (29 December 2026): a pail that widens to its rim, empty, its bail up. The size of the old Bucket (`prop.bucket`); nobody collides with it."
+   },
+   "size": [
+    0.24,
+    0.32,
+    0.24
+   ],
+   "collide": "none",
+   "surface": "metal",
+   "detail": "metal",
+   "generator": {
+    "kind": "pail"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 6
+    },
+    {
+     "distance": 18
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "blue",
+     "seed": 67531,
+     "look": {
+      "body": "#8b98bd",
+      "hoop": "#8d949b",
+      "inside": "#66718f",
+      "rust": "0.1"
+     }
+    },
+    {
+     "index": 1,
+     "name": "zinc",
+     "seed": 67532,
+     "look": {
+      "body": "#c4cacc",
+      "hoop": "#d6dadb",
+      "inside": "#8f9598",
+      "rust": "0.15"
+     }
+    },
+    {
+     "index": 2,
+     "name": "wood",
+     "seed": 67533,
+     "look": {
+      "body": "#a87b4e",
+      "hoop": "#54575a",
+      "inside": "#6a4c31",
+      "wood": "yes"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.desk_corner",
+   "displayName": "Corner Desk",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (29 December 2026): an L-shaped top on panels along its two walls (−z and −x), two drawers under its right arm; one sits in its corner. The size, the front and the bullet class (concrete) of the old Corner Desk (`prop.desk_corner`)."
+   },
+   "size": [
+    2.028,
+    0.8,
+    2.028
+   ],
+   "surface": "planks_as_concrete",
+   "detail": "wood",
+   "generator": {
+    "kind": "cornerdesk",
+    "boxes": [
+     [
+      -1.014,
+      0.755,
+      -1.014,
+      1.014,
+      0.8,
+      -0.202
+     ],
+     [
+      -1.014,
+      0.755,
+      -0.202,
+      -0.202,
+      0.8,
+      1.014
+     ],
+     [
+      -0.994,
+      0,
+      -0.994,
+      0.984,
+      0.755,
+      -0.964
+     ],
+     [
+      -0.994,
+      0,
+      -0.964,
+      -0.964,
+      0.755,
+      0.984
+     ],
+     [
+      0.954,
+      0,
+      -0.964,
+      0.984,
+      0.755,
+      -0.232
+     ],
+     [
+      -0.964,
+      0,
+      0.954,
+      -0.232,
+      0.755,
+      0.984
+     ],
+     [
+      -0.257,
+      0.62,
+      -0.257,
+      0.44,
+      0.755,
+      -0.232
+     ],
+     [
+      -0.257,
+      0.62,
+      -0.232,
+      -0.232,
+      0.755,
+      0.954
+     ],
+     [
+      0.44,
+      0.5,
+      -0.964,
+      0.954,
+      0.755,
+      -0.188
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 14
+    },
+    {
+     "distance": 40
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "beech",
+     "seed": 67541,
+     "look": {
+      "wood": "#cba582",
+      "metal": "#7a7d80"
+     }
+    },
+    {
+     "index": 1,
+     "name": "oak",
+     "seed": 67542,
+     "look": {
+      "wood": "#a67c4e",
+      "metal": "#5a5d60"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 67543,
+     "look": {
+      "wood": "#d2cfc6",
+      "top": "#a67c4e",
+      "metal": "#5a5d60"
      }
     }
    ]
