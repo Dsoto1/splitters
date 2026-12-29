@@ -2562,7 +2562,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'block', name: 'Attic: north wall', position: [3, 8, 11.75], size: [1, 2.35, 0.5], material: { role: 'stone' } },
       { kind: 'block', name: 'Attic: bay front', position: [0, 8.02, 13.05], size: [5.6, 2.33, 0.3], material: { role: 'stone' }, doorways: [{ style: 'wide', at: -1.4, y: 0.85, half: 0.5 }, { style: 'wide', at: 1.4, y: 0.85, half: 0.5 }] },
       { kind: 'block', name: 'Attic: string course, west', position: [-4.05, 7.76, 7.85], size: [0.1, 0.25, 8.3], material: { role: 'trim' } },
-      { kind: 'block', name: 'Upper hall: wooden floor', position: [1.12, 3.92, 7.95], size: [4.76, 0.1, 7.9], material: 'core.pbr_planks' },
+      { kind: 'block', name: 'Upper hall: wooden floor', position: [1.37, 3.92, 7.95], size: [5.26, 0.1, 7.9], material: 'core.pbr_planks' },
       { kind: 'block', name: 'Attic: floor in the bay', position: [0, 7.93, 12.45], size: [5, 0.1, 0.9], material: 'core.pbr_planks' },
       { kind: 'block', name: 'Attic: roof', position: [-0.05, 10.35, 7.8], size: [8.1, 0.25, 8.4], material: { role: 'trim' } },
       { kind: 'block', name: 'Attic: roof of the bay', position: [0, 10.35, 12.65], size: [5.9, 0.25, 1.3], material: { role: 'trim' } },
