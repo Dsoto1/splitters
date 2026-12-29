@@ -959,7 +959,7 @@ function roofTower(): TileDefinition {
  * broad stones on it, the metal cap's eaves and ridge.
  */
 export const HALL_TOWER_FRONT = {
-  tower: -4.4, porch: -4.04, back: -3.1, door: { z: 6.8, w: 1, y: 2.45 }, turret: { x: -3.1, z: 10.8, r: 1.2, top: 10.7 },
+  tower: -4.4, porch: -4.04, back: -3.1, door: { z: 6.8, w: 1, y: 2.45 }, turret: { x: -3.45, z: 11.55, r: 1.3, top: 10.7 },
   coping: [9.8, 10], stone: { w: 1.2, top: 10.85 }, cap: [9.55, 9.9], parapet: 4.45,
 } as const;
 
@@ -969,7 +969,7 @@ export const HALL_TOWER_FRONT = {
  * rooms, stair and window glass, in one tile. The tower stands 0.36 m before the porch, its three openings in deep reveals, one coping round all
  * four sides with four broad stones a side, 1 m and more apart, so that whoever lands on the shallow metal cap between them walks off again. The porch: a
  * wall 0.94 m deep with a round brick arch 2 m wide before the doorway, a low battlement that is open under the round window. The turret from the ground
- * up, 2.4 m across, one narrow pair of arched lights at the first floor, a lead cap flush with its cornice.
+ * up on the hall's corner, 2.6 m across, one narrow pair of arched lights at the first floor, a lead cap flush with its cornice.
  *
  * It hangs down 8 m from the two cells over the hall's roof, so the rooms under it keep their cells.
  */
@@ -1101,36 +1101,47 @@ function hallTowerFront(): TileDefinition {
   }
 
   // The upper front behind the porch's roof, with its battlement.
-  wall(-1.2, 4, A, -0.7, 8, 12);
+  // A round recess in it for a Rose Window at 0.7 of its size (the set piece brings one): ring and bricks sit in the wall.
+  const [oy, h] = [6.1, 1.3];
+  wall(-1.2, 4, A, -0.7, 8, D.z - h);
+  wall(-1.2, 4, D.z + h, -0.7, 8, 12);
+  wall(-1.2, 4, D.z - h, -0.7, oy - h, D.z + h);
+  wall(-1.2, oy + h, D.z - h, -0.7, 8, D.z + h);
+  wall(-0.9, oy - h, D.z - h, -0.7, oy + h, D.z + h);
+  for (let i = 0; i < 8; i++) {
+    const [y0, y1] = [oy - h + (i * h) / 4, oy - h + ((i + 1) * h) / 4];
+    const w = Math.sqrt(1.44 - ((y0 + y1) / 2 - oy) ** 2);
+    for (const s of [1, -1] as const) wall(-1.2, y0, Math.min(D.z + s * w, D.z + s * h), -0.9, y1, Math.max(D.z + s * w, D.z + s * h));
+  }
   pale(-1.3, 7.38, A, -1.2, 7.5, 12);
   pale(-1.28, 8, A, -0.62, 8.2, 12);
   for (const z of [4.4, 6.0, 7.6, 9.2, 10.8]) wall(-1.2, 8.2, z, -0.7, 8.8, z + 0.8);
-  // A brick ring on it round the round window's place (a Rose Window at 0.7 of its size, its middle 6.1 m up over the door).
+  // The brick ring round it, 6 cm proud of the wall and under the window's own stone ring.
   for (let i = 0; i < 20; i++) {
     const q = (i * Math.PI) / 10;
-    out.push(brick(tilted(-1.24, 6.1 + Math.sin(q) * 1.24, D.z + Math.cos(q) * 1.24, [0.1, 0.42, 0.3], { pitch: -q, kind: 'trim' })));
+    out.push(brick(tilted(-1.18, oy + Math.sin(q) * 1.24, D.z + Math.cos(q) * 1.24, [0.16, 0.42, 0.3], { pitch: -q, kind: 'trim' })));
   }
 
-  // The turret: sixteen sides of a ring; under the porch's roof only its outer half, behind that the porch's own wall.
-  const ring = (r0: number, r1: number, y0: number, y1: number, kind: 'wall' | 'trim', keep: (x: number) => boolean = () => true) => {
+  // The turret on the hall's corner (it takes in the last stepped buttress of the side wall): sixteen sides of a ring; under the porch's roof only its outer half, behind that the porch's own wall.
+  const ring = (r0: number, r1: number, y0: number, y1: number, kind: 'wall' | 'trim', keep: (x: number, z: number) => boolean = () => true) => {
     const [side, w, deep] = [Math.PI / 8, 2 * r1 * Math.tan(Math.PI / 16) + 0.004, r1 - r0];
     for (let i = 0; i < 16; i++) {
       const q = i * side;
       const [x, z] = [U.x + Math.cos(q) * (r1 - deep / 2), U.z + Math.sin(q) * (r1 - deep / 2)];
-      if (keep(x)) out.push(tilted(x, (y0 + y1) / 2, z, [deep, y1 - y0, w], { yaw: -q, kind }));
+      if (keep(x, z)) out.push(tilted(x, (y0 + y1) / 2, z, [deep, y1 - y0, w], { yaw: -q, kind }));
     }
   };
-  const front = (x: number) => x < K + 0.1;
+  const front = (x: number, z: number) => x < K + 0.1 || z > 11.75;
   ring(U.r - 0.3, U.r, -0.3, 4, 'wall', front);
   ring(U.r - 0.3, U.r, 4, U.top, 'wall');
-  wall(-2.2, 4, U.z - 0.9, -1.2, 8, 12);
+  wall(-2.5, 4, U.z - 0.9, -1.2, 8, 12);
   ring(U.r - 0.1, U.r + 0.06, 0, 0.6, 'trim', front);
-  ring(U.r - 0.1, U.r + 0.08, 3.7, 3.9, 'trim', front);
+  ring(U.r - 0.1, U.r + 0.06, 3.38, 3.5, 'trim', front);
   ring(U.r - 0.1, U.r + 0.06, 7.38, 7.5, 'trim');
   ring(U.r - 0.3, U.r + 0.12, U.top, U.top + 0.25, 'wall');
   ring(U.r - 0.32, U.r + 0.14, U.top - 0.02, U.top + 0.262, 'trim');
   // (The cap stands 0.25 m under the stones' heads: nobody is held between them.)
-  for (const yaw of [0, Math.PI / 4]) out.push(metal(tilted(U.x, U.top + 0.3 + (yaw ? 0.004 : 0), U.z, [1.5, 0.6, 1.5], { yaw, kind: 'floor' })));
+  for (const yaw of [0, Math.PI / 4]) out.push(metal(tilted(U.x, U.top + 0.3 + (yaw ? 0.004 : 0), U.z, [1.7, 0.6, 1.7], { yaw, kind: 'floor' })));
   for (let i = 0; i < 8; i++) {
     const q = (i * Math.PI) / 4;
     out.push(tilted(U.x + Math.cos(q) * (U.r - 0.12), U.top + 0.55, U.z + Math.sin(q) * (U.r - 0.12), [0.28, 0.6, 0.5], { yaw: -q, kind: 'wall' }));

@@ -66,11 +66,20 @@ both set, for the pictures only.
 - **Front**: a choice of the Stair End Bay with Tower (Front: Porch between turret and tower). The door stands at x 49.2, under
   the round window; the porch's battlement is open in the middle, so the window's whole ring shows from straight on. The turret has
   a narrow pair of arched lights at the first floor.
+- **The round window** comes with the front: a new look of the Rose Window, `quatrefoil`, four round lobes in a stone plate. Its
+  ring and the bricks round it sit in a recess of the wall. The map's own round window goes when the front is placed, so the
+  count of props stays.
+- **The turret** stands on the hall's corner now, 2.6 m across (2.4 m before). Every wall of the hall ends in a stepped buttress;
+  the one beside the turret showed only as white slivers. The turret takes it in, and the wing's pale bands run into it.
 - **Window heads**: a new set piece, Arched Window Heads, over a two-floor dorm bay; both sides, or one. It hangs from the second
   cell above the roof: in the cell right over it, the hall lost its battlements.
 - **Ways off**: 60 bodies each dropped on the cap, the coping, the porch's roof and the turret's top, and set at the foot of the
   front: all walked off again. Bots of every size go in at the door and out.
 - No other piece on the copy loses a box, solid or drawn.
 
-In the pictures but not part of the pieces: the doorway has no leaf yet (it waits for the doors), and the brick walk, hedges and
+**A choice for the owner: the stone.** The owner asked for warm buff limestone. The front has the campus's rubble with pale bands, as
+the whole wing has it. Recommended: keep it, so the front and the wing are one house. The other way is buff stone on the front
+alone, which would show a seam at the turret and on the road side, or on all of Aldergrove Hall.
+
+What the pictures still lack: the doorway has no leaf yet (it waits for the doors), and the brick walk, hedges and
 iron posts come with the step that places the front. Not measured yet: draw calls.

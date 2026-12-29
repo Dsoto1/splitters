@@ -42,7 +42,7 @@ describe('the hall front with its porch between turret and tower', () => {
   it("holds nobody: whoever lands on the tower's cap, the porch's roof or the turret walks off again", { timeout: 60_000 }, () => {
     const map = front();
     const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
-    for (const [where, x, z, y, low] of [['cap', -1.8, -1.9, 11.4, 8.6], ['cap', 1.7, 2, 11.4, 8.6], ['porch roof', -2.2, 5, 6, 3], ['porch roof', -2.2, 8.7, 6, 3], ['turret', -3.1, 10.8, 12.5, 9]] as const)
+    for (const [where, x, z, y, low] of [['cap', -1.8, -1.9, 11.4, 8.6], ['cap', 1.7, 2, 11.4, 8.6], ['porch roof', -2.2, 5, 6, 3], ['porch roof', -2.2, 8.7, 6, 3], ['turret', -3.45, 11.55, 12.5, 9]] as const)
       for (const [size, { scale }] of Object.entries(BODY_SIZES)) {
         const collider = physics.createPlayerCollider();
         let s: MoveState = { pos: V(x, y, z), velY: 0, grounded: false };
