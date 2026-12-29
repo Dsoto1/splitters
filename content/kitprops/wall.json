@@ -6,9 +6,10 @@
       "id": "kit.wall.stone",
       "displayName": "Low Stone Wall",
       "category": "Gothic",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a drystone wall with capstones, the size of the Kenney low stone wall (1.931 × 1.4 × 0.386 m)."
+        "1": "First version: a drystone wall with capstones, the size of the Kenney low stone wall (1.931 × 1.4 × 0.386 m).",
+        "2": "Drawn again (look only): split stones in rough courses with dark joints, each face and shade its own, rough capstones. Size, solid, looks and breaking as before."
       },
       "size": [
         1.931,
@@ -86,9 +87,10 @@
       "id": "kit.wall.stone_broken",
       "displayName": "Crumbling Wall",
       "category": "Gothic",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: the drystone wall fallen away at one end, stones at its foot, the size of the Kenney crumbling wall (1.793 × 1.3 × 0.359 m). It collides as four steps down to its low end."
+        "1": "First version: the drystone wall fallen away at one end, stones at its foot, the size of the Kenney crumbling wall (1.793 × 1.3 × 0.359 m). It collides as four steps down to its low end.",
+        "2": "Drawn again (look only): split stones in rough courses with dark joints; where it has fallen away one sees the stones' tops and ends, loose stones on them. Size, solid, looks and breaking as before."
       },
       "size": [
         1.793,

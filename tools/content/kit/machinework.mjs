@@ -804,7 +804,8 @@ export function tallHopperMesh(seed, size, g, look, level) {
     const at = (u, y, o) => [c * o - s * u, y, s * o + c * u];
     const rib = (t, y0, y1, o0, o1, in0, in1, colour) => {
       quadN(m, at(t - 0.035, y0, o0), at(t + 0.035, y0, o0), at(t + 0.035, y1, o1), at(t - 0.035, y1, o1), [c, o1 > o0 ? -0.5 : 0.05, s], colour);
-      for (const e of [-0.035, 0.035]) quadN(m, at(t + e, y0, in0), at(t + e, y0, o0), at(t + e, y1, o1), at(t + e, y1, in1), [-s * e, 0, c * e], colour);
+      // (Its sides splay out to the wall: a square side seen edge on shows as a dashed line.)
+      for (const e of [-0.035, 0.035]) quadN(m, at(t + e * 2, y0, in0), at(t + e, y0, o0), at(t + e, y1, o1), at(t + e * 2, y1, in1), [c * 0.02 - s * e, 0, s * 0.02 + c * e], colour);
     };
     for (let k = 0; k < nr; k++) rib(lerp(-1.1, 1.1, nr === 1 ? 0.5 : k / (nr - 1)), 3.367, h - 0.012, X - 0.035, b + 0.022, b - 0.005, b - 0.005, beam);
     rib(0, 1.51, 2.5, 0.78, b + 0.03, 0.73, b - 0.005, funnel);

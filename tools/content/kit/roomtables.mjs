@@ -176,7 +176,7 @@ export function ovalTableMesh(seed, size, g, look, level) {
   const ring = (k, y) => oval(X * k, Z * k, y, n, phase);
   if (level > 1) {
     const col = (p, q) => scale3(cloth ?? (q[1] > 0.5 ? topC : wood), q[1] > 0.5 ? 0.95 : 0.7);
-    skin(m, [ring(cloth ? 1 : 0.92, h - (cloth ? 0.16 : 0.1)), ring(1, h)], col, { wrap: true });
+    skin(m, [ring(0.92, h - 0.1), ring(1, h)], col, { wrap: true });
     sheet(m, ring(1, h), [0, 1, 0], col);
     slab(m, [-R * 0.9, -R * 0.9, R * 0.9, R * 0.9, 0], [-c * 0.7, -c * 0.7, c * 0.7, c * 0.7, h - 0.1], scale3(wood, 0.6), ['py']);
     return fill(m, size);
@@ -186,20 +186,18 @@ export function ovalTableMesh(seed, size, g, look, level) {
   const col = tone(scale3(wood, 0.92), 1);
   if (level) {
     const topT = cloth ? covered(seed, cloth, 0.95) : tone(topC, 20);
-    const y = cloth ? h - 0.16 : y0;
-    skin(m, [ring(cloth ? 0.985 : 0.92, y), ring(1, h)], topT, { wrap: true });
+    skin(m, [ring(0.92, y0), ring(1, h)], topT, { wrap: true });
     sheet(m, ring(1, h), [0, 1, 0], topT);
-    sheet(m, ring(cloth ? 0.985 : 0.92, y), [0, -1, 0], scale3(wood, 0.4));
+    sheet(m, ring(0.92, y0), [0, -1, 0], scale3(wood, 0.4));
     slab(m, [-R, -R, R, R, 0], [-c * 0.75, -c * 0.75, c * 0.75, c * 0.75, g.baseH], col, ['py']);
     slab(m, [-c * 0.75, -c * 0.75, c * 0.75, c * 0.75, g.baseH], [-c * 0.6, -c * 0.6, c * 0.6, c * 0.6, y0], col, ['py']);
     return fill(apart(m, layerStep(size, level)), size);
   }
   const T = g.top;
   const topT = tone(topC, 20);
-  const lap = cloth ? 0.006 : 0;
   const dull = scale3(wood, 0.4);
   along(m, [1, 0, 0], () => {
-    const rows = [[0.9, y0], [0.955, h - T * 0.48], [0.99, h - T * 0.42], [1, h - T * 0.32], [1, h - T * 0.14], [0.986, h]].map(([k, y]) => ring(k - lap, y - lap));
+    const rows = [[0.9, y0], [0.955, h - T * 0.48], [0.99, h - T * 0.42], [1, h - T * 0.32], [1, h - T * 0.14], [0.986, h]].map(([k, y]) => ring(k, y));
     if (!cloth) {
       skin(m, rows, topT, { wrap: true, hard: [1] });
       sheet(m, rows[5], [0, 1, 0], topT);
@@ -211,12 +209,12 @@ export function ovalTableMesh(seed, size, g, look, level) {
     skin(m, [ring(k - 0.03, y0), ring(k - 0.03, y0 - g.apron), ring(k, y0 - g.apron)], () => dull, { wrap: true, hard: [1] });
   });
   if (cloth) bare(m, () => {
-    // The cloth: flat on the top, its edge falling in folds.
+    // The cloth, drawn tight over the thin top and gathered under its rim: the wooden apron shows below it.
     const cc = covered(seed + 4, cloth, 1.04);
-    const fold = (k, y, a, v = 0) => ring(1, y).map(([x, , z], i) => { const q = k - (i % 2 ? a : 0); return [x * q, y + (i % 4 === 0 ? v : 0), z * q]; });
-    const P = [fold(0.995, h - 0.17, 0.03, 0.02), fold(1, h - 0.06, 0.012), fold(0.998, h - 0.008, 0), fold(0.985, h, 0)];
-    skin(m, P, (p, q) => scale3(cc(p, q), 0.86 + 0.14 * clamp01((p[1] - h + 0.17) * 6)), { wrap: true });
-    sheet(m, P[3], [0, 1, 0], cc);
+    const tuck = ring(0.93, y0 - 0.004).map(([x, y, z], i) => (i % 2 ? [x * 0.97, y - 0.01, z * 0.97] : [x, y, z]));
+    const P = [tuck, ring(0.985, h - 0.056), ring(1, h - 0.034), ring(0.996, h - 0.012), ring(0.978, h)];
+    skin(m, P, (p, q) => scale3(cc(p, q), 0.8 + 0.2 * clamp01((p[1] - y0) * 22)), { wrap: true });
+    sheet(m, P[4], [0, 1, 0], cc);
   });
   // The column, turned; the foot.
   const cross = g.foot === 'cross';

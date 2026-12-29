@@ -1,69 +1,12 @@
-// Yard and workshop pieces: a traffic cone (`cone`, no collision: its family says `collide: "none"`, as the cones it replaces had none) and an anvil on its
-// timber block (`anvil`; four boxes: two sleepers, the block on them, the anvil, open between the sleepers and beside the anvil). Each fills its bounds,
-// [-w/2, w/2] × [0, h] × [-d/2, d/2]. (The glass pipe and the riser are in kit/plantwork.mjs, the workbench in kit/roomtables.mjs.)
-//
-// Nothing here glows or blinks: a cone's bands are paint (CLAUDE.md, "Accessibility"). Level 1 keeps the outline with far fewer triangles; level 2 is a
-// stand-in of a few faces.
+// An anvil on its timber block (`anvil`; four boxes: two sleepers, the block on them, the anvil, open between the sleepers and beside the anvil). It fills
+// its bounds, [-w/2, w/2] × [0, h] × [-d/2, d/2]. (The traffic cone is in kit/signs.mjs, the glass pipe and the riser in kit/plantwork.mjs, the
+// workbench in kit/roomtables.mjs.) Level 1 keeps the outline with far fewer triangles; level 2 is a stand-in of a few faces.
 
 import { rng } from '../env/rng.mjs';
-import { Mesh, bar, box, disc, hex, lathe, ovalDisc, ovalShell, quadN, scale3, triN } from './geom.mjs';
+import { Mesh, bar, hex, quadN, scale3, triN } from './geom.mjs';
 import { lerp, onY, round, solid, tone } from './machines.mjs';
 
 const DARK = '#17191b';
-
-// ---------------------------------------------------------------- the traffic cone
-
-/**
- * A traffic cone on its foot. Settings `g`: `foot` ('square' or 'octagon'), `bands` (0–2 painted bands). `look`:
- * `body`, `band`, `foot`, `grime`. It has no collision (the family's `collide: "none"`).
- */
-export function coneMesh(seed, size, g, look, level) {
-  const [w, h] = size;
-  const X = w / 2;
-  const bodyC = hex(look.body);
-  const bandC = hex(look.band ?? '#e8e6de');
-  const footC = hex(look.foot ?? look.body);
-  const m = new Mesh();
-  const t = 0.045;
-  const [rb, rt] = [X * 0.7, X * 0.13];
-  if (level >= 2) {
-    const lo = [[-rb, 0, -rb], [rb, 0, -rb], [rb, 0, rb], [-rb, 0, rb]];
-    const hi = [[-rt, h, -rt], [rt, h, -rt], [rt, h, rt], [-rt, h, rt]];
-    const out = [[0, 0.2, -1], [1, 0.2, 0], [0, 0.2, 1], [-1, 0.2, 0]];
-    for (let k = 0; k < 4; k++) quadN(m, lo[k], lo[(k + 1) % 4], hi[(k + 1) % 4], hi[k], out[k], scale3(bodyC, 0.9));
-    return m;
-  }
-  const r = rng(seed);
-  const fine = level === 0;
-  const grime = look.grime ?? 0.2;
-  const S = fine ? 12 : 6;
-  const foot = tone(scale3(footC, 1 + r.jitter(0.03)), grime, 0.9);
-  if (fine && (g.foot ?? 'square') === 'octagon') {
-    const k = X / Math.cos(Math.PI / 8);
-    ovalShell(m, [[1, 0], [1, t]], 8, foot, { rx: k, rz: k, phase: Math.PI / 8, smooth: false });
-    ovalDisc(m, k, k, t, 8, foot, { phase: Math.PI / 8 });
-  } else {
-    box(m, [-X, 0, -X], [X, t, X], foot, ['ny']);
-  }
-  // The cone: its body, its painted bands, its flat tip.
-  const at = (f) => [lerp(rb, rt, f), lerp(t, h, f)];
-  const nb = Math.max(0, Math.min(fine ? 2 : 1, g.bands ?? 1));
-  const marks = nb === 2 ? [[0.36, 0.52], [0.66, 0.8]] : nb === 1 ? [[0.45, 0.72]] : [];
-  const prof = [at(0)];
-  const rows = [];
-  for (const [a, b] of marks) {
-    prof.push(at(a), at(b));
-    rows.push('body', 'band');
-  }
-  prof.push(at(1));
-  rows.push('body');
-  const body = round(bodyC, grime);
-  const band = round(bandC, grime * 0.5);
-  lathe(m, prof, S, (p, n, row) => (rows[row] === 'band' ? band(p, n) : body(p, n)), { hard: prof.map((_, i) => i) });
-  disc(m, rt, h, S, scale3(bodyC, 0.8));
-  if (fine) lathe(m, [[rb + 0.035, t], [rb + 0.035, t + 0.02], [rb, t + 0.02]], S, body, { hard: [1] });
-  return m;
-}
 
 // ---------------------------------------------------------------- the anvil
 

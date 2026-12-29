@@ -52,7 +52,7 @@ Drawn by `kit/roomtables.mjs`, `kit/roomcases.mjs` and `kit/roombeds.mjs` (the c
 
 - Dining table: turned legs (oak, painted), tapered legs (cloth), a trestle of boards (pine, weathered), two turned columns with a stretcher (walnut).
 - Console: tapered or turned legs, none, one or two drawers with knobs, brass drops or a cup pull.
-- Round table: every look round with a moulded edge, on a turned base or four curved feet; the cloth hangs smooth and no longer shows wood grain.
+- Round table: every look round with a moulded edge, on a turned base or four curved feet; the cloth is drawn tight over a thin top, the wooden apron set back below it.
 - Office chair: a back bent round the sitter, plain or in channels, arms on brackets or bent straps, a star foot on castors.
 - Workbench: a thick top with dog holes, a wooden vice, drawers or framed doors between posts, a plank side.
 - Cabinets: fielded, framed or flat fronts, cup, knob, drop or bar pulls, on a plinth, bracket feet or splayed legs; stone worktops without wood grain.
