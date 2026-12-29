@@ -1,0 +1,4 @@
+{"name":"River Gallery","modes":["core.tdm","core.deathmatch"],"players":{"min":2,"max":12},"spawns":[
+["embers",-7,-25.5,0],["embers",-3,-26,0],["embers",1,-25.5,0],["embers",5,-26,0],["embers",9,-25.5,0],["embers",12,-22,0],
+["tide",-5,44,180],["tide",-2,46.5,180],["tide",2,44,180],["tide",6,46.5,180],["tide",9,44,180],["tide",2,48.5,180],
+[null,2,10,0],[null,-14.5,3,20],[null,18.5,3,340],[null,2,30,180],[null,-9,-18,30],[null,8,-19.5,340]]}
