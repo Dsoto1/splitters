@@ -123,6 +123,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: on Low, the gun of a see-through player (the Phantom power-up, a cloaked Shade) wasn't drawn. It is seen as faintly as they are, as on Medium and High.
 - Fixed: a blast beside a vehicle left no scorch on the ground, and shreds of one hung in the air once it had driven off.
 - Fixed: Esc pressed just as a match begins keeps the pause menu open. It could shut again by itself a moment later.
+- Fixed: an explosion upstairs left dark streaks on the walls of the room below, and one downstairs on the walls above. Its marks end at the floor, the ceiling and the next room's wall now.
 - A scorch, a pool or blood lying across grass, a path and a road is evenly dark; before, a hard-edged black block could show where they met.
 - MapMaker: edits on big maps take about a quarter less time; the ground under floors is only worked out again round the change.
 

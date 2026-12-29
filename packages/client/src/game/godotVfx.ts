@@ -8,6 +8,7 @@ import { Constants } from '@babylonjs/core/Engines/constants';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
+import { Buffer } from '@babylonjs/core/Buffers/buffer';
 import { Matrix, Quaternion, Vector2, Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { versioned } from '../assetUrl.ts';
@@ -418,6 +419,22 @@ function pieceOf(base: Mesh, name: string): Mesh {
   return mesh;
 }
 
+/**
+ * `mesh`'s thin instances from one buffer: Babylon's own matrix buffer (which it sends as far as instances live, fills
+ * again after a lost context and lets go with the mesh) with our two attributes in it as well.
+ */
+function oneBuffer(mesh: Mesh, all: Float32Array, room: number): void {
+  const buffer = new Buffer(mesh.getEngine(), all, true, PIECE_NUMBERS, false, true);
+  for (let i = 0; i < 4; i++) mesh.setVerticesBuffer(buffer.createVertexBuffer(`world${i}`, i * 4, 4));
+  mesh.setVerticesBuffer(buffer.createVertexBuffer('pcolor', 16, 4));
+  mesh.setVerticesBuffer(buffer.createVertexBuffer('pextra', 20, 4));
+  const store = (mesh as unknown as { _thinInstanceDataStorage: { matrixBuffer: Buffer; matrixData: Float32Array; matrixBufferSize: number; instancesCount: number } })._thinInstanceDataStorage;
+  store.matrixBuffer = buffer;
+  store.matrixData = all;
+  store.matrixBufferSize = all.length;
+  store.instancesCount = room;
+}
+
 /** The meshes of one part of a playing effect (a second for Godot's draw_pass_2) and the buffers its pieces are written in. */
 interface Piece {
   /** What it can be used for again: its base mesh, second pass, and room (PiecePool). */
@@ -427,7 +444,12 @@ interface Piece {
   readonly matrices: Float32Array;
   readonly colors: Float32Array;
   readonly extras: Float32Array;
+  /** From one piece to the next in `matrices`, and in `colors` and `extras`: numbers. */
+  readonly step: { matrix: number; rest: number };
 }
+
+/** A piece in one buffer: its matrix (16 numbers), its colour (4) and its extras (4) (PiecePool.together). */
+const PIECE_NUMBERS = 24;
 
 /**
  * The parts of effects that have ended, kept for the next effect that has them (docs/perf/2026-12-29-effects-reuse): a
@@ -441,6 +463,8 @@ export class PiecePool {
   /** And of one kind (many parts of many effects are the same quad). */
   static readonly PER_KIND = 32;
   readonly on = perfOn('fxreuse');
+  /** A part's matrices, colours and extras in one buffer, sent once a picture and only as far as pieces live; else three. */
+  readonly together = perfOn('fxonebuffer');
   made = 0;
   reused = 0;
   private readonly kept = new Map<string, Piece[]>();
@@ -482,7 +506,7 @@ export class PiecePool {
         old.matrices.fill(0);
         old.extras.fill(0);
         old.mesh.thinInstanceBufferUpdated('matrix');
-        old.mesh.thinInstanceBufferUpdated('pextra');
+        if (!this.together) old.mesh.thinInstanceBufferUpdated('pextra');
       }
       this.scene.addMesh(old.mesh);
       if (old.mesh2) {
@@ -492,22 +516,27 @@ export class PiecePool {
       return old;
     }
     this.made++;
-    const matrices = new Float32Array(room * 16);
-    const colors = new Float32Array(room * 4);
-    const extras = new Float32Array(room * 4);
+    const all = this.together ? new Float32Array(room * PIECE_NUMBERS) : null;
+    const matrices = all ? (prop ? all.subarray(0, 16) : all) : new Float32Array(room * 16);
+    const colors = all ? (prop ? all.subarray(16, 20) : all.subarray(16)) : new Float32Array(room * 4);
+    const extras = all ? all.subarray(20) : new Float32Array(room * 4);
     const make = (from: Mesh, as: string): Mesh => {
       const mesh = pieceOf(from, as);
       mesh.metadata = EFFECT;
       mesh.setEnabled(false);
-      mesh.thinInstanceSetBuffer('matrix', matrices, 16, false);
       // (A prop's colour is always white.)
       if (prop) colors.fill(1);
+      if (all) {
+        oneBuffer(mesh, all, room);
+        return mesh;
+      }
+      mesh.thinInstanceSetBuffer('matrix', matrices, 16, false);
       mesh.thinInstanceSetBuffer('pcolor', colors, 4, prop);
       mesh.thinInstanceSetBuffer('pextra', extras, 4, false);
       return mesh;
     };
     const mesh = make(base, name);
-    return { key, mesh, mesh2: base2 ? make(base2, name2) : null, matrices, colors, extras };
+    return { key, mesh, mesh2: base2 ? make(base2, name2) : null, matrices, colors, extras, step: all ? { matrix: PIECE_NUMBERS, rest: PIECE_NUMBERS } : { matrix: 16, rest: 4 } };
   }
 
   /** The effect has ended: kept, or gone. */
@@ -2460,8 +2489,10 @@ class Emitter {
       mesh.thinInstanceCount = n;
       if (n) {
         mesh.thinInstanceBufferUpdated('matrix');
-        mesh.thinInstanceBufferUpdated('pcolor');
-        mesh.thinInstanceBufferUpdated('pextra');
+        if (this.piece.step.rest === 4) {
+          mesh.thinInstanceBufferUpdated('pcolor');
+          mesh.thinInstanceBufferUpdated('pextra');
+        }
       }
       mesh.setEnabled(n > 0);
     }
@@ -2573,19 +2604,21 @@ class Emitter {
         m.multiplyToRef(this.node, tmp);
         tmp.multiplyToRef(root, m);
       }
-      m.copyToArray(this.matrices, n * 16);
+      const step = this.piece.step;
+      m.copyToArray(this.matrices, n * step.matrix);
+      const at = n * step.rest;
       // Colour: initial ramp × ramp over life, alpha × the alpha curve (what the shaders read as COLOR).
       if (pr.ramp) gradientAt(pr.ramp, col);
       else col[0] = col[1] = col[2] = col[3] = 1;
-      this.colors[n * 4] = col[0]! * p.init[0]!;
-      this.colors[n * 4 + 1] = col[1]! * p.init[1]!;
-      this.colors[n * 4 + 2] = col[2]! * p.init[2]!;
+      this.colors[at] = col[0]! * p.init[0]!;
+      this.colors[at + 1] = col[1]! * p.init[1]!;
+      this.colors[at + 2] = col[2]! * p.init[2]!;
       curveAt(pr.alpha, 1);
-      this.colors[n * 4 + 3] = col[3]! * p.init[3]! * num[GAVE]!;
-      this.extras[n * 4] = p.id;
-      this.extras[n * 4 + 1] = 0;
-      this.extras[n * 4 + 2] = angle;
-      this.extras[n * 4 + 3] = this.level;
+      this.colors[at + 3] = col[3]! * p.init[3]! * num[GAVE]!;
+      this.extras[at] = p.id;
+      this.extras[at + 1] = 0;
+      this.extras[at + 2] = angle;
+      this.extras[at + 3] = this.level;
       return true;
     }
   }
@@ -2646,7 +2679,7 @@ class Prop {
     this.extraBuf[1] = this.decay;
     this.extraBuf[3] = this.level * this.alpha;
     this.mesh.thinInstanceBufferUpdated('matrix');
-    this.mesh.thinInstanceBufferUpdated('pextra');
+    if (this.piece.step.rest === 4) this.mesh.thinInstanceBufferUpdated('pextra');
   }
 }
 

@@ -137,8 +137,8 @@ themselves are left out, so the graphics chip's share isn't in them.
   of the 600 made a layer afresh, none for a door.) That a resting leaf isn't set again by the match's own rows is lane A's test (`madeDoorVisuals`).
 - **Two leaves swinging without a stop** beside the player: 6 to 10 draws more than at rest; the kept shadow is not made afresh for them.
 - **The match's tick** is the same with and without: 5.3 to 5.8 ms on average in all nine matches (other work was running beside some of them).
-- **Not the doors, but seen:** in the Post Office that held moment had 2,000 draws and 85 ms, with the doors and without; the run before had 522 draws at the
-  same place at another moment. Something else in the fight does that. I didn't look for it.
+- **The Post Office's 2,000 draws and 85 ms are this test's own doing** (found later the same day, docs/coordination/2026-12-29-draws-jump): the match went on
+  while the page stood still, and all the missed marks and explosions came at once. In a live match the view has 290 to 700.
 
 ![The seven places](cost-places.jpg)
 

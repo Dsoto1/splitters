@@ -178,8 +178,11 @@ one began at the landing over or under it, and it stepped off in mid-air. `botPe
 looks for another way for 20 s. Nothing held it any more once it had passed the landing's own corner, though: its next corner was the ride's far end, and it walked on
 into the open shaft. And one whose way only led *past* a lift waited for it as well. `liftWait` now asks for the route's next corner off the landing and acts only
 where that is the ride's far end. King of the Hill on Express Lobby (six lifts, the hills up on the mezzanines, the one map with fall damage), four three-minute
-matches: falls of over 3 m into a shaft 95 → 14, health lost in them 844 → 426, kills 398 → 413, the hills' seconds 361 → 370; waiting takes as long as before (24 and
+matches: falls of over 3 m into a shaft 95 → 14, kills 398 → 413, the hills' seconds 361 → 370; waiting takes as long as before (24 and
 26 % of the time alive). Twice the patience was tried and left out: 7 falls, but the hills' seconds down to 336. `botPerches.test.ts`, "a lift that is somewhere else".
+(Corrected 2026-12-29: this said "health lost in them 844 → 426". Counted again on both revisions, four seeds with 16 bots: falls of over 3 m anywhere 153 → 56, about
+nine in ten under a canopy, and the health the match books as lost in a fall is 0 on both. All health lost between leaving the floor and landing comes to 2,125 → 660, so the
+old figure was most likely bots shot on their way down; its own script wasn't kept. `docs/bots/2026-12-29-lift-falls/lift.mts`.)
 Both lift rules together, five maps in nine rows (two seeds, three minutes each): falls into a shaft 118 → 30, kills 1,841 → 1,812; and a fast lift, which used to run
 over whoever jumped in it or stood beside it, killed nobody any more (20 of 778 deaths before, 0 of 717 after).
 
