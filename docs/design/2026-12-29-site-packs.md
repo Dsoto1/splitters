@@ -19,7 +19,7 @@ published anything. The owner decides whether it goes on.
 
 ## Rehearsed
 
-`infra/test/update-packs-run.sh` (about two minutes, no network): **RESULT_PACKS.** The numbers below are from the two newest
+`infra/test/update-packs-run.sh` (about two minutes, no network): **47 of 47**; `update-dry-run.sh` with this updater: **50 of 50**. The numbers below are from the two newest
 builds published on 28 and 29 Dec (`1df666afe`, `fd0ea6319`), without the unworn arms, packed by the real packer and
 installed by the real updater over local HTTP on one core:
 
