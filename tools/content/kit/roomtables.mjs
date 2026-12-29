@@ -371,7 +371,7 @@ export function joinersBenchMesh(seed, size, g, look, level) {
 
 /**
  * An office chair: a star of five feet on castors, a gas column, a stuffed seat that rolls over at the front, a back bent round the sitter, arms on
- * brackets. Its solid and settings are `officeChairMesh`'s (kit/furniture.mjs); besides: `headrest`, `arms` (`post`: a pad on an upright, `loop`: a bent
+ * brackets. Its solid and settings are the first version's; besides: `headrest`, `arms` (`post`: a pad on an upright, `loop`: a bent
  * strap), `channels` (seams across the back). `look`: `fabric`, `frame`, `metal`, `pad`, `grime`.
  */
 export function taskChairMesh(seed, size, g, look, level) {
