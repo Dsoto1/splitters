@@ -213,7 +213,9 @@ describe('step lists', () => {
   });
 
   it('a tile room is dressed as its card dresses it', () => {
-    const m = new MapActions({ ...base, entities: [] });
+    // (A new map's tile has a random id, and the furniture is drawn from it: a few in a thousand get three pieces.)
+    const { tiles } = base.classicStructure;
+    const m = new MapActions({ ...base, entities: [], classicStructure: { ...base.classicStructure, tiles: tiles.map((t, i) => ({ ...t, id: `tile_dress_${i}` })) } });
     m.step({ op: 'dressroom', at: [0, 0], as: 'bedroom' });
     expect(m.doc.entities.every((e) => e.id.startsWith(`${dressTag(m.doc.classicStructure.tiles[0]!.id, 0)}_`))).toBe(true);
     expect(m.doc.entities.length).toBeGreaterThan(3);

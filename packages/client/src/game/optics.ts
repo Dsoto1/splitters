@@ -1,6 +1,7 @@
 import type { OpticSpec, WeaponDefinition } from '@tiletrigger/shared';
 import { OPTIC_KINDS, OPTIC_NONE, WEAPON_OPTICS, type OpticKind, type OpticKindId } from '@tiletrigger/shared/optics';
-import { myOpticFor, myOpticsNow } from '../opticPrefs.ts';
+import { gunItemsOn, usedOf, usedPicks } from '../opticPrefs.ts';
+import { takesCompact } from '@tiletrigger/shared/gunPieces';
 import { DEFAULT_RELIEF } from './opticView.ts';
 
 /**
@@ -34,6 +35,8 @@ export const HIP_FOV = 1.35;
 export interface CarriedOptic {
   id: OpticKindId;
   kind: OpticKind;
+  /** The compact scope: the 2x optic in every way but its body, which is a model (gunPieces.ts), not built in code. */
+  compact?: true;
   /** Its own magnification over the hip view (magnified optics). */
   mag?: number;
   /** Where a housing built in code stands (model space) and its size; `eye`: the eye's model z behind a 1x glass on a long gun. */
@@ -46,14 +49,15 @@ export interface CarriedOptic {
 export function opticOf(def: Pick<WeaponDefinition, 'id'>, choice?: string): CarriedOptic | null {
   const w = WEAPON_OPTICS[def.id];
   if (!w) return null;
-  const id = choice && (w.allowed as readonly string[]).includes(choice) ? (choice as OpticKindId) : w.default;
+  const compact = !!choice && takesCompact(def.id, choice) && !!gunItemsOn();
+  const id = compact ? 'x2' : choice && (w.allowed as readonly string[]).includes(choice) ? (choice as OpticKindId) : w.default;
   // A red dot or 2x tube sits as low on this gun as its window allows (`mount.rise`, tools/content/optics.mjs lowestRise).
   const base = OPTIC_KINDS[id];
   const rise = w.mount?.rise?.[id];
   const kind = rise !== undefined && base.glass ? { ...base, glass: { ...base.glass, rise } } : base;
   // A gun's own zoom is its own optic's; a magnifying tube built in code brings the kind's.
   const mag = kind.housing === 'magtube' ? kind.power : id === w.default ? w.mag : undefined;
-  return { id, kind, ...(mag ? { mag } : {}), ...(w.mount ? { mount: w.mount } : {}), ...(w.window ? { window: w.window } : {}) };
+  return { id, kind, ...(compact ? { compact } : {}), ...(mag ? { mag } : {}), ...(w.mount ? { mount: w.mount } : {}), ...(w.window ? { window: w.window } : {}) };
 }
 
 /** The optics a player may pick for a gun, its default first; one or none: there is no choice to make. */
@@ -68,7 +72,7 @@ export function opticChoices(def: Pick<WeaponDefinition, 'id'>): { id: OpticKind
  * that may take it (where it isn't the gun's own), `p1` a copy of Player 1's (`mine`), none each gun's own. Nothing
  * when it comes to no picks. (The host checks them as anyone's: Match.setOptics.)
  */
-export function sightPicks(sight: string | undefined, mine: Readonly<Record<string, string>> = myOpticsNow()): Record<string, string> | undefined {
+export function sightPicks(sight: string | undefined, mine: Readonly<Record<string, string>> = usedPicks()): Record<string, string> | undefined {
   if (!sight) return undefined;
   if (sight === 'p1') return Object.keys(mine).length ? { ...mine } : undefined;
   const out: Record<string, string> = {};
@@ -80,8 +84,8 @@ export function sightPicks(sight: string | undefined, mine: Readonly<Record<stri
  * A guest's picks for the match: their Sights line's (sightPicks), then their own per gun over it, each one the gun
  * may carry and not its own (none left: nothing).
  */
-export function seatPicks(sight: string | undefined, own: Readonly<Record<string, string>> | undefined, mine: Readonly<Record<string, string>> = myOpticsNow()): Record<string, string> | undefined {
-  const out: Record<string, string> = { ...sightPicks(sight, mine), ...own };
+export function seatPicks(sight: string | undefined, own: Readonly<Record<string, string>> | undefined, mine: Readonly<Record<string, string>> = usedPicks()): Record<string, string> | undefined {
+  const out: Record<string, string> = { ...sightPicks(sight, mine), ...(own && usedOf(own)) };
   for (const [id, k] of Object.entries(out)) {
     // (An attachment's pick, `<gun>-<slot>`, is the host's to check: sim/attachments.ts.)
     const w = WEAPON_OPTICS[id];
@@ -89,7 +93,7 @@ export function seatPicks(sight: string | undefined, own: Readonly<Record<string
       if (!id.includes('-')) delete out[id];
       continue;
     }
-    if (k === w.default || !(w.allowed as readonly string[]).includes(k)) delete out[id];
+    if (k === w.default || !(takesCompact(id, k) || (w.allowed as readonly string[]).includes(k))) delete out[id];
   }
   return Object.keys(out).length ? out : undefined;
 }
@@ -116,6 +120,9 @@ export function setRosterOptics(players: readonly { slot: number; op?: Record<st
   return changed;
 }
 
+/** Everybody with picks of their own here (`undefined`: you, before the roster gave you a slot). */
+export const pickSlots = (): (number | undefined)[] => [undefined, ...[...rosterOptics.keys()].filter((s) => s !== ownSlot)];
+
 /** Goes up whenever someone's optic choices change (the view rebuilds a gun whose optic is no longer the one drawn). */
 export const opticsVersion = (): number => opticsSeen;
 /** Your own choices changed (opticPrefs.ts): the view draws them from now on. */
@@ -128,7 +135,7 @@ export function ownOpticsChanged(): void {
  * else's from the roster (bots and older hosts: none, so each gun's default). No slot: yours.
  */
 export function opticFor(def: Pick<WeaponDefinition, 'id'>, slot?: number): CarriedOptic | null {
-  if (slot === undefined || slot === ownSlot) return opticOf(def, myOpticFor(def.id));
+  if (slot === undefined || slot === ownSlot) return opticOf(def, usedPicks()[def.id]);
   return opticOf(def, rosterOptics.get(slot)?.[def.id]);
 }
 
@@ -137,7 +144,7 @@ export function opticFor(def: Pick<WeaponDefinition, 'id'>, slot?: number): Carr
  * loadout, anyone else's from the roster (bots and older hosts: none). No slot: yours.
  */
 export function picksFor(slot?: number): Readonly<Record<string, string>> {
-  if (slot === undefined || slot === ownSlot) return myOpticsNow();
+  if (slot === undefined || slot === ownSlot) return usedPicks();
   return rosterOptics.get(slot) ?? {};
 }
 

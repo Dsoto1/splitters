@@ -86,6 +86,7 @@ export function doorLeafModel(e: Shape): readonly [model: string, variant: numbe
   return finishes[e.parts?.finish ?? make.parts.finish] ?? finishes[make.parts.finish]!;
 }
 
+/** (A pointed leaf is cut away at its hinge from 1.3 m up: it has straps of its own, all below that.) */
 const STRAPS = { straps: 'kit.hardware.straps', scrolls: 'kit.hardware.straps_chapel' } as const;
 /** The kit's hardware on a leaf, each piece with its edge: the one on the hinges starts at the leaf's hinge edge, a handle at its other one (both faces in one piece). */
 export function doorHardware(e: Shape): { model: string; variant: number; edge: 'hinge' | 'latch' }[] {
@@ -93,7 +94,7 @@ export function doorHardware(e: Shape): { model: string; variant: number; edge: 
   if (!parts) return [];
   const variant = DOOR_METALS.indexOf(parts.metal);
   return [
-    ...(parts.hinges === 'plain' ? [] : [{ model: STRAPS[parts.hinges], variant, edge: 'hinge' as const }]),
+    ...(parts.hinges === 'plain' ? [] : [{ model: parts.top === 'pointed' ? 'kit.hardware.straps_gothic' : STRAPS[parts.hinges], variant, edge: 'hinge' as const }]),
     ...(parts.handle === 'none' ? [] : [{ model: `kit.hardware.${parts.handle}`, variant, edge: 'latch' as const }]),
   ];
 }

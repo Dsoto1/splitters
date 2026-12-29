@@ -8,7 +8,7 @@ Lane A, helper 3, 28 December 2026. **A plan, nothing built.** Approved by the o
 
 | Part | Today | What is new |
 |---|---|---|
-| Opening | Doorway 3 × 3 m, Arched 3 × 3.6 m, Room 2 × 2.6 m. The Wide one (5 × 3.5 m) takes no door | a door for the Wide one; a pointed (Gothic) one |
+| Opening | Doorway 3 × 3 m, Arched 3 × 3.6 m, Room 2 × 2.6 m. The Wide one (5 × 3.5 m) takes no door | a pointed (Gothic) one, 3 × 3.6 m: two arcs from 1.3 m up to the point. The Wide one waits for a later round |
 | Jamb and trim | the wall draws a frame round every opening; some door looks draw a second one of their own | the new doors use the wall's frame, in more shapes, and a lining 6 cm thick inside the opening (none in the arched one). Both are part of the wall, so "Keep current look" and painted frames work for them too |
 | Threshold | none | a board, a stone or a metal strip, drawn only, at most 3 cm high |
 | Leaf | 8 looks, built of boxes in code. The kit makes better ones as still props: planks, glazed, diamond panels, framed, shop | the kit's leaf without its frame, so moving and still doors look alike |
@@ -28,14 +28,14 @@ Lane A, helper 3, 28 December 2026. **A plan, nothing built.** Approved by the o
 ## 2. How it is stored
 
 - **Five new values of `style`:** `dorm`, `entrance`, `chapel`, `gym`, `utility`. So a style pack can choose one through its `door` role, as it chooses the oak door today.
-- **One optional field, `parts`,** for what differs from the preset: `leaf`, `hardware`, `threshold`, `motion`, `hinge` (left or right), `into` (which side it opens to), `number` (up to 4 characters), `tint`. On a door, on a building's door and on a set piece's.
-- **Openings:** `size: "wide"` beside `"room"`, and one new wall style, the pointed doorway.
+- **One optional field, `parts`,** for what differs from the preset: `finish`, `handle`, `hinges`, `metal`, `threshold`, `motion`, `hinge` (left or right), `into` (which side it opens to), `top`, `number` (up to 4 characters). On a door, on a building's door and on a set piece's.
+- **Openings:** one new wall style, the pointed doorway (`door_gothic`). It is the Chapel door's second shape: `parts.top: "pointed"`; in a building the doorway says it. Each of the five has one size, its doorway's.
 - **Defaults:** without `parts`, the preset. An old style is drawn and moves as today, also after a save.
 - **It needs format 82.** An older page would drop `parts` when it saves. With the number it refuses instead: "This game runs a newer map format (v82; yours reads up to v81)…", and MapMaker says the same in its words.
 
 ## 3. The table both lanes read
 
-**Built with today's doors (step 1).** Beside `DOOR` in `sim/scenarioDefs.ts`: `doorMotion(door)` gives a list, one entry a leaf, and `leafBox(leaf, …, open, side)` its body at any moment. A list, because a wide door may have four. The picture and `doorLeaves` (shots, movement) are both worked out from it.
+**Built with today's doors (step 1).** Beside `DOOR` in `sim/scenarioDefs.ts`: `doorMotion(door)` gives a list, one entry a leaf, and `leafBox(leaf, …, open, side)` its body at any moment. The picture and `doorLeaves` (shots, movement) are both worked out from it.
 
 Each entry: `kind` (swing, slide, rise) · `at` (where the hinge or track is, metres from the door's middle, + to its right) · `way` (which way the leaf reaches from there) · `width`, `height`, `thick` · `travel` (radians or metres; the table below says degrees) · `seconds` · `into` (`+z`, `-z` or `away` from who opens it).
 
@@ -87,7 +87,7 @@ The wall is cut to fit, as today. A plain wall gets the preset's own opening. Un
 |---|---|---|
 | 1 | `doorMotion` with today's doors only. Same picture, same play, proved over all 90 maps. **Lane B can begin on it** | no |
 | 2 | The five leaves from the kit, three levels of detail. Pictures, not placed yet (the lead, `wip/door-leaves-20261228`) | no |
-| 3 | `style`, `parts`, the wide size, the pointed doorway; drawing; one of each on the coverage map | **82** |
+| 3 | `style`, `parts`, the pointed doorway; drawing; one of each on the coverage map | **82** |
 | 4 | MapMaker: the card, Parts, step lists | no |
 | 5 | St. Jasper's entrances, through its own edit lists, with Aldergrove. It has 18 doors that open: 16 oak, 2 arched. Bots tell the first 14 openings of a map apart, so the 14 that matter for routes come first in the map file | no |
 | 6 | Doors by hand, once lane B's bots open them | no |
