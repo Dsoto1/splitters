@@ -2111,7 +2111,7 @@
     {
       "id": "kit.hall.crate",
       "displayName": "Dungeon Crate",
-      "category": "Dungeon",
+      "category": "Dark Dungeon",
       "assetVersion": 1,
       "notes": {"1": "First version (29 December 2026): a dark crate of broad planks, a metre each way: the size, the health and the box of the old Dungeon Crate (`prop.dg_crate`)."},
       "size": [1.055, 1, 1.002],
@@ -2125,7 +2125,7 @@
     {
       "id": "kit.hall.wood_fire",
       "displayName": "Small Wood Fire",
-      "category": "Dungeon",
+      "category": "Dark Dungeon",
       "assetVersion": 1,
       "notes": {"1": "First version (29 December 2026): five short logs leaning together over embers, a small flame that stands still and glows at night. The size of the old Wood Fire (`prop.dg_woodfire`); it collides as its logs and its middle."},
       "size": [0.562, 0.6, 0.599],
