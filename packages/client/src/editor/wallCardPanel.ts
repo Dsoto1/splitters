@@ -282,7 +282,7 @@ function buildingCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, 
   const again = openingRepeatRow(app, w.edge, pick.level, w.style, copy);
   if (again) box.append(again);
   const roomy = w.style === 'door_room';
-  if (roomy || w.style === 'door' || w.style === 'door_arched' || w.style === 'door_gothic') {
+  if (roomy || w.style === 'door' || w.style === 'door_arched' || w.style === 'door_gothic' || w.style === 'door_round') {
     const d = w.door ?? {};
     const sub = document.createElement('h4');
     sub.textContent = 'Its door';
@@ -323,7 +323,7 @@ function buildingCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, 
     }
     box.append(row('Opened by', opens), row('Starts open', startOpen));
     const [ax, , bx] = mapEdgeSegment(w.edge);
-    const parts = doorPartsRows({ style: d.kind ?? (w.style === 'door_gothic' ? 'chapel' : undefined), parts: w.style === 'door_gothic' ? { ...d.parts, top: 'pointed' } : d.parts }, ax === bx ? Math.PI / 2 : 0, (next, el, before) => apply({ el, was: before }, { parts: next }));
+    const parts = doorPartsRows({ style: d.kind ?? (w.style === 'door_gothic' || w.style === 'door_round' ? 'chapel' : undefined), parts: w.style === 'door_gothic' ? { ...d.parts, top: 'pointed' } : d.parts }, ax === bx ? Math.PI / 2 : 0, (next, el, before) => apply({ el, was: before }, { parts: next }));
     if (parts) box.append(parts);
     if (d.locked && w.doorId) box.append(...botsMiss(app, w.doorId));
     if (w.doorId) {

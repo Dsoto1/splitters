@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- MapMaker: five new doors made of parts: Dorm, Oak entrance, Chapel, Gym and Utility. Pick one by its picture on the wall's card; under Parts choose its finish, handle, hinges, threshold, the way it opens and a number for its brass plate.
+- MapMaker: five new doors made of parts: Dorm, Oak entrance, Chapel (round or pointed), Gym and Utility. Pick one by its picture on the wall's card; under Parts choose its finish, handle, hinges, threshold, the way it opens and a number for its brass plate.
 - MapMaker: Repeat sets houses of any width flush. One an odd number of 4 m bays wide used to leave a gap of 4 m.
 - MapMaker: two buildings can stand flush half a cell apart, one wall between the two. MapMaker refused that because they share an 8 m cell.
 - Chapel Lean-to Aisles laid side by side have one closed roof. A gap of 10 cm showed the sky at every joint.

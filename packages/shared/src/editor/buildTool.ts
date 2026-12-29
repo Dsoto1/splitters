@@ -43,7 +43,7 @@ export const BUILD_PARTS = ['room', 'floor', 'wall', 'opening', 'stair', 'deck',
 export type BuildPart = (typeof BUILD_PARTS)[number];
 export const BUILD_PART_LABELS: Record<BuildPart, string> = { room: 'Room', floor: 'Floor', wall: 'Wall', opening: 'Opening', stair: 'Stair', deck: 'Deck', steps: 'Steps', seats: 'Seats', hole: 'Floor hole', ceiling: 'Ceiling', roof: 'Roof', post: 'Post', erase: 'Erase' };
 /** Openings the Parts tab offers (the edge styles; phase 1 lists those that read as a building's): one bay, or two at a corner. */
-export const BUILD_OPENINGS: readonly BuildingEdgeStyle[] = ['door', 'door_arched', 'door_gothic', 'door_room', 'window', 'window_arched', 'window_sash', 'slit', 'arch', 'arch_round', 'wide', 'windows', 'half', 'railing', 'open'];
+export const BUILD_OPENINGS: readonly BuildingEdgeStyle[] = ['door', 'door_arched', 'door_round', 'door_gothic', 'door_room', 'window', 'window_arched', 'window_sash', 'slit', 'arch', 'arch_round', 'wide', 'windows', 'half', 'railing', 'open'];
 /** Stair kinds the phase 1 tool offers (L, U, spiral are phase 2's). */
 export const BUILD_STAIRS: readonly BuildingStair['kind'][] = ['straight', 'l', 'u', 'spiral', 'ramp', 'ladder'];
 
@@ -2857,7 +2857,7 @@ export const bayCellKey = (bx: number, by: number, level: number): string => cel
 // ---------------------------------------------------------------- The wall's card (MapMaker 2c)
 
 /** Edge styles that are doorways a door hangs in (the derived door part, building.ts); a Room doorway only where its edge has a `door`. */
-export const DOORWAY_EDGES: ReadonlySet<BuildingEdgeStyle> = new Set(['door', 'door_arched', 'door_gothic']);
+export const DOORWAY_EDGES: ReadonlySet<BuildingEdgeStyle> = new Set(['door', 'door_arched', 'door_gothic', 'door_round']);
 
 /** A building's wall as the wall's card shows it (MapMaker 2c, docs/MAPMAKER_SHELL.md "MapMaker 2c"). */
 export interface BuildingWall {
@@ -2951,7 +2951,7 @@ export function doorCommand(doc: MapDocument, e: MapEdge, level: number, door: O
   // (A pointed doorway keeps its shape when a door that comes in it is hung there, unless it is told another. The doorway holds the shape, not the door.)
   const { top, ...parts } = door?.parts ?? {};
   // (Its own door, no kind chosen, told another shape: then it is one of that kind.)
-  if (door && !door.kind && top && style === 'door_gothic') door = { ...door, kind: 'chapel' };
+  if (door && !door.kind && top && (style === 'door_gothic' || style === 'door_round')) door = { ...door, kind: 'chapel' };
   if (door?.kind) style = doorwayOf(door.kind, inRoom ? 'room' : undefined, { top: top ?? (style === 'door_gothic' ? 'pointed' : undefined) });
   if (door) door = { ...door, parts: Object.keys(parts).length ? parts : undefined };
   if (style !== wall.style) {

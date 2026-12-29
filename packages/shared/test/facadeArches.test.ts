@@ -94,7 +94,7 @@ const name = (p: Piece) => `${p.box.surface?.material ?? p.box.kind} ${p.outline
 
 describe('an arch on a dressed front', () => {
   it('knows the arched styles a front dresses', () => {
-    expect([...STYLES].sort()).toEqual(['arch_round', 'arch_twin', 'door_arched', 'door_gothic', 'window_arched']);
+    expect([...STYLES].sort()).toEqual(['arch_round', 'arch_twin', 'door_arched', 'door_gothic', 'door_round', 'window_arched']);
   });
 
   describe.each(STYLES)('%s', (style) => {

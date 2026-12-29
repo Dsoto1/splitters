@@ -336,7 +336,7 @@ export const DOOR_STYLE_LABELS: Record<DoorStyle, string> = { sliding: 'Sliding 
  * style of a tile's side, or of a free block's `doorways`. Every look but the Arched door (v52: a round-headed oak
  * double door 3.6 m high) is square, 3 m by 3 m: the Doorway; a door of `room` size has the Room doorway, 2 m by 2.6 m.
  */
-export const DOORWAY_STYLES = ['door', 'door_arched', 'door_room', 'door_gothic'] as const;
+export const DOORWAY_STYLES = ['door', 'door_arched', 'door_room', 'door_gothic', 'door_round'] as const;
 export type DoorwayStyle = (typeof DOORWAY_STYLES)[number];
 /** Edge styles a free block's doorway can be cut in (v60): every built style but a plain wall (`auto`, `open` and `wall` cut nothing). */
 export const OPENING_STYLES = EDGE_STYLES.filter((s) => s !== 'auto' && s !== 'open' && s !== 'wall') as unknown as readonly [Exclude<(typeof EDGE_STYLES)[number], 'auto' | 'open' | 'wall'>, ...Exclude<(typeof EDGE_STYLES)[number], 'auto' | 'open' | 'wall'>[]];
@@ -1563,7 +1563,7 @@ export type BuildingEdge = z.infer<typeof BuildingEdge>;
  * The edge styles a door hangs in: a doorway with a leaf of its own (editor/building.ts DOOR_LEAF). (A Room doorway,
  * `door_room`, is one without: a door hangs in it where the edge says so, with `door`.)
  */
-export const DOOR_EDGE_STYLES = ['door', 'door_arched', 'door_gothic'] as const;
+export const DOOR_EDGE_STYLES = ['door', 'door_arched', 'door_gothic', 'door_round'] as const;
 const OWN_EDGE_STYLES = BUILDING_EDGE_STYLES.filter((s) => !(DOOR_EDGE_STYLES as readonly string[]).includes(s)) as unknown as readonly [BuildingEdgeStyle, ...BuildingEdgeStyle[]];
 /**
  * (Format v80; docs/MAPMAKER_BLOCKS.md 1.3) What stands on a bay side of one copy of a structure alone, whatever the others

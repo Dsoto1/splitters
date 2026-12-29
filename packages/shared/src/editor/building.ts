@@ -650,7 +650,7 @@ function fitAlong(o: { style: BuildingEdgeStyle; at: number; half: number }, a: 
  * door, Frontier's saloon doors), given its kind as the piece is placed (map/setPieces.ts setPieceParts).
  * (A Room doorway is an opening without one, as it always was; where its edge has a `door`, one of its own size hangs in it.)
  */
-const DOOR_LEAF: Partial<Record<BuildingEdgeStyle, NonNullable<DoorPart['style']>>> = { door: { role: 'door' }, door_arched: 'arched', door_gothic: 'chapel' };
+const DOOR_LEAF: Partial<Record<BuildingEdgeStyle, NonNullable<DoorPart['style']>>> = { door: { role: 'door' }, door_arched: 'arched', door_gothic: 'chapel', door_round: 'chapel' };
 /** The door of a Room doorway while no kind is chosen. */
 export const ROOM_LEAF = 'oak' as const;
 /** (v68) Porch steps under a raised ground floor: riser and tread (m), and how far the base and steps go into the ground. */
@@ -665,6 +665,7 @@ const PORT_KIND: Partial<Record<BuildingEdgeStyle | 'none', 'door' | 'opening'>>
   door: 'door',
   door_arched: 'door',
   door_gothic: 'door',
+  door_round: 'door',
   door_room: 'door',
   wide: 'opening',
   arch: 'opening',

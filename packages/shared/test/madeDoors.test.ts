@@ -89,7 +89,7 @@ describe('a door made of parts', () => {
     expect(table).toEqual({
       dorm: [['swing', 0.94, -1, 1.88, 2.54, 90, 0.5, 1]],
       entrance: [['swing', -1.44, 1, 1.44, 2.94, 90, 0.6, 'away'], ['swing', 1.44, -1, 1.44, 2.94, 90, 0.6, 'away']],
-      chapel: [['swing', -1.5, 1, 1.5, ARCHED_DOOR_HEIGHT, 90, 0.8, -1], ['swing', 1.5, -1, 1.5, ARCHED_DOOR_HEIGHT, 90, 0.8, -1]],
+      chapel: [['swing', -1.5, 1, 1.5, 3.2, 90, 0.8, -1], ['swing', 1.5, -1, 1.5, 3.2, 90, 0.8, -1]],
       gym: [['swing', -1.44, 1, 1.44, 2.94, 90, 0.4, 'away'], ['swing', 1.44, -1, 1.44, 2.94, 90, 0.4, 'away']],
       utility: [['swing', 0.94, -1, 1.88, 2.54, 90, 0.5, -1]],
     });
@@ -141,14 +141,14 @@ describe('a door made of parts', () => {
       const after = applyCommand(doc, { kind: 'batch', commands: fit.commands });
       return [style, after.entities.flatMap((e) => (e.kind === 'block' ? (e.doorways ?? []).map((w) => w.style) : []))];
     });
-    expect(cut).toEqual([['dorm', ['door_room']], ['entrance', ['door']], ['chapel', ['door_arched']], ['gym', ['door']], ['utility', ['door_room']]]);
+    expect(cut).toEqual([['dorm', ['door_room']], ['entrance', ['door']], ['chapel', ['door_round']], ['gym', ['door']], ['utility', ['door_room']]]);
   });
 
   it("is hung in a building's wall, which takes the doorway it needs, with its own parts; saved and opened again the same", () => {
     const EDGE = { bay: [2, 1] as const, side: 'S' as const };
     let doc = applyCommand(blank(), ok(roomCommand(blank(), { x0: 1, y0: 1, x1: 3, y1: 3 }, 0)));
     doc = applyCommand(doc, ok(openingCommand(doc, EDGE, 0, 'door')));
-    for (const [kind, style] of [['dorm', 'door_room'], ['chapel', 'door_arched'], ['gym', 'door'], ['utility', 'door_room']] as const) {
+    for (const [kind, style] of [['dorm', 'door_room'], ['chapel', 'door_round'], ['gym', 'door'], ['utility', 'door_room']] as const) {
       const parts: DoorParts = { number: '7A', into: 'away', threshold: 'none' };
       doc = reopened(applyCommand(doc, ok(doorCommand(doc, EDGE, 0, { kind, parts, press: true }))));
       expect(wallAt(doc, EDGE, 0)!.style, kind).toBe(style);
@@ -212,7 +212,7 @@ describe('a door made of parts', () => {
     set({ kind: 'chapel', parts: { finish: 'oak' } });
     expect([wallAt(doc, EDGE, 0)!.style, hung()]).toEqual(['door_gothic', [['chapel', { finish: 'oak', top: 'pointed' }]]]);
     set({ kind: 'chapel', parts: { finish: 'oak', top: 'round' } });
-    expect([wallAt(doc, EDGE, 0)!.style, hung()]).toEqual(['door_arched', [['chapel', { finish: 'oak' }]]]);
+    expect([wallAt(doc, EDGE, 0)!.style, hung()]).toEqual(['door_round', [['chapel', { finish: 'oak' }]]]);
     set({ kind: 'chapel', parts: { top: 'pointed' } });
     expect(wallAt(doc, EDGE, 0)!.style).toBe('door_gothic');
     set({ kind: 'dorm' });
@@ -251,6 +251,35 @@ describe('a door made of parts', () => {
     for (const out of [0.02, 0.12, 0.2])
       for (let a = Math.asin(PAST / R) + 0.002; a < Math.PI / 2 - 0.002; a += 0.01) for (const side of [-1, 1]) expect(on(side * ((R + out) * Math.sin(a) - PAST), 1 + (R + out) * Math.cos(a)), `${side} ${a.toFixed(2)} ${out}`).toBe(true);
     for (let y = 3.22; y < 3.45; y += 0.02) for (const u of [-0.04, 0, 0.04]) expect(on(u, y), `over the point, ${u} ${y.toFixed(2)}`).toBe(true);
+  });
+
+  it('the round doorway is whole under a storey\'s ceiling: a ring with no gap from foot to foot; the Arched one stays as it was', () => {
+    const wall = { id: 'wall_1', kind: 'block', position: [0, 0, 0], size: [12, 3.5, 0.5], yaw: 0, material: null, tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120, startHidden: false } as Extract<MapEntity, { kind: 'block' }>;
+    const stones = (style: 'door_round' | 'door_gothic' | 'door_arched', h: number) => blockDoorwayPieces({ ...wall, size: [12, h, 0.5], doorways: [{ style, at: 0 }] }).trim.length;
+    expect(stones('door_round', 3.5)).toBe(stones('door_round', 5));
+    // (The Arched doorway's crown is at 3.6 m: a storey's wall ends below it, on today's maps too.)
+    expect(stones('door_arched', 3.5)).toBeLessThan(stones('door_arched', 5));
+    expect([doorHeight(door('chapel')), doorHeight(door('arched')), doorwayOf('arched'), DOORWAY_SIZES.door_arched]).toEqual([3.2, 3.6, 'door_arched', { width: 3, height: 3.6 }]);
+    const doc: MapDocument = { ...blank(), entities: [{ ...wall, doorways: [{ style: 'door_round', at: 0 }] }] };
+    const physics = new PhysicsWorld(buildMapGeometry(doc));
+    const free = (x: number, y: number) => physics.raycastWorld({ x, y, z: -3 }, { x: 0, y: 0, z: 1 }, 6) === null;
+    const curve = (x: number) => 1.7 + Math.sqrt(1.5 ** 2 - x ** 2);
+    for (let x = -1.49; x < 1.5; x += 0.02) {
+      expect(free(x, curve(x) - 0.01), `under the curve at ${x}`).toBe(true);
+      expect(free(x, Math.max(curve(x) + 0.2, 2.1)), `over it at ${x}`).toBe(false);
+    }
+    physics.free();
+    const boxes = [...buildMapGeometry(doc), ...buildMapDecor(doc)];
+    expect(coplanarOverlaps(boxes, { faces: visibleFaces(boxes) })).toEqual([]);
+    const ring = edgeTrimBoxes('door_round', 2, 3.5, true, 'all', { bare: true }).filter((p) => p.v0 < 0);
+    const on = (u: number, y: number) => ring.some((p) => {
+      const [dx, dy, t] = [u - (p.u0 + p.u1) / 2, y - (p.y0 + p.y1) / 2, p.tilt ?? 0];
+      return Math.abs(dx * Math.cos(t) + dy * Math.sin(t)) <= (p.u1 - p.u0) / 2 + 1e-6 && Math.abs(-dx * Math.sin(t) + dy * Math.cos(t)) <= (p.y1 - p.y0) / 2 + 1e-6;
+    });
+    for (const out of [0.02, 0.12, 0.2]) for (let a = -Math.PI / 2; a <= Math.PI / 2; a += 0.01) expect(on((1.5 + out) * Math.sin(a), 1.7 + (1.5 + out) * Math.cos(a)), `${a.toFixed(2)} ${out}`).toBe(true);
+    // Both rings of the Chapel door stand on a foot stone at each side.
+    for (const [style, spring] of [['door_round', 1.7], ['door_gothic', 1]] as const)
+      expect(edgeTrimBoxes(style, 2, 3.5, true, 'all', { bare: true }).filter((p) => p.v0 < 0 && !p.tilt && Math.abs(p.y1 - spring) < 1e-9).map((p) => [p.u0, p.u1]), style).toEqual([[-1.77, -1.5], [1.5, 1.77]]);
   });
 
   it('is laid by a step list too, with its parts; one it has not is refused', () => {

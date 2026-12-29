@@ -8,7 +8,7 @@ Lane A, helper 3, 28 December 2026. **A plan, nothing built.** Approved by the o
 
 | Part | Today | What is new |
 |---|---|---|
-| Opening | Doorway 3 × 3 m, Arched 3 × 3.6 m, Room 2 × 2.6 m. The Wide one (5 × 3.5 m) takes no door | a pointed (Gothic) one, 3 × 3.2 m: two arcs from 1 m up to the point, so that the whole arch stands under a storey's ceiling. The Wide one waits for a later round |
+| Opening | Doorway 3 × 3 m, Arched 3 × 3.6 m, Room 2 × 2.6 m. The Wide one (5 × 3.5 m) takes no door | a pointed (Gothic) one, 3 × 3.2 m: two arcs from 1 m up to the point, so that the whole arch stands under a storey's ceiling. Built as well: a round one of its own for the Chapel door, 3 × 3.2 m, the arc from 1.7 m (`door_round`): the Arched doorway's crown at 3.6 m is cut off by a storey's ceiling, and it stays as it is for today's maps. The Wide one waits for a later round |
 | Jamb and trim | the wall draws a frame round every opening; some door looks draw a second one of their own | the new doors use the wall's frame, in more shapes, and a lining 6 cm thick inside the opening (none in the arched one). Both are part of the wall, so "Keep current look" and painted frames work for them too |
 | Threshold | none | a board, a stone or a metal strip, drawn only, at most 3 cm high |
 | Leaf | 8 looks, built of boxes in code. The kit makes better ones as still props: planks, glazed, diamond panels, framed, shop | the kit's leaf without its frame, so moving and still doors look alike |
@@ -21,7 +21,7 @@ Lane A, helper 3, 28 December 2026. **A plan, nothing built.** Approved by the o
 |---|---|---|---|---|
 | Dorm | Room | panelled oak | brass knob, room number | leaf, number plate |
 | Oak entrance | Doorway | planks, two leaves | strap hinges, ring | leaf from the kit's plank door |
-| Chapel | Arched | planks to the curve, two leaves | long decorative hinges | leaf from the kit's arched one |
+| Chapel | Round, or Pointed | planks to the curve, two leaves | long decorative hinges | leaf from the kit's arched one |
 | Gym | Doorway | glazed, two leaves | push bars | glazed leaf in a steel frame |
 | Utility | Room | grey steel | pull, vents | the whole leaf |
 

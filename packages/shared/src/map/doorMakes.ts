@@ -31,7 +31,7 @@ export interface DoorMake {
 }
 
 /** How wide and high the opening of each doorway a door hangs in is, metres (content/tiles/edges.json; the arched one at its crown). */
-export const DOORWAY_SIZES: Readonly<Record<DoorwayStyle, { width: number; height: number }>> = { door: { width: 3, height: 3 }, door_arched: { width: 3, height: 3.6 }, door_room: { width: 2, height: 2.6 }, door_gothic: { width: 3, height: 3.2 } };
+export const DOORWAY_SIZES: Readonly<Record<DoorwayStyle, { width: number; height: number }>> = { door: { width: 3, height: 3 }, door_arched: { width: 3, height: 3.6 }, door_room: { width: 2, height: 2.6 }, door_gothic: { width: 3, height: 3.2 }, door_round: { width: 3, height: 3.2 } };
 
 const DEGREE = Math.PI / 180;
 const LINING = 0.06;
@@ -49,7 +49,7 @@ export const DOOR_MAKES: Readonly<Record<MadeDoor, DoorMake>> = {
     parts: { finish: 'oak', handle: 'ring', hinges: 'straps', metal: 'iron', threshold: 'stone', motion: 'swing', into: 'away' },
   },
   chapel: {
-    doorway: 'door_arched', leaves: 2, lining: 0, thick: THICK, turn: 90 * DEGREE, seconds: 0.8,
+    doorway: 'door_round', leaves: 2, lining: 0, thick: THICK, turn: 90 * DEGREE, seconds: 0.8,
     finishes: { red: kit('chapel', 0), oak: kit('chapel', 1), green: kit('chapel', 2) },
     pointed: { doorway: 'door_gothic', finishes: { red: kit('gothic', 0), oak: kit('gothic', 1), green: kit('gothic', 2) } },
     parts: { finish: 'red', handle: 'ring', hinges: 'scrolls', metal: 'iron', threshold: 'stone', motion: 'swing', into: 'back' },

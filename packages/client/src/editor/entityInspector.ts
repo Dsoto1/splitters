@@ -290,7 +290,7 @@ export class EntityInspector {
           b.disabled = !fit.wall || (!fit.commands.length && fit.door.position.every((v, i) => v === e.position[i]));
           b.addEventListener('click', () => refit('Fit doorway', e));
           el.append(row('Doorway', b));
-          el.append(small(!fit.wall ? 'Stands in no wall: put it in a cell side or a wall of blocks to cut its doorway.' : `${fit.doorway === 'door_arched' ? 'An arched doorway' : fit.doorway === 'door_gothic' ? 'A pointed doorway' : fit.doorway === 'door_room' ? 'A Room doorway' : 'A square doorway'} in ${fit.wall === 'side' ? 'the wall side' : 'the blocks'}${b.disabled ? ', fitted.' : ': not yet cut to this door.'} Removing the door leaves the doorway.`));
+          el.append(small(!fit.wall ? 'Stands in no wall: put it in a cell side or a wall of blocks to cut its doorway.' : `${fit.doorway === 'door_arched' ? 'An arched doorway' : fit.doorway === 'door_gothic' ? 'A pointed doorway' : fit.doorway === 'door_round' ? 'A round doorway' : fit.doorway === 'door_room' ? 'A Room doorway' : 'A square doorway'} in ${fit.wall === 'side' ? 'the wall side' : 'the blocks'}${b.disabled ? ', fitted.' : ': not yet cut to this door.'} Removing the door leaves the doorway.`));
         }
         toggle('Opens by itself', e.auto, (v) => ({ auto: v }));
         toggle('Locked', e.locked, (v) => ({ locked: v }));

@@ -1562,7 +1562,8 @@
         "z": 0,
         "rotation": 0,
         "edges": {
-          "0,0,0:S": "door_gothic"
+          "0,0,0:S": "door_gothic",
+          "0,0,0:N": "door_round"
         }
       }
     ]
@@ -9500,7 +9501,7 @@
           "health": 120,
           "doorways": [
             {
-              "style": "door_arched",
+              "style": "door_round",
               "at": 0,
               "half": 2
             }
@@ -10223,7 +10224,7 @@
                 }
               },
               "2,0:S": {
-                "style": "door_arched",
+                "style": "door_round",
                 "door": {
                   "kind": "chapel",
                   "parts": {
