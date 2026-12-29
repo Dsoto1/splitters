@@ -14203,6 +14203,15 @@ async function mobilePowerupChecks(page, label) {
   await page.setViewportSize(size);
   await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
   check(bad.length === 0, `${label}: power-ups, streak and jetpack stand clear of the move pad, the buttons and the panels at every size, in both hands (${JSON.stringify(bad)})`);
+  // A second less on each: only the digits and the bars change. (A line put in anew would have the page look over its styles again.)
+  const counted = await page.evaluate(() => {
+    const hud = window.__cs.hud, list = document.getElementById('powerups');
+    hud.setPowerups(9, 9, 0.7, 12);
+    const was = [...list.children], said = list.textContent;
+    hud.setPowerups(8, 8, 0.6, 11);
+    return { kept: was.every((e, i) => e === list.children[i]), lines: was.length, said, now: list.textContent };
+  });
+  check(counted.kept && counted.lines === 4 && /UAV 12.*DOUBLE DAMAGE 9.*SPEED 9/.test(counted.said) && /UAV 11.*DOUBLE DAMAGE 8.*SPEED 8/.test(counted.now), `${label}: a power-up's seconds count down in the lines that are there (${JSON.stringify(counted)})`);
 }
 
 /**

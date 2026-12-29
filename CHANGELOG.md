@@ -22,6 +22,7 @@ made only on a commit that passed CI on a check branch.
 - Capture the Flag, and every mode with signs on the minimap, takes less work: a marker's changing distance no longer has the page work out the whole display again.
 - **Doors sound like what they are:** oak, saloon and arched doors like wood, a vault and a portcullis like iron. A door you open or shut by hand no longer clicks like a button, and one held open by somebody in it is heard once it really shuts.
 - Fixed: a door that can't shut yet because somebody stands in it said Close, and Use opened it again. It says what Use will do.
+- Big fights: a new line in the kill feed, and a power-up's seconds counting down, no longer have the page work out its display again.
 - New mode: Last Man Standing. Everyone for themselves with one life a round; the last one alive wins it. Works with bots, every weapon set, split screen and online.
 - **Elimination:** bots take better care of their one life a round: they fall back sooner when hurt and leave a losing fight even with no teammate near. Rounds and scoring are unchanged.
 - Fixed: the kill feed says "Goblina fell" again; it had run the name and the word together.
