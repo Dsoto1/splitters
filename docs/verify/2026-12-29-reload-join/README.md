@@ -28,7 +28,7 @@ On no round until the owner has heard the sounds. No check run, no prepush.
 | worst picture after taking a gun up | round | join |
 |---|---|---|
 | one player, the first of the four | 42, 44, 48 | 59, 66, 77 |
-| two players, all four | 144 to 174, middle 157 | 143 to 198, middle 150 |
+| two players, all four | 144 to 174, middle 159 | 143 to 198, middle 150 |
 
 One player's other guns can't be read: single stalls of 4 to 29 s on both builds, cause not known (seen before on main).
 
