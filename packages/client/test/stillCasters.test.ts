@@ -24,6 +24,8 @@ class Thing {
   hasThinInstances = false;
   isVisible = true;
   gone = false;
+  /** Its shadow shader is compiled. */
+  ready = true;
   place = 0;
   sourceMesh: Thing | null = null;
   private readonly w = { m: Float32Array.from(Matrix.Identity().m), updateFlag: 1 };
@@ -107,16 +109,20 @@ function world(casters: Thing[], layers = 3) {
   const gen = {
     getShadowMap: () => map,
     getTransformMatrix: () => toSquare(HALF[0]!),
-    isReady: () => true,
+    isReady: (sub: { getRenderingMesh(): Thing }) => sub.getRenderingMesh().ready,
     _renderForShadowMap: (...from: { data: { getRenderingMesh(): Thing }[]; length: number }[]) => {
       for (const list of from)
         for (let i = 0; i < list.length; i++) {
           const m = list.data[i]!.getRenderingMesh();
+          if (!gen.isReady(list.data[i]!)) continue;
           const L = layers === 1 ? 0 : csm._currentLayer;
+          drew.push(`${L} ${m.name}`);
           for (const c of drawn(m)) if (inSquare(c, L)) shown[L]!.add(c.look);
         }
     },
   };
+  /** Every draw: its cascade and what it drew. */
+  const drew: string[] = [];
   const cache = new (ShadowCache as unknown as new (...a: unknown[]) => ShadowCache)({}, gen, layers === 1 ? null : csm, depth, layers);
   /** One frame, as Atmosphere's list and its test of each caster have it: how many layers drew their static casters. */
   const frame = (): number => {
@@ -147,8 +153,9 @@ function world(casters: Thing[], layers = 3) {
     cache.invalidate();
     frame();
     expect(frame()).toBe(0);
+    cache.stats.adds = 0;
   };
-  return { cache, frame, wrong, eye, shown, settle };
+  return { cache, frame, wrong, eye, shown, settle, drawn: drew };
 }
 
 const wall = () => {
@@ -158,7 +165,7 @@ const wall = () => {
 };
 
 describe('doors and the static shadow cache', () => {
-  it('one that stops, or starts, has at most one cascade drawn again a frame; nothing is missing, nothing old stays longer than two frames', () => {
+  it('one that starts has one cascade drawn again a frame, one that stops none; nothing is missing, nothing old stays longer than two frames', () => {
     const door = new Thing('door', 5, 4);
     const w = world([wall(), door]);
     w.settle();
@@ -176,8 +183,9 @@ describe('doors and the static shadow cache', () => {
       expect(wrong[0]!.old).toEqual([]);
     }
     expect(Math.max(...counts)).toBe(1);
-    // Three as it goes, three as it comes to rest.
-    expect(counts.reduce((a, b) => a + b, 0)).toBe(6);
+    // Three as it goes; as it comes to rest each depth takes it in, it alone (`?perfoff=shadowadd`: three more).
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(3);
+    expect(w.cache.stats.adds).toBe(3);
     expect(w.shown.every((s) => s.has(door.look))).toBe(true);
   });
 
@@ -196,8 +204,9 @@ describe('doors and the static shadow cache', () => {
       if (i < 5) mid.to(51 + i, 0);
       redraws += w.frame();
     }
-    // Out of the far one's depth, and back into it.
-    expect(redraws).toBe(2);
+    // Out of the far one's depth, and back into it without a redraw.
+    expect(redraws).toBe(1);
+    expect(w.cache.stats.adds).toBe(1);
   });
 
   it('doors that share a part: only copies in the square count', () => {
@@ -231,6 +240,42 @@ describe('doors and the static shadow cache', () => {
     expect(w.wrong()).toEqual([1, 2, 3].map(() => ({ missing: [], old: [] })));
   });
 
+  it('one that came to rest is kept as it stands: the wall is not drawn again, and it is no longer drawn on top', () => {
+    const door = new Thing('door', 5, 4);
+    const w = world([wall(), door]);
+    w.settle();
+    door.to(6, 4);
+    for (let i = 0; i < STILL; i++) w.frame();
+    const on = () => [0, 1, 2].map((L) => w.cache.isStatic(door as unknown as AbstractMesh, L));
+    expect(on()).toEqual([false, false, false]);
+    w.drawn.length = 0;
+    w.frame();
+    // Each cascade: the door, once, out of the kept depth's sight until then; not the wall.
+    expect(w.drawn).toEqual(['0 door', '1 door', '2 door']);
+    expect(on()).toEqual([true, true, true]);
+    w.drawn.length = 0;
+    w.frame();
+    expect(w.drawn).toEqual([]);
+    expect(w.wrong()).toEqual([1, 2, 3].map(() => ({ missing: [], old: [] })));
+  });
+
+  it('one whose shadow shader still compiles is taken in once it can be drawn, and nothing else is drawn again for it', () => {
+    const door = new Thing('door', 5, 4);
+    const w = world([wall(), door]);
+    w.settle();
+    door.to(6, 4);
+    for (let i = 0; i < STILL; i++) w.frame();
+    door.ready = false;
+    let redraws = 0;
+    for (let i = 0; i < 5; i++) redraws += w.frame();
+    expect(w.cache.isStatic(door as unknown as AbstractMesh, 2)).toBe(false);
+    door.ready = true;
+    redraws += w.frame() + w.frame();
+    expect(redraws).toBe(0);
+    expect(w.cache.isStatic(door as unknown as AbstractMesh)).toBe(true);
+    expect(w.wrong()).toEqual([1, 2, 3].map(() => ({ missing: [], old: [] })));
+  });
+
   it("Medium's one box: drawn again only for what stands in it", () => {
     const near = new Thing('near', 5, 4);
     const far = new Thing('far', 40, 0);
@@ -245,7 +290,8 @@ describe('doors and the static shadow cache', () => {
       redraws += w.frame();
       expect(w.wrong()).toEqual([{ missing: [], old: [] }]);
     }
-    expect(redraws).toBe(2);
+    expect(redraws).toBe(1);
+    expect(w.cache.stats.adds).toBe(1);
   });
 
   it('a crowd of them, moving, stopping, going and coming back as the camera walks: never a shadow missing, old ones two frames at most', () => {

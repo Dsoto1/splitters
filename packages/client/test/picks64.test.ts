@@ -65,9 +65,10 @@ const first = (n: number) => Object.fromEntries(ALL.slice(0, n));
 const size = (o: object | undefined | null) => Object.keys(o ?? {}).length;
 /** The page loaded again: only what is in storage is left. */
 const reload = () => resetOpticPrefsCache();
-/** What a host keeps of a hello with your picks (the door's shape check, then the match's). */
-const atHost = () => {
-  const m = parseClientMessage(JSON.stringify({ t: 'hello', protocol: 1, name: 'A', ...opticsHello() }));
+/** What a host keeps of a hello with your picks (the door's shape check, then the match's); `older`: one from before `op2`. */
+const atHost = (older = false) => {
+  const { op2, ...hello } = opticsHello();
+  const m = parseClientMessage(JSON.stringify({ t: 'hello', protocol: 1, name: 'A', ...hello, ...(op2 && !older ? { op2 } : {}) }));
   return m?.t === 'hello' ? cleanOpticChoices(m.op) : undefined;
 };
 let n = 0;
@@ -84,14 +85,15 @@ describe('more than 64 picks', () => {
   it('are possible in the game', () => expect(ALL.length).toBeGreaterThan(64));
 
   for (const many of [64, 65, ALL.length]) {
-    it(`${many}: a host takes the 64 newest, all of them stay in this browser, reloaded too`, () => {
+    it(`${many}: a host takes them all, one from before the 64 newest, all of them stay in this browser, reloaded too`, () => {
       who.sub = null;
       pick(many);
       expect(myOptics()).toEqual(first(many));
-      expect(atHost()).toEqual(Object.fromEntries(ALL.slice(Math.max(0, many - 64), many)));
+      expect(atHost(true)).toEqual(Object.fromEntries(ALL.slice(Math.max(0, many - 64), many)));
+      expect(atHost()).toEqual(first(many));
       reload();
       expect(myOptics()).toEqual(first(many));
-      expect(size(atHost())).toBe(64);
+      expect(size(atHost(true))).toBe(64);
     });
 
     it(`${many}: the account takes 64, and signing in again after a reload keeps every one`, () => {

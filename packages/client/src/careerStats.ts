@@ -1,8 +1,8 @@
-import { type Profile, addMatch, careerRankPoints, cleanEmblemCode, cleanFinds, emptyCareer, hasTitle, lockOf, readCareer, trackedSummary, unlockByKey, type Career, type MatchSummary, type Unlock, type UnlockKind, type UnlockProgress } from '@tiletrigger/shared';
+import { type Profile, addMatch, careerRankPoints, cleanEmblemCode, cleanFinds, emptyCareer, hasTitle, lockOf, openPicks, readCareer, trackedSummary, unlockByKey, type Career, type MatchSummary, type Unlock, type UnlockKind, type UnlockProgress } from '@tiletrigger/shared';
 import { testMode } from './testMode.ts';
 import { myStoryProgress, sendStory, setStorySender, syncStoryProgress } from './campaign/storyProgress.ts';
 import { currentAccount } from './account.ts';
-import { myOptics, onOpticsChange, PICKS_SENT, picksToSend, replaceMyOptics } from './opticPrefs.ts';
+import { myOptics, onOpticsChange, PICKS_SENT, picksRuleChanged, picksToSend, replaceMyOptics, setPicksRule } from './opticPrefs.ts';
 import { myKeys, onBindingsChange, replaceMyKeys } from './game/keyBindings.ts';
 import { syncGuests } from './couchGuests.ts';
 import { cachedProfile, call, loadProfile, refreshProfile, saveProfile, setCachedCareer } from './profile.ts';
@@ -85,6 +85,7 @@ function hubCareer(sub: string, career: Career): void {
   // (Storage full: the copy from before stays; nothing of yours is lost with it, so the profile's note needn't say so.)
   const key = own(sub).known;
   if (!write(key, career)) notWritten.delete(key);
+  picksRuleChanged();
 }
 
 /**
@@ -441,9 +442,13 @@ export async function startFresh(): Promise<void> {
 export function recordMatch(played: MatchSummary, owner: string | null = matchOwner()): void {
   // A weapon still locked for you counts toward none of its lines until you unlock it (shared net/unlocks.ts trackedSummary).
   const m = unlocksActive() ? trackedSummary(played, myUnlockProgress()) : played;
-  if (!owner) return void write(CAREER_KEY, addMatch(localCareer(), m));
+  if (!owner) {
+    write(CAREER_KEY, addMatch(localCareer(), m));
+    return picksRuleChanged();
+  }
   write(own(owner).mirror, addMatch(mirrorFor(owner), m));
   appendPending(owner, m);
+  picksRuleChanged();
   // Sent while that account is signed in here (now, or at its next sign-in).
   void sendPending(owner);
 }
@@ -687,6 +692,9 @@ export function unlocksActive(): boolean {
   if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('unlocks') === '1') return true;
   return !testMode() && !(typeof navigator !== 'undefined' && navigator.webdriver);
 }
+
+// Which gun items of your picks list are used: those your career has opened (shared net/gunItems.ts).
+setPicksRule((op) => (unlocksActive() ? openPicks(op, { career: myCareer().career }) : op));
 
 /** What still locks this for you (only what you pick: never what a host, a map or a bot uses), or null. */
 export function myLock(kind: UnlockKind, id: string): Unlock | null {

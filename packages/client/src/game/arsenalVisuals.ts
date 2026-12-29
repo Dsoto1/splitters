@@ -117,6 +117,31 @@ function sharedShape(scene: Scene, node: TransformNode, key: string, diameter: n
   return m;
 }
 
+const BUILD = { sphere: CreateSphere, cylinder: CreateCylinder, torus: CreateTorus, box: CreateBox };
+type ShapeOf<K extends keyof typeof BUILD> = NonNullable<Parameters<(typeof BUILD)[K]>[1]>;
+const kept = new WeakMap<Scene, Map<string, Mesh>>();
+
+/**
+ * A part of a shot, drawing with the scene's one shape of its kind and size: made for the first shot, kept hidden, and
+ * gone with the match (docs/perf/2026-12-28-stj-lasting: every shot computed its shapes anew). A mesh of its own, not an
+ * instance, so it draws with the same shader as before. `?perfoff=shotshapes`: a shape for every shot.
+ */
+function keptShape<K extends keyof typeof BUILD>(scene: Scene, kind: K, name: string, o: ShapeOf<K>): Mesh {
+  const build = BUILD[kind] as (name: string, o: ShapeOf<K>, scene: Scene) => Mesh;
+  if (!perfOn('shotshapes')) return build(name, o, scene);
+  let byKey = kept.get(scene);
+  if (!byKey) kept.set(scene, (byKey = new Map()));
+  const key = `${kind} ${JSON.stringify(o)}`;
+  let shape = byKey.get(key);
+  if (!shape || shape.isDisposed()) {
+    shape = build(`shotShape_${key}`, o, scene);
+    shape.setEnabled(false);
+    shape.isPickable = false;
+    byKey.set(key, shape);
+  }
+  return shapeCopy(name, shape, scene);
+}
+
 /** Projectile looks this module draws; others are drawn by the view. */
 /** How far a sheep's body sits above its position: its legs (0.24 m, centred 0.28 below the fleece) end at the ground. */
 export const SHEEP_LIFT = 0.4;
@@ -130,6 +155,7 @@ export function createArsenalProjectile(scene: Scene, id: number, look: Projecti
     m.isPickable = false;
     return m;
   };
+  const part = <K extends keyof typeof BUILD>(kind: K, name: string, o: ShapeOf<K>): Mesh => add(keptShape(scene, kind, name, o));
   switch (look) {
     case 'bubble': {
       if (SHARED_SHAPES) {
@@ -156,7 +182,7 @@ export function createArsenalProjectile(scene: Scene, id: number, look: Projecti
       // behind, where blobs strung out along its way line up into a knob), a last drop trailing.
       const foam = mat(scene, FOAM_COLOR);
       for (const [i, d, x, y, z] of [[0, 0.27, 0, 0, 0], [1, 0.19, 0.1, 0.05, -0.05], [2, 0.2, -0.1, 0.03, -0.03], [3, 0.17, 0.03, -0.1, -0.06], [4, 0.13, -0.05, 0.11, -0.08], [5, 0.08, 0.04, 0.02, -0.3]] as const) {
-        const blob = add(CreateSphere(`foamGlob_${id}_${i}`, { diameter: d, segments: 8 }, scene));
+        const blob = part('sphere', `foamGlob_${id}_${i}`, { diameter: d, segments: 8 });
         blob.material = foam;
         blob.position.set(x, y, z);
         blob.scaling.set(1, 0.9, 1.15);
@@ -164,21 +190,21 @@ export function createArsenalProjectile(scene: Scene, id: number, look: Projecti
       break;
     }
     case 'oil':
-      add(CreateSphere(`oil_${id}`, { diameter: 0.26, segments: 8 }, scene)).material = mat(scene, '#2a2218', 0.05);
+      part('sphere', `oil_${id}`, { diameter: 0.26, segments: 8 }).material = mat(scene, '#2a2218', 0.05);
       break;
     case 'disc': {
-      const d = add(CreateCylinder(`disc_${id}`, { diameter: 0.5, height: 0.08, tessellation: 18 }, scene));
+      const d = part('cylinder', `disc_${id}`, { diameter: 0.5, height: 0.08, tessellation: 18 });
       d.material = mat(scene, '#7ad6ff', 0.9);
-      add(CreateTorus(`discRim_${id}`, { diameter: 0.52, thickness: 0.05, tessellation: 18 }, scene)).material = mat(scene, '#e8f8ff', 1);
+      part('torus', `discRim_${id}`, { diameter: 0.52, thickness: 0.05, tessellation: 18 }).material = mat(scene, '#e8f8ff', 1);
       break;
     }
     case 'spear': {
       // Shaft and head along the flight (the node turns to face where it's going).
-      const shaft = add(CreateCylinder(`spear_${id}`, { diameter: 0.035, height: 1.5, tessellation: 6 }, scene));
+      const shaft = part('cylinder', `spear_${id}`, { diameter: 0.035, height: 1.5, tessellation: 6 });
       shaft.rotation.x = Math.PI / 2;
       shaft.position.z = -0.45;
       shaft.material = mat(scene, '#8a6238');
-      const head = add(CreateCylinder(`spearHead_${id}`, { diameterTop: 0, diameterBottom: 0.07, height: 0.24, tessellation: 4 }, scene));
+      const head = part('cylinder', `spearHead_${id}`, { diameterTop: 0, diameterBottom: 0.07, height: 0.24, tessellation: 4 });
       head.rotation.x = Math.PI / 2;
       head.position.z = 0.4;
       head.material = mat(scene, '#a7adb4', 0.1);
@@ -186,15 +212,15 @@ export function createArsenalProjectile(scene: Scene, id: number, look: Projecti
     }
     case 'arrow': {
       // The Crossbow's bolt: a dark shaft along the flight, a steel head in front, three pale vanes at the back.
-      const shaft = add(CreateCylinder(`arrow_${id}`, { diameter: 0.018, height: 0.42, tessellation: 5 }, scene));
+      const shaft = part('cylinder', `arrow_${id}`, { diameter: 0.018, height: 0.42, tessellation: 5 });
       shaft.rotation.x = Math.PI / 2;
       shaft.material = mat(scene, '#5a3d24');
-      const head = add(CreateCylinder(`arrowHead_${id}`, { diameterTop: 0, diameterBottom: 0.04, height: 0.08, tessellation: 4 }, scene));
+      const head = part('cylinder', `arrowHead_${id}`, { diameterTop: 0, diameterBottom: 0.04, height: 0.08, tessellation: 4 });
       head.rotation.x = Math.PI / 2;
       head.position.z = 0.25;
       head.material = mat(scene, '#b4bac2', 0.1);
       for (let i = 0; i < 3; i++) {
-        const vane = add(CreateBox(`arrowVane_${id}_${i}`, { width: 0.002, height: 0.035, depth: 0.09 }, scene));
+        const vane = part('box', `arrowVane_${id}_${i}`, { width: 0.002, height: 0.035, depth: 0.09 });
         vane.position.z = -0.17;
         vane.rotation.z = (i * 2 * Math.PI) / 3;
         vane.material = mat(scene, '#e8e2d0');
@@ -203,17 +229,17 @@ export function createArsenalProjectile(scene: Scene, id: number, look: Projecti
     }
     case 'slime':
       // The Heart Taser's slime before its model loads (view.ts slimeProjectile): a soft pink blob.
-      add(CreateSphere(`slime_${id}`, { diameter: 0.16, segments: 6 }, scene)).material = mat(scene, '#ff8fc8', 0.25);
+      part('sphere', `slime_${id}`, { diameter: 0.16, segments: 6 }).material = mat(scene, '#ff8fc8', 0.25);
       break;
     case 'stinger': {
       // The Hornet's dart: a yellow body banded black, a dark point in front.
-      const body = add(CreateCylinder(`stinger_${id}`, { diameter: 0.05, height: 0.14, tessellation: 6 }, scene));
+      const body = part('cylinder', `stinger_${id}`, { diameter: 0.05, height: 0.14, tessellation: 6 });
       body.rotation.x = Math.PI / 2;
       body.material = mat(scene, '#ffd23a', 0.35);
-      const band = add(CreateCylinder(`stingerBand_${id}`, { diameter: 0.054, height: 0.03, tessellation: 6 }, scene));
+      const band = part('cylinder', `stingerBand_${id}`, { diameter: 0.054, height: 0.03, tessellation: 6 });
       band.rotation.x = Math.PI / 2;
       band.material = mat(scene, '#1c1a14');
-      const tip = add(CreateCylinder(`stingerTip_${id}`, { diameterTop: 0, diameterBottom: 0.05, height: 0.07, tessellation: 6 }, scene));
+      const tip = part('cylinder', `stingerTip_${id}`, { diameterTop: 0, diameterBottom: 0.05, height: 0.07, tessellation: 6 });
       tip.rotation.x = Math.PI / 2;
       tip.position.z = 0.1;
       tip.material = mat(scene, '#1c1a14');
@@ -227,11 +253,11 @@ export function createArsenalProjectile(scene: Scene, id: number, look: Projecti
       // flashing), retinted the gun's orange: a long orange streak with a warm core and a round head, so it reads as
       // an orange bolt from behind (your own shots) as well as from the side. It used to be a short lit cylinder with
       // a pale core: from behind, a small pale-blue hexagon (owner, 2026-11-22: "wrong projectile look").
-      const streak = add(CreateCylinder(`blasterBolt_${id}`, { diameterTop: 0.05, diameterBottom: 0.02, height: 0.9, tessellation: 8 }, scene));
+      const streak = part('cylinder', `blasterBolt_${id}`, { diameterTop: 0.05, diameterBottom: 0.02, height: 0.9, tessellation: 8 });
       streak.rotation.x = Math.PI / 2;
       streak.position.z = -0.4;
       streak.material = beamMat(scene, outer, 0.8);
-      const core = add(CreateCylinder(`blasterBoltCore_${id}`, { diameterTop: 0.024, diameterBottom: 0.008, height: 0.75, tessellation: 6 }, scene));
+      const core = part('cylinder', `blasterBoltCore_${id}`, { diameterTop: 0.024, diameterBottom: 0.008, height: 0.75, tessellation: 6 });
       core.rotation.x = Math.PI / 2;
       core.position.z = -0.33;
       core.material = beamMat(scene, inner, 1);
@@ -241,83 +267,83 @@ export function createArsenalProjectile(scene: Scene, id: number, look: Projecti
       tail.scaling.z = 0.05;
       streak.parent = tail;
       core.parent = tail;
-      add(CreateSphere(`blasterBoltHead_${id}`, { diameter: 0.075, segments: 8 }, scene)).material = beamMat(scene, head, 0.9);
+      part('sphere', `blasterBoltHead_${id}`, { diameter: 0.075, segments: 8 }).material = beamMat(scene, head, 0.9);
       break;
     }
     case 'nail': {
-      const n = add(CreateCylinder(`nail_${id}`, { diameter: 0.03, height: 0.22, tessellation: 5 }, scene));
+      const n = part('cylinder', `nail_${id}`, { diameter: 0.03, height: 0.22, tessellation: 5 });
       n.rotation.x = Math.PI / 2;
       n.material = mat(scene, '#d8d8d8', 0.3);
       break;
     }
     case 'flare':
-      add(CreateSphere(`flare_${id}`, { diameter: 0.16, segments: 6 }, scene)).material = mat(scene, '#ff4a2a', 1.2);
-      add(CreateSphere(`flareHalo_${id}`, { diameter: 0.5, segments: 6 }, scene)).material = mat(scene, '#ff7a3a', 0.8, 0.3);
+      part('sphere', `flare_${id}`, { diameter: 0.16, segments: 6 }).material = mat(scene, '#ff4a2a', 1.2);
+      part('sphere', `flareHalo_${id}`, { diameter: 0.5, segments: 6 }).material = mat(scene, '#ff7a3a', 0.8, 0.3);
       break;
     case 'flareShot':
       // The Airstrike Flare's round: a hot core in a soft red halo, steady (Reduce flashing: it never pulses); the
       // pack's flame and smoke (view.ts, `fire.flare` and `smoke.flare`) and a few sparks come with it.
-      add(CreateSphere(`flareShot_${id}`, { diameter: 0.12, segments: 6 }, scene)).material = mat(scene, '#fff1c8', 1.4);
-      add(CreateSphere(`flareShotHalo_${id}`, { diameter: 0.55, segments: 6 }, scene)).material = mat(scene, '#ff3a1e', 0.9, 0.28);
+      part('sphere', `flareShot_${id}`, { diameter: 0.12, segments: 6 }).material = mat(scene, '#fff1c8', 1.4);
+      part('sphere', `flareShotHalo_${id}`, { diameter: 0.55, segments: 6 }).material = mat(scene, '#ff3a1e', 0.9, 0.28);
       break;
     case 'swarm': {
-      const body = add(CreateCylinder(`swarm_${id}`, { diameter: 0.08, height: 0.32, tessellation: 8 }, scene));
+      const body = part('cylinder', `swarm_${id}`, { diameter: 0.08, height: 0.32, tessellation: 8 });
       body.rotation.x = Math.PI / 2;
       body.material = mat(scene, '#d0d4c0');
-      const f = add(CreateSphere(`swarmFlame_${id}`, { diameter: 0.14, segments: 6 }, scene));
+      const f = part('sphere', `swarmFlame_${id}`, { diameter: 0.14, segments: 6 });
       f.position.z = -0.2;
       f.scaling.z = 2;
       f.material = mat(scene, '#ffb347', 1);
       break;
     }
     case 'vortex':
-      add(CreateSphere(`vortex_${id}`, { diameter: 0.45, segments: 10 }, scene)).material = mat(scene, '#1a0830', 0.2);
-      add(CreateTorus(`vortexRing_${id}`, { diameter: 0.75, thickness: 0.06, tessellation: 24 }, scene)).material = mat(scene, '#b07aff', 1.2);
+      part('sphere', `vortex_${id}`, { diameter: 0.45, segments: 10 }).material = mat(scene, '#1a0830', 0.2);
+      part('torus', `vortexRing_${id}`, { diameter: 0.75, thickness: 0.06, tessellation: 24 }).material = mat(scene, '#b07aff', 1.2);
       break;
     case 'shard':
-      add(CreateSphere(`shard_${id}`, { diameter: 0.09, segments: 4 }, scene)).material = mat(scene, '#ffcf6a', 1.2);
+      part('sphere', `shard_${id}`, { diameter: 0.09, segments: 4 }).material = mat(scene, '#ffcf6a', 1.2);
       break;
     case 'sticky': {
-      add(CreateSphere(`sticky_${id}`, { diameter: 0.2, segments: 8 }, scene)).material = mat(scene, '#5ad24a', 0.3);
-      const l = add(CreateSphere(`sticky_${id}_light`, { diameter: 0.07, segments: 6 }, scene));
+      part('sphere', `sticky_${id}`, { diameter: 0.2, segments: 8 }).material = mat(scene, '#5ad24a', 0.3);
+      const l = part('sphere', `sticky_${id}_light`, { diameter: 0.07, segments: 6 });
       l.position.y = 0.1;
       l.material = mat(scene, '#ff3b3b', 1.2);
       break;
     }
     case 'dynamite': {
       // A red stick with a sparking fuse.
-      const b = add(CreateCylinder(`dynamite_${id}`, { diameter: 0.08, height: 0.28, tessellation: 8 }, scene));
+      const b = part('cylinder', `dynamite_${id}`, { diameter: 0.08, height: 0.28, tessellation: 8 });
       b.material = mat(scene, '#b3261e', 0.15);
-      const fuse = add(CreateCylinder(`dynamiteFuse_${id}`, { diameter: 0.012, height: 0.1, tessellation: 4 }, scene));
+      const fuse = part('cylinder', `dynamiteFuse_${id}`, { diameter: 0.012, height: 0.1, tessellation: 4 });
       fuse.position.y = 0.18;
       fuse.material = mat(scene, '#d9cfae');
-      const spark = add(CreateSphere(`dynamite_${id}_light`, { diameter: 0.06, segments: 4 }, scene));
+      const spark = part('sphere', `dynamite_${id}_light`, { diameter: 0.06, segments: 4 });
       spark.position.y = 0.24;
       spark.material = mat(scene, '#ffd24a', 1.4);
       break;
     }
     case 'molotov': {
-      const b = add(CreateCylinder(`molotov_${id}`, { diameter: 0.1, height: 0.26, tessellation: 8 }, scene));
+      const b = part('cylinder', `molotov_${id}`, { diameter: 0.1, height: 0.26, tessellation: 8 });
       b.material = mat(scene, '#7a5a2a', 0.1, 0.85);
-      const f = add(CreateSphere(`molotovRag_${id}`, { diameter: 0.1, segments: 6 }, scene));
+      const f = part('sphere', `molotovRag_${id}`, { diameter: 0.1, segments: 6 });
       f.position.y = 0.17;
       f.material = mat(scene, '#ff8a2a', 1);
       break;
     }
     case 'gas': {
-      const c = add(CreateCylinder(`gas_${id}`, { diameter: 0.12, height: 0.24, tessellation: 10 }, scene));
+      const c = part('cylinder', `gas_${id}`, { diameter: 0.12, height: 0.24, tessellation: 10 });
       c.material = mat(scene, '#6a7a5a', 0.1);
-      const band = add(CreateCylinder(`gasBand_${id}`, { diameter: 0.125, height: 0.04, tessellation: 10 }, scene));
+      const band = part('cylinder', `gasBand_${id}`, { diameter: 0.125, height: 0.04, tessellation: 10 });
       band.material = mat(scene, '#c8ff40', 0.8);
       break;
     }
     case 'holy': {
       // A golden orb with a cross on top.
-      add(CreateSphere(`holy_${id}`, { diameter: 0.34, segments: 12 }, scene)).material = mat(scene, '#ffd24a', 0.6);
-      const v = add(CreateCylinder(`holyV_${id}`, { diameter: 0.04, height: 0.22, tessellation: 6 }, scene));
+      part('sphere', `holy_${id}`, { diameter: 0.34, segments: 12 }).material = mat(scene, '#ffd24a', 0.6);
+      const v = part('cylinder', `holyV_${id}`, { diameter: 0.04, height: 0.22, tessellation: 6 });
       v.position.y = 0.25;
       v.material = mat(scene, '#fff2b0', 0.8);
-      const h = add(CreateCylinder(`holyH_${id}`, { diameter: 0.04, height: 0.14, tessellation: 6 }, scene));
+      const h = part('cylinder', `holyH_${id}`, { diameter: 0.04, height: 0.14, tessellation: 6 });
       h.position.y = 0.28;
       h.rotation.z = Math.PI / 2;
       h.material = mat(scene, '#fff2b0', 0.8);
@@ -326,7 +352,7 @@ export function createArsenalProjectile(scene: Scene, id: number, look: Projecti
     case 'banana': {
       // A bunch of bombs that looks a lot like fruit.
       for (const [i, a] of [-0.5, 0, 0.5].entries()) {
-        const b = add(CreateCylinder(`banana_${id}_${i}`, { diameterTop: 0.03, diameterBottom: 0.08, height: 0.3, tessellation: 8 }, scene));
+        const b = part('cylinder', `banana_${id}_${i}`, { diameterTop: 0.03, diameterBottom: 0.08, height: 0.3, tessellation: 8 });
         b.rotation.z = a;
         b.position.x = a * 0.12;
         b.material = mat(scene, '#f5d33a', 0.2);
@@ -336,36 +362,36 @@ export function createArsenalProjectile(scene: Scene, id: number, look: Projecti
     case 'sheep': {
       // The sim keeps a walking sheep's position on the ground (match.ts, walk), so the body stands on its legs above
       // it: legs from the ground up to the fleece, not sunk half into the sand.
-      const fleece = add(CreateSphere(`sheep_${id}`, { diameter: 0.6, segments: 8 }, scene));
+      const fleece = part('sphere', `sheep_${id}`, { diameter: 0.6, segments: 8 });
       fleece.position.y = SHEEP_LIFT;
       fleece.material = mat(scene, '#f4f2ea');
-      const head = add(CreateSphere(`sheepHead_${id}`, { diameter: 0.26, segments: 8 }, scene));
+      const head = part('sphere', `sheepHead_${id}`, { diameter: 0.26, segments: 8 });
       head.position.set(0, SHEEP_LIFT + 0.12, 0.34);
       head.material = mat(scene, '#22201e');
       for (const [x, z] of [[-0.15, -0.15], [0.15, -0.15], [-0.15, 0.15], [0.15, 0.15]] as const) {
-        const leg = add(CreateCylinder(`sheepLeg_${id}_${x}_${z}`, { diameter: 0.06, height: 0.24, tessellation: 6 }, scene));
+        const leg = part('cylinder', `sheepLeg_${id}_${x}_${z}`, { diameter: 0.06, height: 0.24, tessellation: 6 });
         leg.position.set(x, SHEEP_LIFT - 0.28, z);
         leg.material = mat(scene, '#22201e');
       }
       break;
     }
     case 'bomblet':
-      add(CreateSphere(`bomblet_${id}`, { diameter: 0.14, segments: 6 }, scene)).material = mat(scene, '#2a2d33', 0.1);
+      part('sphere', `bomblet_${id}`, { diameter: 0.14, segments: 6 }).material = mat(scene, '#2a2d33', 0.1);
       break;
     case 'sandbag':
-      add(CreateCylinder(`sandbag_${id}`, { diameter: 0.32, height: 0.55, tessellation: 8 }, scene)).material = mat(scene, '#b39b6b');
+      part('cylinder', `sandbag_${id}`, { diameter: 0.32, height: 0.55, tessellation: 8 }).material = mat(scene, '#b39b6b');
       break;
     case 'bomb': {
-      const b = add(CreateCylinder(`bomb_${id}`, { diameterTop: 0.3, diameterBottom: 0.12, height: 0.7, tessellation: 10 }, scene));
+      const b = part('cylinder', `bomb_${id}`, { diameterTop: 0.3, diameterBottom: 0.12, height: 0.7, tessellation: 10 });
       b.material = mat(scene, '#4a5340');
-      const fin = add(CreateCylinder(`bombFin_${id}`, { diameter: 0.34, height: 0.04, tessellation: 4 }, scene));
+      const fin = part('cylinder', `bombFin_${id}`, { diameter: 0.34, height: 0.04, tessellation: 4 });
       fin.position.y = 0.36;
       fin.material = mat(scene, '#3a3f30');
       break;
     }
     case 'bolt':
     default:
-      add(CreateSphere(`bolt_${id}`, { diameter: 0.18, segments: 6 }, scene)).material = mat(scene, '#c69bff', 1);
+      part('sphere', `bolt_${id}`, { diameter: 0.18, segments: 6 }).material = mat(scene, '#c69bff', 1);
   }
   return node;
 }
@@ -474,13 +500,19 @@ export function animateArsenalProjectile(node: TransformNode, look: ProjectileVi
       // The sheep's own model plays its walk clip while it moves (models.ts keeps the clips on the model's root).
       const clips = node.getChildren((c) => !!(c.metadata as { clips?: unknown } | null)?.clips, true)[0]?.metadata?.clips as AnimationGroup[] | undefined;
       if (clips) {
-        for (const g of clips) if (walking && !g.isPlaying) g.start(true); else if (!walking && g.isPlaying) g.pause();
+        for (const g of clips) if (walking && !g.isPlaying) sheepWalks(g); else if (!walking && g.isPlaying) g.pause();
       } else node.rotation.z = Math.sin(now * 0.03) * 0.12;
       break;
     default:
       break;
   }
 }
+
+/**
+ * A sheep walks on from the step it stood still in. Started anew its clip's playback was built again at every stop it made
+ * (docs/perf/2026-12-28-stj-garbage). `?perfoff=sheepwalk`: from the first step, built each time.
+ */
+const sheepWalks = (g: AnimationGroup): void => void (perfOn('sheepwalk') ? g.play(true) : g.start(true));
 
 interface ZoneMesh {
   /** Its key (its kind's spot): a burning patch's fire goes by it. */

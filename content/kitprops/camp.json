@@ -184,8 +184,8 @@
       "id": "kit.camp.log",
       "displayName": "Felled Log",
       "category": "Rocks & Wood",
-      "assetVersion": 1,
-      "notes": { "1": "First version: a felled trunk with ridged bark, two sawn ends and the stubs of its branches. It stops a round as bark does and gives way at 60, both the old log's own, and it collides as its whole size, as before." },
+      "assetVersion": 2,
+      "notes": { "1": "First version: a felled trunk with ridged bark, two sawn ends and the stubs of its branches. It stops a round as bark does and gives way at 60, both the old log's own, and it collides as its whole size, as before.", "2": "The oak log's bark a third lighter: on dark ground it was hard to see before one stumbled over it." },
       "size": [0.54, 0.6, 2.165],
       "surface": "bark",
       "detail": "wood",
@@ -193,7 +193,7 @@
       "generator": { "kind": "log", "sides": 14, "thick": 0.446, "stubs": [[0.55, -0.62, 0.21, 0.042], [-0.37, 0.75, 0.13, 0.036], [-0.72, -0.2, 0.05, 0.03]] },
       "lods": [{ "distance": 0 }, { "distance": 14 }, { "distance": 40 }],
       "variants": [
-        { "index": 0, "name": "oak", "seed": 62161, "look": { "bark": "#6b5440", "crack": "#3b2d22", "cut": "#c79f6c", "heart": "#9a6a3e" } },
+        { "index": 0, "name": "oak", "seed": 62161, "look": { "bark": "#8e7055", "crack": "#4e3c2d", "cut": "#c79f6c", "heart": "#9a6a3e" } },
         { "index": 1, "name": "mossy", "seed": 62162, "look": { "bark": "#5a4a3a", "crack": "#33281e", "cut": "#a08a68", "heart": "#6f5438", "moss": "#66763a", "mossy": 0.5 } },
         { "index": 2, "name": "birch", "seed": 62163, "look": { "bark": "#d3ccbd", "crack": "#5b534a", "cut": "#d8b98a", "heart": "#b58a5a", "scars": true } }
       ]

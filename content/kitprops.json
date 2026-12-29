@@ -66,6 +66,8 @@
     },
     "triangles": {
       "stag": [1080, 570, 190], "fox": [920, 510, 200], "blockwall": [1000, 390, 170], "roundarch": [920, 370, 145], "signpost": [150, 50, 50], "tallcolumn": [1180, 185, 110], "wallpier": [230, 80, 45], "rockspire": [450, 195, 90], "timbersupport": [400, 90, 90],
+      "walltorch": [520, 115, 60], "shortcolumn": [580, 100, 40], "clusterpedestal": [1010, 225, 90], "stonepillar": [300, 124, 45], "crossstone": [155, 100, 55], "brokenstone": [110, 65, 60], "roundstone": [240, 90, 50], "backedbench": [190, 90, 40], "haybale": [590, 115, 25], "baretree": [640, 105, 50], "firebowl": [1060, 190, 110], "hungbanner": [470, 75, 40], "trestletable": [390, 115, 70], "carvedchair": [260, 110, 75], "swordrack": [560, 262, 125], "opencoffin": [420, 95, 45], "deskcomputer": [410, 95, 65],
+      "pottedplant": [500, 60, 40], "petrolcan": [300, 120, 50], "wheeliebin": [630, 170, 80], "parasoltable": [860, 100, 60], "gasbottle": [1040, 410, 90], "rucksack": [830, 290, 60], "standtorch": [490, 100, 60], "ironsheet": [1520, 310, 120], "forkedlog": [310, 60, 40], "portradio": [250, 80, 30], "powderkeg": [620, 140, 50], "looseplanks": [170, 70, 50], "litcampfire": [440, 150, 60], "firering": [430, 270, 220], "digshovel": [260, 140, 70], "cookpot": [470, 150, 40],
       "airlock": [990, 390, 120], "hullsection": [880, 420, 100], "hullcolumn": [670, 280, 50], "pipecolumn": [1170, 350, 20], "framework": [710, 210, 160], "hullwall": [430, 140, 140], "hulldoorway": [290, 180, 50], "floorplate": [120, 50, 10], "floorfan": [490, 270, 70], "floorlight": [30, 30, 30], "floorvent": [110, 80, 50], "cables": [1160, 360, 150], "platform": [700, 320, 160], "floorwindow": [200, 70, 60], "lightglobe": [1560, 920, 310], "viewport": [620, 320, 100], "itemstand": [340, 180, 80], "desklamp": [410, 120, 50], "floorlamp": [400, 160, 50], "openshelf": [470, 230, 90], "columnplant": [1170, 340, 100], "kitchenunit": [170, 100, 30], "clubsofa": [1210, 430, 80], "barstool": [600, 190, 90], "roundbin": [740, 180, 50], "slimfridge": [210, 120, 40], "pedestaltable": [1260, 330, 110], "leafyplant": [1120, 360, 120], "rolledsofa": [1220, 390, 80], "glasschandelier": [1470, 480, 170], "slimoven": [890, 210, 30],
       "crate": [
         700,
@@ -219,8 +221,8 @@
       ],
       "bakery": [
         1300,
-        542,
-        108
+        568,
+        116
       ],
       "checkout": [
         420,
@@ -240,7 +242,7 @@
       "produce": [
         1100,
         300,
-        110
+        112
       ],
       "console": [
         460,
@@ -701,7 +703,7 @@
       "vaultbay": [
         1400,
         500,
-        60
+        108
       ],
       "bleacher": [
         400,
@@ -1495,6 +1497,127 @@
       "model": "kit.container.site_office",
       "variant": 0,
       "scale": 1
+    },
+    "prop.plant_small": {
+      "model": "kit.plant.small",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.lantern": {
+      "model": "kit.camp.lantern",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.campfire": {
+      "model": "kit.camp.fire",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.banner": {
+      "model": "kit.camp.banner",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.awning": {
+      "model": "kit.camp.awning",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_candles": {
+      "model": "kit.tomb.candles",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_coin_pile": {
+      "model": "kit.tomb.coins",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_coin_bag": {
+      "model": "kit.tomb.coin_bag",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_skull": {
+      "model": "kit.tomb.skull",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_urn": {
+      "model": "kit.vessel.urn",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_urn_broken": {
+      "model": "kit.vessel.urn_broken",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_vase": {
+      "model": "kit.vessel.vase",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dungeon_barrel": {
+      "model": "kit.vessel.barrel",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.coffin": {
+      "model": "kit.tomb.coffin",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_chest": {
+      "model": "kit.tomb.chest",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.stump": {
+      "model": "kit.camp.stump",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.log": {
+      "model": "kit.camp.log",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.tent": {
+      "model": "kit.camp.frame",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.tent_canvas": {
+      "model": "kit.camp.shelter",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sv_tent": {
+      "model": "kit.camp.tent_long",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.cart": {
+      "model": "kit.camp.cart",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rowboat": {
+      "model": "kit.camp.rowboat",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.fountain": {
+      "model": "kit.monument.fountain",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_banner": {
+      "model": "kit.wall.banner",
+      "variant": 1,
+      "scale": 1,
+      "ownSize": true
     }
   }
 }

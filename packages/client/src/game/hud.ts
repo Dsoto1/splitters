@@ -13,6 +13,8 @@ import { weaponIcon } from '../frontend/weaponIcons.ts';
 import { powerupLine } from './powerupLook.ts';
 import { Minimap } from './minimap.ts';
 import { EmpOut } from './empOut.ts';
+import { OVERLAY_EVERY_MS } from './perfOverlay.ts';
+import { perfOn } from './perfSwitches.ts';
 import { opacityText, setHidden, setStyle, setText, setTitle } from './domWrites.ts';
 import { ScoreBoard, killsColumn, type BoardData, type BoardRow } from './scoreBoard.ts';
 import type { EndReason } from './careerTally.ts';
@@ -1581,7 +1583,7 @@ export class Hud {
     if (!at) return;
     this.marker.style.left = `${at.x}px`;
     this.marker.style.top = `${at.y}px`;
-    this.marker.querySelector('span')!.textContent = `${Math.round(at.dist)} m`;
+    setText(this.marker.querySelector('span')!, `${Math.round(at.dist)} m`);
   }
 
   /** This player's hits, killings and broken armour, from the match's events (hitMarks.ts); drawn when their message is read (settleHits). */
@@ -2085,9 +2087,15 @@ export class Hud {
     return { head, note, kind: 'teams', groups, ...flags };
   }
 
+  /** (The display is written a few times a second, at once when it comes up: the page lays all its text out again each time.) */
+  private perfAt = -Infinity;
   renderPerf(visible: boolean, lines: Record<string, string | number>, server: ServerStats | null, botStates: string[]): void {
+    const up = visible && !this.perf.hidden;
     setHidden(this.perf, !visible);
     if (!visible) return;
+    const now = performance.now();
+    if (up && now - this.perfAt < OVERLAY_EVERY_MS && perfOn('f3pace')) return;
+    this.perfAt = now;
     const out = Object.entries(lines).map(([k, v]) => `${k.padEnd(14)} ${v}`);
     if (server) {
       out.push(
@@ -2153,8 +2161,8 @@ export function drawMarkers(layer: HTMLElement, list: readonly ScreenMarker[]): 
       s.el.classList.toggle('edge', edge !== null);
       s.arrow.style.transform = edge !== null ? `rotate(${edge}rad)` : '';
     }
-    if (s.iconText !== m.icon) s.icon.textContent = s.iconText = m.icon;
-    if (s.labelText !== m.label) s.label.textContent = s.labelText = m.label;
+    if (s.iconText !== m.icon) setText(s.icon, (s.iconText = m.icon));
+    if (s.labelText !== m.label) setText(s.label, (s.labelText = m.label));
   }
   for (const [id, s] of shown) {
     if (seen.has(id)) continue;
