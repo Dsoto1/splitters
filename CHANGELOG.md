@@ -7,6 +7,9 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: the ground beside a floor no longer comes out a little different because of a floor far away on the map.
+- MapMaker: five new doors made of parts: Dorm, Oak entrance, Chapel (round or pointed), Gym and Utility. Pick one by its picture on the wall's card; under Parts choose its finish, handle, hinges, threshold, the way it opens and a number for its brass plate.
+- MapMaker: Repeat sets houses of any width flush. One an odd number of 4 m bays wide used to leave a gap of 4 m.
 - Ramming another vehicle in an online match counts every time; about one ram in twelve did nothing when the driver's inputs reached the host two at a time.
 - Online, a loose barrel you walk into moves with you at once instead of holding you up in small jolts.
 - Online, stepping up on a barrel that leans on something no longer throws you back by a metre now and then.
