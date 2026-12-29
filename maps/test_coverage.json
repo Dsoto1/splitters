@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_wsotb3x5o5hxdt3m",
-      "revision": 90,
-      "contentHash": "sha256:0811f38b3c4f5afb5299a2418c9978c89620538341e208d51e64cef4c1dddf11",
+      "versionId": "v_huthtwrxlw62wwcp",
+      "revision": 92,
+      "contentHash": "sha256:57b986aefbc61b68dec5bce929785b803801a25e012bcff75043052a8d730b53",
       "schemaVersion": 81,
-      "releasedAt": "2026-12-28T18:20:14.137Z"
+      "releasedAt": "2026-12-29T08:00:39.927Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -3005,7 +3005,7 @@
       ],
       "yaw": 1.5707963267948966,
       "material": "core.pbr_walnut",
-      "tint": "#6a4a34",
+      "tint": "#c29d7c",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -3075,7 +3075,7 @@
       ],
       "yaw": 0,
       "material": "core.pbr_walnut",
-      "tint": "#6a4a34",
+      "tint": "#c29d7c",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -6285,12 +6285,12 @@
     },
     {
       "id": "prop_bgu7ywfkcl",
-      "kind": "prop",
       "position": [
         26.5,
         4,
         -277.5
       ],
+      "kind": "prop",
       "model": "kit.crate.wood",
       "yaw": 0,
       "scale": 1,
@@ -6298,186 +6298,186 @@
       "tint": null
     },
     {
-      "kind": "prop",
-      "model": "kit.bed.bunk",
+      "id": "dr_1c7uq0v_0",
       "position": [
         24.37,
         0,
         -282.37
       ],
+      "kind": "prop",
+      "model": "kit.bed.bunk",
       "yaw": 0,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "id": "dr_1c7uq0v_0"
+      "tint": null
     },
     {
-      "kind": "prop",
-      "model": "kit.crate.framed",
+      "id": "dr_1c7uq0v_1",
       "position": [
         25.54,
         0,
         -282.91
       ],
+      "kind": "prop",
+      "model": "kit.crate.framed",
       "yaw": 0,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "id": "dr_1c7uq0v_1"
+      "tint": null
     },
     {
-      "kind": "prop",
-      "model": "kit.bed.bunk",
+      "id": "dr_1c7uq0v_2",
       "position": [
         24.52,
         0,
         -277.63
       ],
+      "kind": "prop",
+      "model": "kit.bed.bunk",
       "yaw": 3.1416,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "id": "dr_1c7uq0v_2"
+      "tint": null
     },
     {
-      "kind": "prop",
-      "model": "kit.crate.framed",
+      "id": "dr_1c7uq0v_3",
       "position": [
         23.35,
         0,
         -277.09
       ],
+      "kind": "prop",
+      "model": "kit.crate.framed",
       "yaw": 3.1416,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "id": "dr_1c7uq0v_3"
+      "tint": null
     },
     {
-      "kind": "prop",
-      "model": "kit.bed.bunk",
+      "id": "dr_1c7uq0v_4",
       "position": [
         13.72,
         0,
         -282.37
       ],
+      "kind": "prop",
+      "model": "kit.bed.bunk",
       "yaw": 0,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "id": "dr_1c7uq0v_4"
+      "tint": null
     },
     {
-      "kind": "prop",
-      "model": "kit.crate.framed",
+      "id": "dr_1c7uq0v_5",
       "position": [
         14.89,
         0,
         -282.91
       ],
+      "kind": "prop",
+      "model": "kit.crate.framed",
       "yaw": 0,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "id": "dr_1c7uq0v_5"
+      "tint": null
     },
     {
-      "kind": "prop",
-      "model": "kit.bed.bunk_chest",
+      "id": "dr_1c7uq0v_6",
       "position": [
         13.87,
         0,
         -278.88
       ],
+      "kind": "prop",
+      "model": "kit.bed.bunk_chest",
       "yaw": -1.5708,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "id": "dr_1c7uq0v_6"
+      "tint": null
     },
     {
-      "kind": "prop",
-      "model": "kit.bed.bunk",
+      "id": "dr_1c7uq0v_7",
       "position": [
         26.36,
         0,
         -280.08
       ],
+      "kind": "prop",
+      "model": "kit.bed.bunk",
       "yaw": -1.5708,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "id": "dr_1c7uq0v_7"
+      "tint": null
     },
     {
-      "kind": "prop",
-      "model": "kit.crate.framed",
+      "id": "dr_1c7uq0v_8",
       "position": [
         26.91,
         0,
         -278.91
       ],
+      "kind": "prop",
+      "model": "kit.crate.framed",
       "yaw": -1.5708,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "id": "dr_1c7uq0v_8"
+      "tint": null
     },
     {
-      "kind": "prop",
-      "model": "kit.bed.bunk",
+      "id": "dr_1c7uq0v_9",
       "position": [
         16.07,
         0,
         -277.63
       ],
+      "kind": "prop",
+      "model": "kit.bed.bunk",
       "yaw": 3.1416,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "id": "dr_1c7uq0v_9"
+      "tint": null
     },
     {
-      "kind": "prop",
-      "model": "kit.crate.framed",
+      "id": "dr_1c7uq0v_10",
       "position": [
         14.9,
         0,
         -277.09
       ],
+      "kind": "prop",
+      "model": "kit.crate.framed",
       "yaw": 3.1416,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "id": "dr_1c7uq0v_10"
+      "tint": null
     },
     {
-      "kind": "prop",
-      "model": "kit.cabinet.closet",
+      "id": "dr_1c7uq0v_11",
       "position": [
         27.16,
         0,
         -277.75
       ],
+      "kind": "prop",
+      "model": "kit.cabinet.closet",
       "yaw": -1.5708,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "id": "dr_1c7uq0v_11"
+      "tint": null
     },
     {
-      "kind": "prop",
-      "model": "kit.crate.ammo_ww2",
+      "id": "dr_1c7uq0v_12",
       "position": [
         19.72,
         0,
         -283.15
       ],
+      "kind": "prop",
+      "model": "kit.crate.ammo_ww2",
       "yaw": 0,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "id": "dr_1c7uq0v_12"
+      "tint": null
     }
   ],
   "factions": [],
@@ -8524,6 +8524,15 @@
           }
         }
       }
+    },
+    {
+      "id": "setpiece_1wzvjxi09b",
+      "piece": "setpiece.roof_lookout",
+      "x": 18,
+      "y": -23,
+      "z": 1,
+      "rotation": 0,
+      "mirror": false
     }
   ],
   "setPieceDefs": [
@@ -8581,12 +8590,12 @@
       ],
       "parts": [
         {
-          "kind": "block",
           "position": [
             4,
             -0.5,
             0
           ],
+          "kind": "block",
           "size": [
             16,
             0.5,
@@ -8604,12 +8613,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -1.7,
             0,
             -3.75
           ],
+          "kind": "block",
           "size": [
             3.4,
             3.5,
@@ -8627,12 +8636,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             -3.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -8657,27 +8666,27 @@
           ]
         },
         {
-          "kind": "door",
           "position": [
             2,
             0,
             -3.75
           ],
+          "kind": "door",
           "yaw": 0,
+          "style": "oak",
+          "size": "room",
           "startOpen": false,
           "locked": false,
           "auto": true,
-          "style": "oak",
-          "size": "room",
           "ref": 1
         },
         {
-          "kind": "block",
           "position": [
             6,
             0,
             -3.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -8702,27 +8711,27 @@
           ]
         },
         {
-          "kind": "door",
           "position": [
             6,
             0,
             -3.75
           ],
+          "kind": "door",
           "yaw": 0,
+          "style": "painted",
+          "size": "room",
           "startOpen": false,
           "locked": false,
           "auto": true,
-          "style": "painted",
-          "size": "room",
           "ref": 2
         },
         {
-          "kind": "block",
           "position": [
             9.7,
             0,
             -3.75
           ],
+          "kind": "block",
           "size": [
             3.4,
             3.5,
@@ -8740,12 +8749,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -1.7,
             0,
             3.75
           ],
+          "kind": "block",
           "size": [
             3.4,
             3.5,
@@ -8763,12 +8772,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             3.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -8793,12 +8802,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             6,
             0,
             3.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -8816,12 +8825,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             9.7,
             0,
             3.75
           ],
+          "kind": "block",
           "size": [
             3.4,
             3.5,
@@ -8839,12 +8848,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.75,
             0,
             -1.7
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -8862,12 +8871,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             11.75,
             0,
             -1.7
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -8885,12 +8894,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.75,
             0,
             1.7
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -8908,12 +8917,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             11.75,
             0,
             1.7
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -8931,12 +8940,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             4,
             3.5,
             0
           ],
+          "kind": "block",
           "size": [
             16,
             0.5,
@@ -8954,12 +8963,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             4,
             4,
             -3.85
           ],
+          "kind": "block",
           "size": [
             16,
             1,
@@ -8977,12 +8986,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             4,
             5,
             -3.825
           ],
+          "kind": "block",
           "size": [
             16,
             0.1,
@@ -9000,12 +9009,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             4,
             4,
             3.85
           ],
+          "kind": "block",
           "size": [
             16,
             1,
@@ -9023,12 +9032,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             4,
             5,
             3.825
           ],
+          "kind": "block",
           "size": [
             16,
             0.1,
@@ -9046,12 +9055,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.85,
             4,
             0
           ],
+          "kind": "block",
           "size": [
             0.3,
             1,
@@ -9069,12 +9078,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.825,
             5,
             0
           ],
+          "kind": "block",
           "size": [
             0.35,
             0.1,
@@ -9092,12 +9101,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             11.85,
             4,
             0
           ],
+          "kind": "block",
           "size": [
             0.3,
             1,
@@ -9115,12 +9124,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             11.825,
             5,
             0
           ],
+          "kind": "block",
           "size": [
             0.35,
             0.1,
@@ -9138,12 +9147,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.7,
             0,
             -3.7
           ],
+          "kind": "block",
           "size": [
             0.6,
             3.5,
@@ -9161,12 +9170,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             11.7,
             0,
             -3.7
           ],
+          "kind": "block",
           "size": [
             0.6,
             3.5,
@@ -9184,12 +9193,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.7,
             0,
             3.7
           ],
+          "kind": "block",
           "size": [
             0.6,
             3.5,
@@ -9207,12 +9216,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             11.7,
             0,
             3.7
           ],
+          "kind": "block",
           "size": [
             0.6,
             3.5,
@@ -9325,6 +9334,7 @@
         "dr_1c7uq0v_11",
         "dr_1c7uq0v_12"
       ],
+      "in": "group_cvllvqtv4v",
       "from": {
         "room": "barracks",
         "roll": 1,
@@ -9338,8 +9348,7 @@
           16,
           8
         ]
-      },
-      "in": "group_cvllvqtv4v"
+      }
     },
     {
       "id": "group_cvllvqtv4v",

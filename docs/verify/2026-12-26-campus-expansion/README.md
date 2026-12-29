@@ -60,26 +60,26 @@ Nothing is clearly worse; ten matches a map are too few for more than that.
 
 ### Team matches, ten seeds, three states
 
-Added on 27 December, 00:09 UTC. 32 bots, five minutes, the same ten seeds and the same bot code on all three maps (the new drivers' code, 3a8873de1), so that only the map differs:
+32 bots, five minutes, the same ten seeds and the same bot code on all three maps (3a8873de1), so that only the map differs. **Played again on 27 December in the evening:** in the first tables a fault in my script (tower-matches.mts, mended in 0f9534fed) kept the bots' pace from the game, so those numbers are gone.
 
 | | Before the move | After it | With rooms and gate |
 |---|---|---|---|
-| Kills a match | 128.1 | 127.6 | 130.1 |
-| The ten matches, fewest to most | 72 to 161 | 81 to 164 | 93 to 167 |
-| Killed within 5 s of a start | 17 of 1,592 | 22 of 1,583 | 25 of 1,608 |
-| Stuck moments | 136 | 125 | 133 |
+| Kills a match | 142.2 | 139.7 | 142.0 |
+| The ten matches, fewest to most | 125 to 172 | 111 to 167 | 130 to 178 |
+| Killed within 5 s of a start | 19 of 1,734 | 19 of 1,707 | 21 of 1,725 |
+| Stuck moments a match | 70 | 71 | 72 |
 
-**No difference.** One match swings by about 27 kills by itself. The gap [the move's page](MOVE.md#matches-with-bots) first showed (121 against 140, on older bot code) was chance: all twenty matches on each map together give 124 against 134, which chance alone does about once in four times.
+**No difference.** One match swings by 14 to 19 kills by itself; the three states lie within 2.5 of each other.
 
 Where most kills fall, by squares of 20 m, a match:
 
-| Place | Before the move | After it | With rooms and gate |
+| Square (x, z) | Before the move | After it | With rooms and gate |
 |---|---|---|---|
-| Before DeVarne's porch | 7.4 | 12.0 | 8.9 |
-| The walks' crossing west of it | 6.3 | 7.1 | 5.9 |
-| At the clock tower | 4.1 | 7.1 | 5.8 |
-| Lantern Hall | 4.7 | 3.3 | 5.9 |
-| The lawn west of DeVarne | 5.5 | 3.6 | 5.3 |
+| 0 to 20, -80 to -60 | 10.2 | 10.0 | 4.3 |
+| 40 to 60, -20 to 0 | 8.9 | 9.9 | 8.9 |
+| 20 to 40, -40 to -20 | 6.6 | 7.8 | 5.0 |
+| 20 to 40, -20 to 0 | 7.7 | 5.7 | 5.8 |
+| 20 to 40, -60 to -40 | 7.3 | 4.5 | 2.9 |
 
 Draws in the picture from the edge starts looking in, High, 64 players, limit 650: 579 before (`spawn_2912`); 589 with the halls (`spawn_2911`); 595, 617, 597 and 605 with the grounds (`spawn_2912`, `_2911`, `_2935`, `_2918`).
 
