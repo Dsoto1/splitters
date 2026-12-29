@@ -324,7 +324,7 @@
       "variants": [
         {"index": 0, "name": "oak", "seed": 82351, "look": {"wood": "#8d6a45", "dark": "#4e3724", "iron": "#4b4d50", "rust": 0.6}},
         {"index": 1, "name": "grey", "seed": 82352, "look": {"wood": "#8f8778", "dark": "#575046", "iron": "#5a4438", "rust": 0.9}},
-        {"index": 2, "name": "mossy", "seed": 82353, "look": {"wood": "#6f5a3e", "dark": "#3d2f20", "iron": "#4a4038", "rust": 0.8, "moss": "#5a6b35"}}
+        {"index": 2, "name": "mossy", "seed": 82353, "look": {"wood": "#877050", "dark": "#54432f", "iron": "#4a4038", "rust": 0.8, "moss": "#6f8442"}}
       ]
     }
   ]

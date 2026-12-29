@@ -56,8 +56,10 @@ export function smallEngineMesh(seed, size, g, look, level) {
   belt.forEach(([x, z], i) => { const [u, w] = belt[(i + 1) % 8]; quadN(m, [x, cab.sill, z], [u, cab.sill, w], [u, cab.sill + bandH, w], [x, cab.sill + bandH, z], [x + u, 0, z + w - Zf - Zb], c.trim(1)); });
   for (const [y, k] of [[cab.sill, -1], [cab.sill + bandH, 1]]) sheet(m, belt.map(([x, z]) => [x, y, z]), [0, k, 0], c.trim(k > 0 ? 1.05 : 0.6));
   if (near) for (const s of [-1, 1]) for (const y of [bandH - 0.09]) box(m, [both(s * (cab.x + out), s * (cab.x + out + 0.008))[0], cab.sill + y, Zb + k0], [both(s * (cab.x + out), s * (cab.x + out + 0.008))[1], cab.sill + y + 0.035, Zf - k0], c.brass(0.95), [s > 0 ? 'nx' : 'px']);
+  // (Up to the roof's underside, where it crosses them.)
+  const lid = roof.eave + (roof.top - roof.eave - roof.thick) * (1 - (cab.x / (roof.x - 0.06)) ** 2) ** 0.3 + 0.02;
   const walls = (k = 1) => (p) => scale3(c.paint(k)(p), 0.86 + 0.14 * clamp01((p[1] - cab.sill) / 1.4));
-  box(m, [-cab.x, cab.sill + bandH, cab.z0], [cab.x, cab.eave, cab.z1], walls(), ['ny', 'py']);
+  box(m, [-cab.x, cab.sill + bandH, cab.z0], [cab.x, lid, cab.z1], walls(), ['ny', 'py']);
   const window = (n, P, a0, a1, lo, hi) => {
     sheet(m, [P(a0, lo, 0.006), P(a1, lo, 0.006), P(a1, hi, 0.006), P(a0, hi, 0.006)], n, glass(lo, hi));
     if (level === 2) return;
@@ -86,9 +88,9 @@ export function smallEngineMesh(seed, size, g, look, level) {
     quadN(m, [...e, roof.z0], [...f, roof.z0], [...f, roof.z1], [...e, roof.z1], [-n[0], -n[1], 0], c.iron(0.45));
     for (const [z, k] of [[roof.z0, -1], [roof.z1, 1]]) quadN(m, [...e, z], [...f, z], [...b, z], [...a, z], [0, 0, k], c.roof(0.85));
     // The wall under the arch, before and behind.
-    const cut = (q, r) => { const x = Math.max(-cab.x, Math.min(cab.x, q[0])); const t = r[0] === q[0] ? 0 : (x - q[0]) / (r[0] - q[0]); return [x, Math.max(cab.eave, q[1] + (r[1] - q[1]) * t)]; };
+    const cut = (q, r) => { const x = Math.max(-cab.x, Math.min(cab.x, q[0])); const t = r[0] === q[0] ? 0 : (x - q[0]) / (r[0] - q[0]); return [x, Math.max(lid, q[1] + (r[1] - q[1]) * t)]; };
     const [p, q] = [cut(e, f), cut(f, e)];
-    if (q[0] - p[0] > 0.01) for (const [z, k] of [[cab.z0, -1], [cab.z1, 1]]) quadN(m, [p[0], cab.eave, z], [q[0], cab.eave, z], [...q, z], [...p, z], [0, 0, k], walls());
+    if (q[0] - p[0] > 0.01) for (const [z, k] of [[cab.z0, -1], [cab.z1, 1]]) quadN(m, [p[0], lid, z], [q[0], lid, z], [...q, z], [...p, z], [0, 0, k], walls());
   }
   for (const [a, e, s] of [[over[0], under[0], -1], [over[over.length - 1], under[under.length - 1], 1]]) quadN(m, [...a, roof.z0], [...a, roof.z1], [...e, roof.z1], [...e, roof.z0], [s, -0.3, 0], c.roof(0.85));
   if (near) { const z = 0.5; const q = roof.z0 + (roof.z1 - roof.z0) * z; for (let i = 0; i + 1 < over.length; i++) { const [a, b] = [over[i], over[i + 1]]; const n = [-(b[1] - a[1]), b[0] - a[0]]; const L = Math.hypot(...n); const up = ([x, y]) => [x + (n[0] / L) * 0.004, y + (n[1] / L) * 0.004 - (y > roof.top - 0.01 ? 0.004 : 0)]; quadN(m, [...up(a), q - 0.02], [...up(b), q - 0.02], [...up(b), q + 0.02], [...up(a), q + 0.02], [...n, 0], c.roof(0.6)); } }
@@ -175,7 +177,7 @@ export function smallEngineMesh(seed, size, g, look, level) {
     box(m, [both(s * (cx - 0.1), s * (X + 0.2))[0], cy - 0.13, head[1] - 0.1], [both(s * (cx - 0.1), s * (X + 0.2))[1], cy + 0.13, head[1] + 0.12], c.steel(0.9));
     // A step and a rail to hold on to behind the cab's door.
     const [e0, e1] = both(s * (cab.x - 0.16), s * (cab.x + out));
-    box(m, [e0, cab.sill - 0.42, cab.z0 + 0.02], [e1, cab.sill - 0.37, cab.z0 + 0.3], c.iron(0.9));
+    box(m, [e0, cab.sill - 0.42, cab.z0 + 0.02], [e1, cab.sill - 0.37, cab.z0 + 0.29], c.iron(0.9));
     for (const z of [cab.z0 + 0.05, cab.z0 + 0.27]) box(m, [both(s * (cab.x - 0.1), s * (cab.x - 0.06))[0], cab.sill - 0.4, z - 0.02], [both(s * (cab.x - 0.1), s * (cab.x - 0.06))[1], cab.sill, z + 0.02], c.iron(0.7), ['py', 'ny']);
     const rx = s * (cab.x + 0.075);
     bar(m, [rx, cab.sill + bandH + 0.08, cab.z0 + 0.1], [rx, wy1 - 0.1, cab.z0 + 0.1], 0.035, c.brass(1), { ends: true, up: [0, 0, 1] });

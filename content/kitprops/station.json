@@ -1914,8 +1914,8 @@
       "lods": [{"distance": 0}, {"distance": 26}, {"distance": 80}],
       "variants": [
         {"index": 0, "name": "white", "seed": 82301, "look": {"bowl": "#c9ccd0", "back": "#8d9298", "steel": "#7f858c", "base": "#b9bdc2", "accent": "#d08a2c"}},
-        {"index": 1, "name": "olive", "seed": 82302, "look": {"bowl": "#7d8468", "back": "#5a604b", "steel": "#4d5243", "base": "#6a705a", "accent": "#2f3329", "rust": 0.12}},
-        {"index": 2, "name": "sand", "seed": 82303, "look": {"bowl": "#c4b595", "back": "#91846a", "steel": "#756b58", "base": "#a99b7e", "accent": "#8a4a2c", "rust": 0.3}}
+        {"index": 1, "name": "olive", "seed": 82302, "look": {"bowl": "#7d8468", "back": "#666d55", "steel": "#666c58", "base": "#6a705a", "accent": "#2f3329", "rust": 0.12}},
+        {"index": 2, "name": "sand", "seed": 82303, "look": {"bowl": "#c4b595", "back": "#988a6e", "steel": "#8a7e67", "base": "#a99b7e", "accent": "#8a4a2c", "rust": 0.3}}
       ]
     },
     {
@@ -1932,7 +1932,7 @@
       "variants": [
         {"index": 0, "name": "white_amber", "seed": 82311, "look": {"bowl": "#c9ccd0", "back": "#8d9298", "steel": "#7f858c", "base": "#b9bdc2", "accent": "#d08a2c"}},
         {"index": 1, "name": "white_blue", "seed": 82312, "look": {"bowl": "#c9ccd0", "back": "#8d9298", "steel": "#7f858c", "base": "#b9bdc2", "accent": "#2f6fa8"}},
-        {"index": 2, "name": "olive", "seed": 82313, "look": {"bowl": "#7d8468", "back": "#5a604b", "steel": "#4d5243", "base": "#6a705a", "accent": "#a8763a", "rust": 0.12}}
+        {"index": 2, "name": "olive", "seed": 82313, "look": {"bowl": "#7d8468", "back": "#666d55", "steel": "#666c58", "base": "#6a705a", "accent": "#a8763a", "rust": 0.12}}
       ]
     }
   ]

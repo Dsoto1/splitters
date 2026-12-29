@@ -20,16 +20,15 @@ const frame = ([y, z], tilt) => {
 
 /**
  * The dish itself, a closed shell: `rows` [[radius, along], …] from the middle of its back round the rim to the middle of its bowl, `seg` sides, `panels` of
- * them between two dark seams (0: none), `tone(row)` the colour of a row's band.
+ * them between two darker seams (0: none) where the bowl is wider than `open`, `tone(row)` the colour of a row's band.
  */
-function shell(m, F, rows, seg, tone, seams = 0) {
+function shell(m, F, rows, seg, tone, seams = 0, open = 0) {
   const cuts = [];
   for (let k = 0; k < seg; k++) {
     const a = (k / seg) * TAU;
     if (seams && k % 2 === 1) cuts.push([a - seams, false], [a + seams, true]);
     else cuts.push([a, false]);
   }
-  const dark = hex('#2b2e33');
   rows.slice(1).forEach(([r1, t1], j) => {
     const [r0, t0] = rows[j];
     const L = Math.hypot(r1 - r0, t1 - t0) || 1;
@@ -38,8 +37,8 @@ function shell(m, F, rows, seg, tone, seams = 0) {
     cuts.forEach(([a], k) => {
       const [b, after] = cuts[(k + 1) % cuts.length];
       const z = k + 1 === cuts.length ? b + TAU : b;
-      const seam = after; // (The narrow strip between two panels.)
-      const col = seam && bowl ? (p) => scale3(dark, 0.9 + 0.2 * clamp01(p[1] / 4)) : tone(j);
+      const seam = after && Math.min(r0, r1) > open; // (The narrow strip between two panels, in the bowl's outer part: further in it would be too thin to draw without a flicker.)
+      const col = seam && bowl ? (p, n) => scale3(tone(j)(p, n), 0.5) : tone(j);
       const put = (r, w, t, q) => { const [p, n] = [F.at(r, w, t), F.dir(q, nr, nn)]; return m.vertex(p, n, [0, 0], col(p, n)); };
       // (Seen from outside, along the way the rows run: a before b on the left.)
       const face = (i) => (i.length === 4 ? m.quad(...i) : m.tri(...i));
@@ -66,7 +65,7 @@ export const largeDishMesh = piece((m, seed, size, g, look, level) => {
   const [white, back, steel, base, accent] = ['bowl', 'back', 'steel', 'base', 'accent'].map((k, i) => paint(seed + i, hex(look[k]), { rust: look.rust ?? 0.05, reach: 0.3 }));
   const rows = g.rows[level];
   const rim = rows.reduce((b, q, i) => (q[0] > rows[b][0] ? i : b), 0);
-  shell(m, F, rows, [24, 12, 8][level], (j) => (j === rows.length - 1 - g.accent ? accent : j < rim ? back : white), near ? 0.008 : 0);
+  shell(m, F, rows, [24, 12, 8][level], (j) => (j === rows.length - 1 - g.accent ? accent : j < rim ? back : white), near ? 0.008 : 0, 0.8);
   feed(m, F, g.feed, level, steel, accent, g.stays);
   // Ribs behind the bowl, from the drum to the rim.
   if (level < 2) for (let k = 0; k < 10; k++) { const a = ((k + 0.5) / 10) * TAU; const [[r0, t0], [r1, t1]] = g.rib; if (near) bar(m, F.at(r0, a, t0), F.at(r1, a, t1), 0.06, steel, { up: F.dir(a, 0, 1) }); }
@@ -76,7 +75,7 @@ export const largeDishMesh = piece((m, seed, size, g, look, level) => {
   const [x0, z0, x1, z1, y1] = g.tower;
   const wide = (k) => [x0 + (x1 - x0) * k, z0 + (z1 - z0) * k];
   const course = (y, less = 0) => { const [x, z] = wide((y - fy) / (y1 - fy)); return cutRect(x - less, z - less, y, 0.06, 0, cz); };
-  stacked(m, near ? [course(fy), course(0.8), course(0.806, 0.012), course(0.824, 0.012), course(0.83), course(y1)] : [course(fy), course(y1)], steel);
+  stacked(m, near ? [course(fy), course(y1)] : [course(fy), course(y1)], steel);
   for (const s of [-1, 1]) prism(m, 0, g.fork, s * g.cheek[s > 0 ? 0 : 1], s * g.cheek[s > 0 ? 1 : 0], steel, { skip: [g.fork.length - 1] });
   if (!near) return;
   for (const s of [-1, 1]) tube(m, [[s * (g.cheek[1] - 0.01), 1.79, g.pin], [s * (g.cheek[1] + 0.035), 1.79, g.pin]], 0.1, 10, accent, { caps: true });
@@ -94,7 +93,7 @@ export const smallDishMesh = piece((m, seed, size, g, look, level) => {
   const [white, back, steel, base, accent] = ['bowl', 'back', 'steel', 'base', 'accent'].map((k, i) => paint(seed + i, hex(look[k]), { rust: look.rust ?? 0.05, reach: 0.3 }));
   const rows = g.rows[level];
   const rim = rows.reduce((b, q, i) => (q[0] > rows[b][0] ? i : b), 0);
-  shell(m, F, rows, [24, 12, 8][level], (j) => (j === rows.length - 1 - g.accent ? accent : j < rim ? back : white), near ? 0.01 : 0);
+  shell(m, F, rows, [24, 12, 8][level], (j) => (j === rows.length - 1 - g.accent ? accent : j < rim ? back : white), near ? 0.01 : 0, 0.7);
   feed(m, F, g.feed, level, steel, accent, g.stays);
   const [px, za, zb, half, high] = g.pads;
   const plan = (x, z, k, cx, cz) => (near ? [cutRect(x, z, 0, k, cx, cz), cutRect(x, z, high - 0.02, k, cx, cz), cutRect(x - 0.02, z - 0.02, high, k, cx, cz)] : [cutRect(x, z, 0, k, cx, cz), cutRect(x, z, high, k, cx, cz)]);
