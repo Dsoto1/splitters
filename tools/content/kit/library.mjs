@@ -14,6 +14,7 @@
 
 import { rng } from '../env/rng.mjs';
 import { Mesh, bar, box, hex, lathe, mix3, quadN, scale3, triN } from './geom.mjs';
+import { bronzePlate } from './plaques.mjs';
 
 const TAU = Math.PI * 2;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -918,9 +919,9 @@ export function parabolaArchMesh(seed, size, g, look, level) {
 // ---------------------------------------------------------------- a bronze bird on a pedestal
 
 /**
- * A small bronze sculpture of a bird alighting, wings raised, on a stone pedestal (`pedestal`: [width, height] m) with
- * a plain bronze plate on its front (+z). Our own shape: a faceted body, two swept wings, a fanned tail, no writing.
- * `look`: `bronze`, `stone`. Collides as the pedestal's box and one over the bird.
+ * A small bronze sculpture of a bird alighting on a stone pedestal (`pedestal`: [width, height] m) with a moulded foot and
+ * cap and a bronze plate with raised letters on its front (+z). Our own shape: a rounded body leaning forward, a hooked beak, a fanned tail and
+ * two raised wings, feather by feather. `look`: `bronze`, `plate` (its plate's bronze), `stone`. Collides as the pedestal's box and one over the bird.
  */
 export function birdMesh(seed, size, g, look, level) {
   const [w, h] = size;
@@ -929,56 +930,95 @@ export function birdMesh(seed, size, g, look, level) {
   const stone = hex(look.stone ?? '#8d8a80');
   const [pw, ph] = g.pedestal ?? [0.7, 0.95];
   const P = pw / 2;
-  // The pedestal: a plinth, a shaft, a cap.
-  box(m, [-P, 0, -P], [P, 0.12, P], scale3(stone, 0.9), ['ny']);
-  box(m, [-P * 0.86, 0.12, -P * 0.86], [P * 0.86, ph - 0.08, P * 0.86], stone, ['ny', 'py']);
-  box(m, [-P * 0.96, ph - 0.08, -P * 0.96], [P * 0.96, ph, P * 0.96], scale3(stone, 1.06), []);
-  if (level < 2) quadN(m, [-P * 0.5, ph * 0.45, P * 0.86 + 0.006], [P * 0.5, ph * 0.45, P * 0.86 + 0.006], [P * 0.5, ph * 0.72, P * 0.86 + 0.006], [-P * 0.5, ph * 0.72, P * 0.86 + 0.006], [0, 0, 1], scale3(bronze, 1.2));
-  // The bird: the body an oval leaning forward (+z), a head, a fanned tail, two wings swept up and back.
-  const by = ph + (h - ph) * 0.34;
+  // The pedestal: a stepped plinth, a shaft, a moulded cap; bronze letters on a plate on its front.
+  const S = P * 0.86;
+  const block = (r, y0, y1, k, skip) => box(m, [-r, y0, -r], [r, y1, r], scale3(stone, k), skip);
+  if (level < 2) {
+    block(P, 0, 0.09, 0.88, ['ny']);
+    block(P * 0.95, 0.09, 0.13, 0.95, ['ny']);
+    block(S, 0.13, ph - 0.1, 1, ['ny', 'py']);
+    if (level === 0) block(P * 0.91, ph - 0.1, ph - 0.07, 0.96, ['py']);
+    block(P, ph - (level ? 0.1 : 0.07), ph - 0.015, 1.05, []);
+    if (level === 0) block(P * 0.94, ph - 0.015, ph, 1.12, ['ny']);
+  } else block(S, 0, ph, 1, ['ny']);
+  bronzePlate(m, [-S * 0.82, ph * 0.36, S * 0.82, ph * 0.78], S, 0.012, [["ST. JASPER'S", 0.05, ph * 0.36 + 0.265], ['MILITARY ACADEMY', 0.036, ph * 0.36 + 0.195], ['IN MEMORY', 0.062, ph * 0.36 + 0.075]], hex(look.plate ?? '#5c4f2c'), level);
+  // The bird, alighting: a body leaning forward (+z), a neck and head, a fanned tail, wings swept up and back.
   const s = (h - ph) / 1.0;
-  const seg = level === 0 ? 8 : 5;
-  const body = new Mesh();
-  const rows = level === 0 ? 6 : 3;
-  lathe(body, Array.from({ length: rows + 1 }, (_, i) => {
-    const a = -Math.PI / 2 + (i / rows) * Math.PI;
-    return [Math.max(0.004, 0.13 * s * Math.cos(a)), 0.3 * s * Math.sin(a)];
-  }), seg, () => bronze);
-  // (The lathe's axis is y: laid forward by swapping y and z, leaning up at the head.)
-  const o = m.vertexCount;
-  for (let i = 0; i < body.P.length; i += 3) {
-    const [x, y, z] = [body.P[i], body.P[i + 1], body.P[i + 2]];
-    m.P.push(x, by + z + y * 0.45, y * 0.9);
-    const [nx, ny, nz] = [body.N[i], body.N[i + 1], body.N[i + 2]];
-    m.N.push(nx, nz, ny);
+  const by = ph + (h - ph) * 0.34;
+  const shade = (p, n) => scale3(bronze, (n[1] > 0.3 ? 1.16 : n[1] < -0.3 ? 0.76 : 1) * (0.96 + 0.08 * Math.sin(p[2] * 95 + p[0] * 40)));
+  // Rounds along its line: [z, y over `by`, half width, half height].
+  const line = [[-0.27, -0.13, 0.03, 0.02], [-0.18, -0.09, 0.085, 0.07], [-0.04, -0.02, 0.125, 0.115], [0.1, 0.05, 0.12, 0.12], [0.2, 0.13, 0.08, 0.085], [0.255, 0.2, 0.052, 0.056], [0.305, 0.235, 0.058, 0.055], [0.35, 0.235, 0.03, 0.032]].filter((_, i) => level === 0 || i % 2 === 0 || i === 7);
+  const seg = [9, 5, 4][level];
+  const ring = ([z, y, rx, ry], k) => {
+    const a = (2 * Math.PI * k) / seg;
+    return [rx * s * Math.sin(a), by + (y + ry * Math.cos(a)) * s, z * s];
+  };
+  for (let i = 0; i + 1 < line.length; i++) for (let k = 0; k < seg; k++) {
+    const [a, b, c, d] = [ring(line[i], k), ring(line[i], k + 1), ring(line[i + 1], k + 1), ring(line[i + 1], k)];
+    const mid = 2 * Math.PI * ((k + 0.5) / seg);
+    quadN(m, a, b, c, d, [Math.sin(mid), Math.cos(mid), 0], shade);
   }
-  m.UV.push(...body.UV);
-  m.C.push(...body.C);
-  m.W.push(...body.W);
-  // (Swapping two axes turns the faces inside out: their winding is turned back.)
-  for (let i = 0; i < body.I.length; i += 3) m.I.push(body.I[i] + o, body.I[i + 2] + o, body.I[i + 1] + o);
-  const head = [0, by + 0.2 * s, 0.3 * s];
-  box(m, [head[0] - 0.05 * s, head[1] - 0.05 * s, head[2] - 0.05 * s], [head[0] + 0.05 * s, head[1] + 0.06 * s, head[2] + 0.07 * s], scale3(bronze, 1.1), []);
-  triN(m, [-0.025 * s, head[1], head[2] + 0.07 * s], [0.025 * s, head[1], head[2] + 0.07 * s], [0, head[1] - 0.03 * s, head[2] + 0.16 * s], [0, 1, 0], scale3(bronze, 1.3));
-  triN(m, [-0.025 * s, head[1], head[2] + 0.07 * s], [0.025 * s, head[1], head[2] + 0.07 * s], [0, head[1] - 0.03 * s, head[2] + 0.16 * s], [0, -1, 0], scale3(bronze, 0.8));
-  // Tail.
-  for (const dir of [1, -1]) quadN(m, [-0.05 * s, by - 0.1 * s, -0.22 * s], [0.05 * s, by - 0.1 * s, -0.22 * s], [0.13 * s, by - 0.2 * s, -0.46 * s], [-0.13 * s, by - 0.2 * s, -0.46 * s], [0, dir, 0], scale3(bronze, dir > 0 ? 1.05 : 0.75));
-  // Wings: three feathers' worth of planes each, both faces.
-  const tip = Math.min(w / 2 - 0.01, 0.42 * s);
+  // The beak, hooked.
+  const [hy, hz] = [by + 0.235 * s, 0.345 * s];
+  const [tip, hook] = [[0, hy + 0.002 * s, hz + 0.085 * s], [0, hy - 0.045 * s, hz + 0.08 * s]];
   for (const sx of [-1, 1]) {
-    const root0 = [sx * 0.09 * s, by + 0.05 * s, 0.12 * s];
-    const root1 = [sx * 0.09 * s, by + 0.02 * s, -0.16 * s];
-    const mid0 = [sx * tip * 0.7, by + 0.36 * s, 0.02 * s];
-    const mid1 = [sx * tip * 0.75, by + 0.2 * s, -0.24 * s];
-    const end = [sx * tip, by + 0.62 * s, -0.16 * s];
-    for (const dir of [1, -1]) {
-      const c = scale3(bronze, dir > 0 ? 1.08 : 0.78);
-      quadN(m, root0, root1, mid1, mid0, [-sx * 0.2 * dir, dir, 0.3 * dir], c);
-      triN(m, mid0, mid1, end, [-sx * 0.2 * dir, dir, 0.3 * dir], c);
-    }
+    triN(m, [0, hy + 0.028 * s, hz], [sx * 0.024 * s, hy - 0.015 * s, hz], tip, [sx, 0.7, 0], scale3(bronze, 1.35));
+    if (level < 2) triN(m, tip, [sx * 0.024 * s, hy - 0.015 * s, hz], hook, [sx, -0.5, 0], scale3(bronze, 1.1));
   }
-  // Legs.
-  if (level === 0) for (const sx of [-1, 1]) bar(m, [sx * 0.05 * s, ph, 0.02 * s], [sx * 0.05 * s, by - 0.1 * s, 0.02 * s], 0.025 * s, scale3(bronze, 0.9));
-  if (level === 0) m.boxes = [[-P, 0, -P, P, ph, P], [-0.2 * s, ph, -0.3 * s, 0.2 * s, Math.min(h, by + 0.3 * s), 0.3 * s]];
+  /** A feather from `a` to `b` (its root's two corners) out to `end`, `wide` there; seen from both sides. */
+  const feather = (a, b, end, wide, k) => {
+    const q = (p, t) => p.map((v, i) => v + (end[i] - v) * t);
+    const along = b.map((v, i) => v - a[i]);
+    const l = Math.hypot(...along) || 1;
+    const [c, d] = [q(b, 0.8).map((v, i) => v + (along[i] / l) * wide * 0.25), q(a, 0.8).map((v, i) => v - (along[i] / l) * wide * 0.25)];
+    for (const dir of [1, -1]) {
+      const tone = scale3(bronze, (dir > 0 ? 1.12 : 0.74) * k);
+      quadN(m, a, b, c, d, [0, dir, 0.4 * dir], tone);
+      if (level < 2) triN(m, d, c, end, [0, dir, 0.4 * dir], tone);
+    }
+  };
+  // The tail, five feathers fanned.
+  const tails = level === 0 ? 5 : 2;
+  for (let k = 0; k < tails; k++) {
+    const u = tails === 1 ? 0 : (2 * k) / (tails - 1) - 1;
+    const x = u * 0.04 * s;
+    feather([x - 0.03 * s, by - (0.1 + 0.006 * (k % 2)) * s, -0.2 * s], [x + 0.03 * s, by - (0.1 + 0.006 * (k % 2)) * s, -0.2 * s], [u * 0.15 * s, by - (0.2 - 0.02 * Math.abs(u)) * s, -(0.48 - 0.05 * Math.abs(u)) * s], 0.09 * s, 1 - 0.1 * (k % 2));
+  }
+  // The wings: an arm out and up from the shoulder, feathers from it backward at the root and up and out at the tip, short coverts over their roots.
+  const reach = Math.min(w / 2 - 0.01, 0.42 * s);
+  const n = 10;
+  // (Farther off a wing is one swept plane: single feathers would be slivers with the sky between them.)
+  if (level) for (const sx of [-1, 1]) for (const dir of [1, -1]) {
+    const c = scale3(bronze, dir > 0 ? 1.08 : 0.78);
+    const p = [[0.09 * s, 0.07, 0.13], [0.09 * s, -0.04, -0.17], [reach * 0.72, 0.2, -0.27], [reach * 0.68, 0.38, 0.05], [reach, 0.61, -0.18]].map(([x, y, z]) => [sx * x, by + y * s, z * s]);
+    quadN(m, p[0], p[1], p[2], p[3], [-sx * 0.2 * dir, dir, 0.3 * dir], c);
+    triN(m, p[3], p[2], p[4], [-sx * 0.2 * dir, dir, 0.3 * dir], c);
+  } else for (const sx of [-1, 1]) {
+    const arm = (t) => {
+      const p = t < 0.55 ? t / 0.55 : (t - 0.55) / 0.45;
+      const [a, b] = t < 0.55 ? [[0.09 * s, 0.07 * s, 0.13 * s], [reach * 0.68, 0.38 * s, 0.05 * s]] : [[reach * 0.68, 0.38 * s, 0.05 * s], [reach * 0.93, 0.5 * s, -0.05 * s]];
+      return [sx * (a[0] + (b[0] - a[0]) * p), by + a[1] + (b[1] - a[1]) * p, a[2] + (b[2] - a[2]) * p];
+    };
+    const tipOf = (t) => [sx * Math.min(reach, 0.1 * s + (reach - 0.1 * s) * (0.12 + 1.0 * t)), by + (-0.02 + 0.64 * t ** 1.3) * s, (-0.17 - 0.09 * Math.sin(Math.PI * t) + 0.01 * t) * s];
+    for (let k = 0; k < n; k++) {
+      const lift = (p) => [p[0], p[1] - 0.004 * s * (k % 2), p[2] - 0.004 * s * (k % 2)];
+      feather(lift(arm(k / n)), lift(arm(Math.min(1, (k + 1.12) / n))), lift(tipOf((k + 0.7) / n)), 0.075 * s, 1 - 0.1 * (k % 2));
+    }
+    for (let k = 0; k < 6; k++) {
+      const up = (p, t = 0) => [p[0], p[1] + 0.012 * s, p[2] + 0.006 * s - t];
+      const [a, b, e] = [arm(k / 6), arm((k + 1) / 6), tipOf((k + 0.5) / 6)];
+      const c = arm((k + 0.5) / 6);
+      feather(up(a), up(b), up(c.map((v, i) => v + (e[i] - v) * 0.42)), 0.03 * s, 1.18);
+    }
+    // The arm's own edge, round in front.
+    for (let k = 0; k < 4; k++) bar(m, arm(k / 4), arm((k + 1) / 4), 0.028 * s * (1 - 0.12 * k), scale3(bronze, 1.05));
+  }
+  // The legs, on a rough stone of the bird's own bronze.
+  for (const sx of level < 2 ? [-1, 1] : [0]) bar(m, [sx * 0.05 * s, ph + 0.05, 0.03 * s], [sx * 0.05 * s, by - 0.09 * s, 0.02 * s], 0.028 * s, scale3(bronze, 0.9));
+  if (level === 0) {
+    for (const sx of [-1, 1]) for (const a of [-0.5, 0, 0.5]) bar(m, [sx * 0.05 * s, ph + 0.055, 0.03 * s], [(sx * 0.05 + 0.06 * Math.sin(a)) * s, ph + 0.052, (0.03 + 0.07 * Math.cos(a)) * s], 0.014 * s, scale3(bronze, 1.1));
+    box(m, [-0.13 * s, ph, -0.1 * s], [0.12 * s, ph + 0.05, 0.13 * s], scale3(bronze, 0.85), ['ny']);
+    m.boxes = [[-P, 0, -P, P, ph, P], [-0.2 * s, ph, -0.3 * s, 0.2 * s, Math.min(h, by + 0.3 * s), 0.3 * s]];
+  }
   return m;
 }

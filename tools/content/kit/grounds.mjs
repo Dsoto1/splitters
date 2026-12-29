@@ -14,6 +14,7 @@
 import { rng } from '../env/rng.mjs';
 import { detailCoords } from './glb.mjs';
 import { Mesh, bar, box, cyl, groundShade, hex, lathe, mix3, ovalDisc, ovalShell, quadN, scale3, standIn, triN, wirePanel } from './geom.mjs';
+import { bronzePlate } from './plaques.mjs';
 
 const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const mul3 = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
@@ -215,7 +216,7 @@ export function cairnMesh(seed, size, g, look, level) {
  * The cairn's `arch` form (St. Jasper's, the owner's photos 3 to 5 of the entrance cairn): the dressed plinth, a shaft
  * of rounded field stones tapering from `foot` to `head` up to `shaft`, and over it an open pointed arch of dressed
  * blocks (`blocks`: hex list, reddish and grey) as deep as the shaft's head, open through front to back, a small iron
- * bowl with a painted flame standing in it; a dark plaque low on the +z face (`plaque`: [w, h, y]). Settings as the
+ * bowl with a painted flame standing in it; a bronze plate on a dark slab low on the +z face (`plaque`: [w, h, y]). Settings as the
  * cairn's, and `ring` (the arch's thickness), `spring` (the springing's height over the shaft). Collides as the plinth,
  * steps up the shaft, the arch in steps round its opening and the bowl.
  */
@@ -259,11 +260,15 @@ function archCairnMesh(seed, size, g, look, level) {
   const [pw, ph, py] = g.plaque ?? [0.5, 0.6, 1.3];
   const H = top - P;
   fieldShaft(m, r, look, P, top, hw0, hw1, level, { skipFront: (sx, tt) => Math.abs(sx * hw(P + tt * H)) < pw / 2 + 0.06 && Math.abs(P + tt * H - py) < ph / 2 + 0.06, face: { row: [0.3, 0.46], wide: [0.4, 0.72] } });
-  // The plaque: a dark polished slab set in the stones.
+  // The plaque: a dark slab set in the stones, a cast bronze plate with raised letters on it.
   const slope = (hw0 - hw1) / H;
-  const zf = hw(py) + 0.02;
-  if (level < 2) box(m, [-pw / 2, py - ph / 2, zf - 0.1], [pw / 2, py + ph / 2, zf], hex(look.plaque ?? '#1f1e1c'), ['ny', 'nz']);
-  if (level < 2) box(m, [-pw / 2 + 0.06, py + ph / 2 - 0.16, zf], [pw / 2 - 0.06, py + ph / 2 - 0.1, zf + 0.004], hex(look.lettering ?? '#9c8a5c'), ['ny', 'nz']);
+  // (Upright on a shaft that leans in: far enough out for its foot to stand clear of the stones round it.)
+  const zf = hw(py - ph / 2) + 0.05;
+  if (level < 2) {
+    box(m, [-pw / 2, py - ph / 2, zf - 0.2], [pw / 2, py + ph / 2, zf], hex(look.plaque ?? '#1f1e1c'), ['nz']);
+    const y0 = py - ph / 2 + 0.02;
+    bronzePlate(m, [-pw / 2 + 0.02, y0, pw / 2 - 0.02, py + ph / 2 - 0.02], zf, 0.016, [["ST. JASPER'S", 0.048, y0 + 0.455], ['MILITARY', 0.04, y0 + 0.38], ['ACADEMY', 0.04, y0 + 0.315], ['IN MEMORY', 0.056, y0 + 0.185], ['1921   1962', 0.044, y0 + 0.09]], hex(look.plate ?? '#5c4f2c'), level);
+  }
   // A slab over the shaft's head, the arch's bed.
   if (level < 2) box(m, [-hw1 - 0.04, top - 0.08, -hw1 - 0.04], [hw1 + 0.04, top + 0.04, hw1 + 0.04], dressed, ['ny']);
   // The arch: outline points (outer, inner) round a pointed arch, x across, y up; extruded through z ∈ [−hw1, hw1].
