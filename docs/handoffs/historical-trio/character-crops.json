@@ -1,0 +1,77 @@
+{
+  "$comment": "Tile Trigger · NEW-CHARACTERS / HISTORICAL-TRIO-ART. Three original PNG paintings by Astra for the owner using OpenAI image generation. The owner approved all three for Lane A. Each SHA-256 covers the unchanged PNG named for its playable ID. Suggested Collection crops use CSS percentages [x, y, width]. The from value gives the left edge of the face as a percentage of canvas width.",
+  "looks": {
+    "core.nobunaga": {
+      "file": "core.nobunaga.png",
+      "sha256": "df40e1de2b3e511298aa4f3eec00a2033ea6f8a41fcac10021ee6affd4e11b34",
+      "bytes": 2896310,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 63.6,
+      "grid": [
+        73.15,
+        0,
+        390.65
+      ],
+      "backdrop": [
+        100,
+        0,
+        174.83
+      ],
+      "phone": [
+        100,
+        0,
+        189.17
+      ]
+    },
+    "core.mozart": {
+      "file": "core.mozart.png",
+      "sha256": "e56617d79490539151f4a3e60a4fdf0fca69479a54bf65fd7fa89754c9928c83",
+      "bytes": 2546981,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 61.6,
+      "grid": [
+        71.84,
+        0,
+        409.8
+      ],
+      "backdrop": [
+        100,
+        0,
+        171.08
+      ],
+      "phone": [
+        100,
+        0,
+        185.11
+      ]
+    },
+    "core.wallace": {
+      "file": "core.wallace.png",
+      "sha256": "bbe6a78cea4660dd28ee687fb87a500a6b15cf0e8b97854aee961e7556f8fcee",
+      "bytes": 2980782,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 61.1,
+      "grid": [
+        69.85,
+        0,
+        443.5
+      ],
+      "backdrop": [
+        100,
+        0,
+        165.47
+      ],
+      "phone": [
+        100,
+        0,
+        179.04
+      ]
+    }
+  }
+}
