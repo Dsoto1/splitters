@@ -1,0 +1,5 @@
+{"steps": [
+  {"op": "note", "text": "The 14 entrances, third group: the student hall's north front, both ways in. The Oak entrance, opening by itself"},
+  {"op": "door", "edge": [-21, -28, "N"], "level": -1, "kind": "entrance", "opens": "near", "what": "5. west"},
+  {"op": "door", "edge": [-19, -28, "N"], "level": -1, "kind": "entrance", "opens": "near", "what": "8. east"}
+]}

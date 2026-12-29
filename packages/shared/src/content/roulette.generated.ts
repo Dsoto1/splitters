@@ -80,6 +80,7 @@ export const ROULETTE_DATA = {
     'core.joanofarc': 'core.spear',
     'core.houdini': 'core.pistol',
     'core.rasputin': 'core.revolver',
+    'core.apexscrapper': 'core.plasma',
   },
   groups: {
     soldiers: 'core.rifle',

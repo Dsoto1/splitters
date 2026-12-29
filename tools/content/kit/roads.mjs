@@ -209,6 +209,7 @@ export function trafficLightMesh(seed, size, g, look, level) {
     box(m, [px - 0.06, y, z - 0.02], [px + 0.06, y + 0.22, z + 0.055], c.trim(1), ['nz']);
     turned(m, 'z', [px, y + 0.09, 0], [[0.032, z + 0.05], [0.028, z + 0.068], [0, z + 0.068]], 8, c.iron(1.1));
   }
+  if (g.back) for (const a of [m.P, m.N]) for (let i = 0; i < a.length; i += 3) [a[i], a[i + 2]] = [-a[i], -a[i + 2]]; // (half a turn: it looks towards +x)
   return Object.assign(fill(apart(m, layerStep(size, level)), size), { boxes: g.boxes });
 }
 
@@ -225,7 +226,7 @@ export function nameSignMesh(seed, size, g, look, level) {
   g.plates.forEach(([y0, tall], i) => {
     const t = near ? 0.014 : 0.012;
     // (The lower plate runs along x, the upper along z; both start a hand behind the post.)
-    const [from, to] = i ? [z - 0.12, d / 2] : [x + 0.12, -w / 2];
+    const [from, to] = i ? [z - 0.12, d / 2] : x > 0 ? [x + 0.12, -w / 2] : [x - 0.12, w / 2];
     const p = (s, y, o) => (i ? [x + o, y, s] : [s, y, z + o]);
     const [a, b] = [Math.min(from, to), Math.max(from, to)];
     for (const s of [-1, 1]) {

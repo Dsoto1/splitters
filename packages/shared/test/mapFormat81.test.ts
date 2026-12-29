@@ -71,8 +71,9 @@ describe('map format v81', () => {
   });
 
   it('a released map of v80 keeps its stamp', () => {
-    const raw = JSON.parse(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8')) as Raw;
-    expect(raw.formatVersion).toBeLessThan(81);
+    // (A map nobody is working on: the campus is saved anew with every step list.)
+    const raw = JSON.parse(readFileSync(new URL('../../../maps/ravenscroft_hall.json', import.meta.url), 'utf8')) as Raw;
+    expect(raw.formatVersion).toBe(80);
     expect(releaseCurrent(open(raw))).toBe(true);
   });
 

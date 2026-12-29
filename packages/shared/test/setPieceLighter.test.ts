@@ -186,6 +186,37 @@ for (const [piece, rooms] of Object.entries(OPEN_ROOMS)) {
   });
 }
 
+/** Two rooms beside each other as one piece (Furniture: One piece for two rooms): how many pairs each piece has. */
+const ROOM_PAIRS = { 'setpiece.dorm_bay': 2, 'setpiece.dorm_bay_closed': 2, 'setpiece.dorm_entry_bay': 1 } as const;
+
+for (const [piece, pairs] of Object.entries(ROOM_PAIRS)) {
+  it(`${piece}: two rooms' furniture as one piece stands and stops as the two did, in every turn and mirrored; one prop less a pair`, () => {
+    const furniture = (map: MapDocument) =>
+      props(map).filter((p) => p.model.startsWith('kit.room.cadet')).flatMap((p) => {
+        const [c, s] = [Math.cos(p.yaw), Math.sin(p.yaw)];
+        return SETS[p.model]!.variants[p.variant ?? 0]!.set.of.map((o) => ({ what: `${o.prop}#${o.variant}`, at: [p.position[0] + o.at[0]! * c + o.at[2]! * s, p.position[1] + o.at[1]!, p.position[2] - o.at[0]! * s + o.at[2]! * c], yaw: p.yaw + ((o.turn ?? 0) * Math.PI) / 2 }));
+      });
+    const south = library.pieces.get(piece)!.options!.find((o) => o.name === 'south')?.choices.map((c) => c.value) ?? [null];
+    for (const mirror of [false, true]) {
+      for (const rotation of [0, 1, 2, 3] as const) {
+        for (const room of rotation === 0 ? south : south.slice(0, 1)) {
+          for (const roomDoors of ['wide', 'slim_room']) {
+            const o = { roomDoors, ...(room ? { south: room } : {}) };
+            const [one, two] = [bay(piece, { ...o, furniture: 'set' }, rotation, mirror), bay(piece, { ...o, furniture: 'set_pair' }, rotation, mirror)];
+            const where = `${JSON.stringify(o)}, turn ${rotation}${mirror ? ', mirrored' : ''}`;
+            expect([missing(solid(one), solid(two)), missing(solid(two), solid(one))], where).toEqual([[], []]);
+            const [a, b] = [furniture(one), furniture(two)];
+            expect(b, where).toHaveLength(a.length);
+            for (const p of a) expect(b.some((q) => q.what === p.what && q.at.every((v, i) => Math.abs(v - p.at[i]!) < 0.002) && Math.cos(q.yaw - p.yaw) > 0.999999), `${where}: ${p.what} at ${p.at.join(', ')}`).toBe(true);
+            expect(props(one).length - props(two).length, where).toBe(room && !['cadets', 'cadets_four'].includes(room) ? pairs - 1 : pairs);
+          }
+        }
+      }
+    }
+    expect(props(bay(piece, {})).some((p) => p.model.startsWith('kit.room.cadet_pair'))).toBe(false);
+  });
+}
+
 /** Two rooms' washstands as one piece (Washstands: Paired): how many pairs each piece has. */
 const PAIRED = { 'setpiece.dorm_bay': 2, 'setpiece.dorm_bay_closed': 1, 'setpiece.dorm_corner_bay': 1, 'setpiece.dorm_entry_bay': 1 } as const;
 
@@ -211,8 +242,9 @@ for (const [piece, pairs] of Object.entries(PAIRED)) {
     }
     // A map that hasn't asked keeps them one by one, at their old numbers; the pairs are the piece's last parts.
     expect(props(bay(piece, {})).some((p) => p.model === 'kit.room.sink_pair')).toBe(false);
-    // (Behind them only what One piece a room, its open door with it, and the corner bay's other layout bring.)
-    const last = library.pieces.get(piece)!.parts.filter((p) => p.when?.furniture !== 'set_door' && p.when?.corner !== 'washroom').map((p) => p.kind === 'prop' && p.model === 'kit.room.sink_pair');
+    // (Behind them only what One piece a room, its open door with it, One piece for two rooms, the corner bay's other layout and the entry bay's round door bring.)
+    const later = new Set(['set_door', 'set_pair', 'washroom', 'round']);
+    const last = library.pieces.get(piece)!.parts.filter((p) => ![p.when?.furniture, p.when?.corner, p.when?.wayIn].some((v) => typeof v === 'string' && later.has(v))).map((p) => p.kind === 'prop' && p.model === 'kit.room.sink_pair');
     expect(last.lastIndexOf(false)).toBe(last.length - pairs - 1);
   });
 }
