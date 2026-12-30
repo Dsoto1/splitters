@@ -59,7 +59,11 @@ export interface TrimPiece {
    * the world's origin (WorldBox.texOrigin): a pattern one band high shows whole repeats wherever the band stands.
    */
   texFoot?: number;
+  /** (DAMP-FOOT-DOTS) Damp and salt are stains, not mouldings: the way out of their wall [x, z], whose light their thin edges take (WorldBox.lit). */
+  stain?: readonly [number, number];
 }
+/** The kinds that are stains on the wall itself (TrimPiece.stain). */
+export const STAIN_KINDS: ReadonlySet<TrimKind> = new Set(['damp', 'salt']);
 
 /** A tint darkened by a shade: the two multiplied (null: white), lower case #rrggbb. */
 export function shadeTint(tint: string | null | undefined, shade: string): string {
@@ -233,7 +237,7 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
     const [x, zz, w, dd] = o === 'h' ? [(u0 + u1) / 2, (cA + cB) / 2, u1 - u0, cB - cA] : [(cA + cB) / 2, (u0 + u1) / 2, cB - cA, u1 - u0];
     const m = 'role' in look ? { role: look.role, storey: z } : { material: look.material, tint: look.tint ?? null };
     const q = block(x, y0, zz, w, y1 - y0, dd, 'trim');
-    out.push({ kind, storey: z, part, block: { ...q, ...('role' in m ? { material: m } : { material: m.material, tint: m.tint }) } as BlockPart, ...(shade ? { shade } : {}), ...(texFoot !== undefined ? { texFoot } : {}) });
+    out.push({ kind, storey: z, part, block: { ...q, ...('role' in m ? { material: m } : { material: m.material, tint: m.tint }) } as BlockPart, ...(shade ? { shade } : {}), ...(texFoot !== undefined ? { texFoot } : {}), ...(STAIN_KINDS.has(kind) ? { stain: o === 'h' ? ([0, Math.sign(c1 - c0)] as const) : ([Math.sign(c1 - c0), 0] as const) } : {}) });
   };
   // Spans of u0..u1 left once the holes reaching down to `below` (m over the wall's foot) are cut out, `pad` m clear.
   const around = (u0: number, u1: number, holes: readonly Hole[], below: number, pad = 0): [number, number][] => {

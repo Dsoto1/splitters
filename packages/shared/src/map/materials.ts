@@ -143,6 +143,8 @@ export const PATTERN_IDS = [
   'fan_tile',
   /** Painted level boards worn through to the wood (the accent) in ragged lanes running down (512 px over 8 m). */
   'worn_boards',
+  /** Damask: leaves round a fruit in an ogee, two motifs a repeat set half over; the figure (the accent) a tone off the ground (256 px over 0.8 m). */
+  'damask',
 ] as const;
 export type PatternId = (typeof PATTERN_IDS)[number];
 

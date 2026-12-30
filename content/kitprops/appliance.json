@@ -1,14 +1,15 @@
 {
-  "$comment": "Kitchen and laundry appliances (tools/content/kit/cabinet.mjs): a fridge, a stove and a washing machine, each the size of the Kenney piece it replaces, colliding as its box; and a bank of upright shop freezers (glass doors over shelves of goods), the size of the Kenney mini-market one.",
+  "$comment": "Kitchen and laundry appliances (tools/content/kit/whitegoods.mjs): a fridge, a stove and a washing machine, each colliding as its box; and a bank of upright shop freezers (glass doors over shelves of goods; tools/content/kit/shopfit.mjs), the size of the Kenney mini-market one.",
   "type": "appliance",
   "props": [
     {
       "id": "kit.appliance.fridge",
       "displayName": "Fridge",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a two-door fridge with bar handles, the size of the Kenney large fridge (1.017 × 1.8 × 0.793 m)."
+        "1": "First version: a two-door fridge with bar handles, the size of the Kenney large fridge (1.017 × 1.8 × 0.793 m).",
+        "2": "Drawn again (look only): doors of pressed sheet with rolled edges, round bars on posts, a grille in the kick; papers under magnets on some looks, water and ice in one. Size, solid and looks as before."
       },
       "size": [
         1.017,
@@ -48,6 +49,9 @@
             "paint": "#e4e7e4",
             "grime": 0.2,
             "trim": "#93a3a3"
+          },
+          "set": {
+            "notes": 2
           }
         },
         {
@@ -70,7 +74,8 @@
           "seed": 9403,
           "set": {
             "split": "stack",
-            "freezer": 0.3
+            "freezer": 0.3,
+            "notes": 3
           },
           "look": {
             "paint": "#d8cfae",
@@ -100,6 +105,9 @@
             "paint": "#9cc2b0",
             "grime": 0.3,
             "trim": "#c9c2b0"
+          },
+          "set": {
+            "notes": 1
           }
         }
       ]
@@ -108,9 +116,10 @@
       "id": "kit.appliance.stove",
       "displayName": "Stove",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a cooker with four hob rings, a row of knobs and an oven door, the size of the Kenney stove (0.908 × 0.95 × 0.95 m)."
+        "1": "First version: a cooker with four hob rings, a row of knobs and an oven door, the size of the Kenney stove (0.908 × 0.95 × 0.95 m).",
+        "2": "Drawn again (look only): rings under glass or burners under iron grates by look, turned knobs round a clock, a door with a window and a round bar, a drawer under it. Size, solid and looks as before."
       },
       "size": [
         0.908,
@@ -170,7 +179,8 @@
           "name": "black",
           "seed": 9413,
           "set": {
-            "knobs": 4
+            "knobs": 4,
+            "hob": "gas"
           },
           "look": {
             "paint": "#2f3033",
@@ -184,7 +194,8 @@
           "name": "cream",
           "seed": 9414,
           "set": {
-            "knobs": 6
+            "knobs": 6,
+            "hob": "gas"
           },
           "look": {
             "paint": "#d8cfae",
@@ -200,9 +211,10 @@
       "id": "kit.appliance.washer",
       "displayName": "Washing Machine",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a front-loading washing machine, a round door under a control strip, the size of the Kenney washer (0.747 × 0.9 × 0.747 m)."
+        "1": "First version: a front-loading washing machine, a round door under a control strip, the size of the Kenney washer (0.747 × 0.9 × 0.747 m).",
+        "2": "Drawn again (look only): a rolled rim round glass that bulges, a pressed strip with a soap drawer, a dial with marks, a window and buttons, a flap at the foot. Size, solid and looks as before."
       },
       "size": [
         0.747,
@@ -283,9 +295,10 @@
       "id": "kit.appliance.freezer_upright",
       "displayName": "Shop Freezers",
       "category": "Shop",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a bank of upright shop freezers, glass doors over shelves of goods under a header, the size of the Kenney standing freezers (2.444 × 2.2 × 1.222 m); plays as thin metal (those were concrete by the guess)."
+        "1": "First version: a bank of upright shop freezers, glass doors over shelves of goods under a header, the size of the Kenney standing freezers (2.444 × 2.2 × 1.222 m); plays as thin metal (those were concrete by the guess).",
+        "2": "Drawn again (look only): a sign that leans out with a plain word on it, doors with eased frames, bars on posts, lit shelves of cartons, tins, jugs, bottles and bags. Size, solid and looks as before."
       },
       "size": [
         2.444,
@@ -327,6 +340,9 @@
             "header": "#2f6fb0",
             "inside": "#c3d0d6",
             "grime": 0.2
+          },
+          "set": {
+            "word": "DRINKS"
           }
         },
         {
@@ -335,7 +351,8 @@
           "seed": 9642,
           "set": {
             "doors": 3,
-            "goods": "dairy"
+            "goods": "dairy",
+            "word": "DAIRY"
           },
           "look": {
             "paint": "#8f9498",
@@ -352,7 +369,8 @@
           "seed": 9643,
           "set": {
             "goods": "frozen",
-            "gaps": 0.15
+            "gaps": 0.15,
+            "word": "FROZEN"
           },
           "look": {
             "paint": "#2f3033",
@@ -369,7 +387,8 @@
           "seed": 9644,
           "set": {
             "doors": 5,
-            "goods": "frozen"
+            "goods": "frozen",
+            "word": "FROZEN FOOD"
           },
           "look": {
             "paint": "#d8dcd6",
@@ -386,9 +405,10 @@
       "id": "kit.appliance.freezer_chest",
       "displayName": "Chest Freezer",
       "category": "Shop",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a chest freezer island, an enamelled tub on a recessed plinth with a bumper rail round it, sliding lids' frames over packs of goods, the size of the Kenney freezer (2.286 × 1 × 1.714 m); collides as the same two boxes (the plinth and the top in from the ends, the tub out to the bounds); plays as thin metal (that was concrete by the guess)."
+        "1": "First version: a chest freezer island, an enamelled tub on a recessed plinth with a bumper rail round it, sliding lids' frames over packs of goods, the size of the Kenney freezer (2.286 × 1 × 1.714 m); collides as the same two boxes (the plinth and the top in from the ends, the tub out to the bounds); plays as thin metal (that was concrete by the guess).",
+        "2": "Drawn again (look only): a tub with eased edges and a plain word on both sides, a steel frame, lids in rails over packs and round tubs with labels. Size, solid and looks as before."
       },
       "size": [
         2.286,
@@ -425,6 +445,9 @@
             "trim": "#8b9094",
             "inside": "#c3d0d6",
             "grime": 0.2
+          },
+          "set": {
+            "word": "FROZEN"
           }
         },
         {
@@ -432,7 +455,8 @@
           "name": "blue_rail",
           "seed": 9732,
           "set": {
-            "lids": 4
+            "lids": 4,
+            "word": "ICES"
           },
           "look": {
             "paint": "#e0e2e0",
@@ -447,7 +471,8 @@
           "name": "steel",
           "seed": 9733,
           "set": {
-            "rows": 4
+            "rows": 4,
+            "word": "FROZEN"
           },
           "look": {
             "paint": "#9aa0a4",
@@ -462,7 +487,8 @@
           "name": "red_rail",
           "seed": 9734,
           "set": {
-            "gaps": 0.35
+            "gaps": 0.35,
+            "word": "SALE"
           },
           "look": {
             "paint": "#d8d4c8",

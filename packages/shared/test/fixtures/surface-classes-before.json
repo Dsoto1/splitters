@@ -165,7 +165,9 @@
     "core.worn_red_boards": {"ballistic":"thin_wood","effect":"wood"},
     "core.collegiate_trim": {"ballistic":"stone","effect":"stone"},
     "core.mown_lawn": {"ballistic":"soil","effect":"dirt"},
-    "core.worn_flagstones": {"ballistic":"stone","effect":"stone"}
+    "core.worn_flagstones": {"ballistic":"stone","effect":"stone"},
+    "core.damask_red": {"ballistic":"drywall","effect":"stone"},
+    "core.damask_ivory": {"ballistic":"drywall","effect":"stone"}
   },
   "props": {
     "prop.barrel": {"ballistic":"thin_metal","effect":"metal"},

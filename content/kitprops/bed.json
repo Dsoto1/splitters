@@ -6,9 +6,10 @@
       "id": "kit.bed.double",
       "displayName": "Double Bed",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a double bed, a frame on short legs with a headboard, a mattress, pillows and a blanket turned back, the size of the Kenney double bed (1.657 × 0.65 × 1.95 m); two collision boxes, as it had."
+        "1": "First version: a double bed, a frame on short legs with a headboard, a mattress, pillows and a blanket turned back, the size of the Kenney double bed (1.657 × 0.65 × 1.95 m); two collision boxes, as it had.",
+        "2": "Drawn again (look only): posts, panelled, arched, slatted or stuffed headboards by look, soft bedding. Size, solid, looks and breaking as before."
       },
       "size": [
         1.657,
@@ -22,7 +23,7 @@
         "debris": "#7a6a8a"
       },
       "generator": {
-        "kind": "bed",
+        "kind": "madebed",
         "style": "double",
         "legs": 0.09,
         "rail": 0.28,
@@ -49,22 +50,30 @@
           "index": 0,
           "name": "plum",
           "seed": 9521,
+          "set": {
+            "posts": "square",
+            "headboard": "panel"
+          },
           "look": {
             "wood": "#a67c4e",
             "jitter": 0.08,
             "grime": 0.25,
-            "blanket": "#7a6a8a"
+            "blanket": "#6d6278"
           }
         },
         {
           "index": 1,
           "name": "green",
           "seed": 9522,
+          "set": {
+            "posts": "turned",
+            "headboard": "arch"
+          },
           "look": {
             "wood": "#6b4a30",
             "jitter": 0.08,
             "grime": 0.25,
-            "blanket": "#4f6b4a",
+            "blanket": "#47593f",
             "runner": "#c9b98a"
           }
         },
@@ -73,13 +82,15 @@
           "name": "blue",
           "seed": 9523,
           "set": {
-            "pillows": 3
+            "pillows": 3,
+            "posts": "square",
+            "headboard": "arch"
           },
           "look": {
             "wood": "#d9d4c6",
             "jitter": 0.08,
             "grime": 0.25,
-            "blanket": "#46607c",
+            "blanket": "#40556a",
             "fold": "#e3dccb"
           }
         },
@@ -87,13 +98,17 @@
           "index": 3,
           "name": "padded",
           "seed": 9524,
+          "set": {
+            "posts": "none",
+            "headboard": "channels"
+          },
           "look": {
             "wood": "#4e382a",
             "jitter": 0.08,
             "grime": 0.25,
-            "blanket": "#93959a",
-            "head": "#7d7f84",
-            "runner": "#a8432f"
+            "blanket": "#7f8184",
+            "head": "#6f7073",
+            "runner": "#7d4a3e"
           }
         },
         {
@@ -101,13 +116,14 @@
           "name": "red",
           "seed": 9525,
           "set": {
-            "headboard": "plain"
+            "headboard": "slats",
+            "posts": "square"
           },
           "look": {
             "wood": "#c09a66",
             "jitter": 0.08,
             "grime": 0.25,
-            "blanket": "#a8432f",
+            "blanket": "#7d4a3e",
             "fold": "#d8cfb8"
           }
         }
@@ -117,10 +133,11 @@
       "id": "kit.bed.bunk",
       "displayName": "Bunk Bed",
       "category": "Furniture",
-      "assetVersion": 2,
+      "assetVersion": 3,
       "notes": {
         "1": "First version: two bunks between four broad posts, head and foot boards, a rail along one side and a ladder at the foot, the size of the Kenney bunk bed (1.142 × 1.7 × 2.19 m); twelve collision boxes, as it had.",
-        "2": "Z-fighting fixed (owner, 2026-11-28, a free-camera shot in a St. Jasper's dorm bunk): the blanket's turned-back edge stands 3 mm proud of the sheet's sides (they lay in one plane) and the pillow sits 2 mm clear of the sheet's top. Same size and collision."
+        "2": "Z-fighting fixed (owner, 2026-11-28, a free-camera shot in a St. Jasper's dorm bunk): the blanket's turned-back edge stands 3 mm proud of the sheet's sides (they lay in one plane) and the pillow sits 2 mm clear of the sheet's top. Same size and collision.",
+        "3": "Drawn again (look only): eased posts, panelled or boarded ends, round rungs, soft bedding; the far shapes are the first version's. Size, solid, looks and breaking as before."
       },
       "size": [
         1.142,
@@ -134,7 +151,7 @@
         "debris": "#8a5a32"
       },
       "generator": {
-        "kind": "bed",
+        "kind": "madebunk",
         "style": "bunk",
         "low": 0.1,
         "high": 1.2,
@@ -180,35 +197,44 @@
           "index": 0,
           "name": "pine",
           "seed": 9531,
+          "set": {
+            "ends": "boards"
+          },
           "look": {
             "wood": "#a67c4e",
             "jitter": 0.08,
             "grime": 0.25,
-            "blanket": "#7a6a8a"
+            "blanket": "#6d6278"
           }
         },
         {
           "index": 1,
           "name": "walnut",
           "seed": 9532,
+          "set": {
+            "ends": "panel"
+          },
           "look": {
             "wood": "#6b4a30",
             "jitter": 0.08,
             "grime": 0.25,
-            "blanket": "#4f6b4a",
-            "blanket2": "#8a7a5c"
+            "blanket": "#47593f",
+            "blanket2": "#7c6e55"
           }
         },
         {
           "index": 2,
           "name": "painted",
           "seed": 9533,
+          "set": {
+            "ends": "panel"
+          },
           "look": {
             "wood": "#d9d4c6",
             "jitter": 0.08,
             "grime": 0.25,
-            "blanket": "#46607c",
-            "blanket2": "#a8432f"
+            "blanket": "#40556a",
+            "blanket2": "#7d4a3e"
           }
         },
         {
@@ -216,7 +242,8 @@
           "name": "barracks",
           "seed": 9534,
           "set": {
-            "rungs": 4
+            "rungs": 4,
+            "ends": "boards"
           },
           "look": {
             "wood": "#55684a",
@@ -231,17 +258,23 @@
           "index": 4,
           "name": "bare",
           "seed": 9535,
+          "set": {
+            "ends": "boards"
+          },
           "look": {
             "wood": "#8d8474",
             "jitter": 0.14,
             "grime": 0.5,
-            "sheet": "#b8ad92"
+            "sheet": "#a89d84"
           }
         },
         {
           "index": 5,
           "name": "cadet",
           "seed": 9536,
+          "set": {
+            "ends": "panel"
+          },
           "look": {
             "wood": "#a67c4e",
             "jitter": 0.08,
@@ -258,11 +291,12 @@
       "displayName": "Bunk Bed with Footlocker",
       "category": "Furniture",
       "pictured": "back",
-      "assetVersion": 3,
+      "assetVersion": 4,
       "notes": {
         "1": "First version (St. Jasper's dorm rooms; owner, 2026-11-21: \"one black chest with grey edging at the foot of each bunk\", a trunk about 0.8 x 0.42 x 0.42 m with silver-grey edging along the lid seam and corners and three chrome latches): the Bunk Bed with a footlocker 4 cm off its foot (the ladder end), one prop where a bunk and a trunk would be two, so a room gains no entity. Collides as the bunk's boxes and the trunk's box.",
         "2": "Turned half round (owner, 2026-11-25: the chest was on the wrong end): the bunk's head at the prop's +z end, snug in the room's corner where the set pieces stand it, the footlocker at its other (open) end at −z, the ladder on the bunk's −x side facing the room. Same size and footprint; collision turned with it.",
-        "3": "Z-fighting fixed (owner, 2026-11-28, a free-camera shot in a St. Jasper's dorm bunk): the blanket's turned-back edge stands 3 mm proud of the sheet's sides (they lay in one plane) and the pillow sits 2 mm clear of the sheet's top. Same size and collision."
+        "3": "Z-fighting fixed (owner, 2026-11-28, a free-camera shot in a St. Jasper's dorm bunk): the blanket's turned-back edge stands 3 mm proud of the sheet's sides (they lay in one plane) and the pillow sits 2 mm clear of the sheet's top. Same size and collision.",
+        "4": "Drawn again (look only): the new bunk's body (eased posts, panelled or boarded ends, round rungs, soft bedding) beside the same footlocker; the far shapes are the first version's. Size, solid, looks and breaking as before."
       },
       "size": [
         1.142,
@@ -276,7 +310,7 @@
         "debris": "#8a5a32"
       },
       "generator": {
-        "kind": "bed",
+        "kind": "madebunk",
         "style": "bunk",
         "low": 0.1,
         "high": 1.2,
@@ -328,11 +362,14 @@
           "index": 0,
           "name": "pine",
           "seed": 10401,
+          "set": {
+            "ends": "boards"
+          },
           "look": {
             "wood": "#a67c4e",
             "jitter": 0.08,
             "grime": 0.25,
-            "blanket": "#7a6a8a",
+            "blanket": "#6d6278",
             "chest": "#1c1d20",
             "edge": "#8d9096",
             "latch": "#c9ccd1"
@@ -342,6 +379,9 @@
           "index": 1,
           "name": "cadet",
           "seed": 10402,
+          "set": {
+            "ends": "panel"
+          },
           "look": {
             "wood": "#a67c4e",
             "jitter": 0.08,
@@ -358,6 +398,10 @@
           "index": 2,
           "name": "cadet_kept",
           "seed": 10403,
+          "set": {
+            "ends": "panel",
+            "kept": true
+          },
           "look": {
             "wood": "#a67c4e",
             "jitter": 0.08,
@@ -368,9 +412,6 @@
             "chest": "#1c1d20",
             "edge": "#8d9096",
             "latch": "#c9ccd1"
-          },
-          "set": {
-            "kept": true
           }
         }
       ]

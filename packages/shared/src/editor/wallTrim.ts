@@ -14,7 +14,7 @@
  */
 import type { SetPieceBlockPart, SetPiecePart, WallFace } from '../map/schema.ts';
 import type { z } from 'zod';
-import { TRIM, brokenLine, lighten, type BuildingTrimStyle, type TrimKind, type TrimLook } from './buildingTrim.ts';
+import { STAIN_KINDS, TRIM, brokenLine, lighten, type BuildingTrimStyle, type TrimKind, type TrimLook } from './buildingTrim.ts';
 
 type Block = z.infer<typeof SetPieceBlockPart>;
 const EMBED = 0.01;
@@ -47,6 +47,8 @@ export interface WallTrimPiece {
   shade?: string;
   /** Where its texture starts (m up, the piece's frame): a pattern one band high shows whole repeats. */
   texFoot?: number;
+  /** The way out of its wall [x, z] in the piece's frame, for damp and salt (buildingTrim.ts TrimPiece.stain). */
+  stain?: readonly [number, number];
 }
 
 /** Each face's outward direction in the block's own frame, and whether it runs along x. */
@@ -105,6 +107,7 @@ export function wallTrim(parts: readonly SetPiecePart[], trim: BuildingTrimStyle
           block: { kind: 'block', position: [x, y0 + ya, z], size: alongX ? [u1 - u0, yb - ya, b - a] : [b - a, yb - ya, u1 - u0], yaw: q.yaw, material: own ? q.material : 'role' in look ? { role: look.role } : look.material, tint: own ? q.tint : 'role' in look ? null : (look.tint ?? null) } as Block,
           ...(opts.shade ?? look.shade ? { shade: opts.shade ?? look.shade } : {}),
           ...(opts.texFoot !== undefined ? { texFoot: opts.texFoot } : {}),
+          ...(STAIN_KINDS.has(kind) ? { stain: [n[0] * c + n[1] * s, n[1] * c - n[0] * s] as const } : {}),
         });
       };
       const [ix, iz] = alongX ? [0, (face - 0.02) * n[1]] : [(face - 0.02) * n[0], 0];
