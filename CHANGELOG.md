@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: a set piece whose stone or other choice can't be kept as loose parts says so in the inspector before you explode or save it.
 - Grand Marquee: the auditorium's six doors match the front, maroon with brass bars. The film still seals them.
 - Dead Reel: maroon glazed doors with brass bars in the lobby, the auditorium and the booth. They open when they did.
 - Hollowmere Manor: the great hall, the secret passage and the crypt have iron-bound oak doors. They seal and open as before.

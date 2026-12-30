@@ -701,7 +701,9 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
   selected); one undo puts the set piece back. A hall front in another stone (**Stone outside**: Buff limestone, on the
   dorm bays and the Stair End Bay with the tower) goes back to rubble, and the message says so: only the set piece can
   have it, as a map file has no word for a room's own facade stone (`packages/shared/test/facadeStone.test.ts`). Saved as
-  a set piece it does the same.
+  a set piece it does the same. The inspector says it above the two buttons, before either is pressed. A choice this
+  MapMaker doesn't know (a newer game's) is kept when the map is saved, with a warning in the map check; Explode and
+  Save as set piece say that it is lost.
 - **Save as set piece:** select what it is made of (drag a box on empty ground with Select: everything whose middle is
   in the box on the level you're editing; Shift adds), then **Save as set piece…** (inspector, the tab, or the
   right-click menu). Name it; the dialog says what it holds (tiles, blocks, props, doors, ladders and lights; set

@@ -451,22 +451,28 @@ export function facadeStoneOf(p: Pick<SetPiecePlacement, 'overrides'>, def: Pick
   return undefined;
 }
 
+/** The options a placement sets that its piece hasn't got, or to a choice it doesn't offer (a newer game's): it is drawn with the first choice, and keeps them. */
+export function oddOptions(p: Pick<SetPiecePlacement, 'overrides'>, def: Pick<SetPieceDefinition, 'options'>): [name: string, value: string][] {
+  return Object.entries(p.overrides?.options ?? {}).filter(([k, v]) => !def.options?.some((o) => o.name === k && o.choices.some((c) => c.value === v)));
+}
+
 /**
  * A placement about to become ordinary parts (Explode, Save as set piece). A map file can't say a facade has another stone, so a copy that has one goes
- * back to the first choice whole, front and tower alike, and `note` says so.
+ * back to the first choice whole, front and tower alike, and `note` says so. It says so too of a choice this game doesn't know, which only the set piece holds.
  */
 export function withStorableFront(p: SetPiecePlacement, def: SetPieceDefinition): { placement: SetPiecePlacement; note?: string } {
-  if (!facadeStoneOf(p, def)) return { placement: p };
+  const odd = oddOptions(p, def);
+  const notes = odd.length ? [`Its choice ${odd.map(([k, v]) => `${k} "${v}"`).join(', ')} is lost: this game doesn't know it, and only the set piece keeps it`] : [];
+  if (!facadeStoneOf(p, def)) return { placement: p, ...(notes.length ? { note: notes[0] } : {}) };
   const options = { ...p.overrides?.options };
   const now = placementOptions(p, def);
-  let note: string | undefined;
   for (const o of def.options ?? []) {
     const chosen = o.choices.find((c) => c.value === now[o.name]);
     if (!chosen?.facadeStone) continue;
     delete options[o.name];
-    note = `Its front goes back from ${chosen.label.toLowerCase()} to ${o.choices[0]!.label.toLowerCase()}: only the set piece can have ${chosen.label.toLowerCase()}`;
+    notes.unshift(`Its front goes back from ${chosen.label.toLowerCase()} to ${o.choices[0]!.label.toLowerCase()}: only the set piece can have ${chosen.label.toLowerCase()}`);
   }
-  return { placement: { ...p, overrides: { ...p.overrides, options } }, ...(note ? { note } : {}) };
+  return { placement: { ...p, overrides: { ...p.overrides, options } }, ...(notes.length ? { note: notes.join('. ') } : {}) };
 }
 
 /** Whether a part is in the piece with these options (its `when` all met: the value, or one of a list; a part without one always is). */
@@ -966,7 +972,7 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
     });
     if (misfit.length) issues.push({ severity: 'warning', code: 'setpiece.paint', message: `set piece ${p.id} paints part ${misfit.map(([k]) => k).join(', ')}, which ${def.displayName} has no such surface on (it is left as it is)`, targetId: p.id });
     // Options (v42) the piece has, to a value it offers.
-    const odd = Object.entries(p.overrides?.options ?? {}).filter(([k, v]) => !def.options?.some((o) => o.name === k && o.choices.some((c) => c.value === v)));
+    const odd = oddOptions(p, def);
     if (odd.length) issues.push({ severity: 'warning', code: 'setpiece.option', message: `set piece ${p.id} sets ${odd.map(([k, v]) => `${k} "${v}"`).join(', ')}, which ${def.displayName} doesn't offer (it takes the first choice)`, targetId: p.id });
     const cells = setPieceFootprint(p, def);
     footprints.set(p.id, cells);

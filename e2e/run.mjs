@@ -12146,6 +12146,26 @@ async function editorSetPieceChecks(browser) {
   const unexploded = counts(await doc());
   check(exploded.pieces === 0 && exploded.tiles > before.tiles && exSel.tiles.every((id) => id.startsWith(`sp_${gate.id}_`)) && exSel.tiles.length + exSel.entities.length === exploded.tiles + exploded.entities - before.tiles - before.entities && JSON.stringify(unexploded) === JSON.stringify(before), `Explode to tiles makes its parts ordinary pieces, selected; one undo puts it back (${JSON.stringify({ before, exploded, unexploded })})`);
 
+  // A hall front in another stone: the inspector says what loose parts can't keep before Explode is pressed, the message says it after; in rubble, neither.
+  await page.evaluate(() => window.__editor.run('Hall', { kind: 'addSetPieces', setPieces: [{ id: 'hall', piece: 'setpiece.dorm_bay', x: 12, y: 12, z: 0, rotation: 0, mirror: false, pack: 'collegiate', overrides: { options: { stone: 'buff' } } }] }));
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: ['hall'] }));
+  await settle();
+  const warned = await page.evaluate(() => document.getElementById('ed-sp-parts-lose')?.textContent ?? '');
+  await shot('explode-warns');
+  await page.click('#ed-sp-explode');
+  await settle();
+  const told = await page.textContent('#ed-toast');
+  await page.keyboard.press('Control+KeyZ');
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: ['hall'] }));
+  await settle();
+  await page.selectOption('#ed-sp-insp-opt-stone', { index: 0 });
+  await settle();
+  const plain = await page.evaluate(() => !!document.getElementById('ed-sp-parts-lose'));
+  await page.keyboard.press('Control+KeyZ');
+  await page.keyboard.press('Control+KeyZ');
+  const gone = !(await doc()).setPieces.some((p) => p.id === 'hall');
+  check(/goes back from buff limestone to rubble/.test(warned) && /goes back from buff limestone to rubble/.test(told) && !plain && gone, `a hall's stone: the inspector warns before Explode (${warned}), the message says it after, and in rubble it says nothing`);
+
   // Save selection as set piece: a box drag over the starter room; named; in My set pieces; exported, deleted, imported.
   await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
   await page.evaluate(() => window.__editor.view.focus({ x: 0, y: 0, z: 0 }));
