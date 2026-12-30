@@ -1,0 +1,81 @@
+// STYLE-TRIM, evidence for FORMAT.md: what TODAY's build (map format 82) does with a file or a library that holds the
+// proposed fields. "plain": the fields simply added. "wrapped": as FORMAT.md, section 3 has them. Nothing here is a feature.
+import { beforeEach, describe, expect, it } from 'vitest';
+import { MAP_FORMAT_VERSION, SetPieceDefinition, SetPieceLookDef, copySelection, loadMap, newMapDocument, parseClipboard, serializeMap } from '@tiletrigger/shared';
+
+const NEXT = 9983; // A throwaway number: not claimed.
+const kept = new Map<string, string>();
+(globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
+const store = await import('../src/editor/storage.ts');
+
+const trim = { frieze: { material: 'core.pbr_jade_stepped_band' }, damp: { role: 'stone', shade: '#8a8a80' }, cornice: { role: 'trim' } };
+const look = { id: 'my_jade', displayName: 'Jade', roles: { stone: { material: 'core.pbr_concrete' } }, building: { trim } };
+const piece = { id: 'local.wall', displayName: 'Wall', category: 'walls', blurb: 'A wall', family: 'custom', packs: [], footprint: { cells: [[0, 0]], levels: [0, 0] }, mirror: 'free', ports: [], parts: [{ kind: 'block', position: [0, 0, 0], yaw: 0, size: [8, 4, 0.5], material: { role: 'stone' }, wall: { faces: ['front', 'back'] } }] };
+const file = (o: unknown) => new File([JSON.stringify(o)], 'wall.setpiece.json');
+const lib = (k: string) => JSON.parse(kept.get(k) ?? '[]') as Record<string, never>[];
+
+describe(`a build that reads map format ${MAP_FORMAT_VERSION}`, () => {
+  beforeEach(() => kept.clear());
+
+  it('a map: refuses the next number, and would drop the fields without a word if the number stayed', () => {
+    const map = { ...newMapDocument('m', new Date(0)), setPieceDefs: [piece], lookDefs: [look] };
+    const next = loadMap({ ...map, formatVersion: NEXT } as never, undefined, { forEditing: true, openWithErrors: true });
+    expect(next.ok).toBe(false);
+    console.log('MAP next number:', next.ok ? '' : next.issues[0]!.message);
+    const same = loadMap(map as never, undefined, { forEditing: true, openWithErrors: true });
+    if (!same.ok) throw new Error(JSON.stringify(same.issues.slice(0, 3)));
+    const text = serializeMap(same.map);
+    console.log('MAP same number: opens; wall kept', text.includes('"faces"'), 'trim kept', text.includes('frieze'));
+    expect(text).not.toContain('frieze');
+    expect(text).not.toContain('"faces"');
+  });
+
+  it('My set pieces and My styles, plain: read without the fields, and written back without them', () => {
+    kept.set('cs.setpieces', JSON.stringify([{ def: piece, savedAt: '1' }]));
+    kept.set('cs.looks', JSON.stringify([{ look, savedAt: '1' }]));
+    const [p, l] = [store.listSetPieces()[0]!.def, store.listLooks()[0]!.look];
+    expect(JSON.stringify([p, l])).not.toMatch(/faces|frieze/);
+    store.saveSetPiece(p);
+    store.saveLook(l);
+    expect(kept.get('cs.setpieces')! + kept.get('cs.looks')!).not.toMatch(/faces|frieze/);
+  });
+
+  it('wrapped: neither is listed, and both stay as they were through saves, renames and deletes of others', () => {
+    const [w, k] = [{ def: { needs: NEXT, def: piece }, savedAt: '1' }, { look: { needs: NEXT, look }, savedAt: '1' }];
+    kept.set('cs.setpieces', JSON.stringify([w]));
+    kept.set('cs.looks', JSON.stringify([k]));
+    expect([store.listSetPieces(), store.listLooks()]).toEqual([[], []]);
+    const { building: _b, ...plain } = look;
+    void _b;
+    store.saveLook(SetPieceLookDef.parse({ ...plain, id: 'my_other' }));
+    store.renameLook('my_other', 'Other');
+    store.saveSetPiece(SetPieceDefinition.parse({ ...piece, id: 'local.other' }));
+    // Even one of the same id, made there: a second entry, the wrapped one untouched.
+    store.saveLook(SetPieceLookDef.parse(plain));
+    store.deleteLook('my_other');
+    store.deleteSetPiece('local.other');
+    expect(lib('cs.setpieces')).toContainEqual(w);
+    expect(lib('cs.looks')).toContainEqual(k);
+  });
+
+  it('a .setpiece.json file: plain loses the fields; wrapped is refused with nothing imported', async () => {
+    const plain = await store.importSetPieceFile(file({ ...piece, looks: [look] }));
+    expect(plain.defs).toHaveLength(1);
+    expect(JSON.stringify(plain)).not.toMatch(/faces|frieze/);
+    const wrapped = await store.importSetPieceFile(file({ needs: NEXT, piece, looks: [look] }));
+    expect([wrapped.defs, wrapped.looks]).toEqual([[], []]);
+    console.log('FILE wrapped:', wrapped.problems);
+  });
+
+  it('the clipboard: under version 1 it loses the fields; under version 2 it is no copy, and Paste does nothing', () => {
+    const map = loadMap({ ...newMapDocument('m', new Date(0)), setPieceDefs: [piece], lookDefs: [look], setPieces: [{ id: 'sp_1', piece: 'local.wall', x: 4, y: 4, z: 0, rotation: 0, pack: 'my_jade' }] } as never, undefined, { forEditing: true, openWithErrors: true });
+    if (!map.ok) throw new Error(JSON.stringify(map.issues.slice(0, 3)));
+    const made = copySelection(map.map, { tiles: [], entities: [], setPieces: ['sp_1'] });
+    if ('error' in made) throw new Error(made.error);
+    const clip = { ...made, setPieceDefs: [piece], lookDefs: [look] };
+    const one = parseClipboard(clip);
+    if (!one) throw new Error('the clip of version 1 should be read');
+    expect(JSON.stringify(one)).not.toMatch(/faces|frieze/);
+    expect(parseClipboard({ ...clip, version: 2 })).toBeNull();
+  });
+});
