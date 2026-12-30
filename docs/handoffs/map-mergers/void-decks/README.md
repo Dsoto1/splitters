@@ -45,7 +45,7 @@ Ten walls lean back 12 degrees and send a level throw up at whoever is in the ai
 | The same, sides swapped | 17, 36, 14, 23 | 1, 2, 1, 2 | 84, 20, 98, 58 | 37, 13, 24, 22 |
 
 - **Sides:** Embers 39 and Tide 44; swapped, Embers 51 and Tide 39. The east side has 95 of 173, within chance; one match (24 to 12) makes most of it.
-- Bots spend 1 to 3 % of the time on the high decks. They use the pads, but rarely aim off walls on purpose.
+- Bots spend 0 to 4 % of the time on the high decks. They use the pads, but rarely aim off walls on purpose.
 - MapMaker's one remark: no health pickups. None needed with discs; with guns in Team Deathmatch it would matter.
 
 ## Cost, one picture with 2 bots in the match
