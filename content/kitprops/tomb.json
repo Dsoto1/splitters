@@ -6,24 +6,23 @@
       "id": "kit.tomb.coins",
       "displayName": "Stacked Coins",
       "category": "Dark Dungeon",
-      "assetVersion": 1,
-      "notes": { "1": "First version: three uneven stacks of plain coins and a few that slid off. Nobody collides with it." },
+      "assetVersion": 2,
+      "notes": { "1": "First version: three uneven stacks of plain coins and a few that slid off. Nobody collides with it.", "2": "Drawn again after the real thing (30 December 2026, look only): coins half as thick, twice as many in a stack, a raised rim round a dished field, some leaning on the stacks; every colour is stacked in its own way." },
       "size": [0.432, 0.3, 0.429],
       "collide": "none",
       "surface": "metal",
       "detail": "metal",
       "generator": {
-        "kind": "coins",
-        "coin": [0.068, 0.025],
-        "stacks": [[0.055, -0.06, 12], [-0.085, -0.03, 8], [0.01, 0.085, 6]],
-        "lying": [[0.147, 0.06, false], [-0.147, -0.146, false], [-0.13, 0.13, false], [0.12, 0.146, false], [-0.2155, 0.03, true], [0.147, -0.146, false], [-0.02, -0.146, false]],
-        "loose": 7
+        "kind": "coinpile",
+        "coin": [0.068, 0.0125],
+        "stacks": [[0.055, -0.06, 24, 0.006], [-0.085, -0.03, 15, -0.008], [0.01, 0.085, 11]],
+        "spill": [[0.147, 0.06, 0, 0, 0], [-0.147, -0.146, 0, 0, 0], [-0.13, 0.13, 0, 0, 0], [0.12, 0.146, 0.006, 0.085, 0.3], [-0.1, 0.1, 0.012, 0.16, 3.6], [0.147, -0.146, 0, 0, 0], [-0.02, -0.146, 0, 0, 0], [0.135, 0.02, 0.0135, 0.1, 0.5]]
       },
       "lods": [{ "distance": 0 }, { "distance": 9 }, { "distance": 25 }],
       "variants": [
         { "index": 0, "name": "gold", "seed": 62201, "look": { "metal": "#d8a93c", "worn": "#8a6420", "mixed": "#c9c4b4" } },
-        { "index": 1, "name": "silver", "seed": 62202, "look": { "metal": "#c4c6c4", "worn": "#6e7273" } },
-        { "index": 2, "name": "copper", "seed": 62203, "look": { "metal": "#b56e43", "worn": "#5e3a26", "mixed": "#6f8f78" } }
+        { "index": 1, "name": "silver", "seed": 62202, "set": { "stacks": [[-0.04, 0.03, 24, -0.012], [0.1, 0.05, 13, 0.006], [0.03, -0.11, 7]], "spill": [[-0.147, -0.146, 0, 0, 0], [-0.13, 0.146, 0, 0, 0], [0.147, -0.146, 0, 0, 0], [0.01, 0.146, 0, 0, 0], [-0.1, -0.1, 0.012, 0.14, 0.8], [0.147, 0.14, 0, 0, 0], [0.13, -0.09, 0.011, 0.18, 2.6], [-0.147, -0.03, 0, 0, 0]] }, "look": { "metal": "#c4c6c4", "worn": "#6e7273" } },
+        { "index": 2, "name": "copper", "seed": 62203, "set": { "stacks": [[0.08, 0.05, 24, -0.01], [-0.06, 0.07, 18, 0.008], [-0.03, -0.075, 8]], "spill": [[-0.147, -0.04, 0, 0, 0], [-0.147, 0.146, 0, 0, 0], [0.02, 0.146, 0, 0, 0], [-0.147, -0.146, 0, 0, 0], [0.147, 0.146, 0.004, 0.09, 2.4], [0.12, -0.1, 0, 0, 0], [-0.03, -0.13, 0.011, 0.12, 3.1]] }, "look": { "metal": "#b56e43", "worn": "#5e3a26", "mixed": "#6f8f78" } }
       ]
     },
     {

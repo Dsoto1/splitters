@@ -91,19 +91,20 @@
       "id": "kit.camp.fire",
       "displayName": "Camp Fire, Out",
       "category": "Medieval",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a ring of field stones round ash and coals, split wood leant together over it. It has burned out: no flame, no glow, as the old one had none. Nobody collides with it, as before."
+        "1": "First version: a ring of field stones round ash and coals, split wood leant together over it. It has burned out: no flame, no glow, as the old one had none. Nobody collides with it, as before.",
+        "2": "Drawn again after the real thing (30 December 2026, look only): field stones of every size sunk in the ground, soot on their inner sides, a bed of ash, wood burnt from one end. Grey has split logs leant together, sand logs laid crosswise. Still out: no flame, no glow."
       },
       "size": [1.019, 0.4, 0.987],
       "collide": "none",
       "surface": "stone",
       "detail": "stone",
-      "generator": { "kind": "campfire", "stones": 10, "logs": 6 },
+      "generator": { "kind": "hearth", "stones": 11, "wood": "lean" },
       "lods": [{ "distance": 0 }, { "distance": 12 }, { "distance": 36 }],
       "variants": [
         { "index": 0, "name": "grey", "seed": 62111, "look": { "stone": ["#8b867c", "#a09887", "#77736a", "#95897a"], "bark": "#5f4630", "split": "#b08a5c", "ash": "#8f8a82" } },
-        { "index": 1, "name": "sand", "seed": 62112, "look": { "stone": ["#b39a72", "#c6ae86", "#9d8461", "#bda37d"], "bark": "#6b5136", "split": "#bd9868", "ash": "#a39a8c" } }
+        { "index": 1, "name": "sand", "seed": 62112, "set": { "stones": 9, "wood": "crossed" }, "look": { "stone": ["#b39a72", "#c6ae86", "#9d8461", "#bda37d"], "bark": "#6b5136", "split": "#bd9868", "ash": "#a39a8c" } }
       ]
     },
     {

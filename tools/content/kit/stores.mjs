@@ -13,11 +13,11 @@ import { cutRing, face, glow, pad, rise, strip } from './station.mjs';
 import { paints, turned } from './train.mjs';
 import { along, fill, sheet, tube } from './vessel.mjs';
 
-const finish = (m, size, g, level) => Object.assign(fill(apart(m, layerStep(size, level)), size), g.boxes ? { boxes: g.boxes } : {});
+export const finish = (m, size, g, level) => Object.assign(fill(apart(m, layerStep(size, level)), size), g.boxes ? { boxes: g.boxes } : {});
 const lerp = (a, b, t) => a + (b - a) * t;
 const INK = '#7fd0ea';
 /** A small flat head (a bolt, a nail) on a face. */
-const stud = (m, F, s, t, k, q, colour) => sheet(m, [[-1, -0.45], [-0.45, -1], [0.45, -1], [1, -0.45], [1, 0.45], [0.45, 1], [-0.45, 1], [-1, 0.45]].filter((_, i) => q > 0.012 || i % 2 === 0).map(([a, b]) => F(s + a * q, t + b * q, k)), F.n, colour);
+export const stud = (m, F, s, t, k, q, colour) => sheet(m, [[-1, -0.45], [-0.45, -1], [0.45, -1], [1, -0.45], [1, 0.45], [0.45, 1], [-0.45, 1], [-1, 0.45]].filter((_, i) => q > 0.012 || i % 2 === 0).map(([a, b]) => F(s + a * q, t + b * q, k)), F.n, colour);
 /** Slanting stripes over a band of a face, from (s0, t0) to (s1, t1): `n` of them, cut to the band. */
 function stripes(m, F, s0, t0, s1, t1, k, n, colour) {
   const [w, tilt] = [(s1 - s0) / n / 2, t1 - t0];
@@ -317,6 +317,19 @@ export function cargoBoxMesh(seed, size, g, look, level) {
 // ---------------------------------------------------------------- round vessels
 
 /**
+ * A round part from its outline `rows` [[half its width, height, colour of the band below], …] with `n` sides, a flat one to each side of the piece. Where the outline
+ * folds inwards, the walls on both sides run on past the fold into the body: walls that only touch let the sun through between them (the shadow map draws every
+ * face pulled in a little: packages/client/src/game/sunSkirts.ts). `ax`, `o`: its axis and where that starts, when it does not stand on the ground.
+ */
+export function hooped(m, rows, n, by, ax = 'y', o = [0, 0, 0]) {
+  const out = 1 / Math.cos(Math.PI / n);
+  const O = rows.map(([a, y]) => [a * out, y]);
+  const fold = O.map((q, i) => i > 0 && i + 1 < O.length && (q[0] - O[i - 1][0]) * (O[i + 1][1] - q[1]) - (q[1] - O[i - 1][1]) * (O[i + 1][0] - q[0]) < -0.15 * Math.hypot(q[0] - O[i - 1][0], q[1] - O[i - 1][1]) * Math.hypot(O[i + 1][0] - q[0], O[i + 1][1] - q[1]));
+  const past = (q, from) => { const d = [q[0] - from[0], q[1] - from[1]]; const l = Math.hypot(...d); return [q[0] + (d[0] / l) * 0.02, q[1] + (d[1] / l) * 0.02]; };
+  for (let i = 0; i + 1 < O.length; i++) turned(m, ax, o, [fold[i] ? past(O[i], O[i + 1]) : O[i], fold[i + 1] ? past(O[i + 1], O[i]) : O[i + 1]], n, by[rows[i + 1][2]], { phase: Math.PI / n });
+}
+
+/**
  * A round vessel: `rows` [[radius, height, which paint, only near, not from far off], …] from the ground up, turned smooth, its hoops rolled out of the same sheet. Settings `g`: `sides`
  * [near, level 1, level 2], `gauge` [from, to, width, how far out its back lies, its depth] a level behind glass, `rails` [radius, from, to, 'grip' | 'stave'] four uprights between two hoops, `clamp` [radius,
  * height] bolts round its lid, `stripe` [radius, from, to], `wheel` [height, radius], `hatch` [how far out, from, to], `handle` [half its width, height], `boxes`.
@@ -328,14 +341,8 @@ export function hoopVesselMesh(seed, size, g, look, level) {
   const near = level === 0;
   const by = { paint: c.paint(1), hoop: c.paint(0.93), iron: c.iron(1.05), trim: c.trim(1), steel: c.steel(1), lid: c.paint(1.06) };
   const n = g.sides[level];
-  const out = 1 / Math.cos(Math.PI / n);
   const rows = g.rows.filter((r) => (near || !r[3]) && (level < 2 || !r[4]));
-  // Where its outline folds inwards, the walls on both sides run on past the fold into the body: walls that only touch let the sun through between them (the shadow
-  // map draws every face pulled in a little: packages/client/src/game/sunSkirts.ts).
-  const O = rows.map(([a, y]) => [a * out, y]);
-  const fold = O.map((q, i) => i > 0 && i + 1 < O.length && (q[0] - O[i - 1][0]) * (O[i + 1][1] - q[1]) - (q[1] - O[i - 1][1]) * (O[i + 1][0] - q[0]) < -0.15 * Math.hypot(q[0] - O[i - 1][0], q[1] - O[i - 1][1]) * Math.hypot(O[i + 1][0] - q[0], O[i + 1][1] - q[1]));
-  const past = (q, from) => { const d = [q[0] - from[0], q[1] - from[1]]; const l = Math.hypot(...d); return [q[0] + (d[0] / l) * 0.02, q[1] + (d[1] / l) * 0.02]; };
-  for (let i = 0; i + 1 < O.length; i++) turned(m, 'y', [0, 0, 0], [fold[i] ? past(O[i], O[i + 1]) : O[i], fold[i + 1] ? past(O[i + 1], O[i]) : O[i + 1]], n, by[rows[i + 1][2]], { phase: Math.PI / n });
+  hooped(m, rows, n, by);
   if (level === 2) {
     // Its lit gauge, just off the body as wide as it is there.
     const [y0, y1, w] = g.gauge;

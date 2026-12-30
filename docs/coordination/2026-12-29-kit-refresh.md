@@ -155,7 +155,7 @@ What was left of the pieces first drawn at an old pack's size and not redrawn in
 
 **Looks like a toy, drawn again now** (most placed first): `fence.rail` (129), `station.supply_chest` (40), `bedroom.nightstand` (27), `station.barrel` (25), `station.ore_skip` (25), `depot.guard_frame_high` (23), `station.cargo_crate` (21), `station.canister` (19), `station.tall_canister` (18).
 
-**Looks like a toy, not in this wave:**
+**Looks like a toy, not in this wave** (wave 5 below has since drawn six of them again: the coins, the fire, the coolant pipe, the truss, the column and the frame module):
 
 - `camp.rowboat` (11): as short as a tub (its size box is 2.3 by 2.0 m with the oars out); a real boat's lines need a longer box.
 - `tomb.coins` (9): coins as thick as biscuits.
@@ -209,6 +209,41 @@ What shots strike (16 sides, level and 12° down) and what stops a round (m², b
 The rifles' figures for the fence, and the precision rifle's for the barrel, are a few square centimetres either way: such a round went through nearly all of both before too.
 
 Near pictures, before on the left: [wave 4](2026-12-29-kit-refresh/wave4.jpg); at 22 m and 62 m: [far](2026-12-29-kit-refresh/wave4-far.jpg); near on [Low](2026-12-29-kit-refresh/wave4-low.jpg).
+
+## Camp fire, coolant pipe, truss, column, frame module and coins (wave 5)
+
+The last toy shapes that stand on maps. In a new module, `tools/content/kit/outpost.mjs`; the four generators they had are gone. Ids, looks (order and colours), size boxes and solids are the same. Triangles at the three levels, before → now:
+
+| Piece | Near | Middle | Far |
+|---|---|---|---|
+| `kit.camp.fire` | 680 → 627–697 | 144 → 128–148 | 58 → 58 |
+| `kit.pipe.coolant` | 496–872 → 1094–1286 | 76–332 → 214–262 | 22–114 → 76 |
+| `kit.hull.truss` | 672 → 992–1088 | 192 → 176 | 144 → 144 |
+| `kit.hull.column` | 358 → 616–784 | 262 → 230–262 | 42 → 42 |
+| `kit.hull.frame_module` | 552 → 1080–1176 | 152 → 160 | 104 → 96 |
+| `kit.tomb.coins` | 1256 → 1276–1396 | 240 → 240 | 54 → 43 |
+
+- Camp fire: field stones of mixed sizes, soot on their inner sides, a bed of ash, wood burnt from one end. Grey: split logs leant together. Sand: logs laid crosswise. It is out, as before: no flame, no light.
+- Coolant pipe: round. White and grey have flanges with a ring of bolts, orange and teal clamped collars; ribs, band and hatch differ by look, and the line along each side sits in clamps.
+- Truss: rolled steel posts on concrete piers, bolted splice plates in the look's bright colour (it was whole bands and feet). White: lattice beams; slate: ribbed ones; graphite: long pressed holes.
+- Column: a round shaft on a cone with ribs, a hatch to its cables, the line of light as before. White: bolted rings with ribs between them; slate: rolled hoops; graphite: flared castings.
+- Frame module: cast corners with a slotted hole, a bolted sleeve on each post. White: ribbed beams; slate: pressed holes; graphite: lattice.
+- Coins: half as thick, twice as many, a raised rim round the face; each colour is stacked in its own way.
+
+Near, the column has up to 2.2 times its early triangles (it had 358), the frame module 2.1, the white pipe 1.9 and the orange one 2.5 (it had 496). In the middle and far, the white pipe has more than before (76 → 214, 22 → 76), the other three fewer; the frame module has 8 more in the middle, for its dark corners.
+
+What shots strike (16 sides, level and 12° down) and what stops a round (m², before → now); no opening of 0.05 m² or more (the largest, on the white column, is 0.043). Nobody collides with the fire and the coins:
+
+| Piece | Lost % | Gained % | Submachine gun | Rifle | Precision rifle |
+|---|---|---|---|---|---|
+| `kit.pipe.coolant` | 0.5–3 | 0.7–1.2 | 2.771–2.914 → 2.817–2.836 | 2.681–2.859 → 2.731–2.744 | 2.415–2.567 → 2.475–2.514 |
+| `kit.hull.truss` | 0 | 3.6 | 9.319 → 9.556 | 8.674 → 8.225–8.367 | 5.094 → 4.614–4.663 |
+| `kit.hull.column` | 5.9–6.8 | 1.5–2.4 | 4.233 → 3.928–3.999 | 4.104 → 3.821–3.879 | 3.874 → 3.583–3.696 |
+| `kit.hull.frame_module` | 0.5 | 0.5 | 6.108 → 6.096–6.106 | 5.400 → 5.281–5.290 | 2.808 → 2.630–2.638 |
+
+A precision rifle's round goes through a little more of the truss than before (9 % less of it stops one), since its posts and beams are hollowed at their sides; deeper hollows would look better but cost a fifth of that cover, so they stay shallow.
+
+Near pictures, before on the left: [wave 5](2026-12-29-kit-refresh/wave5.jpg); from 10 to 62 m: [far](2026-12-29-kit-refresh/wave5-far.jpg); near on Low, and close on High: [Low](2026-12-29-kit-refresh/wave5-low.jpg).
 
 ## What shots strike
 

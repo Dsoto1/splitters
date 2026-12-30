@@ -1,5 +1,5 @@
 // The tomb (kit-prop type `tomb`, docs/CONTENT_PIPELINE.md, "Kit props"; the camp and vessel kit, 2026-12-27): what lies in
-// cellars, crypts and treasuries: coins, a sack of them, candles burned down, a skull. Nothing burns and nothing glows here;
+// cellars, crypts and treasuries: a sack of coins, candles burned down, a skull. Nothing burns and nothing glows here;
 // the coins carry no head, no letters and no country's mark.
 
 import { rng } from '../env/rng.mjs';
@@ -7,8 +7,6 @@ import { noise3 } from '../env/noise.mjs';
 import { cross, norm } from '../env/mesh.mjs';
 import { Mesh, bare, board, box, clamp01, groundShade, hex, mix3, quadN, scale3, triN } from './geom.mjs';
 import { along, fan, fill, ringAt, skin, tube } from './vessel.mjs';
-
-const turn = (x, z, a) => [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
 
 // ---------------------------------------------------------------- coins
 
@@ -20,54 +18,6 @@ function coin(m, c, r, t, tip, yaw, colour, sides) {
   const ring = (k, h) => Array.from({ length: sides }, (_, i) => { const a = (-i / sides) * Math.PI * 2; return [0, 1, 2].map((j) => c[j] + (u[j] * Math.cos(a) + v[j] * Math.sin(a)) * r * k + n[j] * h); });
   skin(m, [ring(1, 0), ring(1, t)], (p, q) => colour(p, 0.8), { wrap: true });
   fan(m, ring(1, t), n, (p, q, mid) => colour(p, mid ? 0.92 : 1.12));
-}
-
-/**
- * Coins in stacks, and a few beside them. Settings `g`: `stacks` [[x, z, how many], …] in metres, `coin` [radius, thickness],
- * `loose`. `look`: `metal`, `worn` (its darker tone in the hollows), `mixed` (every so often a coin of this one).
- */
-export function coinsMesh(seed, size, g, look, level) {
-  const [w, h, d] = size;
-  const r = rng(seed);
-  const m = new Mesh();
-  const [R, T] = g.coin;
-  const [metal, worn] = [hex(look.metal), hex(look.worn)];
-  const other = look.mixed ? hex(look.mixed) : metal;
-  const n1 = noise3(seed + 9);
-  const shine = (p, tone, base) => scale3(mix3(worn, base, clamp01(0.72 + n1(p[0] * 19, p[1] * 19, p[2] * 19) * 0.5)), tone * groundShade(p[1], 0.05, 0.75));
-  const sides = [10, 8, 6][level];
-  for (const [x, z, count] of g.stacks) {
-    if (level > 0) {
-      const top = count * T;
-      const rows = level === 1 ? [0, top * 0.34, top * 0.67, top] : [0, top];
-      skin(m, rows.map((y, i) => ringAt(R * (i % 2 ? 1.03 : 0.99), y, sides, x * 9).map((p) => [p[0] + x, p[1], p[2] + z])), (p, n, b) => shine(p, b % 2 ? 0.82 : 0.95, metal), { wrap: true, hard: [1, 2] });
-      fan(m, ringAt(R * 0.99, top, sides, x * 9).map((p) => [p[0] + x, p[1], p[2] + z]), [0, 1, 0], (p) => shine(p, 1.1, metal));
-      continue;
-    }
-    // Each coin sits a little off the one below, so that its edge catches the light and its shadow falls on the next. A dark
-    // core stands inside, so that no light shines through between two coins.
-    skin(m, [0, count * T - 0.004].map((y) => ringAt(R * 0.82, y, 6).map((p) => [p[0] + x, p[1], p[2] + z])), () => scale3(worn, 0.3), { wrap: true });
-    let [ox, oz] = [0, 0];
-    const rows = [];
-    const tones = [];
-    for (let k = 0; k < count; k++) {
-      ox = ox * 0.75 + r.jitter(0.007);
-      oz = oz * 0.75 + r.jitter(0.007);
-      const a = r.range(0, 1);
-      for (const y of [k * T + 0.0012, (k + 1) * T - 0.0012]) rows.push(ringAt(R, y, sides, a).map((p) => [p[0] + x + ox, p[1], p[2] + z + oz]));
-      tones.push([r.chance(0.18) ? other : metal, r.range(0.86, 1.06)]);
-    }
-    skin(m, rows, (p, n, b) => (b % 2 ? shine(p, 0.42, metal) : shine(p, tones[b / 2][1] * 0.95, tones[b / 2][0])), { wrap: true, hard: rows.map((_, i) => i) });
-    fan(m, rows[rows.length - 1], [0, 1, 0], (p, n, mid) => shine(p, mid ? 0.95 : 1.15, tones[count - 1][0]));
-  }
-  // The ones that slid off lie round the foot, one or two leaning on a stack.
-  for (let i = 0; i < (level === 2 ? 0 : level === 1 ? Math.ceil(g.loose / 2) : g.loose); i++) {
-    const [x, z, lean] = g.lying[i % g.lying.length];
-    const base = r.chance(0.3) ? other : metal;
-    const tip = lean ? 0.95 : r.range(0, 0.12);
-    coin(m, [x, lean ? R * 0.62 : 0.001 + (i % 3) * 0.002, z], R * r.range(0.94, 1), T * 0.8, tip, lean ? Math.atan2(-x, -z) + Math.PI : r.range(0, 6), (p, t) => shine(p, t, base), level ? 6 : sides);
-  }
-  return level === 2 ? m : fill(m, size); // (from afar only the stacks are left, no wider than they are)
 }
 
 /**
