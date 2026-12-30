@@ -252,6 +252,9 @@ import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
 import { nameNewShaders, type ShaderBuilt } from './shaderNames.ts';
 import { decodeBeside, lateImages, spreadImageUploads } from './lateUploads.ts';
 import { SwarmHeld } from './swarmHeld.ts';
+import { carry, cutMagazineAhead, freeMagazine, magazineOf } from './magazinePart.ts';
+import type { ReloadRun } from '@tiletrigger/shared';
+import { ReloadMotion, reloadShape, type ReloadPose } from './reloadView.ts';
 import { handMarksAhead } from './handProbe.ts';
 import { torsoSkinAhead } from './torsoSurface.ts';
 import { CharacterAnimator, useClimbPose, useShieldArm3p, type OneShot } from './characterAnimator.ts';
@@ -924,6 +927,9 @@ class SeatView {
   /** The Swarm Launcher's shove and lights (swarmHeld.ts). */
   readonly swarmHeld = new SwarmHeld();
   bobPhase = 0;
+  /** This player's one gun through its reload as drawn (reloadView.ts), and the gun it is drawn on. */
+  readonly reloadMotion = new ReloadMotion();
+  reloadOn: TransformNode | undefined;
   /** Weapon bob strength (0..1), eased so starting or stopping doesn't pop the gun. */
   bobAmount = 0;
   readonly ownStar = new OwnStar();
@@ -2669,7 +2675,7 @@ export class GameView {
   }
 
   /** Each gun the match can hold, copied onto the warm-up's stage in every way play draws it (prewarm). */
-  private warmGuns(guns: readonly string[], stage: TransformNode, spot: (n: TransformNode, i: number, row: number) => void): Promise<TransformNode | undefined>[] {
+  private warmGuns(guns: readonly string[], stage: TransformNode, spot: (n: TransformNode, i: number, row: number) => void, yours?: ReadonlySet<string>): Promise<TransformNode | undefined>[] {
     return guns.flatMap((path, i) => [
       ...[true, false].map((instanced, k) =>
         // As a crowd's hands and the pickups hold them (merged instances), and as a copy of its own.
@@ -2692,6 +2698,8 @@ export class GameView {
           node.parent = this.viewRoot;
           node.position.set(0, -10000, 0);
           for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
+          // The guns you start with: their magazines cut now, not when each is first drawn (magazinePart.ts keeps the cut).
+          if (yours?.has(path)) for (const w of WEAPONS_BY_SLOT) if (w.view.model === path) freeMagazine(node, w.id);
           return node;
         },
         () => undefined,
@@ -2783,7 +2791,7 @@ export class GameView {
    * constructor) keeps those programs when the samples go, so the first sight of a model or an effect mid-match
    * doesn't stall on a shader build. Resolves with how many shader programs were built by then.
    */
-  async prewarm(specs: readonly AvatarSpec[], guns: readonly string[] = [], veiled: () => boolean = () => false, filesIn: () => void = () => {}, o: { gunsOnly?: boolean; own?: string } = {}): Promise<number> {
+  async prewarm(specs: readonly AvatarSpec[], guns: readonly string[] = [], veiled: () => boolean = () => false, filesIn: () => void = () => {}, o: { gunsOnly?: boolean; own?: string; yours?: ReadonlySet<string> } = {}): Promise<number> {
     const t0 = performance.now();
     // (`gunsOnly`: more guns after the start, out of sight: a lean range's racks, session.prepareMatch.)
     if (o.gunsOnly) return this.prewarmGuns(guns);
@@ -2824,7 +2832,7 @@ export class GameView {
       stage.rotation.y = Math.atan2(f.x, f.z) + Math.PI;
     });
     const spot = (n: TransformNode, i: number, row: number) => n.position.set(((i % 8) - 3.5) * 0.9, 0, row + Math.floor(i / 8) * 1.2);
-    const gunCopies = [...this.warmGuns(guns, stage, spot), ...this.warmPieces(guns, stage, spot)];
+    const gunCopies = [...this.warmGuns(guns, stage, spot, o.yours), ...this.warmPieces(guns, stage, spot)];
     const ownArms = this.warmArms(o.own, guns, stage);
     // The outline of a burning fighter and the ice round a frozen one (arsenalVisuals.ts).
     const endAuras = warmAuras(this.scene, stage);
@@ -4481,6 +4489,7 @@ export class GameView {
       attachOptic(this.scene, node, def, true, carried, this.opticModels, this.atmosphere.quality);
       // Its attachments on it; a muzzle attachment moves the muzzle (the flash) to its front end.
       attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
+      freeMagazine(node, def.id);
       void attachPieces(node, def.id, true, piecesFor(def, this.pickSlot), this.opticModels);
       const v: KeptViewmodel = { node, ...size, optic: carried, att };
       // (A gun built for an optic you have since changed is not kept: the next setViewmodel builds it again.)
@@ -4760,7 +4769,17 @@ export class GameView {
    * gun drawn from a stand-in until now: its right model (`path`: that, or the sharper copy) is measured anew.
    */
   private sharpenViewmodel(def: WeaponDefinition, v: KeptViewmodel, path: string): void {
-    void this.models.instantiate(path, `view_${def.id}_held`).then(
+    // (Its magazine is cut before it is shown, a little each picture: magazinePart.ts.)
+    const { seat: mine } = this;
+    const ready = this.models.instantiate(path, `view_${def.id}_held`).then(async (node) => {
+      node.setEnabled(false);
+      // (Marked as in your hands before the wait: the shadows take what is new in the scene each picture for the world.)
+      for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
+      await cutMagazineAhead(node, def.id, () => mine.gone || node.isDisposed() || this.scene.isDisposed);
+      node.setEnabled(true);
+      return node;
+    });
+    void ready.then(
       this.forSeat((node) => {
         if (this.seat.gone || this.viewmodels.get(def.id) !== v || this.scene.isDisposed) return node.dispose();
         // The sharper file didn't come (what did is everyone's copy, or its stand-in): the gun in hand stays, and that
@@ -4776,6 +4795,7 @@ export class GameView {
         for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
         attachOptic(this.scene, node, def, true, v.optic, this.opticModels, this.atmosphere.quality);
         attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
+        freeMagazine(node, def.id);
         void attachPieces(node, def.id, true, piecesFor(def, this.pickSlot), this.opticModels);
         const old = v.node;
         // On or off by the old copy's own switch (not its parents': scoped or in third person the view's root is off).
@@ -5305,13 +5325,43 @@ export class GameView {
   /** Spent cases thrown from your own guns so far, by the side they went (tests). */
   readonly ownCasings = { right: 0, left: 0, right3p: 0, left3p: 0 };
 
+  /** Work the gun in hand through its reload: its magazine and the off hand (null: nothing to draw). The gun's own place is the caller's. */
+  private workReload(dt: number, def: WeaponDefinition, now: { run: ReloadRun; def: WeaponDefinition } | null): ReloadPose | null {
+    const { seat } = this;
+    const motion = seat.reloadMotion;
+    if (seat.reloadOn !== this.viewmodel) {
+      // Another gun in hand (or its sharper copy): the one put away is whole again.
+      if (motion.active) {
+        magazineOf(seat.reloadOn)?.move(0);
+        carry(seat.reloadOn, null, [0, 0, 0]);
+      }
+      if (now === null) motion.clear();
+      seat.reloadOn = this.viewmodel;
+    }
+    const was = motion.active;
+    if (!was && !now) return null;
+    const shape = reloadShape(now?.def ?? def);
+    motion.step(dt, shape, now?.run ?? null);
+    const p = motion.active ? motion.pose : null;
+    const magazine = magazineOf(this.viewmodel);
+    // (It goes where the hand goes.)
+    if (p?.magOut && shape) magazine?.move(p.mag, p.hand[0] - shape.magazine[0], p.hand[2] - shape.magazine[2]);
+    else magazine?.move(0);
+    const grip = def.view.hold?.grip;
+    carry(this.viewmodel, grip && p ? p.carry : null, grip && p ? [grip[0] + p.hand[0] + 0.012, grip[1] + p.hand[1] + 0.035, grip[2] + p.hand[2]] : [0, 0, 0]);
+    const hand = p && p.away > 0 ? p : null;
+    this.fpArms?.anim?.offHand(hand);
+    if (this.fpBody?.a.anim instanceof CharacterAnimator) this.fpBody.a.anim.offHand(hand);
+    return p;
+  }
+
   /**
    * Position the viewmodel: offset, bob while moving, recoil, and dips for raising/reloading. `pair`: a pair is in
    * hand (dual wielding): the second gun's raise time (s) and how far into its own reload dip it is (0..1; `reload`
    * is then the first gun's own, each gun dipping out of view by itself).
    * `rounds` in the gun, and how far through a reload it is (`refill` 0..1, null: none): the Swarm Launcher's lights.
    */
-  updateViewmodel(dt: number, o: { moving: boolean; raise: number; reload: number; hidden: boolean; ads?: number; speed?: number; pair?: { raise: number; reload: number } | null; braced?: boolean; shield?: string | null; shieldUp?: boolean; shieldLeft?: number; rounds?: number; refill?: number | null }): void {
+  updateViewmodel(dt: number, o: { moving: boolean; raise: number; reload: number; hidden: boolean; ads?: number; speed?: number; pair?: { raise: number; reload: number } | null; braced?: boolean; shield?: string | null; shieldUp?: boolean; shieldLeft?: number; rounds?: number; refill?: number | null; reloadRun?: { run: ReloadRun; def: WeaponDefinition } | null }): void {
     // A bipod's legs down crouched or prone (game/attachments.ts).
     if (this.viewmodel) setBraced(this.viewmodel.getChildTransformNodes(true).find((n) => n.name.startsWith('attachments_')), !!o.braced);
     const def = this.viewWeapon ? getWeapon(this.viewWeapon) : undefined;
@@ -5372,10 +5422,13 @@ export class GameView {
     // view) and goes out to the right with its size, so it reads larger and less upright (gunLens.ts).
     const y = y0 / gunLens(def, ads);
     // One hand reloads a pair's gun: it dips out of view and comes back (pairView.ts), by itself.
+    // One gun's reload is worked through its stages (reloadView.ts); a weapon without a grip to work it by dips as ever.
     const dip = pairReloadDip(o.reload);
-    const drop = o.reload * 0.08 * (1 - up) + dip.drop * up;
-    const tip = o.reload * 0.6 * (1 - up) + dip.pitch * up;
-    const roll = o.reload * 0.4 * (1 - up) + dip.roll * up;
+    const worked = this.workReload(dt, def, up > 0 ? null : (o.reloadRun ?? null));
+    const plain = worked || (o.reloadRun !== undefined && reloadShape(o.reloadRun?.def ?? def)) ? 0 : o.reload * (1 - up);
+    const drop = plain * 0.08 + dip.drop * up + (worked?.drop ?? 0);
+    const tip = plain * 0.6 + dip.pitch * up + (worked?.pitch ?? 0);
+    const roll = plain * 0.4 + dip.roll * up + (worked?.roll ?? 0);
     // The sight picture: a gun with a glass, and a long gun's iron sights, are drawn larger about the view axis as the gun
     // comes up (optics.ts), and its bob
     // and kick are drawn that much smaller, so they move the window on screen as far as they did.
@@ -5390,11 +5443,11 @@ export class GameView {
     const heavy = this.kickShot ? 2.6 : 1;
     const kick = (this.kickAmount * still) / picture;
     this.viewRoot.position.set(
-      x + Math.sin(this.bobPhase) * 0.012 * bob,
+      x + Math.sin(this.bobPhase) * 0.012 * bob - (worked?.inward ?? 0),
       y + Math.abs(Math.cos(this.bobPhase)) * 0.01 * bob - o.raise * 0.25 - drop,
-      z - kick * (melee ? -0.25 : 0.06 * heavy) * (1 - ads * 0.5),
+      z - kick * (melee ? -0.25 : 0.06 * heavy) * (1 - ads * 0.5) - (worked?.back ?? 0),
     );
-    this.viewRoot.rotation.set(aim.pitch - kick * (melee ? -0.6 : 0.12 * heavy) + tip, aim.yaw + (melee ? kick * 0.5 : 0), roll);
+    this.viewRoot.rotation.set(aim.pitch - kick * (melee ? -0.6 : 0.12 * heavy) + tip, aim.yaw + (melee ? kick * 0.5 : 0) + (worked?.yaw ?? 0), roll);
     // The Swarm Launcher's own shove and its four lights (swarmHeld.ts: a picture only).
     if (def.id === 'core.swarm' && up === 0 && perfOn('swarmlook')) this.seat.swarmHeld.step(dt, this.viewRoot, this.viewmodel, { rounds: o.rounds ?? def.magazine, magazine: def.magazine, done: o.refill ?? null, kick: this.kickAmount, share: (still / picture) * (1 - ads * 0.5), calm: reduceFlashing(), seen: !o.hidden, at: performance.now() });
     if (isLongMelee(def) && up === 0) {
