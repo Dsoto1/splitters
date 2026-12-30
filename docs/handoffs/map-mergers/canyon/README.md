@@ -1,3 +1,59 @@
+# The Canyon: play file 3 (private preview)
+
+**The file: [the-canyon-3.json](the-canyon-3.json).** It replaces play 2 for playing. It needs the rock pieces (`kit.crag.*`) in the game, so it opens only on a build that has them. Its own name and id; it replaces no map. Plays 2 and 1 are further down.
+
+![The board, play 2 on High, play 3 on High, play 3 on Low, from the same places](play-3-beside-the-board.jpg)
+
+**What is new, looks only:**
+
+- **Higher rock:** a second and third tier of the same cliff pieces, set back on grass ledges with 37 more firs. Five high faces, one behind each garage and three along the north side, with lower grassy gaps between them.
+- **Steep grass** above 6 m has a darker, mossy ground, and six outcrops stand in it.
+- **Ruins:** a paler stone, and single stones left standing on the broken tops. The sides turned from the sun are still darker than the board's.
+- **Track:** the same line, wider, with a pale worn middle and dark edges.
+- **Gravel** lies on whole 2 m squares: straight edges on Low, no small steps. Where the bed bends, two or three square corners stay.
+
+![The stream, the track, the tower's stair. High left, Low right](play-3-details.jpg)
+
+**One thing in play was mended, a fault of play 2:** a ruined wall ran up the middle of the watch tower's stair, over its five lowest steps. Bots only just squeezed past, and with the higher rock they no longer found the way at all. The wall now stands further west, is 2 m shorter and ends 1.3 m before the stair.
+
+To play: the steps of play 1 below, with `the-canyon-3.json` and the name "The Canyon — Valley Road 3". Clicked through with this exact file on 30 December, on a build with the rock pieces: import, save, 11 bots, play, pause, back, and the saved map opened again after a reload, the same. No errors. Not tried on the public site.
+
+## Checked on this exact file
+
+The valley's floor, starts, flags, vehicles, pickups and hills are the same as in play 2, compared one by one. Bots: 12 per match, 4 minutes, 3 matches each way round, 12 matches in all, the same as for play 2.
+
+| | Team Deathmatch, play 3 (play 2) | Capture the Flag, play 3 (play 2) |
+|---|---|---|
+| Downs, west : east | 219 : 230 (220 : 227) | 239 : 224 (255 : 242) |
+| First shot | 8.0 to 10.8 s (7.8 to 10.8) | 8.2 to 15.4 s (the same) |
+| First down | 12.7 to 17.3 s (11.2 to 17.7) | 12.8 to 18.7 s (11.9 to 18.2) |
+| Flags taken, brought home | | 24, 9 (29, 11) |
+| Bots' time in cutting + stream + ruins | 42 % (42 %) | 23 % (25 %) |
+| Bots' time in the tower | 1.9 % (1.9 %) | 0.4 % (0.5 %) |
+
+- **Flag carriers** spent 18 % of their way in the cutting (play 2: 41 %). The shortest way from flag to flag is the same, and 24 carries are few, so this may be chance; I have not shown that it is.
+- **Nobody up on the cliff:** 1,525 tries with jump held, 0 got up. The highest anyone stood was 5.7 m, as in play 2.
+- **Longest open line:** 156 m (the same). Lines over 100 m: 1,255 (1,307). No line into a start.
+- **Vehicles:** all go once round both ways without damage.
+- **Bots getting stuck:** 436 times in 48 minutes (428).
+- **MapMaker's warnings: 2**, the same two about starts near their own flag.
+- **Heaviest view, of nine:** High 169 draws and 761,000 triangles (play 2: 163 and 658,000). Low 126 draws, seen from above; from the ground 114 draws and 442,000 triangles.
+- **Props:** 811 of 1,500. None floats.
+
+![From above, north at the top](play-3-from-above.jpg)
+
+## Still weak
+
+- The board's cliffs are still higher and warmer, and its tiers have wider ledges.
+- From the high ground at the west end the track is a thin line; the board's is broader and paler. The palest path style looked like painted road lines, so it is not used.
+- The steep grass beside the stream keeps its light colour: darker ground there had hard edges on Low.
+
+Made again through MapMaker's own commands, on a tree with the rock pieces:
+
+```bash
+packages/server/node_modules/.bin/tsx docs/handoffs/map-mergers/canyon/canyon-3.mts the-canyon-3.json
+```
+
 # The Canyon: play file 2 (private preview)
 
 **The file: [the-canyon-2.json](the-canyon-2.json).** It needs the rock pieces (`kit.crag.*`) in the game, so it opens only on a build that has them. It has its own name and id and replaces nothing. Play 1 is further down.
@@ -28,7 +84,7 @@ Bots: 12 per match, 4 minutes, 3 matches each way round (starts, flags and vehic
 - **Longest open line:** 156 m (play 1: 174 m). Lines over 100 m: 1,307 (4,513). No line into a start.
 - **Vehicles:** all go once round both ways without damage. Jeep 10 to 11 s, tank 18 to 19 s, buggy 15 to 21 s (the west one backs out once each way).
 - **Bots getting stuck:** 428 times in 48 minutes, about 9 a minute (play 1: 19). No one place stands out.
-- **Pickups:** each can be reached. **Props:** none floats.
+- **Pickups:** each can be reached, the tower's only by squeezing past a wall on its stair (mended in play 3). **Props:** none floats.
 - **MapMaker's warnings: 2**, the same as in play 1, one per team: all 8 starts are 8 to 11 m from their own flag, under the 20 m Capture the Flag wants, so it uses the farther half. Left as it is: the garage is both the start and the flag's home.
 - **Heaviest view:** High 163 draws, 658,000 triangles (play 1: 777,000). Low 110 draws, 394,000 triangles (play 1: 100 and 350,000). Seven views.
 
