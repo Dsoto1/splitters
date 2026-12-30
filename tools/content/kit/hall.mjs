@@ -186,41 +186,101 @@ export function stonePillarMesh(seed, size, g, look, level) {
   return done(m, size, level, g);
 }
 
-/** A cross on a stepped base with a niche in its shaft. `g.boxes`. `look`: `stone`, `moss`, `niche`. */
+/**
+ * A churchyard cross on a stepped base: worn steps, a block with chamfered corners and a niche sunk in its front under a gable, and a slender cross on a moulded neck. Settings `g`: `form`
+ * ('flared' | 'budded': the arms end in three small lobes | 'ringed': a ring round the crossing), `boxes`. `look`: `stone`, `moss`, `niche`.
+ */
 export function crossStoneMesh(seed, size, g, look, level) {
   const m = new Mesh();
   const [w, h, d] = size;
   const [X, Z] = [w / 2, d / 2];
+  const near = level === 0;
   const c = stonework(seed, hex(look.stone), { moss: hex(look.moss) });
-  const e = level === 0 ? 0.014 : 0;
-  const stepUp = (x, z, y0, y1) => stacked(m, level === 0 ? [rect(x, z, y0), rect(x, z, y1 - e), rect(x - e, z - e, y1)] : [rect(x, z, y0), rect(x - 0.01, z - 0.01, y1)], c);
+  const e = near ? 0.016 : 0;
+  /** A rectangle with its corners cut by `k`. */
+  const cham = (x, z, y, k) => [[x - k, z], [k - x, z], [-x, z - k], [-x, k - z], [k - x, -z], [x - k, -z], [x, k - z], [x, z - k]].map(([a, b]) => [a, y, b]);
+  const stepUp = (x, z, y0, y1) => stacked(m, near ? [rect(x, z, y0), rect(x, z, y1 - e), rect(x - e * 0.45, z - e * 0.45, y1 - e * 0.35), rect(x - e * 1.4, z - e * 1.4, y1)] : [rect(x, z, y0), rect(x - 0.01, z - 0.01, y1)], c);
   stepUp(X, Z, 0, 0.13);
-  if (level < 2) stepUp(X * 0.8, Z * 0.74, 0.13, 0.25);
-  // The shaft, narrower upwards, a small roof on it.
-  const [s0, s1, t0, t1] = [X * 0.56, X * 0.5, Z * 0.48, Z * 0.42];
-  const y0 = level === 2 ? 0.13 : 0.25;
-  const top = 0.72;
-  stacked(m, level === 0 ? [rect(s0, t0, y0), rect(s1, t1, top - 0.05), rect(s1 + 0.018, t1 + 0.018, top - 0.045), rect(s1 + 0.018, t1 + 0.018, top - 0.01), rect(s1 * 0.6, t1 * 0.62, top + 0.05)] : [rect(s0, t0, y0), rect(s1, t1, top), rect(s1 * 0.6, t1 * 0.62, top + 0.05)], c);
-  if (level === 0) {
-    // The niche: a pointed panel sunk in its front, its frame proud of it.
-    const zf = (y) => lerp(t0, t1, (y - y0) / (top - 0.05 - y0));
-    const F = (k, o) => [[-0.072 * k, 0.31 + (1 - k) * 0.03], [0.072 * k, 0.31 + (1 - k) * 0.03], [0.072 * k, 0.52], [0, 0.52 + 0.095 * k], [-0.072 * k, 0.52]].map(([x, y]) => [x, y, zf(y) + o]);
-    const [a, b] = [F(1.18, 0.009), F(0.86, 0.009)];
-    for (let i = 0; i < 5; i++) { const j = (i + 1) % 5; quadN(m, a[i], a[j], b[j], b[i], [0, 0, 1], (p) => scale3(c(p), 1.1)); quadN(m, a[i], a[j], [a[j][0], a[j][1], a[j][2] - 0.009], [a[i][0], a[i][1], a[i][2] - 0.009], [a[i][0] + a[j][0], a[i][1] + a[j][1] - 0.9, 0.01], (p) => scale3(c(p), 0.85)); }
-    sheet(m, F(0.86, 0.003), [0, 0, 1], hex(look.niche));
+  if (level < 2) stepUp(X * 0.8, Z * 0.74, 0.13 - (near ? 0.004 : 0), 0.25);
+  // The block: a plinth moulding, the die with cut corners, a cornice, and a roof that slopes up to the cross's neck.
+  const [s0, s1, t0, t1] = [X * 0.565, X * 0.525, Z * 0.49, Z * 0.45];
+  const y0 = level === 2 ? 0.13 : 0.246;
+  const top = 0.71;
+  if (near) {
+    const k = 0.016;
+    stacked(m, [cham(s0 + 0.012, t0 + 0.01, y0, k), cham(s0 + 0.012, t0 + 0.01, y0 + 0.026, k), cham(s0 - 0.006, t0 - 0.006, y0 + 0.044, k), cham(s1, t1, top - 0.062, k), cham(s1 + 0.016, t1 + 0.014, top - 0.04, k), cham(s1 + 0.016, t1 + 0.014, top - 0.016, k), cham(s1 * 0.5, t1 * 0.62, top + 0.044, 0.014), cham(0.05, 0.042, top + 0.062, 0.012)], c);
+    // The niche: a pointed panel, its reveal in shade, its moulding proud of the face.
+    const lip = 0.012;
+    const zf = (y) => lerp(t0 - 0.006, t1, (y - y0 - 0.044) / (top - 0.062 - y0 - 0.044));
+    const arch = (q, o) => [[-0.062 - q, 0.325 - q * 0.6], [0.062 + q, 0.325 - q * 0.6], [0.062 + q, 0.5], [0.05 + q * 0.95, 0.545 + q * 0.4], [0.026 + q * 0.6, 0.582 + q * 0.8], [0, 0.606 + q * 1.2], [-0.026 - q * 0.6, 0.582 + q * 0.8], [-0.05 - q * 0.95, 0.545 + q * 0.4], [-0.062 - q, 0.5]].map(([x, y]) => [x, y, zf(y) + o]);
+    const [outer, crest, inner] = [arch(0.026, -0.001), arch(0.014, lip), arch(0, 0.0025)];
+    for (const [P, Q, k2] of [[outer, crest, 1.06], [crest, inner, 0.62]]) for (let i = 0; i < P.length; i++) { const j = (i + 1) % P.length; const mid = [(P[i][0] + P[j][0]) / 2, (P[i][1] + P[j][1]) / 2 - 0.46]; const s = P === outer ? 1 : -1; quadN(m, P[i], P[j], Q[j], Q[i], [mid[0] * s, mid[1] * s, 0.12], (p, n) => scale3(c(p, n), k2)); }
+    sheet(m, inner, [0, 0, 1], (p) => scale3(hex(look.niche), 0.85 + 0.3 * clamp01((0.6 - p[1]) / 0.28)));
+  } else stacked(m, [rect(s0, t0, y0), rect(s1, t1, top - 0.02), rect(0.055, 0.045, top + 0.06)], c);
+  // The cross.
+  const cy = 0.99;
+  const [aw, at, ad] = [0.047, X * 0.52, 0.049];
+  if (level === 2) {
+    box(m, [-aw * 1.12, top, -ad], [aw * 1.12, h, ad], (p, n) => c(p, n), ['ny']);
+    box(m, [-at, cy - aw * 1.12, -ad * 0.65], [at, cy + aw * 1.12, ad * 0.65], (p, n) => c(p, n));
+    return done(m, size, level, g);
   }
-  // The cross, its arms a little flared.
-  const cy = 0.985;
-  const [aw, at, ad] = [0.052, X * 0.52, 0.055];
-  const arm = (P, open = []) => { for (const s of [-1, 1]) sheet(m, P.map(([x, y]) => [x, y, s * ad]), [0, 0, s], (p) => c(p, [0, 0, s])); P.forEach((a, i) => { if (open.includes(i)) return; const b = P[(i + 1) % P.length]; const n = [b[1] - a[1], a[0] - b[0], 0]; quadN(m, [...a, -ad], [...b, -ad], [...b, ad], [...a, ad], n, (p) => scale3(c(p, norm(n)), 0.94)); }); };
-  const f = level === 0 ? 0.02 : 0.008;
-  if (level < 2) {
-    // (Each in two convex parts, the edge between them left out.)
-    arm([[-aw, top + 0.02], [aw, top + 0.02], [aw, h - 0.05], [-aw, h - 0.05]], [0, 2]);
-    arm([[-aw, h - 0.05], [aw, h - 0.05], [aw + f, h], [-aw - f, h]], [0]);
-    for (const s of [1, -1]) for (const [P, open] of [[[[aw, cy - aw], [at - 0.05, cy - aw], [at - 0.05, cy + aw], [aw, cy + aw]], [1, 3]], [[[at - 0.05, cy - aw], [at, cy - aw - f], [at, cy + aw + f], [at - 0.05, cy + aw]], [3]]]) arm(s > 0 ? P : P.map(([x, y]) => [-x, y]).reverse(), s > 0 ? open : open.map((q) => (2 * P.length - 2 - q) % P.length));
+  /** A flat piece between z −k and k from its outline, its edge cut; `open`: sides that run into another. */
+  const slab = (P, k, open = [], q = near ? 0.009 : 0) => {
+    const N = P.length;
+    const area = P.reduce((s, a, i) => { const b = P[(i + 1) % N]; return s + a[0] * b[1] - b[0] * a[1]; }, 0);
+    const O = area < 0 ? [...P].reverse() : P;
+    const skip = area < 0 ? open.map((i) => (2 * N - 2 - i) % N) : open;
+    const nor = O.map((a, i) => { const b = O[(i + 1) % N]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l, (a[0] - b[0]) / l]; });
+    // The outline drawn in by the cut (not at an open side).
+    const I = O.map((a, i) => { const [f, g2] = [(i + N - 1) % N, i]; const [u, v] = [skip.includes(f) ? 0 : q, skip.includes(g2) ? 0 : q]; const [n, o] = [nor[f], nor[g2]]; const det = n[0] * o[1] - n[1] * o[0]; if (Math.abs(det) < 0.2) return [a[0] - o[0] * Math.max(u, v), a[1] - o[1] * Math.max(u, v)]; return [a[0] - (u * o[1] - v * n[1]) / det, a[1] - (v * n[0] - u * o[0]) / det]; });
+    for (const s of [-1, 1]) {
+      sheet(m, I.map(([x, y]) => [x, y, s * k]), [0, 0, s], (p) => c(p, [0, 0, s]));
+      if (q) O.forEach((a, i) => { if (skip.includes(i)) return; const j = (i + 1) % N; const b = O[j]; quadN(m, [...a, s * (k - q)], [...b, s * (k - q)], [...I[j], s * k], [...I[i], s * k], [nor[i][0], nor[i][1], s], (p, n) => scale3(c(p, n), 1.06)); });
+    }
+    O.forEach((a, i) => { if (skip.includes(i)) return; const b = O[(i + 1) % N]; quadN(m, [...a, q - k], [...b, q - k], [...b, k - q], [...a, k - q], [...nor[i], 0], (p, n) => scale3(c(p, n), 0.94)); });
+  };
+  const f = !near || g.form === 'ringed' ? 0.012 : g.form === 'flared' ? 0.026 : 0;
+  const end = g.form === 'budded' ? 0.05 : 0.055;
+  // (Upright, head and arms are pieces of their own, each convex; where they meet nothing is drawn.)
+  slab([[-aw - 0.006, top + 0.03], [aw + 0.006, top + 0.03], [aw, cy - aw], [-aw, cy - aw]], ad, [0, 2]);
+  slab([[-aw, cy - aw], [aw, cy - aw], [aw, cy + aw], [-aw, cy + aw]], ad, [0, 1, 2, 3]);
+  if (!near) {
+    slab([[-aw, cy + aw], [aw, cy + aw], [aw + f, h], [-aw - f, h]], ad, [0]);
+    for (const s of [-1, 1]) slab([[s * aw, cy - aw], [s * at, cy - aw - f], [s * at, cy + aw + f], [s * aw, cy + aw]], ad, [3]);
+    return done(m, size, level, g);
   }
-  else { box(m, [-aw, top, -ad], [aw, h, ad], (p, n) => c(p, n), ['ny']); box(m, [-at, cy - aw, -ad * 0.65], [at, cy + aw, ad * 0.65], (p, n) => c(p, n)); }
+  slab([[-aw, cy + aw], [aw, cy + aw], [aw, h - end], [-aw, h - end]], ad, [0, 2]);
+  for (const s of [-1, 1]) slab([[s * aw, cy - aw], [s * (at - end), cy - aw], [s * (at - end), cy + aw], [s * aw, cy + aw]], ad, [1, 3]);
+  if (g.form === 'budded') {
+    // Three lobes at every end.
+    const lobe = (x, y, r2, k, turn = 0) => slab(Array.from({ length: 7 }, (_, i) => { const a = ((i + 0.5) / 7) * TAU + turn; return [x + Math.cos(a) * r2, y + Math.sin(a) * r2]; }), k, [], 0);
+    for (const [dx, dy, reach] of [[0, 1, h - cy], [1, 0, at], [-1, 0, at]]) {
+      const on = (u, v) => [dx * u + dy * v, cy + dy * u + dx * v];
+      lobe(...on(reach - 0.032, 0), 0.0325, ad - 0.002);
+      for (const v of [-1, 1]) lobe(...on(reach - end - 0.008, v * (aw + 0.004)), 0.027, ad - 0.005);
+    }
+    slab([[-aw, h - end], [aw, h - end], [aw * 0.5, h - end + 0.02], [-aw * 0.5, h - end + 0.02]], ad, [0]);
+    for (const s of [-1, 1]) slab([[s * (at - end), cy - aw], [s * (at - end + 0.02), cy - aw * 0.5], [s * (at - end + 0.02), cy + aw * 0.5], [s * (at - end), cy + aw]], ad, [3]);
+  } else {
+    slab([[-aw, h - end], [aw, h - end], [aw + f, h], [-aw - f, h]], ad, [0]);
+    for (const s of [-1, 1]) slab([[s * (at - end), cy - aw], [s * at, cy - aw - f], [s * at, cy + aw + f], [s * (at - end), cy + aw]], ad, [3]);
+  }
+  if (g.form === 'ringed') {
+    // A ring through the four arms, a little thinner than they are.
+    const [r0, r1, k] = [0.088, 0.122, ad * 0.62];
+    for (let q = 0; q < 4; q++) {
+      const from = (q * Math.PI) / 2 + 0.34;
+      const P = Array.from({ length: 5 }, (_, i) => from + (i / 4) * (Math.PI / 2 - 0.68));
+      const o = (r2, a, z) => [Math.cos(a) * r2, cy + Math.sin(a) * r2, z];
+      for (let i = 0; i < 4; i++) {
+        const [a, b] = [P[i], P[i + 1]];
+        for (const s of [-1, 1]) quadN(m, o(r0, a, s * k), o(r0, b, s * k), o(r1, b, s * k), o(r1, a, s * k), [0, 0, s], (p, n) => c(p, n));
+        quadN(m, o(r1, a, -k), o(r1, b, -k), o(r1, b, k), o(r1, a, k), [Math.cos((a + b) / 2), Math.sin((a + b) / 2), 0], (p, n) => scale3(c(p, n), 0.95));
+        quadN(m, o(r0, a, -k), o(r0, b, -k), o(r0, b, k), o(r0, a, k), [-Math.cos((a + b) / 2), -Math.sin((a + b) / 2), 0], (p, n) => scale3(c(p, n), 0.75));
+      }
+    }
+  }
   return done(m, size, level, g);
 }
 

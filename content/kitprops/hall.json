@@ -312,9 +312,10 @@
       "id": "kit.hall.cross_stone",
       "displayName": "Cross on a Stepped Base",
       "category": "Gothic",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (28 December 2026): a small stone cross on a shaft with a sunk panel, two steps under it; nothing written on it. The size, the front and the bullet class (stone) of the old Cross Gravestone (`prop.gravestone_cross`)."
+        "1": "First version (28 December 2026): a small stone cross on a shaft with a sunk panel, two steps under it; nothing written on it. The size, the front and the bullet class (stone) of the old Cross Gravestone (`prop.gravestone_cross`).",
+        "2": "Kit refresh, wave 6. Drawn again: worn steps, a block with cut corners and a niche sunk under a point, a slender cross; grey: flared ends, sand: lobed ends, dark: a ring round the crossing. Boxes as before."
       },
       "size": [
         0.59,
@@ -366,7 +367,8 @@
             1.2,
             0.056
           ]
-        ]
+        ],
+        "form": "flared"
       },
       "lods": [
         {
@@ -394,6 +396,9 @@
           "index": 1,
           "name": "sand",
           "seed": 68342,
+          "set": {
+            "form": "budded"
+          },
           "look": {
             "stone": "#b9a888",
             "moss": "#7a7a48",
@@ -404,6 +409,9 @@
           "index": 2,
           "name": "dark",
           "seed": 68343,
+          "set": {
+            "form": "ringed"
+          },
           "look": {
             "stone": "#6a6d6c",
             "moss": "#4f5a38",

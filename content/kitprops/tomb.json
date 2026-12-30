@@ -109,21 +109,67 @@
       "id": "kit.tomb.candles",
       "displayName": "Burned-down Candles",
       "category": "Gothic",
-      "assetVersion": 1,
-      "notes": { "1": "First version: seven candles of uneven height in one pool of wax, their wicks out, as the old ones' were. Nobody collides with it." },
+      "assetVersion": 2,
+      "notes": {"1": "First version: seven candles of uneven height in one pool of wax, their wicks out, as the old ones' were. Nobody collides with it.", "2": "Kit refresh, wave 6. Drawn again: runs of wax down the sides, uneven rims, a pool in tongues; beeswax: dished, tallow and red: slumped to one side."},
       "size": [0.581, 0.4, 0.556],
       "collide": "none",
       "surface": "plastic",
       "detail": "plastic",
       "generator": {
         "kind": "candles",
-        "candles": [[-0.03, -0.02, 0.066, 0.392], [0.12, 0.09, 0.058, 0.29], [-0.16, 0.09, 0.054, 0.23], [0.1, -0.14, 0.052, 0.255], [-0.13, -0.15, 0.048, 0.15], [0.21, -0.03, 0.043, 0.12], [0.0, 0.2, 0.046, 0.175]]
+        "candles": [
+          [
+            -0.03,
+            -0.02,
+            0.066,
+            0.392
+          ],
+          [
+            0.12,
+            0.09,
+            0.058,
+            0.29
+          ],
+          [
+            -0.16,
+            0.09,
+            0.054,
+            0.23
+          ],
+          [
+            0.1,
+            -0.14,
+            0.052,
+            0.255
+          ],
+          [
+            -0.13,
+            -0.15,
+            0.048,
+            0.15
+          ],
+          [
+            0.21,
+            -0.03,
+            0.043,
+            0.12
+          ],
+          [
+            0.0,
+            0.2,
+            0.046,
+            0.175
+          ]
+        ],
+        "sides": 8,
+        "runs": 2,
+        "rim": "slumped"
       },
       "lods": [{ "distance": 0 }, { "distance": 10 }, { "distance": 28 }],
       "variants": [
         { "index": 0, "name": "tallow", "seed": 62231, "look": { "wax": "#e6dcc2", "old": "#b39a6c" } },
-        { "index": 1, "name": "beeswax", "seed": 62232, "look": { "wax": "#d9a94a", "old": "#8a5f22" } },
-        { "index": 2, "name": "red", "seed": 62233, "look": { "wax": "#a83428", "old": "#5e1e18" } }
+        { "index": 1, "name": "beeswax", "seed": 62232, "set": {"runs": 1, "rim": "dished"}, "look": { "wax": "#d9a94a", "old": "#8a5f22" } },
+        { "index": 2, "name": "red", "seed": 62233, "set": {"runs": 2}, "look": { "wax": "#a83428", "old": "#5e1e18" } }
       ]
     }
   ]

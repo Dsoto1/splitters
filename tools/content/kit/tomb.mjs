@@ -8,6 +8,8 @@ import { cross, norm } from '../env/mesh.mjs';
 import { Mesh, bare, board, box, clamp01, groundShade, hex, mix3, quadN, scale3, triN } from './geom.mjs';
 import { along, fan, fill, ringAt, skin, tube } from './vessel.mjs';
 
+const TURN = Math.PI * 2;
+
 // ---------------------------------------------------------------- coins
 
 /** One coin lying at `c`, radius `r`, `t` thick, tipped by `tip` toward `yaw`: its edge, its face with a rim. */
@@ -75,41 +77,61 @@ export function coinBagMesh(seed, size, g, look, level) {
 // ---------------------------------------------------------------- candles
 
 /**
- * Candles stood together on a stone and burned down unevenly, wax run down their sides into one pool. Their wicks are out
- * (as the old ones' were). Settings `g`: `candles` [[x, z, radius, height], …] in metres; `flame` (its height, m): they burn instead, a still
- * flame on each and the wax warm under it, all of it painted: no light, no flicker. `look`: `wax`, `old` (wax gone brown), `warm` (under a flame).
+ * Candles stood together on a stone and burned down unevenly, wax run down their sides in runs that end in drops, into one pool that has set round their feet. Their wicks are out
+ * (as the old ones' were). Settings `g`: `candles` [[x, z, radius, height], …] in metres; `sides`, `runs` (how many down a candle); `rim` ('dished' | 'slumped': one side melted lower);
+ * `flame` (its height, m): they burn instead, a still flame on each and the wax warm under it, all of it painted: no light, no flicker. `look`: `wax`, `old` (wax gone brown),
+ * `warm` (under a flame).
  */
 export function candlesMesh(seed, size, g, look, level) {
   const [w, h, d] = size;
   const r = rng(seed);
   const m = new Mesh();
+  const near = level === 0;
   const [wax, old] = [hex(look.wax), hex(look.old)];
   const n1 = noise3(seed + 3);
-  const tone = (p, k) => scale3(mix3(wax, old, clamp01(0.45 - p[1] * 1.9 + n1(p[0] * 12, p[1] * 7, p[2] * 12) * 0.35)), k * groundShade(p[1], 0.06, 0.8));
+  const tone = (p, k) => scale3(mix3(wax, old, clamp01(0.34 - p[1] * 1.9 + n1(p[0] * 9, p[1] * 5, p[2] * 9) * 0.25)), k * groundShade(p[1], 0.06, 0.82));
   const warm = g.flame ? hex(look.warm ?? '#ffc872') : null;
-  /** The wax of a candle `H` high: lit through from its flame, down to 7 cm under it. */
-  const lit = (p, k, H) => (warm ? mix3(tone(p, k), warm, 0.72 * clamp01(1 - (H - p[1]) / 0.07) ** 1.5) : tone(p, k));
-  const seg = [16, 9, 7][level];
-  const pool = Array.from({ length: seg }, (_, i) => { const a = (i / seg) * Math.PI * 2; const k = level === 0 ? 0.88 + 0.12 * Math.abs(Math.cos(a * 2.5 + seed)) : 1; return [Math.cos(a) * w * 0.5 * k, 0, Math.sin(a) * d * 0.5 * k]; });
-  skin(m, [pool, pool.map((p) => [p[0] * 0.9, 0.014, p[2] * 0.9])], (p) => tone(p, 0.95), { wrap: true, hard: [0, 1] });
-  fan(m, pool.map((p) => [p[0] * 0.9, 0.014, p[2] * 0.9]), [0, 1, 0], (p) => tone(p, 0.98));
+  /** The wax of a candle `H` high: lit through from its flame, down to 9 cm under it. */
+  const lit = (p, k, H) => (warm ? mix3(tone(p, k), warm, 0.72 * clamp01(1 - (H - p[1]) / 0.09) ** 1.5) : tone(p, k));
+  // The pool: tongues of wax that ran out between the candles, its edge thick and round.
+  const seg = [20, 9, 7][level];
+  const [t1, t2] = [r.range(0, 6), r.range(0, 6)];
+  const out = (a) => (near ? 0.87 + 0.09 * Math.sin(a * 3 + t1) + 0.05 * Math.sin(a * 5 + t2) : 0.94);
+  const pool = (k, y) => Array.from({ length: seg }, (_, i) => { const a = (i / seg) * TURN; return [Math.cos(a) * w * 0.5 * out(a) * k, y, Math.sin(a) * d * 0.5 * out(a) * k]; });
+  const edge = near ? [[0.985, 0], [1, 0.004], [0.975, 0.01], [0.9, 0.014]] : [[1, 0], [0.9, 0.014]];
+  skin(m, edge.map(([k, y]) => pool(k, y)), (p) => tone(p, 0.97), { wrap: true });
+  fan(m, pool(...edge[edge.length - 1]), [0, 1, 0], (p) => tone(p, 1));
   for (const [x, z, R, H] of level === 2 ? g.candles.slice(0, 4) : g.candles) {
-    const sides = [9, 6, 4][level];
-    const a = r.range(0, 1);
-    const at = (k, y, run) => ringAt((q) => R * k * (1 + (run && level === 0 ? 0.09 * Math.max(0, Math.cos(q * 3 + a * 9)) : 0)), y, sides, a).map((p) => [p[0] + x, p[1], p[2] + z]);
-    if (level > 0) {
+    const sides = [g.sides, 6, 4][level];
+    const a0 = r.range(0, 1);
+    if (!near) {
+      const at = (k, y) => ringAt(R * k, y, sides, a0).map((p) => [p[0] + x, p[1], p[2] + z]);
       skin(m, [at(1.08, 0.012), at(0.97, H)], (p) => lit(p, 1, H), { wrap: true });
       fan(m, at(0.97, H), [0, 1, 0], (p) => lit(p, 1.08, H));
       if (g.flame) flame(m, x, H - 0.004, z, g.flame, level);
       continue;
     }
-    // Foot, shaft with the wax that ran, the lip, and the hollow the flame left.
-    const lip = r.range(0.004, 0.012);
-    skin(m, [at(1.22, 0), at(1.04, 0.035, true), at(1, H * 0.62, true), at(0.96, H, false)], (p) => lit(p, 1, H), { wrap: true });
-    skin(m, [at(0.96, H), at(0.6, H - lip - 0.008), at(0, H - lip - 0.01)], (p, n, b) => lit(p, b || p[1] < H - 0.004 ? 0.92 : 1.12, H), { wrap: true, hard: [0] });
-    const top = Math.min(H - lip - 0.008 + 0.028, h - 0.001);
-    tube(m, [[x, H - lip - 0.01, z], [x + 0.004, top, z + 0.003]], [0.0045, 0.0035], 3, () => scale3(hex('#1c1611'), 1), { caps: false });
-    if (g.flame) flame(m, x + 0.003, H - lip + 0.002, z + 0.002, g.flame, 0);
+    // The shaft, its foot swelling into the pool, its rim melted unevenly, and the hollow the flame left.
+    const low = r.range(0, TURN);
+    const dip = Math.min(H * 0.12, g.rim === 'slumped' ? 0.03 : 0.009);
+    const rim = (a) => H - dip * (0.5 + 0.5 * Math.cos(a - low)) ** 2;
+    const at = (k, y) => ringAt(R * k, y, sides, a0).map((p, i) => [p[0] + x, typeof y === 'function' ? y((i / sides) * TURN + a0) : p[1], p[2] + z]);
+    skin(m, [at(1.3, 0.008), at(1.06, 0.03), at(0.98, (a) => rim(a) - 0.009), at(0.9, rim)], (p) => lit(p, 1, H), { wrap: true });
+    skin(m, [at(0.9, rim), at(0.72, (a) => rim(a) - 0.005), at(0.02, H - dip - 0.014)], (p, n, b) => lit(p, b ? 0.95 : 1.08, H), { wrap: true });
+    // The runs, most of them from the rim's low side: thin above, a drop where each stopped.
+    for (let i = 0; i < g.runs; i++) {
+      const a = low + (i ? r.range(0.7, 1.1) * i * (i % 2 ? 1 : -1) : 0);
+      const [y0, y1] = [rim(a) - 0.004, i % 3 === 0 ? 0.016 : H * r.range(0.25, 0.6)];
+      const q = R * r.range(0.13, 0.19);
+      const on = (y, k, bend = 0) => [x + Math.cos(a + bend) * R * k, y, z + Math.sin(a + bend) * R * k];
+      const mid = y0 + (y1 - y0) * 0.45;
+      const sway = r.range(-0.12, 0.12);
+      tube(m, [on(y0, 0.9), on(mid, 0.985, sway), on(y1 + q * 0.4, 1.02, sway), on(y1 - q * 0.9, 0.96, sway)], [q * 0.6, q * 0.85, q * 1.25, q * 0.4], 4, (p) => lit(p, 1.05, H), { up: [Math.cos(a), 0, Math.sin(a)] });
+    }
+    const foot = H - dip - 0.016;
+    const top = g.flame ? H - dip + 0.012 : Math.min(H + 0.018, h - 0.001);
+    tube(m, [[x, foot, z], [x + 0.005, top, z + 0.004]], [0.004, 0.003], 3, () => hex('#1c1611'), { caps: true });
+    if (g.flame) flame(m, x + 0.003, H - dip + 0.001, z + 0.002, g.flame, 0);
   }
   return fill(m, size);
 }
@@ -117,12 +139,12 @@ export function candlesMesh(seed, size, g, look, level) {
 /** A still flame, its foot at `y`: a drop, orange at its foot and tip, pale in its belly. Painted: it gives no light. (Its normals look up, so no side of it lies in shade.) */
 function flame(m, x, y, z, high, level) {
   const sides = [6, 4, 3][level];
-  const colours = [hex('#f08a2c'), hex('#ffe9b0'), hex('#ffd074'), hex('#ffa63c')];
-  const rows = [[0.12, 0], [0.19, 0.26], [0.13, 0.6], [0, 1]].filter((_, i) => level < 2 || i !== 2);
+  const [foot, belly, upper, tip] = [hex('#f08a2c'), hex('#ffe9b0'), hex('#ffd074'), hex('#ffa63c')];
+  const rows = [[[0.08, 0, foot], [0.18, 0.2, belly], [0.15, 0.52, upper], [0.055, 0.83, tip], [0, 1, tip]], [[0.12, 0, foot], [0.19, 0.26, belly], [0.13, 0.6, upper], [0, 1, tip]], [[0.12, 0, foot], [0.19, 0.26, belly], [0, 1, tip]]][level];
   bare(m, () => {
-    const ids = rows.map(([k, t], i) => Array.from({ length: k ? sides : 1 }, (_, s) => {
-      const a = (s / sides) * Math.PI * 2;
-      return m.vertex([x + Math.cos(a) * k * high, y + t * high, z + Math.sin(a) * k * high], [0, 1, 0], [0, 0], colours[t < 1 ? i : 3]);
+    const ids = rows.map(([k, t, c]) => Array.from({ length: k ? sides : 1 }, (_, s) => {
+      const a = (s / sides) * TURN;
+      return m.vertex([x + Math.cos(a) * k * high, y + t * high, z + Math.sin(a) * k * high], [0, 1, 0], [0, 0], c);
     }));
     for (let i = 0; i + 1 < rows.length; i++) for (let s = 0; s < sides; s++) {
       const [a, b] = [ids[i][s], ids[i][(s + 1) % sides]];
