@@ -80,6 +80,9 @@ const MAIN_THREAD_FLOWS = new Set(['setpieces', 'physicsfx', 'beams', 'tracers',
 /** The Gravity Inverter's projectile (content/throwables.json), for the flicker check's `inverter` moment to plant one. */
 /** The Rewind Mine's projectile, for the flicker check's `rewind` and `rewindsplit` moments to lay some. */
 const REWIND_SPEC = JSON.parse(readFileSync(new URL('../content/throwables.json', import.meta.url), 'utf8')).throwables.find((t) => t.kind === 'rewind').projectile;
+// The owner's announcer lines (content/owner-audio.json): what ships, and what the game loads (all but the ones switched off).
+const VOICE_LINES = Object.values(JSON.parse(readFileSync(new URL('../content/owner-audio.json', import.meta.url), 'utf8')).announcer);
+const VOICE_LINES_ON = VOICE_LINES.filter((l) => !l.disabled).length;
 const INVERTER_SPEC = JSON.parse(readFileSync(new URL('../content/throwables.json', import.meta.url), 'utf8')).throwables.find((t) => t.kind === 'inverter').projectile;
 /** The props by Kenney and Quaternius (content/legacy-packs.json): on maps that have one, never offered for a new placement. */
 const LEGACY_PROPS = Object.values(JSON.parse(readFileSync(new URL('../content/legacy-packs.json', import.meta.url), 'utf8')).packs).flat().flatMap((f) => (f.startsWith('props/') ? [`prop.${f.slice(6, -4)}`] : []));
@@ -13046,9 +13049,9 @@ async function offlineFlow(browser) {
   const bodies = boom.heard.filter((h) => h.caption === null);
   check(boom.heard.length >= 4 && boom.mixed >= 4 && bodies.length === 1 && boom.heard.filter((h) => h.caption === 'explosion.debris').length === boom.heard.length - 1 && !!rumble && Math.abs(rumble.delay - 30 / 343) < 0.01, `a big blast plays its layers: body, crack, delayed low-passed rumble, debris (${JSON.stringify(boom)})`);
   // The owner's announcer lines load after the game's sounds, and decode (Ogg Opus).
-  await page.waitForFunction(() => window.__audio.stats.voice + window.__audio.stats.voiceFailed >= 38, null, { timeout: T(30000) }).catch(() => {});
+  await page.waitForFunction((n) => window.__audio.stats.voice + window.__audio.stats.voiceFailed >= n, VOICE_LINES_ON, { timeout: T(30000) }).catch(() => {});
   const voice = await page.evaluate(() => ({ voice: window.__audio.stats.voice, failed: window.__audio.stats.voiceFailed }));
-  check(voice.voice === 38 && voice.failed === 0, `the announcer's 38 lines (40 shipped, 2 switched off) load and decode (${JSON.stringify(voice)})`);
+  check(VOICE_LINES_ON > 0 && voice.voice === VOICE_LINES_ON && voice.failed === 0, `the announcer's ${VOICE_LINES_ON} lines (${VOICE_LINES.length} shipped, ${VOICE_LINES.length - VOICE_LINES_ON} switched off) load and decode (${JSON.stringify(voice)})`);
   // No music in a match (browser tests leave it off anyway; ?music=1 below turns it on).
   check((await page.evaluate(() => window.__music?.debug().tracks.length ?? 0)) === 0, 'no music plays in a match');
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
