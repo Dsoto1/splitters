@@ -36154,7 +36154,10 @@ async function dodgerollFlow(browser) {
   await drive(0, 0, CROUCH);
   check(await meWait(page, (m, me) => !me.move.dodge, null, 2), 'the roll ends');
   const roll = await latched();
-  check(roll.to.z - roll.from.z > 2.6 && roll.to.z - roll.from.z < 4.5, `it rolled about 3 m ahead (${(roll.to.z - roll.from.z).toFixed(2)} m)`);
+  // (Where the roll itself ended, as the step's burst above: the crouched walk after it comes on top, and on a slow machine it
+  // had walked 2 m more by the time it was asked.)
+  const rolled = (roll.end ?? roll.to).z - roll.from.z;
+  check(rolled > 2.6 && rolled < 4.5, `it rolled about 3 m ahead (${rolled.toFixed(2)} m)`);
   check(roll.raise > 0 && roll.stance === 1, `the gun was down for it (raise ${roll.raise}), at crouch height`);
   check(await meWait(page, (m, me) => me.move.stance === 1, null, 1), 'crouched again after it');
   const ownRoll = await page.evaluate(() => window.__ownDodge);
@@ -36184,8 +36187,16 @@ async function dodgerollFlow(browser) {
   await simWait(page, (m, me, a) => m.combatants().find((c) => c.slot === a).move.stance === 1, bot, T(10000));
   await sim(page, (m, me, a) => void (m.combatants().find((c) => c.slot === a).queue.once = 262144), bot);
   const drawnRoll = await page.waitForFunction(() => window.__tumble > 1, null, { timeout: T(20000), polling: 'raf' }).then(() => true, () => false);
+  // (Not drawn: what the match and the page had of the body, to tell a roll that never began from one not drawn; run 52728838949.)
+  const undrawn = drawnRoll ? '' : `; match ${await sim(page, (m, me, a) => {
+    const c = m.combatants().find((x) => x.slot === a);
+    return JSON.stringify({ alive: c.alive, bot: c.bot?.state, move: c.move, asked: { fwd: c.queue.fwd, btn: c.queue.btn, once: c.queue.once, waiting: c.queue.length }, tick: m.tick, phase: m.phase });
+  }, bot)}; page ${await page.evaluate((s) => {
+    const a = window.__cs.view.avatars.get(s);
+    return JSON.stringify({ body: !!a, anim: a?.anim?.constructor?.name, posed: a?.anim?.posed, culled: a?.culled, behind: a?.behind, shown: a?.root?.isEnabled?.(), frames: window.__cs.view.scene.getFrameId(), phase: window.__cs.phase() });
+  }, bot)}`;
   await sim(page, (m) => void (m.step = m.__rollStep));
-  check(drawnRoll, `another body is drawn rolling (turned ${(await page.evaluate(() => window.__tumble)).toFixed(2)} rad)`);
+  check(drawnRoll, `another body is drawn rolling (turned ${(await page.evaluate(() => window.__tumble)).toFixed(2)} rad${undrawn})`);
   await sim(page, (m, me, a) => void Object.assign(m.combatants().find((c) => c.slot === a).queue, { fwd: 0, btn: 0 }), bot);
   check(await page.waitForFunction((s) => (window.__cs.view.avatars.get(s)?.anim?.tumble ?? 1) === 0, bot, { timeout: T(10000) }).then(() => true, () => false), 'and upright again after it');
   // Pictures (DODGEROLL_PICS): frames held at points through a step and a roll (each is a fraction of a second; a
