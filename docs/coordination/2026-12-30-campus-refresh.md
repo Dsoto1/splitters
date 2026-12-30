@@ -93,3 +93,9 @@ Not on the list, and why:
 - The oak doors (over 180 places) are flat boards with iron straps; they were accepted with the door work.
 - `prop.hp_bed` (6) is soft and rounded, a community model and not one of our kits.
 - Good as they are: lamps, headstones, memorials, class stones, rifle rack, piano, rugs, potted plants, class photographs, lockers, showers, stair rails, cold room, organ, tennis court.
+
+## After the join (30 December 2026)
+
+The two redrawn street lamps on the campus after the one rebuild, by day and at night, High and Low: the glass glows at night, on its old place.
+
+![Cast-iron Lamp Post and Street Lantern](2026-12-30-campus-refresh/lamps-after-join.jpg)
