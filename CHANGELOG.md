@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Hosting a match with a big crowd sends less: the copies of the match that one friend keeps, to carry it on if you leave, take less than half the data they did.
 - MapMaker: five pieces for a manor. A wall bookcase as high as a storey, a ladder to lean on it, a great chandelier whose candles glow at night, a longcase clock, and long curtains tied back.
 - MapMaker: new hanging pieces, 1 m and 2 m wide: a leaf edge for roofs (green palm, dry palm, thatch) that joins without a seam, dyed cloth in soft folds that takes a tint, and vine strands without a net.
 - MapMaker: a River Canoe, 5.6 m long, empty or loaded with dyed cloth. You can jump into it.
