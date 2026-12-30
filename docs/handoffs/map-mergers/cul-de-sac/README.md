@@ -1,33 +1,76 @@
 # The Cul-de-sac
 
-Atomic Court and Maple Court in one. One asphalt circle, six homes, no road in or out.
+Atomic Court and Maple Court in one: one asphalt circle, six homes, no road in or out. 6 against 6, Team Deathmatch, Capture the Flag, Deathmatch. Both maps stay as they are; this draft is on no list.
 
-## Where the build stands (30 December): light, colours and edges
+## How to play it
 
-Not playable yet: no map file is here, and only Teal's kitchen has its first pieces. The plan it grew from is below, with that day's numbers.
+**It needs a build of `main` from 30 December or later. The released v0.13.0 refuses it:** the file is format 82 (v0.13.0 reads up to 80), and ten of its pieces are newer than that release.
 
-![The board beside the build, High and Low](look.jpg)
+You need [The_Cul-de-sac.cmap.json](The_Cul-de-sac.cmap.json) on your computer.
 
-- **Light:** fixed at 15:30, a few clouds. Nearer to the board, still cooler and greyer than its golden light.
-- **Colours:** Teal, Coral, Yellow, White and Sage in lighter tints; Butter is now red brick. Roofs grey or brown shingles.
-- **Edges:** white pickets toward the circle, hedges in front of the board fence.
-- **Insides:** each open home has its own wall colour, light ceilings and lamps.
-- **Truck:** the flatbed in sand with a cream and orange box.
+1. On the main menu, **MAPMAKER**.
+2. **FILE**, then **Import file…**, and pick the file. The top bar now says The Cul-de-sac.
+3. **FILE**, then **Save**. The first time, a window "Save your map" asks for a name: **SAVE**.
+4. The small **▾** beside **PLAY TEST**: set Bots to **11 bots**.
+5. **▶ PLAY TEST** (or F5). It opens in Team Deathmatch.
+6. To leave: **Esc**, then **BACK TO MAPMAKER**.
+7. For Capture the Flag or Deathmatch: main menu, **Custom Match**; the map is at the bottom of the map list under **YOUR MAPS**; pick it, then **CTF** or **DM**, then **START MATCH**.
+8. Another day: **MAPMAKER**, **FILE**, **Open…**, then **THE CUL-DE-SAC**.
 
-Not right yet: the kitchen picture looks out on a hedge and not on the pool as the board does; the tree house is small and far from the pool's edge; the parasol's table and the checker floor are coarser and harder than the board's; the kerb still shows corners; fighters indoors have not been judged.
+![In play, from a team's start](play.jpg)
 
-| Bots, 6 against 6 | First hit of the match, every run | Other |
+Steps 1 to 6 and 8, and step 7 with Capture the Flag, were clicked through by a script with this very file in the build GitHub published for `main` 9c511d8efe. No page errors. Not tried: Deathmatch by step 7, a full match in the browser (this machine draws too slowly), the public site, a controller, split screen.
+
+## Pictures
+
+![Nine views](pictures.jpg)
+
+![A dark and a light fighter indoors, High and Low](fighters.jpg)
+
+- **Light:** fixed at 09:15, clear sky, sun behind the player on White's porch. The board's gold is warmer.
+- **Indoors:** both fighters stand out in the kitchen and upstairs. The light one upstairs, against the pale wall, has the least contrast.
+- **On Low** the kitchen's far wall and floor go nearly white; the checker still shows.
+- **Truck:** our flatbed with a painted box; the cab stays army sand.
+- **Kitchen:** the pool shows only at the edge of the back door.
+
+## Ways, measured on this file
+
+| Way | Length | Sprinting |
 |---|---|---|
-| Team Deathmatch, seeds 1 to 3, then swapped | 8.9, 7.5, 7.3; 8.1, 8.2, 6.8 s | kills Embers : Tide 228 : 242 |
-| Capture the Flag, the same | 9.5, 7.5, **4.6**; 8.5, **5.9**, 7.6 s | kills 314 : 288, captures 6 : 13; both flags away 25, 0, 3, 6, 7, 2 % of the time |
-| Deathmatch, seeds 1 to 6 | 3.0, **1.7**, **2.0**, 3.7, **2.8**, 3.0 s | the aim is 3 s or later |
+| Garage, circle, garage | 95 m | 12.1 s |
+| Start to the middle, Embers / Tide | 48 / 46 m | 6.2 / 5.9 s |
+| Gardens by the tree house | 132 m | 16.9 s |
+| Gardens by White | 132 m | 16.9 s |
+| Start to the tree house's ladder, Embers / Tide | 59 / 61 m | 7.6 / 7.8 s |
+| Through any of the four open homes | 18 m | 2.3 s |
 
-- **Still to mend:** two Capture the Flag runs under 6 s, three Deathmatch runs under 3 s.
-- **Bots staying in the bases:** when both flags are taken at once, each carrier waits at home and the rest guard. In an earlier run of nearly this build (seed 3) both flags were away 93 % of the time; in these six at most 25 %. Maple Court shows it too (6 to 17 %). It comes from the bots' play; the flags' places make it likelier or rarer.
-- **Lines:** the longest a body's width wide is 59 m (was 74). Thin slits reach 79 m; 0.31 % of all pairs of places see each other over more than 45 m (was 0.65 %).
-- **Cost in the views taken:** High 75 to 109 draws, 261,000 to 374,000 triangles; Low 46 to 76 draws, 88,000 to 181,000 triangles.
+No start sees an enemy start. The longest open line a body wide is 58 m. Bots don't climb to the tree house's pickup.
+
+## Bots, 6 against 6, four minutes each, every match shown
+
+| Mode | First hit of the match | Other |
+|---|---|---|
+| Team Deathmatch, seeds 1 to 3, then sides swapped | 9.9, 8.9, 7.7; 7.7, 10.1, 8.3 s | kills Embers : Tide 249 : 243 |
+| Capture the Flag, seeds 1 to 6, then swapped | **4.7**, 9.3, 6.6, **5.5**, 10.3, 6.0; 10.1, 7.9, 9.3, 9.9, 10.6, 6.9 s | captures 32 : 24; both flags away 2 to 7 % of the time |
+| Deathmatch, 12 bots, seeds 1 to 10, 36 s each | 3.8, 3.8, 3.6, 3.7, 3.7, **1.5**, 4.2, **2.9**, 3.5, 3.2 s | three other sets of starts were worse |
+
+- **Still early:** two of twelve Capture the Flag matches meet before 6 s, two of ten Deathmatches before 3 s.
+- **For the Capture the Flag pass:** when both flags are taken at once, each carrier waits at home and the rest guard. An earlier build stood like that 93 % of a match (seed 3), and one trial with other flag places 91 %. The flags' places here make it rare; the cause is the bots' play. No bot was changed.
+- These matches ran in the simulation on this branch's code, not on 9c511d8efe.
+
+## Cost, in the nine views and with fighters
+
+| | Draws | Triangles |
+|---|---|---|
+| High | 71 to 115 | 270,000 to 486,000 (most: Teal upstairs with two fighters) |
+| Low, five views | 43 to 78 | 97,000 to 225,000 |
+| Maple Court, High, the limit | 224 | 580,000 |
+
+MapMaker says "budget ok" and shows three warnings: one start a team lies within 20 m of its flag, so Capture the Flag leaves it out (twice), and 42 small places where two surfaces lie in one plane.
 
 # The plan, as accepted
+
+Kept as it was. The build has since been turned a quarter, so the plan's north is the map's west; the numbers that count now are above.
 
 **The walls, hedges, doors and stairs stood as a rough draft, so the numbers below were measured in the game and not guessed.**
 
@@ -101,8 +144,4 @@ The limit is Maple Court's. That leaves about 80 draws and 130,000 triangles at 
 - **Cars of the board's age:** our family car, pickup and beetle stand in.
 - **Yellow flowered wallpaper, gingham curtains, geranium and hydrangea pots:** none; nearest are the damask wallpaper with a tint, plain blocks, and small plants in brick beds.
 
-None of these stops the build. No new piece is asked for before the plan is accepted.
-
-## Next
-
-Mend the early first hits, furnish the four open homes, last pictures and bots, then import, Save and PLAY TEST in MapMaker, and the play file with its exact clicks.
+None of these stopped the build.
