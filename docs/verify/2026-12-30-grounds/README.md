@@ -139,3 +139,11 @@ Each is 3.4 m long with a back 1.15 m high, 2.6 m from the start, on the side th
 ## Draw calls
 
 11 starts, 4 ways each, the approved campus against steps 156 to 164, the least of five frames: High median 189 to 193, highest 376 to 389; Low 146 to 147, highest 310 to 319. Triangles: High 1.42 to 1.43 million, Low 0.75 to 0.73 million.
+
+## Low by day, High at night
+
+![Nine views on Low, six at night on High](11-low-and-night.jpg)
+
+## Doors, in a match
+
+One match of six minutes, 32 against 32 (capture the flag), the same seed: doors opened 103 times before and 14 now, walks through a door 212 and 250. Nobody pressed twice or for nothing. One bot stood three times for 8 to 14 s beside the red barn's open door; the same bot did so three times on the map with automatic doors.
