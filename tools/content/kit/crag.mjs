@@ -163,7 +163,7 @@ function rockColour(seed, look, open) {
     const side = p[0] + p[2] * 0.7;
     const patch = clamp01(0.12 + 2.1 * n(side * 0.5 + 3, p[1] * 0.22, 4) + (tag.warm ?? 0));
     const streak = n(side * 2.3, p[1] * 0.35, 8);
-    let c = mix3(rock, warm, patch * 0.9);
+    let c = mix3(rock, warm, patch * 0.8);
     c = scale3(c, (tag.tone ?? 1) * (1 + 0.3 * streak + 0.09 * n(p[0] * 0.4, p[1] * 2.6, 5) + 0.07 * n(p[0] * 2.7, p[1] * 2.7, p[2] * 2.7)));
     const o = clamp01((open(p, q) - 0.12) / 0.72);
     c = mix3(crack, c, 0.05 + 0.95 * o ** 1.1);
@@ -172,9 +172,9 @@ function rockColour(seed, look, open) {
   };
 }
 
-/** A polygon cut along the lines `k` = a whole number of `step`s: its parts. */
-function sliced(t, k, step) {
-  const v = t.map((p) => p[k]);
+/** A polygon cut along the lines where `of` a point is a whole number of `step`s: its parts. */
+function sliced(t, of, step) {
+  const v = t.map(of);
   const out = [];
   for (let i = Math.floor(Math.min(...v) / step); i * step < Math.max(...v) - 1e-6; i++) {
     let p = t;
@@ -182,7 +182,7 @@ function sliced(t, k, step) {
       const q = [];
       for (let e = 0; e < p.length; e++) {
         const [a, b] = [p[e], p[(e + 1) % p.length]];
-        const [da, db] = [(a[k] - at) * s, (b[k] - at) * s];
+        const [da, db] = [(of(a) - at) * s, (of(b) - at) * s];
         if (da >= 0) q.push(a);
         if ((da > 0 && db < 0) || (da < 0 && db > 0)) q.push(a.map((w, x) => lerp(w, b[x], da / (da - db))));
       }
@@ -192,6 +192,9 @@ function sliced(t, k, step) {
   }
   return out;
 }
+
+/** A number from -1 to 1 for a place, the same every time. */
+const chip = (p, q) => { const v = Math.sin(p[0] * 12.9898 + p[1] * 78.233 + p[2] * 37.719 + q * 4.1) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
 
 /**
  * The faces as a mesh, flat, or smooth over edges flatter than `soft` (a cosine). A large face that stands is cut into cells (`cell`: m along, m up), so it carries the
@@ -217,8 +220,16 @@ function drawn(faces, colour, { soft = null, cell = null } = {}) {
     } else if (cell && area > 0.45 && Math.abs(f.n[1]) < 0.5) {
       const k = Math.abs(f.n[0]) > Math.abs(f.n[2]) ? 2 : 0;
       const at = new Map();
-      for (const strip of sliced(f.t, k, cell[0])) for (const part of sliced(strip, 1, cell[1])) {
-        fan(part.map((p) => { const q = key(p); if (!at.has(q)) at.set(q, m.vertex(p, f.n, [0, 0], colour(near(p, 0.05), f.n, f.tag))); return at.get(q); }));
+      const tint = (p) => { const q = key(p); if (!at.has(q)) at.set(q, colour(near(p, 0.05), f.n, f.tag)); return at.get(q); };
+      // (Cells at a slant, or they would read as bricks; every facet tilted a little and of its own tone, as chipped rock is.)
+      for (const strip of sliced(f.t, (p) => p[k] + 0.22 * p[1], cell[0])) for (const part of sliced(strip, (p) => p[1] - 0.45 * p[k], cell[1])) {
+        for (let i = 1; i + 1 < part.length; i++) {
+          const t = [part[0], part[i], part[i + 1]];
+          if (Math.hypot(...areaNormal(t)) < 2e-5) continue;
+          const [a, b, c] = [1, 2, 3].map((q) => chip(middle(t), q));
+          const n = norm([f.n[0] + 0.14 * a, f.n[1] + 0.1 * b, f.n[2] + 0.14 * c]);
+          m.tri(...t.map((p) => m.vertex(p, n, [0, 0], scale3(tint(p), 1 + 0.07 * b))));
+        }
       }
     } else fan(f.t.map((p) => m.vertex(p, f.n, [0, 0], colour(near(p, 0.3), f.n, f.tag))));
   }
@@ -230,9 +241,10 @@ function drawn(faces, colour, { soft = null, cell = null } = {}) {
 /**
  * The blocks of a stretch of wall `L` long and `g.tall` high: upright cracks first (`g.wide`: how far apart), each a little out of plumb, then every column between
  * two of them broken across at up to `g.breaks` heights of its own, at a slant, half a metre or more from its neighbour's. How far the wall stands out swells and
- * shrinks along it (buttresses), each column's face turned a little on its own; what lies higher in a column stands back a little (`g.back`).
+ * shrinks along it (buttresses), each column's face turned a little on its own; what lies higher in a column stands back a little (`g.back`). `g.deep`: how far
+ * in a block goes, past the rock behind.
  */
-function blocksOf(seed, L, g) {
+function blocksOf(seed, L, g, level) {
   const r = rng(seed);
   const n = noise3(seed + 21);
   const H = g.tall;
@@ -262,23 +274,27 @@ function blocksOf(seed, L, g) {
     const top = H + 0.85 * clamp01(0.4 + 1.6 * n(mid * 0.9, 7, 1));
     const lines = [0, ...heights, top];
     const slant = lines.map((_, k) => (k === 0 || k === lines.length - 1 ? 0 : r(-0.22, 0.22)));
-    const own = swell(mid) + r(-g.rough, g.rough);
+    const own = Math.min(g.front[1] - 0.12, Math.max(g.front[0] + 0.12, swell(mid) + r(-g.rough, g.rough)));
     const turn = r(-0.24, 0.24);
     const tone = r(0.9, 1.08);
     let set = 0;
     for (let b = 0; b + 1 < lines.length; b++) {
       const [y0, y1] = [lines[b], lines[b + 1]];
-      if (b) set += r(-0.4, 1) * g.back;
-      const fall = r(0, 0.05) * (y1 - y0);
-      const f = (s, y) => Math.min(g.front[1], Math.max(g.front[0], own + s * turn - set)) - (fall * (y - y0)) / (y1 - y0);
+      // (Clearly behind the block below, or clearly before it: never nearly in its plane.)
+      if (b) set += (r() < 0.25 ? -0.6 : 1) * r(0.6, 1) * g.back;
+      const fall = r(0, 0.03) * (y1 - y0);
+      const f = (s, y) => Math.min(g.front[1], own + s * turn) - set - (fall * (y - y0)) / (y1 - y0);
       // (No two sides or tops lie in one plane: columns and blocks take turns.)
-      const e = 0.012 + ((i + b) % 2) * 0.03;
-      const [e0, e1] = [i === 0 ? 0 : e, i + 2 === cracks.length ? 0 : e];
+      // (Further off they only meet: two fronts a finger apart, one over the other's edge, would shimmer from afar.)
+      const e = (level ? -0.036 : 0.012) + ((i + b) % 2) * 0.03;
+      const inset = -0.03 - (b % 2) * 0.05; // (Nor two at a piece's end.)
+      const [e0, e1] = [i === 0 ? inset : e, i + 2 === cracks.length ? inset : e];
       const foot = b ? 0.04 + (i % 2) * 0.03 : 0;
       const side = (k, y, w, s) => [crack(k, y) + w, y, f(s, y)];
       const at = [side(i, y0, -e0, -1), side(i + 1, y0, e1, 1), side(i + 1, y1, e1, 1), side(i, y1, -e0, -1)];
       at[0][1] += -foot - slant[b]; at[1][1] += -foot + slant[b]; at[2][1] += slant[b + 1]; at[3][1] -= slant[b + 1];
-      out.push({ at, back: -0.4, first: b === 0, breaks: Math.floor(r(0.6, 3.6)), column: i, ends: [i === 0, i + 2 === cracks.length], u: mid, tag: { tone: tone * r(0.97, 1.03), warm: r(-0.12, 0.12), grass: r() < 0.7 ? 1 : 0.3 } });
+      set += fall;
+      out.push({ at, back: g.deep, first: b === 0, breaks: Math.floor(r(0.6, 3.6)), column: i, ends: [i === 0, i + 2 === cracks.length], u: mid, tag: { tone: tone * r(0.97, 1.03), warm: r(-0.12, 0.12), grass: r() < 0.7 ? 1 : 0.3 } });
     }
   }
   return out;
@@ -327,19 +343,19 @@ export function cragFaceMesh(seed, size, g, look, level) {
   const [w, , d] = size;
   const back = -d / 2;
   const shape = (l) => {
-    const blocks = blocksOf(g.shape, 8, g);
+    const blocks = blocksOf(g.shape, 8, g, l);
     const faces = [];
     wallFaces(l === 2 ? columnsOf(blocks) : blocks, g.shape, l === 2 ? 1 : l, ([u, y, f]) => [u - 4, y, f], faces);
     // The rock behind: what the cracks end on, the flat ground on top, the plain back.
     const [B, T] = [back, g.tall - 0.05];
-    const K = g.front[0] - 0.12;
+    const K = g.front[0] - 0.55;
     flat(faces, [-4, T, K], [4, T, K], [4, T, B], [-4, T, B], { grass: 1 });
-    if (l < 2) flat(faces, [-4, 0, K], [4, 0, K], [4, T, K], [-4, T, K], { tone: 0.8 });
+    flat(faces, [-4, 0, K], [4, 0, K], [4, T, K], [-4, T, K], { tone: 0.8 });
     flat(faces, [4, 0, B], [-4, 0, B], [-4, T, B], [4, T, B], { tone: 0.8 });
     return faces;
   };
   const faces = shape(level);
-  const m = drawn(faces, rockColour(seed, look, openness(faces, [-8, 8])), { cell: [[0.75, 1.7], [1.5, 4], null][level] });
+  const m = drawn(faces, rockColour(seed, look, openness(faces, [-8, 8])), { cell: [[1.08, 2.5], [2, 5], null][level] });
   const n = g.strips;
   m.boxes = stripBoxes(shape(0), Array.from({ length: n + 1 }, (_, i) => -w / 2 + (w * i) / n), back, g.tall);
   return inside(m, m.boxes, size);
@@ -385,16 +401,16 @@ export function cragEndMesh(seed, size, g, look, level) {
     return [cx + Math.sin(a) * q, y, cz + Math.cos(a) * q];
   };
   const shape = (l) => {
-    const blocks = blocksOf(g.shape, L, g);
+    const blocks = blocksOf(g.shape, L, g, l);
     const wall = [];
     wallFaces(l === 2 ? columnsOf(blocks) : blocks, g.shape, l === 2 ? 1 : l, place, wall);
     const T = g.tall - 0.05;
-    const inner = [[-X, cz + R - 0.42], [cx, cz + R - 0.42], [cx + (R - 0.42) * 0.71, cz + (R - 0.42) * 0.71], [cx + R - 0.42, cz], [cx + R - 0.42, B]];
+    const inner = [[-X, cz + R - 0.85], [cx, cz + R - 0.85], [cx + (R - 0.85) * 0.71, cz + (R - 0.85) * 0.71], [cx + R - 0.85, cz], [cx + R - 0.85, B]];
     const top = (a, b) => { const t = [[-X, T, B], [a[0], T, a[1]], [b[0], T, b[1]]]; const n = norm(cross(sub(t[1], t[0]), sub(t[2], t[0]))); if (Number.isFinite(n[1]) && Math.abs(n[1]) > 0.5) wall.push({ t: n[1] > 0 ? t : [t[0], t[2], t[1]], n: [0, 1, 0], tag: { grass: 1 } }); };
     for (let i = 0; i + 1 < inner.length; i++) {
       const [a, b] = [inner[i], inner[i + 1]];
       top(a, b);
-      if (l < 2) { const t = [[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], T, b[1]], [a[0], T, a[1]]]; flat(wall, ...t, { tone: 0.7 }); }
+      flat(wall, [a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], T, b[1]], [a[0], T, a[1]], { tone: 0.7 });
     }
     flat(wall, [cx + R - 0.3, 0, B], [-X, 0, B], [-X, T, B], [cx + R - 0.3, T, B], { tone: 0.8 });
     // The rubble: the big stones against the wall, smaller ones further out.
@@ -418,7 +434,7 @@ export function cragEndMesh(seed, size, g, look, level) {
   // (Stones that would roll out of the piece's size are cut there.)
   const cut = (p) => [Math.min(X + 0.36, Math.max(-X - 0.36, p[0])), p[1], Math.min(X + 0.36, Math.max(-X - 0.36, p[2]))];
   for (const f of faces) f.t = f.t.map(cut);
-  const m = drawn(faces, rockColour(seed, look, openness(faces, [])), { cell: [[0.75, 1.7], [1.5, 4], null][level] });
+  const m = drawn(faces, rockColour(seed, look, openness(faces, [])), { cell: [[1.08, 2.5], [2, 5], null][level] });
   const near = shape(0);
   for (const f of [...near.wall, ...near.heap]) f.t = f.t.map(cut);
   const n = g.strips;
