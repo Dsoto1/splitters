@@ -411,6 +411,8 @@ manifests. No character is special-cased in code.
 |---|---|
 | Abraham Lincoln (`core.abe`) | Heavy Revolver, Lever-Action |
 | Zorp Gleebix (`core.abnormalalien`) | Laser Blaster |
+| Wolfgang Amadeus Mozart (`core.mozart`) | Flintlock Pistol |
+| Oda Nobunaga (`core.nobunaga`) | Katana |
 | The Visitor (`core.visitor`) | Laser Blaster |
 | Amelia Earhart (`core.ameliaearhart`) | Flare Gun |
 | Annie Oakley (`core.annieoakley`) | Heavy Revolver, Lever-Action |
@@ -450,6 +452,7 @@ manifests. No character is special-cased in code.
 | Capt. Elias Harrowgate (`core.unionofficer`) | Heavy Revolver, Lever-Action |
 | Astrid Stormbrand (`core.vikingf`) | Battle Axe |
 | Ulf Ravenshield (`core.vikingm`) | Battle Axe |
+| William Wallace (`core.wallace`) | Battle Axe |
 | George Washington (`core.washington`) | Flintlock Pistol |
 | Themba Ironspear (`core.zuluwarrior`) | Zulu Shield, Spear |
 
@@ -2944,6 +2947,9 @@ the Drive has the same name, so each was saved by its manifest's id (`meshy_<wor
 | Rasputin (`core.rasputin`, large) | after Annie Oakley | Heavy Revolver | Heavy Revolver | `surface: rebake` |
 | Harry Houdini (`core.houdini`) | after Rasputin | Covert Pistol | Pistol | `surface: rebake`; white sleeves in first person |
 | Amelia Earhart (`core.ameliaearhart`) | after George S. Patton | Flare Gun | Flare Gun | `skin.rigid`: the scarf's end rides the chest, not the arm |
+| William Wallace (`core.wallace`, 29 Dec) | after Cleopatra | Battle Axe | Battle Axe | nothing |
+| Oda Nobunaga (`core.nobunaga`, 29 Dec) | after Leonardo da Vinci | Katana | Katana | nothing |
+| Wolfgang Amadeus Mozart (`core.mozart`, 29 Dec) | after Benjamin Franklin | Flintlock Pistol | Flintlock Pistol | nothing |
 
 - **Extra bones.** Five downloads carry more bones than a body (hair, scarf, wings, chain, beard). The importer gives each
   one's skin to its nearest ancestor among the body's joints. Two of those were wrong in play and are set by hand: Annie
