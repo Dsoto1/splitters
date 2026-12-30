@@ -165,6 +165,35 @@ off where they were, as when they die, never on whoever takes their slot. A buil
 changes team (fix 5; `Classes.onTeamChange`), as when they leave or change class, for a bot moved to keep the teams
 even too.
 
+## One of each character
+
+Every mode (owner, 2026-11-30 and 2026-12-30; `sim/oneOfEach.ts`): in a match nobody plays a character somebody else
+plays, on either side, people and bots alike. An outfit counts as the character it dresses (`lookBase`). NPCs, the
+soldiers and creatures a map places, don't count.
+
+- **Automatic draws skip taken characters:** bots as they are added or refilled, Random characters at each spawn, and
+  Roulette's next card, streak picks, rerolls and Swap on kill. Where the match deals the characters (Random
+  characters, Roulette) those of the living are taken. Elsewhere everybody's are, down or not, and those of people who
+  watch, are away or left and may be back.
+- **Roulette:** a card on a player's hand (the next one, or on an offer not chosen from yet) that somebody else becomes
+  is dealt again from the free ones. A chosen card is kept for whoever chose it.
+- **A player's pick beats a bot's.** A bot with the character of a player who joins comes back as another at its next
+  spawn (before play begins, at once), with a name for it. Until then the player has a free character that plays the
+  same (size, health, speed), and a line says so. When a bot makes room for them it is that bot, among bots alike.
+- **Two people with the same pick:** the first in the match keeps it (one screen: the lower seat). The later one has a
+  free character that plays the same, is told, and has their own at the first spawn that finds it free. Their saved pick
+  stays as it is.
+- **Nobody has to give way in the middle of a life.** (Swap on kill, and a host who changes Bot characters during a
+  match, still change a body at once.)
+- **Casts:** the bots written into a map stay as they are written, twice in it or not, and also beside a player with the
+  same pick. In the host's own bot set the first of two alike keeps the character, and a player's pick beats both.
+- **Too few characters** (a narrow Bot characters setting with many bots): some come twice, and a line says so once.
+- **A new host** carries on with everyone's own picks (the checkpoint's `look`).
+
+Who has what is read from the match's slots when a look is chosen, never per frame, and there is no message for it: a
+spawn event, Roulette's private state and the roster carry the looks as before. The same seed deals the same
+characters. Tests: shared `oneOfEach.test.ts`.
+
 ## Player caps
 
 Each map has a **recommended** and a **most** player count for every mode it plays (free-for-all and team modes;
@@ -677,7 +706,8 @@ points.
 
 - **The core (always on).** Each player draws from their own shuffled deck of the roster (`RANDOM_LOOK_POOL`: playable,
   never retired, never NPC skins), seeded by the match seed and the slot: every look once a round, and no look again
-  within 6 deals across the end of one deck and the start of the next (`rouletteDeck`, `NO_REPEAT`). Character stats
+  within 6 deals across the end of one deck and the start of the next (`rouletteDeck`, `NO_REPEAT`). A card that is
+  somebody else's character waits in the deck (One of each character, above). Character stats
   are on (`characterStats: true` in its rules): size class, hitbox, health, speed. A **spawn card** for 2 s: "You are
   Big Bab · Large: tougher, slower" and the weapon in hand. **Spawn protection**: 2 s where no other player's hit
   hurts, ended at once by firing, throwing or a melee strike (`FX_PROTECTED` in the snapshot).

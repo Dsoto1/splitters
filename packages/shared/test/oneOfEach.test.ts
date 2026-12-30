@@ -1,0 +1,412 @@
+// One of each character at a time (owner, 2026-11-30 and 2026-12-30): one active copy of a base character in a match,
+// its outfits counted with it, whoever plays it. docs/GAME_MODES.md, "One of each character".
+import { beforeAll, describe, expect, it } from 'vitest';
+import {
+  BOT_TYPES,
+  CORE_LOOKS,
+  DEFAULT_ROULETTE_RULES,
+  DEFAULT_RULES,
+  ROULETTE_SAY_PICK,
+  RouletteDirector,
+  STREAK_PICK_KILLS,
+  TICK_RATE,
+  castAllows,
+  castLooks,
+  getLook,
+  handoffKey,
+  initPhysics,
+  lookBase,
+  randomLook,
+  rulesFromSetup,
+  setVariant,
+  validateBotSet,
+  type GameEvent,
+  type MapDocument,
+  type MatchCheckpoint,
+  type MatchRules,
+  type MatchSetup,
+  type RouletteBody,
+} from '../src/index.ts';
+import { AWAY, BotFiller, Match, initNavigation, type Combatant } from '../src/match.ts';
+import { makeMap } from './helpers.ts';
+
+beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
+
+function yard(): MapDocument {
+  const tiles = [];
+  for (let x = 0; x < 8; x++) for (let y = 0; y < 2; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
+  return makeMap(tiles, [[0, 0, 4], [50, 0, 4], [10, 0, 10], [40, 0, 10]]);
+}
+
+/** The characters two or more of the living play, as "character x2". */
+function pairs(m: Match): string[] {
+  const on = new Map<string, number>();
+  for (const c of m.combatants()) if (c.alive) on.set(lookBase(c.look), (on.get(lookBase(c.look)) ?? 0) + 1);
+  return [...on].filter(([, n]) => n > 1).map(([l, n]) => `${l} x${n}`);
+}
+const everyoneIn = (m: Match): void => {
+  for (let i = 0; i < 1200 && m.combatants().some((c) => !c.alive); i++) m.step();
+};
+const kill = (m: Match, victim: Combatant, killer: Combatant | null): void => (m as unknown as { kill(v: Combatant, k: Combatant | null, w: string): void }).kill(victim, killer, 'core.pistol');
+/** What a player was told about their character. */
+const told = (m: Match, c: Combatant): string[] => (m as unknown as { pendingEvents: GameEvent[] }).pendingEvents.flatMap((e) => (e.e === 'msg' && e.s === c.slot && e.text.startsWith('Somebody plays') ? [e.text] : []));
+const spawn = (m: Match, c: Combatant): void => (m as unknown as { spawn(c: Combatant): void }).spawn(c);
+/** A new round for everyone, as the round modes bring them back (modes/roundStart.ts). */
+const newRound = (m: Match): void => {
+  for (const c of m.combatants()) c.alive = false;
+  for (const c of m.combatants()) spawn(m, c);
+};
+
+/** A match with one player and bots up to `size`. */
+function filled(rules: MatchRules, size: number, seed: number, look = 'core.dale'): Match {
+  const match = new Match(yard(), { ...rules, ...(rules.teamSizes ? { teamSizes: [size / 2, size / 2] } : {}) }, seed);
+  new BotFiller(match).join('Host', look, size);
+  everyoneIn(match);
+  return match;
+}
+/** Team Elimination with the Lunar and Roulette bodies chips on, as Match Setup makes it. */
+const lunarElim = (): MatchRules => {
+  let s: MatchSetup = { map: 'test_map', mode: 'core.elim', bots: 15, skill: 'normal', scoreLimit: 5, minutes: 10 };
+  for (const v of ['lunar', 'roulette']) s = setVariant(s, v, true);
+  return rulesFromSetup(s, yard()).rules;
+};
+
+describe('one of each character at a time', () => {
+  it('Team Elimination with Lunar and Roulette bodies: at the start and in every round', () => {
+    const m = filled(lunarElim(), 16, 5);
+    const seen = [pairs(m)];
+    for (let r = 0; r < 12; r++) {
+      newRound(m);
+      seen.push(pairs(m));
+    }
+    expect(seen.flat()).toEqual([]);
+  });
+
+  it('Roulette, everyone for themselves and in teams', () => {
+    for (const teams of [false, true]) {
+      const m = filled({ ...DEFAULT_RULES['core.roulette'], ...(teams ? { teamSizes: [8, 8] } : {}) }, 16, 5);
+      const seen = [pairs(m)];
+      for (let r = 0; r < 12; r++) {
+        newRound(m);
+        seen.push(pairs(m));
+      }
+      expect(seen.flat()).toEqual([]);
+    }
+  });
+
+  it("a player beside bots: no bot plays the player's character", () => {
+    const plain = filled(DEFAULT_RULES['core.tdm'], 16, 5);
+    for (const bot of plain.combatants().filter((c) => c.kind === 'bot')) {
+      const m = filled(DEFAULT_RULES['core.tdm'], 16, 5, lookBase(bot.look));
+      expect(pairs(m)).toEqual([]);
+    }
+  });
+
+  it('full matches: 64 and 96 different characters, on two sides and everyone for themselves, after kills and in new rounds', () => {
+    for (const [rules, size] of [
+      [DEFAULT_RULES['core.tdm'], 64],
+      [DEFAULT_RULES['core.tdm'], 96],
+      [DEFAULT_RULES['core.deathmatch'], 64],
+      [lunarElim(), 64],
+      [lunarElim(), 96],
+      [{ ...DEFAULT_RULES['core.roulette'], rouletteRerolls: true, rouletteSwapOnKill: true }, 96],
+    ] as [MatchRules, number][]) {
+      const m = filled(rules, size, 11);
+      const name = `${rules.mode} ${size}`;
+      const bases = (): number => new Set(m.combatants().map((c) => lookBase(c.look))).size;
+      expect(m.combatants().length, name).toBe(size);
+      expect(bases(), name).toBe(size);
+      for (let round = 0; round < 3; round++) {
+        // Every third goes down by the next one, who is back in while the others play on.
+        const all = m.combatants();
+        for (let k = 0; k + 1 < all.length; k += 3) {
+          kill(m, all[k]!, all[k + 1]!);
+          expect(pairs(m), name).toEqual([]);
+        }
+        for (let k = 0; k + 1 < all.length; k += 3) if (!all[k]!.alive) spawn(m, all[k]!);
+        expect(pairs(m), name).toEqual([]);
+        newRound(m);
+        expect(bases(), name).toBe(size);
+      }
+    }
+  });
+
+  it('the same seed deals the same characters, another seed others', () => {
+    for (const rules of [DEFAULT_RULES['core.tdm'], lunarElim(), DEFAULT_RULES['core.roulette']]) {
+      const cast = (seed: number): string[] => {
+        const m = filled(rules, 24, seed);
+        newRound(m);
+        return m.combatants().map((c) => c.look);
+      };
+      expect(cast(77)).toEqual(cast(77));
+      expect(cast(77)).not.toEqual(cast(78));
+    }
+  });
+
+  it("a player who joins as a bot's character: the bot keeps its body until it is down, then the character is the player's", () => {
+    const m = new Match(yard(), { ...DEFAULT_RULES['core.tdm'], teamSizes: [4, 4] }, 9);
+    const bots = new BotFiller(m);
+    const host = bots.join('Host', 'core.dale', 8)!;
+    everyoneIn(m);
+    // A bot on the host's own side: the newcomer is dealt the other.
+    const bot = m.combatants().find((c) => c.kind === 'bot' && c.faction === host.faction)!;
+    const want = lookBase(bot.look);
+    const [body, name] = [bot.look, bot.name];
+    const guest = bots.join('Guest', want, 8)!;
+    expect(guest.faction).not.toBe(host.faction);
+    expect(m.slots[bot.slot]).toBe(bot);
+    expect([bot.look, bot.alive]).toEqual([body, true]);
+    expect(lookBase(guest.look)).not.toBe(want);
+    expect(guest.ownLook).toBe(want);
+    expect(told(m, guest)).toHaveLength(1);
+    expect(pairs(m)).toEqual([]);
+    // Down and back: still the bot's.
+    kill(m, guest, null);
+    const meanwhile = guest.look;
+    spawn(m, guest);
+    expect(guest.look).toBe(meanwhile);
+    kill(m, bot, null);
+    spawn(m, bot);
+    expect(lookBase(bot.look)).not.toBe(want);
+    expect(bot.name).not.toBe(name);
+    expect(guest.look).toBe(meanwhile);
+    kill(m, guest, null);
+    spawn(m, guest);
+    expect(guest.look).toBe(want);
+    expect(guest.ownLook).toBeUndefined();
+    expect(pairs(m)).toEqual([]);
+  });
+
+  it('a bot that makes room for a player is the one who has their character, when it is as good as another', () => {
+    const m = new Match(yard(), { ...DEFAULT_RULES['core.deathmatch'] }, 9);
+    const bots = new BotFiller(m);
+    bots.join('Host', 'core.dale', 8);
+    everyoneIn(m);
+    const want = lookBase(m.combatants().find((c) => c.kind === 'bot')!.look);
+    const guest = bots.join('Guest', want, 8)!;
+    expect(guest.look).toBe(want);
+    expect(told(m, guest)).toEqual([]);
+    expect(pairs(m)).toEqual([]);
+  });
+
+  it('two people pick the same: the first keeps it, the other plays a free one, is told, and has it once the first is gone', () => {
+    const m = new Match(yard(), { ...DEFAULT_RULES['core.tdm'] }, 9);
+    const a = m.addHuman('A', 'core.knight')!;
+    const b = m.addHuman('B', 'core.knight')!;
+    expect(a.look).toBe('core.knight');
+    expect(lookBase(b.look)).not.toBe('core.knight');
+    // One that plays the same.
+    expect(b.stats).toEqual(a.stats);
+    expect(told(m, a)).toEqual([]);
+    expect(told(m, b)[0]).toContain(getLook('core.knight').name);
+    // Whoever is down first, the character stays with the first.
+    kill(m, a, null);
+    kill(m, b, null);
+    spawn(m, b);
+    spawn(m, a);
+    expect(a.look).toBe('core.knight');
+    expect(lookBase(b.look)).not.toBe('core.knight');
+    m.remove(a.slot);
+    kill(m, b, null);
+    spawn(m, b);
+    expect(b.look).toBe('core.knight');
+  });
+
+  it('two players at one screen with the same pick: the lower seat keeps it', () => {
+    const m = new Match(yard(), { ...DEFAULT_RULES['core.tdm'] }, 9);
+    const bots = new BotFiller(m);
+    const first = bots.join('One', 'core.knight', 12)!;
+    const second = bots.join('Two', 'core.knight', 12, undefined, [], first.faction ?? undefined)!;
+    everyoneIn(m);
+    for (let r = 0; r < 3; r++) {
+      expect(first.look).toBe('core.knight');
+      expect(lookBase(second.look)).not.toBe('core.knight');
+      expect(pairs(m)).toEqual([]);
+      newRound(m);
+    }
+  });
+
+  it('an outfit counts as its character', () => {
+    const outfit = CORE_LOOKS.find((l) => l.variantOf)!;
+    const m = new Match(yard(), { ...DEFAULT_RULES['core.tdm'] }, 9);
+    m.addHuman('A', outfit.variantOf);
+    const b = m.addHuman('B', outfit.id)!;
+    expect(lookBase(b.look)).not.toBe(outfit.variantOf);
+  });
+
+  it('whoever watches, is away or is back keeps their own', () => {
+    const m = new Match(yard(), { ...DEFAULT_RULES['core.deathmatch'] }, 9);
+    const bots = new BotFiller(m);
+    const a = bots.join('A', 'core.knight', 12)!;
+    const b = bots.join('B', 'core.dale', 12)!;
+    // Watching: nobody is dealt it, nor does somebody who waits for it get it.
+    bots.spectate(a.slot, 12);
+    everyoneIn(m);
+    for (let r = 0; r < 3; r++) newRound(m);
+    const c = bots.join('C', 'core.knight', 12)!;
+    expect(lookBase(c.look)).not.toBe('core.knight');
+    expect(m.combatants().filter((x) => lookBase(x.look) === 'core.knight')).toEqual([]);
+    expect(bots.rejoin(a.slot, 12)!.look).toBe('core.knight');
+    // A dropped link, and back.
+    bots.hold(b.slot, 'dropped', 'key-b', 12);
+    newRound(m);
+    expect(bots.reclaim('key-b', 'B')!.look).toBe('core.dale');
+    // The place given up, a bot in the body: the bot goes when they are back.
+    bots.hold(b.slot, 'dropped', 'key-b', 12);
+    for (let i = 0; i < (AWAY.holdSeconds + 1) * TICK_RATE; i++) m.step();
+    bots.watch(12, new Set());
+    expect(m.slots[b.slot]?.away).toBeUndefined();
+    const back = bots.join('B', 'core.dale', 12, undefined, ['key-b'])!;
+    newRound(m);
+    expect(back.look).toBe('core.dale');
+    expect(pairs(m)).toEqual([]);
+  });
+
+  it('a host handoff carries the pick of whoever plays another character meanwhile, and nobody comes back as a pair', () => {
+    const m = new Match(yard(), { ...DEFAULT_RULES['core.deathmatch'] }, 9);
+    const bots = new BotFiller(m);
+    const a = bots.join('A', 'core.knight', 12)!;
+    const b = bots.join('B', 'core.knight', 12)!;
+    everyoneIn(m);
+    expect(lookBase(b.look)).not.toBe('core.knight');
+    const cp = { phase: 'playing', players: m.checkpointPlayers((c) => handoffKey(`k${c.slot}`), a.slot) } as unknown as MatchCheckpoint;
+    const next = new Match(yard(), { ...DEFAULT_RULES['core.deathmatch'] }, 10);
+    const filler = new BotFiller(next);
+    const me = filler.restore(cp, 12, { name: 'A', look: 'core.knight' })!;
+    expect(me.look).toBe('core.knight');
+    expect(pairs(next)).toEqual([]);
+    const other = next.combatants().find((c) => c.away)!;
+    expect(other.ownLook).toBe('core.knight');
+  });
+
+  it('watching in a match that deals the characters does not lose the pick', () => {
+    const m = new Match(yard(), { ...DEFAULT_RULES['core.deathmatch'], randomCharacters: true }, 9);
+    const a = m.addHuman('A', 'core.knight')!;
+    m.spectate(a.slot);
+    const back = m.joinFromSpectating(a.slot)!;
+    expect(back.ownLook ?? back.look).toBe('core.knight');
+  });
+
+  it('nobody changes body in the middle of a life, whoever comes and goes', () => {
+    for (const rules of [DEFAULT_RULES['core.deathmatch'], { ...DEFAULT_RULES['core.deathmatch'], randomCharacters: true }, DEFAULT_RULES['core.roulette']]) {
+      const m = filled(rules, 16, 21);
+      const bots = new BotFiller(m);
+      const body = new Map<Combatant, string>();
+      const looks = m.combatants().map((c) => lookBase(c.look));
+      let guest: Combatant | null = null;
+      for (let i = 0; i < 40; i++) {
+        for (const c of m.combatants()) if (c.alive) body.set(c, `${c.spawns} ${c.look}`);
+        if (i % 4 === 0) guest = bots.join(`G${i}`, looks[i % looks.length], 16);
+        else if (i % 4 === 2 && guest) bots.leave(guest.slot, 16);
+        for (const c of m.combatants()) {
+          const was = body.get(c)?.split(' ');
+          if (was && Number(was[0]) === c.spawns && c.alive) expect(c.look).toBe(was[1]);
+        }
+        const all = m.combatants();
+        kill(m, all[i % all.length]!, null);
+        spawn(m, all[i % all.length]!);
+        expect(pairs(m)).toEqual([]);
+      }
+    }
+  });
+
+  it("the host's bot set: a hand pick beside the same pick of a player, and twice in the set", () => {
+    const set = validateBotSet({ name: 'Cast', entries: [{ name: 'One', look: 'core.knight' }, { name: 'Two', look: 'core.visitor' }, { name: 'Three', look: 'core.visitor' }] })!.set;
+    const m = new Match(yard(), { ...DEFAULT_RULES['core.deathmatch'] }, 9);
+    new BotFiller(m, undefined, { botSet: set }).join('Host', 'core.knight', 8);
+    expect(m.combatants().filter((c) => c.look === 'core.knight').map((c) => c.name)).toEqual(['Host']);
+    expect(m.combatants().filter((c) => c.look === 'core.visitor').map((c) => c.name)).toEqual(['Two']);
+    newRound(m);
+    expect(pairs(m)).toEqual([]);
+  });
+
+  it("a cast written into a map stays as it is written, a player's pick beside it too", () => {
+    const m = new Match({ ...yard(), bots: { entries: [{ name: 'One', look: 'core.knight' }, { name: 'Two', look: 'core.knight' }], fill: 'random' } } as MapDocument, { ...DEFAULT_RULES['core.deathmatch'] }, 9);
+    const filler = new BotFiller(m);
+    expect(filler.botSet?.entries).toHaveLength(2);
+    filler.join('Host', 'core.knight', 8);
+    newRound(m);
+    expect(m.combatants().filter((c) => c.look === 'core.knight').map((c) => c.name).sort()).toEqual(['Host', 'One', 'Two']);
+  });
+
+  it('fewer characters than bots: said once, some twice, and the match goes on', () => {
+    const cast = BOT_TYPES.map((t) => t.id).sort((x, y) => castLooks([x]).length - castLooks([y]).length)[0]!;
+    const n = castLooks([cast]).length;
+    const m = new Match({ ...yard(), botCast: [cast] }, { ...DEFAULT_RULES['core.deathmatch'] }, 9);
+    new BotFiller(m).join('Host', 'core.dale', Math.min(120, n + 10));
+    everyoneIn(m);
+    newRound(m);
+    const said = [...(m as unknown as { pendingEvents: GameEvent[] }).pendingEvents].filter((e) => e.e === 'msg' && e.text.startsWith('Fewer characters'));
+    expect((m as unknown as { shortTold: boolean }).shortTold).toBe(true);
+    expect(said.length).toBeLessThanOrEqual(1);
+    for (const c of m.combatants()) if (c.kind === 'bot') expect(castAllows([cast], lookBase(c.look))).toBe(true);
+    expect(new Set(m.combatants().filter((c) => c.kind === 'bot').map((c) => lookBase(c.look))).size).toBe(Math.min(n, m.combatants().length - 1));
+  });
+
+  it('a random draw with a pool that is taken repeats rather than hanging', () => {
+    const pool = ['core.knight', 'core.dale', 'core.visitor'];
+    expect(randomLook(3, 1, 1, 'core.knight', pool, new Set(['core.dale']))).toBe('core.visitor');
+    expect(pool).toContain(randomLook(3, 1, 1, 'core.knight', pool, new Set(pool)));
+    expect(randomLook(3, 1, 1, 'core.knight', ['core.knight'], new Set(['core.knight']))).toBe('core.knight');
+  });
+});
+
+describe('one of each character: Roulette cards', () => {
+  const table = () => {
+    let tick = 0;
+    const alive = new Map<number, string>();
+    const dir = new RouletteDirector({ seed: 3, rules: { ...DEFAULT_ROULETTE_RULES, rouletteRerolls: true }, tick: () => tick, emit: () => {}, weaponSet: () => null, baseGravity: 0.4, taken: (slot) => new Set([...alive].filter(([s]) => s !== slot).map(([, l]) => l)) });
+    const body = (slot: number): RouletteBody => ({ slot, kind: 'human', look: 'core.dale', alive: false, respawnTick: 0, kills: 0, size: 1, speedMul: 1, armor: 0, name: `p${slot}`, move: { grounded: true } });
+    const deal = (c: RouletteBody): string => {
+      c.look = dir.deal(c).look;
+      c.alive = true;
+      alive.set(c.slot, c.look);
+      return c.look;
+    };
+    const down = (v: RouletteBody, k: RouletteBody): void => {
+      v.alive = false;
+      alive.delete(v.slot);
+      dir.onKill(v, k, true);
+    };
+    /** `c` falls with a pick earned. */
+    const offer = (c: RouletteBody, foes: RouletteBody[]): string[] => {
+      for (let i = 0; i < STREAK_PICK_KILLS; i++) {
+        down(foes[i % foes.length]!, c);
+        deal(foes[i % foes.length]!);
+      }
+      down(c, foes[0]!);
+      return dir.privateState(c).o!;
+    };
+    return { dir, body, deal, offer, alive, advance: () => (tick += 30) };
+  };
+
+  it('no card is a character in play: the next one, the pick, a reroll; whoever takes one has the others dealt again', () => {
+    const { dir, body, deal, offer, alive } = table();
+    const all = Array.from({ length: 40 }, (_, i) => body(i));
+    for (const c of all) deal(c);
+    const free = (c: RouletteBody, cards: string[]): void => {
+      for (const card of cards) expect([...alive].some(([s, l]) => s !== c.slot && l === card), card).toBe(false);
+      expect(new Set(cards).size).toBe(cards.length);
+    };
+    for (const c of all) free(c, [dir.privateState(c).n]);
+    const [a, b, d] = [all[0]!, all[1]!, all[2]!];
+    const foes = all.slice(5);
+    const first = offer(a, foes);
+    const second = offer(b, foes);
+    free(a, first);
+    free(b, second);
+    expect(first.filter((l) => second.includes(l))).toEqual([]);
+    // Somebody becomes a card on offer (a swap): that card is another now, the rest stay.
+    const card = dir.privateState(a).o![1]!;
+    alive.set(d.slot, card);
+    dir.took(d.slot, card);
+    const after = dir.privateState(a).o!;
+    expect(after).toHaveLength(3);
+    expect(after).not.toContain(card);
+    expect(after.filter((l) => dir.privateState(b).o!.includes(l))).toEqual([]);
+    // Chosen: theirs, whatever anybody is dealt until then.
+    dir.input(a, ROULETTE_SAY_PICK + 2);
+    for (let i = 0; i < 300; i++) expect(deal(foes[i % foes.length]!)).not.toBe(after[2]);
+    expect(deal(a)).toBe(after[2]);
+  });
+});

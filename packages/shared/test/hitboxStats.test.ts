@@ -80,6 +80,12 @@ function pair(look?: string, at: [number, number, number] = [12, 0, 4], extra: P
   const d = new Driver(match);
   const a = match.addHuman('a', 'core.dale')!;
   const b = match.addHuman('b', look)!;
+  if (b.ownLook) {
+    // (A match gives nobody somebody else's character, sim/oneOfEach.ts; here both wear the one looked at.)
+    b.look = b.ownLook;
+    b.ownLook = undefined;
+    (match as unknown as { applyBodySize(c: Combatant): void }).applyBodySize(b);
+  }
   a.move = { pos: { x: 0, y: 0, z: 4 }, velY: 0, grounded: true };
   b.move = { pos: { x: at[0], y: at[1], z: at[2] }, velY: 0, grounded: true };
   b.yaw = Math.atan2(a.move.pos.x - b.move.pos.x, a.move.pos.z - b.move.pos.z);
