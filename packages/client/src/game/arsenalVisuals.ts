@@ -148,7 +148,8 @@ export const SHEEP_LIFT = 0.4;
 
 export const ARSENAL_LOOKS: ReadonlySet<ProjectileVisual> = new Set(['pulse', 'pulseWide', 'foam', 'bubble', 'goo', 'oil', 'disc', 'nail', 'flare', 'swarm', 'vortex', 'shard', 'sticky', 'molotov', 'gas', 'bolt', 'holy', 'banana', 'sheep', 'bomblet', 'bomb', 'sandbag', 'spear', 'dynamite', 'flareShot', 'arrow', 'blasterBolt', 'stinger', 'slime', 'voltBolt']);
 
-export function createArsenalProjectile(scene: Scene, id: number, look: ProjectileVisual): TransformNode {
+/** `bare`: a Swarm Launcher's rocket, whose flame is drawn with all the others' (swarmFx.ts): none of its own. */
+export function createArsenalProjectile(scene: Scene, id: number, look: ProjectileVisual, bare = false): TransformNode {
   const node = new TransformNode(`proj_${id}`, scene);
   const add = (m: Mesh) => {
     m.parent = node;
@@ -290,6 +291,7 @@ export function createArsenalProjectile(scene: Scene, id: number, look: Projecti
       const body = part('cylinder', `swarm_${id}`, { diameter: 0.08, height: 0.32, tessellation: 8 });
       body.rotation.x = Math.PI / 2;
       body.material = mat(scene, '#d0d4c0');
+      if (bare) break;
       const f = part('sphere', `swarmFlame_${id}`, { diameter: 0.14, segments: 6 });
       f.position.z = -0.2;
       f.scaling.z = 2;

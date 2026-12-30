@@ -23598,7 +23598,7 @@ const FLASHING_FALL = {
 const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint', 'portal09'] },
-  flashing3: { night: ['firefall', 'rain', 'snow', 'loot', 'fixtures', 'stormown'] },
+  flashing3: { night: ['firefall', 'rain', 'snow', 'loot', 'fixtures', 'stormown', 'swarm'] },
   // (flashing10 to flashing13 since 2026-12-19 (FLAKES.md CI03): flashing3's twelve night moments ran 495 and 790 s
   // on CI, flashing4 406 and 536 s, flashing 324 and 418 s (runs 50460852984, 50479023166), over a shard's 400 s a
   // flow; their moments moved, unchanged, into flows of 200-250 s of moments on the slower of those runs. pairtp went
@@ -23631,7 +23631,7 @@ const FLASHING_PARTS = {
   flashing8: { fall: ['waterfall'] },
   // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.
   // Three flows since 2026-12-12: as one it ran 653 and 924 s on CI, a moment in two views being 85-170 s there.)
-  flashingSplit: { splitNight: ['blast', 'muzzle'] },
+  flashingSplit: { splitNight: ['blast', 'muzzle', 'swarm'] },
   flashingSplit2: { splitNight: ['arc', 'fight'] },
   flashingSplit3: { splitDay: ['lowhealth', 'turns'] },
   // (Four players on the page, docs/SPLIT_SCREEN.md step 3: the calm effects with the setting off too, so both runs
@@ -25308,6 +25308,28 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       seen: () => page.evaluate(() => { const f = window.__cs.view.ownFlashes; const b = window.__ownBefore; return { drawn: f.right - b.right, skipped: f.skipped - b.skipped }; }),
       // (Five bursts of three fit in the 2 s.)
       sees: (_on, s) => s.drawn + s.skipped >= 12,
+    },
+    {
+      // The Swarm Launcher (swarmFx.ts, 2026-12-29): the four flames at the tubes of a volley, the rockets' own flames and
+      // the blasts of the four at the bots, twice in the 2 s (its trigger takes a volley every 1.17 s). In split screen
+      // the second player's launcher goes off beside you at the same moment.
+      name: 'swarm',
+      label: "the Swarm Launcher's volleys at two bots 6 m off in the dark (four flames at the tubes, four rockets, their blasts)",
+      weapon: 'core.swarm',
+      me: [0, 0, 8],
+      look: aim([0, 0, 8], [-1.5, 1.1, 14]),
+      bots: [[-1.5, 0, 14], [1.5, 0, 14]],
+      at: Object.fromEntries(Array.from({ length: 60 }, (_, f) => [f, () => page.evaluate((b) => (window.__autoInput = window.__autoInput1 = { buttons: b }), f >= 2 && f < 50 ? 2 : 0)])),
+      before: () =>
+        page.evaluate(() => {
+          const fx = window.__cs.view.swarmFx;
+          window.__volleys = 0;
+          window.__swarmLeave ??= fx.leave;
+          fx.leave = (...a) => (window.__volleys++, window.__swarmLeave.apply(fx, a));
+        }),
+      after: () => page.evaluate(() => { window.__autoInput = window.__autoInput1 = { buttons: 0 }; delete window.__cs.view.swarmFx.leave; delete window.__swarmLeave; }),
+      seen: () => page.evaluate(() => window.__volleys),
+      sees: (_on, n) => n >= 2,
     },
     {
       // Split screen: one gun's flash on the screen twice, at the gun in one view and on the body in the other
