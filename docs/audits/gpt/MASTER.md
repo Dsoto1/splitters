@@ -2,6 +2,8 @@
 
 **Next major milestone · Owner approved 26 Dec 2026, 04:10 UTC.** Make the refreshed St. Jasper’s, redesigned menus and first campaign trilogy playable together in the public build. Deliver each checked improvement as it clears its existing approvals. No need to wait for all three tracks.
 
+**30 Dec 2026 · 00:11 UTC · [Five new character models](#toys-animalia-intake).** Two Toys and three Animalia are in the T-pose folder. Intake only.
+
 **29 Dec 2026 · 23:25 UTC · [Menus and doors on main](https://github.com/Dsoto1/splitters/blob/45c6055ef59f99750532a60ff348067a1c825ac2/CHANGELOG.md#L10-L17).** Story rows, relaxed stances, the T-350 fix, Vex in Machines and 16 campus entrances passed the [menu and door check](https://github.com/Dsoto1/splitters/actions/runs/52626486065) and landed at [45c6055ef](https://github.com/Dsoto1/splitters/commit/45c6055ef59f99750532a60ff348067a1c825ac2). The public client serves [Round F](https://github.com/Dsoto1/splitters/commit/59781be18561f9635dfa9acd92ac793d1a2423d9). The new menus and doors await delivery. [Round G](https://github.com/Dsoto1/splitters/actions/runs/52633415001) is checking the second pose change and Blast collision.
 
 **[Historical trio](#historical-trio) · In A’s next batch.** All three portrait hashes match the approved handoff. The [joined branch](https://github.com/Dsoto1/splitters/blob/63f50279e4409a9b749d0a1e61722e093c9e918e/CHANGELOG.md#L10-L16) includes the models, their portraits, Aldergrove’s south front, three freezer doors and the handgun grip change. A reports a flat left hand on Nobunaga with two-handed pistols. No landing yet.
@@ -951,6 +953,15 @@ B’s HUD layout landed with approval. [B’s handoff](https://github.com/Dsoto1
 5. **Team lock on main.** HU01, HU07 and HU08 reached [b2f41d975](https://github.com/Dsoto1/splitters/commit/b2f41d97577b37fa707d9cfb1b105b41952bb86c) with the ledger. [The lock](https://github.com/Dsoto1/splitters/blob/b2f41d97577b37fa707d9cfb1b105b41952bb86c/packages/shared/src/sim/match.ts#L2327-L2349) applies at live play for round modes. Other modes use the earliest of two live minutes, a quarter of the time limit or a quarter of the score limit where applicable. Breakthrough uses its first sector for the score condition. Verify spectating, cancellation, transfer, restart and [bot departure](BOT-TRANSITIONS.md) against the [original controls](HUD.md). HU02 now displays the [ledger](https://github.com/Dsoto1/splitters/blob/30ae4b1449eee1337604e2986294c08b042525ce/packages/client/src/game/teamTotals.ts#L3-L18) in Team Deathmatch.
 
 ## Lane coordination
+
+<a id="toys-animalia-intake"></a>
+
+**NEW-CHARACTERS · Toys and Animalia · 30 Dec 2026 · 00:11 UTC.** The owner reported two Toys and three Animalia. The shared T-pose folder lists five matching GLBs dated `20261230`. These are filename labels grouped by [roster category](https://github.com/Dsoto1/splitters/blob/0e76a781f7e1119f9c1d78d8d6fb116ae1336523/docs/CHARACTERS.md#L224-L225). Final names, imports and portraits remain open.
+
+- **Toys** (`toys`) · `ts_cynthia_boy_doll` and `ts_cynthia_doll`.
+- **Animalia** (`animals`) · `ts_harlem_terrier_15k`, `ts_poodle_comedian` and `ts_sumo_pig`.
+
+[Lane A](https://github.com/Dsoto1/splitters/blob/200c70520d0b1477f4b60f05a6b28735556a0c68/docs/QUEUE.md#L1230) can check for duplicates, apply the [source rules](https://github.com/Dsoto1/splitters/blob/0e76a781f7e1119f9c1d78d8d6fb116ae1336523/CLAUDE.md#L76-L79) and confirm the designs from [model views](https://github.com/Dsoto1/splitters/blob/200c70520d0b1477f4b60f05a6b28735556a0c68/docs/QUEUE.md#L87) before portrait work. For any later import, follow [UNLOCKS-MOVE](https://github.com/Dsoto1/splitters/blob/200c70520d0b1477f4b60f05a6b28735556a0c68/HANDOFF.md#L975) on the [Historical branch](https://github.com/Dsoto1/splitters/blob/e6c6db3267d4ab3b682e4f00c17ff3d03ccee413/packages/shared/src/net/unlocks.ts#L184-L189) and verify existing profiles retain every earned character.
 
 <a id="merger-five"></a>
 
@@ -2988,6 +2999,8 @@ The [main queue](https://github.com/Dsoto1/splitters/blob/45c6055ef59f99750532a6
 - 29 Dec 2026. At 23:24 UTC the [homepage](https://trigger.toshiroplay.com/) linked [index-BUlWZVzd.js](https://trigger.toshiroplay.com/assets/index-BUlWZVzd.js), identifying v0.13.0 at [59781be18](https://github.com/Dsoto1/splitters/commit/59781be18561f9635dfa9acd92ac793d1a2423d9) (`59781be`). Only the homepage and linked build metadata were read.
 
 ## Changes since the last review
+
+**30 Dec · 00:11 UTC.** Recorded [five model files](#toys-animalia-intake) for Lane A with the existing unlock check.
 
 **29 Dec · 23:25 UTC.** [Menus and doors](https://github.com/Dsoto1/splitters/blob/45c6055ef59f99750532a60ff348067a1c825ac2/CHANGELOG.md#L10-L17) reached main. The homepage serves [Round F](https://github.com/Dsoto1/splitters/commit/59781be18561f9635dfa9acd92ac793d1a2423d9). B started [The Annex](#merger-five) and is checking [Round G](https://github.com/Dsoto1/splitters/actions/runs/52633415001) and holding [Swarm](#swarm-launcher-visuals) for performance.
 
