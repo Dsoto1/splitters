@@ -18,6 +18,7 @@
       "markers": [
         {"name":"yard","kind":"spot","parts":[0]}
       ],
+      "options": [{ "name": "doorsOpen", "label": "Doors", "choices": [{ "value": "near", "label": "Open by themselves", "blurb": "As one walks up to them." }, { "value": "hand", "label": "By hand", "blurb": "Use opens them and shuts them again." }] }],
       "parts": [
         {"kind":"tile","tile":"core.yard","x":1,"y":1,"z":0,"rotation":0,"surfaces":{"floor":{"role":"paving"}}},
         {"kind":"tile","tile":"core.room","x":0,"y":1,"z":0,"rotation":0,"edges":{"0,0,0:N":"slit","0,0,0:E":"door","0,0,0:S":"slit","0,0,0:W":"slit"},"surfaces":{"floor":{"role":"floor"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"role":"stone"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"ceiling":"roof","facade":{"role":"facade"}}},

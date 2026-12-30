@@ -802,7 +802,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
     packs: ['collegiate', 'gothic'],
     footprint: { cells: [[0, 0], [0, 1]], levels: [0, 0] },
     mirror: 'free',
-    options: [{ name: 'roomDoors', label: 'Room doors', choices: [{ value: 'wide', label: 'Wide (2 m)', blurb: 'The oak door fills the room\'s 2 m doorway, as first built.' }, { value: 'slim', label: 'Slim (1.5 m)', blurb: 'The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts).' }, { value: 'slim_room', label: 'Slim, walls in one with the rooms (lightest)', blurb: 'As Slim, but the same walls are part of the floor\'s own tiles (Two Small Rooms), not blocks: they count towards none of a map\'s 3,000 solid blocks. Their hall side can be painted, the rooms\' side stays white (Slim\'s are painted whole).' }] }, { name: 'furniture', label: 'Room furniture', choices: [{ value: 'paired', label: 'Paired (lighter)', blurb: 'Each room\'s two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map\'s entities (a map as played holds at most 8,192).' }, { value: 'separate', label: 'Separate pieces', blurb: 'Every desk, chair and closet front its own prop, as first built (hide one by its part index).' }, { value: 'set', label: 'One piece a room (lightest)', blurb: 'Each room\'s bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three.' }, { value: 'set_door', label: 'One piece a room, its open door with it (lightest)', blurb: 'As One piece a room, and the slim oak door that stands open into the room is part of it: one prop a room instead of two. With Wide room doors the door stays its own.' }, { value: 'set_pair', label: 'One piece for two rooms (lightest)', blurb: 'As the room sets, but two rooms beside each other share one: a map\'s 1,500 props take half as many. Nothing looks or stops anything differently.' }] }, { name: 'wayIn', label: 'Way in', choices: [{ value: 'arch', label: 'Round arch', blurb: 'A round stone arch in the outer wall, a plant either side of it, as first built.' }, { value: 'open', label: 'Open (a door beside it)', blurb: 'No wall on the entrance hall\'s outer side: for a door built by the piece beside it (a Stair End Bay\'s upper doors, where a hall turns a corner into this one). The two plants are left out.' }, { value: 'round', label: 'Round door', blurb: 'An oak door of two leaves under a round stone arch, 3 m wide and 3.2 m high, that opens by itself, outwards. The two plants are left out.' }] }, { name: 'washstands', label: 'Washstands', choices: [{ value: 'each', label: 'Each room its own', blurb: 'Every washstand its own prop, as first built (hide one by its part index).' }, { value: 'paired', label: 'Paired (lighter)', blurb: 'The washstands of two neighbouring rooms are one piece: the same cabinets, basins, taps and mirrors in the same places, one prop instead of two.' }] }],
+    options: [{ name: 'roomDoors', label: 'Room doors', choices: [{ value: 'wide', label: 'Wide (2 m)', blurb: 'The oak door fills the room\'s 2 m doorway, as first built.' }, { value: 'slim', label: 'Slim (1.5 m)', blurb: 'The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts).' }, { value: 'slim_room', label: 'Slim, walls in one with the rooms (lightest)', blurb: 'As Slim, but the same walls are part of the floor\'s own tiles (Two Small Rooms), not blocks: they count towards none of a map\'s 3,000 solid blocks. Their hall side can be painted, the rooms\' side stays white (Slim\'s are painted whole).' }] }, { name: 'furniture', label: 'Room furniture', choices: [{ value: 'paired', label: 'Paired (lighter)', blurb: 'Each room\'s two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map\'s entities (a map as played holds at most 8,192).' }, { value: 'separate', label: 'Separate pieces', blurb: 'Every desk, chair and closet front its own prop, as first built (hide one by its part index).' }, { value: 'set', label: 'One piece a room (lightest)', blurb: 'Each room\'s bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three.' }, { value: 'set_door', label: 'One piece a room, its open door with it (lightest)', blurb: 'As One piece a room, and the slim oak door that stands open into the room is part of it: one prop a room instead of two. With Wide room doors the door stays its own.' }, { value: 'set_pair', label: 'One piece for two rooms (lightest)', blurb: 'As the room sets, but two rooms beside each other share one: a map\'s 1,500 props take half as many. Nothing looks or stops anything differently.' }] }, { name: 'wayIn', label: 'Way in', choices: [{ value: 'arch', label: 'Round arch', blurb: 'A round stone arch in the outer wall, a plant either side of it, as first built.' }, { value: 'open', label: 'Open (a door beside it)', blurb: 'No wall on the entrance hall\'s outer side: for a door built by the piece beside it (a Stair End Bay\'s upper doors, where a hall turns a corner into this one). The two plants are left out.' }, { value: 'round', label: 'Round door', blurb: 'An oak door of two leaves under a round stone arch, 3 m wide and 3.2 m high, that opens by itself, outwards. The two plants are left out.' }] }, { name: 'washstands', label: 'Washstands', choices: [{ value: 'each', label: 'Each room its own', blurb: 'Every washstand its own prop, as first built (hide one by its part index).' }, { value: 'paired', label: 'Paired (lighter)', blurb: 'The washstands of two neighbouring rooms are one piece: the same cabinets, basins, taps and mirrors in the same places, one prop instead of two.' }] }, { name: 'doorsOpen', label: 'Doors', choices: [{ value: 'near', label: 'Open by themselves', blurb: 'As one walks up to them.' }, { value: 'hand', label: 'By hand', blurb: 'Use opens them and shuts them again.' }] }],
     ports: [
       { side: 'W', cell: [0, 0], level: 0, kind: 'opening' },
       { side: 'W', cell: [0, 1], level: 0, kind: 'opening' },
@@ -2874,6 +2874,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { side: 'E', cell: [2, 0], level: 0, kind: 'door' },
       { side: 'N', cell: [2, 1], level: 0, kind: 'door' },
     ],
+    options: [{ name: 'doorsOpen', label: 'Doors', choices: [{ value: 'near', label: 'Open by themselves', blurb: 'As one walks up to them.' }, { value: 'hand', label: 'By hand', blurb: 'Use opens them and shuts them again.' }] }],
     parts: [
       { kind: 'tile', tile: 'core.atrium', x: 0, y: 0, z: 0, rotation: 0, edges: { '0,0,0:S': 'door', '0,1,0:W': 'door', '0,0,0:W': 'wall', '0,1,0:N': 'wall', '1,1,0:N': 'wall', '1,0,0:S': 'wall', '0,0,1:S': 'windows', '1,0,1:S': 'windows', '0,0,1:W': 'windows', '0,1,1:W': 'windows', '0,1,1:N': 'windows', '1,1,1:N': 'windows' }, glass: { '0,0,1:S': { role: 'glass' }, '1,0,1:S': { role: 'glass' }, '0,0,1:W': { role: 'glass' }, '0,1,1:W': { role: 'glass' }, '0,1,1:N': { role: 'glass' }, '1,1,1:N': { role: 'glass' } }, surfaces: { floor: { role: 'floor' }, walls: { role: 'stone' }, solids: { role: 'metal' }, underside: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } } },
       { kind: 'tile', tile: 'core.atrium', x: 0, y: 0, z: 2, rotation: 0, edges: { '0,0,0:S': 'windows', '1,0,0:S': 'windows', '0,0,0:W': 'windows', '0,1,0:W': 'windows', '0,1,0:N': 'windows', '1,1,0:N': 'windows', '0,0,1:S': 'windows', '1,0,1:S': 'windows', '0,0,1:W': 'windows', '0,1,1:W': 'windows', '0,1,1:N': 'windows', '1,1,1:N': 'windows' }, glass: { '0,0,0:S': { role: 'glass' }, '1,0,0:S': { role: 'glass' }, '0,0,0:W': { role: 'glass' }, '0,1,0:W': { role: 'glass' }, '0,1,0:N': { role: 'glass' }, '1,1,0:N': { role: 'glass' }, '0,0,1:S': { role: 'glass' }, '1,0,1:S': { role: 'glass' }, '0,0,1:W': { role: 'glass' }, '0,1,1:W': { role: 'glass' }, '0,1,1:N': { role: 'glass' }, '1,1,1:N': { role: 'glass' } }, surfaces: { floor: { role: 'floor' }, walls: { role: 'stone' }, solids: { role: 'metal' }, underside: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } } },
@@ -2914,6 +2915,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { side: 'E', cell: [1, 0], level: 0, kind: 'opening' },
     ],
     markers: [{ name: 'yard', kind: 'spot', parts: [0] }],
+    options: [{ name: 'doorsOpen', label: 'Doors', choices: [{ value: 'near', label: 'Open by themselves', blurb: 'As one walks up to them.' }, { value: 'hand', label: 'By hand', blurb: 'Use opens them and shuts them again.' }] }],
     parts: [
       { kind: 'tile', tile: 'core.yard', x: 1, y: 1, z: 0, rotation: 0, surfaces: { floor: { role: 'paving' } } },
       { kind: 'tile', tile: 'core.room', x: 0, y: 1, z: 0, rotation: 0, edges: { '0,0,0:N': 'slit', '0,0,0:E': 'door', '0,0,0:S': 'slit', '0,0,0:W': 'slit' }, surfaces: { floor: { role: 'floor' }, walls: { role: 'stone' }, solids: { role: 'stone' }, underside: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } }, options: { ceiling: 'roof', facade: { role: 'facade' } } },
@@ -5608,7 +5610,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
     footprint: { cells: [[0, 0]], levels: [0, 1] },
     mirror: 'free',
     roles: { glass: 'breakable' },
-    options: [{ name: 'east', label: 'East side', choices: [{ value: 'door', label: 'Door', blurb: 'A door into the building on the east side, as first built.' }, { value: 'wall', label: 'Wall', blurb: 'A stone wall instead, where the east side\'s neighbour has no way in (St. Jasper\'s clock tower).' }, { value: 'open', label: 'Open', blurb: 'The ground floor walled, the room over the arch open east: the first floor runs on into the building beside it (St. Jasper\'s skyway into the Clock Tower, forward\'s back hall).' }] }],
+    options: [{ name: 'east', label: 'East side', choices: [{ value: 'door', label: 'Door', blurb: 'A door into the building on the east side, as first built.' }, { value: 'wall', label: 'Wall', blurb: 'A stone wall instead, where the east side\'s neighbour has no way in (St. Jasper\'s clock tower).' }, { value: 'open', label: 'Open', blurb: 'The ground floor walled, the room over the arch open east: the first floor runs on into the building beside it (St. Jasper\'s skyway into the Clock Tower, forward\'s back hall).' }] }, { name: 'doorsOpen', label: 'Doors', choices: [{ value: 'near', label: 'Open by themselves', blurb: 'As one walks up to them.' }, { value: 'hand', label: 'By hand', blurb: 'Use opens them and shuts them again.' }] }],
     ports: [
       { side: 'N', cell: [0, 0], level: 0, kind: 'opening' },
       { side: 'S', cell: [0, 0], level: 0, kind: 'opening' },
@@ -5654,6 +5656,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { side: 'W', cell: [0, 0], level: 1, kind: 'door' },
       { side: 'E', cell: [1, 0], level: 1, kind: 'door' },
     ],
+    options: [{ name: 'doorsOpen', label: 'Doors', choices: [{ value: 'near', label: 'Open by themselves', blurb: 'As one walks up to them.' }, { value: 'hand', label: 'By hand', blurb: 'Use opens them and shuts them again.' }] }],
     parts: [
       { kind: 'tile', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0, edges: { '0,0,0:N': 'arch_segmental', '0,0,0:S': 'arch_segmental', '0,0,0:E': 'open', '0,0,0:W': 'door' }, surfaces: { floor: { role: 'paving' }, walls: { role: 'stone' }, solids: { role: 'stone' }, trim: { role: 'trim' } }, options: { ceiling: 'vault' } },
       { kind: 'tile', tile: 'core.room', x: 1, y: 0, z: 0, rotation: 0, edges: { '0,0,0:N': 'arch_segmental', '0,0,0:S': 'arch_segmental', '0,0,0:E': 'door', '0,0,0:W': 'open' }, surfaces: { floor: { role: 'paving' }, walls: { role: 'stone' }, solids: { role: 'stone' }, trim: { role: 'trim' } }, options: { ceiling: 'vault' } },
@@ -5693,6 +5696,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { side: 'N', cell: [0, 2], level: 0, kind: 'door' },
       { side: 'E', cell: [1, 1], level: 0, kind: 'door' },
     ],
+    options: [{ name: 'doorsOpen', label: 'Doors', choices: [{ value: 'near', label: 'Open by themselves', blurb: 'As one walks up to them.' }, { value: 'hand', label: 'By hand', blurb: 'Use opens them and shuts them again.' }] }],
     parts: [
       { kind: 'tile', tile: 'core.room', x: 0, y: 1, z: 0, rotation: 0, edges: { '0,0,0:E': 'open', '0,0,0:N': 'door', '0,0,0:S': 'embrasure', '0,0,0:W': 'wall' }, surfaces: { floor: { role: 'floor' }, walls: { role: 'stone' }, solids: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } }, options: { ceiling: 'roof' } },
       { kind: 'tile', tile: 'core.room', x: 1, y: 1, z: 0, rotation: 0, edges: { '0,0,0:E': 'door', '0,0,0:N': 'door', '0,0,0:S': 'slit', '0,0,0:W': 'open' }, surfaces: { floor: { role: 'floor' }, walls: { role: 'stone' }, solids: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } }, options: { ceiling: 'roof' } },
@@ -5740,6 +5744,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { side: 'N', cell: [0, 2], level: 0, kind: 'door' },
       { side: 'E', cell: [0, 2], level: 0, kind: 'door' },
     ],
+    options: [{ name: 'doorsOpen', label: 'Doors', choices: [{ value: 'near', label: 'Open by themselves', blurb: 'As one walks up to them.' }, { value: 'hand', label: 'By hand', blurb: 'Use opens them and shuts them again.' }] }],
     parts: [
       { kind: 'tile', tile: 'core.room', x: 0, y: 1, z: 0, rotation: 0, edges: { '0,0,0:E': 'wall', '0,0,0:N': 'door', '0,0,0:S': 'embrasure', '0,0,0:W': 'door' }, surfaces: { floor: { role: 'floor' }, walls: { role: 'stone' }, solids: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } }, options: { ceiling: 'roof' } },
       { kind: 'tile', tile: 'core.room', x: 0, y: 2, z: 0, rotation: 0, edges: { '0,0,0:E': 'door', '0,0,0:N': 'door', '0,0,0:S': 'door', '0,0,0:W': 'wall' }, surfaces: { floor: { role: 'floor' }, walls: { role: 'stone' }, solids: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } }, options: { ceiling: 'roof' } },
@@ -5902,6 +5907,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { side: 'S', cell: [0, 0], level: 0, kind: 'door' },
       { side: 'N', cell: [0, 0], level: 3, kind: 'door' },
     ],
+    options: [{ name: 'doorsOpen', label: 'Doors', choices: [{ value: 'near', label: 'Open by themselves', blurb: 'As one walks up to them.' }, { value: 'hand', label: 'By hand', blurb: 'Use opens them and shuts them again.' }] }],
     parts: [
       { kind: 'tile', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0, edges: { '0,0,0:N': 'wall', '0,0,0:S': 'door', '0,0,0:W': 'wall' }, surfaces: { floor: { role: 'floor' }, walls: { role: 'stone' }, solids: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } } },
       { kind: 'tile', tile: 'core.stairwell', x: 1, y: 0, z: 0, rotation: 0, edges: { '0,0,0:E': 'wall', '0,0,0:N': 'wall', '0,0,0:S': 'slit', '0,0,1:E': 'wall', '0,0,1:N': 'wall', '0,0,1:S': 'slit' }, surfaces: { floor: { role: 'floor' }, walls: { role: 'stone' }, solids: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } } },
@@ -5973,6 +5979,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { side: 'S', cell: [1, 0], level: 0, kind: 'opening' },
       { side: 'E', cell: [2, 0], level: 1, kind: 'door' },
     ],
+    options: [{ name: 'doorsOpen', label: 'Doors', choices: [{ value: 'near', label: 'Open by themselves', blurb: 'As one walks up to them.' }, { value: 'hand', label: 'By hand', blurb: 'Use opens them and shuts them again.' }] }],
     parts: [
       { kind: 'tile', tile: 'core.room', x: 1, y: 0, z: 0, rotation: 0, edges: { '0,0,0:N': 'arch_segmental', '0,0,0:S': 'arch_segmental', '0,0,0:E': 'door', '0,0,0:W': 'door' }, surfaces: { floor: { role: 'paving' }, walls: { role: 'stone' }, solids: { role: 'stone' }, trim: { role: 'trim' } }, options: { ceiling: 'vault' } },
       { kind: 'tile', tile: 'core.room', x: 1, y: 0, z: 1, rotation: 0, edges: { '0,0,0:N': 'windows', '0,0,0:S': 'windows', '0,0,0:E': 'door', '0,0,0:W': 'door' }, glass: { '0,0,0:N': { role: 'glass' }, '0,0,0:S': { role: 'glass' } }, surfaces: { floor: { role: 'floor' }, walls: { role: 'stone' }, solids: { role: 'wood' }, underside: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } }, options: { ceiling: 'roof', facade: { role: 'facade' } } },
@@ -6164,6 +6171,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
     mirror: 'none',
     ports: [
     ],
+    options: [{ name: 'doorsOpen', label: 'Doors', choices: [{ value: 'near', label: 'Open by themselves', blurb: 'As one walks up to them.' }, { value: 'hand', label: 'By hand', blurb: 'Use opens them and shuts them again.' }] }],
     parts: [
       { kind: 'tile', tile: 'core.fort_ring_gate', x: 0, y: 0, z: 0, rotation: 0, edges: { '1,0,0:N': 'open', '0,1,0:E': 'open' }, surfaces: { floor: { role: 'paving' }, walls: { role: 'stone' }, solids: { role: 'stone' }, trim: { role: 'trim' } } },
       { kind: 'tile', tile: 'core.fort_ring_gate', x: 3, y: 0, z: 0, rotation: 3, edges: { '1,0,0:N': 'open', '0,1,0:E': 'open' }, surfaces: { floor: { role: 'paving' }, walls: { role: 'stone' }, solids: { role: 'stone' }, trim: { role: 'trim' } } },
@@ -6531,6 +6539,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { side: 'S', cell: [1, 0], level: 0, kind: 'door' },
       { side: 'S', cell: [2, 0], level: 0, kind: 'opening' },
     ],
+    options: [{ name: 'doorsOpen', label: 'Doors', choices: [{ value: 'near', label: 'Open by themselves', blurb: 'As one walks up to them.' }, { value: 'hand', label: 'By hand', blurb: 'Use opens them and shuts them again.' }] }],
     parts: [
       { kind: 'tile', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0, edges: { '0,0,0:E': 'wall', '0,0,0:N': 'wall', '0,0,0:S': 'wide', '0,0,0:W': 'wall' }, surfaces: { floor: { role: 'paving' }, walls: { role: 'stone' }, solids: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } }, options: { facade: { role: 'facade' } } },
       { kind: 'tile', tile: 'core.room', x: 1, y: 0, z: 0, rotation: 0, edges: { '0,0,0:E': 'wall', '0,0,0:N': 'door', '0,0,0:S': 'door', '0,0,0:W': 'wall' }, surfaces: { floor: { role: 'paving' }, walls: { role: 'stone' }, solids: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } }, options: { facade: { role: 'facade' } } },
@@ -6584,6 +6593,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { side: 'S', cell: [2, 0], level: 0, kind: 'opening' },
       { side: 'W', cell: [0, 0], level: 0, kind: 'opening' },
     ],
+    options: [{ name: 'doorsOpen', label: 'Doors', choices: [{ value: 'near', label: 'Open by themselves', blurb: 'As one walks up to them.' }, { value: 'hand', label: 'By hand', blurb: 'Use opens them and shuts them again.' }] }],
     parts: [
       { kind: 'tile', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0, edges: { '0,0,0:E': 'wall', '0,0,0:N': 'wall', '0,0,0:S': 'wide', '0,0,0:W': 'wide' }, surfaces: { floor: { role: 'paving' }, walls: { role: 'stone' }, solids: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } }, options: { facade: { role: 'facade' } } },
       { kind: 'tile', tile: 'core.room', x: 1, y: 0, z: 0, rotation: 0, edges: { '0,0,0:E': 'wall', '0,0,0:N': 'door', '0,0,0:S': 'door', '0,0,0:W': 'wall' }, surfaces: { floor: { role: 'paving' }, walls: { role: 'stone' }, solids: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } }, options: { facade: { role: 'facade' } } },
@@ -6637,6 +6647,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { side: 'S', cell: [1, 0], level: 0, kind: 'door' },
       { side: 'S', cell: [2, 0], level: 0, kind: 'opening' },
     ],
+    options: [{ name: 'doorsOpen', label: 'Doors', choices: [{ value: 'near', label: 'Open by themselves', blurb: 'As one walks up to them.' }, { value: 'hand', label: 'By hand', blurb: 'Use opens them and shuts them again.' }] }],
     parts: [
       { kind: 'tile', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0, edges: { '0,0,0:E': 'wall', '0,0,0:N': 'wall', '0,0,0:S': 'wide', '0,0,0:W': 'wall' }, surfaces: { floor: { role: 'paving' }, walls: { role: 'stone' }, solids: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } }, options: { facade: { role: 'facade' } } },
       { kind: 'tile', tile: 'core.room', x: 1, y: 0, z: 0, rotation: 0, edges: { '0,0,0:E': 'wall', '0,0,0:N': 'door', '0,0,0:S': 'door', '0,0,0:W': 'wall' }, surfaces: { floor: { role: 'paving' }, walls: { role: 'stone' }, solids: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } }, options: { facade: { role: 'facade' } } },
@@ -6826,6 +6837,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { side: 'E', cell: [2, 1], level: 1, kind: 'door' },
     ],
     markers: [{ name: 'core', kind: 'spot', parts: [52] }, { name: 'gallery', kind: 'spot', parts: [9, 10, 11, 12] }, { name: 'gallery_doors', kind: 'doorPair', parts: [65, 66] }],
+    options: [{ name: 'doorsOpen', label: 'Doors', choices: [{ value: 'near', label: 'Open by themselves', blurb: 'As one walks up to them.' }, { value: 'hand', label: 'By hand', blurb: 'Use opens them and shuts them again.' }] }],
     parts: [
       { kind: 'tile', tile: 'core.room_tall', x: 0, y: 0, z: 0, rotation: 0, edges: { '0,0,0:N': 'open', '0,0,0:S': 'wall', '0,0,0:E': 'open', '0,0,0:W': 'wall', '0,0,1:N': 'open', '0,0,1:S': 'windows', '0,0,1:E': 'open', '0,0,1:W': 'windows' }, glass: { '0,0,1:S': { role: 'glass' }, '0,0,1:W': { role: 'glass' } }, surfaces: { floor: { role: 'floor' }, walls: { role: 'stone' }, solids: { role: 'metal' }, underside: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } } },
       { kind: 'tile', tile: 'core.room_tall', x: 1, y: 0, z: 0, rotation: 0, edges: { '0,0,0:N': 'open', '0,0,0:S': 'door', '0,0,0:E': 'open', '0,0,0:W': 'open', '0,0,1:N': 'open', '0,0,1:S': 'windows', '0,0,1:E': 'open', '0,0,1:W': 'open' }, glass: { '0,0,1:S': { role: 'glass' } }, surfaces: { floor: { role: 'floor' }, walls: { role: 'stone' }, solids: { role: 'metal' }, underside: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } } },
@@ -7101,6 +7113,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { side: 'S', cell: [0, 0], level: 0, kind: 'door' },
       { side: 'N', cell: [0, 1], level: 0, kind: 'door' },
     ],
+    options: [{ name: 'doorsOpen', label: 'Doors', choices: [{ value: 'near', label: 'Open by themselves', blurb: 'As one walks up to them.' }, { value: 'hand', label: 'By hand', blurb: 'Use opens them and shuts them again.' }] }],
     parts: [
       { kind: 'tile', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0, edges: { '0,0,0:E': 'windows', '0,0,0:W': 'windows', '0,0,0:S': 'door', '0,0,0:N': 'open' }, glass: { '0,0,0:E': { role: 'glass' }, '0,0,0:W': { role: 'glass' } }, surfaces: { floor: { role: 'floor' }, walls: { role: 'stone' }, solids: { role: 'wood' }, underside: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } }, options: { ceiling: 'roof', facade: { role: 'facade' } } },
       { kind: 'tile', tile: 'core.room', x: 0, y: 1, z: 0, rotation: 0, edges: { '0,0,0:E': 'windows', '0,0,0:W': 'windows', '0,0,0:S': 'open', '0,0,0:N': 'door' }, glass: { '0,0,0:E': { role: 'glass' }, '0,0,0:W': { role: 'glass' } }, surfaces: { floor: { role: 'floor' }, walls: { role: 'stone' }, solids: { role: 'wood' }, underside: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } }, options: { ceiling: 'roof', facade: { role: 'facade' } } },
@@ -7125,6 +7138,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { side: 'S', cell: [0, 0], level: 0, kind: 'door' },
       { side: 'N', cell: [0, 2], level: 0, kind: 'door' },
     ],
+    options: [{ name: 'doorsOpen', label: 'Doors', choices: [{ value: 'near', label: 'Open by themselves', blurb: 'As one walks up to them.' }, { value: 'hand', label: 'By hand', blurb: 'Use opens them and shuts them again.' }] }],
     parts: [
       { kind: 'tile', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0, edges: { '0,0,0:E': 'windows', '0,0,0:W': 'windows', '0,0,0:S': 'door', '0,0,0:N': 'open' }, glass: { '0,0,0:E': { role: 'glass' }, '0,0,0:W': { role: 'glass' } }, surfaces: { floor: { role: 'floor' }, walls: { role: 'stone' }, solids: { role: 'wood' }, underside: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } }, options: { ceiling: 'roof', facade: { role: 'facade' } } },
       { kind: 'tile', tile: 'core.room', x: 0, y: 1, z: 0, rotation: 0, edges: { '0,0,0:E': 'windows', '0,0,0:W': 'windows', '0,0,0:S': 'open', '0,0,0:N': 'open' }, glass: { '0,0,0:E': { role: 'glass' }, '0,0,0:W': { role: 'glass' } }, surfaces: { floor: { role: 'floor' }, walls: { role: 'stone' }, solids: { role: 'wood' }, underside: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } }, options: { ceiling: 'roof', facade: { role: 'facade' } } },
@@ -7151,6 +7165,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { side: 'S', cell: [0, 0], level: 0, kind: 'door' },
       { side: 'N', cell: [0, 3], level: 0, kind: 'door' },
     ],
+    options: [{ name: 'doorsOpen', label: 'Doors', choices: [{ value: 'near', label: 'Open by themselves', blurb: 'As one walks up to them.' }, { value: 'hand', label: 'By hand', blurb: 'Use opens them and shuts them again.' }] }],
     parts: [
       { kind: 'tile', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0, edges: { '0,0,0:E': 'windows', '0,0,0:W': 'windows', '0,0,0:S': 'door', '0,0,0:N': 'open' }, glass: { '0,0,0:E': { role: 'glass' }, '0,0,0:W': { role: 'glass' } }, surfaces: { floor: { role: 'floor' }, walls: { role: 'stone' }, solids: { role: 'wood' }, underside: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } }, options: { ceiling: 'roof', facade: { role: 'facade' } } },
       { kind: 'tile', tile: 'core.room', x: 0, y: 1, z: 0, rotation: 0, edges: { '0,0,0:E': 'windows', '0,0,0:W': 'windows', '0,0,0:S': 'open', '0,0,0:N': 'open' }, glass: { '0,0,0:E': { role: 'glass' }, '0,0,0:W': { role: 'glass' } }, surfaces: { floor: { role: 'floor' }, walls: { role: 'stone' }, solids: { role: 'wood' }, underside: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } }, options: { ceiling: 'roof', facade: { role: 'facade' } } },
@@ -7823,6 +7838,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { side: 'S', cell: [1, 0], level: 0, kind: 'opening' },
       { side: 'N', cell: [1, 1], level: 0, kind: 'door' },
     ],
+    options: [{ name: 'doorsOpen', label: 'Doors', choices: [{ value: 'near', label: 'Open by themselves', blurb: 'As one walks up to them.' }, { value: 'hand', label: 'By hand', blurb: 'Use opens them and shuts them again.' }] }],
     parts: [
       { kind: 'tile', tile: 'core.platform', x: 0, y: 0, z: 0, rotation: 0, surfaces: { floor: { role: 'paving' } } },
       { kind: 'tile', tile: 'core.platform', x: 1, y: 0, z: 0, rotation: 0, surfaces: { floor: { role: 'paving' } } },

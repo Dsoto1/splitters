@@ -496,6 +496,15 @@ export function copyLook(p: SetPiecePlacement, def: SetPieceDefinition, v: { rol
   return storeyPack(v.storey)?.roles[v.role] ?? pack?.roles[v.role];
 }
 
+/**
+ * The option of a built-in piece with doors that says how they open: `near` (its first choice, as every copy placed before
+ * 2026-12-30: they open as one walks up) or `hand` (Use opens and shuts them). MapMaker gives a new copy `hand`
+ * (editor/setPieceEdit.ts): the maps there were keep what they have. Its effect is on the doors here, not on which parts are in play.
+ */
+export const DOORS_OPEN = 'doorsOpen';
+/** A piece's door made to open by itself, whatever its copy says: a sliding part (a sensor door), and a blast or vault door, also where the look gives it. */
+const opensItself = (part: string | { role: 'door' } | undefined, drawn: DoorStyle | undefined): boolean => part === 'sliding' || drawn === 'blast' || drawn === 'vault';
+
 /** A placement's parts as ordinary map pieces (hidden ones left out), in the map's frame, ids `sp_<id>_<index>` (a building's own props and lights, v80, and its named doors by numbers of their own). */
 export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: Pick<SetPieceLibrary, 'packs'>, catalog: TileCatalog = coreCatalog): { tiles: TilePlacement[]; entities: MapEntity[] } {
   const { pack, material } = placementLooks(p, def, theme, library);
@@ -550,6 +559,8 @@ export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, the
       // The frames of its openings, where the copy (or its look) keeps them in one of their own.
       const frames = e.kind === 'block' && e.doorways && !e.frames ? roleValue('frames', p, def, pack) : undefined;
       if (frames && e.kind === 'block') e.frames = { material: frames.material, tint: frames.tint ?? null };
+      // How the copy's doors open: by hand where it says so, but for the doors made to open by themselves.
+      if (e.kind === 'door' && part.kind === 'door' && options[DOORS_OPEN] === 'hand' && !opensItself(part.style, e.style)) e.auto = false;
       entities.push(MapEntity.parse(e));
     }
   });

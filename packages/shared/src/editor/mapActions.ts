@@ -43,7 +43,7 @@ import { LEGACY_PACK_PROPS } from '../content/legacyPacks.generated.ts';
 import { getProp } from '../content/props.ts';
 import { mapTeams } from '../sim/npc.ts';
 import { addBotHintCommand, deleteBotHintsCommand } from './botHints.ts';
-import { ceilingCommand, doorCommand, dressBuildingCommand, edgeOn, eraseCommand, openingCommand, postCommand, renameBuildingCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, structureCopies, wallCommand, type BayRect, type BuildingDress, type EraseTarget, type MapEdge } from './buildTool.ts';
+import { ceilingCommand, doorCommand, dressBuildingCommand, edgeOn, eraseCommand, openingCommand, postCommand, renameBuildingCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, structureCopies, wallAt, wallCommand, DOORWAY_EDGES, type BayRect, type BuildingDress, type EraseTarget, type MapEdge } from './buildTool.ts';
 import { BUILDING_EDGE_STYLES, DOOR_STYLES, SET_PIECE_MATERIAL_ROLES, STAIR_KINDS, DoorParts, type BuildingData, type BuildingEdgeStyle, type BuildingStair, type DoorStyle, type PostLook } from '../map/schema.ts';
 import { deriveBuilding, derivationOf } from './building.ts';
 import { doorMake, oneSize } from '../map/doorMakes.ts';
@@ -574,9 +574,9 @@ export class MapActions {
 
   /**
    * A loose door's rows in its inspector (one not of a building's wall: `door` sets those): its look, its parts, how it
-   * opens. The wall it stands in is cut to fit it, as there.
+   * opens. The wall it stands in is cut to fit it, as there; told only how it opens, the door stands where it stood.
    */
-  looseDoor(id: string, set: { kind?: string; size?: 'room'; parts?: unknown; opens?: string; startOpen?: boolean }): void {
+  looseDoor(id: string, set: { kind?: string; size?: 'room'; parts?: unknown; opens?: string; startOpen?: boolean }, told = false): void {
     const e = this.doc.entities.find((x) => x.id === id);
     if (e?.kind !== 'door') throw new Error(`${id} is no door`);
     const kind = set.kind === undefined ? (e.style ?? 'sliding') : DOOR_STYLES.find((s) => s === set.kind);
@@ -586,6 +586,7 @@ export class MapActions {
     const opens = set.opens ?? (e.locked ? 'locked' : e.auto ? 'near' : 'press');
     if (!['near', 'press', 'locked'].includes(opens)) throw new Error(`opens ${opens}: near, press or locked`);
     const door = { ...e, style: kind === 'sliding' ? undefined : kind, size: set.size ?? (oneSize(kind) ? undefined : e.size), parts: set.parts === undefined ? (kind === (e.style ?? 'sliding') ? e.parts : undefined) : DoorParts.parse(set.parts), auto: opens === 'near', locked: opens === 'locked', startOpen: set.startOpen ?? e.startOpen };
+    if (told) return this.run('Set field', { kind: 'updateEntities', before: [e], after: [door] });
     const fit = fitDoor(this.doc, door);
     const change: EditCommand = { kind: 'updateEntities', before: [e], after: [fit.door] };
     this.run('Set look', fit.commands.length ? { kind: 'batch', commands: [change, ...fit.commands] } : change);
@@ -907,11 +908,12 @@ export class MapActions {
 
   /**
    * (MapMaker 2c) The door in a building's doorway, as the wall's card sets it: its kind, what opens it (`near` walking
-   * up, `press` pressing E, `locked`, or a button's id), whether it starts open and, of one made of parts, what it has other
+   * up, `press` pressing E, `locked`, or a button's id; not said: what opened it, by hand where no door was), whether it starts open and, of one made of parts, what it has other
    * than its kind comes with.
    */
   door(edge: MapEdge, level = this.level, opts: { kind?: DoorStyle; opens?: string; startOpen?: boolean; parts?: DoorParts } = {}): string | null {
-    const opens = opts.opens ?? 'near';
+    const wall = opts.opens === undefined ? wallAt(this.doc, edge, level, this.placeLib) : null;
+    const opens = opts.opens ?? (wall?.door ? (wall.door.locked ? 'locked' : wall.door.press ? 'press' : 'near') : wall && (DOORWAY_EDGES as ReadonlySet<string>).has(wall.style) ? 'near' : 'press');
     const button = opens === 'near' || opens === 'press' || opens === 'locked' ? null : opens;
     const r = doorCommand(this.doc, edge, level, { kind: opts.kind, press: opens === 'press' || undefined, locked: opens === 'locked' || !!button || undefined, startOpen: opts.startOpen || undefined, parts: opts.parts }, this.placeLib);
     if ('error' in r) throw new Error(`Can't set the door: ${r.error}`);
@@ -1071,7 +1073,7 @@ export class MapActions {
         // An inspector's rows typed or picked, nothing moved: a block resized, a light's brightness.
         const id = target();
         this.fields(id, s);
-        if (s.door) this.looseDoor(id, s.door as Parameters<MapActions['looseDoor']>[1]);
+        if (s.door) this.looseDoor(id, s.door as Parameters<MapActions['looseDoor']>[1], !Object.keys(s.door).some((k) => k === 'kind' || k === 'size' || k === 'parts'));
         return `${id}: ${Object.keys({ ...(s.door ? { door: 1 } : {}), ...((s.fields ?? {}) as object), ...((s.rowSelects ?? {}) as object), ...((s.selects ?? {}) as object) }).join(', ') || 'nothing'} set`;
       }
       case 'move':

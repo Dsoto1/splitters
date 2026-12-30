@@ -701,7 +701,7 @@ export function setThemeCommand(doc: MapDocument, theme: string): EditCommand {
 
 /** Palette entries for scenario objects. Each creates one entity with sensible defaults. */
 export const SCENARIO_PALETTE = [
-  { key: 'door', label: 'Door', search: 'door auto sliding gate' },
+  { key: 'door', label: 'Door', search: 'door sliding gate manual use' },
   { key: 'door_locked', label: 'Locked Door', search: 'door locked key gate vault' },
   { key: 'button', label: 'Button', search: 'button switch lever press use' },
   { key: 'pad', label: 'Jump Pad', search: 'jump pad launch bounce boost trampoline' },
@@ -1049,23 +1049,24 @@ export function newScenarioEntity(key: ScenarioPaletteKey, position: [number, nu
       return { id: newId('spawn'), kind: 'spawn', position, yaw, faction: null, sector: latestSector(doc), side: key === 'spawn:attack' ? 'attack' : 'defend' };
     case 'door':
     case 'door_locked':
-      return { id: newId('door'), kind: 'door', ...base, startOpen: false, locked: key === 'door_locked', auto: key === 'door' };
+      // By hand (owner, 2026-12-30: ordinary doors are opened and shut with Use; one that opens by itself is chosen on the wall's card: Sensor door).
+      return { id: newId('door'), kind: 'door', ...base, startOpen: false, locked: key === 'door_locked', auto: false };
     case 'door:blast':
       // Opened by logic or E (wire it to a button and an alarm light).
       return { id: newId('door'), kind: 'door', ...base, startOpen: false, locked: false, auto: false, style: 'blast' };
     case 'door:saloon':
-      return { id: newId('door'), kind: 'door', ...base, startOpen: false, locked: false, auto: true, style: 'saloon' };
+      return { id: newId('door'), kind: 'door', ...base, startOpen: false, locked: false, auto: false, style: 'saloon' };
     case 'door:vault':
       return { id: newId('door'), kind: 'door', ...base, startOpen: false, locked: true, auto: false, style: 'vault' };
     case 'light:brazier':
       // A warm, flickering fire bowl (lighting only: put a brazier prop under it).
       return { id: newId('light'), kind: 'light', position, yaw, color: '#ff9a3c', intensity: 1.4, range: 11, fixture: 'bulb', blink: 0.4 };
     case 'door:oak':
-      // An iron-bound plank door on one side's hinges: opens as anyone comes close (or lock it and wire it to logic).
-      return { id: newId('door'), kind: 'door', ...base, startOpen: false, locked: false, auto: true, style: 'oak' };
+      // An iron-bound plank door on one side's hinges: opened and shut with Use (or lock it and wire it to logic).
+      return { id: newId('door'), kind: 'door', ...base, startOpen: false, locked: false, auto: false, style: 'oak' };
     case 'door:arched':
       // A round-headed oak double door (v52): it cuts an Arched doorway in the wall it goes in (editor/doorFit.ts).
-      return { id: newId('door'), kind: 'door', ...base, startOpen: false, locked: false, auto: true, style: 'arched' };
+      return { id: newId('door'), kind: 'door', ...base, startOpen: false, locked: false, auto: false, style: 'arched' };
     case 'door:portcullis':
       // Raised by logic or E (a winch beside the gate).
       return { id: newId('door'), kind: 'door', ...base, startOpen: false, locked: false, auto: false, style: 'portcullis' };
