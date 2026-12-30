@@ -47,6 +47,7 @@ export function cupboardMesh(seed, size, g, look, level) {
     quadN(m, [-X, yT, zf], [X, yT, zf], [X, yT, Z], [-X, yT, Z], [0, -1, 0], scale3(topC, 0.4));
     box(m, [x0, yb, zb], [x1, yT, zf], body, ['py', 'pz']);
     if (base === 'legs') for (const sx of [-1, 1]) for (const z of [zb + 0.05, zf - 0.07]) slab(m, [sx * (x1 - 0.045) - 0.012, z, sx * (x1 - 0.045) + 0.012, z + 0.024, 0], [sx * (x1 - 0.075) - 0.018, z, sx * (x1 - 0.075) + 0.018, z + 0.036, yb], body, ['py']);
+    if (base === 'legs') box(m, [x0 + 0.05, 0.02, zb + 0.03], [x1 - 0.05, yb, zf - 0.05], scale3(wood, 0.3), ['ny', 'py']);
     else box(m, [x0 + 0.01, 0, zb], [x1 - 0.01, yb, zf - 0.04], scale3(wood, 0.32), ['ny', 'py', 'nz']);
     for (let b = 0; b < bays; b++) {
       const c = tone(scale3(doorC, 1.04), 40 + b);
@@ -65,7 +66,8 @@ export function cupboardMesh(seed, size, g, look, level) {
   // What it stands on.
   if (base === 'legs') {
     for (const sx of [-1, 1]) for (const [z, o] of [[zb + 0.07, -0.02], [zf - 0.075, 0.025]]) tube(m, [[sx * (x1 - 0.045), 0, z + o], [sx * (x1 - 0.085), yb, z]], [0.011, 0.02], 7, body);
-    box(m, [x0 + 0.05, yb - 0.022, zb + 0.04], [x1 - 0.05, yb, zf - 0.05], tone(scale3(wood, 0.85), 7), ['py']);
+    // A dark base set back behind the legs, down to just off the floor: nothing is shot through under it.
+    box(m, [x0 + 0.05, 0.02, zb + 0.03], [x1 - 0.05, yb, zf - 0.05], tone(scale3(wood, 0.42), 7), ['py']);
   } else if (base === 'feet') {
     const b = tone(scale3(wood, 0.94), 7);
     along(m, [1, 0, 0], () => {
@@ -260,11 +262,15 @@ export function roomBinMesh(seed, size, g, look, level) {
     slab(m, [-X * taper, -Z * taper, X * taper, Z * taper, 0], [-X, -Z, X, Z, h], (p, n) => scale3(paint, n[1] > 0.5 ? (g.lid === 'pedal' || g.lid === 'dome' ? 0.95 : 0.4) : 0.85));
     return m;
   }
-  const n = level ? 8 : 14;
+  const n = level ? 8 : 12;
   const grime = look.grime ?? 0.3;
-  const phase = level ? Math.PI / 8 : 0;
-  // Between a circle and a square, as pressed tubs are.
-  const ring = (k, y) => Array.from({ length: n }, (_, i) => { const a = phase + (i / n) * Math.PI * 2; const [c, s] = [Math.cos(a), Math.sin(a)]; const q = 1 / (Math.abs(c) ** 3.2 + Math.abs(s) ** 3.2) ** (1 / 3.2); return [X * k * q * c, y, Z * k * q * s]; });
+  // A square tub, its corners rounded.
+  const c = 0.036;
+  const turn = level ? [0, 1] : [0, 0.5, 1];
+  const ring = (k, y) => [0, 1, 2, 3].flatMap((q) => turn.map((t) => {
+    const a = (q + t) * (Math.PI / 2);
+    return [((q === 0 || q === 3 ? 1 : -1) * (X - c) + c * Math.cos(a)) * k, y, ((q < 2 ? 1 : -1) * (Z - c) + c * Math.sin(a)) * k];
+  }));
   const col = (c, k = 1) => (p, q) => scale3(c, k * groundShade(p[1], 0.2, 1 - grime * 0.6) * (0.82 + 0.22 * clamp01(q[1] + 0.4)));
   const [pc, rc] = [col(paint), col(hex(look.rim ?? look.paint))];
   const lid = g.lid ?? 'open';
@@ -275,8 +281,9 @@ export function roomBinMesh(seed, size, g, look, level) {
     const b = look.band ? col(hex(look.band)) : null;
     if (b) skin(m, [ring(taper, 0), ring(lerp(taper, 1, 0.58), yr * 0.58), ring(lerp(taper, 1, 0.7), yr * 0.7), ring(1, yr)], (p, q, row) => (row === 1 ? b(p, q) : pc(p, q)), { wrap: true, hard: [1, 2] });
     else skin(m, [ring(taper, 0), ring(0.95, yr - 0.03), ring(1, yr - 0.03), ring(1, yr)], (p, q, row) => (row ? rc(p, q) : pc(p, q)), { wrap: true, hard: [1, 2] });
-    if (closed) skin(m, [ring(1, yr), ring(0.6, h)], pc, { wrap: true });
-    sheet(m, ring(closed ? 0.6 : 1, h), [0, 1, 0], closed ? pc : scale3(paint, 0.3));
+    const flat = lid === 'dome' ? 0.8 : 0.6;
+    if (closed) skin(m, [ring(1, yr), ring(flat, h)], pc, { wrap: true });
+    sheet(m, ring(closed ? flat : 1, h), [0, 1, 0], closed ? pc : scale3(paint, 0.3));
     return fill(m, size);
   }
   const sizeAt = (y) => lerp(taper, 0.955, y / yr);
@@ -320,7 +327,7 @@ export function roomBinMesh(seed, size, g, look, level) {
     box(m, [-0.03, yr - 0.006, -Z + 0.0002], [0.03, yr + 0.024, -Z + 0.02], scale3(hex('#1d1e20'), 1.2), ['pz']);
   } else {
     // A dome with a flap, front and back.
-    const L = [[0.985, yr], [0.95, yr + 0.004], [0.96, yr + 0.06], [0.86, yr + 0.11], [0.6, yr + 0.15], [0.25, h]].map(([k, y]) => ring(k, y));
+    const L = [[0.985, yr], [0.95, yr + 0.004], [0.96, yr + 0.07], [0.9, yr + 0.12], [0.74, h - 0.014], [0.5, h]].map(([k, y]) => ring(k, y));
     skin(m, L, pc, { wrap: true, hard: [1] });
     sheet(m, L[5], [0, 1, 0], pc);
     for (const s of [-1, 1]) {

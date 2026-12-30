@@ -25,12 +25,14 @@ export function laidWallMesh(seed, size, g, look, level) {
   const moss = look.moss ? hex(look.moss) : null;
   const broken = g.broken ?? 0;
   const heightAt = (u) => (broken > 0 ? h * (1 - broken * clamp01((u + L * 0.12) / (L * 0.5))) : h);
+  // The solid's height over `u`: six steps.
+  const step = (u) => { const u0 = -U + (L * Math.max(0, Math.min(5, Math.floor(((u + U) / L) * 6)))) / 6; return Math.max((h - g.cap) / g.courses, Math.round(heightAt(u0 - g.stone[0] / 2) * 100) / 100); };
   if (broken > 0) {
     // Collision: the wall as it stands, in six steps down to its low end, each as high as its stones reach (one may lie half its length past the slope).
     m.boxes = f.solids;
     for (let i = 0; i < 6; i++) {
       const u0 = -U + (L * i) / 6;
-      f.solid(u0, 0, -V, u0 + L / 6, Math.max((h - g.cap) / g.courses, Math.round(heightAt(u0 - g.stone[0] / 2) * 100) / 100), V);
+      f.solid(u0, 0, -V, u0 + L / 6, step(u0 + L / 12), V);
     }
   }
   // Each stone its own shade: a few warmer, a few paler.
@@ -47,7 +49,7 @@ export function laidWallMesh(seed, size, g, look, level) {
   const quad = (a, b, c, d, want, col) => quadN(m, f.P(...a), f.P(...b), f.P(...c), f.P(...d), f.D(...want), col);
   if (level > 1) {
     const steps = broken > 0 ? 3 : 1;
-    for (let i = 0; i < steps; i++) f.bx(m, -U + (L * i) / steps, 0, -V, -U + (L * (i + 1)) / steps, Math.max(h * 0.25, heightAt(-U + (L * (i + 0.5)) / steps)), V, tint(), ['ny']);
+    for (let i = 0; i < steps; i++) f.bx(m, -U + (L * i) / steps, 0, -V, -U + (L * (i + 1)) / steps, broken > 0 ? step(-U + (L * (i + 0.5)) / steps) : h, V, tint(), ['ny']);
     return m;
   }
   const fine = level === 0;
@@ -92,7 +94,7 @@ export function laidWallMesh(seed, size, g, look, level) {
       if (U - (u + len) < g.stone[0] * 0.55) len = U - u;
       // (A joint leans; the ends of the wall are plumb.)
       const lean = u + len > U - 0.001 ? 0 : r.jitter(0.018);
-      row.push({ u0: u, u1: u + len, lean, stands: (c * body) / N + body / N <= heightAt(u + len / 2) + 0.0001 - (broken > 0 ? 0 : g.cap) || c === 0 });
+      row.push({ u0: u, u1: u + len, lean, stands: broken === 0 || c === 0 || (body * (c + 1)) / N <= step(lerp(u, u + len, 0.62)) + 0.05 });
       u += len;
     }
     rows.push(row);
@@ -155,7 +157,7 @@ export function laidWallMesh(seed, size, g, look, level) {
   while (u < U - 0.001) {
     let len = r.range(g.stone[0] * 1.2, g.stone[1] * 1.5);
     if (U - (u + len) < g.stone[0]) len = U - u;
-    if (!(heightAt(u + len) >= h - 0.0001 || caps === 0)) break;
+    if (caps && step(u + len * 0.7) < h - 0.03) break;
     const col = tint(0.96);
     const y1 = h - (caps && fine ? r.next() * 0.014 : 0);
     if (!fine) f.bx(m, u, body, -V, u + len, h, V, col, []);

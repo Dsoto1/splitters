@@ -9,7 +9,7 @@
       "assetVersion": 2,
       "notes": {
         "1": "First version: a wooden chair with a slatted or ladder back, the size of the Kenney chair (0.404 \u00d7 0.95 \u00d7 0.404 m).",
-        "2": "Drawn again (look only): tapered legs, a back that leans, a bowed crest rail, an eased seat on an apron, round stretchers; the far shapes keep the outline. Size, solid, looks and breaking as before."
+        "2": "Drawn again (look only): tapered legs, a bowed crest rail, slats or curved rails, an eased seat, round stretchers; the far shapes keep the outline. Size, solid, looks and breaking as before."
       },
       "size": [
         0.404,
@@ -137,7 +137,7 @@
       "assetVersion": 2,
       "notes": {
         "1": "First version: a bench with a back, the size of the Kenney bench (0.783 \u00d7 0.92 \u00d7 0.391 m).",
-        "2": "Drawn again (look only): tapered legs, a back that leans, a bowed crest rail, slats or rails, an eased seat; the far shapes keep the outline. Size, solid, looks and breaking as before."
+        "2": "Drawn again (look only): tapered legs, a bowed crest rail, slats or curved rails, an eased seat; the far shapes keep the outline. Size, solid, looks and breaking as before."
       },
       "size": [
         0.783,
@@ -239,7 +239,7 @@
       "assetVersion": 2,
       "notes": {
         "1": "First version: a wooden chair with a padded seat and back, the size of the Kenney cushioned chair (0.413 \u00d7 0.95 \u00d7 0.413 m).",
-        "2": "Drawn again (look only): the chair's tapered legs, leaning back and bowed crest rail, stuffed seat and back; quieter fabrics; the far shapes keep the outline. Size, solid, looks and breaking as before."
+        "2": "Drawn again (look only): the chair's tapered legs and bowed crest rail, stuffed seat and back; quieter fabrics; the far shapes keep the outline. Size, solid, looks and breaking as before."
       },
       "size": [
         0.413,
@@ -341,7 +341,7 @@
       "assetVersion": 2,
       "notes": {
         "1": "First version: a swivel chair on a five-star base with castors, a gas column, a padded seat and back and arm rests, the size of the Kenney desk chair (0.695 \u00d7 1.26 \u00d7 0.652 m); six collision boxes, as it had.",
-        "2": "Drawn again (look only): a back bent round the sitter, a seat that rolls over in front, a star foot on castors, arms on brackets or bent straps; quieter fabrics. Size, solid, looks and breaking as before."
+        "2": "Drawn again (look only): a stuffed back on a shell, a seat that rolls over in front, a star foot on castors, arms on uprights or bent straps; quieter fabrics. Size, solid, looks and breaking as before."
       },
       "size": [
         0.695,
@@ -427,7 +427,7 @@
           "name": "blue",
           "seed": 9503,
           "set": {
-            "arms": "loop"
+            "arms": "strap"
           },
           "look": {
             "grime": 0.15,
@@ -457,7 +457,7 @@
           "name": "tan",
           "seed": 9505,
           "set": {
-            "arms": "loop",
+            "arms": "strap",
             "channels": 5
           },
           "look": {
