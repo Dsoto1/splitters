@@ -11,21 +11,21 @@ Only what is drawn changes: ids, looks and their numbers, size box, solid and br
 | `kit.sofa.armchair` | 82–98 → 394–482 | 46 → 38–46 | 18 → 18 |
 | `kit.sofa.two_seat` | 92–162 → 536–714 | 46 → 38–46 | 18–42 → 18 |
 | `kit.sofa.corner` | 114–170 → 468–652 | 70 → 54–68 | 44–48 → 26 |
-| `kit.seat.chair` | 104–112 → 270–318 | 62–80 → 54 | 18–26 → 18 |
-| `kit.table.desk` | 126–146 → 236–670 | 34 → 32–40 | 10 → 10 |
+| `kit.seat.chair` | 88–112 → 264–312 | 62 → 54 | 18–38 → 18 |
+| `kit.table.desk` | 106–146 → 242–730 | 34 → 32 | 24–32 → 10 |
 | `kit.bookcase.tall` | 294–690 → 362–836 | 98–206 → 100–134 | 28–94 → 10 |
 | `kit.bookcase.wide` | 804–1294 → 1082–1584 | 136–466 → 154–322 | 36–118 → 10 |
 
 Looks of one piece now differ in form too:
 
 - Sofas and armchair: turned, block or bun feet, cloth to the floor (grey), buttons on the back cushions (green, leather).
-- Desk: oak has a turned leg end and cup pulls, walnut a second pedestal and brass drops, pine squared legs and knobs, office a steel frame and bar pulls
-  without wood grain, dark a panelled end and drops, green squared legs and brass knobs. Drawer fronts are raised and fielded in a frame.
+- Desk: oak has a turned leg end and cup pulls, walnut a second pedestal and brass drops, pine squared legs, boards between them and knobs, office a steel frame and bar pulls
+  without wood grain, dark a panelled end and drops, green squared legs, two panels between them and brass knobs. Drawer fronts are raised and fielded in a frame.
 - Bookcases: arched or carved heads or a plain crown, plinth or bracket feet, plain, panelled or slatted ends, fielded doors.
 
-Far shapes keep the new outline: backs lean, arms slope, legs stand in, the desk's open end is open, the bookcase keeps crown, base and shelves.
+Far shapes keep the new outline: sofa backs lean, arms slope, legs stand in, the desk's end is a panel, the bookcase keeps crown, base and shelves.
 Level 2 of the desk and of both bookcases stays a plain block, as it was: 10 triangles are not enough for legs or shelves.
-The desk still collides as its whole box, so a round stops in the air beside a turned or squared leg, as it already did under the knees.
+The desk collides as its whole box for people; a shot strikes what is drawn (below, "What shots strike"), so its end has a panel between the legs.
 
 Pictures, before on the left: [sofas and bookcases](2026-12-29-kit-refresh/room-sofas-books.jpg), [desks, and 22 m and 42 m](2026-12-29-kit-refresh/room-desk-far.jpg),
 [Low, and a real room on High and Low](2026-12-29-kit-refresh/room-low.jpg) (now only).
@@ -34,27 +34,27 @@ Pictures, before on the left: [sofas and bookcases](2026-12-29-kit-refresh/room-
 
 | Piece | Triangles near (before → now) | Level 1 (before → now) | Level 2 (before → now) |
 |---|---|---|---|
-| `kit.seat.chair_cushion` | 82 → 280 | 62 → 54 | 26–48 → 18 |
-| `kit.seat.bench` | 88–128 → 286–318 | 62 → 54 | 18 → 18 |
-| `kit.seat.office` | 298–326 → 594–682 | 100–124 → 104 | 20–54 → 20 |
-| `kit.table.dining` | 116–122 → 154–592 | 68 → 52–64 | 10–48 → 18 |
-| `kit.table.console` | 88 → 152–552 | 80 → 64–72 | 10–42 → 18 |
+| `kit.seat.chair_cushion` | 82 → 274 | 62 → 54 | 26–48 → 12–18 |
+| `kit.seat.bench` | 88–128 → 280–312 | 62 → 54 | 18 → 18 |
+| `kit.seat.office` | 298–326 → 638–690 | 100–124 → 104 | 20–54 → 20 |
+| `kit.table.dining` | 116–122 → 154–572 | 68 → 52–64 | 10–48 → 18 |
+| `kit.table.console` | 88 → 152–608 | 80 → 64 | 10–42 → 18 |
 | `kit.table.round` | 132–332 → 680–840 | 42–66 → 60 | 26–62 → 30 |
 | `kit.table.workbench` | 104–158 → 454–740 | 82–108 → 80–108 | 20 → 18 |
 | `kit.cabinet.kitchen` | 82–208 → 216–562 | 26–86 → 30–32 | 22–52 → 10 |
-| `kit.cabinet.media` | 102–142 → 306–480 | 26–76 → 30–60 | 24–46 → 10 |
+| `kit.cabinet.media` | 102–142 → 306–480 | 26–76 → 30–68 | 24–46 → 10 |
 | `kit.shelf.wall` | 134–190 → 293–579 | 70–76 → 32 | 38–42 → 16 |
-| `kit.bin.waste` | 44–60 → 352–632 | 28 → 54–70 | 10–26 → 10 |
+| `kit.bin.waste` | 44–60 → 304–544 | 28 → 54–70 | 10–26 → 10 |
 | `kit.bed.double` | 104–122 → 564–852 | 42–50 → 70 | 30–46 → 18 |
 | `kit.bed.bunk` | 214–242 → 698–776 | 176–182 → 176–182 | 52–60 → 48–52 |
 | `kit.bed.bunk_chest` | 360–500 → 826–1034 | 210–226 → 210 | 84–104 → 66–72 |
 
 Drawn by `kit/roomtables.mjs`, `kit/roomcases.mjs` and `kit/roombeds.mjs` (the chair with a cushion and the bench by `kit/roomseats.mjs`). Looks differ in form:
 
-- Dining table: turned legs (oak, painted), tapered legs (cloth), a trestle of boards (pine, weathered), two turned columns with a stretcher (walnut).
+- Dining table: turned legs (oak, painted), tapered legs (cloth), plain posts with cut edges (pine, weathered), column legs and two drawers (walnut).
 - Console: tapered or turned legs, none, one or two drawers with knobs, brass drops or a cup pull.
 - Round table: every look round with a moulded edge, on a turned base or four curved feet; the cloth is drawn tight over a thin top, the wooden apron set back below it.
-- Office chair: a back bent round the sitter, plain or in channels, arms on brackets or bent straps, a star foot on castors.
+- Office chair: a stuffed back on a shell, plain or in channels, arms on uprights or bent steel straps, a star foot on castors.
 - Workbench: a thick top with dog holes, a wooden vice, drawers or framed doors between posts, a plank side.
 - Cabinets: fielded, framed or flat fronts, cup, knob, drop or bar pulls, on a plinth, bracket feet or splayed legs; stone worktops without wood grain.
 - Wall shelf: scrolled iron or sawn wooden brackets; books in sets, jars, a plant and a picture.
@@ -64,7 +64,7 @@ Drawn by `kit/roomtables.mjs`, `kit/roomcases.mjs` and `kit/roombeds.mjs` (the c
 Far shapes that can't follow: level 2 of both cabinets stays a plain 10-triangle block. Dining table and console have 18 there (some looks had 10), so a
 top stands over a set-in block. The bunk's far shapes are the first version's; they fit the new near one. `kit.bed.bunk_chest` (St. Jasper's) has the
 new bunk's body beside its footlocker, and so have the rooms built from it.
-All these tables and cabinets still collide as before: dining table, console and workbench as their whole box, open legs or not.
+All these tables and cabinets still collide as before: dining table, console and workbench as their whole box for people, open legs or not.
 
 Pictures, before on the left: [tables and cabinets](2026-12-29-kit-refresh/rest-tables-cabinets.jpg), [bins, chairs, shelf, beds](2026-12-29-kit-refresh/rest-beds-chairs.jpg),
 [1.6 m, 22 m, 42 m and two real rooms](2026-12-29-kit-refresh/rest-near-far-rooms.jpg), [Low, and the bookcase with its quieter pages](2026-12-29-kit-refresh/rest-low-books.jpg) (now only).
@@ -92,7 +92,7 @@ Pictures, before on the left: [tables and cabinets](2026-12-29-kit-refresh/rest-
 | `kit.sign.cone` | 94–204 → 342–598 | 28–88 → 31–88 | 8–48 → 20–36 |
 | `kit.sign.cone_slim` | 94–204 → 342–598 | 28–88 → 31–88 | 8–48 → 20–36 |
 | `kit.wall.stone` | 482–518 → 964–1234 | 56–222 → 196–204 | 54–120 → 10–100 |
-| `kit.wall.stone_broken` | 366–400 → 878–890 | 106–224 → 152–156 | 70–92 → 30 |
+| `kit.wall.stone_broken` | 366–400 → 918–1036 | 106–224 → 162–178 | 70–92 → 30 |
 
 Drawn by `kit/plantwork.mjs` (pipes, hoppers' parts), `kit/machinework.mjs`, `kit/signs.mjs`, `kit/casework.mjs` (generator kind `exportcase`, in place of
 `yokecrate`; the plain hall crates keep `crate`) and `kit/laidstone.mjs`. Size boxes, solids and breaking are the same in the generated table for all 502 families.
@@ -111,6 +111,34 @@ Far shapes that can't follow: level 2 of the riser is a plain drum with its band
 Pictures, before on the left: [pipes and machines](2026-12-29-kit-refresh/plant-pipes-machines.jpg), [machines, console, hoppers](2026-12-29-kit-refresh/plant-machines-hoppers.jpg),
 [signs, crates, walls](2026-12-29-kit-refresh/plant-crates-walls.jpg), [far, and real places](2026-12-29-kit-refresh/plant-far-places.jpg),
 [Low, and the rooms' last pieces](2026-12-29-kit-refresh/plant-low-small.jpg) (now only).
+
+## What shots strike
+
+The boxes are the same (feet, bots, sight: no difference), but a shot strikes the drawn triangles inside them, so a new shape is also new cover against bullets.
+Measured old model against new with `tools/content/compare-pieces.mts` (16 sides, level and 12° down; share of the shots that struck before and now fly past / share gained).
+The rule (the lead, 30 December): no look over 10 % either way, no opening of 0.05 m² or more. The first redrawing broke it for tables, desks, chairs, bins, a media cabinet and the broken wall;
+their legs, slats, rails and panels went back to the old lines, with the new detail on them. As they stand now:
+
+| pieces | lost, % | gained, % | largest opening, m² |
+|---|---|---|---|
+| dining table | 3 to 8.2 | 0.3 to 0.8 | 0 |
+| desk | 0.2 to 2.2 | 0.1 to 4.9 | 0 |
+| console table | 4.8 to 9.8 | 7.1 to 7.3 | 0 |
+| round table | 4.4 to 9.3 | 1.6 to 5.1 | 0 |
+| chair, chair with cushion | 2.7 to 5.3 | 0.3 to 1.5 | 0 |
+| bench | 4.1 to 8.3 | 5 to 5.5 | 0.002 |
+| office chair | 7.1 to 8 | 2.5 to 3.2 | 0 |
+| bin | 2.7 to 5.6 | 0 to 2.3 | 0 |
+| media cabinet | 2 to 6.5 | 0 | 0 |
+| broken stone wall | 2.7 to 6 | 2.1 to 3 | 0.019 |
+| scanner, lever, double bed, tall bookcase, armchair, two-seater | 5 to 10 | under 10 | under 0.05 |
+| the other machines, pipes, hoppers, console panel, factory crates, stone wall, signs, workbench, kitchen cabinet, bunks, wide bookcase, corner sofa | 5 or less | under 10 | hoppers 0.034 to 0.045 |
+
+Picture, three columns twice, old, first redrawing, mended: [cover mended](2026-12-29-kit-refresh/cover-mended.jpg). The pictures further up show these pieces before the mending.
+
+The cog shows 0.074 in the tool, but nothing is open: the tool's ray runs exactly along an edge on both sides of it. Sampled every quarter of a millimetre at half its height, no line passes through.
+
+The rows of docs/coordination/2026-12-23-replaced-pieces.md for these pieces were measured on the earlier models; only the bench's is measured again.
 
 ## The first three, as first shown (replaced by the above)
 

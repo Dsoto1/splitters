@@ -33,8 +33,7 @@ export function plankTop(m, [X, Z], y, h, tones, under, { boards = 1, plain = fa
 
 /**
  * A table on legs; it collides as its box. Settings `g`: `top` (thickness), `leg` (width), `apron` (depth), `inset` (legs and apron in from the edge),
- * `legs`: `turned`, `square` (tapered), `trestle` (posts on a foot at each end, a stretcher between) or `pedestal` (two turned columns on splayed
- * feet); `boards` (strips in the top), `shelf` (height of a low board between the legs), `drawer` (fronts in the long apron, with `pull`). `look`: `wood`,
+ * `legs`: `turned`, `square` (tapered), `post` (straight, its edges cut) or `column` (turned; deskLeg in kit/roomseats.mjs); `boards` (strips in the top), `shelf` (height of a low board between the legs, `shelfT` thick), `drawer` (fronts in the long apron, with `pull`). `look`: `wood`,
  * `top`, `cloth` (a runner), `metal`, `jitter`, `grime`.
  */
 export function frameTableMesh(seed, size, g, look, level) {
@@ -48,39 +47,28 @@ export function frameTableMesh(seed, size, g, look, level) {
   const legs = g.legs ?? 'square';
   const yt = h - g.top;
   const [x0, z0] = [X - g.inset - g.leg / 2, Z - g.inset - g.leg / 2];
-  const ends = legs === 'trestle' || legs === 'pedestal';
   if (level > 1) {
     // The top, and what stands under it as one dark block set in.
-    const [y, k] = [yt - g.apron * 0.6, ends ? 0.6 : 1];
+    const y = yt - g.apron * 0.6;
     slab(m, [-X, -Z, X, Z, y], [-X, -Z, X, Z, h], (p, n) => (n[1] > 0.5 ? topC : scale3(wood, 0.85)));
-    slab(m, [-x0, -z0 * k, x0, z0 * k, 0], [-x0, -z0 * k, x0, z0 * k, y], (p) => scale3(wood, 0.5 * groundShade(p[1], 0.3, 0.8)), ['py']);
+    slab(m, [-x0, -z0, x0, z0, 0], [-x0, -z0, x0, z0, y], (p) => scale3(wood, 0.5 * groundShade(p[1], 0.3, 0.8)), ['py']);
     return m;
   }
   const under = scale3(wood, 0.42);
   const legC = tone(scale3(wood, 0.93), 1);
   const ap = tone(scale3(wood, 0.9), 9);
   const t = g.leg / 2;
-  const xe = X * 0.68;
   if (level) {
     slab(m, [-X + 0.008, -Z + 0.008, X - 0.008, Z - 0.008, yt], [-X, -Z, X, Z, h], tone(topC, 20));
     quadN(m, [-X, yt, -Z], [X, yt, -Z], [X, yt, Z], [-X, yt, Z], [0, -1, 0], under);
-    if (ends) {
-      for (const s of [-1, 1]) {
-        const x = s * xe;
-        slab(m, [x - 0.05, -z0 * 0.8, x + 0.05, z0 * 0.8, 0], [x - 0.04, -z0 * 0.7, x + 0.04, z0 * 0.7, 0.09], legC);
-        slab(m, [x - 0.045, -0.09, x + 0.045, 0.09, 0.09], [x - 0.045, -0.09, x + 0.045, 0.09, yt], legC, ['py']);
-      }
-      box(m, [-xe, 0.2, -0.02], [xe, 0.3, 0.02], ap, ['nx', 'px']);
-    } else {
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) slab(m, [sx * x0 - t * 0.65, sz * z0 - t * 0.65, sx * x0 + t * 0.65, sz * z0 + t * 0.65, 0], [sx * x0 - t, sz * z0 - t, sx * x0 + t, sz * z0 + t, yt], legC, ['py']);
-      box(m, [-x0, yt - g.apron, -z0], [x0, yt, z0], ap, ['py', 'ny']);
-      if (g.shelf) box(m, [-x0 + 0.004, g.shelf, -z0 + 0.004], [x0 - 0.004, g.shelf + 0.02, z0 - 0.004], ap);
-    }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) slab(m, [sx * x0 - t * 0.65, sz * z0 - t * 0.65, sx * x0 + t * 0.65, sz * z0 + t * 0.65, 0], [sx * x0 - t, sz * z0 - t, sx * x0 + t, sz * z0 + t, yt], legC, ['py']);
+    box(m, [-x0, yt - g.apron, -z0], [x0, yt, z0], ap, ['py', 'ny']);
+    if (g.shelf) box(m, [-x0 + 0.004, g.shelf, -z0 + 0.004], [x0 - 0.004, g.shelf + (g.shelfT ?? 0.02), z0 - 0.004], ap);
     return fill(apart(m, layerStep(size, level)), size);
   }
   const lap = look.cloth ? 0.003 : 0;
   const boards = g.boards ?? 1;
-  plankTop(m, [X, Z], yt, h - lap, Array.from({ length: boards }, (_, k) => tone(topC, 20 + k)), under, { boards, plain: legs === 'trestle', tuck: Math.min(0.022, g.inset * 0.6) });
+  plankTop(m, [X, Z], yt, h - lap, Array.from({ length: boards }, (_, k) => tone(topC, 20 + k)), under, { boards, plain: legs === 'post', tuck: Math.min(0.022, g.inset * 0.6) });
   if (look.cloth) {
     // A runner with a stripe along each side, a hand's breadth of it down each end.
     const c = covered(seed + 3, hex(look.cloth), 1.05);
@@ -94,47 +82,16 @@ export function frameTableMesh(seed, size, g, look, level) {
       for (const z of [-cw + 0.02, cw - 0.03]) quadN(m, [-X + 0.01, h + 0.0012, z], [X - 0.01, h + 0.0012, z], [X - 0.01, h + 0.0012, z + 0.01], [-X + 0.01, h + 0.0012, z + 0.01], [0, 1, 0], scale3(hex(look.cloth), 0.55));
     });
   }
-  if (ends) {
-    for (const s of [-1, 1]) {
-      const x = s * xe;
-      if (legs === 'trestle') {
-        // A foot and a head beam, their ends cut away, two posts between.
-        const beam = (y, up) => along(m, [0, 0, 1], () => {
-          const [ya, yb, q] = up ? [y, y + 0.075, z0 * 0.86] : [y, y + 0.09, z0 * 0.95];
-          const P = [[-q, up ? yb : ya], [-q, up ? yb - 0.03 : ya + 0.045], [-q * 0.55, up ? ya : yb], [q * 0.55, up ? ya : yb], [q, up ? yb - 0.03 : ya + 0.045], [q, up ? yb : ya]];
-          for (const k of [-1, 1]) sheet(m, P.map(([z, v]) => [x + k * 0.042, v, z]), [k, 0, 0], legC);
-          for (let k = 0; k < 5; k++) {
-            const [a, b] = [P[k], P[k + 1]];
-            quadN(m, [x - 0.042, a[1], a[0]], [x + 0.042, a[1], a[0]], [x + 0.042, b[1], b[0]], [x - 0.042, b[1], b[0]], k === 0 ? [0, 0, -1] : k === 4 ? [0, 0, 1] : [0, up ? -1 : 1, 0], legC);
-          }
-        });
-        beam(0, false);
-        beam(yt - 0.075, true);
-        along(m, [0, 1, 0], () => { for (const z of [-0.13, 0.13]) box(m, [x - 0.032, 0.08, z - 0.045], [x + 0.032, yt - 0.07, z + 0.045], legC, ['ny', 'py']); });
-      } else {
-        // A turned column over a pair of sabre feet.
-        along(m, [0, 1, 0], () => spun(m, [x, 0, 0], [0, 1, 0], [[0.045, 0.1], [0.06, 0.13], [0.06, 0.24], [0.036, 0.28], [0.066, 0.42], [0.034, yt - 0.13], [0.052, yt - 0.1], [0.052, yt - 0.03]], 10, legC, { hard: [2] }));
-        box(m, [x - 0.05, yt - 0.04, -z0 * 0.72], [x + 0.05, yt, z0 * 0.72], legC, ['py']);
-        for (const k of [-1, 1]) tube(m, [[x, 0.2, k * 0.03], [x, 0.17, k * z0 * 0.42], [x, 0.045, k * z0 * 0.8], [x, 0.018, k * z0 * 0.95]], [[0.05, 0.03], [0.04, 0.028], [0.026, 0.026], [0.018, 0.03]], 6, legC, { caps: true, up: [1, 0, 0] });
-      }
-    }
-    along(m, [1, 0, 0], () => {
-      if (legs === 'trestle') {
-        box(m, [-xe - 0.1, 0.22, -0.021], [xe + 0.1, 0.33, 0.021], ap);
-        for (const s of [-1, 1]) slab(m, [s * (xe + 0.06) - 0.014, -0.014, s * (xe + 0.06) + 0.014, 0.014, 0.19], [s * (xe + 0.06) - 0.02, -0.014, s * (xe + 0.06) + 0.02, 0.014, 0.37], legC);
-      } else tube(m, [[-xe, 0.19, 0], [-xe * 0.45, 0.19, 0], [0, 0.19, 0], [xe * 0.45, 0.19, 0], [xe, 0.19, 0]], [0.016, 0.026, 0.02, 0.026, 0.016], 7, ap);
-    });
-    return fill(apart(m, layerStep(size, level)), size);
-  }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) deskLeg(m, legs, [sx * x0, sz * z0], yt, legC, t);
   // The apron, set in from the legs' faces; a drawer in the long one.
   const a = g.apron;
   const o = t * 0.6;
-  along(m, [1, 0, 0], () => { for (const s of [-1, 1]) box(m, [-x0 + t, yt - a, s * (z0 + o - 0.012) - 0.012], [x0 - t, yt, s * (z0 + o - 0.012) + 0.012], ap, ['py', 'nx', 'px']); });
+  // (A front with drawers stands further in: no pull reaches past the top's edge, or the whole table would be drawn smaller to fit its size.)
+  const zf = g.drawer ? Math.min(z0 + o, Z - 0.0092 - { knob: 0.03, cup: 0.027, drop: 0.017, bar: 0.027 }[g.pull ?? 'knob']) : z0 + o;
+  along(m, [1, 0, 0], () => { for (const s of [-1, 1]) { const z = s < 0 ? -z0 - o + 0.012 : zf - 0.012; box(m, [-x0 + t, yt - a, z - 0.012], [x0 - t, yt, z + 0.012], ap, ['py', 'nx', 'px']); } });
   along(m, [0, 0, 1], () => { for (const s of [-1, 1]) box(m, [s * (x0 + o - 0.012) - 0.012, yt - a, -z0 + t], [s * (x0 + o - 0.012) + 0.012, yt, z0 - t], ap, ['py', 'nz', 'pz']); });
   if (g.drawer) {
     const metal = hex(look.metal ?? '#b59a55');
-    const zf = z0 + o;
     for (let k = 0; k < g.drawer; k++) {
       const [u0, u1] = [lerp(-x0 + t + 0.02, x0 - t - 0.02, k / g.drawer) + 0.008, lerp(-x0 + t + 0.02, x0 - t - 0.02, (k + 1) / g.drawer) - 0.008];
       quadN(m, [u0 - 0.004, yt - a + 0.008, zf + 0.001], [u1 + 0.004, yt - a + 0.008, zf + 0.001], [u1 + 0.004, yt - 0.006, zf + 0.001], [u0 - 0.004, yt - 0.006, zf + 0.001], [0, 0, 1], scale3(wood, 0.25));
@@ -145,7 +102,7 @@ export function frameTableMesh(seed, size, g, look, level) {
   if (g.shelf) along(m, [1, 0, 0], () => {
     const c = tone(scale3(topC, 0.95), 12);
     const at = [-x0 + 0.002, -z0 + 0.002, x0 - 0.002, z0 - 0.002];
-    slab(m, [...at, g.shelf], [...at, g.shelf + 0.015], c);
+    slab(m, [...at, g.shelf], [...at, g.shelf + (g.shelfT ?? 0.015)], c);
     quadN(m, ...ringOf(...at, 0).map(([x, z]) => [x, g.shelf, z]), [0, -1, 0], under);
   });
   return fill(apart(m, layerStep(size, level)), size);
@@ -224,7 +181,7 @@ export function ovalTableMesh(seed, size, g, look, level) {
   });
   if (cross) for (let k = 0; k < 4; k++) {
     const [cx, cz] = [[1, 0], [0, 1], [-1, 0], [0, -1]][k];
-    tube(m, [[0.05, 0.15], [0.12, 0.14], [0.19, 0.06], [R - 0.004, 0.022]].map(([q, y]) => [cx * q, y, cz * q]), [[0.045, 0.026], [0.036, 0.025], [0.024, 0.024], [0.02, 0.026]], 6, col, { caps: true, up: [cz, 0, cx] });
+    tube(m, [[0.05, 0.15], [0.12, 0.14], [0.18, 0.08], [R - 0.004, 0.026]].map(([q, y]) => [cx * q, y, cz * q]), [[0.045, 0.034], [0.04, 0.034], [0.034, 0.032], [0.024, 0.034]], 6, col, { caps: true, up: [cz, 0, cx] });
   }
   return fill(apart(m, layerStep(size, level)), size);
 }
@@ -369,7 +326,7 @@ export function joinersBenchMesh(seed, size, g, look, level) {
 
 /**
  * An office chair: a star of five feet on castors, a gas column, a stuffed seat that rolls over at the front, a back bent round the sitter, arms on
- * brackets. Its solid and settings are the first version's; besides: `headrest`, `arms` (`post`: a pad on an upright, `loop`: a bent
+ * brackets. Its solid and settings are the first version's; besides: `headrest`, `arms` (`post`: a pad on an upright, `strap`: a bent
  * strap), `channels` (seams across the back). `look`: `fabric`, `frame`, `metal`, `pad`, `grime`.
  */
 export function taskChairMesh(seed, size, g, look, level) {
@@ -403,10 +360,10 @@ export function taskChairMesh(seed, size, g, look, level) {
   const R = bw - 0.012;
   const panY = seat - 0.085;
   // The back's middle at a height: it leans, and stands out at the small of the back.
-  const by0 = seat + 0.1;
+  const by0 = seat + 0.135;
   const by1 = g.headrest ? h - 0.27 : h - 0.004;
-  const zAt = (y) => { const t = clamp01((y - by0) / (h - by0)); return -Z + 0.075 - 0.062 * t + 0.022 * Math.sin(Math.PI * clamp01(t * 1.6)); };
-  const xb = X - 0.085;
+  const zAt = (y) => { const t = clamp01((y - by0) / (h - by0)); return -Z + 0.015 - 0.003 * t + 0.006 * Math.sin(Math.PI * clamp01(t * 1.6)); };
+  const xb = X - 0.07;
   const padAt = (y, o, half, wrap) => Array.from({ length: 5 }, (_, i) => { const u = i / 2 - 1; return [u * half, y, zAt(y) + o + wrap * u * u]; });
   for (let k = 0; k < 5; k++) {
     const a = Math.PI / 2 + (k * TAU) / 5;
@@ -418,11 +375,11 @@ export function taskChairMesh(seed, size, g, look, level) {
       quadN(m, ...arm(0.045), [0, -1, 0], scale3(frame, 0.6));
       continue;
     }
-    tube(m, [at(0.03, 0.08), at(R * 0.55, 0.074), at(R - 0.006, 0.058)], [[0.034, 0.024], [0.027, 0.019], [0.016, 0.014]], 3, base, { up: side, phase: Math.PI / 2 });
+    tube(m, [at(0.03, 0.07), at(R * 0.55, 0.064), at(R - 0.004, 0.054)], [[0.036, 0.03], [0.03, 0.025], [0.022, 0.02]], 3, base, { up: side, phase: Math.PI / 2 });
     // A castor: two wheels as one, set across the foot.
-    const p = at(R - 0.022, 0.024);
+    const p = at(R - 0.024, 0.024);
     const tread = stiff(scale3(frame, 0.55));
-    const W = spun(m, [p[0] - side[0] * 0.02, p[1], p[2] - side[2] * 0.02], side, [[0.0238, 0], [0.0238, 0.04]], 6, tread);
+    const W = spun(m, [p[0] - side[0] * 0.025, p[1], p[2] - side[2] * 0.025], side, [[0.0238, 0], [0.0238, 0.05]], 5, tread);
     W.forEach((rim, i) => sheet(m, rim, scale3(side, i ? 1 : -1), tread));
   }
   if (level) {
@@ -433,20 +390,22 @@ export function taskChairMesh(seed, size, g, look, level) {
     sheet(m, P[2], [0, 1, 0], cloth);
     box(m, [-0.03, panY, -Z + 0.03], [0.03, by0 + 0.03, -Z + 0.05], base, ['ny', 'py']);
   } else {
-    spun(m, [0, 0, cz], [0, 1, 0], [[0.047, 0.06], [0.043, 0.1], [0.027, 0.104], [0.025, panY - 0.03]], 7, (p, n, row) => (row < 2 ? base(p, n) : metal(p, n)), { hard: [1, 2] });
+    spun(m, [0, 0, cz], [0, 1, 0], [[0.05, 0.05], [0.046, 0.108], [0.035, 0.112], [0.035, 0.268], [0.022, 0.272], [0.022, panY - 0.03]], 8, (p, n, row) => (row < 2 ? base(p, n) : metal(p, n)), { hard: [1, 2, 3, 4] });
+    slab(m, [-0.075, cz - 0.09, 0.075, cz + 0.09, panY - 0.04], [-0.09, cz - 0.1, 0.09, cz + 0.1, panY - 0.004], base, ['py']);
+    quadN(m, ...ringOf(-0.075, cz - 0.09, 0.075, cz + 0.09, 0).map(([x, z]) => [x, panY - 0.04, z]), [0, -1, 0], scale3(frame, 0.5));
     // The seat: a shell, a cushion that rolls over in front.
-    const roll = ([x, y, z]) => [x * (z < 0 ? 0.92 : 1), y - 0.03 * clamp01((z - Z + 0.13) / 0.13) ** 2, z];
-    slab(m, [-sw + 0.05, zs + 0.05, sw - 0.05, Z - 0.09, panY - 0.004], [-sw * 0.92 + 0.014, zs + 0.03, sw * 0.92 - 0.014, Z - 0.05, panY + 0.03], base, ['py']);
-    quadN(m, ...ringOf(-sw + 0.05, zs + 0.05, sw - 0.05, Z - 0.09, 0).map(([x, z]) => [x, panY - 0.004, z]), [0, -1, 0], scale3(frame, 0.6));
+    const roll = ([x, y, z]) => [x * (z < 0 ? 0.96 : 1), y - 0.02 * clamp01((z - Z + 0.13) / 0.13) ** 2, z];
+    slab(m, [-sw + 0.02, zs + 0.02, sw - 0.02, Z - 0.03, panY - 0.004], [-sw * 0.97 + 0.006, zs + 0.01, sw * 0.97 - 0.006, Z - 0.016, panY + 0.03], base, ['py']);
+    quadN(m, ...ringOf(-sw + 0.02, zs + 0.02, sw - 0.02, Z - 0.03, 0).map(([x, z]) => [x, panY - 0.004, z]), [0, -1, 0], scale3(frame, 0.6));
     const P = soft(m, [-sw, panY + 0.026, zs], [sw, seat, Z], 0.05, cloth, { high: 0.032, bend: roll });
     if (!g.channels) tube(m, P[1].map(([x, y, z]) => [x * 1.002, y + 0.002, z]), 0.0035, 3, () => scale3(fabric, 0.5), { closed: true });
     // The back: a shell behind, the stuffing before it, bent round the sitter.
-    const half = (t) => xb * (0.9 + 0.1 * Math.sin(Math.PI * clamp01(0.15 + t * 0.8)));
+    const half = (t) => xb * (0.975 + 0.025 * Math.sin(Math.PI * clamp01(0.15 + t * 0.8)));
     const back = (ya, yb, hw, n) => {
       const at = (y, k) => hw((y - ya) / (yb - ya)) * k;
-      const F = [[ya, 0.004, 0.97], ...Array.from({ length: n + 1 }, (_, i) => [lerp(ya + 0.02, yb - 0.02, i / n), 0.048, 1]), [yb, 0.004, 0.97]].map(([y, o, k]) => { const q = at(y, k); return [[-q, y, zAt(y) + 0.028], ...padAt(y, o, q - (o > 0.01 ? 0.022 : 0.013), 0.022), [q, y, zAt(y) + 0.028]]; });
+      const F = [[ya, 0.004, 0.97], ...Array.from({ length: n + 1 }, (_, i) => [lerp(ya + 0.02, yb - 0.02, i / n), 0.05, 1]), [yb, 0.004, 0.97]].map(([y, o, k]) => { const q = at(y, k); return [[-q, y, zAt(y) + 0.004], ...padAt(y, o, q - (o > 0.01 ? 0.016 : 0.008), 0.01), [q, y, zAt(y) + 0.004]]; });
       skin(m, F.map((row) => [...row].reverse()), cloth);
-      const B = [ya, lerp(ya, yb, 0.5), yb].map((y) => { const q = at(y, 0.97); return [[-q, y, zAt(y) + 0.028], ...[-0.5, 0, 0.5].map((u) => [u * q, y, zAt(y) - 0.012 + 0.022 * u * u]), [q, y, zAt(y) + 0.028]]; });
+      const B = (n > 1 ? [[ya, 0.97], [ya + 0.02, 1], [lerp(ya, yb, 0.5), 1], [yb - 0.02, 1], [yb, 0.97]] : [[ya, 0.985], [yb, 0.985]]).map(([y, k]) => { const q = at(y, k); return [[-q, y, zAt(y) + 0.004], ...[-0.5, 0, 0.5].map((u) => [u * q, y, zAt(y) - 0.012 + 0.004 * u * u]), [q, y, zAt(y) + 0.004]]; });
       skin(m, B, base);
     };
     back(by0, by1, half, 2);
@@ -454,26 +413,29 @@ export function taskChairMesh(seed, size, g, look, level) {
     // Its seams: across the small of the back, or a row of channels.
     for (const t of g.channels ? Array.from({ length: g.channels - 1 }, (_, k) => (k + 1) / g.channels) : [0.42]) {
       const y = lerp(by0, by1, t);
-      tube(m, padAt(y, 0.0475, half((y - by0) / (by1 - by0)) - 0.024, 0.022), 0.004, 3, seamC);
+      tube(m, padAt(y, 0.0495, half((y - by0) / (by1 - by0)) - 0.018, 0.01), 0.004, 3, seamC);
     }
     if (g.headrest) {
       back(h - 0.19, h - 0.004, () => 0.15, 1);
       box(m, [-0.03, by1 - 0.06, zAt(by1) - 0.006], [0.03, h - 0.15, zAt(by1) + 0.008], scale3(frame, 0.8), ['ny', 'py']);
     }
     // The spine from under the seat up the back.
-    tube(m, [[0, panY - 0.02, cz - 0.08], [0, panY - 0.015, -Z + 0.09], [0, by0 - 0.03, -Z + 0.045], [0, by0 + 0.12, zAt(by0 + 0.12) - 0.016]], [[0.035, 0.01], [0.035, 0.01], [0.032, 0.01], [0.024, 0.006]], 4, base, { up: [1, 0, 0] });
+    tube(m, [[0, panY - 0.014, zs + 0.06], [0, panY - 0.014, -Z + 0.034], [0, panY + 0.012, -Z + 0.016], [0, by0 + 0.1, -Z + 0.01]], [[0.02, 0.048], [0.02, 0.048], [0.018, 0.048], [0.012, 0.036]], 4, base, { up: [1, 0, 0], phase: Math.PI / 4 });
   }
-  const top = g.armY[1] - 0.03;
+  const top = g.armY[1] - 0.038;
   const [za, zb] = [-Z + g.armZ[0] + 0.11, Z - g.armZ[1] - 0.09];
   const pad = stiff(hex(look.pad ?? look.frame ?? '#2b2d30'), 1.2);
   for (const s of [-1, 1]) {
     const x = s * (X - 0.034);
     if (level) { box(m, [x - 0.034, top - 0.035, za], [x + 0.034, top, zb], pad); box(m, [x - 0.012, panY, -0.025], [x + 0.012, top - 0.03, 0.025], base, ['ny', 'py']); continue; }
-    if (g.arms === 'loop') {
-      const q = x - s * 0.004;
-      tube(m, [[s * (sw - 0.05), panY - 0.01, zb - 0.09], [q, panY + 0.004, zb - 0.07], [q, panY + 0.09, zb - 0.03], [q, top - 0.02, zb - 0.06], [q, top - 0.02, za + 0.05], [q, panY + 0.09, za + 0.05], [q, panY + 0.004, za + 0.09], [s * (sw - 0.05), panY - 0.01, za + 0.11]], 0.0115, 4, metal);
-    } else tube(m, [[s * (sw - 0.06), panY - 0.012, 0], [x, panY - 0.006, 0], [x, panY + 0.05, 0], [x, top - 0.026, 0]], [[0.026, 0.01], [0.026, 0.01], [0.026, 0.011], [0.03, 0.012]], 4, base, { up: [0, 0, 1] });
-    soft(m, [x - 0.034, top - 0.03, za], [x + 0.034, top, zb], 0.013, pad, { high: 0.012, under: true });
+    if (g.arms === 'strap') {
+      // A bent strap of steel, a stay from it to the pad's front.
+      const q = s * (X - 0.0285);
+      const strap = { up: [0, 0, 1], phase: Math.PI / 4 };
+      tube(m, [[s * (sw - 0.05), panY - 0.012, -0.005], [s * (X - 0.05), panY - 0.012, -0.005], [q, panY + 0.014, -0.005], [q, top - 0.03, -0.005]], [[0.036, 0.013], [0.036, 0.013], [0.035, 0.014], [0.035, 0.014]], 4, metal, strap);
+      tube(m, [[q, lerp(panY, top, 0.62), 0.012], [q, top - 0.034, zb - 0.05]], [[0.012, 0.012], [0.012, 0.012]], 4, metal, strap);
+    } else tube(m, [[s * (sw - 0.05), panY - 0.012, 0], [s * (X - 0.05), panY - 0.012, 0], [s * (X - 0.0285), panY + 0.014, 0], [s * (X - 0.0285), top - 0.026, 0]], [[0.036, 0.015], [0.036, 0.015], [0.035, 0.02], [0.035, 0.022]], 4, base, { up: [0, 0, 1], phase: Math.PI / 4 });
+    soft(m, [x - 0.036, top - 0.04, za - 0.012], [x + 0.034, top, zb + 0.022], 0.013, pad, { high: 0.012, under: true });
   }
   return fill(apart(m, layerStep(size, level)), size);
 }

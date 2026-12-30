@@ -9,7 +9,7 @@
       "assetVersion": 2,
       "notes": {
         "1": "First version: a table on four legs and an apron, the size of the Kenney table (2.06 × 0.8 × 1.095 m); one look has a runner.",
-        "2": "Drawn again (look only): a moulded top on turned or tapered legs, a trestle or two turned columns by look; the far shapes stand on legs too. Size, solid, looks and breaking as before."
+        "2": "Drawn again (look only): a moulded top on turned, tapered, plain or column legs by look, one with a drawer; the far shapes stand on legs too. Size, solid, looks and breaking as before."
       },
       "size": [
         2.06,
@@ -74,7 +74,7 @@
           "name": "pine",
           "seed": 8103,
           "set": {
-            "legs": "trestle",
+            "legs": "post",
             "boards": 5
           },
           "look": {
@@ -88,7 +88,9 @@
           "name": "walnut",
           "seed": 8104,
           "set": {
-            "legs": "pedestal"
+            "legs": "column",
+            "drawer": 2,
+            "pull": "drop"
           },
           "look": {
             "wood": "#6b4a30",
@@ -101,7 +103,7 @@
           "name": "weathered",
           "seed": 8105,
           "set": {
-            "legs": "trestle",
+            "legs": "post",
             "boards": 6
           },
           "look": {
@@ -205,6 +207,7 @@
           "set": {
             "end": "square",
             "base": "feet",
+            "panel": "boards",
             "pull": "knob"
           },
           "look": {
@@ -253,6 +256,7 @@
           "seed": 8116,
           "set": {
             "end": "square",
+            "panel": "two",
             "pull": "knob"
           },
           "look": {
@@ -292,7 +296,8 @@
         "leg": 0.04,
         "apron": 0.075,
         "inset": 0.015,
-        "shelf": 0.13
+        "shelf": 0.132,
+        "shelfT": 0.024
       },
       "lods": [
         {

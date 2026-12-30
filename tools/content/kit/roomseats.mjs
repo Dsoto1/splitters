@@ -292,7 +292,7 @@ function farChair(seed, size, g, look, level) {
   const [l, st] = [g.leg, look.seat ? Math.max(g.seatT, 0.045) : g.seatT];
   const back = look.back ? hex(look.back) : wood;
   if (level > 1) {
-    slab(m, [-X + 0.02, -Z + 0.03, X - 0.02, -Z + 0.08, 0], [-X, -Z, X, -Z + 0.03, h], scale3(back, 0.85), []);
+    slab(m, [-X + 0.008, -Z + 0.006, X - 0.008, -Z + 0.045, 0], [-X, -Z, X, -Z + 0.035, h], scale3(back, 0.85), []);
     slab(m, [-X + 0.03, -Z + 0.08, X - 0.03, Z - 0.03, 0], [-X, -Z + 0.055, X, Z, g.seat], scale3(wood, 0.8), ['nz']);
     return m;
   }
@@ -300,13 +300,13 @@ function farChair(seed, size, g, look, level) {
   const seat = look.seat ? hex(look.seat) : null;
   for (const s of [-1, 1]) {
     const at = (x, y, z, i) => [s > 0 ? X - l - i : -X + i, z, s > 0 ? X - i : -X + l + i, z + l, y].map((v, k) => (k < 4 ? v + (k % 2 ? 0 : x) : v));
-    slab(m, at(0, 0, -Z + 0.03, 0.008), at(0, h, -Z, 0), tone);
-    slab(m, at(0, 0, Z - l - 0.004, 0.008), at(0, g.seat - st, Z - l, 0), tone, ['py']);
+    slab(m, at(0, 0, -Z + 0.002, 0.003), at(0, h, -Z, 0), tone);
+    slab(m, at(0, 0, Z - l - 0.002, 0.003), at(0, g.seat - st, Z - l, 0), tone, ['py']);
   }
   box(m, [-X, g.seat - st, -Z + 0.045], [X, g.seat, Z], seat ? (p, n) => scale3(seat, n[1] > 0.5 ? 1 : 0.85) : tone);
   // The rails, slats or stuffing as one leaning panel between the posts.
   const [y0, y1] = [lerp(g.seat, h, 0.25), h - 0.012];
-  const z = (y) => -Z + 0.03 * (1 - y / h) + l * 0.5;
+  const z = () => -Z + l * 0.5;
   for (const [o, n] of [[0.009, 1], [-0.009, -1]]) quadN(m, [-X + l, y0, z(y0) + o], [X - l, y0, z(y0) + o], [X - l, y1, z(y1) + o], [-X + l, y1, z(y1) + o], [0, 0, n], look.back ? scale3(back, 0.92) : tone);
   quadN(m, [-X + l, y1, z(y1) - 0.009], [X - l, y1, z(y1) - 0.009], [X - l, y1, z(y1) + 0.009], [-X + l, y1, z(y1) + 0.009], [0, 1, 0], tone);
   return fill(apart(m, layerStep(size, level)), size);
@@ -331,40 +331,41 @@ export function woodChairMesh(seed, size, g, look, level) {
   // (A squared leg of four sides: `tube` measures to its corners.)
   const post = (path, half) => along(m, [0, 1, 0], () => tube(m, path, half.map((v) => v * Math.SQRT2), 4, legC, { phase: quarter, flat: true, up: [0, 0, 1] }));
   // The back's middle at height y: upright under the seat, leaning over it.
-  const zAt = (y) => -Z + 0.062 - 0.012 * clamp01(1 - y / ys) - 0.045 * clamp01((y - ys) / (h - ys)) ** 1.15;
-  const px = X - t - 0.002;
+  // (A few centimetres only: a shot strikes what is drawn, and the back's cover is to stay where it was.)
+  const zAt = (y) => -Z + t + 0.0075 - 0.0065 * clamp01(1 - y / ys) - 0.0105 * clamp01((y - ys) / (h - ys)) ** 1.15;
+  const px = X - t - 0.0005;
   for (const s of [-1, 1]) {
-    post([[s * (px - 0.004), 0, zAt(0)], [s * px, ys, zAt(ys)], [s * px, lerp(ys, h, 0.5), zAt(lerp(ys, h, 0.5))], [s * (px - 0.003), h - 0.018, zAt(h - 0.018)]], [0.013, t, t * 0.9, t * 0.72]);
-    post([[s * (px - 0.006), 0, Z - t - 0.012], [s * (px - 0.004), ys - st + 0.008, Z - t - 0.008]], [0.012, t * 0.95]);
+    post([[s * (px - 0.001), 0, zAt(0)], [s * px, ys, zAt(ys)], [s * px, lerp(ys, h, 0.5), zAt(lerp(ys, h, 0.5))], [s * px, h - 0.006, zAt(h - 0.006)]], [t * 0.8, t, t * 0.95, t * 0.82]);
+    post([[s * (px - 0.001), 0, Z - t - 0.003], [s * (px - 0.001), ys - st + 0.008, Z - t - 0.002]], [t * 0.78, t * 0.98]);
     // (Their ends: the hind one's over the crest, the front one's under the seat's round corner.)
-    for (const [x, y, z, q] of [[s * (px - 0.003), h - 0.018, zAt(h - 0.018), t * 0.72], [s * (px - 0.004), ys - st + 0.008, Z - t - 0.008, t * 0.95]]) quadN(m, [x - q, y, z - q], [x + q, y, z - q], [x + q, y, z + q], [x - q, y, z + q], [0, 1, 0], legC);
+    for (const [x, y, z, q] of [[s * px, h - 0.006, zAt(h - 0.006), t * 0.82], [s * (px - 0.001), ys - st + 0.008, Z - t - 0.002, t * 0.98]]) quadN(m, [x - q, y, z - q], [x + q, y, z - q], [x + q, y, z + q], [x - q, y, z + q], [0, 1, 0], legC);
   }
   // The seat, wider in front, over its apron.
   const seatC = look.seat ? covered(seed + 5, hex(look.seat), 1.04) : tone(wood, 2);
   const ap = tone(scale3(wood, 0.86), 6);
-  const ya = [ys - st - 0.05, ys - st + 0.004];
+  const ya = [ys - st - 0.014, ys - st + 0.004];
   along(m, [1, 0, 0], () => box(m, [-px + t, ya[0], Z - 0.044], [px - t, ya[1], Z - 0.022], ap, ['ny', 'py', 'nx', 'px']));
   along(m, [0, 0, 1], () => { for (const s of [-1, 1]) box(m, [s * px - 0.01, ya[0], -Z + 0.08], [s * px + 0.01, ya[1], Z - 0.05], ap, ['ny', 'py', 'nz', 'pz']); });
-  const draw = () => soft(m, [-X, ys - st, -Z + 0.052], [X, ys, Z], look.seat ? 0.018 : 0.012, seatC, { high: look.seat ? 0.026 : 0.008, foot: 0.006, under: true, bend: ([x, y, z]) => [x * (z < 0 ? 0.94 : 1), y, z] });
+  const draw = () => soft(m, [-X, ys - st, -Z + 2 * t - 0.004], [X, ys, Z], look.seat ? 0.018 : 0.012, seatC, { high: look.seat ? 0.026 : 0.008, foot: 0.006, under: true, bend: ([x, y, z]) => [x * (z < 0 ? 0.985 : 1), y, z] });
   if (look.seat) bare(m, draw);
   else along(m, [1, 0, 0], draw);
   // The back: a crest rail bowed backwards, higher in its middle, and what stands between it and a lower rail.
-  const bow = (x) => -0.016 * (1 - (x / px) ** 2);
+  const bow = (x) => 0.003 - 0.008 * (1 - (x / px) ** 2);
   const rail = (y, half, k, arch, c = wood) => along(m, [1, 0, 0], () => bowed(m, (u) => { const x = lerp(-px, px, u); return [x, y, zAt(y) + bow(x)]; }, 4, [half, 0.0095], tone(c, k), arch));
-  const crest = 0.036;
-  rail(h - crest - 0.016, crest, 3, (u) => 0.016 * Math.sin(Math.PI * u));
-  const [y0, y1] = [ys + (h - ys) * 0.2, h - 2 * crest - 0.014];
+  const crest = g.leg * 0.6 - 0.005;
+  rail(h - crest - 0.01, crest, 3, (u) => 0.01 * Math.sin(Math.PI * u));
+  const [y0, y1] = [ys + (h - ys) * (look.back ? 0.24 : 0.22), h - 2 * crest - 0.008];
   if (look.back) {
     // Stuffed: a panel between the posts.
     const c = covered(seed + 8, hex(look.back), 1.04);
-    rail(y0, 0.014, 4);
+    rail(y0 + 0.014, 0.014, 4);
     bare(m, () => {
       const P = [[y0 + 0.012, 0.004], [y0 + 0.04, 0.02], [y1 - 0.02, 0.02], [y1 + 0.006, 0.004]].map(([y, o]) => Array.from({ length: 5 }, (_, i) => { const x = lerp(-px + t * 0.8, px - t * 0.8, i / 4); return [x, y, zAt(y) + bow(x) + (i === 0 || i === 4 ? o * 0.35 : o)]; }));
       skin(m, P.map((row) => [...row].reverse()), c);
-      quadN(m, ...[P[0][0], P[0][4], P[3][4], P[3][0]].map(([x, y, z]) => [x, y, z - 0.014]), [0, 0, -1], (p, n) => scale3(c(p, n), 0.8));
+      quadN(m, ...[P[0][0], P[0][4], P[3][4], P[3][0]].map(([x, y, z]) => [x, y, z - 0.009]), [0, 0, -1], (p, n) => scale3(c(p, n), 0.8));
     });
   } else if (g.slats) {
-    rail(y0, 0.015, 4);
+    rail(y0 + t, t - 0.002, 4);
     const sw = Math.min(0.022, (2 * px) / g.slats / 4);
     for (let k = 0; k < g.slats; k++) {
       const x = lerp(-px + t, px - t, (k + 0.5) / g.slats);
@@ -376,13 +377,12 @@ export function woodChairMesh(seed, size, g, look, level) {
     }
   } else {
     const n = Math.max(1, g.rails ?? 2);
-    for (let k = 0; k < n; k++) rail(lerp(y0, y1, (k + 0.35) / n), Math.min(0.03, ((y1 - y0) / n) * 0.3), 10 + k, (u) => 0.008 * Math.sin(Math.PI * u));
+    for (let k = 0; k < n; k++) { const half = ((h - g.leg * 1.2 - ys) / n) * 0.275; rail(lerp(ys + (h - ys) * 0.2, h - g.leg * 1.2, k / n) + half - 0.003, half - 0.004, 10 + k, (u) => 0.009 * Math.sin(Math.PI * u)); }
   }
-  // Round stretchers: one a side and one across between them.
-  const sy = ys * 0.32;
-  const rung = (a, b) => along(m, norm(sub(b, a)), () => tube(m, [a, b], 0.0085, 5, legC));
-  for (const s of [-1, 1]) rung([s * (px - 0.003), sy, zAt(sy)], [s * (px - 0.004), sy, Z - t - 0.012]);
-  rung([-px, sy, 0.01], [px, sy, 0.01]);
+  // Round stretchers, one a side.
+  const sy = ys * 0.3 + t / 2;
+  const rung = (a, b) => along(m, norm(sub(b, a)), () => tube(m, [a, b], t * 0.55, 6, legC));
+  for (const s of [-1, 1]) rung([s * px, sy, zAt(sy)], [s * px, sy, Z - t - 0.003]);
   return fill(apart(m, layerStep(size, level)), size);
 }
 
@@ -446,20 +446,26 @@ export function pullOn(m, kind, x, y, z, metal) {
   });
 }
 
-/** A leg at (x, z) from the floor to `h`, a squared head `t` half wide on it: turned, or squared and tapered. */
+/** A leg at (x, z) from the floor to `h`, a squared head `t` half wide on it: `turned`, a turned `column`, a straight `post` with its edges cut, or squared and tapered. */
 export function deskLeg(m, kind, [x, z], h, colour, t = 0.03) {
-  const [head, k] = [kind === 'turned' ? h - 0.15 : h - 0.12, t / 0.03];
+  const [head, k] = [kind === 'turned' || kind === 'column' ? h - 0.15 : h - 0.12, t / 0.03];
+  if (kind === 'post') {
+    const ring = (y, c) => [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([sx, sz], i) => (i % 2 ? [[t - c, t], [t, t - c]] : [[t, t - c], [t - c, t]]).map(([a, b]) => [x + sx * a, y, z + sz * b]));
+    along(m, [0, 1, 0], () => skin(m, [ring(0, t * 0.3), ring(head - 0.03, t * 0.3), ring(head, t * 0.02), ring(h, t * 0.02)], colour, { wrap: true, seam: () => true }));
+    return;
+  }
   along(m, [0, 1, 0], () => {
     box(m, [x - t, head, z - t], [x + t, h, z + t], colour, ['py']);
-    if (kind === 'turned') spun(m, [x, 0, z], [0, 1, 0], [[0.015, 0], [0.024, 0.035], [0.014, 0.075], [0.021, 0.16], [0.029, head - 0.12], [0.019, head - 0.05], [0.029, head - 0.026], [0.024, head]].map(([q, y]) => [q * k, y]), 7, colour);
-    else tube(m, [[x, 0, z], [x, head, z]], [0.6 * t * Math.SQRT2, t * Math.SQRT2], 4, colour, { phase: Math.PI / 4, flat: true, up: [0, 0, 1] });
+    if (kind === 'column') spun(m, [x, 0, z], [0, 1, 0], [[0.025, 0], [0.033, 0.03], [0.033, 0.085], [0.0295, 0.1], [0.0312, head - 0.045], [0.0335, head - 0.03], [0.0325, head]].map(([q, y]) => [q * k, y]), 8, colour, { hard: [1, 2, 3, 4, 5] });
+    else if (kind === 'turned') spun(m, [x, 0, z], [0, 1, 0], [[0.024, 0], [0.031, 0.03], [0.0245, 0.065], [0.031, 0.11], [0.0325, head - 0.1], [0.0245, head - 0.045], [0.0325, head - 0.024], [0.028, head]].map(([q, y]) => [q * k, y]), 8, colour);
+    else tube(m, [[x, 0, z], [x, head, z]], [0.8 * t * Math.SQRT2, t * Math.SQRT2], 4, colour, { phase: Math.PI / 4, flat: true, up: [0, 0, 1] });
   });
 }
 
 /**
  * A desk; `g` keeps the first version's settings (`drawers`), its solid is its box. A top with a moulded edge, a pedestal of framed drawers on the left (the
- * sitter's side is +z), a drawer over the knees, a modesty panel. `end`, what holds the other end up: `turned` or `square` legs, a fielded `panel`, a `frame`
- * of steel, or a second `pedestal`; `base` under a pedestal: `feet` or a `plinth`; `pull`: `cup`, `drop`, `knob`, `bar`; `flat`: plain fronts.
+ * sitter's side is +z), a drawer over the knees, a modesty panel. `end`, what holds the other end up: `turned` or `square` legs with a panel between (`panel`: `boards`,
+ * `two` or one), a fielded `panel`, a `frame` of steel round a board, or a second `pedestal`; `base` under a pedestal: `feet` or a `plinth`; `pull`: `cup`, `drop`, `knob`, `bar`; `flat`: plain fronts.
  */
 export function writingDeskMesh(seed, size, g, look, level) {
   const m = new Mesh();
@@ -480,8 +486,8 @@ function drawDesk(m, seed, size, g, look, level) {
   const metal = hex(look.metal ?? '#77797b');
   const T = 0.03;
   const yt = h - T;
-  const [xa, xb, zf, zb] = [-X + 0.045, X - 0.045, Z - 0.055, -Z + 0.045];
-  const pw = 0.42;
+  const [xa, xb, zf, zb] = [-X + 0.038, X - 0.038, Z - 0.052, -Z + 0.036];
+  const pw = 0.476;
   const end = g.end ?? 'panel';
   const body = tone(wood, 1);
   const foot = g.base === 'feet' ? 0.11 : 0.06;
@@ -491,10 +497,9 @@ function drawDesk(m, seed, size, g, look, level) {
     slab(m, [-X + 0.01, -Z + 0.01, X - 0.01, Z - 0.01, yt], [-X, -Z, X, Z, h], tone(topC, 20));
     quadN(m, [-X, yt, -Z], [X, yt, -Z], [X, yt, Z], [-X, yt, Z], [0, -1, 0], scale3(wood, 0.4));
     for (const [a, b] of pedestals) slab(m, [a + 0.01, zb, b - 0.01, zf - 0.02, 0], [a, zb, b, zf, yt], body, ['py']);
-    if (end === 'turned' || end === 'square' || end === 'frame') for (const z of [zb, zf - 0.05]) slab(m, [xb - 0.045, z + 0.005, xb - 0.005, z + 0.045, 0], [xb - 0.055, z, xb, z + 0.05, yt], end === 'frame' ? scale3(metal, 0.8) : body, ['py']);
-    else if (end !== 'pedestal') slab(m, [xb - 0.03, zb, xb, zf, 0], [xb - 0.03, zb, xb, zf, yt], body, ['py']);
+    if (end !== 'pedestal') slab(m, [xb - 0.03, zb, xb, zf, 0], [xb - 0.03, zb, xb, zf, yt], body, ['py']);
     const [k0, k1] = [xa + pw, end === 'pedestal' ? xb - pw : xb - 0.05];
-    for (const n of [1, -1]) quadN(m, [k0, yt * 0.4, zb + 0.03 + n * 0.008], [k1, yt * 0.4, zb + 0.03 + n * 0.008], [k1, yt, zb + 0.03 + n * 0.008], [k0, yt, zb + 0.03 + n * 0.008], [0, 0, n], body);
+    for (const n of [1, -1]) quadN(m, [k0, yt * 0.3, zb + 0.03 + n * 0.008], [k1, yt * 0.3, zb + 0.03 + n * 0.008], [k1, yt, zb + 0.03 + n * 0.008], [k0, yt, zb + 0.03 + n * 0.008], [0, 0, n], body);
     return;
   }
   // The top: a rounded nose, a hollow under it, a small mould down to the carcass.
@@ -532,6 +537,8 @@ function drawDesk(m, seed, size, g, look, level) {
     if (foot > 0.1) {
       // Short feet under a moulded base.
       slab(m, [a - 0.012, zb - 0.01, b + 0.012, zf + 0.012, foot - 0.022], [a, zb, b, zf + 0.004, foot + 0.006], c, ['py']);
+      // (A base board set back behind them: nothing is seen or shot through under a desk.)
+      box(m, [a + 0.03, 0.008, zb + 0.03], [b - 0.03, foot - 0.02, zf - 0.025], scale3(wood, 0.32), ['ny', 'py']);
       for (const x of [a + 0.035, b - 0.035]) for (const z of [zb + 0.035, zf - 0.03]) {
         if (end === 'turned') spun(m, [x, 0, z], [0, 1, 0], [[0.016, 0], [0.03, 0.04], [0.018, 0.07], [0.028, foot - 0.02]], 6, c);
         else tube(m, [[x, 0, z], [x, foot - 0.02, z]], [0.024, 0.04], 4, c, { phase: Math.PI / 4, flat: true, up: [0, 0, 1] });
@@ -551,12 +558,20 @@ function drawDesk(m, seed, size, g, look, level) {
   if (end === 'turned' || end === 'square') {
     for (const z of [zb + 0.03, zf - 0.03]) deskLeg(m, end, [xb - 0.03, z], yc, side);
     along(m, [0, 0, 1], () => box(m, [xb - 0.045, yc - 0.1, zb + 0.06], [xb - 0.012, yc, zf - 0.06], side, ['nz', 'pz', 'py']));
-    if (end === 'turned') along(m, [0, 0, 1], () => box(m, [xb - 0.042, 0.13, zb + 0.04], [xb - 0.018, 0.155, zf - 0.04], side, ['nz', 'pz']));
+    // Between the legs, from just off the floor: one fielded panel, two, or upright boards.
+    const [pa, pb, y0, y1] = [zb + 0.052, zf - 0.052, 0.035, yc - 0.1];
+    along(m, [0, 1, 0], () => box(m, [xb - 0.042, y0, pa], [xb - 0.018, y1, pb], tone(scale3(wood, 0.94), 8), ['nz', 'pz', 'py']));
+    along(m, [0, 0, 1], () => box(m, [xb - 0.047, y0 + 0.02, pa], [xb - 0.011, y0 + 0.08, pb], side, ['nz', 'pz']));
+    const out = (u, v, o) => [xb - 0.018 + o, v, u];
+    const cut = tone(scale3(wood, 1.02), 61);
+    if (g.panel === 'boards') for (let k = 1; k < 6; k++) { const z = lerp(pa, pb, k / 6); for (const [x, q] of [[xb - 0.0168, 1], [xb - 0.0432, -1]]) quadN(m, [x, y0 + 0.08, z - 0.003], [x, y0 + 0.08, z + 0.003], [x, y1, z + 0.003], [x, y1, z - 0.003], [q, 0, 0], scale3(wood, 0.35)); }
+    else for (const [a, b] of g.panel === 'two' ? [[pa + 0.02, (pa + pb) / 2 - 0.015], [(pa + pb) / 2 + 0.015, pb - 0.02]] : [[pa + 0.03, pb - 0.03]]) along(m, [0, 1, 0], () => fielded(m, out, [a, y0 + 0.1, b, y1 - 0.02], cut, { proud: 0.001, rise: 0.006, rim: 0.035 }));
   } else if (end === 'frame') {
     const c = (p, q) => scale3(metal, 0.75 + 0.3 * clamp01(q[1] + 0.3));
     bare(m, () => {
       for (const z of [zb + 0.02, zf - 0.045]) box(m, [xb - 0.035, 0.012, z], [xb, yc, z + 0.025], c, ['py', 'ny']);
       box(m, [xb - 0.035, 0, zb + 0.01], [xb, 0.025, zf - 0.01], c, ['ny']);
+      box(m, [xb - 0.024, 0.045, zb + 0.045], [xb - 0.01, yc, zf - 0.045], tone(scale3(wood, 0.95), 8), ['nz', 'pz', 'py']);
     });
   } else if (end === 'panel') {
     const e0 = xb - 0.036;
@@ -582,7 +597,7 @@ function drawDesk(m, seed, size, g, look, level) {
         quadN(m, [x0, ya, zf - 0.006], [x1, yb, zf - 0.006], [x1, yb, zf - 0.03], [x0, ya, zf - 0.03], [0, -1, 0], scale3(wood, 0.45));
       }
     }
-    box(m, [k0, yt * 0.38, zb + 0.03], [k1, yc, zb + 0.05], tone(scale3(wood, 0.9), 4), ['py', 'nx', 'px']);
+    box(m, [k0, yt * 0.3, zb + 0.03], [k1, yc, zb + 0.05], tone(scale3(wood, 0.9), 4), ['py', 'nx', 'px']);
   });
   front(k0 + 0.008, ky + 0.008, k1 - 0.008, yc - 0.01, 50);
 }
