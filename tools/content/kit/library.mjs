@@ -13,7 +13,8 @@
 // planes alone.
 
 import { rng } from '../env/rng.mjs';
-import { Mesh, bar, box, hex, lathe, mix3, quadN, scale3, triN } from './geom.mjs';
+import { norm } from '../env/mesh.mjs';
+import { Mesh, bar, bare, box, clamp01, hex, lathe, mix3, quadN, scale3, triN } from './geom.mjs';
 
 const TAU = Math.PI * 2;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -530,6 +531,87 @@ export function roundRoofMesh(seed, size, g, look, level) {
 
 const SPINES = ['#5a3324', '#6b4226', '#7a5230', '#4a2a1c', '#8a6a3c', '#5c2a22', '#3f3a2a', '#6e5a3a', '#2f3b33', '#9a845a'];
 
+/** The press's crown, foot and ends near by: a moulded cornice, a plinth's bead, two fielded panels on each end. In the plain boxes' places. */
+function pressMouldings(m, { X, z0, z1, top, wood }) {
+  // The cornice from the frieze up: [how far out of the case, height].
+  const line = [[0.012, top - 0.215], [0.012, top - 0.19], [0.03, top - 0.18], [0.034, top - 0.11], [0.05, top - 0.095], [0.074, top - 0.05], [0.08, top - 0.045], [0.08, top]];
+  const ring = ([o, y]) => [[-X - o, y, z0 - o], [X + o, y, z0 - o], [X + o, y, z1 + o], [-X - o, y, z1 + o]];
+  const out = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  const around = (rows, k0, k1) => {
+    for (let k = 0; k + 1 < rows.length; k++) for (let i = 0; i < 4; i++) {
+      const [a, b] = [ring(rows[k]), ring(rows[k + 1])];
+      const lean = (rows[k + 1][0] - rows[k][0]) / Math.max(1e-6, Math.hypot(rows[k + 1][0] - rows[k][0], rows[k + 1][1] - rows[k][1]));
+      quadN(m, a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i], [out[i][0], -lean, out[i][1]], scale3(wood, k0 + (k1 - k0) * (k / rows.length) - 0.25 * Math.max(0, lean)));
+    }
+  };
+  around(line, 0.95, 1.25);
+  const t = ring([0.08, top]);
+  quadN(m, t[0], t[1], t[2], t[3], [0, 1, 0], scale3(wood, 0.9));
+  const u = ring([0.012, top - 0.215]);
+  quadN(m, u[0], u[1], u[2], u[3], [0, -1, 0], scale3(wood, 0.5));
+  around([[0.014, 0], [0.014, 0.115], [0, 0.135]], 0.9, 1.05);
+  for (const s of [-1, 1]) for (const [ya, yb] of [[0.24, top * 0.45], [top * 0.45 + 0.09, top - 0.3]]) {
+    const at = (inset, x) => [[s * x, ya + inset, z0 + 0.09 + inset], [s * x, ya + inset, z1 - 0.09 - inset], [s * x, yb - inset, z1 - 0.09 - inset], [s * x, yb - inset, z0 + 0.09 + inset]];
+    const rows = [at(0, X + 0.0015), at(0.012, X + 0.013), at(0.03, X + 0.004), at(0.06, X + 0.012)];
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) {
+      const up = [-1, 0, 1, 0][i] * (k === 1 ? -1 : 1);
+      quadN(m, rows[k][i], rows[k][(i + 1) % 4], rows[k + 1][(i + 1) % 4], rows[k + 1][i], [s, up * 0.4, 0], scale3(wood, 1.1 + 0.35 * up));
+    }
+    quadN(m, ...rows[3], [s, 0, 0], scale3(wood, 1.12));
+  }
+}
+
+/**
+ * A shelf of books, x0 to x1 on the board at y: spines of all widths, heights and depths, the light down their rounded backs, gilt bands on some, here
+ * one leaning into a gap, there a few lying on their sides. `near`: low enough for their tops to be seen.
+ */
+function bookRow(m, { x0, x1, y, gap, zf, dir, colour, r, near }) {
+  const F = [0, 0, dir];
+  const pick = () => scale3(hex(SPINES[Math.floor(r.next() * (colour > r.next() ? SPINES.length : 5))]), 0.75 + r.next() * 0.55);
+  const spine = (x, w, h, z, c, lean = 0) => {
+    // Two halves of a rounded back: dark, light, dark.
+    const at = (t, v) => [x + w * t + lean * v, y + h * v, z];
+    const ids = [[0, 0.6], [0.42, 1.25], [1, 0.55]].map(([t, k]) => [0, 1].map((v) => m.vertex(at(t, v), F, [0, 0], scale3(c, k * (0.84 + 0.2 * v)))));
+    for (let i = 0; i < 2; i++) {
+      const q = [ids[i][0], ids[i + 1][0], ids[i + 1][1], ids[i][1]];
+      if (dir > 0) m.quad(...q);
+      else m.quad(...q.reverse());
+    }
+  };
+  const gilt = hex('#b8943f');
+  for (let x = x0; x < x1 - 0.05; ) {
+    const what = r.next();
+    if (what < 0.045 && x1 - x > 0.42) {
+      // Three or four lying on one another.
+      const w = r.range(0.24, 0.3);
+      let v = y;
+      for (let k = 0; k < 3; k++) {
+        const [t, c, sx] = [r.range(0.035, 0.055), pick(), r.range(0, 0.03)];
+        const [a, b, z] = [x + sx, x + w - r.range(0, 0.02), zf - dir * r.range(0, 0.02)];
+        quadN(m, [a, v, z], [b, v, z], [b, v + t, z], [a, v + t, z], F, (p) => scale3(c, p[1] > v + t / 2 ? 1.15 : 0.6));
+        quadN(m, [a, v + t, z], [b, v + t, z], [b, v + t, z - dir * 0.2], [a, v + t, z - dir * 0.2], [0, 1, 0], scale3(c, 0.8));
+        v += t;
+      }
+      x += w + 0.02;
+      continue;
+    }
+    const w = Math.min(x1 - x, r.range(0.096, 0.176));
+    const h = gap * r.range(0.6, 0.88) - 0.03;
+    const c = pick();
+    if (what > 0.94 && x1 - x > 0.34) {
+      // One leaning over the gap beside it.
+      spine(x + 0.012, w * 0.75, h * 0.94, zf - dir * 0.012, c, 0.075);
+      x += w * 0.75 + 0.11;
+      continue;
+    }
+    const z = zf - dir * (what < 0.35 ? r.range(0.008, 0.03) : 0);
+    spine(x, w - 0.004, h, z, c);
+    if (near) quadN(m, [x, y + h, z], [x + w - 0.004, y + h, z], [x + w - 0.004, y + h, z - dir * 0.2], [x, y + h, z - dir * 0.2], [0, 1, 0], mix3(c, hex('#cbbd99'), 0.55));
+    if (near && what > 0.5 && what < 0.78) quadN(m, [x + 0.004, y + h * 0.74, z + dir * 0.0015], [x + w - 0.008, y + h * 0.74, z + dir * 0.0015], [x + w - 0.008, y + h * 0.8, z + dir * 0.0015], [x + 0.004, y + h * 0.8, z + dir * 0.0015], F, gilt);
+    x += w;
+  }
+}
+
 /**
  * A library's tall bookcase standing out from a wall (a press): `case` m thick and double-sided, the length of the
  * prop (x; its −x end goes to the wall, its +x end to the aisle, panelled), under a moulded cornice with a small
@@ -560,15 +642,15 @@ export function pressMesh(seed, size, g, look, level) {
   box(m, [-X, 0.14, z0 + 0.02], [-X + side, top - 0.2, z1 - 0.02], tone(2), ['ny', 'py']);
   box(m, [X - side, 0.14, z0 + 0.02], [X, top - 0.2, z1 - 0.02], tone(3), ['ny', 'py']);
   box(m, [-X + side, 0.14, zc - 0.02], [X - side, top - 0.2, zc + 0.02], scale3(wood, 0.5), ['ny', 'py', 'nx', 'px']);
-  box(m, [-X - 0.04, top - 0.2, z0 - 0.04], [X + 0.04, top - 0.07, z1 + 0.04], tone(4), []);
-  box(m, [-X - 0.08, top - 0.07, z0 - 0.08], [X + 0.08, top, z1 + 0.08], tone(5), []);
+  if (level > 0) {
+    box(m, [-X - 0.04, top - 0.2, z0 - 0.04], [X + 0.04, top - 0.07, z1 + 0.04], tone(4), []);
+    box(m, [-X - 0.08, top - 0.07, z0 - 0.08], [X + 0.08, top, z1 + 0.08], tone(5), []);
+  } else pressMouldings(m, { X, z0, z1, top, wood });
   if (fin) for (const s of [-1, 1]) {
     const f = new Mesh();
     lathe(f, [[0.07, top], [0.09, top + fin * 0.3], [0.03, top + fin * 0.55], [0.06, top + fin * 0.75], [0.01, top + fin]], 6, () => tone(6));
     put(m, f, [s * (X - 0.1), 0, zc]);
   }
-  // The aisle end's panels (a raised field).
-  if (level === 0) for (const [ya, yb] of [[0.3, top * 0.45], [top * 0.45 + 0.12, top - 0.35]]) quadN(m, [X + 0.012, ya, z0 + 0.12], [X + 0.012, ya, z1 - 0.12], [X + 0.012, yb, z1 - 0.12], [X + 0.012, yb, z0 + 0.12], [1, 0, 0], scale3(wood, 1.18));
   // Shelves and books on both faces.
   const n = g.shelves ?? 5;
   const gap = (top - 0.2 - 0.14) / n;
@@ -582,14 +664,18 @@ export function pressMesh(seed, size, g, look, level) {
         quadN(m, [-X + side, y, zf], [X - side, y, zf], [X - side, y + gap * 0.82, zf], [-X + side, y + gap * 0.82, zf], [0, 0, dir], hex(SPINES[k % SPINES.length]));
         continue;
       }
-      const step = level === 0 ? 0.19 : 0.5;
+      if (level === 0) {
+        // (No wood's grain on the books: `bare`.)
+        bare(m, () => bookRow(m, { x0: -X + side + 0.01, x1: X - side - 0.01, y, gap, zf, dir, colour, r, near: y + gap * 0.7 < 1.6 }));
+        continue;
+      }
+      const step = 0.5;
       for (let x = -X + side + 0.01; x < X - side - 0.05; ) {
         const wd = Math.min(X - side - 0.01 - x, step * (0.7 + r.next() * 0.7));
         const hh = gap * (0.7 + r.next() * 0.2) - 0.04;
         const c0 = hex(SPINES[Math.floor(r.next() * (colour > r.next() ? SPINES.length : 5))]);
         const c = scale3(c0, 0.8 + r.next() * 0.5);
         quadN(m, [x, y, zf], [x + wd - 0.012, y, zf], [x + wd - 0.012, y + hh, zf], [x, y + hh, zf], [0, 0, dir], (p) => scale3(c, p[1] > y + hh - 0.01 ? 1.1 : 0.92));
-        if (level === 0 && y + hh < 1.5) quadN(m, [x, y + hh, zf], [x + wd - 0.012, y + hh, zf], [x + wd - 0.012, y + hh, zf - dir * 0.2], [x, y + hh, zf - dir * 0.2], [0, 1, 0], scale3(c, 0.7));
         x += wd;
       }
     }
@@ -639,6 +725,90 @@ function put(m, sub, at) {
 
 // ---------------------------------------------------------------- a globe on its stand
 
+/** How far a place on the globe (a direction) stands over its sea: over 0 is land. A made-up world. */
+const landAt = ([x, y, z], ph) => Math.sin(3.1 * x + ph[0]) * Math.sin(2.7 * y + ph[1]) + 0.6 * Math.sin(4.3 * z + ph[2]) * Math.cos(3.3 * x - y) + 0.4 * Math.sin(6.1 * x - 2 * z + ph[1]) * Math.sin(5.7 * y + 3 * z + ph[0]) + 0.16 * Math.sin(11 * z + 7 * x) * Math.sin(10 * y - 4 * x) - 0.24;
+
+/** The globe's colour there: shoals by the coast and deep sea, green lowland, the land's own colour, hills. */
+function globeTint(v, { sea, land }) {
+  if (v < 0) return mix3(mix3(sea, hex('#d3dcc6'), 0.45), scale3(sea, 0.62), clamp01(-v / 0.3));
+  const low = mix3(land, hex('#7f8f55'), 0.55);
+  return v < 0.25 ? mix3(low, land, v / 0.25) : mix3(land, scale3(land, 0.52), clamp01((v - 0.25) / 0.5));
+}
+
+/** A turned leg from `p` to `q`: `rows` of [how far along, its radius], in six sides, smooth round. */
+function turnedLeg(m, p, q, rows, wood) {
+  const ids = rows.map(([t, r]) => Array.from({ length: 7 }, (_, i) => {
+    const a = (i / 6) * Math.PI * 2;
+    const n = [Math.cos(a), 0, Math.sin(a)];
+    return m.vertex([p[0] + (q[0] - p[0]) * t + n[0] * r, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t + n[2] * r], n, [0, 0], scale3(wood, 0.55 + r * 13));
+  }));
+  for (let k = 0; k + 1 < ids.length; k++) for (let i = 0; i < 6; i++) m.quad(ids[k][i + 1], ids[k][i], ids[k + 1][i], ids[k + 1][i + 1]);
+}
+
+/** The globe near by: coasts cut clean (every face the sea's edge crosses is parted there), a brass meridian, a horizon ring with its scale, turned legs. */
+function fineGlobe(m, { R, cy, ring, rr, h, wood, brass, sea, land, ph }) {
+  bare(m, () => {
+    const [seg, rows] = [22, 11];
+    const known = new Map();
+    const corner = (d, v, side) => {
+      const key = `${d.map((x) => Math.round(x * 1e4)).join()}|${side}`;
+      if (!known.has(key)) known.set(key, m.vertex([d[0] * R, cy + d[1] * R, d[2] * R], d, [0, 0], scale3(globeTint(side > 0 ? Math.max(v, 0) : Math.min(v, -1e-6), { sea, land }), 0.92 + 0.12 * d[1])));
+      return known.get(key);
+    };
+    const dirAt = (k, i) => {
+      const a = -Math.PI / 2 + (k / rows) * Math.PI;
+      const b = (i / seg) * Math.PI * 2;
+      return [Math.cos(a) * Math.cos(b), Math.sin(a), Math.cos(a) * Math.sin(b)];
+    };
+    const face = (tri3) => {
+      const vs = tri3.map((d) => landAt(d, ph));
+      for (const side of [1, -1]) {
+        const poly = [];
+        for (let i = 0; i < 3; i++) {
+          const j = (i + 1) % 3;
+          if (vs[i] * side >= 0) poly.push([tri3[i], vs[i]]);
+          if (vs[i] * vs[j] < 0) {
+            const t = vs[i] / (vs[i] - vs[j]);
+            poly.push([norm(tri3[i].map((x, c) => x + (tri3[j][c] - x) * t)), 0]);
+          }
+        }
+        const ids = poly.map(([d, v]) => corner(d, v, side));
+        for (let i = 1; i + 1 < ids.length; i++) if (ids[0] !== ids[i] && ids[i] !== ids[i + 1] && ids[0] !== ids[i + 1]) m.tri(ids[0], ids[i], ids[i + 1]);
+      }
+    };
+    for (let k = 0; k < rows; k++) for (let i = 0; i < seg; i++) {
+      const [a, b, c, d] = [dirAt(k, i), dirAt(k, i + 1), dirAt(k + 1, i + 1), dirAt(k + 1, i)];
+      if (k > 0) face([a, c, b]);
+      if (k < rows - 1) face([a, d, c]);
+    }
+    // The meridian: a flat brass ring from pole to pole, upright through the middle.
+    const [n, r0, r1, t] = [20, R + 0.004, R + 0.026, 0.009];
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [i, i + 1].map((k) => (k / n) * Math.PI * 2);
+      const p = (w, r, z) => [Math.sin(w) * r, cy + Math.cos(w) * r, z];
+      const w = (a + b) / 2;
+      quadN(m, p(a, r1, -t), p(b, r1, -t), p(b, r1, t), p(a, r1, t), [Math.sin(w), Math.cos(w), 0], scale3(brass, 0.9 + 0.5 * Math.cos(w)));
+      for (const s of [-1, 1]) quadN(m, p(a, r0, s * t), p(b, r0, s * t), p(b, r1, s * t), p(a, r1, s * t), [0, 0, s], scale3(brass, i % 2 ? 0.95 : 1.12));
+    }
+    lathe(m, [[0.012, cy + R + 0.02], [0.03, cy + R + 0.03], [0.022, h - 0.014], [0.006, h]], 7, () => brass);
+    // The scale printed on the horizon ring's top.
+    for (let i = 0; i < 24; i++) {
+      const [a, b] = [i, i + 1].map((k) => (k / 24) * Math.PI * 2);
+      const p = (w, r) => [Math.cos(w) * r, ring + 0.0325, Math.sin(w) * r];
+      quadN(m, p(a, R + 0.035), p(b, R + 0.035), p(b, rr - 0.028), p(a, rr - 0.028), [0, 1, 0], hex(i % 2 ? '#d9cba4' : '#b9a578'));
+    }
+  });
+  lathe(m, [[R + 0.02, ring - 0.03], [rr - 0.018, ring - 0.03], [rr, ring - 0.014], [rr, ring + 0.014], [rr - 0.018, ring + 0.03], [R + 0.02, ring + 0.03]], 24, () => wood, { hard: [0, 1, 2, 3, 4] });
+  const rows = [[0, 0.024], [0.03, 0.036], [0.07, 0.026], [0.16, 0.034], [0.24, 0.044], [0.32, 0.03], [0.8, 0.043], [0.86, 0.028], [0.9, 0.044], [1, 0.044]];
+  for (let k = 0; k < 4; k++) {
+    const a = Math.PI / 4 + (k * Math.PI) / 2;
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    turnedLeg(m, [c * (rr - 0.06), 0, s * (rr - 0.06)], [c * (rr - 0.09), ring - 0.03, s * (rr - 0.09)], rows, wood);
+    bar(m, [c * (rr - 0.07), 0.22, s * (rr - 0.07)], [c * 0.05, 0.22, s * 0.05], 0.05, scale3(wood, 0.9));
+  }
+  lathe(m, [[0.02, 0.15], [0.06, 0.175], [0.075, 0.22], [0.06, 0.26], [0.03, 0.275], [0.02, 0.32], [0.004, 0.335]], 8, () => wood);
+}
+
 /**
  * A large library globe in a turned wooden stand: four legs and a stretcher carrying a flat horizon ring, the globe
  * (`globe` m across) sitting in it, a brass pin at the pole. The map on it is nobody's: seas and lands from a made-up
@@ -657,19 +827,24 @@ export function globeMesh(seed, size, g, look, level) {
   const rr = w / 2;
   const r = rng(seed);
   const ph = [r.next() * 6, r.next() * 6, r.next() * 6];
-  const seg = level === 0 ? 16 : level === 1 ? 10 : 6;
-  const rows = level === 0 ? 9 : level === 1 ? 5 : 3;
+  if (level === 0) {
+    fineGlobe(m, { R, cy, ring, rr, h, wood, brass, sea, land, ph });
+    m.boxes = [[-rr * 0.8, 0, -rr * 0.8, rr * 0.8, h, rr * 0.8]];
+    return m;
+  }
+  const seg = level === 1 ? 10 : 6;
+  const rows = level === 1 ? 5 : 3;
   const prof = Array.from({ length: rows + 1 }, (_, i) => {
     const a = -Math.PI / 2 + (i / rows) * Math.PI;
     return [Math.max(0.005, R * Math.cos(a)), cy + R * Math.sin(a)];
   });
-  lathe(m, prof, seg, (p) => {
+  // (No wood's grain over the seas: `bare`.)
+  bare(m, () => lathe(m, prof, seg, (p) => {
     const x = p[0] / R;
     const y = (p[1] - cy) / R;
     const z = p[2] / R;
-    const v = Math.sin(3.1 * x + ph[0]) * Math.sin(2.7 * y + ph[1]) + 0.6 * Math.sin(4.3 * z + ph[2]) * Math.cos(3.3 * x - y);
-    return scale3(v > 0.22 ? mix3(land, scale3(land, 0.7), Math.min(1, (v - 0.22) * 2)) : sea, 0.9 + 0.1 * y);
-  });
+    return scale3(globeTint(landAt([x, y, z], ph), { sea, land }), 0.9 + 0.1 * y);
+  }));
   // The horizon ring and the stand.
   if (level < 2) lathe(m, [[R + 0.02, ring - 0.03], [rr, ring - 0.03], [rr, ring + 0.03], [R + 0.02, ring + 0.03]], seg, () => wood, { hard: [0, 1, 2] });
   const legs = level === 2 ? 0 : 4;
@@ -678,12 +853,9 @@ export function globeMesh(seed, size, g, look, level) {
     const c = Math.cos(a);
     const s = Math.sin(a);
     bar(m, [c * (rr - 0.06), 0.012, s * (rr - 0.06)], [c * (rr - 0.09), ring - 0.03, s * (rr - 0.09)], 0.07, wood);
-    if (level === 0 && k < 2) bar(m, [c * (rr - 0.06), 0.22, s * (rr - 0.06)], [-c * (rr - 0.06), 0.22, -s * (rr - 0.06)], 0.05, scale3(wood, 0.9));
   }
   // (Narrower than the far globe's six faces, which stand 0.36 m out: the stand's faces must not lie in their planes.)
   if (level === 2) box(m, [-rr * 0.5, 0, -rr * 0.5], [rr * 0.5, ring, rr * 0.5], wood, ['ny', 'py']);
-  if (level === 0) lathe(m, [[0.03, cy + R - 0.01], [0.035, h - 0.02], [0.01, h]], 6, () => brass);
-  if (level === 0) m.boxes = [[-rr * 0.8, 0, -rr * 0.8, rr * 0.8, h, rr * 0.8]];
   return m;
 }
 

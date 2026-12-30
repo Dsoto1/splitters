@@ -18,6 +18,7 @@ import { deskGroup, tableGroup } from './office.mjs';
 import { detailCoords } from './glb.mjs';
 import { clockFaceMesh } from './school.mjs';
 import { castPlate, classPhoto, letters, rollOfNames } from './keepsakes.mjs';
+import { crestInRelief, hangingCord, islandMap, mouldedFrame, officerInOils, plateText } from './paintwork.mjs';
 import { cup, polishedPlate } from './polish.mjs';
 import { face, stencil, stencilWidth } from './wear.mjs';
 
@@ -1245,11 +1246,21 @@ export function crestMesh(seed, size, g, look, level) {
   const poly = (pts, kk, c) => {
     for (let i = 1; i + 1 < pts.length; i++) triN(m, at(...pts[0], kk), at(...pts[i], kk), at(...pts[i + 1], kk), want, c);
   };
+  // (No wood's grain on the painted shield of a wall board: `bare`.)
+  if (!floor && level === 0 && !g.plain) {
+    bare(m, () => crestInRelief(m, W, H, (a, b) => shieldOutline(a, b, 8), at, { field, metal, silver }));
+    return m;
+  }
+  const from = m.vertexCount;
+  const grainless = () => {
+    if (!floor) (m.bare ??= []).push([from, m.vertexCount]);
+    return m;
+  };
   const outline = shieldOutline(W, H, level === 0 ? 8 : 4);
   poly(outline, k, metal);
   const inner = shieldOutline(W * 0.88, H * 0.9, level === 0 ? 8 : 4).map(([x, y]) => [x, y + H * 0.06]);
   poly(inner, k + 1, silver);
-  if (level >= 2) return m;
+  if (level >= 2) return grainless();
   const X = (W * 0.88) / 2;
   const top = H * 0.96;
   // The chevron: from the lower sides up to a peak in the middle; the chief above it purple.
@@ -1284,7 +1295,7 @@ export function crestMesh(seed, size, g, look, level) {
   }
   tri3([-0.012 * W, by - 0.01], [0.012 * W, by - 0.01], [0.012 * W, by + bh + 0.01], k + 5, metal);
   tri3([-0.012 * W, by - 0.01], [0.012 * W, by + bh + 0.01], [-0.012 * W, by + bh + 0.01], k + 5, metal);
-  return m;
+  return grainless();
 }
 
 /** Capital letters of straight strokes with cut corners, as a smith bends them, in a cell 4 wide and 6 high: lists of [x0, y0, x1, y1]. */
@@ -1349,7 +1360,7 @@ export function gatewaySignMesh(seed, size, g, look, level) {
     }
   });
   // The crest, back to back.
-  const c = crestMesh(seed, [...g.crest, 0.06], { form: 'wall' }, { ...look, board: look.iron }, level);
+  const c = crestMesh(seed, [...g.crest, 0.06], { form: 'wall', plain: true }, { ...look, board: look.iron }, level);
   for (const dir of [1, -1]) {
     const o = m.vertexCount;
     for (let i = 0; i < c.P.length; i += 3) m.vertex([dir * c.P[i], c.P[i + 1] + top, dir * (c.P[i + 2] + 0.03)], [dir * c.N[i], c.N[i + 1], dir * c.N[i + 2]], [0, 0], [c.C[i], c.C[i + 1], c.C[i + 2]]);
@@ -1457,23 +1468,28 @@ function plainCanvas(m, ...parts) {
   return m;
 }
 
+/** A gilt frame's steps `f` wide, its lowest at `z` by the canvas, its highest at `front`: a bead outside, a hollow, a raised lip, a slope to the picture. */
+const gildedProfile = (f, z, front) => [[0, z + (front - z) * 0.45], [f * 0.1, front], [f * 0.24, front], [f * 0.36, z + (front - z) * 0.5], [f * 0.56, z + (front - z) * 0.4], [f * 0.68, front - 0.001], [f * 0.8, front - 0.001], [f, z]];
+
 /** A board, four strips of frame before it, and between them an officer's portrait (paintOfficer, brought to this size); gives the canvas's corners in `m`. */
 function framedOfficer(m, [pw, ph, f], py, back, front, gilt, look, level) {
   const z = 0.03;
-  box(m, [-pw / 2, py, back], [pw / 2, py + ph, z], gilt, ['nz']);
-  for (const s of [-1, 1]) {
+  const frame = m.vertexCount;
+  if (level === 0) mouldedFrame(m, -pw / 2, py, pw / 2, py + ph, gildedProfile(f, z, front), gilt, back);
+  else box(m, [-pw / 2, py, back], [pw / 2, py + ph, z], gilt, ['nz']);
+  if (level > 0) for (const s of [-1, 1]) {
     box(m, [s > 0 ? pw / 2 - f : -pw / 2, py, z], [s > 0 ? pw / 2 : -pw / 2 + f, py + ph, front], gilt, ['nz']);
     box(m, [-pw / 2 + f, s > 0 ? py + ph - f : py, z], [pw / 2 - f, s > 0 ? py + ph : py + f, front], gilt, ['nz', 'px', 'nx']);
   }
   const c = new Mesh();
-  paintOfficer(c, 0.4, 1, 0.075, z + 0.002, look.sitter, look, level);
+  (level === 0 ? officerInOils : paintOfficer)(c, 0.4, 1, 0.075, z + 0.002, look.sitter, look, level);
   for (let k = 0; k < c.P.length; k += 3) {
     c.P[k] *= (pw - 2 * f) / 0.65;
     c.P[k + 1] = py + f + ((c.P[k + 1] - 0.075) * (ph - 2 * f)) / 0.85;
   }
-  const from = m.P.length / 3;
   append(m, c);
-  return [from, m.P.length / 3];
+  // (No wood's grain on gilt and paint.)
+  return [frame, m.P.length / 3];
 }
 
 /**
@@ -1486,7 +1502,6 @@ function framedOfficer(m, [pw, ph, f], py, back, front, gilt, look, level) {
 export function honoursMesh(seed, size, g, look, level) {
   const [w, h, d] = size;
   const m = new Mesh();
-  const r = rng(seed);
   const gilt = hex(look.gilt ?? '#b08d3e');
   const bronze = hex(look.bronze ?? '#6e4f2a');
   const dark = hex(look.ground ?? '#3a2a1c');
@@ -1539,12 +1554,7 @@ export function honoursMesh(seed, size, g, look, level) {
     const bz = back + d * 0.6 + 0.004;
     wallBand(m, [[qx - qw / 2 + 0.03, qy + 0.03], [qx + qw / 2 - 0.03, qy + 0.03], [qx + qw / 2 - 0.03, qy + qh - 0.03], [qx - qw / 2 + 0.03, qy + qh - 0.03], [qx - qw / 2 + 0.03, qy + 0.03]], 0.02, bz, 1, scale3(bronze, 1.5));
     if (level === 0) {
-      const lines = g.lines ?? 7;
-      for (let k = 0; k < lines; k++) {
-        const y = qy + qh - 0.1 - k * ((qh - 0.18) / lines);
-        const len = (qw - 0.14) * (k === 0 ? 0.7 : 0.5 + r.next() * 0.45);
-        quadN(m, [qx - len / 2, y - 0.012, bz], [qx + len / 2, y - 0.012, bz], [qx + len / 2, y + 0.012, bz], [qx - len / 2, y + 0.012, bz], [0, 0, 1], scale3(bronze, 1.35));
-      }
+      plateText(m, qx - qw / 2, qy, qx + qw / 2, qy + qh, bz, s < 0 ? 'HONOR' : 'SERVICE', bronze, seed + s, g.roll ? 4 : 7);
     }
     cast.push([from, m.P.length / 3]);
   }
@@ -2389,7 +2399,7 @@ export function fittingsMesh(seed, size, g, look, level) {
       wallPoly(m, [[-W, top - 0.1], [-W, low], [-W + b, low + 0.03], [-W + b, top - 0.1]], zz, 1, gold);
       wallPoly(m, [[W - b, top - 0.1], [W - b, low + 0.03], [W, low], [W, top - 0.1]], zz, 1, gold);
       wallPoly(m, [[-W, top - 0.1], [-W, top - 0.16], [W, top - 0.16], [W, top - 0.1]], zz, 1, gold);
-      const crest = crestMesh(seed, [0.66, 0.82, 0.02], { form: 'wall' }, { field: look.field ?? '#4b2a84', metal: look.metal ?? '#c9a23a', silver: look.silver ?? '#dcdcd4', board: look.cloth ?? '#7a2730' }, level);
+      const crest = crestMesh(seed, [0.66, 0.82, 0.02], { form: 'wall', plain: true }, { field: look.field ?? '#4b2a84', metal: look.metal ?? '#c9a23a', silver: look.silver ?? '#dcdcd4', board: look.cloth ?? '#7a2730' }, level);
       for (let i = 0; i < crest.P.length; i += 3) {
         crest.P[i + 1] += 1.35;
         crest.P[i + 2] += zz + 0.012;
@@ -2934,8 +2944,19 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
         quadN(m, [cx - 0.045, y + 0.205, zf + out + 0.004], [cx + 0.045, y + 0.205, zf + out + 0.004], [cx + 0.045, y + 0.25, zf + out + 0.004], [cx - 0.045, y + 0.25, zf + out + 0.004], [0, 0, 1], hex('#e6e1d0'));
       }
     }
-    // Boxes of papers on top.
-    for (const [x, w2, c] of [[-0.76, 0.3, '#a8875a'], [-0.36, 0.34, '#8d7048'], [0.6, 0.32, '#a8875a']]) box(m, [x - w2 / 2, H, z0 + 0.1], [x + w2 / 2, H + 0.24, z0 + 0.46], hex(c), ['ny']);
+    // Archive boxes on top: a lid over the box, a label, a hole to pull it by.
+    for (const [x, w2, c] of [[-0.76, 0.3, '#a8875a'], [-0.36, 0.34, '#8d7048'], [0.6, 0.32, '#a8875a']]) {
+      const [zb, zc2, card] = [z0 + 0.1, z0 + 0.45, hex(c)];
+      const put = () => {
+        box(m, [x - w2 / 2 + 0.008, H, zb + 0.008], [x + w2 / 2 - 0.008, H + 0.18, zc2], card, ['ny', 'py']);
+        box(m, [x - w2 / 2, H + 0.17, zb], [x + w2 / 2, H + 0.24, zc2 + 0.01], scale3(card, 1.16));
+        if (!fine) return;
+        const face = (u0, v0, u1, v1, c2) => quadN(m, [x + u0, H + v0, zc2 + 0.003], [x + u1, H + v0, zc2 + 0.003], [x + u1, H + v1, zc2 + 0.003], [x + u0, H + v1, zc2 + 0.003], [0, 0, 1], c2);
+        face(-0.07, 0.03, 0.07, 0.095, hex('#e6e1d0'));
+        face(-0.04, 0.12, 0.04, 0.145, scale3(card, 0.25));
+      };
+      bare(m, put);
+    }
     return done();
   }
   if (item === 'specimens') {
@@ -3133,44 +3154,9 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
     const X = 1.2;
     const H = 1.6;
     const z = -Z + 0.03;
-    const paper = hex('#e4d8b8');
-    const sea = hex(look.sea ?? '#9fbcc0');
-    const ink = hex('#54493a');
-    const lands = [hex('#b9b27c'), hex('#c7a76c'), hex('#9caf78')];
     for (const y of [0.03, H - 0.03]) cyl(m, 0, y, z, -X - 0.06, X + 0.06, 0.024, level < 2 ? 8 : 4, wood, { caps: '01' });
-    const plate = (x0, y0, x1, y1, zz, c) => quadN(m, [x0, y0, zz], [x1, y0, zz], [x1, y1, zz], [x0, y1, zz], [0, 0, 1], c);
-    plate(-X, 0.04, X, H - 0.04, z, paper);
-    plate(-X + 0.07, 0.11, X - 0.07, H - 0.11, z + 0.004, sea);
-    // The islands: overlapping convex pieces of one colour each.
-    const isles = [
-      [0, [[-0.92, 0.78], [-0.6, 0.62], [-0.3, 0.74], [-0.34, 1.12], [-0.66, 1.3], [-0.94, 1.14]]],
-      [0, [[-0.5, 0.7], [-0.12, 0.6], [-0.04, 0.86], [-0.34, 1.02]]],
-      [1, [[0.18, 0.84], [0.5, 0.72], [0.82, 0.86], [0.9, 1.16], [0.6, 1.34], [0.28, 1.22]]],
-      [1, [[0.6, 0.5], [0.8, 0.52], [0.86, 0.9], [0.62, 0.9]]],
-      [2, [[-0.5, 0.24], [-0.2, 0.2], [0.02, 0.32], [-0.1, 0.46], [-0.42, 0.44]]],
-      [2, [[0.24, 0.26], [0.4, 0.22], [0.48, 0.36], [0.32, 0.44]]],
-    ];
-    for (const [k, [c, pts]] of isles.entries()) if (level < 2 || k % 2 === 0) wallPoly(m, pts, z + 0.008 + k * 0.0012, 1, lands[c]);
-    if (level >= 2) return done();
-    // Ridges and forests on them, the lines of the grid, a route, a compass star.
-    const shades = [[-0.78, 0.98, 0.2, 0.1], [-0.44, 1.08, 0.12, 0.08], [0.42, 1.06, 0.18, 0.1], [0.73, 0.96, 0.11, 0.12], [-0.26, 0.34, 0.12, 0.05]];
-    shades.forEach(([x, y, a, b], k) => wallPoly(m, [[x - a, y - b * 0.3], [x, y - b], [x + a, y - b * 0.2], [x + a * 0.5, y + b], [x - a * 0.6, y + b * 0.8]], z + 0.0165, 1, k % 2 ? hex('#7f9a62') : hex('#8f7d56')));
-    if (!fine) return done();
-    for (const x of [-0.75, -0.375, 0, 0.375, 0.75]) wallBand(m, [[x, 0.11], [x, H - 0.11]], 0.005, z + 0.019, 1, scale3(sea, 0.78));
-    for (const y of [0.45, 0.8, 1.15]) wallBand(m, [[-X + 0.07, y], [X - 0.07, y]], 0.005, z + 0.0205, 1, scale3(sea, 0.78));
-    const route = [[-0.62, 0.9], [-0.34, 0.8], [-0.1, 0.62], [0.12, 0.6], [0.34, 0.78], [0.54, 0.98]];
-    for (let i = 0; i + 1 < route.length; i++) {
-      const [[ax, ay], [bx, by]] = [route[i], route[i + 1]];
-      for (const [p, q] of [[0.05, 0.4], [0.55, 0.9]]) wallBand(m, [[ax + (bx - ax) * p, ay + (by - ay) * p], [ax + (bx - ax) * q, ay + (by - ay) * q]], 0.018, z + 0.022, 1, hex('#a8322d'));
-    }
-    const star = [0.86, 0.36];
-    for (let k = 0; k < 4; k++) {
-      const a = (k * Math.PI) / 2;
-      const [c, s] = [Math.cos(a), Math.sin(a)];
-      const at = (u, v) => [star[0] + c * u - s * v, star[1] + s * u + c * v];
-      wallPoly(m, [at(0, 0), at(0.022, -0.022), at(0.12, 0), at(0.022, 0.022)], z + 0.022, 1, k % 2 ? ink : hex('#a8322d'));
-    }
-    wallBand(m, [[-X + 0.075, 0.115], [X - 0.075, 0.115], [X - 0.075, H - 0.115], [-X + 0.075, H - 0.115], [-X + 0.075, 0.115]], 0.01, z + 0.024, 1, ink);
+    if (fine) hangingCord(m, 0.8, H - 0.02, z - 0.01, 0.2, hex('#8a7a5c'));
+    islandMap(m, X, 0.04, H - 0.04, z, look, level);
     return done();
   }
   if (item === 'key_board') {
@@ -3197,6 +3183,11 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
     const z0 = -Z;
     const gilt = hex(look.frame ?? '#a9863f');
     const f = 0.075;
+    if (fine) {
+      mouldedFrame(m, -X, 0, X, H, gildedProfile(f, z0 + 0.02, z0 + 0.05), gilt, z0);
+      officerInOils(m, X, H, f, z0 + 0.02, g.who, look);
+      return done();
+    }
     box(m, [-X, 0, z0], [X, f, z0 + 0.05], gilt, ['nz']);
     box(m, [-X, H - f, z0], [X, H, z0 + 0.05], gilt, ['nz']);
     for (const s of [-1, 1]) box(m, [s > 0 ? X - f : -X, f, z0], [s > 0 ? X : -X + f, H - f, z0 + 0.05], scale3(gilt, 0.94), ['nz', 'ny', 'py']);
@@ -3228,7 +3219,7 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
       // The canvas is painted at the single portrait's size and brought to this one's.
       const c = new Mesh();
       if (g.pictures === 'scenes') paintScene(c, 0.4, 1, 0.075, z0 + 0.05, [0, 1, 2][i], level);
-      else paintOfficer(c, 0.4, 1, 0.075, z0 + 0.05, i, { ...look, coat: coats[i], hair: hairs[i], ground: ['#3b3a2c', '#33302a', '#2f3430'][i] }, level);
+      else (level === 0 ? officerInOils : paintOfficer)(c, 0.4, 1, 0.075, z0 + 0.05, i, { ...look, small: true, coat: coats[i], hair: hairs[i], ground: ['#3b3a2c', '#33302a', '#2f3430'][i] }, level);
       for (let k = 0; k < c.P.length; k += 3) {
         c.P[k] = cx + (c.P[k] * w) / 0.65;
         c.P[k + 1] = ((c.P[k + 1] - 0.075) * h) / 0.85;

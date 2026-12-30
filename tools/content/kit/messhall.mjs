@@ -12,6 +12,7 @@
 //
 // Level 1 keeps the outline (no small parts); level 2 is a few boxes.
 
+import { fineChandelier } from './fittings.mjs';
 import { rng } from '../env/rng.mjs';
 import { Mesh, bar, box, cyl, hex, lathe, mix3, quad, quadN, scale3, triN } from './geom.mjs';
 
@@ -459,11 +460,15 @@ export function chandelierMesh(seed, size, g, look, level) {
   const iron = hex(look.iron ?? '#1c1d20');
   const bowl = hex(look.bowl ?? '#f2ead2');
   const shade = hex(look.shade ?? '#efe2bd');
-  const seg = level === 0 ? 16 : level === 1 ? 10 : 6;
   const ringY = g.ring ?? 0.42;
+  if (level === 0) {
+    fineChandelier(m, { R, h, ringY, iron, bowl, wax: shade });
+    return m;
+  }
+  const seg = level === 1 ? 10 : 6;
   // The bowl: a shallow pale dish, lighter towards its rim.
   const br = R * 0.66;
-  lathe(m, [[0.02, 0.14], [br * 0.6, 0.17], [br * 0.92, 0.24], [br, 0.3]], seg, (p) => scale3(bowl, 0.9 + 0.1 * ((p[1] - 0.14) / 0.16)));
+  lathe(m, [[0.02, 0.075], [br * 0.6, 0.12], [br * 0.92, 0.225], [br, 0.3]], seg, (p) => scale3(bowl, 0.7 + 0.3 * ((p[1] - 0.07) / 0.23)));
   if (level >= 2) {
     cyl(m, 1, 0, 0, 0.3, ringY + 0.1, R - 0.01, seg, iron);
     return m;
@@ -471,21 +476,21 @@ export function chandelierMesh(seed, size, g, look, level) {
   // The ring: a band, open top and bottom, seen from inside too.
   cyl(m, 1, 0, 0, ringY - 0.06, ringY + 0.06, R - 0.01, seg, iron);
   cyl(m, 1, 0, 0, ringY - 0.06, ringY + 0.06, R - 0.03, seg, scale3(iron, 0.8), { inside: true });
-  // Small shades round the ring and three stays down to the bowl.
-  const lamps = level === 0 ? 8 : 4;
+  // Candles round the ring and three stays down to the bowl.
+  const lamps = 8;
   for (let i = 0; i < lamps; i++) {
     const a = (i / lamps) * TAU;
-    const [x, z] = [Math.cos(a) * (R - 0.07), Math.sin(a) * (R - 0.07)];
-    box(m, [x - 0.06, ringY + 0.06, z - 0.06], [x + 0.06, ringY + 0.2, z + 0.06], shade, ['ny']);
+    const [x, z] = [Math.cos(a) * (R - 0.021), Math.sin(a) * (R - 0.021)];
+    box(m, [x - 0.018, ringY + 0.06, z - 0.018], [x + 0.018, ringY + 0.2, z + 0.018], shade, ['ny']);
   }
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * TAU + 0.3;
     const p = [Math.cos(a) * (R - 0.02), ringY, Math.sin(a) * (R - 0.02)];
     bar(m, p, [Math.cos(a) * br, 0.3, Math.sin(a) * br], 0.025, iron);
     // The chains: up to the rose.
-    bar(m, p, [Math.cos(a) * 0.06, h - 0.05, Math.sin(a) * 0.06], level === 0 ? 0.03 : 0.04, scale3(iron, 1.3));
+    bar(m, p, [Math.cos(a) * 0.06, h - 0.05, Math.sin(a) * 0.06], 0.04, scale3(iron, 1.3));
   }
-  cyl(m, 1, 0, 0, h - 0.05, h, 0.12, level === 0 ? 10 : 6, iron, { caps: '0' });
+  cyl(m, 1, 0, 0, h - 0.05, h, 0.12, 6, iron, { caps: '0' });
   return m;
 }
 

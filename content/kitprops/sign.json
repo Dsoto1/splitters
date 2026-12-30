@@ -364,9 +364,10 @@
       "id": "kit.sign.crest_wall",
       "displayName": "Crest Shield (wall)",
       "category": "Decor",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. Jasper's step 7): the game's own crest (as the floor roundel's) as a shield on a dark wood board 1.2 x 1.5 m, to hang on a wall; its back on -z. Collides as nothing."
+        "1": "First version (St. Jasper's step 7): the game's own crest (as the floor roundel's) as a shield on a dark wood board 1.2 x 1.5 m, to hang on a wall; its back on -z. Collides as nothing.",
+        "2": "The campus refresh (2026-12-30): the crest as painted relief (a rim with a lit and a shaded side, faceted stars, a book with pages), no wood's grain on the shield. Same size, nothing solid."
       },
       "size": [
         1.2,
@@ -598,10 +599,11 @@
       "id": "kit.sign.honours",
       "displayName": "Honours Board",
       "category": "Decor",
-      "assetVersion": 2,
+      "assetVersion": 3,
       "notes": {
         "1": "First version (St. Jasper's step 7: plaques and portraits in DeVarne's corridors): a portrait in a gilt frame (a dark oil of a head-and-shoulders shape: no face, nobody real) between two cast bronze plaques with raised borders and lines of relief standing for lettering (no words), 2.4 m across; its back on -z. Collides as nothing.",
-        "2": "The bronze plaques shine: a bright and a dark rim and a band of light across, without wood grain (kit/polish.mjs). Same size and collision."
+        "2": "The bronze plaques shine: a bright and a dark rim and a band of light across, without wood grain (kit/polish.mjs). Same size and collision.",
+        "3": "The campus refresh (2026-12-30): the officers are painted with light and shade in moulded gilt frames, the bronze plates have a heading, written lines and bolts. Same size, nothing solid."
       },
       "size": [
         2.4,
@@ -644,7 +646,9 @@
             "gilt": "#b08d3e",
             "bronze": "#6e4f2a",
             "ground": "#3a2a1c",
-            "figure": "#1d1a18"
+            "coat": "#3b3833",
+            "hair": "#2a2019",
+            "sitter": 0
           }
         },
         {

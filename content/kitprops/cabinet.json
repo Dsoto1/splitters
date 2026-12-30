@@ -633,10 +633,11 @@
       "id": "kit.cabinet.sink_mirror",
       "displayName": "Sink with Mirror Cabinet",
       "category": "Furniture",
-      "assetVersion": 2,
+      "assetVersion": 3,
       "notes": {
         "1": "First version (St. Jasper's dorm rooms; owner, 2026-11-21: \"every dorm room had a small mirror cabinet above their sinks\", folded into the sink, 2026-11-22, so a room gains no prop): a vanity unit 0.95 m wide and 0.9 m high (the Sink Unit's footprint) under a grey counter with a white basin and a tap, two doors; on the wall over it a small cabinet 0.6 m wide from 1.25 to 1.95 m with a mirror door. The mirror is a plain pale colour: it reflects nothing. Collides as the vanity's box (the cabinet over the counter, out of reach, collides as nothing: a room's collision boxes stay within the dorm bay's budget).",
-        "2": "Plain glass and a plain white body (owner, 2026-11-24: the mirror and the white body showed wood grain): the family's detail is `glazed` (content/surfaces.json: no picture, a soft sheen) instead of `wood`; the mirror a pale silver, lighter at the top, with two soft slanting highlights across it (level 0), so it reads as a mirror; the white body's grime 0.2 → 0.08 (no blotches). The oak variant keeps its colour, smooth (varnished)."
+        "2": "Plain glass and a plain white body (owner, 2026-11-24: the mirror and the white body showed wood grain): the family's detail is `glazed` (content/surfaces.json: no picture, a soft sheen) instead of `wood`; the mirror a pale silver, lighter at the top, with two soft slanting highlights across it (level 0), so it reads as a mirror; the white body's grime 0.2 → 0.08 (no blotches). The oak variant keeps its colour, smooth (varnished).",
+        "3": "The campus refresh (2026-12-30): fielded doors under a drawer front, a counter with a rounded edge, an oval basin let into it, an arched tap with cross handles, a framed mirror with a bevelled edge (kit/fittings.mjs). Same size and boxes."
       },
       "size": [
         0.95,

@@ -6,9 +6,10 @@
       "id": "kit.board.chalk",
       "displayName": "Chalkboard",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. Jasper's step 5): a 3 x 1.2 m wall chalkboard in a wooden frame with a chalk ledge, chalk and a duster; its back on -z, hung 0.85 m up in the classroom bays. Collides as nothing (thinner than the wall it hangs on). Variants: green slate, black slate, a white board in a metal frame."
+        "1": "First version (St. Jasper's step 5): a 3 x 1.2 m wall chalkboard in a wooden frame with a chalk ledge, chalk and a duster; its back on -z, hung 0.85 m up in the classroom bays. Collides as nothing (thinner than the wall it hangs on). Variants: green slate, black slate, a white board in a metal frame.",
+        "2": "The campus refresh (2026-12-30): a smooth slate with a lesson on it (a heading, a formula everybody has seen, running hand that spells nothing, a figure), a moulded frame, chalk and a duster behind the ledge's lip. Same size, nothing solid."
       },
       "size": [
         3.0,
@@ -142,9 +143,10 @@
       "id": "kit.board.notice",
       "displayName": "Notice Board",
       "category": "Town & Market",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. Jasper's step 5, photo 19): an outdoor notice board 2 m wide on two posts, a cork board 0.9 to 1.9 m up with blank sheets pinned on both faces, under a small gabled roof of shingles to 2.6 m. Collides as its box."
+        "1": "First version (St. Jasper's step 5, photo 19): an outdoor notice board 2 m wide on two posts, a cork board 0.9 to 1.9 m up with blank sheets pinned on both faces, under a small gabled roof of shingles to 2.6 m. Collides as its box.",
+        "2": "The campus refresh (2026-12-30): the sheets are written, printed or drawn on (no words) and pinned, shingles side by side on the roof. Same size, box and breaking."
       },
       "size": [
         2.0,

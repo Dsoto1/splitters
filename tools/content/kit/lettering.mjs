@@ -98,3 +98,18 @@ export function engrave(text, at, u, h, quad) {
     x += (w + GAP) * k;
   }
 }
+
+/** `text` on the plane z for a reader in front (+z; the game turns x round, so they read towards −x), centred on (x, y): the strokes share their corners. */
+export function frontLetters(m, text, x, y, h, z, colour) {
+  const known = new Map();
+  const at = (p) => {
+    const key = p.map((c) => Math.round(c * 1e5)).join();
+    if (!known.has(key)) known.set(key, m.vertex(p, [0, 0, 1], [0, 0], colour));
+    return known.get(key);
+  };
+  engrave(text, [x, y, z], [-1, 0, 0], h, (...q) => {
+    const turn = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[2][0] - q[0][0]);
+    const i = (turn > 0 ? q : q.reverse()).map(at);
+    m.quad(...i);
+  });
+}

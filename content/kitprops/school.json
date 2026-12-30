@@ -61,9 +61,10 @@
       "id": "kit.school.cabinet",
       "displayName": "School Cabinet",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. Jasper's, 2026-12): 2 m wide, 1.35 m high, 0.6 m deep, its back on -z, solid as its box: four oak filing cabinets with boxes of papers on them, jars and minerals behind three doors, seven wooden drill rifles locked in a stand, four stacks of chairs, or an upright piano with its cabinet of scores (its stool stands before it, not solid)."
+        "1": "First version (St. Jasper's, 2026-12): 2 m wide, 1.35 m high, 0.6 m deep, its back on -z, solid as its box: four oak filing cabinets with boxes of papers on them, jars and minerals behind three doors, seven wooden drill rifles locked in a stand, four stacks of chairs, or an upright piano with its cabinet of scores (its stool stands before it, not solid).",
+        "2": "The campus refresh (2026-12-30): the loose blocks on the filing cabinets are archive boxes with lids and labels. Same size and box."
       },
       "size": [
         2.1,
@@ -150,9 +151,10 @@
       "id": "kit.school.wall",
       "displayName": "School Wall Pieces",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. Jasper's, 2026-12): what hangs on a classroom's or an office's wall, its back on -z, not solid: a map 2.4 m wide of islands nobody will find, a board of keys, two painted portraits of nobody in gilt frames; and our flag furled on a stand. Canvas and cloth to a shot, so a plastered wall stops as much with them as without."
+        "1": "First version (St. Jasper's, 2026-12): what hangs on a classroom's or an office's wall, its back on -z, not solid: a map 2.4 m wide of islands nobody will find, a board of keys, two painted portraits of nobody in gilt frames; and our flag furled on a stand. Canvas and cloth to a shot, so a plastered wall stops as much with them as without.",
+        "2": "The campus refresh (2026-12-30): the map has coasts, shoals, hills, rivers, a compass rose and names of places nobody will find, on a cord; the portraits are painted with light and shade (kit/paintwork.mjs) in moulded gilt frames. Same size, nothing solid."
       },
       "size": [
         2.6,

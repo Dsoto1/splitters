@@ -17,9 +17,11 @@
 // blocks); level 2 is a few boxes.
 
 import { rng } from '../env/rng.mjs';
-import { Mesh, annulus, box, cyl, hex, quad, scale3, tri } from './geom.mjs';
+import { Mesh, annulus, bare, box, cyl, hex, quad, quadN, scale3, tri } from './geom.mjs';
 import { woodTone } from './crate.mjs';
 import { seatMesh } from './furniture.mjs';
+import { chalkAndDuster, chalkWork } from './fittings.mjs';
+import { mouldedFrame, pinnedSheet } from './paintwork.mjs';
 
 /** `sub` appended to `m` turned `turn` quarter turns about +Y (local +x to −z, as a prop's yaw) and moved by `at`. */
 function placeMesh(m, sub, turn, at) {
@@ -63,37 +65,25 @@ export function chalkboardMesh(seed, size, g, look, level) {
     box(m, [-X, 0, back], [X, ly, back + ledge + 0.035], frameC, ['nz']);
     return m;
   }
-  // The slate, set back in its frame.
-  quad(m, [-X + fw, ly + fw, front - 0.012], [X - fw, ly + fw, front - 0.012], [X - fw, h - fw, front - 0.012], [-X + fw, h - fw, front - 0.012], (p) => scale3(slate, 1 + 0.08 * Math.sin(p[0] * 3.1 + p[1] * 1.7)));
+  // The slate, set back in its frame (near by with a lesson on it).
+  const zs = front - 0.012;
+  if (level === 0) bare(m, () => chalkWork(m, X - fw, ly + fw, h - fw, zs, slate, scale3(hex(look.chalk ?? '#e8e6dc'), 1), g.strokes ?? 0, r));
+  else quad(m, [-X + fw, ly + fw, front - 0.012], [X - fw, ly + fw, front - 0.012], [X - fw, h - fw, front - 0.012], [-X + fw, h - fw, front - 0.012], (p) => scale3(slate, 1 + 0.08 * Math.sin(p[0] * 3.1 + p[1] * 1.7)));
   // The frame: rails top and bottom, stiles each side.
   const fc = tone(frameC, 1);
-  box(m, [-X, h - fw, back], [X, h, front], fc, ['nz']);
-  box(m, [-X, ly, back], [X, ly + fw, front], fc, ['nz']);
-  box(m, [-X, ly + fw, back], [-X + fw, h - fw, front], fc, ['nz', 'ny', 'py']);
-  box(m, [X - fw, ly + fw, back], [X, h - fw, front], fc, ['nz', 'ny', 'py']);
+  if (level === 0) mouldedFrame(m, -X, ly, X, h, [[0, front - 0.012], [0.008, front - 0.002], [0.02, front], [0.034, front], [0.04, front - 0.007], [fw, zs]], frameC, back);
+  else {
+    box(m, [-X, h - fw, back], [X, h, front], fc, ['nz']);
+    box(m, [-X, ly, back], [X, ly + fw, front], fc, ['nz']);
+    box(m, [-X, ly + fw, back], [-X + fw, h - fw, front], fc, ['nz', 'ny', 'py']);
+    box(m, [X - fw, ly + fw, back], [X, h - fw, front], fc, ['nz', 'ny', 'py']);
+  }
   // The ledge along the foot, standing out from the frame.
   box(m, [-X, 0, back], [X, ly, front + ledge], tone(scale3(frameC, 0.9), 2), ['nz']);
   if (level === 0) {
-    // Chalk on the ledge (two sticks and a duster), and a few strokes on the slate: steady, pale, no words.
-    const chalk = hex(look.chalk ?? '#e8e6dc');
-    for (let i = 0; i < 2; i++) {
-      const x = -X * 0.5 + r.range(-0.3, 0.3) + i * 0.12;
-      box(m, [x, ly, front + 0.01], [x + 0.08, ly + 0.012, front + 0.022], chalk, ['ny']);
-    }
-    const dx = X * 0.45 + r.range(-0.2, 0.2);
-    // The duster's back stands on its felt (one inside the other, their sides would share a plane and shimmer).
-    box(m, [dx, ly + 0.012, front + 0.004], [dx + 0.13, ly + 0.035, front + 0.05], tone(hex('#6b4a30'), 3), ['ny']);
-    box(m, [dx, ly, front + 0.004], [dx + 0.13, ly + 0.012, front + 0.05], hex('#4a4c50'), ['ny', 'py']);
-    const n = g.strokes ?? 0;
-    const faint = scale3(chalk, look.faint ? +look.faint : 0.55);
-    for (let i = 0; i < n; i++) {
-      // A line of "writing": a thin strip, a little uneven.
-      const y = h - fw - 0.16 - i * (h - 2 * fw - 0.3) / Math.max(1, n);
-      const x0 = -X + fw + 0.12 + r.range(0, 0.25);
-      const len = r.range(0.5, w - 2 * fw - 0.4);
-      const t = 0.018 + r.range(0, 0.008);
-      quad(m, [x0, y, front - 0.008], [x0 + len, y + r.range(-0.01, 0.01), front - 0.008], [x0 + len, y + t, front - 0.008], [x0, y + t, front - 0.008], faint);
-    }
+    // A lip along the ledge's edge, chalk and a duster behind it.
+    box(m, [-X, ly, front + ledge - 0.009], [X, ly + 0.009, front + ledge], scale3(frameC, 1.1), ['ny']);
+    chalkAndDuster(m, X, ly, front, front + ledge - 0.009, hex(look.chalk ?? '#e8e6dc'), r);
   }
   return m;
 }
@@ -190,8 +180,8 @@ export function noticeBoardMesh(seed, size, g, look, level) {
     box(m, [-ix, b1 - 0.06, za], [ix, b1, zb], fc, ['nx', 'px']);
     box(m, [-ix, b0, za], [ix, b0 + 0.06, zb], fc, ['nx', 'px']);
   }
-  // Sheets pinned on both faces (blank: plain colours), a little crooked.
-  if (level === 0) {
+  // Sheets pinned on both faces, a little crooked: near by written and printed (no words), from afar plain.
+  {
     const colours = (look.notes ?? '#f2efe4,#f4e7a1,#cfe0ef,#f2cfc4').split(',').map((c) => hex(c.trim()));
     for (const zf of [-1, 1]) {
       const n = g.notes ?? 5;
@@ -200,11 +190,15 @@ export function noticeBoardMesh(seed, size, g, look, level) {
         const sh = r.range(0.28, 0.34);
         const cx = -ix + 0.1 + sw / 2 + ((2 * ix - 0.2 - sw) * (i + r.range(0.1, 0.9))) / n;
         const cy = r.range(b0 + 0.1 + sh / 2, b1 - 0.1 - sh / 2);
-        const z = zf * (0.043 + i * 0.003); // (Sheets overlap: each lies over the one before.)
         const col = colours[(i + (zf > 0 ? 0 : 2)) % colours.length];
+        if (level === 0) {
+          // (Sheets overlap: each lies over the one before, with what is on it.)
+          bare(m, () => pinnedSheet(m, cx, cy, sw, sh, zf * (0.043 + i * 0.0055), zf, (i % 2 ? 1 : -1) * (0.02 + 0.012 * i), col, (i * 3 + (zf > 0 ? 1 : 2)) % 4, i + (zf > 0 ? 0 : 1)));
+          continue;
+        }
+        const z = zf * (0.045 + i * 0.006);
         const pts = [[cx - sw / 2, cy - sh / 2, z], [cx + sw / 2, cy - sh / 2, z], [cx + sw / 2, cy + sh / 2, z], [cx - sw / 2, cy + sh / 2, z]];
-        if (zf > 0) quad(m, ...pts, col);
-        else quad(m, pts[1], pts[0], pts[3], pts[2], col);
+        bare(m, () => (zf > 0 ? quad(m, ...pts, col) : quad(m, pts[1], pts[0], pts[3], pts[2], col)));
       }
     }
   }
@@ -222,6 +216,17 @@ export function noticeBoardMesh(seed, size, g, look, level) {
       const ya = eave + (h - eave) * t0;
       const yb = eave + (h - eave) * t1;
       const c = scale3(roofC, 0.9 + 0.1 * ((i + (zf > 0 ? 0 : 1)) % 2));
+      if (level === 0) {
+        // Shingles side by side, each course set off by half of one, their butts showing.
+        const n = 9;
+        const cut = [-X, ...Array.from({ length: n }, (_, k) => -X + ((k + (i % 2 ? 0.5 : 1)) * 2 * X) / n).filter((x) => x < X - 0.02), X];
+        for (let k = 0; k + 1 < cut.length; k++) {
+          const own = scale3(roofC, 0.74 + 0.42 * Math.abs(Math.sin(k * 7.3 + i * 3.1 + zf)));
+          const [p0, p1] = [cut[k], cut[k + 1]];
+          quadN(m, [p0, ya - lip, za], [p1, ya - lip, za], [p1, yb, zb], [p0, yb, zb], [0, 1, zf * 0.7], (q) => scale3(own, q[1] > ya ? 0.7 : 1));
+        }
+        continue;
+      }
       const a = [-X, ya - lip, za];
       const bb = [X, ya - lip, za];
       const cc = [X, yb, zb];

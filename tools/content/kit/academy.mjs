@@ -25,6 +25,7 @@
 
 import { rng } from '../env/rng.mjs';
 import { Mesh, bar, bare, box, disc, hex, lathe, quad, quadN, scale3, standIn, triN } from './geom.mjs';
+import { fineWashstand } from './fittings.mjs';
 import { woodTone } from './crate.mjs';
 import { seatMesh } from './furniture.mjs';
 
@@ -722,7 +723,11 @@ export function sinkMirrorMesh(seed, size, g, look, level) {
   const m = new Mesh();
   const tone = (c, k) => woodTone(c, r, look, seed + k);
   // (The mirror's cabinet hangs over the counter: nobody walks there, but a shot strikes it.)
-  if (level === 0) m.boxes = [[-X, 0, -Z, X, vh, Z], [-MX, my0, -Z, MX, my1, -Z + md + 0.02]];
+  if (level === 0) {
+    m.boxes = [[-X, 0, -Z, X, vh, Z], [-MX, my0, -Z, MX, my1, -Z + md + 0.02]];
+    fineWashstand(m, { X, Z, vh, mirror: [mw, my0, my1, md], basin: g.basin ?? [0.5, 0.36], door: g.door, tones: { wood, top, basin, metal, frame, glass }, glassOn: (x0, x1, y0, y1, z) => mirrorGlass(m, x0, x1, y0, y1, z, glass, 0) });
+    return m;
+  }
   const ct = 0.04;
   // The vanity: a carcass on a recessed plinth, a counter over it.
   box(m, [-X + 0.01, 0, -Z], [X - 0.01, 0.08, Z - 0.06], scale3(wood, 0.55), ['ny', 'nz']);
@@ -743,18 +748,5 @@ export function sinkMirrorMesh(seed, size, g, look, level) {
   quadN(m, [-bw / 2, by, bz - bd / 2], [bw / 2, by, bz - bd / 2], [bw / 2, by, bz + bd / 2], [-bw / 2, by, bz + bd / 2], [0, 1, 0], basin);
   quadN(m, [-bw / 2 + 0.04, by + 0.001, bz - bd / 2 + 0.04], [bw / 2 - 0.04, by + 0.001, bz - bd / 2 + 0.04], [bw / 2 - 0.04, by + 0.001, bz + bd / 2 - 0.04], [-bw / 2 + 0.04, by + 0.001, bz + bd / 2 - 0.04], [0, 1, 0], scale3(basin, 0.78));
   quadN(m, [-0.025, by + 0.002, bz - 0.025], [0.025, by + 0.002, bz - 0.025], [0.025, by + 0.002, bz + 0.025], [-0.025, by + 0.002, bz + 0.025], [0, 1, 0], scale3(metal, 0.4));
-  if (level >= 1) return m;
-  const tz = bz - bd / 2 - 0.03;
-  box(m, [-0.02, vh, tz - 0.02], [0.02, vh + 0.2, tz + 0.02], metal, ['ny']);
-  box(m, [-0.015, vh + 0.17, tz], [0.015, vh + 0.2, tz + 0.14], metal, ['nz']);
-  for (const sx of [-1, 1]) box(m, [sx * 0.12 - 0.025, vh, tz - 0.02], [sx * 0.12 + 0.025, vh + 0.06, tz + 0.03], metal, ['ny']);
-  // Two doors on the front with a pull each; the cabinet's pull at its side.
-  for (const sx of [-1, 1]) {
-    const x0 = sx < 0 ? -X + 0.03 : 0.008;
-    const x1 = sx < 0 ? -0.008 : X - 0.03;
-    box(m, [x0, 0.11, Z - 0.035], [x1, vh - ct - 0.03, Z - 0.018], tone(scale3(wood, 1.05), 10 + sx), ['nz']);
-    box(m, [sx * 0.05 - 0.008, vh - ct - 0.2, Z - 0.018], [sx * 0.05 + 0.008, vh - ct - 0.08, Z - 0.001], metal, ['nz']);
-  }
-  box(m, [MX - 0.05, (my0 + my1) / 2 - 0.05, zf], [MX - 0.035, (my0 + my1) / 2 + 0.05, zf + 0.015], metal, ['nz']);
   return m;
 }

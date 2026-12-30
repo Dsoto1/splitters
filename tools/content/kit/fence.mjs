@@ -7,6 +7,7 @@
 // from the variant's seed and settings, the look from its `look`. Level 1 drops the small parts (tips, seams, caps);
 // level 2 is a few boxes with the same outline, so a fence far off is still a fence and not a slab.
 
+import { castHead, postCap } from './fittings.mjs';
 import { rng } from '../env/rng.mjs';
 import { noise3 } from '../env/noise.mjs';
 import { Mesh, bar, box, clamp01, cyl, groundShade, hex, mix3, quadN, ribbon, scale3, triN, wirePanel } from './geom.mjs';
@@ -209,8 +210,8 @@ export function railingMesh(seed, size, g, look, level) {
   for (const s of [-1, 1]) {
     const u = s * (L / 2 - pw / 2);
     // (Under a handrail a post's top is never seen: left out at every level.)
-    f.bx(m, u - pw / 2, kerb, -pw / 2, u + pw / 2, postTop, pw / 2, metal, level === 0 || HAND ? ['ny', 'py'] : ['ny']);
-    if (level === 0 && !HAND) point(m, f, u, postTop, 0, pw / 2, pw * 1.1, metal);
+    f.bx(m, u - pw / 2, kerb, -pw / 2, u + pw / 2, postTop, pw / 2, metal, HAND ? ['ny', 'py'] : ['ny']);
+    if (level === 0 && !HAND) postCap(m, u, postTop, h, pw / 2, metal);
   }
   const railT = g.bar * 1.3;
   const yLow = kerb + (h - kerb) * 0.1;
@@ -269,8 +270,9 @@ export function railingMesh(seed, size, g, look, level) {
       continue;
     }
     const top = HAND ? h - HAND : h - tip - (i % 2 ? g.bar * 1.5 : 0);
+    // (The bar stays square and as thick as it was: a round one let a third more rounds by. A collar on every other, a cast head on all.)
     f.bx(m, u - a, yLow, -a, u + a, top, a, metal, tip ? ['ny', 'py'] : ['ny']);
-    if (tip) point(m, f, u, top, 0, a * 1.7, tip, metal);
+    if (tip) castHead(m, u, top, a, tip, i % 2 ? null : yLow + (yHigh - yLow) * 0.62, metal);
   }
   return m;
 }
