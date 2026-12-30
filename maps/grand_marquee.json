@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 66,
+  "formatVersion": 83,
   "metadata": {
     "id": "grand_marquee",
     "name": "Grand Marquee",
@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_e6dqdikseiiwt3s5",
-      "versionId": "v_tv2rx4ysxglt5ddt",
-      "revision": 13,
-      "contentHash": "sha256:c9ef2f6f4c7e68ebb65746394b9b8790c01b12b9b1b001afdb45f3b12f92cbc4",
-      "schemaVersion": 66,
-      "releasedAt": "2026-12-10T00:21:23.999Z"
+      "versionId": "v_pajapdhhncoiqxxa",
+      "revision": 14,
+      "contentHash": "sha256:26d2ec4c62a7043c3e650d568dd5e7da6a575b3db8c31a31ca050d5e45dfbabd",
+      "schemaVersion": 83,
+      "releasedAt": "2026-12-30T20:27:17.861Z"
     },
     "category": "modern"
   },
@@ -11012,7 +11012,12 @@
       "yaw": 0,
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false,
+      "style": "gym",
+      "parts": {
+        "finish": "maroon",
+        "metal": "brass"
+      }
     },
     {
       "id": "door_front_2",
@@ -11026,7 +11031,12 @@
       "yaw": 0,
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false,
+      "style": "gym",
+      "parts": {
+        "finish": "maroon",
+        "metal": "brass"
+      }
     },
     {
       "id": "door_front_3",
@@ -11040,7 +11050,12 @@
       "yaw": 0,
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false,
+      "style": "gym",
+      "parts": {
+        "finish": "maroon",
+        "metal": "brass"
+      }
     },
     {
       "id": "door_stalls_west",
