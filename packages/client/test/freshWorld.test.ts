@@ -286,6 +286,12 @@ describe('slideSupport', () => {
       const once = slideSupport(arm, grip, grip.support!, at.clone(), shoulder, reach, point, 1);
       setGripFit(null);
       expect([once.x, once.y, once.z]).toEqual([each.x, each.y, each.z]);
+      // No further back than it is told to stay clear of a magazine (owner, 2026-12-30), however short the arm.
+      const kept = slideSupport(arm, grip, grip.support!, at.clone(), shoulder, 0.01, point, 1, 0.03);
+      const whole = slideSupport(arm, grip, grip.support!, at.clone(), shoulder, 0.01, point, 1);
+      const first = slideSupport(arm, grip, grip.support!, at.clone(), shoulder, 0.01, point, 1, 0.01);
+      expect(first.z - kept.z).toBeCloseTo(0.02, 6);
+      expect(first.z - whole.z).toBeGreaterThan(0.1);
     }
   });
 });

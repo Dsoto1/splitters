@@ -31,7 +31,7 @@ through either.
   It is worked out from the solid scene and laid over the finished picture as the last step, so it needs telling what
   hides things: a smoke's material is marked `hidesShading` (`game/shadingVeil.ts`, SMOKE-SEE-THROUGH), which takes the
   smoke's cover out of the picture's alpha, and the last step shades by that alpha. Marked today: the smoke grenade's
-  cloud, the toxic cloud, vehicles', wrecks' and flares' smoke. A new smoke or gas that hides a fighter has to be marked
+  cloud, the toxic cloud, vehicles', wrecks' and flares' smoke, and window glass (below, "No frosted leaves"). A new smoke or gas that hides a fighter has to be marked
   too. Fires and blasts are not: unshaded they get brighter (BLAST-DARK). Checked by the `highshading`
   flow (e2e/smokeHides.mjs) and client/test/shadingVeil.test.ts.
 
@@ -294,7 +294,15 @@ to full detail at a sprint (`prop-fade-walk-fade.png`; with `E2E_FLASH_QUERY=&pe
   behind it in its middle (10 % before) and about 30 % at its rim, as before, so its edge still shows there is glass. It
   mirrors less sky, straight on (3 % instead of 6) and at a slant (half instead of nearly three quarters). What must be
   seen stays: the rim, cracks, wired and bulletproof glass, which turns as white as before the more it is cracked.
-  Three numbers in `glassVisuals.ts` (`GLASS_MIDDLE`, `GLASS_RIM`, `FROST`); no drawing more, no texture more.
+  The numbers are in `glassVisuals.ts` (`GLASS_LOOK`, `GLASS_RIM`, `CRACKED`); no drawing more, no texture more. (These are
+  Low's and Medium's; High's are smaller, for the same look: next item.)
+- **No frosted leaves** (FROSTED-LEAVES, 2026-12-30; docs/verify/2026-12-30-frosted-leaves). On High, trees behind a pane
+  looked snowed on. The ambient occlusion, worked out from the leaves behind the pane, was laid over the sky mirrored in it
+  too, so every gap between leaves was cut into that light; a pane now takes its cover out of the occlusion (`hidesShading`).
+  And High mixes the pane in before the picture is toned, where a little sunlit glass or bright sky hides far more of
+  something dark than the same share does on Low and Medium; there it adds less (`GLASS_LOOK`, `linear`: 1.6 % in its middle,
+  a fifth of a mirror at a slant). The rim, cracks in the glass and fully cracked bulletproof glass are as before; a
+  half-cracked bulletproof pane has a more solid rim on High.
 - **Texture shimmer on phones** (`levelMipBias`, levelMerge.ts). A phone draws at 0.75 px per CSS pixel on a 2.5-3x
   screen, so each drawn pixel is shown 3-4 screen pixels wide; a speckled floor (terrazzo, gravel, carpet) whose
   specks are about a drawn pixel twinkles as you turn, mipmaps or not. The merged level's colour and normal lookups
