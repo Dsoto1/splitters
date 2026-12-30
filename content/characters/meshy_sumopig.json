@@ -1,0 +1,33 @@
+{
+  "id": "meshy_sumopig",
+  "kind": "character",
+  "use": "player",
+  "order": 330,
+  "name": "Tetsu Tonkawa",
+  "look": "core.sumopig",
+  "group": "animals",
+  "blood": "red",
+  "nameTheme": "critter",
+  "bio": "Undefeated in the ring. Has never once been late for lunch.",
+  "body": "male",
+  "size": "large",
+  "notes": "New 2026-12-30 (owner, 2026-12-30: two Toys and three Animalia; Animalia). From the owner's Drive (\"ts_sumo_pig\" in its name): save it as meshy_sumopig.glb. Rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used. Name and bio are ours, working until the owner says. Licence: Meshy, owned: made on the owner's Meshy account (owner, 2026-12-30).",
+  "source": {
+    "license": "owned",
+    "author": "The owner (Meshy, owner's account)",
+    "date": "2026-12-30",
+    "url": null
+  },
+  "finish": {
+    "metallic": 0.1,
+    "roughness": 0.6
+  },
+  "fixes": {
+    "triangles": 11000,
+    "headShare": 0.16,
+    "handsShare": 0.1,
+    "normalSize": 1024,
+    "lod": 0.25,
+    "feet": true
+  }
+}
