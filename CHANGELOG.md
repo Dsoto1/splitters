@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - MapMaker: five pieces for a manor. A wall bookcase as high as a storey, a ladder to lean on it, a great chandelier whose candles glow at night, a longcase clock, and long curtains tied back.
+- The support hand closes round a Foregrip, Titan Grip or Angled Grip, and round the front grip that the Submachine Gun, Rocket Launcher, Swarm Launcher and Flak Cannon have of their own, instead of cupping the gun behind them. On a bare Assault Rifle it holds the handguard clear of the magazine.
 - MapMaker: new hanging pieces, 1 m and 2 m wide: a leaf edge for roofs (green palm, dry palm, thatch) that joins without a seam, dyed cloth in soft folds that takes a tint, and vine strands without a net.
 - MapMaker: a River Canoe, 5.6 m long, empty or loaded with dyed cloth. You can jump into it.
 - MapMaker: two pieces for jungle maps. The Buttressed Root stands round any tree, or alone as a hollow stump. The Temple Panel is a carved wall panel with a serpent or a sun, painted or in plain stone.

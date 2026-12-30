@@ -34,7 +34,7 @@
     "held": { "medium": "guns/heavy_flak.medium.glb", "high": "guns/heavy_flak.high.glb" },
     "viewOffset": [0.23, -0.25, 0.6],
     "tracer": "#ffcf6a",
-    "hold": { "style": "long", "grip": [0, -0.05, -0.29], "support": [0, -0.08, 0.06], "shoulder": [0, 0.05, -0.38] },
+    "hold": { "style": "long", "grip": [0, -0.05, -0.29], "support": [0, -0.105, 0.052], "shoulder": [0, 0.05, -0.38], "foregrip": { "lean": 12, "half": [0.015, 0.024] } },
     "reloadSound": "reload.end.c",
     "muzzleAt": [0, 0.09, 0.4],
     "sound": "fire.pulse.2"
