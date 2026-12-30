@@ -1,6 +1,6 @@
 // Machines and stores of a space station, a lab or a server room (kit-prop type `station`, docs/CONTENT_PIPELINE.md, "The
 // station"; 2026-12-28): a terminal on a stand, desks and consoles, a computer bank, a wall display, a table with a globe and
-// one with a map, a power unit, a chair, chests, canisters, a barrel and an ore skip, each the size of the old pack's piece
+// one with a map, a power unit, a chair and a wide canister (the chest, the crate, the round vessels and the skip are in kit/stores.mjs), each the size of the old pack's piece
 // it is to follow. Painted shells over a dark frame; what the displays show are still shapes, no words, no marks. They glow
 // steadily at night and in space (`panes`: kit/lamps.mjs, client content/lampPanes.ts), and never blink.
 //
@@ -10,7 +10,7 @@
 import { rng } from '../env/rng.mjs';
 import { noise3 } from '../env/noise.mjs';
 import { cross, norm, sub } from '../env/mesh.mjs';
-import { Mesh, bar, box, hex, mix3, quadN, scale3, triN } from './geom.mjs';
+import { Mesh, bar, box, hex, mix3, quadN, scale3 } from './geom.mjs';
 import { fill, sheet, tube } from './vessel.mjs';
 import { paints, turned } from './train.mjs';
 import { lit } from './roads.mjs';
@@ -54,17 +54,17 @@ const swapped = (m) => {
 // ---------------------------------------------------------------- flat work on a face
 
 /** A face of a piece as a drawing board: `o` a corner of it, `u` and `v` the ways along it; it looks towards u × v. `(s, t, k)`: metres along both and out of it. */
-function face(o, u, v) {
+export function face(o, u, v) {
   const [a, b] = [norm(u), norm(v)];
   const n = cross(a, b);
   return Object.assign((s, t, k = 0) => [0, 1, 2].map((i) => o[i] + a[i] * s + b[i] * t + n[i] * k), { n });
 }
 /** A strip on a face, `k` out from it. */
-const strip = (m, F, s0, t0, s1, t1, k, colour) => quadN(m, F(s0, t0, k), F(s1, t0, k), F(s1, t1, k), F(s0, t1, k), F.n, colour);
+export const strip = (m, F, s0, t0, s1, t1, k, colour) => quadN(m, F(s0, t0, k), F(s1, t0, k), F(s1, t1, k), F(s0, t1, k), F.n, colour);
 /** A strip of a display: its colour by day and its share of the glow. */
-const glow = (m, F, s0, t0, s1, t1, k, tone, share) => lit(m, [F(s0, t0, k), F(s1, t0, k), F(s1, t1, k), F(s0, t1, k)], F.n, tone, share);
+export const glow = (m, F, s0, t0, s1, t1, k, tone, share) => lit(m, [F(s0, t0, k), F(s1, t0, k), F(s1, t1, k), F(s0, t1, k)], F.n, tone, share);
 /** A raised plate with sloping edges on a face (a door, a panel, a key block): `b` its slope, `k` how far it stands out. */
-function pad(m, F, s0, t0, s1, t1, k, b, colour, edge = colour) {
+export function pad(m, F, s0, t0, s1, t1, k, b, colour, edge = colour) {
   const [lo, hi] = [[[s0, t0], [s1, t0], [s1, t1], [s0, t1]], [[s0 + b, t0 + b], [s1 - b, t0 + b], [s1 - b, t1 - b], [s0 + b, t1 - b]]];
   const out = [[0, -1], [1, 0], [0, 1], [-1, 0]];
   const at0 = F(0, 0);
@@ -155,11 +155,11 @@ function keys(m, F, s0, t0, s1, t1, look, seed) {
 }
 
 /** The eight corners of a rectangle with cut corners, from half its width, half its depth and the cut. */
-const cutRing = (hx, hz, c, y, [x, z] = [0, 0]) => [[hx, -hz + c], [hx, hz - c], [hx - c, hz], [-hx + c, hz], [-hx, hz - c], [-hx, -hz + c], [-hx + c, -hz], [hx - c, -hz]].map(([a, b]) => [x + a, y, z + b]);
+export const cutRing = (hx, hz, c, y, [x, z] = [0, 0]) => [[hx, -hz + c], [hx, hz - c], [hx - c, hz], [-hx + c, hz], [-hx, hz - c], [-hx, -hz + c], [-hx + c, -hz], [hx - c, -hz]].map(([a, b]) => [x + a, y, z + b]);
 /** The corners of an n-sided part whose flats stand `a` from the middle, one flat towards +z. */
 const nGon = (n) => (a, y, [x, z] = [0, 0]) => Array.from({ length: n }, (_, i) => { const t = ((i + 0.5) / n) * Math.PI * 2; const r = a / Math.cos(Math.PI / n); return [x + Math.sin(t) * r, y, z + Math.cos(t) * r]; });
 /** Flat faces between rings of corners one above the other (`colours` one for each pair, or one for all), closed on top. */
-function rise(m, rings, colour, { top = true, foot = false } = {}) {
+export function rise(m, rings, colour, { top = true, foot = false } = {}) {
   const mid = (R) => R.reduce((s, p) => [s[0] + p[0] / R.length, s[1] + p[1] / R.length, s[2] + p[2] / R.length], [0, 0, 0]);
   const c = mid(rings[0]);
   // Where the outline folds inwards, the faces on both sides run on past the fold into the body (2.5 cm): two faces that only
@@ -643,38 +643,7 @@ export function stationchairMesh(seed, size, g, look, level) {
   return done(apart(m, layerStep(size, level)), size, [...round(0.236, 0, 0.076), [-0.05, 0.05, -0.05, 0.05, 0.38, 0.05], ...slabs(seat, -0.27, 0.27, 1), [-0.24, 0.46, -0.21, 0.24, 0.502, 0.25], [-0.23, 0.4, -0.235, 0.23, 1.0, -0.062], [-0.16, 0.9, -Z, 0.16, h, -0.08], ...[-1, 1].flatMap((s) => { const [a, b] = [Math.min(s * arm, s * (arm - 0.095)), Math.max(s * arm, s * (arm - 0.095))]; const x = s * (W - 0.0475); return [[a, 0.6, -0.17, b, 0.645, 0.17], [x - 0.013, 0.4, -0.08, x + 0.013, 0.61, 0.02], [Math.min(s * 0.24, x), 0.4, -0.08, Math.max(s * 0.24, x), 0.43, 0.02]]; })]);
 }
 
-// ---------------------------------------------------------------- stores
-
-/** A supply chest: a shell with a lid, straps round it, two latches, a handle at each end. */
-export function supplychestMesh(seed, size, g, look, level) {
-  const m = new Mesh();
-  const c = paints(seed, look);
-  const [W, h, Z] = [size[0] / 2, size[1], size[2] / 2];
-  const near = level === 0;
-  const [z, x] = [Z - 0.022, W - 0.022];
-  const tub = near ? [[-z + 0.05, 0.02], [z - 0.05, 0.02], [z, 0.07], [z, 0.44], [-z, 0.44], [-z, 0.07]] : [[-z, 0.0], [z, 0.0], [z, 0.44], [-z, 0.44]];
-  const lid = [[-z, 0.462], [z, 0.462], [z, 0.6], [z - 0.09, h - 0.012], [-z + 0.09, h - 0.012], [-z, 0.6]];
-  if (level === 2) { prism(m, 0, [[-Z, 0], [Z, 0], [Z, 0.6], [Z - 0.1, h], [-Z + 0.1, h], [-Z, 0.6]], -W, W, c.paint(1), { skip: [0], only: { 3: c.paint(1.08) } }); glow(m, face([-W, 0, Z], [1, 0, 0], [0, 1, 0]), W - 0.2, 0.34, W - 0.06, 0.4, 0.003, hex(look.ink ?? '#7fd0ea'), 0.5); return done(apart(m, layerStep(size, level)), size, chestBoxes(size)); }
-  prism(m, 0, tub, -x, x, c.paint(0.97), { skip: near ? [] : [0] });
-  prism(m, 0, lid, -x, x, c.paint(1.04));
-  box(m, [-x + 0.012, 0.43, -z + 0.012], [x - 0.012, 0.47, z - 0.012], c.iron(0.7), ['py', 'ny']);
-  // Straps round it that stand proud, and the ends' caps.
-  const hoop = (a, b, o, colour) => { const wide = [[-Z + o, 0], [Z - o, 0], [Z - o, 0.61], [Z - 0.095, h], [-Z + 0.095, h], [-Z + o, 0.61]]; prism(m, 0, wide, a, b, colour, { skip: near ? [] : [0] }); return o; };
-  for (const s of [-1, 1]) { const at = s * W * 0.52; hoop(at - 0.05, at + 0.05, near ? 0.009 : 0, c.iron(1.1)); hoop(Math.min(s * W, s * (W - 0.07)), Math.max(s * W, s * (W - 0.07)), 0, c.iron(1.05)); }
-  const front = face([-W, 0, z], [1, 0, 0], [0, 1, 0]);
-  strip(m, front, W - 0.24, 0.1, W + 0.24, 0.3, 0.003, c.trim(1));
-  if (!near) glow(m, front, W - 0.2, 0.345, W - 0.065, 0.38, 0.003, hex(look.ink ?? '#7fd0ea'), 0.5);
-  if (near) {
-    for (const s of [-1, 1]) { const at = W + s * W * 0.52; const F = face([-W, 0, Z], [1, 0, 0], [0, 1, 0]); strip(m, F, at - 0.04, 0.35, at + 0.04, 0.55, -0.0055, c.steel(0.55)); strip(m, F, at - 0.026, 0.37, at + 0.026, 0.53, -0.0005, c.steel(1.05)); }
-    for (let i = 0; i < 3; i++) glow(m, front, W - 0.2 + i * 0.05, 0.345, W - 0.165 + i * 0.05, 0.38, 0.003, hex(look.ink ?? '#7fd0ea'), i ? 0.35 : 1);
-    strip(m, front, W + 0.06, 0.335, W + 0.2, 0.39, 0.003, c.iron(0.8));
-    for (const s of [-1, 1]) { const e = face([s * W, 0, s * 0.18], [0, 0, -s], [0, 1, 0]); strip(m, e, 0.06, 0.22, 0.3, 0.36, 0.002, c.iron(0.55)); strip(m, e, 0.06, 0.3, 0.3, 0.335, 0.005, c.steel(1)); }
-    const top = face([-W, h - 0.012, 0.2], [1, 0, 0], [0, 0, -1]);
-    for (const [a, b] of [[0.13, 0.28], [0.52, 0.98], [1.22, 1.37]]) for (let i = 0; i < 4; i++) strip(m, top, a, 0.05 + i * 0.085, b, 0.09 + i * 0.085, 0.003, c.paint(0.82));
-  }
-  return done(apart(m, layerStep(size, level)), size, chestBoxes(size));
-}
-const chestBoxes = ([w, h, d]) => [[-w / 2, 0, -d / 2, w / 2, 0.61, d / 2], ...slabs([[-d / 2, 0.6], [d / 2, 0.6], [d / 2 - 0.1 + 0.005, h], [-d / 2 + 0.1 - 0.005, h]], -w / 2, w / 2, 3)];
+// ---------------------------------------------------------------- the canister
 
 /**
  * A canister of `n` sides: `rows` [[how far its flats stand from the middle, height, which paint], …] from the ground up,
@@ -725,92 +694,4 @@ export function canisterMesh(seed, size, g, look, level) {
   if (g.wheel) out.push(...round(g.wheel[1] + 0.018, h - 0.036, h, [0, 0], 0), [-0.05, g.wheel[0], -0.05, 0.05, h, 0.05]);
   if (g.handle) out.push([-g.handle[0] - 0.011, g.handle[1], -0.012, g.handle[0] + 0.011, h, 0.012]);
   return done(apart(m, layerStep(size, level)), size, g.boxes ?? out);
-}
-
-/** A cargo crate: a frame of rails round six panels, corner caps, a lit strip at its front. */
-export function cargocrateMesh(seed, size, g, look, level) {
-  const m = new Mesh();
-  const c = paints(seed, look);
-  const [W, h, Z] = [size[0] / 2, size[1], size[2] / 2];
-  if (level === 2) { box(m, [-W, 0, -Z], [W, h, Z - 0.004], c.paint(0.97), ['ny']); glow(m, face([-W, 0, Z], [1, 0, 0], [0, 1, 0]), W - 0.16, h * 0.27, W + 0.16, h * 0.37, 0, hex(look.ink ?? '#7fd0ea'), 0.6); return done(apart(m, layerStep(size, level)), size, [[-W, 0, -Z, W, h, Z]]); }
-  const near = level === 0;
-  const [r, k] = [0.1, 0.03];
-  // The body behind its frame, then on every side four rails that stand proud of it.
-  const B = [[-W + k, k, -Z + k], [W - k, h - k, Z - k]];
-  box(m, B[0], B[1], c.paint(1), ['ny']);
-  const sides = [face([-W, 0, Z], [1, 0, 0], [0, 1, 0]), face([W, 0, -Z], [-1, 0, 0], [0, 1, 0]), face([W, 0, Z], [0, 0, -1], [0, 1, 0]), face([-W, 0, -Z], [0, 0, 1], [0, 1, 0]), face([-W, h, Z], [1, 0, 0], [0, 0, -1])];
-  sides.forEach((F, i) => {
-    const [a, b] = [i === 2 || i === 3 ? 2 * Z : 2 * W, i === 4 ? 2 * Z : h];
-    const col = c.iron(1.1);
-    const rails = [[0, 0, a, r], [0, b - r, a, b], [0, r, r, b - r], [a - r, r, a, b - r]];
-    rails.forEach(([s0, t0, s1, t1], q) => {
-      strip(m, F, s0, t0, s1, t1, 0, col);
-      // The rail's inner edge down to the panel.
-      const e = [[r, r, a - r, r, [0, 1]], [r, b - r, a - r, b - r, [0, -1]], [r, r, r, b - r, [1, 0]], [a - r, r, a - r, b - r, [-1, 0]]][q];
-      const w = sub(F(e[4][0], e[4][1], 0), F(0, 0, 0));
-      quadN(m, F(e[0], e[1], 0), F(e[2], e[3], 0), F(e[2], e[3], -k), F(e[0], e[1], -k), w, c.iron(0.85));
-    });
-    if (!near) { if (i === 0) glow(m, F, a / 2 - 0.14, b * 0.3, a / 2 + 0.14, b * 0.36, -k + 0.004, hex(look.ink ?? '#7fd0ea'), 0.75); if (i < 4) strip(m, F, a * 0.3, b * 0.42, a * 0.7, b * 0.58, -k + 0.004, c.trim(1)); return; }
-    // The panel: a raised plate across it, a stripe, corner caps on the frame.
-    pad(m, Object.assign((s, t, o = 0) => F(s, t, o - k), { n: F.n }), r + 0.06, r + 0.06, a - r - 0.06, b - r - 0.06, 0.016, 0.03, c.paint(1.05), c.paint(0.86));
-    if (i < 4) strip(m, F, r + 0.12, b * 0.62, a - r - 0.12, b * 0.7, -k + 0.0185, c.trim(1));
-    for (const s of [0, a - 0.16]) for (const t of [0, b - 0.16]) strip(m, F, s + 0.012, t + 0.012, s + 0.148, t + 0.148, 0.0025, c.steel(0.95));
-    if (i === 0) { for (let q = 0; q < 4; q++) glow(m, F, a / 2 - 0.14 + q * 0.075, b * 0.3, a / 2 - 0.085 + q * 0.075, b * 0.36, -k + 0.0185, hex(look.ink ?? '#7fd0ea'), q === 2 ? 0.3 : 0.95); }
-    if (i === 2 || i === 3) { strip(m, F, a / 2 - 0.17, b * 0.34, a / 2 + 0.17, b * 0.47, -k + 0.0185, c.iron(0.6)); strip(m, F, a / 2 - 0.17, b * 0.405, a / 2 + 0.17, b * 0.435, -k + 0.022, c.steel(1)); }
-  });
-  return done(apart(m, layerStep(size, level)), size, [[-W, 0, -Z, W, h, Z]]);
-}
-
-// ---------------------------------------------------------------- the ore skip
-
-/** An ore skip on two skids: a tub that widens to its rim, ribs outside it, heaped with ore. `ore` in the look: its colour, `vein` what glints in it. */
-export function oreskipMesh(seed, size, g, look, level) {
-  const m = new Mesh();
-  const c = paints(seed, look);
-  const [W, h, Z] = [size[0] / 2, size[1], size[2] / 2];
-  const near = level === 0;
-  const rim = 0.92;
-  // (The tub runs up into the rim's beam, the ore's edge into its inner side: nothing only meets there.)
-  const R = [[0.46, 0.8, 0.1], [0.5735, Z - 0.0378, 0.835]];
-  const quad4 = ([a, b, y]) => cutRing(a, b, 0.0001, y).filter((_, i) => i % 2 === 0).map(([x, , z]) => [Math.sign(x) * a, y, Math.sign(z) * b]);
-  rise(m, [quad4(R[0]), quad4(R[1])], c.paint(1), { top: false, foot: level < 2 });
-  // The rim: a hollow beam round it.
-  const outer = [[W, Z, rim - 0.16], [W, Z, rim]].map(quad4);
-  rise(m, outer, c.iron(1.1), { top: false });
-  const [low, inn, deep] = [quad4([0.5, Z - 0.13, rim - 0.16]), quad4([W - 0.05, Z - 0.05, rim]), quad4([W - 0.05, Z - 0.05, rim - 0.155])];
-  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quadN(m, outer[0][i], outer[0][j], low[j], low[i], [0, -1, 0], c.iron(0.9)); quadN(m, outer[1][i], outer[1][j], inn[j], inn[i], [0, 1, 0], c.iron(1.15)); const o = [inn[i][0] + inn[j][0], 0, inn[i][2] + inn[j][2]]; quadN(m, inn[i], inn[j], deep[j], deep[i], [-o[0], 0, -o[2]], c.iron(0.8)); }
-  for (const s of [-1, 1]) { if (level === 2) box(m, [s * 0.36 - 0.06, 0, -0.78], [s * 0.36 + 0.06, 0.1, 0.78], c.iron(1), ['py', 'ny']); else prism(m, 2, [[s * 0.36 - 0.07, 0], [s * 0.36 + 0.07, 0], [s * 0.36 + 0.05, 0.12], [s * 0.36 - 0.05, 0.12]], -0.86, 0.86, c.iron(1)); }
-  if (level < 2) {
-    // Ribs up its long sides, a lug at each end.
-    const ribs = near ? [-0.62, -0.2, 0.2, 0.62] : [-0.4, 0.4];
-    const lean = (y) => 0.46 + ((y - 0.1) / 0.68) * 0.105;
-    for (const s of [-1, 1]) for (const z of ribs) { const w = 0.035; const P = (y, o, e) => [s * (lean(y) + o), y, z + e * w]; quadN(m, P(0.12, 0.03, -1), P(0.12, 0.03, 1), P(0.79, 0.03, 1), P(0.79, 0.03, -1), [s, 0, 0], c.paint(0.92)); for (const e of [-1, 1]) quadN(m, P(0.12, 0, e), P(0.12, 0.03, e), P(0.79, 0.03, e), P(0.79, 0, e), [0, 0, e], c.paint(0.8)); quadN(m, P(0.12, 0, -1), P(0.12, 0, 1), P(0.12, 0.03, 1), P(0.12, 0.03, -1), [0, -1, 0], c.paint(0.7)); }
-    if (near) for (const s of [-1, 1]) { const F = s > 0 ? face([-0.5, 0.1, 0.8], [1, 0, 0], [0, 0.68, Z - 0.85]) : face([0.5, 0.1, -0.8], [-1, 0, 0], [0, 0.68, -(Z - 0.85)]); strip(m, F, 0.16, 0.42, 0.84, 0.49, 0.003, c.trim(1)); pad(m, F, 0.42, 0.16, 0.58, 0.34, 0.02, 0.012, c.steel(1), c.iron(1)); }
-  }
-  // A lid under the ore: between its lumps' faces the sun would come through.
-  if (level < 2) sheet(m, quad4([W - 0.03, Z - 0.03, 0.838]), [0, 1, 0], c.iron(0.6));
-  // The ore: lumps of flat faces, highest in the middle.
-  const [ore, vein] = [hex(look.ore ?? '#6d5244'), hex(look.vein ?? '#b98a5a')];
-  const [bump, tint] = [noise3(seed + 5), noise3(seed + 9)];
-  const [nx, nz] = near ? [7, 11] : level === 1 ? [3, 5] : [2, 2];
-  const [bx, bz] = [W - 0.02, Z - 0.02];
-  const P = (i, j) => {
-    const [u, v] = [(i / nx) * 2 - 1, (j / nz) * 2 - 1];
-    const edge = Math.min(1, 1.6 * Math.min(1 - Math.abs(u), 1 - Math.abs(v)) + 0.0);
-    const inside = i > 0 && i < nx && j > 0 && j < nz;
-    const jig = inside ? 0.05 : 0;
-    return [u * bx + jig * bump(i * 3.1, 7, j * 2.7), rim - 0.1 + (h - rim + 0.1 - 0.03) * Math.sqrt(Math.max(0, edge)) + (inside ? 0.055 * bump(i * 1.9, 3, j * 2.3) : 0), v * bz + jig * bump(i * 2.3, 1, j * 3.7)];
-  };
-  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
-    const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)];
-    const odd = (i + j) % 2;
-    for (const [a, b, d] of odd ? [[0, 1, 2], [0, 2, 3]] : [[0, 1, 3], [1, 2, 3]]) {
-      const v = tint(i * 1.3 + a, 2, j * 1.7 + d);
-      const tone = v > 0.42 ? vein : scale3(ore, 0.9 + 0.45 * v);
-      triN(m, q[a], q[b], q[d], [0, 1, 0], tone);
-    }
-  }
-  const lean = [];
-  for (let i = 0; i < 3; i++) { const [y0, y1] = [0.1 + (0.68 * i) / 3, 0.1 + (0.68 * (i + 1)) / 3]; const f = (i + 1) / 3; lean.push([-(0.46 + 0.105 * f + 0.03), y0, -(0.8 + (Z - 0.85) * f + 0.012), 0.46 + 0.105 * f + 0.03, y1, 0.8 + (Z - 0.85) * f + 0.012]); }
-  return done(apart(m, layerStep(size, level)), size, [[-0.43, 0, -0.86, 0.43, 0.12, 0.86], ...lean, [-W, rim - 0.16, -Z, W, rim, Z], [-W * 0.86, rim, -Z * 0.88, W * 0.86, rim + 0.17, Z * 0.88], [-W * 0.6, rim + 0.17, -Z * 0.7, W * 0.6, h, Z * 0.7]]);
 }

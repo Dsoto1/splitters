@@ -149,6 +149,67 @@ the crate's shadow. Each groove's walls therefore run on 16 mm behind the next b
 
 Picture, before on the left in each pair: [wave 3](2026-12-29-kit-refresh/wave3.jpg).
 
+## Fence, chest, round vessels, skip, nightstand, cargo crate and guard frame (wave 4)
+
+What was left of the pieces first drawn at an old pack's size and not redrawn in waves 1 to 3 or by Helper 3, pictured in the game on High, near and at 22 m, with how often our maps place them.
+
+**Looks like a toy, drawn again now** (most placed first): `fence.rail` (129), `station.supply_chest` (40), `bedroom.nightstand` (27), `station.barrel` (25), `station.ore_skip` (25), `depot.guard_frame_high` (23), `station.cargo_crate` (21), `station.canister` (19), `station.tall_canister` (18).
+
+**Looks like a toy, not in this wave:**
+
+- `camp.rowboat` (11): as short as a tub (its size box is 2.3 by 2.0 m with the oars out); a real boat's lines need a longer box.
+- `tomb.coins` (9): coins as thick as biscuits.
+- `camp.fire` (6): big even stones.
+- `pipe.coolant` (6): hexagon flanges, few sides.
+- `hull.truss` (4): fat posts, big round holes.
+- `hull.column` (3): fat eight-sided rings.
+- `hull.frame_module` (2): as the truss.
+- `station.canister_wide` and `depot.guard_frame` (on no map): still the old drawings of the pieces redrawn here.
+
+**Fine as they are:** drum.steel (152), house.shelf_open_wide (68), library.rug (64), fence.iron (63), house.shelf_open (61), house.counter (58), house.plant_column (56), camp.stump (53), bedroom.bunk_bed (46), vessel.urn (32), house.bar_stool (29), skytrain.beam (28), vessel.barrel (26), home.palm (26), crate.cargo (24), house.bin_round (24), home.candles (22), monument.obelisk (21), drum.steel_open (21), house.fridge_slim (20), camp.shelter (19), camp.lantern (19), bedroom.bed_single (19), camp.tent_long (18), station.wide_console (17), home.bottle_crate (17), house.plant_leafy (16), station.wall_display (15), crate.cargo_stack (14), bedroom.dresser (14), hull.floor_fan (13), vessel.vase (13), home.speaker (13), tomb.skull (13), camp.cart (12), crate.army (12), station.console (12), tomb.chest (12), tomb.candles (12), hull.column_pipes (11), hull.wall_ribbed (11), vessel.urn_broken (11), bedroom.bed_king (11), station.desk_terminal (11), station.corner_console (11), depot.fuel_tank (10), hull.wall_banded (10), hull.wall_ducts (10), hull.wall_panelled (10), fence.iron_broken (10), hull.floor_light (9), house.oven_slim (9), home.rug_round (9), tomb.coffin (9), station.power_unit (8), barrier.jersey_hazard (8), tool.anvil (7), depot.storage_tank (7), crate.ammo_ww2 (7), container.dry_58 (7), container.dry_50 (7), camp.frame (6), hull.column_round (6), container.dry_57 (6), house.chandelier_glass (6), depot.pallet (5), hull.cables_floor (5), house.larder (5), bedroom.chest_drawers (5), bedroom.crew_bunk (5), home.first_aid (5), plant.small (4), hull.airlock (4), hull.floor_plate (4), hull.wall_low (4), container.open_doors (4), container.site_office (4), barrier.water (4), camp.awning (3), hull.floor_vent (3), hull.cables_long (3), hull.cables_hanging (3), monument.fountain (3), home.rug_round_large (3), home.carton_open (3), barrier.hazard_block (3), crate.cargo_low (2), skytrain.cab (2), tomb.coin_bag (2), hull.doorway (1), hull.wall_half (1), hull.item_stand (1), crate.cargo_cube (0), fence.palisade (0), fence.town (0).
+
+(Helper 3 has lamp.post, lamp.lantern_post, house.desk_lamp, house.floor_lamp, station.terminal, station.computer_bank, home.coat_rack, home.fireplace. Left out, as the owner is choosing or keeps them: the four kept pieces, the flag, trucks, the metal barricade, the window wall, cannon holds, tables, chairs and benches.)
+
+| Piece | Triangles near (before → now) | Level 1 (before → now) | Level 2 (before → now) |
+|---|---|---|---|
+| `kit.fence.rail` | 64 → 124–176 | 44 → 44 | 36–40 → 38 |
+| `kit.bedroom.nightstand` | 168 → 218–233 | 90 → 64–86 | 56 → 54 |
+| `kit.station.supply_chest` | 178 → 462–476 | 114 → 96–110 | 20 → 20 |
+| `kit.station.cargo_crate` | 204 → 534–614 | 100 → 72 | 12 → 12 |
+| `kit.station.canister` | 340 → 796–922 | 234 → 220–236 | 150 → 92 |
+| `kit.station.tall_canister` | 518 → 1086–1216 | 291 → 291–307 | 150 → 92 |
+| `kit.station.barrel` | 370 → 478 | 244 → 177 | 102 → 56 |
+| `kit.station.ore_skip` | 310 → 516–609 | 130 → 118 | 64 → 56 |
+| `kit.depot.guard_frame_high` | 272 → 584–680 | 240 → 176 | 112 → 112 |
+
+- Wooden fence: rails run on over the posts from end to end, bolted, so a row of them reads as one fence. By look: sawn rails and pointed posts, split rails that wander and slanting post heads, half-round rails.
+- Supply chest: a moulded transit case: soft corners, two lips at the lid, pressed ribs, latches, folding grips, two runners. By look: where ribs, latches and the second colour sit.
+- Nightstand: legs that run up as corner posts, panels let in, a thin eased top. By look: one drawer with a knob, two with bars, a framed one with a cup pull and block feet.
+- Station barrel, supply canister, tall canister: round, hoops rolled in their own paint instead of fat dark bands, a domed lid under a ring, a level behind glass. By look: grips, flat staves, or slanting stripes.
+- Ore skip: plates that slope up to a rolled rim, folded stiffeners, hollow fork channels, a heap of broken rock. By look: a lug, a bolted plate or bars at its ends; lumps or gravel.
+- High guard frame: box beams bolted to posts on foot plates, gussets, piers with cut edges. By look: slanting stripes, reflectors, two bands.
+- Cargo crate: sheet sides with a pressed field, cast corners, a lid on latches, fork pockets. By look: upright ribs, plain, level grooves.
+
+The farther levels have the new outline at no more triangles than before, but for the two canisters' first (2 and 16 more at most).
+
+What shots strike (16 sides, level and 12° down) and what stops a round (m², before → now); no opening of 0.05 m² or more, sizes and solids the same:
+
+| Piece | Lost % | Gained % | Submachine gun | Rifle | Precision rifle |
+|---|---|---|---|---|---|
+| `kit.fence.rail` | 2.2–3.3 | 1.3–4 | 0.063–0.064 → 0.058–0.062 | 0.047–0.048 → 0.042–0.045 | 0.047–0.048 → 0.042–0.045 |
+| `kit.bedroom.nightstand` | 3.5–4.3 | 0.8 | 0.242 → 0.234–0.236 | 0.209 → 0.200–0.201 | 0.146 → 0.138–0.140 |
+| `kit.station.supply_chest` | 6.3–6.4 | 0.1 | 0.994 → 0.953–0.956 | 0.930 → 0.901 | 0.805 → 0.769–0.770 |
+| `kit.station.cargo_crate` | 2.6 | 0 | 1.130 → 1.158 | 0.327 → 0.358–0.359 | 0.327 → 0.358–0.359 |
+| `kit.station.canister` | 4.7–5.3 | 0.2 | 1.068 → 1.020–1.022 | 1.018 → 0.964–0.970 | 0.753 → 0.711–0.720 |
+| `kit.station.tall_canister` | 5.8–6 | 0.1 | 2.892 → 2.712–2.735 | 2.802 → 2.683–2.693 | 2.517 → 2.351–2.362 |
+| `kit.station.barrel` | 2.2 | 0.6 | 0.500 → 0.486 | 0.434 → 0.417 | 0.037 → 0.017 |
+| `kit.station.ore_skip` | 2–2.1 | 0.5–0.6 | 2.005–2.010 → 1.982–1.988 | 1.899–1.912 → 1.901–1.913 | 1.678–1.690 → 1.678–1.684 |
+| `kit.depot.guard_frame_high` | 5.5 | 0 | 3.562 → 3.481 | 3.065 → 3.025 | 1.562 → 1.507 |
+
+The rifles' figures for the fence, and the precision rifle's for the barrel, are a few square centimetres either way: such a round went through nearly all of both before too.
+
+Near pictures, before on the left: [wave 4](2026-12-29-kit-refresh/wave4.jpg); at 22 m and 62 m: [far](2026-12-29-kit-refresh/wave4-far.jpg); near on [Low](2026-12-29-kit-refresh/wave4-low.jpg).
+
 ## What shots strike
 
 The boxes are the same (feet, bots, sight: no difference), but a shot strikes the drawn triangles inside them, so a new shape is also new cover against bullets.

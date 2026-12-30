@@ -287,22 +287,15 @@
       "id": "kit.bedroom.nightstand",
       "displayName": "Nightstand",
       "category": "Home",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (27 December 2026): a small table with one drawer and a round knob on four tapered legs, in oak, in walnut and painted green under an oak top. The size of the old Nightstand (`prop.hm_nightstand`), a box as it was; it stops a round as that one does (class concrete). A shot at it splinters and knocks like wood, and steps on it are steps on wood (surface planks_as_concrete, 2026-12-28); what it does to a round stays concrete's. Model and boxes unchanged."
+        "1": "First version (27 December 2026): a small table with one drawer and a round knob on four tapered legs, in oak, in walnut and painted green under an oak top. The size of the old Nightstand (`prop.hm_nightstand`), a box as it was; it stops a round as that one does (class concrete). A shot at it splinters and knocks like wood, and steps on it are steps on wood (surface planks_as_concrete, 2026-12-28); what it does to a round stays concrete's. Model and boxes unchanged.",
+        "2": "Drawn again (look only): legs that run up as corner posts with panels let in between, a thin top with eased edges. By look: a drawer with a knob, two drawers with bars, a framed drawer with a cup pull and block feet. Size, solids, looks and breaking as before."
       },
       "size": [0.693, 0.6, 0.693],
       "surface": "planks_as_concrete",
       "detail": "wood",
-      "generator": {
-        "kind": "drawers",
-        "body": [0.297, 0.318, 0.562, -0.297, 0.297],
-        "top": [0.3465, 0.558, 0.6, -0.3465, 0.3465, 0.012],
-        "legs": ["taper", 0.0245, 0.016, 0.2785, 0.2785],
-        "fronts": [[-0.24, 0.24, 0.35, 0.535]],
-        "proud": 0.01,
-        "pulls": [[0, 0.44, "knob"]]
-      },
+      "generator": { "kind": "framestand", "body": [0.302, 0.318], "leg": [0.024, 0.015], "top": [0.036], "front": "one", "foot": "taper" },
       "lods": [{"distance": 0}, {"distance": 14}, {"distance": 38}],
       "variants": [
         {
@@ -319,6 +312,7 @@
           "index": 1,
           "name": "walnut",
           "seed": 65402,
+          "set": { "front": "two" },
           "look": {
             "wood": "#6b452b",
             "front": "#7a5133",
@@ -329,6 +323,7 @@
           "index": 2,
           "name": "green",
           "seed": 65403,
+          "set": { "front": "panel", "foot": "block" },
           "look": {
             "wood": "#55695a",
             "front": "#5f7565",

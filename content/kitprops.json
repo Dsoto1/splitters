@@ -65,7 +65,7 @@
       "locomotive": 320000, "passenger": 255000, "hopperwagon": 187000, "containercar": 231000, "tankcar": 218000, "diesel": 256000, "metrocar": 207000, "lightwagon": 164000,
       "storagetank": 200000, "watertower": 200000, "armytruck": 200000
     },
-    "triangles": {
+    "triangles": { "railpanel": [190, 44, 38], "framestand": [240, 90, 56], "transitcase": [480, 112, 20], "cargobox": [616, 74, 12], "hoopvessel": [1220, 334, 92], "muckskip": [612, 120, 58], "portalframe": [684, 180, 112],
       "rubble": [340, 170, 80], "brickrubble": [420, 88, 80], "castblock": [220, 12], "brokenbarrier": [440, 40, 32], "stonealtar": [800, 166, 90], "stoutcolumn": [600, 104], "hangingmoss": [820, 52, 14],
       "television": [700, 200, 90], "widerug": [700, 200, 60], "pail": [700, 260, 80], "cornerdesk": [500, 200, 160], "taverntable": [900, 320, 160],
       "piperack": [1200, 640, 200], "oldbookcase": [1500, 520, 260], "fusiongenerator": [700, 220, 110], "slopedskip": [560, 170, 60], "townskip": [420, 260, 90], "canisterrack": [1500, 290, 205], "stationtable": [300, 180, 130], "poleflag": [520, 200, 100], "gravemound": [420, 190, 50], "pumpkin": [900, 240, 90], "roundshield": [1100, 200, 130],
@@ -971,26 +971,14 @@
         174,
         106
       ],
-      "supplychest": [
-        186,
-        116,
-        20
-      ],
-      "cargocrate": [
-        210,
-        102,
-        12
-      ],
+      
+      
       "canister": [
         530,
         300,
         154
       ],
-      "oreskip": [
-        312,
-        130,
-        68
-      ],
+      
       "toilet": [
         500,
         170,
