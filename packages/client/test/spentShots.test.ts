@@ -71,6 +71,31 @@ describe('the bodies of ended shots (spentShots.ts)', () => {
     }
   });
 
+  it("the Swarm Launcher's and the Bamboo Rockets' never come back as each other's: one look to the match, two bodies", () => {
+    const scene = newScene();
+    const launcher = (id: number) => Object.assign(createArsenalProjectile(scene, id, 'swarm', true), { metadata: { launched: true } });
+    const flames = (n: Shot | null) => n?.getChildMeshes().filter((m) => m.name.startsWith('swarmFlame_')).length;
+    // A bamboo rocket ends, then the launcher fires.
+    const spent = new SpentShots();
+    const bamboo = createArsenalProjectile(scene, 1, 'swarm');
+    expect(flames(bamboo)).toBeGreaterThan(0);
+    expect(spent.keep('swarm', bamboo)).toBe(true);
+    expect(spent.take('swarm', 2, true)).toBeNull();
+    // And the reverse, with a bamboo rocket on its own shelf beside it.
+    const rocket = launcher(3);
+    expect(flames(rocket)).toBe(0);
+    expect(spent.keep('swarm', rocket)).toBe(true);
+    expect(spent.take('swarm', 4, false)).toBe(bamboo);
+    expect(spent.take('swarm', 5, false)).toBeNull();
+    const again = spent.take('swarm', 6, true)!;
+    expect(again).toBe(rocket);
+    expect((again.metadata as { launched?: boolean }).launched).toBe(true);
+    // Each shelf has the whole limit.
+    for (let k = 0; k < SPENT_KEPT; k++) expect(spent.keep('swarm', launcher(100 + k))).toBe(true);
+    expect(spent.keep('swarm', launcher(200))).toBe(false);
+    expect(spent.keep('swarm', createArsenalProjectile(scene, 201, 'swarm'))).toBe(true);
+  });
+
   it('are kept up to a limit for each look, and never two shots in one body', () => {
     const scene = newScene();
     const spent = new SpentShots();
@@ -143,7 +168,7 @@ describe('the bodies of ended shots (spentShots.ts)', () => {
 
   it("are where the view gets its shots, and where it puts the ended ones", () => {
     const view = readFileSync(new URL('../src/game/view.ts', import.meta.url), 'utf8');
-    expect(view).toContain('this.spentShots.take(visual, id) ?? this.createProjectile(id, visual, pos)');
+    expect(view).toContain('this.spentShots.take(visual, id, launched) ?? this.createProjectile(id, visual, launched)');
     expect(view).toMatch(/if \(!this\.spentShots\.keep\([^\n]+p\.node\)\) p\.node\.dispose\(\);/);
   });
 });

@@ -7263,7 +7263,9 @@ export class GameView {
       let p = this.projectiles.get(id);
       if (!p) {
         const visual = PROJECTILE_VISUALS[pos[3]] ?? 'grenade';
-        p = { node: noMarks(this.spentShots.take(visual, id) ?? this.createProjectile(id, visual, pos)), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
+        // (Whose a swarm rocket is comes first: the launcher's and the Bamboo Rockets' are two bodies.)
+        const launched = visual === 'swarm' && !!this.swarmFx && this.swarmLaunched(pos);
+        p = { node: noMarks(this.spentShots.take(visual, id, launched) ?? this.createProjectile(id, visual, launched)), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
         // Its shadow, near you alone, as a gun's (its model comes later, under the node).
         if (perfOn('shotshadows')) castAsShot(p.node, visual);
         // A stream's own shot (the snapshot names its shooter) leaves the shooter's muzzle as drawn this frame.
@@ -7377,10 +7379,10 @@ export class GameView {
 
   private readonly projMats = new Map<string, StandardMaterial>();
 
-  private createProjectile(id: number, look: (typeof PROJECTILE_VISUALS)[number], from?: readonly number[]): TransformNode {
+  private createProjectile(id: number, look: (typeof PROJECTILE_VISUALS)[number], launched = false): TransformNode {
     if (look === 'spear') return this.spearProjectile(id);
     if (look === 'slime') return this.slimeProjectile(id);
-    if (look === 'swarm') return this.swarmProjectile(id, !!from && !!this.swarmFx && this.swarmLaunched(from));
+    if (look === 'swarm') return this.swarmProjectile(id, launched);
     const kind = THROWN_KINDS.get(look);
     const thrown = kind ? throwableModel(kind, this.setLook) : null;
     if (thrown) return this.thrownProjectile(id, look, thrown);
