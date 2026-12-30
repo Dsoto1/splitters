@@ -72,7 +72,10 @@ export function wallTorchMesh(seed, size, g, look, level) {
   return done(m, size, level, g);
 }
 
-/** A wide iron fire bowl on four feet, four lugs to carry it by, coals and charred logs heaped in it, burning. `g.boxes`. `look`: `iron`, `coal`, `ember`, `wood`, `flame`, `heart`. */
+/**
+ * A wide iron fire bowl on four bent feet, four forged lugs to carry it by, coals and charred logs heaped in it, burning. `g.hold`: how the bowl is made: 'straps' (eight up its side to the
+ * rolled rim), 'plates' (six riveted together) or 'cast' (a moulding round it, a ring in every lug). `g.boxes`. `look`: `iron`, `coal`, `ember`, `wood`, `flame`, `heart`.
+ */
 export function fireBowlMesh(seed, size, g, look, level) {
   const m = new Mesh();
   const r = rng(seed);
@@ -82,11 +85,12 @@ export function fireBowlMesh(seed, size, g, look, level) {
   const iron = hex(look.iron);
   const metal = (p, n = [0, 1, 0]) => scale3(mix3(iron, hex('#5a3a26'), 0.35 * clamp01(0.3 + n1(p[0] * 3, p[1] * 5, p[2] * 3))), (0.8 + 0.25 * clamp01(n[1])) * groundShade(p[1], 0.3, 0.7));
   const seg = [24, 9, 8][level];
+  const near = level === 0;
   const rim = 0.6;
   // The bowl, its rim turned out, its inside black.
-  const rows = level === 0 ? [[R * 0.3, 0.14], [R * 0.62, 0.22], [R * 0.84, 0.4], [R * 0.9, rim - 0.05], [R * 0.95, rim - 0.045], [R * 0.95, rim], [R * 0.86, rim], [R * 0.78, 0.42]] : level === 1 ? [[R * 0.3, 0.14], [R * 0.84, 0.4], [R * 0.95, rim], [R * 0.84, rim - 0.02]] : [[R * 0.3, 0.14], [R * 0.95, rim]];
-  const inner = level === 0 ? 5 : 1;
-  spun(m, [0, 0, 0], [0, 1, 0], rows, seg, (p, n, b) => (b > inner ? scale3(iron, 0.4) : metal(p, n)), { hard: level === 0 ? [3, 4, 5, 6] : level === 1 ? [2] : [] });
+  const rows = near ? [[R * 0.3, 0.13], [R * 0.62, 0.215], [R * 0.82, 0.38], [R * 0.9, rim - 0.08], [R * 0.945, rim - 0.055], [R * 0.945, rim - 0.01], [R * 0.91, rim + 0.012], [R * 0.875, rim - 0.01], [R * 0.78, 0.42]] : level === 1 ? [[R * 0.3, 0.14], [R * 0.84, 0.4], [R * 0.95, rim], [R * 0.84, rim - 0.02]] : [[R * 0.3, 0.14], [R * 0.95, rim]];
+  const inner = near ? 6 : 1;
+  spun(m, [0, 0, 0], [0, 1, 0], rows, seg, (p, n, b) => (b > inner ? scale3(iron, 0.4) : metal(p, n)), { hard: near ? [3, 7] : level === 1 ? [2] : [] });
   // Coals, heaped.
   const cr = [0.82, 0.86, 0.93][level] * R;
   const cy = [0.48, rim - 0.025, rim - 0.01][level];
@@ -99,17 +103,45 @@ export function fireBowlMesh(seed, size, g, look, level) {
   // Charred logs leant together.
   const logs = [5, 2, 0][level];
   for (let i = 0; i < logs; i++) { const a = (i / logs) * TAU + 0.5; tube(m, [[Math.cos(a) * 0.62, cy + 0.06, Math.sin(a) * 0.62], [-Math.cos(a) * 0.05, cy + 0.42 + (i % 2) * 0.08, -Math.sin(a) * 0.05]], [0.075, 0.055], level === 0 ? 7 : 4, (p) => mix3(hex(look.wood), hex('#17130f'), clamp01((p[1] - cy) / 0.32)), { caps: level === 0 }); }
-  // Four lugs on the rim, four feet.
+  if (near) {
+    // How it is made: [radius, height] up its side, a hair outside it.
+    const side = [[0.45, 0.17], [0.62, 0.215], [0.82, 0.38], [0.9, rim - 0.08]];
+    const at = (a, [q, y], k, t = 0) => [Math.cos(a) * (q * R + k) - Math.sin(a) * t, y - k * 0.6, Math.sin(a) * (q * R + k) + Math.cos(a) * t];
+    const rivet = (a, q, t = 0) => { const n = norm([Math.cos(a), -0.45, Math.sin(a)]); spun(m, at(a, q, 0.006, t), n, [[0.024, 0], [0, 0.017]], 5, (p) => scale3(metal(p, n), 1.35)); };
+    if (g.hold === 'cast') for (const [q, y] of [[0.855, 0.445]]) tube(m, Array.from({ length: seg }, (_, i) => { const a = (i / seg) * TAU; return [Math.cos(a) * q * R, y, Math.sin(a) * q * R]; }), 0.024, 4, (p, n) => scale3(metal(p, n), 1.15), { closed: true });
+    else {
+      const [count, half] = g.hold === 'plates' ? [6, 0.055] : [8, 0.042];
+      for (let i = 0; i < count; i++) {
+        const a = ((i + (g.hold === 'plates' ? 0.25 : 0.5)) / count) * TAU;
+        skin(m, side.map((q) => [at(a, q, -0.004, half), at(a, q, 0.012, half * 0.88), at(a, q, 0.012, -half * 0.88), at(a, q, -0.004, -half)]).map((row) => [...row].reverse()), (p, n) => scale3(metal(p, n), 1.12), { seam: () => true });
+        for (const k of g.hold === 'plates' ? [2, 3] : [3]) rivet(a, side[k], g.hold === 'plates' ? (k % 2 ? 0.024 : -0.024) : 0);
+      }
+    }
+  }
+  // Four lugs on the rim, forged to a round head and leaning out a little; four feet, bent, each on a pad.
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * TAU;
     const [c, s] = [Math.cos(a), Math.sin(a)];
     const at = (q, t, y) => [c * q - s * t, y, s * q + c * t];
-    const F = (level === 0 ? [[0.84, 0.95, 0.27, rim - 0.12], [0.86, 0.985, 0.25, rim + 0.22], [0.9, 1, 0.17, rim + 0.5]] : [[0.84, 0.95, 0.27, rim - 0.12], [0.9, 1, 0.18, rim + 0.5]]).map(([q0, q1, t, y]) => [at(q0 * R, -t, y), at(q1 * R, -t, y), at(q1 * R, t, y), at(q0 * R, t, y)]);
-    skin(m, F, (p, n) => metal(p, n), { wrap: true, seam: () => true, hard: F.map((_, k) => k) });
-    sheet(m, F[F.length - 1], [0, 1, 0], (p) => metal(p, [0, 1, 0]));
-    if (level === 0) sheet(m, F[0], [0, -1, 0], (p) => scale3(metal(p), 0.5));
+    if (near) {
+      const rows = [[0.835, 0.955, 0.235, rim - 0.12], [0.85, 0.97, 0.262, rim + 0.05], [0.872, 0.988, 0.246, rim + 0.27], [0.892, 1, 0.19, rim + 0.42], [0.912, 0.992, 0.09, rim + 0.5]];
+      const e = 0.03;
+      const F = rows.map(([q0, q1, t, y]) => [at(q0 * R + e, -t, y), at(q1 * R - e, -t, y), at(q1 * R, e - t, y), at(q1 * R, t - e, y), at(q1 * R - e, t, y), at(q0 * R + e, t, y), at(q0 * R, t - e, y), at(q0 * R, e - t, y)]);
+      skin(m, F, (p, n) => metal(p, n), { wrap: true, seam: (k) => k === 0 || k === 4, hard: [4] });
+      sheet(m, F[F.length - 1], [0, 1, 0], (p) => metal(p, [0, 1, 0]));
+      sheet(m, F[0], [0, -1, 0], (p) => scale3(metal(p), 0.5));
+      const f = [c, -0.06, s];
+      if (g.hold === 'cast') { const o = at(0.987 * R, 0, rim + 0.27); tube(m, Array.from({ length: 8 }, (_, k) => { const b = (k / 8) * TAU; return [o[0] - s * Math.cos(b) * 0.115, o[1] - 0.05 + Math.sin(b) * 0.115, o[2] + c * Math.cos(b) * 0.115]; }), 0.02, 3, (p) => scale3(metal(p), 1.25), { closed: true }); }
+      else for (const [t, y] of [[-0.13, 0.02], [0.13, 0.02]]) spun(m, at(0.965 * R, t, rim + y), f, [[0.036, -0.012], [0, 0.02]], 6, (p) => scale3(metal(p), 1.3));
+    } else {
+      const F = [[0.84, 0.95, 0.27, rim - 0.12], [0.9, 1, 0.18, rim + 0.5]].map(([q0, q1, t, y]) => [at(q0 * R, -t, y), at(q1 * R, -t, y), at(q1 * R, t, y), at(q0 * R, t, y)]);
+      skin(m, F, (p, n) => metal(p, n), { wrap: true, seam: () => true, hard: F.map((_, k) => k) });
+      sheet(m, F[F.length - 1], [0, 1, 0], (p) => metal(p, [0, 1, 0]));
+    }
     const b = a + Math.PI / 4;
-    tube(m, [[Math.cos(b) * R * 0.62, 0, Math.sin(b) * R * 0.62], [Math.cos(b) * R * 0.5, 0.24, Math.sin(b) * R * 0.5]], [0.05, 0.075], level === 0 ? 6 : 3, (p) => metal(p));
+    const leg = (q, y) => [Math.cos(b) * R * q, y, Math.sin(b) * R * q];
+    if (near) { tube(m, [leg(0.625, 0.02), leg(0.615, 0.09), leg(0.66, 0.17), leg(0.6, 0.27)], [0.045, 0.04, 0.062, 0.085], 6, (p) => metal(p)); spun(m, leg(0.62, 0), [0, 1, 0], [[0.088, 0], [0.05, 0.04]], 7, (p) => metal(p)); }
+    else tube(m, [leg(0.62, 0), leg(0.5, 0.24)], [0.05, 0.075], 3, (p) => metal(p));
   }
   const fire = [hex(look.flame), hex(look.heart)];
   flame(m, [0, cy + 0.12, 0], h - cy - 0.12, 0.62, [3, 2, 2][level], level, r, fire);

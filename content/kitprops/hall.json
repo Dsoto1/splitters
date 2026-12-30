@@ -851,9 +851,10 @@
       "id": "kit.hall.fire_bowl",
       "displayName": "Iron Fire Bowl",
       "category": "Medieval",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (28 December 2026): a wide bowl on four feet with coals and charred logs burning in it; the game's own fire burns round its still flames. The size, the health and the blast of the old Fire Basket (`prop.fire_basket`), which the maps mostly place at half size; cast iron to a shot (the old one counted as concrete)."
+        "1": "First version (28 December 2026): a wide bowl on four feet with coals and charred logs burning in it; the game's own fire burns round its still flames. The size, the health and the blast of the old Fire Basket (`prop.fire_basket`), which the maps mostly place at half size; cast iron to a shot (the old one counted as concrete).",
+        "2": "Kit refresh, wave 6. The bowl drawn again, its fire, coals and flame as before: a rolled rim, forged lugs with round heads, bent feet on pads; black: eight straps, rust: six riveted plates, bronze: a moulding and a ring in every lug. Boxes as before."
       },
       "size": [
         2.979,
@@ -980,7 +981,8 @@
             1.1,
             -1.25
           ]
-        ]
+        ],
+        "hold": "straps"
       },
       "lods": [
         {
@@ -1011,6 +1013,9 @@
           "index": 1,
           "name": "rust",
           "seed": 68372,
+          "set": {
+            "hold": "plates"
+          },
           "look": {
             "iron": "#6b4632",
             "coal": "#2a2421",
@@ -1024,6 +1029,9 @@
           "index": 2,
           "name": "bronze",
           "seed": 68373,
+          "set": {
+            "hold": "cast"
+          },
           "look": {
             "iron": "#7a6238",
             "coal": "#2a2421",

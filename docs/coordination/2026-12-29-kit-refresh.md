@@ -276,6 +276,41 @@ What shots strike, as in the waves before (worst: the one direction that lost mo
 
 Pictures, before on the left: [near, High](2026-12-29-kit-refresh/wave6a.jpg); [far on High, near on Low](2026-12-29-kit-refresh/wave6a-far-low.jpg); [the lamps and the candles at night](2026-12-29-kit-refresh/wave6a-night.jpg).
 
+## Station, fire bowl, shield, generator, canisters and anvil (wave 6, second half)
+
+| Piece | Triangles near (before → now) | Level 1 | Level 2 | File, kB (before → now) |
+|---|---|---|---|---|
+| `kit.station.computer_bank` | 1066–1074 → 1384–1418 | 146 → 146 | 80 → 80 | 112–113 → 137–140 |
+| `kit.station.globe_table` | 826 → 1376–1520 | 246 → 246 | 58 → 58 | 98 → 102–111 |
+| `kit.hall.fire_bowl` | 1046 → 1686–1854 | 182 → 182 | 100 → 100 | 95 → 136–138 |
+| `kit.oddments.round_shield` | 606 → 690–778 | 184 → 146–154 | 122 → 101 | 66 → 45–55 |
+| `kit.oddments.generator` | 354 → 1044–1076 | 98 → 114 | 90 → 90 | 38 → 76–77 |
+| `kit.oddments.canister_rack` | 1172 → 1376–1512 | 284 → 284 | 200 → 200 | 76 → 86–98 |
+| `kit.tool.anvil` | 160–206 → the same | 80 → 80 | 28–38 → 28–38 | 22–25 → the same |
+
+The limit is 140 kB a file: the computer bank and the fire bowl are close under it. The generator has three times its triangles near by, more than the double asked for: before it was all flat blocks.
+
+- `kit/soft.mjs` is new: an outline with rounded corners and a body whose rims are chamfered. The computer bank, the generator and the trolley's skids use it.
+- Computer bank: racks curved into their slope, a toe under the console, a rounded hood. White shows a plan and has units with grips, slate a trace and open drive bays, sand cells and both.
+- Globe table: a panel in every side, a collar round the lit ring, a smooth globe instead of squares, a turned stem. Slate has two paths that cross, sand a half hoop that holds the globe.
+- Fire bowl: a rolled rim, forged lugs with round heads, bent feet on pads. Black has eight straps, rust six riveted plates, bronze a moulding and a ring in every lug. Its coals, logs, still flames and the game's fire are as before.
+- Round shield: jointed boards, a boss on a riveted flange; four straps (red), two bars (blue), a stitched hide rim (oak). The iron no longer shows the wood's grain.
+- Generator: louvres, round-headed frames with a sunk field, framed windows; plates with a duct (white), windings under a cowl (blue), a grille (worn).
+- Canister trolley: a pressed deck, bottles with shoulders; hand wheels (yellow), screwed caps and straps (blue), guard collars (red).
+- Anvil: only its iron changed, which read the wood's grain and is plain now.
+
+What shots strike; no opening of 0.05 m² or more. Nobody collides with the shield, and the anvil is the same:
+
+| Piece | Lost % | Gained % | Worst % | Submachine gun | Rifle | Precision rifle |
+|---|---|---|---|---|---|---|
+| `kit.station.computer_bank` | 1.9 | 0 | 2.9–3 | 5.547 → 5.471–5.473 | 5.444 → 5.366–5.367 | 5.199 → 5.119–5.120 |
+| `kit.station.globe_table` | 1.4–2.1 | 2.3–2.8 | 5.1–5.4 | 0.727 → 0.724–0.725 | 0.318 → 0.303–0.305 | 0.305 → 0.292 |
+| `kit.hall.fire_bowl` | 4.2–4.3 | 4.9–5 | 6.8–6.9 | 2.042–2.043 → 2.052–2.064 | 1.871–1.872 → 1.856–1.871 | 1.626–1.627 → 1.608–1.621 |
+| `kit.oddments.generator` | 1.2 | 0.2–0.3 | 1.6–1.7 | 4.871 → 4.848–4.853 | 4.729 → 4.700–4.707 | 4.302 → 4.249–4.265 |
+| `kit.oddments.canister_rack` | 3.5–4.6 | 0.6–0.8 | 5.6–6.5 | 2.221 → 2.129–2.145 | 2.025 → 1.920–1.939 | 1.733 → 1.647–1.659 |
+
+Pictures, before on the left: [near, High](2026-12-29-kit-refresh/wave6b.jpg); [far on High, near on Low](2026-12-29-kit-refresh/wave6b-far-low.jpg).
+
 ## What shots strike
 
 The boxes are the same (feet, bots, sight: no difference), but a shot strikes the drawn triangles inside them, so a new shape is also new cover against bullets.
