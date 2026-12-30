@@ -328,7 +328,9 @@ export function canoeMesh(seed, size, g, look, level) {
       quadN(m, [-p.w, p.rail, p.z], [p.w, p.rail, p.z], [q.w, q.rail, q.z], [-q.w, q.rail, q.z], [0, 1, 0], worn);
     }
     const e = at(s);
-    quadN(m, [-e.w, e.keel, e.z], [e.w, e.keel, e.z], [e.w, e.rail, e.z], [-e.w, e.rail, e.z], [0, 0, s], (p) => scale3(outside(p), 0.92));
+    // The end has the hull's own outline: narrow below, as wide as the rail above.
+    const rim = ring.map(([u, v]) => [e.w * u, lerp(e.keel, e.rail, v), e.z]);
+    for (let i = 1; i + 1 < rim.length; i++) triN(m, rim[0], rim[i], rim[i + 1], [0, 0, s], (p) => scale3(outside(p), 0.92));
   }
   if (level < 2) {
     // Cross bars let into the rail, and a paddle on the floor by the stern.
