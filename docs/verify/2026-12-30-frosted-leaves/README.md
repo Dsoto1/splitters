@@ -17,4 +17,10 @@ Trees seen through a window looked snowed on, on High only. Two causes, each fou
 
 Pictures: [noon](noon.jpg), [night](night.jpg) (High before, High now, Low), [bulletproof glass, half and fully cracked](cracked.jpg).
 They were drawn in the build of 29 December with the same blend rule and numbers set in the running page, not in a new build.
+A [new build](real-build.jpg) with the change in it (main 36eabf2471 merged) shows the same at three of the views.
 The draws a picture were the same with and without it at every view once the scene had settled.
+
+Looked at for the same fault and left alone ([pictures](cars-and-city.jpg), High, St. Jasper's):
+
+- **Car windows**: hedge and trees behind them are green and stay readable; taking the pane out of the occlusion makes no difference to see.
+- **City buildings' windows** (`Glass`): each pane has a painted room a few centimetres behind it, so leaves are never behind one.
