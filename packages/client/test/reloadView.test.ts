@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
@@ -10,7 +10,7 @@ import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import '@babylonjs/loaders/glTF';
 import { CORE_WEAPONS, beginReload, gunplayOf, stepReload, type ReloadRun, type WeaponDefinition } from '@tiletrigger/shared';
 import { ReloadMotion, reloadPose, reloadShape, type ReloadPose } from '../src/game/reloadView.ts';
-import { cutMagazineAhead, freeMagazine, magazineOf, magazineWork } from '../src/game/magazinePart.ts';
+import { cutMagazineAhead, freeMagazine, freeMagazineSoon, magazineOf, magazineWork } from '../src/game/magazinePart.ts';
 import { loadWeaponTable } from '../src/weaponTableLoader.ts';
 
 /**
@@ -112,6 +112,15 @@ describe('the reload you see', () => {
     }
   });
 
+  it("a long gun's shells go in near the trigger, well short of where the hand holds it, so the shoulder stays out of view", () => {
+    const long = guns().filter((d) => d.view.hold?.style === 'long' && d.view.hold.support && gunplayOf(d).reload.type === 'shell');
+    expect(long.length).toBeGreaterThan(2);
+    for (const d of long) {
+      const { grip, support } = d.view.hold!;
+      expect(reloadShape(d)!.port[2], d.id).toBeLessThanOrEqual(Math.max(0.08, support![2] - grip[2]) * 0.4);
+    }
+  });
+
   it('a heavy gun moves more slowly than a light one, and a broken-off reload lets go without a jump', () => {
     const shapes = guns().map((d) => reloadShape(d)!);
     expect(Math.max(...shapes.map((s) => s.weight))).toBeGreaterThan(0.5);
@@ -206,6 +215,31 @@ describe('the reload you see', () => {
       expect(magazineOf(gun)).toBeDefined();
       expect(magazineWork.cuts, `turned ${turned}`).toBe(first);
     }
+    scene.dispose();
+    engine.dispose();
+  }, 60000);
+
+  it('a gun picked up is drawn whole at once, its magazine cut over the next pictures; one whose cut is known has it at once', async () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const def = CORE_WEAPONS['core.rifle']!;
+    const file = await LoadAssetContainerAsync(new Uint8Array(readFileSync(new URL(`../public/models/${def.view.model}`, import.meta.url))), scene, { pluginExtension: '.glb' });
+    const copy = (): TransformNode => {
+      const gun = new TransformNode('gun', scene);
+      for (const n of file.instantiateModelsToScene(undefined, false, { doNotInstantiate: true }).rootNodes) (n as TransformNode).parent = gun;
+      return gun;
+    };
+    const [first, dropped] = [copy(), copy()];
+    let gone = false;
+    freeMagazineSoon(first, def.id, () => false);
+    freeMagazineSoon(dropped, def.id, () => gone);
+    gone = true;
+    expect(magazineOf(first)).toBeUndefined();
+    await vi.waitFor(() => expect(magazineOf(first)).toBeDefined(), { timeout: 20000 });
+    expect(magazineOf(dropped)).toBeUndefined();
+    const next = copy();
+    freeMagazineSoon(next, def.id, () => false);
+    expect(magazineOf(next)).toBeDefined();
     scene.dispose();
     engine.dispose();
   }, 60000);

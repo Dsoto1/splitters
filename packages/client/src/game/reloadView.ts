@@ -70,7 +70,9 @@ export function reloadShape(def: WeaponDefinition): ReloadShape | null {
       weight: Math.max(0, Math.min(1, (DEFAULT_MOVE - g.handling.move) / (DEFAULT_MOVE - HEAVY_MOVE))),
       magazine: hold.style === 'pistol' ? [0, -0.09, -0.01] : mag ? [-0.012, mag.y - 0.045 - hold.grip[1], (mag.from + mag.to) / 2 - hold.grip[2]] : [0, up - 0.07, span * 0.5],
       // (A revolver's cylinder is above the hand and ahead of it.)
-      port: hold.style === 'pistol' ? [-0.025, 0.045, 0.1] : [0, up - 0.02, span * 0.55],
+      // (A long gun's shells go in under the receiver, just ahead of the trigger: further along the tube the arm came short
+      // of it, and its shoulder stretched into view after it.)
+      port: hold.style === 'pistol' ? [-0.025, 0.045, 0.1] : [0, up - 0.02, span * 0.28],
       bolt: hold.style === 'pistol' ? [-0.035, 0.075, -0.02] : [-0.05, up + 0.04, span * 0.3],
     };
   }

@@ -252,7 +252,7 @@ import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
 import { nameNewShaders, type ShaderBuilt } from './shaderNames.ts';
 import { decodeBeside, lateImages, spreadImageUploads } from './lateUploads.ts';
 import { SwarmHeld } from './swarmHeld.ts';
-import { carry, cutMagazineAhead, freeMagazine, magazineOf } from './magazinePart.ts';
+import { carry, cutMagazineAhead, freeMagazine, freeMagazineSoon, magazineOf } from './magazinePart.ts';
 import type { ReloadRun } from '@tiletrigger/shared';
 import { ReloadMotion, reloadShape, type ReloadPose } from './reloadView.ts';
 import { handMarksAhead } from './handProbe.ts';
@@ -4489,7 +4489,7 @@ export class GameView {
       attachOptic(this.scene, node, def, true, carried, this.opticModels, this.atmosphere.quality);
       // Its attachments on it; a muzzle attachment moves the muzzle (the flash) to its front end.
       attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
-      freeMagazine(node, def.id);
+      freeMagazineSoon(node, def.id, () => seat.gone || node.isDisposed() || this.scene.isDisposed);
       void attachPieces(node, def.id, true, piecesFor(def, this.pickSlot), this.opticModels);
       const v: KeptViewmodel = { node, ...size, optic: carried, att };
       // (A gun built for an optic you have since changed is not kept: the next setViewmodel builds it again.)

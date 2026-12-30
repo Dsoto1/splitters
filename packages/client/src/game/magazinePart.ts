@@ -244,6 +244,24 @@ export async function cutMagazineAhead(gun: TransformNode, id: string, stop: () 
   }
 }
 
+/** Whether `gun`'s cut is worked out already (another copy of its model had it), or there is none to make. */
+export function magazineKnown(gun: TransformNode, id: string): boolean {
+  if (!WEAPON_ATTACHMENTS[id]?.magazine?.stretch) return true;
+  for (const { known, key } of cuttable(gun, id)) if (!known.has(key)) return false;
+  return true;
+}
+
+/**
+ * freeMagazine for a gun that must be drawn at once (one just picked up): at once if its cut is known, else worked out a
+ * little each picture while the gun is drawn whole, and freed then. A reload begun before that moves without it.
+ */
+export function freeMagazineSoon(gun: TransformNode, id: string, gone: () => boolean): void {
+  if (magazineKnown(gun, id)) return freeMagazine(gun, id);
+  void cutMagazineAhead(gun, id, gone).then(() => {
+    if (!gone()) freeMagazine(gun, id);
+  });
+}
+
 /**
  * Free the magazine of `gun` (your own first-person copy of weapon `id`, after its attachments are on: an extended
  * magazine is drawn longer first). Which part of the model is the magazine is measured with the attachments
