@@ -40,7 +40,7 @@ const kit = (leaf: string, variant: number) => [`kit.door.leaf_${leaf}`, variant
 export const DOOR_MAKES: Readonly<Record<MadeDoor, DoorMake>> = {
   dorm: {
     doorway: 'door_room', leaves: 1, lining: LINING, thick: THICK, turn: 90 * DEGREE, seconds: 0.5,
-    finishes: { oak: kit('dorm', 0), walnut: kit('dorm', 1), light: kit('dorm', 2), white: kit('panel', 0), navy: kit('panel', 1), green: kit('panel', 2) },
+    finishes: { oak: kit('dorm', 0), walnut: kit('dorm', 1), light: kit('dorm', 2), white: kit('panel', 0), navy: kit('panel', 1), green: kit('panel', 2), red: kit('panel', 3) },
     parts: { finish: 'oak', handle: 'knob', hinges: 'plain', metal: 'brass', threshold: 'wood', motion: 'swing', into: 'front' },
   },
   entrance: {

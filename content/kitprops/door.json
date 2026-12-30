@@ -1183,6 +1183,16 @@
             "brass": "#a9863f",
             "grime": 0.18
           }
+        },
+        {
+          "index": 3,
+          "name": "red",
+          "seed": 79507,
+          "look": {
+            "paint": "#a3281f",
+            "brass": "#a9863f",
+            "grime": 0.18
+          }
         }
       ]
     },
