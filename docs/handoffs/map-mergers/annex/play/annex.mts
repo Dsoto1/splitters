@@ -1,6 +1,7 @@
 // packages/server/node_modules/.bin/tsx docs/handoffs/map-mergers/annex/play/annex.mts docs/handoffs/map-mergers/the-annex.json <out.json>  (BEND=0: without the pipe bend): the draft opened, its tiles and things taken out, the new parts put in as groups,
 // through MapMaker's own commands (MapActions.run). Heights: tunnel 0, pump floor 4, galleries 8 12 16, control 20.
 import { readFileSync, writeFileSync } from 'node:fs';
+import { coplanarSpots } from '../../../../../packages/shared/src/map/zfight.ts';
 import { MapActions, applyCommand, createRng, loadMap, setIdRandom, groupCommand } from '../../../../../packages/shared/src/index.ts';
 const [draft, out] = process.argv.slice(2); setIdRandom(createRng(1229));
 const l0: any = loadMap(readFileSync(draft!, 'utf8')); let doc: any = l0.map;
@@ -97,7 +98,7 @@ const wing = (s: -1 | 1) => { const X = (v: number) => s * v; const name = s < 0
     const c = s < 0 ? [-25.9, -22.6] : [22.6, 25.9], open: 0 | 1 = s < 0 ? 1 : 0;
     flight('z', -12, -2, c[0]!, c[1]!, G, false, [open]); const e = s < 0 ? [-19.7, -16.05] : [16.05, 19.7]; // Each side has one flight behind a head-high wall, the other behind a low one; the two sides the other way about.
     for (const y of [L1, L2]) flight('z', 2, 12, e[0]!, e[1]!, y, false, [0, 1], EDGE, 4, [...((y === L1) === (s > 0) ? [open] : []), ...(y === L2 ? [1 - open] : [])]);
-    box(X(19.75), X(20.05), L3, L3 + 1.95, 2.4, 11.4, EDGE); box(X(19.75), X(20.05), L2, L2 + 1.95, 8.6, 11.4, EDGE); flight('z', -2, -12, c[0]!, c[1]!, L3, false, [open]);
+    box(X(19.75), X(20.05), L3, L3 + 1.95, 1.2, 11.4, EDGE); box(X(19.75), X(20.05), L2, L2 + 1.95, 8.6, 11.4, EDGE); flight('z', -2, -12, c[0]!, c[1]!, L3, false, [open]);
     // Cover at heads and feet: a screen beside each landing, and one on the gallery's way between two flights.
     for (const [x, y, z] of [[21.3, L1, 1.4], [20.6, L2, 13.2], [19.3, L2, -2.2], [20.6, L3, 13.2], [19.3, L3, -3.4]] as const) box(X(x - 0.8), X(x + 0.8), y, y + 1.3, z - 0.2, z + 0.2, EDGE);
     for (const y of [L2, L3]) box(X(22), X(23.6), y, y + 1.95, 6.9, 7.3, EDGE);
@@ -114,11 +115,11 @@ const wing = (s: -1 | 1) => { const X = (v: number) => s * v; const name = s < 0
     // Floor with the tunnel stair's hole (x 35..45, z -12..-8 in the west; turned over in the east).
     bx(26, 50, G - 0.4, G, -8, 16, FLOOR); bx(26, 50, G - 0.4, G, -18, -12, FLOOR); bx(26, 35, G - 0.4, G, -12, -8, FLOOR); bx(45, 50, G - 0.4, G, -12, -8, FLOOR);
     // Walls: pale above, green to 1.4 m.
-    const HI = 13; bx(26, 50.4, G + 1.4, HI, -18.4, -18, PALE); bx(26, 50.4, G, G + 1.4, -18.4, -18, GREEN); bx(26, 50.4, G + 1.4, HI, 16, 16.4, PALE); bx(26, 50.4, G, G + 1.4, 16, 16.4, GREEN); bx(50, 50.4, G + 1.4, HI, -18, 16, PALE); bx(50, 50.4, G, G + 1.4, -18, 16, GREEN);
+    const HI = 13; bx(26.2, 50.4, G + 1.4, HI, -18.4, -18, PALE); bx(26.2, 50.4, G, G + 1.4, -18.4, -18, GREEN); bx(26.2, 50.4, G + 1.4, HI, 16, 16.4, PALE); bx(26.2, 50.4, G, G + 1.4, 16, 16.4, GREEN); bx(50, 50.4, G + 1.4, HI, -18, 16, PALE); bx(50, 50.4, G, G + 1.4, -18, 16, GREEN);
     // The inner face to the climb: pale skin 5 cm over the shared wall, round its doors.
     const skin = (z0: number, z1: number, y0: number, y1: number, st: S) => box(X(26.4), X(26.46), y0, y1, z0, z1, st);
     for (const [a, b] of [[-18, -15.7], [-12.7, 3], [7, 16]] as const) { skin(a, b, G, G + 1.4, GREEN); skin(a, b, G + 1.4, L1 - 0.4, PALE); } for (const [a, b] of [[-15.7, -12.7], [3, 7]] as const) skin(a, b, G + 3, L1 - 0.4, PALE); for (const [a, b] of [[-18, -1.5], [1.5, 16]] as const) skin(a, b, L1, HI, PALE); skin(-1.5, 1.5, L1 + 2.8, HI, PALE);
-    box(X(26), X(26.4), G, HI, -18, -26 + 8, WALL);
+    
     // Roof with five skylights in a row and deep beams between them.
     const sk = [27.4, 31.6, 35.8, 40, 44.2]; bx(26, 50.4, HI, HI + 0.4, -18.4, -9, CON); bx(26, 50.4, HI, HI + 0.4, 7, 16.4, CON); let at = 26; for (const a of sk) { bx(at, a, HI, HI + 0.4, -9, 7, CON); at = a + 2.6; bx(a, a + 2.6, HI + 0.2, HI + 0.3, -9, 7, ['core.pbr_steel', '#9fb4c4'], { glass: 'reinforced' }); for (const z of [-5, -1, 3]) bx(a, a + 2.6, HI + 0.1, HI + 0.2, z - 0.05, z + 0.05, STEEL); bx(a + 1.27, a + 1.33, HI + 0.1, HI + 0.2, -9, 7, STEEL); } bx(at, 50.4, HI, HI + 0.4, -9, 7, CON);
     for (const x of [30.4, 34.6, 38.8, 43]) bx(x + 0.1, x + 0.9, HI - 1.1, HI, -18, 16, CON);
@@ -188,6 +189,17 @@ for (const [x, y, z, d] of [[-46, G, -4, 90], [-34, G, 6, 90], [-48, G, 13, 90],
 const old = keep.get('pickup')!; const pick: any[] = []; const P = (item: string, x: number, y: number, z: number) => { const from = old.find((e) => e.item === `core.${item}`); if (!from) throw new Error(item); pick.push({ ...from, id: id('pickup'), position: [x, y, z] }); };
 for (const [i, x, y, z] of [['weapon_smg', -21, G, 11.5], ['weapon_shotgun', 21, G, 11.5], ['weapon_rifle', -28.6, L1, 5], ['weapon_burst_rifle', 28.6, L1, -7], ['weapon_rockets', 0, 0, -1], ['weapon_auto_shotgun', 46, G, 5], ['weapon_marksman', 0, L3, 14.4], ['weapon_smg', -44, G, -6], ['health_large', -5, L3, 14.4], ['armor_large', 0, L1, 14.4], ['armor_small', -23.4, L3, 9.6], ['armor_small', 23.4, L3, 9.6], ['health_small', -20, L2, -9.6], ['health_small', 20, L2, -9.6], ['health_small', -46, G, 6], ['health_small', 46, G, -8], ['health_small', -22, 0, -10], ['health_small', 22, 0, 8], ['grenades', -20, L1, 13.6], ['grenades', 20, L1, 13.6], ['ammo_rifle', -43.5, G, -16], ['ammo_rifle', 43.5, G, 14], ['ammo_shells', 21, L1, -9.6], ['ammo_light', -21, L1, -9.6], ['ammo_explosive', 6, 0, 0], ['ammo', -10, L3, 13.7], ['ammo', 10, L1, 13.7], ['ammo_sniper', 12.2, L3, 14.4], ['ammo', 0, G, 14.2], ['ammo_rifle', -8, C, -14], ['ammo_light', 8, C, -14]] as const) P(i, x, y, z);
 const h = keep.get('hill')!; const hills = ([[0, L2, 0], [28.4, L1, -4], [-28.4, L1, 2]] as const).map((p, i) => ({ ...h[i], id: id('hill'), position: [...p], radius: 5 }));
+// Where two blocks' faces lie in one plane with different looks, the smaller block steps back 1 cm there (MapMaker's Overlaps check).
+const flat = (e: any) => !e.pitch && !e.roll && !e.yaw, vol = (e: any) => e.size[0] * e.size[1] * e.size[2];
+for (let round = 0; round < 12; round++) {
+  const all = groups.flatMap(([, l]) => l), by = new Map(all.map((e: any) => [e.id, e])), spots = coplanarSpots({ ...m.doc, entities: all } as any), done = new Set<string>(); let moved = 0;
+  for (const s of spots) {
+    const k = s.normal.findIndex((v: number) => Math.abs(v) > 0.99); if (k < 0) continue; const sg = Math.sign(s.normal[k]!);
+    const e = s.ids.map((i) => by.get(i)).filter((x: any) => x?.size && flat(x) && x.size[k] >= (k === 1 ? 0.11 : 0.06)).sort((p: any, q: any) => vol(p) - vol(q))[0]; if (!e || done.has(e.id + k + sg)) continue;
+    done.add(e.id + k + sg); moved++; e.size[k] = r(e.size[k] - 0.01); if (k === 1) { if (sg < 0) e.position[1] = r(e.position[1] + 0.01); } else e.position[k] = r(e.position[k] - sg * 0.005);
+  }
+  if (!moved) break;
+}
 for (const [name, list] of groups) { run(name, { kind: 'addEntities', entities: list }); const g = groupCommand(m.doc, { tiles: [], setPieces: [], entities: list.map((e: any) => e.id) } as any, name); if ('error' in g) console.log('group', name, g.error); else run('Group', g.command); }
 run('Starts', { kind: 'addEntities', entities: spawns }); run('Pickups', { kind: 'addEntities', entities: [...pick, ...hills] });
 run('Bounds', { kind: 'setBounds', before: m.doc.bounds, after: { ...m.doc.bounds, min: [-54, -30], max: [54, 20] } }); m.setTimeOfDay(Number(process.env.HOUR ?? 13.5)); m.setDayCycle(0);

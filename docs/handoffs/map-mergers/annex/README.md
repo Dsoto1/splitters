@@ -46,10 +46,41 @@ Where the boards are still ahead, most visible first:
 
 ## Checks
 
-- MapMaker's validation: no issues, for both files. 36 of 36 places reached on foot; every pickup and start stands on the floor. At least 3.45 m of headroom on the eight flights.
-- No open line from one team's starts to the other's. The one place that sees most of both climbs sees 34 % of them.
-- **Team Deathmatch, 12 bots, 4 minutes, 12 matches, teams swapped for half:** 631 downs, 334 by the team at the low start and 297 by the team at the high one (53 to 47). None in the first 10 seconds.
-- **First shot** after 12 to 22 s, middle 16. Wanted were 8 to 12. Starts 4 m nearer the doors changed nothing. Concrete Annex: 4.5 and 8.8 s; Pump Tower: 20 and 23 s.
-- **Where the downs fall** in the same matches: west climb 50 %, east climb 21 %, the two hangars 8 %, the rest over lobbies, south gallery, bridge, middle and pump room.
-- Bots stop again and again at the big ammo boxes on the south gallery. The stops moved with the box when it was moved, so they come from the pickup, not from the walls.
-- After these matches a pipe was put in the tunnel's corner and the 05 was raised; ways and validation were run again, the matches were not.
+All on the file with the bend unless a line says otherwise.
+
+- **MapMaker:** both files import with no issues and no face warnings, and PLAY TEST starts a match in each without page errors.
+- **On foot:** 36 of 36 places reached; every pickup and start stands on the floor; at least 3.45 m of headroom on the eight flights. From the high start the bridge's west end is 76.0 m away and its east end 76.4 m.
+- **Lines of sight:** none from one team's starts to the other's. The one place that sees most of both climbs sees 32 % of them.
+
+**Matches, 12 bots, 4 minutes each:**
+
+| Mode | Matches | Downs | First shot | Where, most first |
+|---|---|---|---|---|
+| Team Deathmatch, teams swapped for half | 12 | 622, low start 307, high start 315 | 15 to 24 s, middle 19 | west climb 42 %, east climb 20 %, hangars 13 %, south gallery 7 % |
+| Deathmatch | 4 | 350 | 1 to 2 s | hangars 45 %, climbs 38 %, south gallery 9 % |
+| King of the Hill (first hill on the bridge) | 3 | 288, low 150, high 138 | 10 s | climbs 50 %, bridge 36 % |
+
+No down in the first 10 seconds in either team mode; 9 in Deathmatch, over four matches.
+
+**Not as wanted, both in Team Deathmatch:**
+
+- **First contact is late:** 8 to 12 s were wanted. From start to start is 135 to 152 m on foot. Starts 4 m nearer the doors changed nothing, so it would take a shorter way out of the start rooms.
+- **The west climb sees more fighting than the east.** The size of the lean changes between rounds of 12 matches (50 to 21, 41 to 34, 42 to 20), but it was always west. The ways are equally long, and moving the ammo boxes to the other side didn't turn it. The cause is not found. In Deathmatch the two climbs were 21 and 17 %.
+
+Bots also stop again and again at the big ammo boxes on the south gallery; the stops follow the box when it is moved.
+
+**Cost beside the originals,** same build, drawn in software (compare the columns, not with a real graphics card):
+
+| | The Annex | Pump Tower | Concrete Annex |
+|---|---|---|---|
+| Draws, High: mean of the tool's four views (most) | 81 (84) | 132 (153) | 115 (134) |
+| Draws, Low: the same | 53 (62) | 74 (83) | 62 (67) |
+| Draws, High: most at three wide views | 113 | 157 | 165 |
+| Triangles, High: mean of the four views | 0.22 M | 0.40 M | 0.35 M |
+| Frame, High: middle of three wide views | 1.94 s | 1.85 s | 1.77 s |
+| Frame, Low: the same | 1.60 s | 1.40 s | 1.41 s |
+| Page memory, High / Low | 333 / 300 MB | 352 / 315 MB | 344 / 303 MB |
+
+The limit is 650 draws on High. The Annex draws less than either original, but a software frame takes 5 to 10 % longer on High and about 14 % on Low. It has not been tried on a real phone or graphics card. The tool's four views were counted on the build before shared faces were cleared (up to a few centimetres, two hidden blocks fewer).
+
+Pictures are from just before that last tidying too; nothing visible moved.
