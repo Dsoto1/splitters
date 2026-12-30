@@ -26,3 +26,19 @@ with about ten reads a pixel; lane B's "Compare graphics passes" would show its 
 
 **The other ways.** Four samples in the corner shading's target: about 600 MB at 2400 × 1197, too dear. Leaving it: costs nothing, and
 edges go on crawling.
+
+## Three ways, for the owner to choose (lane B's lead, 30 December 2026)
+
+`three-ways.jpg`: High at St. Jasper's, the same frozen moment without the pass (today), with it as it comes, and with a gentler form of it
+(its softening of single pixels at a quarter, `fxaaQualitySubpix` 0.25 in place of 1; changed in the test page only, nothing in the game).
+Eight views at 1600 x 900, one of them with a fighter far off, each drawn again with the view turned by 0.1 degrees. The same setting
+drawn twice gives the same picture to the pixel.
+
+| Against today, mean of eight views | As it comes | Gentler |
+|---|---:|---:|
+| Jump of a hard edge when the view turns | -29 % | -14 % |
+| Fine detail that stays (grass, bark, stone) | -5 % | -2.5 % |
+
+So the gentler form is about half of both. By eye it keeps the gun, the leaves and the grass as sharp as today and calms the steps of roofs,
+rails and barrels. Two or more seats on High have the pass as it comes already; only one view would change. Its cost is the same
+in both forms and isn't measured on a graphics card: the earlier study's software times differ by -3 to +7 %, which is noise. Nothing is switched on.
