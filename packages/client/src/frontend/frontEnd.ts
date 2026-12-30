@@ -4530,7 +4530,14 @@ export class FrontEnd {
   private onKey(e: KeyboardEvent): void {
     if (this.root.hidden || (e.target instanceof HTMLInputElement && e.key !== 'Escape')) return;
     // A window open over the menu (Filter maps) takes the keys: Escape closes it, not the screen under it.
-    if (document.querySelector('dialog[open]') || this.collection?.key(e)) return;
+    if (document.querySelector('dialog[open]')) return;
+    // (So does the Bots window, no <dialog>: a key that reaches the page while it stands gives it the focus back, and nothing starts behind it.)
+    const bots = document.getElementById('bot-manager');
+    if (bots) {
+      e.preventDefault();
+      return bots.focus({ preventScroll: true });
+    }
+    if (this.collection?.key(e)) return;
     if (e.key === 'Escape') {
       // One level per press, and never a press the browser used (leaving fullscreen, a held Esc repeating).
       if (browserTookEscape(e)) return;

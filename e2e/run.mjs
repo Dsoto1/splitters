@@ -17520,6 +17520,17 @@ async function teamsFlow(browser) {
   await setupTab(page, 'bots');
   await page.click('#arcade-botset');
   await page.waitForSelector('#bot-manager', { timeout: T(5000) });
+  // (Tab goes round in it, and a key that finds the focus on the page starts nothing behind it: Tab off its end, then Enter, started the match under the window.)
+  const wentTo = [];
+  for (const k of ['Tab', 'Shift+Tab']) {
+    await page.evaluate((back) => { const all = [...document.querySelectorAll('#bot-manager button, #bot-manager input, #bot-manager select')].filter((x) => !x.disabled && x.getClientRects().length); all.at(back ? 0 : -1).focus(); }, k !== 'Tab');
+    await page.keyboard.press(k);
+    wentTo.push(await page.evaluate(() => !!document.activeElement?.closest('#bot-manager')));
+  }
+  await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.press('Enter');
+  const behind = await page.evaluate(() => ({ window: !!document.getElementById('bot-manager'), setup: !!document.getElementById('arcade-start'), focus: document.activeElement?.id }));
+  check(wentTo.every(Boolean) && behind.window && behind.setup && behind.focus === 'bot-manager', `Tab stays in the Bots window and Enter starts nothing behind it (${wentTo}, ${JSON.stringify(behind)})`);
   await page.selectOption('#bm-from', 'p:knights_vs_space');
   const teamCol = await page.evaluate(() => ({ rows: document.querySelectorAll('#bm-table .bm-row:not(.bm-th)').length, team: document.getElementById('bm-team-0')?.selectedOptions[0]?.textContent, team6: document.getElementById('bm-team-6')?.selectedOptions[0]?.textContent }));
   await page.click('#bm-apply');
