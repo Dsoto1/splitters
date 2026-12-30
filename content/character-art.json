@@ -63,6 +63,15 @@
       "license": "Owned",
       "licenseFile": "assets-src/astra-historical-trio/License.txt",
       "retrieved": "2026-12-29"
+    },
+    "astra-toys-animalia": {
+      "id": "astra-toys-animalia",
+      "title": "Tile Trigger character paintings: two Toys and three Animalia",
+      "creator": "Astra (GPT), for the owner, with OpenAI image generation (approved by the owner, 2026-12-30)",
+      "url": "https://github.com/Dsoto1/splitters/tree/ef74d1611f8454d140d7ce6af7b43383d8f1f3bc/docs/handoffs/toys-animalia",
+      "license": "Owned",
+      "licenseFile": "assets-src/astra-toys-animalia/License.txt",
+      "retrieved": "2026-12-30"
     }
   },
   "pictures": {
@@ -1374,6 +1383,14 @@
       "backdrop": [100, 4.85, 178],
       "phone": [100, 0, 185]
     },
+    "core.poodle": {
+      "pack": "astra-toys-animalia",
+      "sha256": "fcf8004de65c09fda0471d01fea5fd29bf2249578d6b2fde5140dc1b58c768dd",
+      "from": 62.1,
+      "grid": [75.13, 0, 322.78],
+      "backdrop": [100, 0, 165.36],
+      "phone": [100, 0, 177.61]
+    },
     "core.pruitt": {
       "pack": "astra-paintings",
       "sha256": "bf1c35fb54f2a7c4b4145d0397d9078997501b5b27af08720ecafbcffef9df7b",
@@ -1501,6 +1518,14 @@
       "grid": [86.76, 0, 313],
       "backdrop": [100, 0, 200],
       "phone": [100, 0, 208]
+    },
+    "core.rustydoll": {
+      "pack": "astra-toys-animalia",
+      "sha256": "92fc4bac10a659572a1ad5718bbc8779bd18c1fa521f6079b4ae1c1964cec707",
+      "from": 58.8,
+      "grid": [75.31, 24.04, 304],
+      "backdrop": [100, 0, 163.57],
+      "phone": [100, 0, 175.68]
     },
     "core.rustyhustler": {
       "pack": "astra-paintings",
@@ -1630,6 +1655,14 @@
       "backdrop": [90.55, 0, 214],
       "phone": [92.04, 0, 222]
     },
+    "core.sumopig": {
+      "pack": "astra-toys-animalia",
+      "sha256": "81e765dbcb85afb167b94c2a583180c7829b1025f1fd11122b3404f3c505e843",
+      "from": 62.6,
+      "grid": [81.55, 5.69, 292.31],
+      "backdrop": [100, 0, 184.64],
+      "phone": [100, 0, 198.31]
+    },
     "core.sunpriest": {
       "pack": "astra-paintings",
       "sha256": "f034ffead717a4883db050f0b4acefb2ea1e3be3cd8de867577bf2e289739ae3",
@@ -1702,6 +1735,14 @@
       "backdrop": [96.46, 0, 178],
       "phone": [98.31, 0, 185]
     },
+    "core.tatterdoll": {
+      "pack": "astra-toys-animalia",
+      "sha256": "995d48fdba2b6d09fe8526145b5a1010978058d54b185f56a88152bfa084f9b5",
+      "from": 60.2,
+      "grid": [77.03, 14.96, 309.63],
+      "backdrop": [100, 0, 170.35],
+      "phone": [100, 0, 182.97]
+    },
     "core.teddy": {
       "pack": "astra-paintings",
       "sha256": "c706af6508c86a7410080f64e64fb8c6cb0a89f392af4b9f82b7999e8dcba03d",
@@ -1717,6 +1758,14 @@
       "grid": [79.3, 0, 333],
       "backdrop": [100, 0, 214],
       "phone": [100, 0, 222]
+    },
+    "core.terrier": {
+      "pack": "astra-toys-animalia",
+      "sha256": "e4a13a20fa3ad4d1c6b23980e34387462517f56753545c87b1b0764cbb3356db",
+      "from": 64.8,
+      "grid": [82.69, 0, 318.48],
+      "backdrop": [100, 0, 195.85],
+      "phone": [100, 0, 210.36]
     },
     "core.tesla": {
       "pack": "astra-paintings",

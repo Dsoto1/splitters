@@ -174,6 +174,12 @@ from fixed lists (64 flames within 90 m, 32 trails within 45 m, 6 volleys). Low:
 in, smaller and dim. The Bamboo Rockets share the match's look `swarm` and keep their own exhaust: the shooter's gun says whose a
 rocket is (view.ts `swarmLaunched`). Pictures, cost and flicker figures: docs/verify/2026-12-29-swarm-look/.
 
+In your own hands (`game/swarmHeld.ts`, the same switch): a shot shoves the gun back 56 mm and up 5.4 degrees at most and it rests
+after 0.3 s, a picture only; the camera, the aim and the recoil are as they were. The model's four cyan lights are the volleys left:
+the topmost goes out first, over 0.2 s (0.5 s with Reduce flashing), and a reload fills them from the lowest by the reload's own
+clock; broken off, they show what is loaded. Dark covers over the spent ones, one mesh and one material a seat, nothing drawn with
+a full gun. Pictures: docs/verify/2026-12-30-swarm-held/.
+
 ## Gunplay (GUNPLAY_SPEC.md; status in GUNPLAY_GAPS.md)
 
 The gunplay model lives in `sim/gunplay.ts`, driven by each
