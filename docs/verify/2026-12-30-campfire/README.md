@@ -39,7 +39,10 @@ These costs are the first round's; the second changed only the three numbers. Th
 | Changes a second in the worst 10° field (reported, no limit) | 4 | 1 | 3 |
 | Most of the screen saturated red (a flash if a quarter turns so within 0.25 s) | 2.6 % (first round 3.7 %) | 4.9 % | 10.2 % (first colours 8.6 %) |
 
-A redder orange reached 23 % in the first round and was dropped; a unit test holds the heart, the body and the tips to these colours as drawn. The flare was not in this measure (it is 0.3 of the size), nor were two players.
+**Two players**, High, night, Reduce flashing on, each 1.7 m from a fire (the wreck 4 to 5 m), the whole screen measured, three pairs of fires, 3 s each: 0 flashes and 0 red flashes, today and the branch. Saturated red at most 6.5 % of the screen with the branch, 2.5 % today; 1 change a second in the worst 10° field for both.
+**The flare** burned 1.4 m in front of one of the two players in two of the pairs: it adds no flash, today or with the branch.
+
+A redder orange reached 23 % in the first round and was dropped; a unit test holds the heart, the body and the tips to these colours as drawn.
 No moment was added to the flicker flows: it is no new kind of light.
 
 **Also seen, not changed:** on Low the burn barrel and the "burning" wreck show no fire at all; their models have no flame of their own.
