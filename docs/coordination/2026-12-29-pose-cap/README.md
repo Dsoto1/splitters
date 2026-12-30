@@ -90,7 +90,7 @@ in one picture). Now the fingers close afresh only on those near or aimed at; th
 full grip. After a second behind a wall the gun then pointed up to 30 cm wrong at 40 m, up to 20 cm at 25 m, and hands left it
 (sheet-out-40-coarse.jpg). With the fingers alone kept, the gun is in the same place to the millimetre at 17, 25 and 40 m in
 all 31 cases, and hands and fingers look the same (sheet-out-17, -25, -40.jpg; on the sheets eight each). By the table above a
-pose out of cover costs about 0.32 ms instead of 0.58; no new fight was played for it.
+pose out of cover would cost about 0.32 ms instead of 0.58. Played since: the saving is smaller, next section.
 
 How the sheets are made: St. Jasper's, four fighters at the distance from (-150, -30); the game is told that they are hidden
 for 48 pictures while they go on aiming, then no longer. The same moment is then posed in both details; above from 3 m, below
@@ -101,7 +101,40 @@ from the player's own place.
 `packages/client/test/poseCap.test.ts`, 12 tests: ten written before the code (all ten failed), two added with what the
 pictures showed. 970 unit tests that name the changed or neighbouring files pass, types clean. In the browser, on 33c62039d:
 `firstperson`, `characters` to `characters5`, 49 checks, all pass. `view.ts` asks for nearly every flow; the others are left to
-the round's check. Not tried in a fight: two to four views (one cap by how it is built, nearest and aimed at taken over all
-views).
+the round's check. Two views have been played since (next section); three and four have not.
+
+## What cba91d0e84 saves in a fight, and two views (23:23 UTC 12-29)
+
+The page of round g (2519f32d8c). St. Jasper's, 64 fighters, High, one page load a run; each picture at random takes the new
+line (`outStep`) or the old one (full detail) for whoever has just come out from behind a wall. 10,800 pictures a run after
+the first 240, one run with one view, one with two (the second player walked 1,502 m). This machine's milliseconds.
+
+| | one view, old | one view, new | two views, old | two views, new |
+|---|---|---|---|---|
+| hands placed on somebody just out | 342 | 357 | 476 | 461 |
+| mean, without first grips | 0.29 ms | 0.14 ms | 0.38 ms | 0.14 ms |
+| over 2.5 ms, all | 7 | 2 | 31 | 3 |
+| posing in pictures with one or more of them, mean | 2.91 ms | 2.78 ms | 6.92 ms | 6.80 ms |
+| posing in all pictures, mean | 2.60 ms | 2.60 ms | 6.14 ms | 6.17 ms |
+
+Saved for each one who comes out: **0.15 ms with one view (0.10 to 0.22), 0.24 ms with two (0.17 to 0.32)**. Such a one comes
+in one picture of 16 (two views: of 12), so over a whole fight nothing can be measured: about 0.01 and 0.02 ms a picture. What
+it takes away is single hands of 3 to 6 ms. With three or more in one picture (7 to 26 pictures a column) it is too few to say.
+
+**The cap with two views is full most of the time.** It is one cap of twelve for the whole picture:
+
+| | one view | two views |
+|---|---|---|
+| all twelve turns used | 9 % of pictures | 66 % |
+| longest stretch of such pictures | 52 | 604 (10 s) |
+| posed in a picture, middle / most | 6 / 14 | 12 / 32 |
+| longest wait | 7 pictures | 9 pictures |
+
+So with two views it does not only spread peaks: fighters farther off are animated less often all the time, by up to 9
+pictures. That was my reason above against a cap of eight with one view. Near, aimed at and dying still go at once, and
+nobody waits over 10. Nobody has looked at two views for it yet. A cap that grows with the views (say eighteen for two) would be one
+line; it gives back part of the time saved. Nothing built.
+
+How: `outtwo.mjs.txt`, `tworead.py.txt`.
 
 How: `fight.mjs.txt`, `posecmp.py.txt` (output: `fights.txt`), `posepic.mjs.txt`.

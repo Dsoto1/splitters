@@ -21,6 +21,17 @@ const insideTurned = (boxes: readonly WorldBox[], p: [number, number, number]) =
     return b.min.every((v, i) => q[i]! >= v - 1e-6) && b.max.every((v, i) => q[i]! <= v + 1e-6);
   });
 
+/**
+ * Tiles only a set piece places (`unlisted`: MapMaker's palette doesn't offer them) that stand out over their cells on purpose, by this
+ * many metres and no more: a tower's back or a cover over a hall's roof, a front before its hall. Taking the next cell too would take
+ * that hall's battlements away.
+ */
+const STANDS_OUT: Record<string, number> = {
+  'gothic.roof_tower': 0.62, 'gothic.roof_stair_cover': 0.6, 'gothic.roof_stair_cover_slits': 0.6, 'gothic.hall_tower_front': 0.98,
+};
+/** Unlisted tiles that are looks on a hall's walls, with nothing to stand on. */
+const LOOKS_ONLY = new Set(['gothic.window_heads', 'gothic.window_heads_below']);
+
 describe('building kit', () => {
   it('every tile builds in every rotation, inside its own cells, with somewhere to stand', () => {
     for (const def of coreCatalog.all()) {
@@ -28,7 +39,8 @@ describe('building kit', () => {
         const map = makeMap([t('a', def.id, 0, 0, 0, rotation)]);
         expect(validateMap(map).filter((i) => i.severity === 'error'), def.id).toEqual([]);
         const boxes = tileGeometry(map);
-        expect(boxes.some((b) => b.kind === 'floor'), def.id).toBe(true);
+        if (STANDS_OUT[def.id] || LOOKS_ONLY.has(def.id)) expect(def.unlisted, def.id).toBe(true);
+        expect(boxes.some((b) => b.kind === 'floor'), def.id).toBe(!LOOKS_ONLY.has(def.id));
         // Everything stays within the occupied cells' extent.
         const xs = def.cells.flatMap(([dx, dy]) => [dx, dy]);
         const reach = (Math.max(...xs.map(Math.abs)) + 0.5) * 8 + 1e-6;
@@ -36,7 +48,7 @@ describe('building kit', () => {
         for (const b of boxes) {
           // Turned pieces of curves overlap their neighbours by a few centimetres.
           const { min, max } = boxBounds(b);
-          expect(Math.max(Math.abs(min[0]), Math.abs(max[0]), Math.abs(min[2]), Math.abs(max[2])), `${def.id} r${rotation}`).toBeLessThanOrEqual(reach + (b.yaw ? 0.1 : 0));
+          expect(Math.max(Math.abs(min[0]), Math.abs(max[0]), Math.abs(min[2]), Math.abs(max[2])), `${def.id} r${rotation}`).toBeLessThanOrEqual(reach + (STANDS_OUT[def.id] ?? 0) + (b.yaw ? 0.1 : 0));
         }
       }
     }

@@ -1,0 +1,201 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1149. Heritage Court, the owner's drawing of 29 December: the honors wall leaves the middle of the lawn and stands in the chapel's own low side wall, where the barred window by the altar end was; that wall is closed behind it. The stone of 1958 with its benches turns to run along the path. The two field guns stand on either side of the path that leads up to it"
+  },
+  {
+   "op": "spdelete",
+   "what": "the honors wall on the lawn",
+   "findAll": [
+    {
+     "piece": "setpiece.honors_wall",
+     "at": [
+      -2,
+      2,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "op": "option",
+   "what": "the chapel's side wall closed",
+   "id": "setpiece_xalkjkjndm",
+   "name": "south",
+   "value": "closed"
+  },
+  {
+   "op": "piece",
+   "what": "the honors wall against it",
+   "piece": "setpiece.honors_wall",
+   "x": 0,
+   "y": 4,
+   "z": 0,
+   "rot": 0
+  },
+  {
+   "op": "delete",
+   "what": "a gun",
+   "find": {
+    "model": "kit.campus.field_gun",
+    "near": [
+     -20.4,
+     10.6
+    ],
+    "r": 1.2
+   }
+  },
+  {
+   "op": "delete",
+   "what": "its pad",
+   "find": {
+    "model": "kit.campus.chain_pad",
+    "near": [
+     -20.4,
+     10.6
+    ],
+    "r": 1.2
+   }
+  },
+  {
+   "op": "delete",
+   "what": "a gun",
+   "find": {
+    "model": "kit.campus.field_gun",
+    "near": [
+     -11.6,
+     10.6
+    ],
+    "r": 1.2
+   }
+  },
+  {
+   "op": "delete",
+   "what": "its pad",
+   "find": {
+    "model": "kit.campus.chain_pad",
+    "near": [
+     -11.6,
+     10.6
+    ],
+    "r": 1.2
+   }
+  },
+  {
+   "op": "delete",
+   "what": "a bush at the old wall's end",
+   "find": {
+    "model": "env.shrub.laurel",
+    "near": [
+     -21.0,
+     18.6
+    ],
+    "r": 1.2
+   }
+  },
+  {
+   "op": "delete",
+   "what": "a bush at the old wall's end",
+   "find": {
+    "model": "env.shrub.laurel",
+    "near": [
+     -11.0,
+     18.6
+    ],
+    "r": 1.2
+   }
+  },
+  {
+   "op": "place",
+   "what": "a pad beside the path",
+   "pick": "prop:kit.campus.chain_pad",
+   "x": -13.2,
+   "z": 17.8,
+   "pos": [
+    -13.2,
+    0.03,
+    17.8
+   ],
+   "facing": 161,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "the field gun on it",
+   "pick": "prop:kit.campus.field_gun",
+   "x": -13.2,
+   "z": 17.8,
+   "pos": [
+    -13.2,
+    0.17,
+    17.8
+   ],
+   "facing": 161,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "a pad beside the path",
+   "pick": "prop:kit.campus.chain_pad",
+   "x": -4.8,
+   "z": 22.2,
+   "pos": [
+    -4.8,
+    0.03,
+    22.2
+   ],
+   "facing": 141,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "the field gun on it",
+   "pick": "prop:kit.campus.field_gun",
+   "x": -4.8,
+   "z": 22.2,
+   "pos": [
+    -4.8,
+    0.17,
+    22.2
+   ],
+   "facing": 141,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "a low bush at the wall's end",
+   "pick": "prop:env.shrub.laurel",
+   "x": -5.4,
+   "z": 34.9,
+   "pos": [
+    -5.4,
+    -0.05,
+    34.9
+   ],
+   "facing": 40,
+   "fields": {
+    "Scale": 0.5
+   }
+  },
+  {
+   "op": "move",
+   "what": "the stone of 1958 and its benches, along the path",
+   "id": "prop_q88hxwpu3h",
+   "to": [
+    -14.0,
+    -0.02,
+    30.7
+   ],
+   "facing": 217
+  }
+ ]
+}
