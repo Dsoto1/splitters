@@ -8,9 +8,9 @@ doc = applyCommand(doc, { kind: 'removeTiles', tiles: doc.classicStructure.tiles
 const m: any = new MapActions(doc); const run = (l: string, c: any) => m.run(l, c);
 run('Theme', { kind: 'setTheme', before: doc.classicStructure.theme, after: 'core.jungle_temple' });
 run('Terrain', { kind: 'setTerrain', before: null, after: newTerrain(240, 2, [0, 10], 'ground.moorland') });
-run('Backdrop', { kind: 'setBackdrop', before: null, after: { sky: 'clear', scenery: 'forest', ground: 'moss', haze: 0.5, mist: 0.2, border: 'forest' } });
+run('Backdrop', { kind: 'setBackdrop', before: null, after: { sky: process.env.SKY ?? 'clear', scenery: 'forest', ground: 'moss', haze: Number(process.env.HAZE ?? 0.8), mist: Number(process.env.MIST ?? 0.45), border: 'forest' } });
 run('Weather', { kind: 'setWeather', before: null, after: { fall: 'none', amount: 0, wind: 0.2, fog: 0, clouds: Number(process.env.CLOUDS ?? 0.04) } });
-m.setTimeOfDay(Number(process.env.HOUR ?? 9.5)); m.setDayCycle(0);
+m.setTimeOfDay(Number(process.env.HOUR ?? 8)); m.setDayCycle(0);
 const held = new Set<string>(); const steps = JSON.parse(readFileSync(stepsFile!, 'utf8')); let n = 0;
 const buildingAt = ([bx, by]: number[]) => { const view = m.viewDoc?.() ?? m.doc; const defs = new Map(m.doc.setPieceDefs.map((d: any) => [d.id, d])); for (const p of m.doc.setPieces) { const b = (defs.get(p.piece) as any)?.building; if (!b) continue; const ax = p.x * 2 + (p.bay?.[0] ?? 0), ay = p.y * 2 + (p.bay?.[1] ?? 0); if (b.storeys.some((s: any) => JSON.stringify(s).includes(`"${bx! - ax},${by! - ay}"`))) return p.id; } throw new Error('no building at ' + bx + ',' + by); };
 for (const [i, s0] of steps.entries()) { const s = { ...s0 }; for (const k of ['at', 'at0']) if (s[k]?.building) { s.id = buildingAt(s[k].building); delete s[k]; } if (s.op === 'path' || s.op === 'river') m.level = 0; try { const tint = s.tint, hold = s.hold; delete s.hold; if (s.op === 'place') delete s.tint; const r = m.step(s); if (hold) held.add(m.doc.entities.at(-1).id); if (s.op === 'place' && tint) m.step({ op: 'paint', id: m.doc.entities.at(-1).id, material: s.rowSelects.Material, tint }); if (!['place'].includes(s.op) || process.env.V) console.log(i + 1, s.op, r); n++; } catch (e) { console.log(i + 1, 'REFUSED', s.op, (e as Error).message, JSON.stringify(s).slice(0, 170)); } }

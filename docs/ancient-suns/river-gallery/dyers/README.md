@@ -1,47 +1,51 @@
-# The Dyers' Landing: the walk, first step (30 December 2026)
+# The Dyers' Landing: the walk, second step (30 December 2026)
 
 A new version of the River Gallery walk, aimed at the feel of the owner's target painting. The old walk stays as it is.
 The new map has its own id and name. Nothing in `maps/` is touched, no code, no format number.
 
-![The painting, the new walk and the old walk from one camera](walk-step1.jpg)
+![The painting, the new walk and the old walk from one camera](walk-step2.jpg)
 
-All game pictures come from a software renderer, 09:30 on the map's clock. The top right picture runs with lane A's river
-colour (`"tint": "#2a8f86", "bank": "soft"`, abba5d1ee), which needs a format number. The others run in today's game.
+All game pictures come from a software renderer. The new walk plays at 08:00 on the map's clock, the old one at its own 09:30.
+The top right picture runs with lane A's river colour (`"tint": "#2a8f86", "bank": "soft"`), which needs a format number.
+The others run in today's game. The first step's picture is [walk-step1.jpg](walk-step1.jpg).
 
-## What is new
+## What changed since the first step
 
-- **The bend:** the river's western half turns north-west. Width 22 m, depth 2.2 m and current 0.8 m/s are unchanged.
-- **The dye house** takes the west shelter's place at the water: red walls, quoins, a stepped jade band, a panel in a stone frame, a mossy foot, rafters, and five broad steps up.
-- **The landing:** 122 large flagstones with moss in the joints, and worn steps that go down under the water.
-- **The dye colours:** three cloths under a thatched stall, bowls of powder on a bench, bundles in a boat by its post.
-- **Across the water:** a great tree on a small island of boulders, a stilt hut, and a stepped pyramid seen through the dye house.
-- **The gallery** has an open front between pillars and a thatched roof.
+- **Light:** a low morning sun from behind right, on the red wall and across the stones, with more haze and mist. [Three hours were tried](walk-hours.jpg); in the afternoon the wall lies in shade. A map can choose its hour, cloud, haze and mist, but not the sun's colour or the picture's brightness.
+- **The red wall:** the house's long wall faces the landing. Red goes down to a low, dark, damp foot. The jade band runs across the wall, the panel is 2 m wide, and pale quoins stand at both corners.
+- **The stones:** irregular slabs as one ground, in warm sand. Small raised stones only along the water. The manor's cellar floor is dark by nature and a tint can't lighten it, so this is the Roman rubble finish.
+- **The way in:** steps 6 m wide, slim pillars, and the pyramid free in the opening.
+- **The stall:** cloths face the viewer, with three clay jars of powder on the bench.
+- **Gone:** the great tree's root arches, until the root piece stands.
 
-## Moved, so please say if it may stay
+## Where it differs from the owner's walk
 
-- The jetty stands 26 m further east. In its old place it cut through the view. The way from jetty to clearing is 88 m (87 m before).
-- The island stands in the river's middle, with open water on both sides.
+Same scale, the same length and way. River width 22 m, depth 2.2 m and current 0.8 m/s are unchanged.
+
+- The river's western half turns north-west.
+- The dye house stands in the west shelter's place.
+- The jetty stands 26 m further east. Jetty to clearing is 87 m, as before.
+- The gallery has an open front between pillars and a thatched roof.
 
 ## Measured
 
 | | Old walk | New walk |
 |---|---|---|
-| Draws, High, four places | 180 to 240 | 183 to 243 |
-| Draws, Low, four places | 101 to 139 | 101 to 128 |
-| Triangles, High | 729,000 to 924,000 | 701,000 to 915,000 |
-| Picture time, High, software | 750 to 1,100 ms | 767 to 1,033 ms |
+| Draws, High, four places | 180 to 240 | 186 to 235 |
+| Draws, Low, four places | 101 to 139 | 104 to 128 |
+| Triangles, High | 729,000 to 924,000 | 713,000 to 912,000 |
+| Picture time, High, software | 750 to 1,100 ms | 750 to 1,083 ms |
 
-One player, one page load each. The new walk was measured before two boulders by the jetty moved. All 12 places I tried reach each other by the bots' ways.
+One player, one page load each. All 12 places I tried reach each other by the bots' ways.
 
 ## What still separates it from the painting
 
-- The red wall is seen too much from the side, so the band and the panel look small.
-- Too much dark blue sky; the painting's crowns close overhead. The light is cooler too.
-- The great tree's roots are smooth arches, not a web that grips the bank.
-- The panel has a plain pattern, not a carving.
-- The flagstones are straight-edged and too clean, and little grass shows between them.
-- The cloths hang like boards, and only the blue one is in this view.
-- The boat is short and round, not a long canoe.
-- The pyramid is half hidden behind a pillar.
+- The water in today's game is white and striped. Lane A's colour cures most of it.
+- The leaves stay dark, and the sky behind them is a deep blue.
+- The panel has a plain pattern, not a carving, and the great tree has no roots.
+- The cloths are boards. The wine red one is cut off by the picture's edge.
+- The boat is short and round, and the powder in the jars is blocky.
+- The river takes less of the picture than in the painting, and the top sunken step lies at the surface like a plank.
+- On Low there are no shadows, so the red wall is flat and bright.
 
 Not tested: a real player, a real graphics card, two players, opening and saving it beside the old map in MapMaker.
