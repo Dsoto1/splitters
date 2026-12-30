@@ -2109,7 +2109,7 @@ const PACK_FACADES: Record<PackFacade, { skin: string; tint: string | null; dept
  * The wall stones a Collegiate facade can have in place of its own (`facadeStone`). `buff`: squared blocks of warm buff limestone (St. Jasper's
  * Aldergrove Hall: owner, 30 December 2026).
  */
-export const FACADE_STONE_SKINS: Record<FacadeStone, { skin: string; tint: string | null }> = { buff: { skin: 'core.pbr_limestone', tint: '#f4f0ea' } };
+export const FACADE_STONE_SKINS: Record<FacadeStone, { skin: string; tint: string | null }> = { buff: { skin: 'core.pbr_limestone_buff', tint: '#f4f0ea' } };
 const STONE_FACADES: ReadonlySet<Facade> = new Set(['collegiate_stone', 'collegiate_red', 'collegiate_fieldstone']);
 /** Red brick for window surrounds on Collegiate stone (St. Jasper's 7c). */
 const BRICK_RED = 'core.pbr_brick_red';

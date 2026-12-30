@@ -4225,6 +4225,37 @@
   },
   {
    "material": {
+    "id": "core.pbr_limestone_buff",
+    "displayName": "Buff Limestone",
+    "category": "Stone",
+    "pattern": "plain",
+    "base": "#c9b8a2",
+    "accent": "#c9b8a2",
+    "scale": 3,
+    "shine": 0.08,
+    "texture": "Tiles139",
+    "surface": "stone",
+    "shadeLift": 0.14
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "texture",
+    "surface",
+    "shadeLift"
+   ],
+   "found": true,
+   "ballistic": "stone",
+   "terrain": "dirt"
+  },
+  {
+   "material": {
     "id": "core.pbr_sandstone_blocks",
     "displayName": "Sandstone Blocks",
     "category": "Stone",
@@ -4848,6 +4879,7 @@
   "core.pbr_white_marble",
   "core.pbr_opus_incertum",
   "core.pbr_collegiate_rubble",
+  "core.pbr_limestone_buff",
   "core.pbr_sandstone_blocks",
   "core.pbr_rough_sandstone",
   "core.parking_bays",

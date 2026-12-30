@@ -2534,7 +2534,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'block', name: 'East wall', position: [3.75, 0, 8.35], size: [0.5, 3.5, 6.3], material: 'core.pbr_collegiate_rubble', tint: '#fffaed', when: { stone: 'buff' } },
       { kind: 'block', name: 'East wall', position: [3.75, 4, -0.35], size: [0.5, 3.5, 6.3], material: 'core.pbr_collegiate_rubble', tint: '#fffaed', when: { stone: 'buff' } },
       { kind: 'block', name: 'East wall', position: [3.75, 4, 8.35], size: [0.5, 3.5, 6.3], material: 'core.pbr_collegiate_rubble', tint: '#fffaed', when: { stone: 'buff' } },
-      { kind: 'tile', tile: 'gothic.hall_tower_front', x: 0, y: 0, z: 2, rotation: 0, surfaces: { floor: { role: 'trim' }, walls: { material: 'core.pbr_limestone', tint: '#f4f0ea' }, solids: { role: 'stone' }, underside: { role: 'trim' }, trim: { role: 'trim' } }, when: { front: 'framed', stone: 'buff' } },
+      { kind: 'tile', tile: 'gothic.hall_tower_front', x: 0, y: 0, z: 2, rotation: 0, surfaces: { floor: { role: 'trim' }, walls: { material: 'core.pbr_limestone_buff', tint: '#f4f0ea' }, solids: { role: 'stone' }, underside: { role: 'trim' }, trim: { role: 'trim' } }, when: { front: 'framed', stone: 'buff' } },
       { kind: 'block', name: 'Framed porch: wall with the doorway', position: [-2.85, 0, 8], size: [0.5, 3.5, 8], material: 'core.pbr_collegiate_rubble', tint: '#fffaed', doorways: [{ style: 'door_round', at: -1.2 }], when: { front: 'framed', stone: 'buff' } },
     ],
   },
