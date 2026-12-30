@@ -4648,8 +4648,8 @@
     "displayName": "Figured Damask, Red",
     "category": "Fabric",
     "pattern": "damask",
-    "base": "#4f121c",
-    "accent": "#742330",
+    "base": "#5b1721",
+    "accent": "#892d3c",
     "scale": 0.8,
     "shine": 0.15,
     "surface": "plaster"
