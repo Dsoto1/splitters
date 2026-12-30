@@ -531,7 +531,7 @@ export function roundRoofMesh(seed, size, g, look, level) {
 
 const SPINES = ['#5a3324', '#6b4226', '#7a5230', '#4a2a1c', '#8a6a3c', '#5c2a22', '#3f3a2a', '#6e5a3a', '#2f3b33', '#9a845a'];
 
-/** The press's crown, foot and ends near by: a moulded cornice, a plinth's bead, two fielded panels on each end. In the plain boxes' places. */
+/** The press's crown, foot and ends near by: a moulded cornice, two fielded panels on each end. In the plain boxes' places. */
 function pressMouldings(m, { X, z0, z1, top, wood }) {
   // The cornice from the frieze up: [how far out of the case, height].
   const line = [[0.012, top - 0.215], [0.012, top - 0.19], [0.03, top - 0.18], [0.034, top - 0.11], [0.05, top - 0.095], [0.074, top - 0.05], [0.08, top - 0.045], [0.08, top]];
@@ -549,10 +549,9 @@ function pressMouldings(m, { X, z0, z1, top, wood }) {
   quadN(m, t[0], t[1], t[2], t[3], [0, 1, 0], scale3(wood, 0.9));
   const u = ring([0.012, top - 0.215]);
   quadN(m, u[0], u[1], u[2], u[3], [0, -1, 0], scale3(wood, 0.5));
-  around([[0.014, 0], [0.014, 0.115], [0, 0.135]], 0.9, 1.05);
   for (const s of [-1, 1]) for (const [ya, yb] of [[0.24, top * 0.45], [top * 0.45 + 0.09, top - 0.3]]) {
     const at = (inset, x) => [[s * x, ya + inset, z0 + 0.09 + inset], [s * x, ya + inset, z1 - 0.09 - inset], [s * x, yb - inset, z1 - 0.09 - inset], [s * x, yb - inset, z0 + 0.09 + inset]];
-    const rows = [at(0, X + 0.0015), at(0.012, X + 0.013), at(0.03, X + 0.004), at(0.06, X + 0.012)];
+    const rows = [at(0, X - 0.0125), at(0.012, X), at(0.03, X - 0.009), at(0.06, X - 0.001)];
     for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) {
       const up = [-1, 0, 1, 0][i] * (k === 1 ? -1 : 1);
       quadN(m, rows[k][i], rows[k][(i + 1) % 4], rows[k + 1][(i + 1) % 4], rows[k + 1][i], [s, up * 0.4, 0], scale3(wood, 1.1 + 0.35 * up));
@@ -639,8 +638,10 @@ export function pressMesh(seed, size, g, look, level) {
   const side = 0.07;
   // Carcass: plinth, ends, spine, cornice.
   box(m, [-X, 0, z0], [X, 0.14, z1], tone(1), ['ny']);
-  box(m, [-X, 0.14, z0 + 0.02], [-X + side, top - 0.2, z1 - 0.02], tone(2), ['ny', 'py']);
-  box(m, [X - side, 0.14, z0 + 0.02], [X, top - 0.2, z1 - 0.02], tone(3), ['ny', 'py']);
+  // (Near by the ends stand 13 mm back, and their panels rise to the case's own plane: a shot strikes nothing outside its box.)
+  const set = level === 0 ? 0.013 : 0;
+  box(m, [-X + set, 0.14, z0 + 0.02], [-X + side, top - 0.2, z1 - 0.02], tone(2), ['ny', 'py']);
+  box(m, [X - side, 0.14, z0 + 0.02], [X - set, top - 0.2, z1 - 0.02], tone(3), ['ny', 'py']);
   box(m, [-X + side, 0.14, zc - 0.02], [X - side, top - 0.2, zc + 0.02], scale3(wood, 0.5), ['ny', 'py', 'nx', 'px']);
   if (level > 0) {
     box(m, [-X - 0.04, top - 0.2, z0 - 0.04], [X + 0.04, top - 0.07, z1 + 0.04], tone(4), []);
@@ -730,7 +731,7 @@ const landAt = ([x, y, z], ph) => Math.sin(3.1 * x + ph[0]) * Math.sin(2.7 * y +
 
 /** The globe's colour there: shoals by the coast and deep sea, green lowland, the land's own colour, hills. */
 function globeTint(v, { sea, land }) {
-  if (v < 0) return mix3(mix3(sea, hex('#d3dcc6'), 0.45), scale3(sea, 0.62), clamp01(-v / 0.3));
+  if (v < 0) return mix3(mix3(sea, hex('#d3dcc6'), 0.32), scale3(sea, 0.74), clamp01(-v / 0.3));
   const low = mix3(land, hex('#7f8f55'), 0.55);
   return v < 0.25 ? mix3(low, land, v / 0.25) : mix3(land, scale3(land, 0.52), clamp01((v - 0.25) / 0.5));
 }
@@ -782,7 +783,7 @@ function fineGlobe(m, { R, cy, ring, rr, h, wood, brass, sea, land, ph }) {
       if (k < rows - 1) face([a, d, c]);
     }
     // The meridian: a flat brass ring from pole to pole, upright through the middle.
-    const [n, r0, r1, t] = [20, R + 0.004, R + 0.026, 0.009];
+    const [n, r0, r1, t] = [20, R + 0.004, R + 0.019, 0.007];
     for (let i = 0; i < n; i++) {
       const [a, b] = [i, i + 1].map((k) => (k / n) * Math.PI * 2);
       const p = (w, r, z) => [Math.sin(w) * r, cy + Math.cos(w) * r, z];
@@ -794,12 +795,12 @@ function fineGlobe(m, { R, cy, ring, rr, h, wood, brass, sea, land, ph }) {
     // The scale printed on the horizon ring's top.
     for (let i = 0; i < 24; i++) {
       const [a, b] = [i, i + 1].map((k) => (k / 24) * Math.PI * 2);
-      const p = (w, r) => [Math.cos(w) * r, ring + 0.0325, Math.sin(w) * r];
-      quadN(m, p(a, R + 0.035), p(b, R + 0.035), p(b, rr - 0.028), p(a, rr - 0.028), [0, 1, 0], hex(i % 2 ? '#d9cba4' : '#b9a578'));
+      const p = (w, r) => [Math.cos(w) * r, ring + 0.03, Math.sin(w) * r];
+      for (const [r0, r1, c] of [[R + 0.02, R + 0.033, wood], [R + 0.033, rr - 0.03, hex(i % 2 ? '#d9cba4' : '#b9a578')], [rr - 0.03, rr - 0.018, wood]]) quadN(m, p(a, r0), p(b, r0), p(b, r1), p(a, r1), [0, 1, 0], c);
     }
   });
-  lathe(m, [[R + 0.02, ring - 0.03], [rr - 0.018, ring - 0.03], [rr, ring - 0.014], [rr, ring + 0.014], [rr - 0.018, ring + 0.03], [R + 0.02, ring + 0.03]], 24, () => wood, { hard: [0, 1, 2, 3, 4] });
-  const rows = [[0, 0.024], [0.03, 0.036], [0.07, 0.026], [0.16, 0.034], [0.24, 0.044], [0.32, 0.03], [0.8, 0.043], [0.86, 0.028], [0.9, 0.044], [1, 0.044]];
+  lathe(m, [[R + 0.02, ring - 0.03], [rr - 0.018, ring - 0.03], [rr, ring - 0.018], [rr, ring + 0.018], [rr - 0.018, ring + 0.03]], 24, () => wood, { hard: [0, 1, 2, 3] });
+  const rows = [[0, 0.024], [0.03, 0.036], [0.07, 0.026], [0.16, 0.034], [0.24, 0.042], [0.32, 0.029], [0.8, 0.041], [0.86, 0.027], [0.9, 0.04], [1, 0.04]];
   for (let k = 0; k < 4; k++) {
     const a = Math.PI / 4 + (k * Math.PI) / 2;
     const [c, s] = [Math.cos(a), Math.sin(a)];

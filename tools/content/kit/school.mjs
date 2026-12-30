@@ -82,7 +82,7 @@ export function chalkboardMesh(seed, size, g, look, level) {
   box(m, [-X, 0, back], [X, ly, front + ledge], tone(scale3(frameC, 0.9), 2), ['nz']);
   if (level === 0) {
     // A lip along the ledge's edge, chalk and a duster behind it.
-    box(m, [-X, ly, front + ledge - 0.009], [X, ly + 0.009, front + ledge], scale3(frameC, 1.1), ['ny']);
+    box(m, [-X, ly, front + ledge - 0.009], [X, ly + 0.005, front + ledge], scale3(frameC, 1.1), ['ny']);
     chalkAndDuster(m, X, ly, front, front + ledge - 0.009, hex(look.chalk ?? '#e8e6dc'), r);
   }
   return m;

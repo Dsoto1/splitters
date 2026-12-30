@@ -1,7 +1,33 @@
-# The campus's plain pieces: what to draw again (KIT-REFRESH, campus share)
+# The campus's plain pieces, drawn again (KIT-REFRESH, campus share)
 
-30 December 2026. The list only; nothing is drawn yet. The owner, 29 December: "any kenny assets that were just recreated 1-1 in house should be refreshed to actually look
+30 December 2026. The owner, 29 December: "any kenny assets that were just recreated 1-1 in house should be refreshed to actually look
 good and as if it belongs here."
+
+## Drawn again
+
+The lead chose ten by how they look up close: school wall, honours, wall crest, globe, notice board, washstand, chandelier, tall library cases, chalkboard, iron fence; and the blocks on the
+filing cabinets became archive boxes. Ids, looks, sizes, boxes and the number of materials (one each) are as before. Near shapes: `tools/content/kit/paintwork.mjs`
+(paintings, map, plates, crest, sheets) and `fittings.mjs` (washstand, chalkboard, chandelier, fence); books and globe in `library.mjs`.
+
+High: [walls](2026-12-30-campus-refresh/high-walls.jpg), [rooms](2026-12-30-campus-refresh/high-rooms.jpg), [library, classroom, fence](2026-12-30-campus-refresh/high-more.jpg). Low:
+[walls](2026-12-30-campus-refresh/low-walls.jpg), [rooms and fence](2026-12-30-campus-refresh/low-rooms.jpg). Before on the left, from the same spot.
+
+@@TABLE@@
+
+What shots strike (`compare-pieces.mts`, old model against new; the map, portraits, honours, crest, chalkboard and chandelier collide with nothing):
+
+@@COVER@@
+
+- People's and bots' ground and bots' sight are the same for all of them.
+- The iron fence's bars stay square and as thick as they were. Round ones of the same width let 14 % of the shots by that had struck before, 34 % from the worst side, so the new shape is in
+  the collars, heads and post caps.
+- Changed along, since they are built from these: `kit.room.sink_pair`, `kit.room.office`, `kit.school.pictures` (its officers), `kit.bookcase.double` and `press`, `kit.fence.iron_broken`.
+- The honours board's first look was a dark shape without a face; it has a painted officer now. Its test said it should stay as it was and says otherwise now.
+- Names on the map and boards are the invented ones the boards had; nothing on the notice board or in the running hand can be read. The chalkboard says GEOMETRY and a² + b² = c².
+- Files: 1.3 MB more in all, before compression.
+- Not touched, by the lead's word: closet fronts, toilet, trophy case, fireplace, serving line, drinks, the cadets' desk, the oak doors.
+
+## The list they were chosen from
 
 Every kit kind on St. Jasper's (120 kinds, 1,488 placements) that Helper 2's branch hasn't changed was photographed where it stands, at eye height on High, and looked at.
 Left out unseen: tables, chairs, benches, flags, cars, the cannon, the window wall; also roofs and the building's windows. Low wasn't looked at.
@@ -33,7 +59,7 @@ Counts are places on the campus, those inside the room sets included.
 | 16 | `kit.shop.drink_station` | 3 | coloured drums, square taps | shaped jugs and taps |
 | 17 | `kit.board.notice` | 1 | wood grain on the paper | paper with lines and pins |
 
-**My ten: rows 1 to 10.** Rows 11, 14 and 17 are mostly one setting (no wood grain on paint and paper) and could ride along.
+The ten proposed were rows 1 to 10; the ten drawn are named above.
 
 Not on the list, and why:
 

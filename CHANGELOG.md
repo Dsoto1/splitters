@@ -9,6 +9,7 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - The room furniture (armchairs, sofas, chairs, desks, tables, bookcases, cabinets, wall shelves, bins, beds) is drawn again: rounded cushions, turned and tapered legs, panelled drawers and doors; their looks differ in form too. Size and cover are as before.
 - Wooden and framed crates, the open bin, cartons, narrow track, the conveyor and the concrete barrier are drawn again: separate boards, bolted steel, soft cardboard, slanting stripes. Size and cover are as before.
+- School and hall pieces are drawn again: painted portraits, the wall map, honours boards, the crest, the globe, notice boards, washstands, the candle chandelier, tall library cases, chalkboards and the iron fence; archive boxes stand on the filing cabinets. Size and cover are as before.
 - Pipes, factory machines, the control console, hoppers, warning signs, traffic cones, factory crates and stone walls are drawn again: round flanges and bolts, louvres and portholes, braced crates with shipping labels, laid stones. Size and cover are as before.
 - Chairs, shelves, lamps, consoles, crates, wagons and other furniture on 57 maps are pieces of our own now, 105 kinds of them; cover, ways and health are as before.
 - MapMaker: Rubble, Brick Rubble, a Concrete Block, a Broken Barrier, a Stone Altar, a stout Column, a Wide Container and Hanging Moss of our own, in three looks each.

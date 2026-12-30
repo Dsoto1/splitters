@@ -272,7 +272,7 @@ export function railingMesh(seed, size, g, look, level) {
     const top = HAND ? h - HAND : h - tip - (i % 2 ? g.bar * 1.5 : 0);
     // (The bar stays square and as thick as it was: a round one let a third more rounds by. A collar on every other, a cast head on all.)
     f.bx(m, u - a, yLow, -a, u + a, top, a, metal, tip ? ['ny', 'py'] : ['ny']);
-    if (tip) castHead(m, u, top, a, tip, i % 2 ? null : yLow + (yHigh - yLow) * 0.62, metal);
+    if (tip) castHead(m, u, top, a, tip, i % 2 || broken ? null : yLow + (yHigh - yLow) * 0.62, metal);
   }
   return m;
 }

@@ -272,7 +272,7 @@ export function islandMap(m, X, y0, y1, z, look, level) {
     plate(-sx, s0, sx, s1, z + 0.004, water(0.5, 0.8));
     ISLES.slice(0, level >= 2 ? 3 : 5).forEach((isle, k) => {
       const pts = coastOf(isle, level >= 2 ? 6 : k < 2 ? 14 : 7);
-      patch(m, pts, isle, z + 0.008 + k * 0.0012, (x, y) => (x === isle[0] && y === isle[1] ? mix3(high, ridge, 0.4) : mix3(low, sand, 0.35)));
+      patch(m, pts, isle.slice(0, 2), z + 0.008 + k * 0.0012, (x, y) => (x === isle[0] && y === isle[1] ? mix3(high, ridge, 0.4) : mix3(low, sand, 0.35)));
     });
     return;
   }
@@ -408,19 +408,19 @@ export function crestInRelief(m, W, H, outline, P, { field, metal, silver }) {
     }
     // The book: its cover's edge, a page bent up from the spine, lines on it.
     const [bw, by, bh] = [X * 0.44, H * 0.2, H * 0.135];
-    put([[0, by - 0.012], [s * (bw + 0.014), by + bh * 0.2 - 0.012], [s * (bw + 0.014), by + bh * 1.25], [0, by + bh]], 4, scale3(field, s > 0 ? 1.25 : 0.8));
+    put([[0, by - 0.012], [s * (bw + 0.014), by + bh * 0.2 - 0.012], [s * (bw + 0.014), by + bh * 1.25], [0, by + bh]], 2, scale3(field, s > 0 ? 1.25 : 0.8));
     const leaf = (t, u) => [s * bw * t, by + bh * (0.12 * Math.sin(t * 2.6) + 0.13 * t + 0.04) + bh * 0.94 * u];
     for (let i = 0; i < 3; i++) {
       const tone = (t) => scale3(hex('#efe6cd'), (s > 0 ? 1 : 0.78) * (0.55 + 0.62 * Math.sin(Math.min(1, t * 1.15 + 0.12) * 1.7)));
       const [t0, t1] = [i / 3, (i + 1) / 3];
-      put([leaf(t0, 0), leaf(t1, 0), leaf(t1, 1), leaf(t0, 1)], 4.4, (x) => tone(Math.abs(x) / bw));
+      put([leaf(t0, 0), leaf(t1, 0), leaf(t1, 1), leaf(t0, 1)], 3, (x) => tone(Math.abs(x) / bw));
     }
     for (let i = 0; i < 4; i++) {
       const u = 0.2 + i * 0.19;
-      put([leaf(0.16, u), leaf(0.84 - 0.16 * (i % 2), u), leaf(0.84 - 0.16 * (i % 2), u + 0.055), leaf(0.16, u + 0.055)], 4.8, hex('#6d6350'));
+      put([leaf(0.16, u), leaf(0.84 - 0.16 * (i % 2), u), leaf(0.84 - 0.16 * (i % 2), u + 0.055), leaf(0.16, u + 0.055)], 4, hex('#6d6350'));
     }
   }
-  put([[-0.007, H * 0.2 - 0.012], [0.007, H * 0.2 - 0.012], [0.007, H * 0.335 + 0.006], [-0.007, H * 0.335 + 0.006]], 4.8, scale3(metal, 1.2));
+  put([[-0.007, H * 0.2 - 0.012], [0.007, H * 0.2 - 0.012], [0.007, H * 0.335 + 0.006], [-0.007, H * 0.335 + 0.006]], 4, scale3(metal, 1.2));
 }
 
 /**

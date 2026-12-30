@@ -711,7 +711,8 @@ describe('kit-prop generator', () => {
     const f = families.find((x) => x.id === 'kit.sign.honours');
     expect(f.variants.map((v) => v.name)).toEqual(['bronze', 'officer', 'captain', 'navigator', 'roll']);
     // (The last hangs a board of names in the sitter's place.)
-    const [bronze, ...painted] = f.variants.filter((v) => v.name !== 'roll').map((v) => f.lods.map((_, level) => KINDS.honours(v.seed, f.size, f.generator, v.look, level)));
+    // (The first was a dark shape without a face until the campus refresh of 2026-12-30.)
+    const painted = f.variants.filter((v) => v.name !== 'roll').map((v) => f.lods.map((_, level) => KINDS.honours(v.seed, f.size, f.generator, v.look, level)));
     // Its canvas: the corners in the middle, facing the room. How far apart they read the detail picture (m), and their darkest and lightest tone.
     const middle = (m) => {
       const at = Array.from({ length: m.P.length / 3 }, (_, i) => i).filter((i) => Math.abs(m.P[i * 3]) < 0.3201 && m.P[i * 3 + 1] > 0.3 && m.P[i * 3 + 1] < 1.3 && m.N[i * 3 + 2] > 0.9 && m.P[i * 3 + 2] > 0.031 && Math.abs(m.P[i * 3 + 2] - 0.044) > 1e-6);
@@ -720,10 +721,8 @@ describe('kit-prop generator', () => {
       return { corners: at.length, tones: Math.max(...tone) - Math.min(...tone), reads };
     };
     for (const level of [0, 1]) {
-      expect(Math.min(...middle(bronze[level]).reads), "the first variant's picture is as it was").toBeGreaterThan(0.5);
-      expect(middle(bronze[level]).tones, 'a figure as dark as its ground').toBeLessThan(0.05);
       for (const [k, officer] of painted.entries()) {
-        const at = `${f.variants[k + 1].name}, level ${level}`;
+        const at = `${f.variants[k].name}, level ${level}`;
         expect(Math.max(...middle(officer[level]).reads), `${at}: the canvas reads one spot of the picture`).toBeLessThan(0.02);
         expect(officer[level].detail.length, at).toBe((officer[level].P.length / 3) * 2);
         expect(middle(officer[level]).tones, at).toBeGreaterThan(0.3);

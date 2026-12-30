@@ -2948,8 +2948,8 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
     for (const [x, w2, c] of [[-0.76, 0.3, '#a8875a'], [-0.36, 0.34, '#8d7048'], [0.6, 0.32, '#a8875a']]) {
       const [zb, zc2, card] = [z0 + 0.1, z0 + 0.45, hex(c)];
       const put = () => {
-        box(m, [x - w2 / 2 + 0.008, H, zb + 0.008], [x + w2 / 2 - 0.008, H + 0.18, zc2], card, ['ny', 'py']);
-        box(m, [x - w2 / 2, H + 0.17, zb], [x + w2 / 2, H + 0.24, zc2 + 0.01], scale3(card, 1.16));
+        box(m, [x - w2 / 2 + 0.008, H, zb + 0.008], [x + w2 / 2 - 0.008, H + 0.17, zc2], card, ['ny', 'py']);
+        box(m, [x - w2 / 2, H + 0.17, zb], [x + w2 / 2, H + 0.24, zc2 + 0.01], scale3(card, 1.16), ['ny']);
         if (!fine) return;
         const face = (u0, v0, u1, v1, c2) => quadN(m, [x + u0, H + v0, zc2 + 0.003], [x + u1, H + v0, zc2 + 0.003], [x + u1, H + v1, zc2 + 0.003], [x + u0, H + v1, zc2 + 0.003], [0, 0, 1], c2);
         face(-0.07, 0.03, 0.07, 0.095, hex('#e6e1d0'));
@@ -3155,7 +3155,7 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
     const H = 1.6;
     const z = -Z + 0.03;
     for (const y of [0.03, H - 0.03]) cyl(m, 0, y, z, -X - 0.06, X + 0.06, 0.024, level < 2 ? 8 : 4, wood, { caps: '01' });
-    if (fine) hangingCord(m, 0.8, H - 0.02, z - 0.01, 0.2, hex('#8a7a5c'));
+    hangingCord(m, 0.8, H - 0.02, z - 0.01, 0.2, hex('#8a7a5c'));
     islandMap(m, X, 0.04, H - 0.04, z, look, level);
     return done();
   }
