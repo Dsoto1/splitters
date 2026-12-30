@@ -70,6 +70,8 @@
       "storagetank": 200000, "watertower": 200000, "armytruck": 200000
     },
     "triangles": {
+      "litwindow": [760, 360, 180],
+      "cragface": [1100, 420, 60], "cragend": [1100, 420, 150], "cragboulder": [180, 90, 40],
       "boxtruck": [1800, 560, 330],
       "bookwall": [1200, 400, 180], "curtains": [1000, 260, 90], "longcaseclock": [300, 200, 100], "libraryladder": [160, 140, 60], "manorchandelier": [900, 450, 380],
       "toplantern": [720, 200, 72], "streetlamp": [800, 220, 90], "steelframe": [1600, 200, 150], "shaftcolumn": [800, 280, 50], "pipesection": [1300, 264, 80], "hearth": [900, 150, 60], "coinpile": [1500, 240, 60], "railpanel": [190, 44, 38], "framestand": [240, 90, 56], "transitcase": [480, 112, 20], "cargobox": [616, 74, 12], "hoopvessel": [1220, 334, 92], "muckskip": [612, 120, 58], "portalframe": [684, 180, 112],
