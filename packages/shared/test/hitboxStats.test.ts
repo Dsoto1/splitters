@@ -34,7 +34,7 @@ import {
   type PlayerInput,
 } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
-import { makeMap } from './helpers.ts';
+import { makeMap, wearPick } from './helpers.ts';
 // The manifests' checker keeps its own copy of the stat ranges (tools/content/character-manifests.mjs).
 // @ts-expect-error: a plain .mjs tool without types
 import { STAT_RANGES } from '../../../tools/content/character-manifests.mjs';
@@ -80,6 +80,7 @@ function pair(look?: string, at: [number, number, number] = [12, 0, 4], extra: P
   const d = new Driver(match);
   const a = match.addHuman('a', 'core.dale')!;
   const b = match.addHuman('b', look)!;
+  wearPick(match, b);
   a.move = { pos: { x: 0, y: 0, z: 4 }, velY: 0, grounded: true };
   b.move = { pos: { x: at[0], y: at[1], z: at[2] }, velY: 0, grounded: true };
   b.yaw = Math.atan2(a.move.pos.x - b.move.pos.x, a.move.pos.z - b.move.pos.z);

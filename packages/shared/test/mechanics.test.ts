@@ -26,7 +26,7 @@ import {
   type PlayerInput,
 } from '../src/index.ts';
 import { Match, heldWeapon, initNavigation, type Combatant } from '../src/match.ts';
-import { makeMap } from './helpers.ts';
+import { makeMap, wearPick } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
@@ -71,6 +71,7 @@ function duel(targets: [number, number, number][], weaponId: string) {
   const d = new Driver(match);
   const a = match.addHuman('a')!;
   const others = targets.map((_, i) => match.addHuman(`t${i}`)!);
+  for (const c of others) wearPick(match, c);
   // Spawns are picked by distance from enemies, so place everyone by hand.
   a.move = { pos: { x: 0, y: 0, z: 4 }, velY: 0, grounded: true };
   targets.forEach((t, i) => (others[i]!.move = { pos: { x: t[0], y: t[1], z: t[2] }, velY: 0, grounded: true }));
