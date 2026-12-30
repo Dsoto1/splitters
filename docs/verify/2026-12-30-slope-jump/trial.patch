@@ -1,0 +1,65 @@
+diff --git a/packages/shared/src/sim/movement.ts b/packages/shared/src/sim/movement.ts
+index ca447741d4..eb84c68b55 100644
+--- a/packages/shared/src/sim/movement.ts
++++ b/packages/shared/src/sim/movement.ts
+@@ -8,7 +8,7 @@ import { passageLinks } from './passages.ts';
+ import { CHUTE_GLIDER, CHUTE_PARACHUTE, chuteVelY, chuteWish, wantsChute, type ChuteKind } from './parachute.ts';
+ import { grabZipline, rideZipline, startRide, ziplineLinks, mapZiplines, type Zipline } from './zipline.ts';
+ import { hypot } from '../math.ts';
+-import { JUMP_FEEL, MANTLE, MOVE_CARRY, SLIDE, canStartMove, stepLean, dodgeDirection, dodgeMove, dodgeTicks, mantleLedge } from './moves.ts';
++import { JUMP_FEEL, MANTLE, MOVE_CARRY, SLIDE, TRIAL, canStartMove, stepLean, dodgeDirection, dodgeMove, dodgeTicks, mantleLedge } from './moves.ts';
+ 
+ // The buttons, the input and the quick messages live in inputs.ts (the menu reads them without the movement code).
+ import { PRESS_BUTTONS, STATE_BUTTONS, OPTION_BUTTONS, BUTTON_CAMERA_ROOM, BUTTON_JUMP, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_USE, BUTTON_ALT, BUTTON_THROW, BUTTON_SPRINT, BUTTON_CROUCH, BUTTON_PRONE, ADS_SPEED, BUTTON_RESPAWN, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, BUTTON_SHOULDER_LEFT, BUTTON_SHOULDER_CUT, BUTTON_AUTO_RELOAD, BUTTON_USE_HOLD, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, BUTTON_DODGE, QUICK_MESSAGES, QUICK_MESSAGE_KEYS, SAY_FOLLOW, SAY_HOLD, PING, PING_KINDS, PING_KIND_BASE, pingKindOf, EMOTE_DANCE, ALL_BUTTONS, type PlayerInput, type PingKind } from './inputs.ts';
+@@ -572,10 +572,12 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
+         vz = quantize(vz + cos * (push - along));
+       }
+       mantled = true;
+-    } else if ((state.grounded || coyote > 0) && ((jump && !mantleHeld) || (buffer > 0 && state.grounded && stance === 0 && !state.dodge))) {
++      TRIAL.saw?.('mantle', state);
++    } else if ((state.grounded ? !TRIAL.firm || TRIAL.firm(physics, state.pos, radius) : coyote > 0) && ((jump && !mantleHeld) || (buffer > 0 && state.grounded && stance === 0 && !state.dodge))) {
+       // A jump: from the ground, or within the grace after walking off a ledge; pressed now, or a moment before landing.
+       velY = PLAYER.jumpSpeed * (env.jump ?? 1);
+       hopped = true;
++      TRIAL.saw?.('jump', state);
+     } else if (jump && env.airJumps && !state.grounded && !state.jumpHeld && (state.airJumps ?? 0) < env.airJumps) {
+       // Double jump: a fresh press in the air kicks you up again.
+       velY = PLAYER.jumpSpeed * 0.9 * (env.jump ?? 1);
+@@ -623,6 +625,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
+       break;
+     }
+   }
++  if (TRIAL.creep && state.grounded && moved.grounded && !hopped && !mantled && !ladder && !chest && moved.feet.y > state.pos.y + 1e-4 && !TRIAL.creep(physics, state.pos, radius) && !TRIAL.creep(physics, moved.feet, radius)) moved = { feet: { ...state.pos }, grounded: true, movedY: 0 };
+   let grounded = moved.grounded;
+   if (grounded && velY < 0) velY = 0;
+   // Bumped a ceiling while rising. (Climbing onto a ledge, a wall that leans out makes the body slide along it and rise a
+@@ -685,7 +688,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
+   let jb = 0;
+   if (!ladder && !chest && !chute) {
+     if (!grounded) {
+-      if (state.grounded) coy = velY <= 0 && !hopped && !mantled ? JUMP_FEEL.coyote : 0;
++      if (state.grounded) coy = velY <= 0 && !hopped && !mantled && (!TRIAL.firm || TRIAL.firm(physics, state.pos, radius)) ? JUMP_FEEL.coyote : 0;
+       else coy = hopped || mantled || airJumped ? 0 : Math.max(0, coyote - 1);
+     }
+     // (Kept through the tick that lands; used, or dropped, on the first tick that starts on the ground.)
+diff --git a/packages/shared/src/sim/moves.ts b/packages/shared/src/sim/moves.ts
+index aba2e3226f..093be0be0b 100644
+--- a/packages/shared/src/sim/moves.ts
++++ b/packages/shared/src/sim/moves.ts
+@@ -226,6 +226,8 @@ export function stepLean(physics: PhysicsWorld, feet: Vec3, yaw: number, stance:
+  * jump on flat ground still hops each landing, as it always did). Its state is in MoveState (jd, jb, coy, mh), stepped
+  * by the host and client prediction alike; none of it is on the wire.
+  */
++/** TRIAL ONLY (docs/verify/2026-12-30-slope-jump): never on main. */
++export const TRIAL: { firm: ((p: PhysicsWorld, at: Vec3, r: number) => boolean) | null; top: ((p: PhysicsWorld, over: Vec3, down: number) => boolean) | null; creep: ((p: PhysicsWorld, at: Vec3, r: number) => boolean) | null; saw: ((what: 'jump' | 'mantle', s: { pos: Vec3; grounded: boolean }) => void) | null } = { firm: null, top: null, creep: null, saw: null };
+ export const JUMP_FEEL = {
+   /** Ticks a press in the air is kept for the landing (0.1 s). */
+   buffer: 6,
+@@ -283,6 +285,7 @@ export function mantleLedge(physics: PhysicsWorld, feet: Vec3, yaw: number, grou
+   const down = physics.raycastWorld(over, { x: 0, y: -1, z: 0 }, reach + 0.05 - MANTLE.min * k * 0.5);
+   if (down === null || down < 0.02) return null;
+   const rise = reach + 0.05 - down;
++  if (TRIAL.top && !TRIAL.top(physics, over, down)) return null;
+   if (rise < MANTLE.min * k || rise > reach) return null;
+   // Room on top (or, for low cover, room to pass over it): a body standing just past the lip.
+   const top = { x: feet.x + fx * (face + radius + 0.05), y: feet.y + rise + 0.02, z: feet.z + fz * (face + radius + 0.05) };
