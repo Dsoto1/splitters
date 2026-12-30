@@ -4,7 +4,7 @@
 import { cross, norm, sub } from '../env/mesh.mjs';
 import { noise3 } from '../env/noise.mjs';
 import { rng as stream } from '../env/rng.mjs';
-import { clamp01, hex, mix3, quadN, scale3, triN } from './geom.mjs';
+import { box, clamp01, hex, mix3, quadN, scale3, triN } from './geom.mjs';
 import { piece } from './oddments.mjs';
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -19,22 +19,23 @@ export const leafEdgeMesh = piece((m, seed, size, g, look, level) => {
   const [w, h, d] = size;
   const [X, Z] = [w / 2, d / 2];
   const [leaf, dark, tip, band] = [look.leaf, look.dark, look.tip, look.band].map(hex);
-  const rows = [[Z - 0.022, 1, 1, 1], [0, 1, 0.86, 1.12], [-Z, -1, 0.72, 1]].slice(0, level === 2 ? 2 : 3); // [z, the side it is seen from, how light, how long]
-  if (level === 2) rows[1] = [-Z, -1, 0.72, 1];
-  rows.forEach(([z0, face, light, long], k) => {
-    const n = Math.round(w * g.leaves[level] * (k && level < 2 ? 1.45 : 1)); // (the rows behind have more and plainer leaves)
+  const rows = [[Z - 0.022, 1, 1, 1], [0, 1, 0.86, 1.12], [-Z + 0.01, -1, 0.72, 1]].slice(0, level === 2 ? 2 : 3); // [z, the side it is seen from, how light, how long]
+  if (level === 2) rows[1] = [-Z + 0.01, -1, 0.72, 1];
+  rows.forEach(([row, face, light, long], k) => {
+    const n = w * (k && level < 2 ? 2 * Math.round(g.leaves[level] * 0.725) : g.leaves[level]); // (an even number to the metre; the rows behind have more and plainer leaves)
     const pitch = w / n;
     const r = rng(seed + 17 * k);
     const half = k % 2 === 1; // (this row stands half a leaf along)
-    const ends = rng(seed + 900 + k); // both halves of a leaf cut at the end: one leaf
+    const ends = rng(g.ends + k); // both halves of a leaf cut at the end: one leaf, in either length and every look
     const joint = [ends(0.45, 0.8), ends(0.9, 1.05)];
     for (let i = 0; i < n + (half ? 1 : 0); i++) {
       const cut = half && (i === 0 || i === n);
       const x = -X + (i + (half ? 0 : 0.5)) * pitch;
       const [share, shade] = cut ? joint : [half && i === 2 ? 1 : r(0, 0.85), r(0.8, 1.15)]; // (one leaf to the foot of the box in either length, so both are drawn to one scale)
       const end = h - Math.min(h, lerp(g.drop[0], g.drop[1], share) * long);
+      const z0 = row - face * (i % 2) * [0.006, 0.014, 0.02][level]; // (every other leaf lies behind its neighbours)
       const sway = cut ? 0 : r(-0.7, 0.7) * pitch;
-      const out = face > 0 ? Math.min(Z, z0 + (k ? 0.03 : 0.012)) : -Z;
+      const out = face > 0 ? z0 + (k ? 0.03 : 0.022) : z0;
       const [a, b] = [pitch * 0.5, pitch * (level < 2 ? 0.46 : 0.6)]; // (half its width at the band and lower down)
       const turn = cut ? 0 : r(-0.35, 0.35) * pitch; // (it hangs a little turned)
       const keep = (v) => Math.min(X, Math.max(-X, v));
@@ -44,7 +45,7 @@ export const leafEdgeMesh = piece((m, seed, size, g, look, level) => {
       const fold = 0.007 * face;
       if (k && level < 2) {
         const [l, q] = [cut && i === 0 ? 0 : 1, cut && i === n ? 0 : 1];
-        const at = (o, y, e, z) => [keep(x + o + e), y, face > 0 ? Math.min(Z, Math.max(-Z, z)) : -Z];
+        const at = (o, y, e, z) => [keep(x + o + e), y, face > 0 ? z : z0];
         const [t0, t1, m0, m1] = [at(0, h - 0.05, -a * l, z0), at(0, h - 0.05, a * q, z0), at(sway * 0.4, mid, -b * l, out - turn), at(sway * 0.4, mid, b * q, out + turn)];
         quadN(m, t0, t1, m1, m0, [0, 0, face], c);
         triN(m, m0, m1, at(sway, end, 0, out), [0, 0, face], c);
@@ -78,12 +79,12 @@ export const leafEdgeMesh = piece((m, seed, size, g, look, level) => {
 
 /**
  * A plain dyed cloth hung by its top hem, in soft upright folds that open towards its foot. `g.folds`: how many; `g.rows`: where its lines of points lie at
- * each level, from the foot (0) to the top (1). Both sides lie in one sheet. `look`: `cloth`, `hem`.
+ * each level, from the foot (0) to the top (1). Both sides lie in one sheet. `look`: `cloth`, `hem`, `cord`.
  */
 export const dyeClothMesh = piece((m, seed, size, g, look, level) => {
   const [w, h, d] = size;
   const [X, Z] = [w / 2, d / 2];
-  const [cloth, hem] = [look.cloth, look.hem].map(hex);
+  const [cloth, hem, cord] = [look.cloth, look.hem, look.cord].map(hex);
   const r = rng(seed);
   const n1 = noise3(seed + 5);
   // Folds of unequal widths and depths: a crest, its sides, a hollow.
@@ -105,7 +106,7 @@ export const dyeClothMesh = piece((m, seed, size, g, look, level) => {
     const open = level === 2 ? 0 : 0.42 + 0.58 * clamp01((1 - t) * 1.6);
     const sag = 0.018 * Math.abs(Math.sin(u * Math.round(w * 2) * Math.PI)) * t ** 6;
     const foot = level === 2 ? 0 : 0.014 * (1 + n1(u * w * 2.2, 0.4, 2)) * (1 - t) ** 4;
-    return [lerp(-X, X, u) + 0.012 * (1 - t) * n1(u * 5, 0, 7) * Math.min(1, u * 8, (1 - u) * 8), h * t - sag + foot, f * open * Z * 0.97];
+    return [lerp(-X, X, u) + 0.012 * (1 - t) * n1(u * 5, 0, 7) * Math.min(1, u * 8, (1 - u) * 8), h * t - sag + foot, 0.008 + f * open * (Z - 0.022)];
   };
   const P = rows.map((t) => plan.map((c) => point(c, t)));
   // Rounded: each corner takes the mean of the faces round it.
@@ -125,8 +126,14 @@ export const dyeClothMesh = piece((m, seed, size, g, look, level) => {
     const id = P.map((row, j) => row.map((p, i) => m.vertex(p, scale3(N[j][i], k), [0, 0], colour(i, j, k))));
     for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i + 1 < plan.length; i++) {
       const q = [id[j][i], id[j][i + 1], id[j + 1][i + 1], id[j + 1][i]];
-      if (k > 0) m.quad(...q); else m.quad(...q.reverse());
+      if (k > 0) m.quad(...q); else m.quad(q[0], q[3], q[2], q[1]); // (cut along the same diagonal as the front, or the back shows through at a fold's edge)
     }
+  }
+  // Loops of cord at the points it hangs from: they reach the wall, the cloth stays a finger's breadth clear of it (its hollows flickered through the wall's face).
+  const loops = Math.round(w * 2);
+  if (level < 2) for (let i = 0; i <= loops; i++) {
+    const x = Math.min(X - 0.012, Math.max(0.012 - X, lerp(-X, X, i / loops)));
+    box(m, [x - 0.012, h - 0.03, -Z], [x + 0.012, h, 0.004], cord, level ? ['nz', 'pz', 'ny'] : ['nz', 'pz']);
   }
 });
 
@@ -148,7 +155,7 @@ export const vineStrandsMesh = piece((m, seed, size, g, look, level) => {
     const on = (t) => [x0 + sway * Math.sin(ph + t * 5) * Math.min(1, t * 3), lerp(h, end, t), z0 * Math.min(1, 0.4 + t)];
     const shade = r(0.85, 1.12);
     const segs = [3, 2, 1][level];
-    const wide = [0.006, 0.007, 0.009][level];
+    const wide = [0.007, 0.008, 0.01][level];
     for (let q = 0; q < segs; q++) {
       const [a, b] = [on(q / segs), on((q + 1) / segs)];
       const [wa, wb] = [wide * (1 - (0.6 * q) / segs), wide * (1 - (0.6 * (q + 1)) / segs)];

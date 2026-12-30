@@ -22,13 +22,14 @@
         "kind": "leafedge",
         "leaves": [
           12,
-          7,
+          8,
           6
         ],
         "drop": [
           0.31,
           0.47
-        ]
+        ],
+        "ends": 91000
       },
       "lods": [
         {
@@ -97,13 +98,14 @@
         "kind": "leafedge",
         "leaves": [
           12,
-          7,
+          8,
           6
         ],
         "drop": [
           0.31,
           0.47
-        ]
+        ],
+        "ends": 91000
       },
       "lods": [
         {
@@ -120,7 +122,7 @@
         {
           "index": 0,
           "name": "palm_green",
-          "seed": 91011,
+          "seed": 91111,
           "look": {
             "leaf": "#5f8a3c",
             "dark": "#2f4a24",
@@ -131,7 +133,7 @@
         {
           "index": 1,
           "name": "palm_dry",
-          "seed": 91012,
+          "seed": 91112,
           "look": {
             "leaf": "#b0935a",
             "dark": "#6d5430",
@@ -142,7 +144,7 @@
         {
           "index": 2,
           "name": "thatch",
-          "seed": 91013,
+          "seed": 91113,
           "look": {
             "leaf": "#8d7a55",
             "dark": "#4d402b",
@@ -206,8 +208,9 @@
           "name": "indigo",
           "seed": 91021,
           "look": {
-            "cloth": "#34508c",
-            "hem": "#2a4175"
+            "cloth": "#3d5b9b",
+            "hem": "#304a82",
+            "cord": "#a08a62"
           }
         },
         {
@@ -216,7 +219,8 @@
           "seed": 91022,
           "look": {
             "cloth": "#a8402f",
-            "hem": "#8a3225"
+            "hem": "#8a3225",
+            "cord": "#a08a62"
           }
         },
         {
@@ -225,7 +229,8 @@
           "seed": 91023,
           "look": {
             "cloth": "#d3a43a",
-            "hem": "#b3882c"
+            "hem": "#b3882c",
+            "cord": "#a08a62"
           }
         },
         {
@@ -234,7 +239,8 @@
           "seed": 91024,
           "look": {
             "cloth": "#e9e2d0",
-            "hem": "#d6cdb7"
+            "hem": "#d6cdb7",
+            "cord": "#a08a62"
           }
         }
       ]
@@ -291,37 +297,41 @@
         {
           "index": 0,
           "name": "indigo",
-          "seed": 91021,
+          "seed": 91121,
           "look": {
-            "cloth": "#34508c",
-            "hem": "#2a4175"
+            "cloth": "#3d5b9b",
+            "hem": "#304a82",
+            "cord": "#a08a62"
           }
         },
         {
           "index": 1,
           "name": "madder",
-          "seed": 91022,
+          "seed": 91122,
           "look": {
             "cloth": "#a8402f",
-            "hem": "#8a3225"
+            "hem": "#8a3225",
+            "cord": "#a08a62"
           }
         },
         {
           "index": 2,
           "name": "weld",
-          "seed": 91023,
+          "seed": 91123,
           "look": {
             "cloth": "#d3a43a",
-            "hem": "#b3882c"
+            "hem": "#b3882c",
+            "cord": "#a08a62"
           }
         },
         {
           "index": 3,
           "name": "undyed",
-          "seed": 91024,
+          "seed": 91124,
           "look": {
             "cloth": "#e9e2d0",
-            "hem": "#d6cdb7"
+            "hem": "#d6cdb7",
+            "cord": "#a08a62"
           }
         }
       ]
@@ -369,9 +379,9 @@
           "seed": 91031,
           "look": {
             "stem": "#6a5a38",
-            "leaf": "#4f8038",
-            "young": "#8fb552",
-            "dark": "#2c5128"
+            "leaf": "#5e9440",
+            "young": "#a3c860",
+            "dark": "#386334"
           }
         },
         {
@@ -427,18 +437,18 @@
         {
           "index": 0,
           "name": "green",
-          "seed": 91031,
+          "seed": 91131,
           "look": {
             "stem": "#6a5a38",
-            "leaf": "#4f8038",
-            "young": "#8fb552",
-            "dark": "#2c5128"
+            "leaf": "#5e9440",
+            "young": "#a3c860",
+            "dark": "#386334"
           }
         },
         {
           "index": 1,
           "name": "autumn",
-          "seed": 91032,
+          "seed": 91132,
           "look": {
             "stem": "#5c4630",
             "leaf": "#a9632d",
