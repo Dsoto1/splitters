@@ -1004,6 +1004,11 @@ function wornBoardsPaint(u: number, v: number, b: RGB, a: RGB): RGB {
 
 /** A leaf of the damask: its midrib as points, half as wide as `wide` in its middle, pointed at its tip. */
 type DamaskLeaf = { rib: readonly (readonly [number, number])[]; wide: number };
+/** The box round each leaf (left, right, foot, top): outside it nothing is in the leaf. Without it a colour took 4 s to draw, the game standing still. */
+const damaskBox = (l: DamaskLeaf) => {
+  const [xs, ys] = [l.rib.map((p) => p[0]), l.rib.map((p) => p[1])];
+  return [Math.min(...xs) - l.wide, Math.max(...xs) + l.wide, Math.min(...ys) - l.wide, Math.max(...ys) + l.wide] as const;
+};
 /** A curved midrib from `a` by way of `c` to `b`. */
 const damaskRib = (a: readonly [number, number], c: readonly [number, number], b: readonly [number, number]) =>
   Array.from({ length: 9 }, (_, i) => { const t = i / 8; const s = 1 - t; return [s * s * a[0] + 2 * s * t * c[0] + t * t * b[0], s * s * a[1] + 2 * s * t * c[1] + t * t * b[1]] as const; });
@@ -1023,16 +1028,21 @@ const DAMASK_LEAVES: readonly DamaskLeaf[] = [
   { rib: damaskRib([0.008, -0.2], [0.055, -0.25], [0.095, -0.315]), wide: 0.02 },
   { rib: damaskRib([0, -0.17], [0, -0.27], [0, -0.385]), wide: 0.021 },
 ];
-/** How far inside the leaf (x, y) is (above 0: in it), and how near its midrib. */
+const DAMASK_BOXES = DAMASK_LEAVES.map(damaskBox);
+/** How far inside the leaf (x, y) is (above 0: in it; how far outside isn't told), and how near its midrib. */
 function damaskLeaf(x: number, y: number, l: DamaskLeaf): [inside: number, rib: number] {
   let [inside, rib] = [-1, 1];
   const n = l.rib.length - 1;
+  const reach = l.wide * l.wide;
   for (let i = 0; i < n; i++) {
     const [ax, ay] = l.rib[i]!;
     const [bx, by] = l.rib[i + 1]!;
     const [dx, dy] = [bx - ax, by - ay];
     const t = clamp01(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy));
-    const d = Math.hypot(x - ax - dx * t, y - ay - dy * t);
+    const [ox, oy] = [x - ax - dx * t, y - ay - dy * t];
+    const far = ox * ox + oy * oy;
+    if (far > reach) continue; // (Farther from the midrib than the leaf is wide anywhere.)
+    const d = Math.sqrt(far);
     const along = (i + t) / n;
     const w = l.wide * Math.sin(Math.PI * along ** 0.75) ** 0.8;
     if (w - d > inside) [inside, rib] = [w - d, d];
@@ -1047,7 +1057,7 @@ function damaskFigure(u: number, v: number): number {
   if (Math.abs(x) > half(y)) [x, y] = [fract(u + 0.5) - 0.5, fract(v + 0.5) - 0.5];
   x = Math.abs(x);
   const slope = -0.285 * 2 * Math.PI * Math.sin(2 * Math.PI * y) + 0.035 * 6 * Math.PI * Math.sin(6 * Math.PI * y);
-  const edge = (half(y) - x) / Math.hypot(1, slope);
+  const edge = (half(y) - x) / Math.sqrt(1 + slope * slope);
   // The ogee's ribbon, scalloped inside, a thin line down its middle.
   const scallop = 0.0045 * Math.abs(Math.sin(y * 22 * Math.PI));
   if (edge < 0.021 + scallop) return edge < 0.004 ? 0 : 1;
@@ -1063,13 +1073,15 @@ function damaskFigure(u: number, v: number): number {
     }
   }
   let [best, rib] = [-1, 1];
-  for (const l of DAMASK_LEAVES) {
-    const [i, r] = damaskLeaf(x, y, l);
+  for (let k = 0; k < DAMASK_LEAVES.length; k++) {
+    const [left, right, foot, top] = DAMASK_BOXES[k]!;
+    if (x < left || x > right || y < foot || y > top) continue;
+    const [i, r] = damaskLeaf(x, y, DAMASK_LEAVES[k]!);
     if (i > best) [best, rib] = [i, r];
   }
   if (best > 0) return rib < 0.0028 && best > 0.006 ? 0 : 1;
   // Small buds between the leaves and the ribbon.
-  for (const [bx, by, r] of [[0.045, -0.375, 0.01], [0.05, 0.37, 0.01], [0.2, 0.2, 0.011], [0.265, -0.2, 0.011], [0.405, 0.03, 0.013], [0.39, 0.075, 0.009]] as const) if (Math.hypot(x - bx, y - by) < r) return 1;
+  for (const [bx, by, r] of [[0.045, -0.375, 0.01], [0.05, 0.37, 0.01], [0.2, 0.2, 0.011], [0.265, -0.2, 0.011], [0.405, 0.03, 0.013], [0.39, 0.075, 0.009]] as const) if ((x - bx) * (x - bx) + (y - by) * (y - by) < r * r) return 1;
   return 0;
 }
 /** Damask: leaves and a fruit in an ogee, the figure (the accent) woven a tone off the ground (the base), its threads lying the other way. */

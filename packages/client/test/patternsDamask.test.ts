@@ -26,6 +26,15 @@ describe('Figured Damask', () => {
     }
   });
 
+  it('is drawn about as quickly as the slowest other pattern: the game stands still meanwhile', () => {
+    // (It took 4 s a colour, 13 times the graffiti; a ratio, so that a slow machine changes nothing.)
+    const ms = (id: string) => {
+      const def = coreMaterials.all().find((m) => m.id === id)!;
+      return Math.min(...[1, 2, 3].map((k) => { const from = performance.now(); materialPixels({ ...def, id: `test.time_${id}_${k}` }, 128); return performance.now() - from; }));
+    };
+    expect(ms('core.damask_red') / ms(coreMaterials.all().find((m) => m.pattern === 'graffiti')!.id)).toBeLessThan(6);
+  });
+
   it('wraps both ways: no seam where the tile meets itself', () => {
     let [seamX, seamY, inside] = [0, 0, 0];
     for (let k = 0; k < S; k++) {
