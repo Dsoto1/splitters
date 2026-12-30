@@ -1,4 +1,51 @@
-# Gothic manor, step 6: storm dusk, oak floor, deep red
+# Gothic manor, step 7: the front
+
+30 December 2026. A draft for the lead; only the outside is new. `steps.json`, `setup.json` and `make.ts` build this step. **The play file `gothic-manor.json` is still step 6** (its lists are at commit 5c627e6d5).
+
+![Mockup, step 6 on High, now on High, now on Low, from the gate](front.jpg)
+
+*Above: the mockup and step 6 on High. Below: now on High and on Low. A player's eye and field of view at the gate; two soldiers in dark clothes, on the walk and on the steps. Software renderer.*
+
+**The gate moved.** It stood in the southeast and looked at the house askew. The south side already had what the mockup shows: the entrance hall in the middle, the chapel to the right. The gate, walk and steps now lead straight to it.
+
+- Right wing a storey higher under a steep gable, with a two-storey bay window
+- Centre gable with three tall pointed windows over a doorway 2 m deep, in three stepped orders; the door is one bay further west
+- Round turret with a pointed slate roof, two dormers, four chimneys on the front and one behind
+- Six steps between low walls, low hedges, open iron gates, lanterns, two bare trees; a gable and cross on the chapel
+- Grey stone with pale corners instead of brown; 19:57 with cloud 0.55 instead of 0.9
+- **A fault of step 6 mended:** the two slopes of the east range's roof leaned outwards and made a valley instead of a ridge
+
+No new piece was needed: blocks, the pointed window, the turret roof, the fence, lamps and trees we have.
+
+| From the gate, two soldiers | Step 6 | Now |
+|---|---|---|
+| Draws, High / Low | 139 / 77 | 144 / 79 |
+| Shadow casters, High | 277 | 286 |
+| Triangles, High / Low | 337,000 / 230,000 | 374,000 / 252,000 |
+| Picture time in software, High / Low | 717 / 517 ms | 933 / 633 ms |
+| Things in the map / lights | 1,283 / 47 | 1,566 / 51 |
+
+The two gates are different places, so this compares view with view, not the same camera. **Picture time is up by 30 and 23 %**, measured once each; the house now fills the picture where there was sky and grass. A real graphics card has to say what that means.
+
+**Ways:** 28 places all reach each other in all four states of the levers and the study floor. Library to gate 42 m (51 before).
+
+| Bots, 6 against 6, 5 minutes, seeds 1 and 2 | Step 6 | Now |
+|---|---|---|
+| Team Deathmatch, west : east | 62:59, 73:78 | 56:60, 74:83 |
+| Deathmatch, downs | 120, 137 | 115, 136 |
+| Deathmatch, first hit | 2 and 1.5 s | 1.9 and 2.8 s |
+| King of the Hill, west : east | 162:79, 139:115 | 168:103, 144:101 |
+| No way found | 3 in one Deathmatch | 1 in one Deathmatch |
+
+The pace is the same as before. King of the Hill still leans west, and that waits for its own pass. In one Deathmatch of each step a bot didn't find a way for a moment.
+
+**What is weak:** the windows are pale yellow, the mockup's are amber. The soldier on the dark walk is hard to see. The walk is black and doesn't shine. The doorway shows the red wall of the hall, which looks like a red door from afar. The windows on the centre gable, the turret, the dormers and the right wing are lit panes on a closed wall: from inside there is no window there. The south rooms lost six windows, three on each floor, and three pairs of curtains. The chapel is dark. The stones on the front are large. The clouds are grey where the mockup's are blue.
+
+Not tested: split screen, Medium, MapMaker's import of this step, a real player.
+
+---
+
+# Step 6: storm dusk, oak floor, deep red
 
 30 December 2026. A private preview for MERGER-FIVE. Nothing in `maps/` is touched, no format number. The map is made from a blank one with 1,654 of MapMaker's own steps (`steps.json`), plus the things and rules a map maker sets by hand (`setup.json`). It uses five new kit pieces that aren't on main yet ([PIECES.md](PIECES.md)).
 
