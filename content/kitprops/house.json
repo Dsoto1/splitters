@@ -1734,9 +1734,10 @@
    "id": "kit.house.washer",
    "displayName": "Washing Machine, Solid",
    "category": "Home",
-   "assetVersion": 1,
+   "assetVersion": 2,
    "notes": {
-    "1": "First version (29 December 2026): the washing machine 4 cm wider, stopping a round as the old one did (class concrete by `cast_iron`), and it does not break. The size and the box of the old Washing Machine (`prop.hm_washer`)."
+    "1": "First version (29 December 2026): the washing machine 4 cm wider, stopping a round as the old one did (class concrete by `cast_iron`), and it does not break. The size and the box of the old Washing Machine (`prop.hm_washer`).",
+    "2": "Drawn again (look only) with `kit.appliance.washer`, whose generator it shares: a rolled rim round glass that bulges, a pressed strip with a soap drawer, a dial with marks, a flap at the foot. Size, solid and looks as before."
    },
    "size": [
     0.791,

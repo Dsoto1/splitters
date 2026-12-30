@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  ADDED_CHARACTERS,
   CHALLENGES,
   CLASS_KILL_GOALS,
   LEVEL_DRIP_TO,
@@ -145,6 +146,17 @@ describe('unlocks (owner, 2026-11-29: LittleBigPlanet-style)', () => {
     expect(lockOf('character', u.id, progress(old))).toBeNull();
     // (It is one of the challenges' places, as before.)
     expect(u.src).toBe('challenge');
+  });
+
+  it("no character's unlock moves when the roster grows: a new one gets its own level (ADDED_CHARACTERS)", () => {
+    const kept = JSON.parse(readFileSync(new URL('./unlocksKept.json', import.meta.url), 'utf8')) as Record<string, unknown>;
+    const now = Object.fromEntries(UNLOCKS.filter((u) => u.kind === 'character' && !ADDED_CHARACTERS.some((a) => a.id === u.id)).map((u) => [u.id, u.how]));
+    expect(now).toEqual(kept);
+    // Each added one is on the roster, once, on a level.
+    for (const a of ADDED_CHARACTERS) {
+      expect(CORE_LOOKS.find((l) => l.id === a.id)?.name, a.id).toBe(a.name);
+      expect(UNLOCKS.filter((u) => u.kind === 'character' && u.id === a.id).map((u) => u.how), a.id).toEqual([a.how]);
+    }
   });
 
   it('the Story carries about a third of the characters (owner, 2026-12-13), its own maps first, nothing unearnable', () => {

@@ -1,0 +1,32 @@
+{
+  "id": "meshy_poodle",
+  "kind": "character",
+  "use": "player",
+  "order": 329,
+  "name": "Dee Bellylaff",
+  "look": "core.poodle",
+  "group": "animals",
+  "blood": "red",
+  "nameTheme": "dog",
+  "bio": "Two shows a night. Opens with a joke, closes the round.",
+  "body": "male",
+  "notes": "New 2026-12-30 (owner, 2026-12-30: two Toys and three Animalia; Animalia). From the owner's Drive (\"ts_poodle_comedian\" in its name): save it as meshy_poodle.glb. Rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used. Named by the owner (2026-12-30); bio is ours. Licence: Meshy, owned: the owner's own Meshy model (standing rule: characters from the owner's Drive are their own Meshy creations, owner 2026-11-22).",
+  "source": {
+    "license": "owned",
+    "author": "The owner (Meshy, owner's account)",
+    "date": "2026-12-30",
+    "url": null
+  },
+  "finish": {
+    "metallic": 0.1,
+    "roughness": 0.6
+  },
+  "fixes": {
+    "triangles": 12000,
+    "headShare": 0.16,
+    "handsShare": 0.1,
+    "normalSize": 1024,
+    "lod": 0.25,
+    "feet": true
+  }
+}

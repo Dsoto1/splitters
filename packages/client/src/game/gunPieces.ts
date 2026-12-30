@@ -136,7 +136,8 @@ export async function attachPieces(gun: TransformNode, weapon: string, own: bool
   const painted = p.finish && FINISHES[p.finish] && FINISH_GUNS[weapon] ? finishGun(scene, gun, meshes, weapon, p.finish) : undefined;
   const seats = pieceSeats(weapon, p);
   if (!seats.length) return painted;
-  const came = await Promise.allSettled(seats.map((s) => load(modelOf(s.piece))));
+  // (Hidden while it waits for the others: it stands on no gun yet, but at the map's middle.)
+  const came = await Promise.allSettled(seats.map((s) => load(modelOf(s.piece)).then((n) => (n.setEnabled(false), n))));
   const nodes = came.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
   // (The gun went while they loaded, or one of them didn't come.)
   if (gun.isDisposed() || nodes.length < seats.length) {

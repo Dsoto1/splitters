@@ -34,6 +34,8 @@ export interface RenderFace {
   flat: Vec3[];
   /** The normal before the turn (always along an axis). */
   flatNormal: Vec3;
+  /** Where it takes its light from, if not from its own normal (WorldBox.lit). */
+  lit?: Vec3;
 }
 
 /** One place where two boxes' faces lie in the same plane, facing the same way, and overlap. */
@@ -873,7 +875,7 @@ function clipAcrossFrames(boxes: readonly WorldBox[], groups: readonly Group[], 
     for (const piece of pieces) {
       if (width(piece) <= EPS) continue;
       const corners = piece.map((q) => to3(pl, q));
-      out.push({ box: f.box, corners, normal: f.normal, flat: corners.map((p) => flatOf(b, p)), flatNormal: f.flatNormal });
+      out.push({ box: f.box, corners, normal: f.normal, flat: corners.map((p) => flatOf(b, p)), flatNormal: f.flatNormal, ...(f.lit ? { lit: f.lit } : {}) });
     }
   }
   return out;
@@ -964,7 +966,7 @@ function clipInOthers(boxes: readonly WorldBox[], groups: readonly Group[], face
       continue;
     }
     const b = boxes[f.box]!;
-    for (const corners of cut) out.push({ box: f.box, corners, normal: f.normal, flat: corners.map((p) => flatOf(b, p)), flatNormal: f.flatNormal });
+    for (const corners of cut) out.push({ box: f.box, corners, normal: f.normal, flat: corners.map((p) => flatOf(b, p)), flatNormal: f.flatNormal, ...(f.lit ? { lit: f.lit } : {}) });
   }
   return out;
 }
@@ -1175,7 +1177,9 @@ export function visibleFaces(boxes: readonly WorldBox[], draw: (i: number) => bo
         const fn = flatNormalOf(b, normal);
         out.push({ box: m.i, corners: world, normal, flat: world.map((p) => flatOf(b, p)), flatNormal: fn });
       }
-      if (f.strip) strips.add(out[out.length - 1]!);
+      const made = out[out.length - 1]!;
+      if (b.lit && Math.abs(made.normal[1]) > 0.5) made.lit = b.lit;
+      if (f.strip) strips.add(made);
     }
   }
   return clipInOthers(boxes, groups, clipAcrossFrames(boxes, groups, out, frameOf, strips));

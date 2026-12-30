@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHARACTER_GROUP_ALIASES, CHARACTER_NEIGHBOURS, CHARACTER_BRANCHES, CHARACTER_COLLECTIONS, CHARACTER_GROUPS, CORE_LOOKS, EXPERIMENTAL_SECTION, characterSectionOf, characterTier, getLook, NPC_LOOKS, PICKABLE_LOOKS, PLAYER_NPC_LOOKS, RETIRED_LOOKS, validLookId, characterSections, lookVariants, pickableLooks, CHARACTER_GROUP_LABELS, encodeLook, isCharacterGroup, lookBranch, lookForBot, lookGroup } from '../src/index.ts';
+import { signatureOf } from '../src/sim/roulette.ts';
 // @ts-expect-error: a plain .mjs tool without types
 import { BRANCHES, COLLECTIONS, GROUPS, readManifests } from '../../../tools/content/character-manifests.mjs';
 
@@ -53,6 +54,17 @@ describe("Character Select's groups", () => {
 
   it("bots still get built-in looks", () => {
     for (let i = 0; i < CORE_LOOKS.length; i++) expect(isCharacterGroup(lookGroup(lookForBot(i)))).toBe(true);
+  });
+
+  it('Vex Scrapjaw is one of the Machines, last in their row, with the gun and the names he had (owner, 2026-12-29)', () => {
+    const rows = characterSections(PICKABLE_LOOKS.map((l) => ({ ...l, group: lookGroup(l.id)! }))).filter((r) => r.looks.some((l) => l.id === 'core.apexscrapper'));
+    expect(rows.map((r) => r.id)).toEqual(['machines']);
+    const listed = CHARACTER_NEIGHBOURS.filter((n) => n.includes('core.apexscrapper'));
+    expect(listed.length).toBe(1);
+    expect(listed[0]!.at(-1)).toBe('core.apexscrapper');
+    expect(listed[0]).toContain('core.t350');
+    expect(getLook('core.apexscrapper')).toMatchObject({ name: 'Vex Scrapjaw', nameTheme: 'robot', seesInDark: true });
+    expect(signatureOf('core.apexscrapper')).toBe('core.plasma');
   });
 
   it('sorts what each character is', () => {
@@ -175,7 +187,7 @@ describe("Character Select's groups", () => {
     expect(ids.indexOf('toys')).toBe(ids.indexOf('animals') + 1);
     expect(CHARACTER_GROUP_LABELS.toys).toBe('Toys');
     const toys = CORE_LOOKS.filter((l) => l.group === 'toys');
-    expect(toys.map((l) => l.id).sort()).toEqual(['core.brickman', 'core.cymbalmonkey', 'core.greenarmy', 'core.jackinthebox', 'core.ragdoll', 'core.teddy', 'core.toysoldier', 'core.windupbot']);
+    expect(toys.map((l) => l.id).sort()).toEqual(['core.brickman', 'core.cymbalmonkey', 'core.greenarmy', 'core.jackinthebox', 'core.ragdoll', 'core.rustydoll', 'core.tatterdoll', 'core.teddy', 'core.toysoldier', 'core.windupbot']);
     for (const t of toys) expect(t.branch, t.id).toBeUndefined();
   });
 
@@ -190,13 +202,13 @@ describe("Character Select's groups", () => {
     }
     const historical = sections.find((s) => s.id === 'historical')!.looks.map((l) => l.id);
     // The owner's Character Manager order (2026-11-29): Genghis Khan before Julius Caesar, then the famous real people.
-    // Seven more (owner, 2026-12-28), each by birth among them; Albert Einstein stays at the row's end.
-    const famous = ['core.khan', 'core.caesar', 'core.cleopatra', 'core.joanofarc', 'core.davinci', 'core.washington', 'core.franklin', 'core.abe', 'core.tesla', 'core.roosevelt', 'core.annieoakley', 'core.rasputin', 'core.houdini', 'core.churchill', 'core.patton', 'core.ameliaearhart', 'core.einstein'];
+    // Seven more (owner, 2026-12-28) and three (owner, 2026-12-29), each by birth among them; Albert Einstein stays at the row's end.
+    const famous = ['core.khan', 'core.caesar', 'core.cleopatra', 'core.wallace', 'core.joanofarc', 'core.davinci', 'core.nobunaga', 'core.washington', 'core.franklin', 'core.mozart', 'core.abe', 'core.tesla', 'core.roosevelt', 'core.annieoakley', 'core.rasputin', 'core.houdini', 'core.churchill', 'core.patton', 'core.ameliaearhart', 'core.einstein'];
     expect(historical.slice(historical.indexOf(famous[0]!), historical.indexOf(famous[0]!) + famous.length)).toEqual(famous);
     // The age of sail: the pirates together after Mesoamerica (owner, 2026-11-28; kept in the save of 2026-11-29).
     expect(historical.slice(historical.indexOf('core.eagleclan') + 1, historical.indexOf('core.eagleclan') + 4)).toEqual(['core.piratecaptain', 'core.firstmate', 'core.femalepirate']);
     // The famous real people by their real names (owner, 2026-11-28).
-    expect(famous.map((id) => getLook(id).name)).toEqual(['Genghis Khan', 'Julius Caesar', 'Cleopatra', 'Joan of Arc', 'Leonardo da Vinci', 'George Washington', 'Benjamin Franklin', 'Abraham Lincoln', 'Nikola Tesla', 'Theodore Roosevelt', 'Annie Oakley', 'Rasputin', 'Harry Houdini', 'Winston Churchill', 'George S. Patton', 'Amelia Earhart', 'Albert Einstein']);
+    expect(famous.map((id) => getLook(id).name)).toEqual(['Genghis Khan', 'Julius Caesar', 'Cleopatra', 'William Wallace', 'Joan of Arc', 'Leonardo da Vinci', 'Oda Nobunaga', 'George Washington', 'Benjamin Franklin', 'Wolfgang Amadeus Mozart', 'Abraham Lincoln', 'Nikola Tesla', 'Theodore Roosevelt', 'Annie Oakley', 'Rasputin', 'Harry Houdini', 'Winston Churchill', 'George S. Patton', 'Amelia Earhart', 'Albert Einstein']);
     expect(getLook('core.shaka').name).toBe('Shaka Mpande');
     // The vikings first (the save of 2026-12-01); the famous real people last, Albert Einstein at the end, Lt. Percival Thornbury after Themba Ironspear (the second save of 2026-12-01); every Historical character in the row's own list.
     const pickable = historical.filter((id) => PICKABLE_LOOKS.some((l) => l.id === id));

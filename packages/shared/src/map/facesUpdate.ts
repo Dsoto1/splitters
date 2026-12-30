@@ -133,7 +133,8 @@ function sameBox(a: WorldBox, b: WorldBox): boolean {
     (a.roll ?? 0) === (b.roll ?? 0) &&
     (a.surface?.material ?? '') === (b.surface?.material ?? '') &&
     (a.surface?.tint ?? '') === (b.surface?.tint ?? '') &&
-    !a.roof === !b.roof
+    !a.roof === !b.roof &&
+    [0, 1, 2].every((i) => a.lit?.[i] === b.lit?.[i])
   );
 }
 

@@ -46,4 +46,7 @@ export const CHARACTER_LOADOUTS: Readonly<Record<string, readonly string[]>> = {
   'core.davinci': ['core.crossbow'],
   'core.houdini': ['core.covert_pistol'],
   'core.rasputin': ['core.revolver'],
+  'core.wallace': ['core.battle_axe'],
+  'core.nobunaga': ['core.katana'],
+  'core.mozart': ['core.flintlock_pistol'],
 };

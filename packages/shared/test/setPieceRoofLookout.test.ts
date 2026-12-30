@@ -74,3 +74,35 @@ describe('setpiece.roof_lookout', () => {
     }
   });
 });
+
+// Its sister on a lawn (St. Jasper's Heritage Court, 29 December 2026): the same wall two steps up.
+describe('setpiece.honors_wall', () => {
+  const lawn = (): MapDocument => {
+    const map = { ...makeMap([], [[-60, 0, -60]]), terrain: newTerrain(160, 2, [0, 0], 'grass') };
+    const r = loadMap(serializeMap({ ...map, setPieces: [{ id: 'wall', piece: 'setpiece.honors_wall', x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'gothic' }] }));
+    if (!r.ok) throw new Error(r.issues.filter((i) => i.severity === 'error').map((i) => i.message).join('; '));
+    return r.map;
+  };
+
+  it('players of every size and bots walk up its two steps from the front and both ends, along it and down again', () => {
+    const map = lawn();
+    const own = buildMapGeometry(map).filter((b) => b.sourceId?.includes('wall'));
+    expect(own.length).toBeGreaterThan(20);
+    expect(Math.max(...own.map((b) => b.max[1]))).toBeLessThan(5);
+    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    const nav = NavWorld.build(buildMapGeometry(map), mapTerrainMesh(map), navLinks(map.entities, physics));
+    const [front, west, east] = [V(0, 0, -4), V(-6, 0, 2.2), V(6, 0, 2.2)];
+    const [mid, left, right] = [V(0, 0.4, 2.1), V(-2.6, 0.4, 2.1), V(2.6, 0.4, 2.1)];
+    for (const [a, b] of [[front, mid], [west, left], [east, right], [left, right], [mid, front]] as const) {
+      for (const [size, { scale }] of Object.entries(BODY_SIZES)) {
+        const collider = physics.createPlayerCollider();
+        let s: MoveState = { pos: V(a.x, a.y + 0.02, a.z), velY: 0, grounded: true };
+        for (let i = 0; i < 360 && Math.hypot(b.x - s.pos.x, b.z - s.pos.z) > 0.3; i++) s = stepMovement(physics, collider, s, { ...emptyInput(i), forward: 1, yaw: Math.atan2(b.x - s.pos.x, b.z - s.pos.z) }, 1, undefined, 1, { scale });
+        expect(Math.hypot(b.x - s.pos.x, b.z - s.pos.z), `${size}: ${JSON.stringify(a)} to ${JSON.stringify(b)}`).toBeLessThan(0.35);
+        expect(Math.abs(s.pos.y - b.y), size).toBeLessThan(0.1);
+        const end = nav.findPath(a, b, 0, false, 0, false, scale > 1.1)?.at(-1);
+        expect(end && Math.hypot(end.x - b.x, end.y - b.y, end.z - b.z), `a bot's way, ${size}`).toBeLessThan(0.6);
+      }
+    }
+  });
+});

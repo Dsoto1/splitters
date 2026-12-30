@@ -4,8 +4,9 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { PATH_LOOKS, coreMaterials, pathBaseLift, pathDrawLevels, pathDrawn, racePath, roadStrip, roadSurfaceY, trackGeometry, type MapDocument } from '@tiletrigger/shared';
+import { PATH_LOOKS, coreMaterials, pathBaseLift, pathDrawLevels, pathDrawn, racePath, roadStrip, roadSurfaceY, trackGeometry, type MapDocument, type TerrainData } from '@tiletrigger/shared';
 import type { MapStyler } from './mapMeshes.ts';
+import { withSides } from './pathSkirt.ts';
 import { ribbonTriangles, type RibbonGround, type RibbonRows, type RibbonTriangles } from './ribbonTriangles.ts';
 import type { FloorsOverWalks, RibbonMesh } from './underFloors.ts';
 
@@ -166,11 +167,11 @@ export function flat(scene: Scene, name: string, hex: string, zOffset: number, g
 /**
  * A mesh along the road from rows of points across it (see roadStrip), optionally only the stretches `keep` accepts
  * (dashes, curb stripes); `ground`: the ground it lies on, so that it follows it between its points too (ribbonTriangles);
- * `ends`: what takes away the parts under floors (endsAt).
+ * `ends`: what takes away the parts under floors (endsAt); `sides`: its edges go down to the ground (pathSkirt.ts).
  */
-export function strip(scene: Scene, name: string, road: RibbonRows, material: StandardMaterial, uv?: (col: number, s: number) => [number, number], keep?: (s: number) => boolean, ground?: RibbonGround | null, ends?: Ends): Mesh {
+export function strip(scene: Scene, name: string, road: RibbonRows, material: StandardMaterial, uv?: (col: number, s: number) => [number, number], keep?: (s: number) => boolean, ground?: RibbonGround | null, ends?: Ends, sides = false): Mesh {
   const mesh = new Mesh(name, scene);
-  if (layStrip(mesh, road, uv, keep, ground, ends)) mesh.material = material;
+  if (layStrip(mesh, road, uv, keep, ground, ends, sides)) mesh.material = material;
   return mesh;
 }
 
@@ -179,15 +180,16 @@ type Ends = (ribbon: RibbonMesh) => RibbonMesh;
 export const endsAt = (floors: FloorsOverWalks | undefined, above = 0): Ends | undefined => floors && ((ribbon) => floors.cut(ribbon, above));
 
 /** A strip's corners and triangles put on its mesh, new or drawn before (false: it has none). */
-export function layStrip(mesh: Mesh, road: RibbonRows, uv?: (col: number, s: number) => [number, number], keep?: (s: number) => boolean, ground?: RibbonGround | null, ends?: Ends): boolean {
-  return put(mesh, ribbonTriangles(road, uv, keep, ground), ends);
+export function layStrip(mesh: Mesh, road: RibbonRows, uv?: (col: number, s: number) => [number, number], keep?: (s: number) => boolean, ground?: RibbonGround | null, ends?: Ends, sides = false): boolean {
+  return put(mesh, ribbonTriangles(road, uv, keep, ground), ends, sides ? ground?.terrain : null);
 }
 
-/** Triangles lying on the ground put on their mesh, facing up, but for what `ends` takes away (false: nothing is left). */
-function put(mesh: Mesh, { positions, uvs, indices }: RibbonTriangles, ends?: Ends): boolean {
+/** Triangles lying on the ground put on their mesh, facing up, but for what `ends` takes away, with sides down to `terrain` (false: nothing is left). */
+function put(mesh: Mesh, { positions, uvs, indices }: RibbonTriangles, ends?: Ends, terrain?: TerrainData | null): boolean {
   const whole: RibbonMesh = { positions, uvs, indices: upward(positions, indices), normals: [] };
   VertexData.ComputeNormals(positions, whole.indices, whole.normals);
-  const drawn = ends ? ends(whole) : whole;
+  const full = terrain ? withSides(whole, terrain) : whole;
+  const drawn = ends ? ends(full) : full;
   if (!drawn.indices.length) return false;
   Object.assign(new VertexData(), drawn).applyToMesh(mesh);
   return true;

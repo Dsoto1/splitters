@@ -245,4 +245,12 @@ export const WHOLE_BODY_BLOOD: Readonly<Record<string, BloodKind>> = {
   'core.davinci': 'red',
   'core.houdini': 'red',
   'core.rasputin': 'red',
+  'core.wallace': 'red',
+  'core.nobunaga': 'red',
+  'core.mozart': 'red',
+  'core.tatterdoll': 'spirit',
+  'core.rustydoll': 'spirit',
+  'core.terrier': 'red',
+  'core.poodle': 'red',
+  'core.sumopig': 'red',
 };

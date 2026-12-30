@@ -165,6 +165,21 @@ that it can see (`projectile.homing`, sim/match.ts `steer`, the swarm's rule) at
 4 m, impact 30, vehicles twice; one in the tube, 6 carried. A pickup (40 s) and in the Armory; not in a weapon set yet (a set's list moves every set's rolls and spawn guns: the owner's call where it goes). Aimed
 over the tube, no sight (content/optics.json `none`).
 
+### Swarm Launcher: how a volley looks (2026-12-29)
+
+Drawing only (`game/swarmFx.ts`; `?perfoff=swarmlook` for the look before it). Behind each rocket a narrow flame, white-hot at the
+nozzle and orange to its tip, and a thin grey trail that follows its turns and is gone in 0.15 s; at the four tubes a short flame
+each, 10 degrees off the barrel at most; three small sparks at an impact within 40 m. All flames and trails are one mesh and one draw,
+from fixed lists (64 flames within 90 m, 32 trails within 45 m, 6 volleys). Low: flames only. Reduce flashing: the tubes' flames ease
+in, smaller and dim. The Bamboo Rockets share the match's look `swarm` and keep their own exhaust: the shooter's gun says whose a
+rocket is (view.ts `swarmLaunched`). Pictures, cost and flicker figures: docs/verify/2026-12-29-swarm-look/.
+
+In your own hands (`game/swarmHeld.ts`, the same switch): a shot shoves the gun back 56 mm and up 5.4 degrees at most and it rests
+after 0.3 s, a picture only; the camera, the aim and the recoil are as they were. The model's four cyan lights are the volleys left:
+the topmost goes out first, over 0.2 s (0.5 s with Reduce flashing), and a reload fills them from the lowest by the reload's own
+clock; broken off, they show what is loaded. Dark covers over the spent ones, one mesh and one material a seat, nothing drawn with
+a full gun. Pictures: docs/verify/2026-12-30-swarm-held/.
+
 ## Gunplay (GUNPLAY_SPEC.md; status in GUNPLAY_GAPS.md)
 
 The gunplay model lives in `sim/gunplay.ts`, driven by each

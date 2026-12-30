@@ -30,7 +30,7 @@ Lane A, helper 3, 28 December 2026. **A plan, nothing built.** Approved by the o
 - **Five new values of `style`:** `dorm`, `entrance`, `chapel`, `gym`, `utility`. So a style pack can choose one through its `door` role, as it chooses the oak door today.
 - **One optional field, `parts`,** for what differs from the preset: `finish`, `handle`, `hinges`, `metal`, `threshold`, `motion`, `hinge` (left or right), `into` (which side it opens to), `top`, `number` (up to 4 characters). On a door, on a building's door and on a set piece's.
 - **Openings:** one new wall style, the pointed doorway (`door_gothic`). It is the Chapel door's second shape: `parts.top: "pointed"`; in a building the doorway says it. Each of the five has one size, its doorway's.
-- **Defaults:** without `parts`, the preset. An old style is drawn and moves as today, also after a save.
+- **Defaults:** without `parts`, the preset. An old style is drawn as today, also after a save; its body has moved as it is drawn since 29 December (below).
 - **It needs format 82.** An older page would drop `parts` when it saves. With the number it refuses instead: "This game runs a newer map format (v82; yours reads up to v81)…", and MapMaker says the same in its words.
 
 ## 3. The table both lanes read
@@ -104,3 +104,13 @@ The wall is cut to fit, as today. A plain wall gets the preset's own opening. Un
 - **Not:** widening the openings to 2 m.
 
 Past the first 14 openings of a map a **locked** door is walked up to in vain. That counts for step 7; `OPENING_BITS` stays as it is now.
+
+## The older styles move as they are drawn (DOORS-OLD-STYLES, 29 December 2026)
+
+Oak, Vault, Saloon, Arched, Painted and Portcullis were drawn swinging or rising while two unseen leaves slid into the wall for shots and bodies. They have their drawn motion in the same table now (`doorMotion`, `olderLeaves` in `sim/scenarioDefs.ts`), and the drawing takes its angle from it. Sizes, the 0.6 s, ids, settings and the map format are as before.
+
+- **On the maps:** 61 doors on nine maps. St. Jasper's: 10 Oak. Sandfall Colosseum: 16 Oak, 12 Portcullis. Vinefall Sanctum: 4 Portcullis. Market Town and Qasr Medina: 1 Portcullis each. Dustwater: 1 Saloon, 1 Vault. Serene City and Whiteout Station: 1 Vault each. The coverage map: 3 Oak, 4 Portcullis, 2 Vault, 2 Arched, 1 Saloon, 1 Painted. `packages/shared/test/oldDoorsMaps.test.ts` goes through each from both sides and stands in it, beside the bodies they had: as far as before, and none shuts on somebody.
+- **What changes in play:** an open leaf stops shots where it stands, never a body. While a door opens, a body goes through from half open on (a swing), or once there is room under it (a Portcullis). A shut Saloon door lets shots pass over it (2.11 m) and under it (0.69 m).
+- **A Vault swings a little faster** than it was drawn (0.83 s before): with its body, 0.6 s.
+- **Where a leaf meets a wall:** an Oak door and a Vault turn past a right angle, so at the end their inner edge lies a few centimetres in their own wall, as it always was drawn. Nothing on a map was moved.
+- **Not changed:** a Blast door's leaves are drawn 40 cm thick and stop shots as if 20 cm; they do slide. A Portcullis that is all the way up stops nothing, as every leaf that has gone into its wall: its lowest 30 cm, seen under the lintel, is air for shots.

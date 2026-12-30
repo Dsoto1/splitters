@@ -414,7 +414,7 @@ export function rotateCommand(doc: MapDocument, sel: Selection, catalog: TileCat
   const turned = entities.map((e): MapEntity => {
     const [x, z] = single ? [e.position[0], e.position[2]] : about(e.position[0], e.position[2]);
     const out = { ...e, position: [x, e.position[1], z] as [number, number, number] } as MapEntity;
-    if ('yaw' in out) (out as { yaw: number }).yaw = normalizeYaw(out.yaw + angle);
+    if ('yaw' in out) (out as { yaw: number }).yaw = out.kind === 'door' ? squareYaw(normalizeYaw(out.yaw + angle)) : normalizeYaw(out.yaw + angle);
     if (out.kind === 'mover') out.points = out.points.map(([px, py, pz]): [number, number, number] => { const [a, b] = turn(px, pz); return [a, py, b]; });
     // Plane routes, like mover points, are offsets from the marker: they turn with it.
     if (out.kind === 'airplane') out.route = out.route.map(([px, pz]): [number, number] => turn(px, pz));
@@ -432,6 +432,12 @@ export function rotateCommand(doc: MapDocument, sel: Selection, catalog: TileCat
 export function addSpawnCommand(position: [number, number, number], yaw: number): { command: EditCommand; id: string } {
   const id = newId('spawn');
   return { command: { kind: 'addEntities', entities: [{ id, kind: 'spawn', position, yaw, faction: null }] }, id };
+}
+
+/** A yaw that is a quarter turn but for its rounding, as that quarter exactly: a door a hair off the grid would be taken for a slanted one (sim/scenarioDefs.ts offGrid). */
+export function squareYaw(yaw: number): number {
+  const square = Math.round(yaw / (Math.PI / 2)) * (Math.PI / 2);
+  return Math.abs(yaw - square) < 0.001 ? square + 0 : yaw;
 }
 
 export function normalizeYaw(yaw: number): number {

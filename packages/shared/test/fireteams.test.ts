@@ -469,11 +469,14 @@ const kill = (m: Match, victim: Combatant) => (m as unknown as { kill: (v: Comba
 const say = (m: Match, c: Combatant, s: number, seq: number, yaw = 0, pitch = 0, buttons = 0) => m.queueInputs(c.slot, [{ seq, forward: 0, right: 0, yaw, pitch, buttons, say: s }]);
 const place = (c: Combatant, p: Vec3) => (c.move = { pos: { ...p }, velY: 0, grounded: true });
 
+/** The bots' look (named: left to the match, the seed deals one by the character list, and a new character changes the test). */
+const LOOK = { look: 'core.vietnamsoldier' };
+
 function fireteamMatch(seed = 1, size = 5, teams: [number, number] = [6, 6]) {
   const match = new Match(yard(), { ...DEFAULT_RULES['core.tdm'], teamSizes: teams, fireteams: size, scoreLimit: 0, timeLimitSeconds: 0 }, seed);
   const filler = new BotFiller(match);
   const me = filler.join('me', undefined, teams[0] + teams[1])!;
-  for (let i = 0; i < teams[0] + teams[1] - 1; i++) match.addBot(`b${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!);
+  for (let i = 0; i < teams[0] + teams[1] - 1; i++) match.addBot(`b${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, undefined, true, LOOK);
   return { match, filler, me };
 }
 
@@ -481,7 +484,7 @@ function ctfFireteamMatch() {
   const r = loadMap(readFileSync(new URL('../../../maps/twin_spires.json', import.meta.url), 'utf8'));
   if (!r.ok) throw new Error('twin_spires failed to load');
   const match = new Match(r.map, { ...DEFAULT_RULES['core.ctf'], teamSizes: [12, 12], fireteams: 4, scoreLimit: 0, timeLimitSeconds: 0 }, 2);
-  for (let i = 0; i < 24; i++) match.addBot(`b${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!);
+  for (let i = 0; i < 24; i++) match.addBot(`b${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, undefined, true, LOOK);
   return { match };
 }
 
@@ -560,7 +563,8 @@ describe('Fireteams in a match', () => {
       const { match, me } = fireteamMatch(3);
       play(match);
       for (const c of match.combatants()) if (c !== me) place(c, at(2, 22));
-      const foe = match.combatants().find((c) => c.faction !== me.faction)!;
+      // (One of ours, whose build is known: a narrow character would stand clear of the crosshair.)
+      const foe = match.combatants().find((c) => c.faction !== me.faction && c.look === LOOK.look)!;
       place(me, at(30, 12));
       place(foe, at(40, 12 - side));
       say(match, me, 0, 1, Math.PI / 2, -0.05, buttons);

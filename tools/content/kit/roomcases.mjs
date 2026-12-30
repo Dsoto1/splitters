@@ -1,5 +1,5 @@
 // The rooms' cabinets, wall shelf and waste bin, drawn again (KIT-REFRESH, docs/coordination/2026-12-29-kit-refresh.md; the bookcases are
-// kit/roomseats.mjs). Size, solid and how each breaks are the first versions' (kit/cabinet.mjs, kit/shop.mjs); the looks of a piece differ in their
+// kit/roomseats.mjs). Size, solid and how each breaks are the first versions' (kit/cabinet.mjs and kit/shop.mjs, now gone); the looks of a piece differ in their
 // parts (`set`): fronts, pulls, what it stands on, lids.
 //
 // Game space, metres; the front is +z.

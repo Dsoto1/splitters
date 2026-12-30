@@ -1,6 +1,5 @@
 import { getItem, getWeapon, heldModel, setPickupPool, setSpawnWeapons, weaponSetInPlay, type MapDocument, type MatchRules } from '@tiletrigger/shared';
-import { versioned } from '../assetUrl.ts';
-import { MODEL_BASE } from '../content/models.ts';
+import { modelUrl } from '../content/modelUrl.ts';
 import { currentCap, heldQuality } from './deviceBudget.ts';
 import { loadGraphicsQuality } from './graphicsSettings.ts';
 
@@ -49,7 +48,7 @@ export async function prefetchMatchModels(map: MapDocument, rules: MatchRules): 
   let n = 0;
   const one = async (p: string) => {
     try {
-      const r = await fetch(versioned(`${MODEL_BASE}${p}`), { priority: 'low' } as RequestInit);
+      const r = await fetch(await modelUrl(p), { priority: 'low' } as RequestInit);
       if (r.ok) {
         await r.arrayBuffer();
         n++;

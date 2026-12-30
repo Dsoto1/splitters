@@ -292,6 +292,7 @@ describe('a slot handed straight on: what a guest of a big match is shown', () =
         for (let phase = 0; phase < 8; phase++) {
           const r = big();
           const bot = lastBot(r);
+          bot.invulnerable = true; // (as the viewer: the others' fight decides nothing here)
           place(r, bot, oldX, 12);
           r.run(24 + phase);
           // (A bot shot dead meanwhile is the next test's case.)

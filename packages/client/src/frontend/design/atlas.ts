@@ -5,16 +5,16 @@ import { keyFor } from '../../game/keyBindings.ts';
 import { nextInDirection, type Dir } from '../padNav.ts';
 import type { QuickMode } from '../quickPlay.ts';
 import { el } from '../setupControls.ts';
-import { missionToShow, objective, placeToOpen, places, sealedBy, sizeWord, timeWord, type Mission, type Place } from './atlasData.ts';
-import { atlasList, recoveryLog } from './atlasList.ts';
-import { emblem } from './atlasSigns.ts';
+import { missionToShow, objective, placeToOpen, places, sizeWord, timeWord, type Mission, type Place } from './atlasData.ts';
+import { recoveryLog } from './atlasLog.ts';
+import { cardId, sectorRows } from './atlasRows.ts';
 import { footer, header, kicker, link, lowBar, portrait, sign, title, type FootKey, type HeaderOptions } from './parts.ts';
 import './atlas.css';
 
 /**
- * Story, the Rift Atlas (docs/design/MENU_REDESIGN.md, "Story"): a sector's missions as stations on a path over the open one's map, what the chosen one
- * is and gives, how good its bots are, START MISSION; behind LIST VIEW every place there is. What is said comes from atlasData.ts; the front end has the
- * data, the player's progress and the start of a match.
+ * Story, the Rift Atlas (docs/design/MENU_REDESIGN.md, "Story"): every sector a row of mission cards (atlasRows.ts), beside them (on a phone under them)
+ * what the chosen one is and gives, how good its bots are, START MISSION; behind it all its map. What is said comes from atlasData.ts; the front end has
+ * the data, the player's progress and the start of a match.
  */
 export type Skill = 'easy' | 'normal' | 'hard';
 
@@ -41,12 +41,10 @@ export interface Someone {
 export interface AtlasKept {
   place: string | null;
   mission: number | null;
-  /** LIST VIEW is open. */
-  list: boolean;
   /** Picked here; null: as many a match says (a new player's first are easy). */
   skill: Skill | null;
 }
-export const atlasKept = (): AtlasKept => ({ place: null, mission: null, list: false, skill: null });
+export const atlasKept = (): AtlasKept => ({ place: null, mission: null, skill: null });
 
 export interface AtlasOptions extends Pick<HeaderOptions, 'home' | 'player'> {
   data: CampaignData;
@@ -64,7 +62,7 @@ export interface AtlasOptions extends Pick<HeaderOptions, 'home' | 'player'> {
 export interface AtlasPage {
   root: HTMLElement;
   leave(): void;
-  /** The next or previous place (Q and E, LB and RB). */
+  /** The next or previous sector's row (Q and E, LB and RB). */
   step(dir: 1 | -1): void;
   /** A key, a controller's button, its right stick: whether the page took it. */
   key(e: KeyboardEvent): boolean;
@@ -76,40 +74,6 @@ const SKILLS: readonly (readonly [Skill, string])[] = [['easy', 'Easy'], ['norma
 const WAYS: Readonly<Record<string, Dir>> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
 const PAD_WAYS = new Map<number, Dir>([[PAD.up, 'up'], [PAD.down, 'down'], [PAD.left, 'left'], [PAD.right, 'right']]);
 const two = (n: number): string => String(n).padStart(2, '0');
-
-/** Where the stations stand: `t` along the way (0, the first, to 1, the last), `d` how far off the first one's height (1: as far up as the drawn second one's). */
-export function stations(n: number): { t: number; d: number }[] {
-  return Array.from({ length: n }, (_, i) => {
-    const t = n < 2 ? 0 : (i / (n - 1)) ** 1.152;
-    return { t, d: (443 * t - 382 * t * t) / 122 };
-  });
-}
-
-/** The way off the straight line between two stations, as drawn: under it from the first to the second, over it to the third, and so on in turns. */
-const BENDS: readonly (readonly (readonly [along: number, off: number])[])[] = [
-  [[0.076, 50], [0.208, 85], [0.383, 68], [0.515, 34], [0.803, 42], [0.913, 19]],
-  [[0.071, -36], [0.198, -76], [0.341, -88], [0.486, -70], [0.594, -14], [0.703, 15], [0.811, 19.5], [0.917, 10]],
-];
-/** The path through the stations, in a box 1000 wide with the first one's height at 0 (122 up: the second one's). */
-export function pathThrough(at: readonly { t: number; d: number }[]): string {
-  const all: [number, number][] = [];
-  at.forEach((b, i) => {
-    const a = at[i - 1];
-    if (a) {
-      const wide = b.t - a.t;
-      const bend = Math.min(1, wide / 0.45);
-      for (const [along, off] of BENDS[(i - 1) % 2]!) all.push([(a.t + wide * along) * 1000, -122 * (a.d + (b.d - a.d) * along) + off * bend]);
-    }
-    all.push([b.t * 1000, -122 * b.d]);
-  });
-  const num = (v: number) => String(Math.round(v * 10) / 10);
-  // (A smooth line through all of them: each piece's handles a sixth of the way between its neighbours.)
-  return all.map(([x, y], i) => {
-    if (!i) return `M${num(x)} ${num(y)}`;
-    const [p, a, c] = [all[i - 2] ?? all[i - 1]!, all[i - 1]!, all[i + 1] ?? all[i]!];
-    return `C${num(a[0] + (x - p[0]) / 6)} ${num(a[1] + (y - p[1]) / 6)} ${num(x - (c[0] - a[0]) / 6)} ${num(y - (c[1] - a[1]) / 6)} ${num(x)} ${num(y)}`;
-  }).join('');
-}
 
 export function atlas(o: AtlasOptions): AtlasPage {
   const { kept } = o;
@@ -146,10 +110,10 @@ export function atlas(o: AtlasOptions): AtlasPage {
     show(src, small);
   };
 
-  // ---------------------------------------------------------------- the map of a sector
+  // ---------------------------------------------------------------- the rows, and the chosen mission
 
   const main = el('main', { class: 't-main' });
-  const route = el('div', { class: 't-route', role: 'group' });
+  const rows = el('div', { class: 't-board' });
   const panel = el('section', { class: 't-panel', ariaLabel: 'Mission' });
   const start = (m: Exclude<Mission, { state: 'locked' }>, id: string): HTMLButtonElement => {
     const b = el('button', { type: 'button', class: 'd-start t-start', id, title: `${m.state === 'done' ? 'Play' : 'Start'} ${nameOf(m.map)} (Enter, controller A)` }, el('b', { textContent: m.state === 'done' ? 'Replay mission' : 'Start mission' }), sign('play'));
@@ -161,41 +125,21 @@ export function atlas(o: AtlasOptions): AtlasPage {
     return b;
   };
 
-  const drawRoute = () => {
-    route.setAttribute('aria-label', `Missions: ${place.name}`);
-    const at = stations(place.missions.length);
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('class', 't-path');
-    svg.setAttribute('viewBox', '0 -200 1000 280');
-    svg.setAttribute('preserveAspectRatio', 'none');
-    svg.setAttribute('aria-hidden', 'true');
-    for (const cls of ['band', 'dash']) {
-      const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      line.setAttribute('class', cls);
-      line.setAttribute('d', pathThrough(at));
-      svg.append(line);
-    }
-    const stops = place.missions.map((m, i) => {
-      const locked = m.state === 'locked';
-      const on = m === mission;
-      const word = locked ? 'Sealed' : m.state === 'done' ? 'Won' : 'Current';
-      const b = el(
-        'button',
-        { type: 'button', class: `t-stop ${m.state}${on ? ' on' : ''}`, id: `story-mission-${m.n}` },
-        el('i', { class: 't-gem' }, sign(locked ? 'lock' : m.state === 'done' ? 'check' : 'compass')),
-        el('span', { class: 't-plate' }, el('small', {}, el('span', { textContent: two(m.n) }), el('span', { textContent: word })), ...(locked ? [el('em', { textContent: sealedBy(m.n) })] : [el('b', { textContent: nameOf(m.map) })])),
-      );
-      b.style.setProperty('--t-t', String(Math.round(at[i]!.t * 1000) / 1000));
-      b.style.setProperty('--t-d', String(Math.round(at[i]!.d * 1000) / 1000));
-      b.setAttribute('aria-label', locked ? `Mission ${m.n}, sealed. ${sealedBy(m.n)}` : `Mission ${m.n}, ${word.toLowerCase()}: ${nameOf(m.map)}`);
-      if (locked) b.setAttribute('aria-disabled', 'true');
-      else {
-        b.setAttribute('aria-pressed', String(on));
-        b.addEventListener('click', () => choose(m));
-      }
-      return b;
-    });
-    route.replaceChildren(svg, ...stops);
+  const drawRows = () => {
+    const top = rows.firstElementChild?.scrollTop ?? 0;
+    rows.replaceChildren(
+      sectorRows({
+        data: o.data,
+        progress: o.progress,
+        all,
+        at: { place, mission },
+        map: o.map,
+        mode: (m) => stageMode(m.match as StageMatch, o.map(m.map)?.modes ?? ['core.tdm']),
+        someone: o.someone,
+        choose: (p, m, again) => (again ? panel.querySelector<HTMLElement>('.t-start')?.click() : choose(p, m)),
+      }),
+    );
+    rows.firstElementChild!.scrollTop = top;
   };
 
   const drawPanel = () => {
@@ -233,87 +177,47 @@ export function atlas(o: AtlasOptions): AtlasPage {
       ),
       el('div', { class: 't-do' }, el('h4', { class: 't-head', textContent: 'Difficulty' }), levels, ...why, ...prize, real),
     );
-    bar.show(start(m, 'story-again'), real);
+    // (On a phone the briefing is below the rows, however many they are: the slim bar says which mission and how good its bots are, and brings it.)
+    const level = SKILLS.find(([id]) => id === skill())![1];
+    const brief = el('button', { type: 'button', class: 't-brief', id: 'story-brief', tabIndex: -1, title: 'To the briefing' }, el('small', {}, el('span', { textContent: `${two(m.n)} · ${level}` }), sign('down')), el('b', { textContent: nameOf(m.map) }));
+    brief.addEventListener('click', () => panel.scrollIntoView({ block: 'start' }));
+    const slim = start(m, 'story-again');
+    slim.tabIndex = -1;
+    slim.querySelector('b')!.textContent = m.state === 'done' ? 'Replay' : 'Start';
+    bar.show(el('div', { class: 't-slim' }, brief, slim), real);
   };
 
   const drawAtlas = () => {
     const back = { label: 'Home', tip: 'Back to the main menu (Esc)', go: () => o.home() };
     const log = link('Recovery log', () => recoveryLog(root, o.data, o.progress, nameOf, (id) => o.someone(id).name), { id: 'story-log', sign: 'log', tip: 'What you have won, repaired and unlocked' });
-    const list = link('List view', () => show(true), { id: 'story-back', sign: 'layers', tip: 'All sectors (controller X)' });
-    main.id = `story-detail-${place.id}`;
-    main.className = 't-main';
-    main.replaceChildren(
-      el(
-        'div',
-        { class: 't-in d-inner' },
-        el(
-          'div',
-          { class: 't-top' },
-          emblem(place.kind),
-          el('div', {}, kicker(`Story   /   ${place.era}`), title('Rift Atlas')),
-          el('p', { class: 't-place' }, el('b', { textContent: place.name }), el('i', {}), el('span', { class: 'story-status', textContent: `${place.won} / ${place.missions.length} repaired` })),
-        ),
-        route,
-        el('div', { class: 't-links' }, log, list),
-        panel,
-      ),
-    );
-    drawRoute();
+    main.replaceChildren(el('div', { class: 't-in d-inner' }, el('div', { class: 't-over' }, el('div', {}, kicker('Story'), title('Rift Atlas')), log), rows, panel));
+    drawRows();
     drawPanel();
     lookAt(mission);
     frame(back, footKeys(), scene);
   };
 
-  // ---------------------------------------------------------------- every place there is
-
-  const drawList = () => {
-    bar.none();
-    main.removeAttribute('id');
-    main.className = 't-main t-all';
-    main.replaceChildren(
-      atlasList({
-        data: o.data,
-        progress: o.progress,
-        all,
-        at: place.id,
-        name: nameOf,
-        someone: (id) => o.someone(id).name,
-        open(p) {
-          goTo(p);
-          show(false);
-        },
-      }),
-    );
-    frame({ label: 'Rift Atlas', tip: 'Back to the Atlas (Esc)', go: () => show(false) }, [['ENTER', 'A', 'Open'], ['ESC', 'B', 'Rift Atlas']]);
-  };
-
   // ---------------------------------------------------------------- the page round them
 
-  const footKeys = (): FootKey[] => [...(all.length > 1 ? [[`${keyFor('menuPrev')} ${keyFor('menuNext')}`, 'LB RB', 'Sector'] as FootKey] : []), ['← →', 'LT RT', 'Difficulty'], ['ENTER', 'A', 'Mission'], ['ESC', 'B', 'Home']];
+  const footKeys = (): FootKey[] => [...(all.length > 1 ? [[`${keyFor('menuPrev')} ${keyFor('menuNext')}`, 'LB RB', 'Sector'] as FootKey] : []), ['← ↑ ↓ →', 'D-PAD', 'Mission'], [SKILLS.map((_, i) => i + 1).join(' '), 'LT RT', 'Difficulty'], ['ENTER', 'A', 'Start'], ['ESC', 'B', 'Home']];
   const frame = (back: HeaderOptions['back'], keys: FootKey[], ...behind: HTMLElement[]) =>
     root.replaceChildren(el('div', { class: 'd-page' }, ...behind, header({ home: o.home, player: o.player, back }), main, footer(el('span', { textContent: 'Operations database' }), keys, 'compass')), bar.el);
 
-  const show = (list: boolean) => {
-    kept.list = list;
-    if (list) drawList();
-    else drawAtlas();
-    root.scrollTop = 0;
-    (list ? (byId(`story-sector-${place.id}`) ?? byId(`story-conv-${place.id}`)) : byId('story-back'))?.focus({ preventScroll: false });
-  };
   const goTo = (p: Place) => {
     place = p;
     kept.place = p.id;
     mission = missionToShow(p);
     kept.mission = mission.n;
   };
-  /** Another mission: its words, its map, its place on the path. The page stays, and so does what is in focus. */
-  const choose = (m: Mission) => {
+  /** Another mission: its words, its map, its card. The page stays, and so does what is in focus. */
+  const choose = (p: Place, m: Mission) => {
     if (m === mission || m.state === 'locked') return;
+    place = p;
     mission = m;
-    kept.place = place.id;
+    kept.place = p.id;
     kept.mission = m.n;
     again(() => {
-      drawRoute();
+      drawRows();
       drawPanel();
     });
     lookAt(m);
@@ -332,18 +236,16 @@ export function atlas(o: AtlasOptions): AtlasPage {
     if (id) (starts ? panel.querySelector<HTMLElement>('.t-start') : byId(id))?.focus({ preventScroll: true });
   };
 
+  /** The next sector's row, on its mission next to win. */
   const step = (dir: 1 | -1) => {
-    if (kept.list || all.length < 2) return;
-    goTo(all[(all.indexOf(place) + dir + all.length) % all.length]!);
-    again(drawAtlas);
-  };
-  const stepMission = (dir: 1 | -1) => {
-    const open = place.missions.filter((m) => m.state !== 'locked');
-    const to = open[open.indexOf(mission as (typeof open)[number]) + dir];
-    if (!to) return;
-    const onStop = document.activeElement?.classList.contains('t-stop');
-    choose(to);
-    if (onStop) route.querySelector<HTMLElement>(`#story-mission-${to.n}`)?.focus({ preventScroll: true });
+    if (all.length < 2) return;
+    const order = [...rows.querySelectorAll<HTMLElement>('.t-lane')].map((l) => all.find((p) => p.id === l.dataset.place)!);
+    const p = order[(order.indexOf(place) + dir + order.length) % order.length]!;
+    const onCard = document.activeElement?.classList.contains('t-mission');
+    choose(p, missionToShow(p));
+    const to = byId(cardId(p, mission.n));
+    if (onCard) to?.focus({ preventScroll: true });
+    to?.scrollIntoView({ block: 'nearest' });
   };
   const stepSkill = (dir: 1 | -1) => {
     const to = SKILLS[SKILLS.findIndex(([s]) => s === skill()) + dir];
@@ -357,15 +259,20 @@ export function atlas(o: AtlasOptions): AtlasPage {
   const walk = (dir: Dir) => {
     const at = root.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
     const can = [...root.querySelectorAll<HTMLElement>('button')].filter((b) => b.tabIndex >= 0 && b.getClientRects().length > 0);
-    const from = at?.getBoundingClientRect();
+    // (Nothing in focus yet: from the chosen one, so that the first press moves.)
+    const chosen = byId(cardId(place, mission.n));
+    const from = (at ?? chosen)?.getBoundingClientRect();
     const i = from ? nextInDirection(from, can.map((b) => b.getBoundingClientRect()), dir) : null;
-    const to = from ? (i === null ? null : can[i]!) : (panel.querySelector<HTMLElement>('.t-start') ?? can[0] ?? null);
+    const to = i !== null ? can[i]! : at ? null : (chosen ?? can[0] ?? null);
     to?.focus({ preventScroll: true });
+    // (A mission reached is the chosen one; a sealed one is only looked at.)
+    for (const p of all) for (const m of p.missions) if (to?.id === cardId(p, m.n)) choose(p, m);
     to?.scrollIntoView({ block: 'nearest' });
   };
 
-  if (kept.list) drawList();
-  else drawAtlas();
+  drawAtlas();
+  // (With more rows than fit, the chosen one's is in view once the page stands.)
+  queueMicrotask(() => root.isConnected && byId(cardId(place, mission.n))?.scrollIntoView({ block: 'nearest' }));
 
   return {
     root,
@@ -374,14 +281,13 @@ export function atlas(o: AtlasOptions): AtlasPage {
     key(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return false;
       const way = WAYS[e.key];
-      if (kept.list) {
-        if (way) walk(way);
-        else if (e.key === 'Escape' && !e.repeat) show(false);
-        else return false;
-      } else if (way) {
-        if (way === 'left' || way === 'right') stepSkill(way === 'right' ? 1 : -1);
-        else stepMission(way === 'down' ? 1 : -1);
+      if (way) {
+        const onSkill = document.activeElement?.classList.contains('t-skill') && (way === 'left' || way === 'right');
+        if (onSkill) stepSkill(way === 'right' ? 1 : -1);
+        else walk(way);
       }
+      // (1, 2, 3: the difficulty by its place, now that the arrows walk the missions.)
+      else if (SKILLS[Number(e.key) - 1] && !e.repeat) pick(SKILLS[Number(e.key) - 1]![0]);
       // (Enter with no button in focus starts it; the one held down since the page before does nothing.)
       else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
         if (!e.repeat) panel.querySelector<HTMLElement>('.t-start')?.click();
@@ -392,9 +298,6 @@ export function atlas(o: AtlasOptions): AtlasPage {
     pad(button) {
       const way = PAD_WAYS.get(button);
       if (way) walk(way);
-      else if (button === PAD.b && kept.list) show(false);
-      else if (button === PAD.x) show(!kept.list);
-      else if (kept.list) return false;
       else if (button === PAD.lb || button === PAD.rb) step(button === PAD.rb ? 1 : -1);
       else if (button === PAD.lt || button === PAD.rt) stepSkill(button === PAD.rt ? 1 : -1);
       else if (button === PAD.a && !root.contains(document.activeElement)) panel.querySelector<HTMLElement>('.t-start')?.click();
@@ -402,7 +305,7 @@ export function atlas(o: AtlasOptions): AtlasPage {
       return true;
     },
     scroll(px) {
-      const box = root.querySelector<HTMLElement>('dialog[open] .d-scroll') ?? [main, panel].find((b) => b.scrollHeight > b.clientHeight + 1) ?? root;
+      const box = root.querySelector<HTMLElement>('dialog[open] .d-scroll') ?? [rows.firstElementChild as HTMLElement, panel].find((b) => b.scrollHeight > b.clientHeight + 1) ?? root;
       box.scrollTop += px;
       return true;
     },

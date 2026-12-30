@@ -25,6 +25,7 @@ import {
   picturedFromBehind,
   SCENARIO_PALETTE,
   setPieceParts,
+  isMyLook,
   styleSampleBuilding,
   type SetPieceLibrary,
   STYLE_PACKS,
@@ -821,13 +822,13 @@ export class PaletteBuilder {
     }
     if (kind === 'style') {
       // (MapMaker 3.2) A style card's picture: the sample house (shared styleSampleBuilding) in that style, from the
-      // front corner; '@theme' the map theme's. A style of yours is keyed by its materials, so a change redraws it.
+      // front corner; '@theme' the map theme's. A style of yours is keyed by its materials and trim, so a change redraws it.
       const style = id === '@theme' ? '' : id;
       const lib = this.app.pieces.pickLib;
       if (style && !lib.packs.has(style)) return null;
       const { def, placement } = styleSampleBuilding(style || undefined);
       const { doc, models } = this.setPieceThumbDoc(def, placement, style ? undefined : this.app.doc.classicStructure.theme, lib);
-      const key = `style:${style ? `${style}:${JSON.stringify(lib.packs.get(style)?.roles ?? {}).length}` : `@${this.app.doc.classicStructure.theme}`}`;
+      const key = `style:${style ? `${style}:${isMyLook(style) ? JSON.stringify([lib.packs.get(style)?.roles, lib.packs.get(style)?.building]) : ''}` : `@${this.app.doc.classicStructure.theme}`}`;
       return this.app.thumbs.getMap(key, doc, models, size);
     }
     if (kind === 'setpiece' || kind === 'propgroup') {

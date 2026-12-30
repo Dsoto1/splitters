@@ -697,7 +697,8 @@ maps and stay in code.
    one that is used (the generator refuses). Materials have **no network code**: maps carry the id.
 2. **Procedural or scanned:** a procedural material names a `pattern` and gives `base` and `accent` (lower-case
    #rrggbb). A new pattern is code first (its id in `PATTERN_IDS`, `map/materials.ts`, and its painter in
-   `client/materials/patterns.ts`). A scanned material gives `texture` (and no pattern or accent): the set must be in
+   `client/materials/patterns.ts`). A tint multiplies both colours, so it can only darken: a finish meant to be tinted
+   needs a pale one (Figured Damask, Ivory beside the Red). A scanned material gives `texture` (and no pattern or accent): the set must be in
    `content/textures.json` and prepared (`node tools/content/prepare-textures.mjs --only <id>`), so that
    `packages/client/public/textures/<id>_color.jpg` and `_normal.jpg` exist (and `_emission.jpg` for `emissive`).
 3. **Settings:** `scale` above 0, `shine` 0-1, `emissive: true` only for light panels, neon, lava.

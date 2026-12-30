@@ -107,7 +107,7 @@ describe.each(LANGS)("a far tree in its hill's haze, %s", (_, language, engineTe
     }
     expect(maps).toBeGreaterThan(50);
     expect(most.gap, most.at).toBeLessThan(5);
-  });
+  }, 60_000); // (It opens every map: 7 s alone, over 20 s once beside a whole run.)
 
   it('a person or a vehicle keeps the engine’s own haze, line for line', () => {
     expect(hazeLines(new PBRMaterial('someone', scene()), language, engineText)).toBe(hazeLines(null, language, engineText));

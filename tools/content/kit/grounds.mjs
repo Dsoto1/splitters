@@ -13,7 +13,10 @@
 
 import { rng } from '../env/rng.mjs';
 import { detailCoords } from './glb.mjs';
-import { Mesh, bar, box, cyl, groundShade, hex, lathe, mix3, ovalDisc, ovalShell, quadN, scale3, standIn, triN, wirePanel } from './geom.mjs';
+import { Mesh, bar, bare, box, cyl, groundShade, hex, lathe, mix3, ovalDisc, ovalShell, quadN, scale3, standIn, triN, wirePanel } from './geom.mjs';
+import { turned } from './train.mjs';
+import { fill, tube } from './vessel.mjs';
+import { bronzePlate } from './plaques.mjs';
 
 const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const mul3 = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
@@ -33,7 +36,7 @@ function stoneTone(r, look) {
  * `W(t)` its width at t. `skip(s, t)`: leave a stone out (a niche). Level 0: proud stones with bevels; 1: flat stones;
  * 2: the ground only.
  */
-function fieldFace(m, r, look, { at, n, H, W, row = [0.26, 0.4], wide = [0.3, 0.6], proud = 0.04, level, skip }) {
+function fieldFace(m, r, look, { at, n, H, W, row = [0.26, 0.4], wide = [0.3, 0.6], proud = 0.04, level, skip, behind }) {
   const mortar = scale3(hex(look.mortar ?? '#4a4640'), 1);
   const a = at(-1, 0);
   const b = at(1, 0);
@@ -62,11 +65,13 @@ function fieldFace(m, r, look, { at, n, H, W, row = [0.26, 0.4], wide = [0.3, 0.
         const gs = (2 * gap) / w;
         const gt = gap / H;
         const [sa, sb, ta, tb] = [s0 + gs, s1 - gs, t0 + gt, t1 - gt];
-        const col = stoneTone(r, look);
+        // (A stone behind a plaque draws its tone from a stream of its own: the others stay as they were without it.)
+        const q = behind?.at(sm, tm) ? behind.r : r;
+        const col = stoneTone(q, look);
         if (level === 0) {
           // A pillow: the stone's foot on the ground, its face smaller and proud, the sides sloping between (shared
           // corners, so it shades round).
-          const lift = proud * r.range(0.65, 1);
+          const lift = proud * q.range(0.65, 1);
           const bs = Math.min(0.35 * (sb - sa), (0.07 * 2) / w);
           const bt = Math.min(0.35 * (tb - ta), 0.07 / H);
           const foot = [[sa, ta], [sb, ta], [sb, tb], [sa, tb]].map(([u, t]) => at(u, t));
@@ -116,7 +121,7 @@ function fieldShaft(m, r, look, y0, y1, hw0, hw1, level, opts = {}) {
   ];
   faces.forEach(([at, nn], i) => {
     const L = Math.hypot(...nn);
-    fieldFace(m, r, look, { at, n: nn.map((v) => v / L), H, W: (t) => 2 * hw(t), level, skip: i === 0 ? opts.skipFront : undefined, ...(opts.face ?? {}) });
+    fieldFace(m, r, look, { at, n: nn.map((v) => v / L), H, W: (t) => 2 * hw(t), level, skip: i === 0 ? opts.skipFront : undefined, behind: i === 0 ? opts.behind : undefined, ...(opts.face ?? {}) });
   });
 }
 
@@ -215,7 +220,7 @@ export function cairnMesh(seed, size, g, look, level) {
  * The cairn's `arch` form (St. Jasper's, the owner's photos 3 to 5 of the entrance cairn): the dressed plinth, a shaft
  * of rounded field stones tapering from `foot` to `head` up to `shaft`, and over it an open pointed arch of dressed
  * blocks (`blocks`: hex list, reddish and grey) as deep as the shaft's head, open through front to back, a small iron
- * bowl with a painted flame standing in it; a dark plaque low on the +z face (`plaque`: [w, h, y]). Settings as the
+ * bowl with a painted flame standing in it; a bronze plate on a dark slab low on the +z face (`plaque`: [w, h, y]). Settings as the
  * cairn's, and `ring` (the arch's thickness), `spring` (the springing's height over the shaft). Collides as the plinth,
  * steps up the shaft, the arch in steps round its opening and the bowl.
  */
@@ -258,12 +263,16 @@ function archCairnMesh(seed, size, g, look, level) {
   box(m, [-w / 2 + 0.08, P * 0.55, -w / 2 + 0.08], [w / 2 - 0.08, P, w / 2 - 0.08], dressed, ['ny']);
   const [pw, ph, py] = g.plaque ?? [0.5, 0.6, 1.3];
   const H = top - P;
-  fieldShaft(m, r, look, P, top, hw0, hw1, level, { skipFront: (sx, tt) => Math.abs(sx * hw(P + tt * H)) < pw / 2 + 0.06 && Math.abs(P + tt * H - py) < ph / 2 + 0.06, face: { row: [0.3, 0.46], wide: [0.4, 0.72] } });
-  // The plaque: a dark polished slab set in the stones.
+  fieldShaft(m, r, look, P, top, hw0, hw1, level, { behind: { at: (sx, tt) => Math.abs(sx * hw(P + tt * H)) < pw / 2 + 0.06 && Math.abs(P + tt * H - py) < ph / 2 + 0.06, r: rng(seed + 77) }, face: { row: [0.3, 0.46], wide: [0.4, 0.72] } });
+  // The plaque: a dark slab standing before the stones, a cast bronze plate with raised letters on it.
   const slope = (hw0 - hw1) / H;
-  const zf = hw(py) + 0.02;
-  if (level < 2) box(m, [-pw / 2, py - ph / 2, zf - 0.1], [pw / 2, py + ph / 2, zf], hex(look.plaque ?? '#1f1e1c'), ['ny', 'nz']);
-  if (level < 2) box(m, [-pw / 2 + 0.06, py + ph / 2 - 0.16, zf], [pw / 2 - 0.06, py + ph / 2 - 0.1, zf + 0.004], hex(look.lettering ?? '#9c8a5c'), ['ny', 'nz']);
+  // (Upright on a shaft that leans in: far enough out for its foot to stand clear of the stones round it.)
+  const zf = hw(py - ph / 2) + 0.05;
+  if (level < 2) {
+    box(m, [-pw / 2, py - ph / 2, zf - 0.2], [pw / 2, py + ph / 2, zf], hex(look.plaque ?? '#1f1e1c'), ['nz']);
+    const y0 = py - ph / 2 + 0.02;
+    bronzePlate(m, [-pw / 2 + 0.02, y0, pw / 2 - 0.02, py + ph / 2 - 0.02], zf, 0.016, [["ST. JASPER'S", 0.048, y0 + 0.455], ['MILITARY', 0.04, y0 + 0.38], ['ACADEMY', 0.04, y0 + 0.315], ['IN MEMORY', 0.056, y0 + 0.185], ['1921 - 1962', 0.044, y0 + 0.09]], hex(look.plate ?? '#5c4f2c'), level);
+  }
   // A slab over the shaft's head, the arch's bed.
   if (level < 2) box(m, [-hw1 - 0.04, top - 0.08, -hw1 - 0.04], [hw1 + 0.04, top + 0.04, hw1 + 0.04], dressed, ['ny']);
   // The arch: outline points (outer, inner) round a pointed arch, x across, y up; extruded through z ∈ [−hw1, hw1].
@@ -307,12 +316,53 @@ function archCairnMesh(seed, size, g, look, level) {
 }
 
 /**
+ * The iron look of the posts and chains (the ones round the field gun's pad, slimmer): round posts on a small foot, a collar the chain hangs from, a ball
+ * for a cap; near by the chain's links lie flat and on edge by turns. Bare iron: the family's wood grain stays off it.
+ */
+function ironPostsMesh(size, g, look, level) {
+  const [w, h, d] = size;
+  const m = new Mesh();
+  const iron = hex(look.iron);
+  const black = (k) => (p, n) => scale3(iron, k * (0.85 + 0.3 * n[1]) * groundShade(p[1], 0.2, 0.85));
+  const [q, foot, ball] = [0.026, d / 2, 0.042];
+  const hang = h - 2 * ball - 0.04;
+  const n = g.posts ?? 3;
+  const xs = Array.from({ length: n }, (_, i) => -w / 2 + foot + ((w - 2 * foot) * i) / (n - 1));
+  const rows = level === 0
+    ? [[foot, 0], [foot, 0.014], [q * 1.25, 0.04], [q, hang - 0.02], [q * 1.45, hang - 0.014], [q * 1.45, hang + 0.014], [q * 0.8, hang + 0.03], [ball * 0.87, h - ball * 1.5], [ball, h - ball], [ball * 0.7, h - ball * 0.29], [0, h]]
+    : level === 1 ? [[foot * 0.7, 0], [q, 0.05], [q, h - 2 * ball], [ball, h - ball], [0, h]] : [[q * 1.2, 0], [q * 1.2, h - 0.03], [0, h]];
+  bare(m, () => {
+    for (const x of xs) turned(m, 'y', [x, 0, 0], rows, [8, 6, 4][level], black(1));
+    for (let i = 0; i + 1 < n; i++) {
+      const at = (u) => [lerp(xs[i] + q, xs[i + 1] - q, u), hang - (g.sag ?? 0.16) * 4 * u * (1 - u), 0];
+      if (level === 0) {
+        const links = 24;
+        for (let k = 0; k < links; k++) {
+          const [a, b] = [at(Math.max(0, (k - 0.12) / links)), at(Math.min(1, (k + 1.12) / links))];
+          const wide = (v) => (k % 2 ? [v, 0.007] : [0.007, v]);
+          tube(m, [a, [0, 1, 2].map((j) => (a[j] + b[j]) / 2), b], [wide(0.007), wide(0.024), wide(0.007)], 4, black(k % 2 ? 1.2 : 0.9));
+        }
+      } else {
+        const parts = level === 1 ? 5 : 3;
+        for (let k = 0; k < parts; k++) {
+          const [a, b] = [at(k / parts), at((k + 1) / parts)];
+          if (level === 1) bar(m, a, b, 0.026, black(1));
+          else for (const f of [-1, 1]) quadN(m, ...[[a, -1], [b, -1], [b, 1], [a, 1]].map(([p, u]) => [p[0], p[1] + u * 0.016, 0]), [0, 0, f], black(1));
+        }
+      }
+    }
+  });
+  return fill(m, size);
+}
+
+/**
  * A walk's post-and-chain edging (St. Jasper's, the owner's photo 5: wooden posts linked by chains along the walk to
  * the entrance): square timber `posts` (count, end to end along x) with pyramid tops, a black chain hung between their
  * tops sagging `sag` m. It fills `size` (length along x, the posts' height, their thickness). Looks only (collides as
  * nothing: a player steps over it; it edges a walk, it is not cover or a wall). `look`: `wood`, `chain`.
  */
 export function chainPostMesh(seed, size, g, look, level) {
+  if (g.iron) return ironPostsMesh(size, g, look, level);
   const [w, h, d] = size;
   const m = new Mesh();
   const wood = hex(look.wood ?? '#6b4a2f');

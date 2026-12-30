@@ -93,6 +93,8 @@ export function doorPartsRows(door: { style?: DoorStyle; parts?: DoorParts }, ya
   box.addEventListener('toggle', () => (opened = box.open));
   const summary = document.createElement('summary');
   summary.textContent = 'Parts';
+  // (At once as well: 'toggle' comes a moment later, and a part changed before it would draw the card again with this closed.)
+  summary.addEventListener('click', () => (opened = !box.open));
   box.append(summary);
   const change = (key: keyof DoorParts, value: string | undefined, el: HTMLSelectElement | HTMLInputElement, was: string) => {
     const next: Record<string, string | undefined> = { ...door.parts, [key]: value };

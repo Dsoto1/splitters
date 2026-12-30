@@ -251,15 +251,15 @@ export const CHARACTER_NEIGHBOURS: readonly (readonly string[])[] = [
     'core.aztecjaguar', 'core.eagleclan', 'core.piratecaptain', 'core.firstmate', 'core.femalepirate', 'core.mei',
     'core.imperialguard', 'core.gladiatrix', 'core.gladiator', 'core.romanforum', 'core.kato', 'core.shaka',
     'core.zuluwarrior', 'core.royalengineer', 'core.dustycolt', 'core.outlawranger', 'core.snakeshaman', 'core.thornweaver',
-    'core.khan', 'core.caesar', 'core.cleopatra', 'core.joanofarc', 'core.davinci', 'core.washington',
-    'core.franklin', 'core.abe', 'core.tesla', 'core.roosevelt', 'core.annieoakley', 'core.rasputin',
+    'core.khan', 'core.caesar', 'core.cleopatra', 'core.wallace', 'core.joanofarc', 'core.davinci',
+    'core.nobunaga', 'core.washington', 'core.franklin', 'core.mozart', 'core.abe', 'core.tesla', 'core.roosevelt', 'core.annieoakley', 'core.rasputin',
     'core.houdini', 'core.churchill', 'core.patton', 'core.ameliaearhart', 'core.einstein',
   ],
   // Owner, 2026-12-01 (Character Manager): the Otherworldly row in the owner's order.
   [
     'core.merc', 'core.astronaut', 'core.darkastronaut', 'core.spaceminer', 'core.ricochet', 'core.visitor',
     'core.crewalien', 'core.abnormalalien', 'core.crystalalien', 'core.insectoidhunter', 'core.fishbowlalien', 'core.spacemarine',
-    'core.trex', 'core.vanguard', 'core.knight', 'core.paladin', 'core.ts2wizard', 'core.apexscrapper',
+    'core.trex', 'core.vanguard', 'core.knight', 'core.paladin', 'core.ts2wizard',
   ],
   // Owner, 2026-11-27: the Historical row, periods side by side, oldest first (one list: the whole row in this order).
   [
@@ -286,6 +286,7 @@ export const CHARACTER_NEIGHBOURS: readonly (readonly string[])[] = [
   [
     'core.rollerbot', 'core.baseballbot', 'core.botboy', 'core.rustyhustler', 'core.crushinator', 'core.crtrobot',
     'core.emeraldrobot', 'core.medicautomaton', 'core.crewdemolitions', 'core.inspector', 'core.mummybot', 'core.t350',
+    'core.apexscrapper', // (owner, 2026-12-29: "belongs in Machines")
   ],
   // Owner, 2026-12-01 (Character Manager): the Chrono Crew row in the owner's order.
   [
@@ -300,6 +301,8 @@ export const CHARACTER_NEIGHBOURS: readonly (readonly string[])[] = [
     'core.bronzer', 'core.rourke', 'core.dapper', 'core.dale', 'core.radishman', 'core.hoboclown',
     'core.bananaman', 'core.hoopsafro',
   ],
+  // The stitched dolls together (2026-12-30).
+  ['core.ragdoll', 'core.tatterdoll', 'core.rustydoll'],
   // Owner, 2026-12-01 (Character Manager): the Holiday row in the owner's order.
   [
     'core.easterbunny', 'core.unclesam', 'core.witch', 'core.punkin', 'core.turkeypilgrim', 'core.snowman',
@@ -309,12 +312,12 @@ export const CHARACTER_NEIGHBOURS: readonly (readonly string[])[] = [
   [
     'core.acesquirrel', 'core.tasmaniandevil', 'core.baboon', 'core.owlsniper', 'core.badgeragent', 'core.bandit',
     'core.warlord', 'core.harecourier', 'core.boxerbunny', 'core.eagleace', 'core.ravennoir', 'core.coachtortoise',
-    'core.gymfrog', 'core.axolotl', 'core.barnaby', 'core.boglurker', 'core.warthog', 'core.wackyshark',
+    'core.gymfrog', 'core.axolotl', 'core.barnaby', 'core.boglurker', 'core.warthog', 'core.sumopig', 'core.wackyshark',
     'core.croakley', 'core.cyberlion', 'core.lionsuit', 'core.detectiveduck', 'core.blobfish', 'core.synthwaveeel',
     'core.chameleon', 'core.cheetah', 'core.whitetiger', 'core.elephantwarrior', 'core.fennec', 'core.fishyfred',
     'core.gorillag', 'core.greyfang', 'core.penguinking', 'core.cardinal', 'core.zencapybara', 'core.gladiatorrooster',
     'core.koala', 'core.octobuddy', 'core.baristaotter', 'core.pinkalien', 'core.boxduck', 'core.flamingo',
-    'core.hyena', 'core.mantisshrimp', 'core.seetah', 'core.shiba', 'core.tuxedocat', 'core.graffitiraccoon',
+    'core.hyena', 'core.mantisshrimp', 'core.seetah', 'core.shiba', 'core.terrier', 'core.poodle', 'core.tuxedocat', 'core.graffitiraccoon',
     'core.chimp',
   ],
 ];

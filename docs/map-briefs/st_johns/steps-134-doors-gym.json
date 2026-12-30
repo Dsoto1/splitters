@@ -1,0 +1,6 @@
+{"steps": [
+  {"op": "note", "text": "The Gym door, glazed, with push bars, opened by hand, on three openings of its own size (3 x 3 m): into the pool's north locker room from the passage to the gym, in maroon; at the health center in light grey and at the post office in navy, where planks with ironwork did not suit"},
+  {"op": "place", "pick": "scenario:door", "x": 160, "z": 20, "pos": [160, 0, 20], "facing": 0, "door": {"kind": "gym", "opens": "press"}, "what": "the locker room"},
+  {"op": "door", "edge": [-13, -35, "N"], "level": 0, "kind": "gym", "parts": {"finish": "grey"}, "opens": "press", "what": "the health center"},
+  {"op": "door", "edge": [36, -31, "N"], "level": -2, "kind": "gym", "parts": {"finish": "navy"}, "opens": "press", "what": "the post office"}
+]}

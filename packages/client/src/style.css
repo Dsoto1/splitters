@@ -1505,6 +1505,16 @@ html.touch .away-line { max-width: 196px; white-space: pre-line; padding: 4px 8p
 #ammo-reserve { font-size: 18px; color: var(--muted); }
 #ammo-reserve:not(:empty)::before { content: '/ '; }
 #ammo-count.reloading { color: var(--orange); font-size: 20px; }
+/* A reload (reloadShown.ts): the count in orange until the gun can fire what is in it, and a thin bar along the panel's
+   bottom: orange, then after a notch the chambering, brighter. Its word is for screen readers. */
+#ammo-count.busy { color: var(--orange); }
+#reload-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.16); }
+#reload-bar[hidden] { display: none; }
+#reload-bar > i { position: absolute; inset: 0; background: var(--orange); transform: scaleX(0); transform-origin: left; }
+#reload-bar > b { display: none; position: absolute; inset: 0; border-left: 3px solid #0b0f1a; box-sizing: border-box; }
+#reload-bar.chambers > b { display: block; }
+#reload-bar > b::before { content: ''; position: absolute; inset: 0; background: #fff; transform: scaleX(var(--at, 0)); transform-origin: left; }
+#reload-bar > small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Dual wielding: two magazine counts, "L | R", each with its own low and reload states. */
 #ammo-count.pair .pair-bar { font-style: normal; font-weight: 400; color: var(--muted); margin: 0 0.22em; }
 #ammo-count.pair .low { color: var(--error); }
@@ -1519,7 +1529,7 @@ html.touch .away-line { max-width: 196px; white-space: pre-line; padding: 4px 8p
 /* An enemy's EMP (empOut.ts): hit markers and rounds go and return with this one class, in the frame that draws the still
    JAMMED tag in the rounds' place (the corner map's empty frame is minimap.ts's). Nothing blinks or fades, Reduce flashing or not. */
 .emp-tag { display: none; }
-#hud.emp :is(#hitmarker, #killmarker, #armor-break, #ammo-count, #ammo-reserve, #ammo-alt) { display: none; }
+#hud.emp :is(#hitmarker, #killmarker, #armor-break, #ammo-count, #ammo-reserve, #ammo-alt, #reload-bar) { display: none; }
 #hud.emp .emp-tag { display: grid; grid-template-columns: auto auto auto; align-items: center; gap: 4px 7px; margin: 3px 0; color: #c6d4ea; font: 700 17px/1 var(--font-display); letter-spacing: 0.08em; }
 .emp-sign, .emp-sign svg { display: block; width: 18px; height: 18px; }
 .emp-left { min-width: 0.7em; text-align: right; }
@@ -3062,6 +3072,8 @@ html.touch #menu .screen.profile { padding-bottom: 14px; }
 #hud.hud-compact #ammo-count { font-size: 28px; }
 #hud.hud-compact #ammo-count.reloading { font-size: 17px; }
 #hud.hud-compact #ammo-reserve { font-size: 15px; }
+/* (Inside the panel's slanted ends.) */
+#hud.hud-compact #reload-bar { left: 6px; right: 17px; bottom: 2px; height: 3px; background: rgba(255, 255, 255, 0.34); }
 #hud.hud-compact #throwable { margin-left: 4px; padding-left: 8px; font-size: 15px; }
 #hud.hud-compact #ammo:not(.named) :is(#weapon-name, #fire-mode) { display: none; }
 #hud.hud-compact :is(#ammo-alt, #weapon-name, #fire-mode, #fire-mode kbd, #plant-hint, #plant-hint kbd, #shield-wear small) { font-size: 12px; }

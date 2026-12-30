@@ -1,0 +1,152 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1152. Aldergrove Hall's south front by the cairn (owner, approved list, aldergrove-south): a low porch with a round brick arch between a round turret on the hall's corner and the stair tower, whose open well is closed by a metal cap; a four-lobed round window over the door, on one line with it; round-topped oak doors like the hall's other entrance, opening by themselves into the lobby; a broad step that meets the brick walk; low hedges, short iron posts with chains. Brick arches over the wing's paired windows"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_pt158vt9jp",
+   "name": "front",
+   "value": "framed"
+  },
+  {
+   "op": "delete",
+   "id": "prop_qbct7ujdpt",
+   "what": "the round window beside the door's line (the front brings its own)"
+  },
+  {
+   "op": "delete",
+   "id": "block_bgu7ywfkcl",
+   "what": "a filler in the old front's corner"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:door",
+   "x": 49.2,
+   "z": -2.85,
+   "pos": [
+    49.2,
+    0,
+    -2.85
+   ],
+   "facing": 180,
+   "door": {
+    "kind": "chapel",
+    "parts": {
+     "finish": "oak"
+    },
+    "opens": "near"
+   },
+   "what": "the way in"
+  },
+  {
+   "op": "delete",
+   "id": "prop_cmse54egp1",
+   "what": "a flower where the turret stands"
+  },
+  {
+   "op": "delete",
+   "id": "prop_pdebld2c9c",
+   "what": "a hedge where the turret stands"
+  },
+  {
+   "op": "move",
+   "id": "prop_hrakvxzkma",
+   "to": [
+    41.2,
+    -0.1,
+    -3.5
+   ],
+   "what": "the hedge west of the turret, behind the posts"
+  },
+  {
+   "op": "move",
+   "id": "prop_eg23rde0sy",
+   "to": [
+    54.2,
+    -0.1,
+    -4.9
+   ],
+   "what": "the hedge before the tower, close to it"
+  },
+  {
+   "op": "move",
+   "id": "prop_vuwakcxknx",
+   "to": [
+    56.8,
+    -0.1,
+    -4.9
+   ],
+   "what": "the hedge before the tower, close to it"
+  },
+  {
+   "op": "place",
+   "what": "iron posts with chains, west",
+   "pick": "prop:kit.monument.chain_posts",
+   "x": 41.9,
+   "z": -4.25,
+   "pos": [
+    41.9,
+    -0.02,
+    -4.25
+   ],
+   "facing": 15,
+   "rowSelects": {
+    "Variant": 2
+   }
+  },
+  {
+   "op": "place",
+   "what": "iron posts with chains, east",
+   "pick": "prop:kit.monument.chain_posts",
+   "x": 55.5,
+   "z": -5.55,
+   "pos": [
+    55.5,
+    -0.1,
+    -5.55
+   ],
+   "facing": 0,
+   "rowSelects": {
+    "Variant": 2
+   }
+  },
+  {
+   "op": "piece",
+   "what": "brick arches over the wing's windows",
+   "piece": "setpiece.window_heads",
+   "options": {
+    "sides": "lower_south"
+   },
+   "x": 6,
+   "y": 1,
+   "z": 2,
+   "rot": 1
+  },
+  {
+   "op": "piece",
+   "what": "brick arches over the wing's windows",
+   "piece": "setpiece.window_heads",
+   "options": {
+    "sides": "lower_south"
+   },
+   "x": 6,
+   "y": 2,
+   "z": 2,
+   "rot": 1
+  },
+  {
+   "op": "piece",
+   "what": "brick arches over the wing's windows",
+   "piece": "setpiece.window_heads",
+   "options": {
+    "sides": "north"
+   },
+   "x": 6,
+   "y": 3,
+   "z": 2,
+   "rot": 1
+  }
+ ]
+}

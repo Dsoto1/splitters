@@ -1,0 +1,15 @@
+pose1-old   posed mean 4.25 most 29 >12: 111 >15: 22 | first grips total 1355 most 25 >=4: 80 | turns p99 15 p99.9 56 most 104 >20: 75 | hands ms p99.9 19.4 max 87.2 | posing p50 2.1 p99 10.4 p99.9 23.3 >15ms: 46 | wait 0 left 0 deaths 0
+pose1-new   posed mean 4.01 most 21 >12: 56 >15: 1 | first grips total 1146 most 5 >=4: 5 | turns p99 13 p99.9 16 most 22 >20: 3 | hands ms p99.9 9.0 max 65.4 | posing p50 1.8 p99 7.9 p99.9 12.4 >15ms: 7 | wait 8 left 29 deaths 0
+pose2-old   posed mean 4.92 most 22 >12: 195 >15: 18 | first grips total 1449 most 15 >=4: 21 | turns p99 16 p99.9 26 most 67 >20: 30 | hands ms p99.9 16.4 max 53.2 | posing p50 2.3 p99 10.9 p99.9 20.2 >15ms: 32 | wait 0 left 0 deaths 3
+pose2-new   posed mean 5.10 most 20 >12: 194 >15: 63 | first grips total 1507 most 5 >=4: 3 | turns p99 15 p99.9 20 most 27 >20: 3 | hands ms p99.9 16.2 max 69.7 | posing p50 2.6 p99 11 p99.9 20.2 >15ms: 31 | wait 8 left 37 deaths 5
+pose2-eight posed mean 5.24 most 15 >12: 33 >15: 0 | first grips total 1438 most 4 >=4: 6 | turns p99 12 p99.9 18 most 26 >20: 7 | hands ms p99.9 10.4 max 31.7 | posing p50 2.3 p99 7.8 p99.9 14.9 >15ms: 9 | wait 8 left 30 deaths 3
+pose1-new 340.34 posed 10 first grips 4 used 14 left 18 posing 8 {'full': [6, 0.6], 'coarseNew': [2, 4.7], 'coarse': [1, 0], 'fullNew': [2, 0.2]} {'f12': 3, 'f1': 5, 'dead': 2}
+pose1-new 189.84 posed 6 first grips 5 used 21 left 22 posing 3.6 {'full': [1, 0.3], 'coarseNew': [5, 0.6], 'coarse': [1, 0.1]} {'f12': 4, 'f6': 2}
+pose1-new 340.47 posed 21 first grips 0 used 21 left 15 posing 4.8 {'full': [7, 0.8], 'coarse': [15, 0.6]} {'f1': 6, 'f12': 11, 'f3': 1, 'f6': 3}
+pose1-new 328.34 posed 8 first grips 4 used 16 left 12 posing 8 {'full': [2, 0.2], 'coarseNew': [3, 5.3], 'coarse': [3, 0.1], 'fullNew': [1, 0.2]} {'f12': 5, 'f1': 1, 'dead': 1, 'f4': 1}
+pose1-new 347.84 posed 7 first grips 4 used 11 left 7 posing 7.7 {'full': [2, 0.4], 'coarseNew': [2, 0.4], 'coarse': [2, 0.1], 'fullNew': [2, 5]} {'f1': 1, 'f12': 4, 'dead': 2}
+pose2-new 199.42 posed 12 first grips 5 used 27 left 25 posing 12.4 {'full': [5, 1], 'coarse': [1, 0.1], 'cached': [2, 0.3], 'coarseNew': [4, 7.8], 'fullNew': [1, 0.3]} {'f12': 4, 'new': 1, 'f1': 6, 'f6': 1}
+pose2-new 199.45 posed 13 first grips 4 used 25 left 20 posing 15.1 {'full': [6, 3.6], 'coarse': [2, 0.1], 'cached': [2, 1.5], 'fullNew': [1, 2.8], 'coarseNew': [3, 4]} {'f4': 1, 'f1': 8, 'f6': 1, 'f12': 3}
+pose2-new 199.43 posed 11 first grips 4 used 23 left 26 posing 9.7 {'full': [6, 0.9], 'cached': [2, 0.4], 'coarseNew': [4, 5.7]} {'f12': 4, 'f1': 7}
+pose2-new 199.47 posed 11 first grips 3 used 20 left 19 posing 10.9 {'full': [6, 1.2], 'coarse': [1, 0], 'cached': [2, 0.4], 'coarseNew': [3, 6.8]} {'f12': 3, 'f6': 1, 'f1': 7}
+pose2-new 199.48 posed 11 first grips 3 used 20 left 12 posing 9.8 {'full': [6, 3.9], 'cached': [2, 0.3], 'coarse': [1, 0.1], 'fullNew': [1, 0.3], 'coarseNew': [2, 3]} {'f12': 3, 'f1': 8}

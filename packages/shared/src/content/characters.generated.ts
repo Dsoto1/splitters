@@ -232,7 +232,7 @@ export const WHOLE_BODY_LOOKS: readonly CharacterLook[] = [
   w('core.insectoidhunter', 'Kix Vantharr', 'male', 'meshy_insectoidhunter', { size: 'large', group: 'space', nameTheme: 'alien' }),
   w('core.bananaman', 'Cosmo Peelwright', 'male', 'meshy_bananaman', { group: 'folk', nameTheme: 'townsfolk' }),
   w('core.rustyhustler', 'Sully', 'male', 'meshy_rustyhustler', { group: 'machines', nameTheme: 'robot' }),
-  w('core.apexscrapper', 'Vex Scrapjaw', 'male', 'meshy_apexscrapper', { group: 'space', nameTheme: 'robot', seesInDark: true }),
+  w('core.apexscrapper', 'Vex Scrapjaw', 'male', 'meshy_apexscrapper', { group: 'machines', nameTheme: 'robot', seesInDark: true }),
   w('core.fishbowlalien', 'Orbo Glimmerfin', 'male', 'meshy_fishbowlalien', { group: 'space', nameTheme: 'alien' }),
   w('core.crushinator', 'Crushinator 4000', 'male', 'meshy_crushinator', { size: 'large', group: 'machines', nameTheme: 'robot' }),
   w('core.crystalalien', 'Quartzanox', 'male', 'meshy_crystalalien', { size: 'large', group: 'space', nameTheme: 'alien' }),
@@ -245,6 +245,14 @@ export const WHOLE_BODY_LOOKS: readonly CharacterLook[] = [
   w('core.davinci', 'Leonardo da Vinci', 'male', 'meshy_davinci', { group: 'historical', nameTheme: 'townsfolk' }),
   w('core.houdini', 'Harry Houdini', 'male', 'meshy_houdini', { whole: { arms: 'ranger_arms_m', cloth: '#d9d6d0' }, group: 'historical', nameTheme: 'townsfolk' }),
   w('core.rasputin', 'Rasputin', 'male', 'meshy_rasputin', { size: 'large', group: 'historical', nameTheme: 'spooky' }),
+  w('core.wallace', 'William Wallace', 'male', 'meshy_wallace', { group: 'historical', nameTheme: 'barbarian' }),
+  w('core.nobunaga', 'Oda Nobunaga', 'male', 'meshy_nobunaga', { group: 'historical', nameTheme: 'knight' }),
+  w('core.mozart', 'Wolfgang Amadeus Mozart', 'male', 'meshy_mozart', { group: 'historical', nameTheme: 'townsfolk' }),
+  w('core.tatterdoll', 'Suzy FunFun', 'female', 'meshy_tatterdoll', { size: 'small', group: 'toys', nameTheme: 'spooky' }),
+  w('core.rustydoll', 'Billy FunFun', 'male', 'meshy_rustydoll', { size: 'small', group: 'toys', nameTheme: 'spooky' }),
+  w('core.terrier', 'Harlow Barksdale', 'male', 'meshy_terrier', { group: 'animals', nameTheme: 'dog' }),
+  w('core.poodle', 'Dee Bellylaff', 'male', 'meshy_poodle', { group: 'animals', nameTheme: 'dog' }),
+  w('core.sumopig', 'Tonkazan', 'male', 'meshy_sumopig', { size: 'large', group: 'animals', nameTheme: 'critter' }),
 ];
 
 /** Whole-body characters made for NPCs only (`use: npc`): not on the roster; NPC_ROLE_SPECS can name them. */
@@ -494,4 +502,12 @@ export const WHOLE_BODY_BIOS: Readonly<Record<string, string>> = {
   'core.davinci': 'Drew the flying machine, the tank and the giant crossbow. Is here to test the last one.',
   'core.houdini': 'Has walked out of chains, safes and a locked water tank. Your crossfire is next.',
   'core.rasputin': 'Poisoned, shot and thrown in a river. Took it personally.',
+  'core.wallace': 'Won at Stirling by waiting for half an army to cross a narrow bridge. Still checks who is on the bridge.',
+  'core.nobunaga': 'Set out to unite Japan and got a third of the way. Danced before every battle, and will not be rushed.',
+  'core.mozart': 'Wrote his first symphony at eight. Finds your aim a little sharp and your rhythm a little flat.',
+  'core.tatterdoll': 'Lost behind a radiator for thirty years. Knows every sound the house makes.',
+  'core.rustydoll': 'Suzy\'s brother from the FunFun Dolls line. Patched his own knees, and yours if you hold still.',
+  'core.terrier': 'Knows everyone on the block. Everyone on the block owes him one.',
+  'core.poodle': 'Two shows a night. Opens with a joke, closes the round.',
+  'core.sumopig': 'Undefeated in the ring. Has never once been late for lunch.',
 };

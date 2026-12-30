@@ -1,0 +1,6 @@
+{
+  "$comment": "The coverage map (maps/test_coverage.json: one of every shipped piece) gets the Roof Tower Room of St. Jasper's step 137, on the ground (it hangs down from its cell, so it stands on whatever is 4 m below). SEED=261.",
+  "steps": [
+    {"op": "piece", "what": "A Roof Tower Room", "piece": "setpiece.roof_tower", "x": -19, "y": -1, "z": 0, "rot": 0}
+  ]
+}

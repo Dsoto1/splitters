@@ -37,6 +37,7 @@ import {
 } from '../src/index.ts';
 import { EDGE_SHAPES } from '../src/content/edgeStyles.generated.ts';
 import { NavWorld, initNavigation } from '../src/match.ts';
+import { ROOF_STAIR_COVER } from '../src/map/packTiles2.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -1374,7 +1375,7 @@ describe("a mess hall's kit: sunk floor, timber ceiling, arcade, rows, the line 
   });
 
   it('every floor-standing part stands on its floor, every hung part hangs from the ceiling, whatever the choices', () => {
-    const HUNG: Record<string, number> = { 'kit.roof.timber_bay': 2.8, 'kit.lamp.chandelier_bowl': 1.9, 'kit.board.flags': 1.78, 'kit.house.chandelier_glass': 2.5, 'prop.dg_banner': 0.9, 'kit.wall.arcade': -0.45 };
+    const HUNG: Record<string, number> = { 'kit.roof.timber_bay': 2.8, 'kit.lamp.chandelier_bowl': 1.9, 'kit.board.flags': 1.78, 'kit.house.chandelier_glass': 2.5, 'prop.dg_banner': 0.9, 'kit.wall.arcade': -0.45, 'kit.board.chalk': 1.3 };
     for (const id of [BAY, 'setpiece.refectory_servery', 'setpiece.refectory_kitchen']) {
       const def = library.pieces.get(id)!;
       expect(checkSetPieceDefinition(def, { packs: library.packs })).toEqual([]);
@@ -1755,7 +1756,7 @@ describe("a three-floor hall's end wall: the stair bays' End front (St. Jasper's
   });
 
   it("the roof stair's low head (St. Jasper's step 108): with every front no room on the roof, a wall 1.1 m high round the well, bots and players still get up to the roof", { timeout: 120_000 }, () => {
-    expect(choicesOf(ROOF, 'head')).toEqual(['house', 'open']);
+    expect(choicesOf(ROOF, 'head')).toEqual(['house', 'open', 'cover', 'cover_slits']);
     const { chains, climbs } = WALKS[ROOF]!;
     const W = mirrorWidth(library.pieces.get(ROOF)!);
     choicesOf(ROOF, 'front').forEach((front, i) => {
@@ -1784,6 +1785,38 @@ describe("a three-floor hall's end wall: the stair bays' End front (St. Jasper's
     });
     // Two blocks more than the room it leaves out (four of wall and coping for a ceiling and a roof).
     expect(blocksOf(ROOF, { head: 'open' })).toHaveLength(blocksOf(ROOF, { head: 'house' }).length + 2);
+  });
+
+  it("the blind slits under the roof stair's cover are looks only: every solid box is the plain cover's", () => {
+    const solid = (head: string) => buildMapGeometry(withPiece(ROOF, 0, false, { front: 'over_door', head })).map((b) => [...b.min, ...b.max].map((n) => n.toFixed(3)).join(' ')).sort();
+    expect(solid('cover_slits')).toEqual(solid('cover'));
+  });
+
+  it("the roof stair's low head under battlements (St. Jasper's step 142): roofed over, lower than the room, no way up onto it; bots and players get to the roof and back", { timeout: 120_000 }, () => {
+    const { chains, climbs } = WALKS[ROOF]!;
+    const W = mirrorWidth(library.pieces.get(ROOF)!);
+    for (const rotation of ROTATIONS) {
+      const where = `turned ${rotation}`;
+      const at = (p: P3) => place(v(p), rotation, false, W);
+      const map = withPiece(ROOF, rotation, false, { front: 'over_door', head: 'cover' });
+      expect(validateMap(map).filter((issue) => issue.severity === 'error'), where).toEqual([]);
+      const boxes = buildMapGeometry(map);
+      expect(Math.max(...boxes.map((b) => b.max[1]).filter((y) => y < 39)), where).toBeCloseTo(12 + ROOF_STAIR_COVER.merlon, 2);
+      const nav = navOf(map);
+      for (const chain of chains) for (let k = 1; k < chain.length; k++) {
+        expect(miss(nav, at(chain[k - 1]!), at(chain[k]!)), `${where}: ${chain[k - 1]} → ${chain[k]}`).toBeLessThan(1.2);
+        expect(miss(nav, at(chain[k]!), at(chain[k - 1]!)), `${where}: ${chain[k]} → ${chain[k - 1]}`).toBeLessThan(1.2);
+      }
+      nav.destroy();
+      const physics = new PhysicsWorld(boxes, mapTerrainMesh(map));
+      for (const c of climbs!) expect(walk(physics, at(c.from), placeYaw(c.yaw, rotation, false), c.ticks).pos.y - c.from[1], `${where}: climbed from ${c.from}`).toBeGreaterThan(c.up - 0.3);
+      physics.free();
+      // Room for a jump on the landing; no ledge between the roof and the coping outside.
+      const over = (p: P3) => Math.min(...boxes.filter((b) => (['x', 'z'] as const).every((k, n) => b.min[n * 2]! < at(p)[k] && b.max[n * 2]! > at(p)[k]) && b.min[1] > 12.1).map((b) => b.min[1]));
+      expect(over([0, 12, 3]), `${where}: headroom`).toBeCloseTo(12 + ROOF_STAIR_COVER.ceiling, 2);
+    }
+    // Four blocks of wall and coping fewer than the open well: the cover is one tile.
+    expect(blocksOf(ROOF, { head: 'cover' })).toHaveLength(blocksOf(ROOF, { head: 'open' }).length - 4);
   });
 
   it('not one more solid block than the solid end, with any first-floor door (and one an east wall a storey, not two); the paired set saves the roof bay the wide window\'s three', () => {

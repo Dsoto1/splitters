@@ -88,8 +88,8 @@ import { WaterVisuals } from './waterVisuals.ts';
 import { rayBoxLocalHit, type LocalHit } from './blockHoles.ts';
 import { loadGraphicsQuality } from './atmosphere.ts';
 import { SAFE_LIGHT, blinkLevel, ease, reduceFlashing } from './reduceFlashing.ts';
+import { createPadRing } from './padRing.ts';
 import { FIXTURE_FX, PAD_FX_RANGE, PAD_MOTION, PORTAL_FX_RANGE, PORTAL_GATE, PORTAL_WHITE_CALM, fixtureLevel, padChevrons, padRings, portalBlink, portalCover, portalEffect, portalPlace } from './fixtureFx.ts';
-import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 
 /** How each liquid looks: colour, glow, surface and depth opacity, shine and how fast it flows. */
 export const LIQUID_LOOKS: Record<Liquid, { color: string; glow: number; alpha: number; depthAlpha: number; shine: number; flow: number }> = {
@@ -1951,7 +1951,7 @@ export class ScenarioVisuals {
   private makePadMotion(): void {
     const chev = CreateBox('pad_chevrons', { width: 0.12, height: 0.05, depth: 0.5 }, this.scene);
     chev.material = this.mat('padGlow', '#36d6ff', { emissive: 1 });
-    const ring = CreateTorus('pad_rings', { diameter: 2, thickness: 0.05, tessellation: 40 }, this.scene);
+    const ring = createPadRing('pad_rings', 2, 0.05, this.scene);
     // Softer than the plate's glow (nothing bright: docs/LOOK.md, "Reduce flashing"), and see-through.
     ring.material = this.mat('padRing', '#36d6ff', { emissive: 0.55, alpha: 0.45 });
     const chevBuf = new Float32Array(this.pads.length * PAD_MOTION.chevrons * 2 * 16);
@@ -2242,7 +2242,7 @@ export class ScenarioVisuals {
       ring.material = iron;
       hinges.push({ node: hinge, dir: -side });
     }
-    const swing = Math.PI * 0.5;
+    const swing = doorMotion(e)[0]!.travel;
     const place = ifChanged((open: number) => {
       for (const h of hinges) h.node.rotation.y = h.dir * open * swing;
     });
@@ -2260,8 +2260,8 @@ export class ScenarioVisuals {
 
   /**
    * A portcullis (Style Pack 03): an iron grille that winds up into a stone
-   * lintel between two piers. It blocks like any door (the collider is the
-   * door's); it rises instead of sliding apart.
+   * lintel between two piers. Its body rises as it is drawn
+   * (sim/scenarioDefs.ts doorMotion).
    */
   private portcullis(name: string, e: Extract<MapEntity, { kind: 'door' }>): Visual {
     const root = new TransformNode(name, this.scene);
@@ -2280,9 +2280,11 @@ export class ScenarioVisuals {
     for (const y of [0.6, 1.5, 2.4]) this.box(`${name}_rail${y}`, grille, [w - 0.2, 0.08, 0.12], [0, y, 0], iron);
     for (const side of [-1, 1]) this.box(`${name}_pier${side}`, root, [0.45, H + 0.6, 0.7], [side * (w / 2 + 0.22), (H + 0.6) / 2, 0], stone);
     this.box(`${name}_lintel`, root, [w + 0.9, 0.6, 0.7], [0, H + 0.3, 0], stone);
+    // (As its body moves: sim/scenarioDefs.ts.)
+    const [m] = doorMotion(e);
     const place = ifChanged((open: number) => {
-      grille.position.y = open * (H - 0.3);
-      grille.getChildMeshes().forEach((m) => (m.isVisible = true));
+      grille.position.y = open * m!.travel;
+      grille.getChildMeshes().forEach((x) => (x.isVisible = true));
     });
     let shown = e.startOpen ? 1 : 0;
     place(shown);
@@ -2290,7 +2292,7 @@ export class ScenarioVisuals {
       root,
       update: (a, _b, _now, dt) => {
         const target = a / 100;
-        shown += Math.sign(target - shown) * Math.min(Math.abs(target - shown), dt * 1.4);
+        shown += Math.sign(target - shown) * Math.min(Math.abs(target - shown), (dt * 1.5) / m!.seconds);
         place(shown);
       },
     };
@@ -2298,8 +2300,9 @@ export class ScenarioVisuals {
 
   /**
    * Doors that swing on hinges (Style Pack 02): `saloon` louvred half-doors
-   * hinged at both posts, or a round `vault` door hinged on one side. The
-   * collider is the same as any door's; only the look differs.
+   * hinged at both posts, a round `vault` door or an `oak` one hinged on one
+   * side, a house's `painted` one. Their bodies swing as they are drawn
+   * (sim/scenarioDefs.ts doorMotion).
    */
   private swingDoor(name: string, e: Extract<MapEntity, { kind: 'door' }>, style: 'saloon' | 'vault' | 'oak' | 'painted'): Visual {
     const root = new TransformNode(name, this.scene);
@@ -2380,8 +2383,8 @@ export class ScenarioVisuals {
       lampMat = this.ownMat(e.locked ? '#e0412f' : '#3fd26b', 0.9);
       lamp.material = lampMat;
     }
-    // Saloon doors swing both halves out; the vault and oak doors swing wide on their one hinge.
-    const swing = style === 'saloon' || style === 'painted' ? Math.PI / 2 : style === 'oak' ? Math.PI * 0.55 : Math.PI * 0.6;
+    // Saloon doors swing both halves out; the vault and oak doors swing wide on their one hinge. (As their bodies do.)
+    const swing = doorMotion(e)[0]!.travel;
     const place = ifChanged((open: number) => {
       for (const h of hinges) h.node.rotation.y = h.dir * open * swing;
     });
@@ -2397,7 +2400,7 @@ export class ScenarioVisuals {
       root,
       update: (a, b, _now, dt) => {
         const target = a / 100;
-        shown += Math.sign(target - shown) * Math.min(Math.abs(target - shown), dt * (style === 'vault' ? 1.2 : 4));
+        shown += Math.sign(target - shown) * Math.min(Math.abs(target - shown), dt * 4);
         place(shown);
         lit(b ? 1 : 0);
       },

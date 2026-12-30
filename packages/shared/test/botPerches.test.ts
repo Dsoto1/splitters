@@ -19,6 +19,9 @@ const yard = (away: [number, number, number] = [16, 0, 16], deep = 3): MapDocume
 const block = (id: string, [x, y, z]: readonly [number, number, number], size: readonly [number, number, number]) =>
   ({ id, kind: 'block', position: [x, y, z], size, yaw: 0, material: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: null, health: 100 }) as unknown as MapDocument['entities'][number];
 
+/** The bot's look (named: left to the match, the seed deals one by the character list, and a new character changes the test). */
+const LOOK = { look: 'core.vietnamsoldier' };
+
 /** A landing 4 m up, too small for the bots' map, with room to walk under it. */
 const landing = (): MapDocument => {
   const map = yard();
@@ -228,7 +231,7 @@ function setDown(c: { move: { pos: Vec3; velY: number }; bot?: unknown }, at: Ve
 function getsOff(map: MapDocument, at: Vec3, seconds: number, plan = false): number {
   const m = new Match(map, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, 3);
   try {
-    const c = m.addBot('b', CORE_BOT_PROFILES[0]!)!;
+    const c = m.addBot('b', CORE_BOT_PROFILES[0]!, undefined, true, LOOK)!;
     for (let i = 0; i < 60; i++) m.step();
     if (plan) Object.assign(c.move, { pos: { ...at }, velY: 0 });
     else setDown(c, at);
@@ -249,7 +252,7 @@ function getsOff(map: MapDocument, at: Vec3, seconds: number, plan = false): num
 function getsDown(map: MapDocument, at: Vec3, seconds: number, anew = false): number {
   const m = new Match(map, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, 3);
   try {
-    const c = m.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 100 })!;
+    const c = m.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 100 }, undefined, true, LOOK)!;
     for (let i = 0; i < 60; i++) m.step();
     if (anew) rebuilt(m);
     setDown(c, at);
@@ -337,7 +340,7 @@ describe('a room cut off from its own floor by a sill', () => {
   ])('is left over the sill, though %s is full of nearer places', (_what, map, at) => {
     const m = new Match(map, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, 3);
     try {
-      const c = m.addBot('b', CORE_BOT_PROFILES[0]!)!;
+      const c = m.addBot('b', CORE_BOT_PROFILES[0]!, undefined, true, LOOK)!;
       for (let i = 0; i < 60; i++) m.step();
       rebuilt(m);
       const nav = (m as unknown as { nav: { stranded(p: Vec3): boolean } }).nav;
@@ -363,7 +366,7 @@ describe('a nook beside a stair, off the bots\' map', () => {
     const took = Array.from({ length: 10 }, (_, seed) => {
       const m = new Match(map, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, seed + 1);
       try {
-        const c = m.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 100 })!;
+        const c = m.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 100 }, undefined, true, LOOK)!;
         for (let i = 0; i < 60; i++) m.step();
         setDown(c, { x: 9, y: 0, z: 9 });
         expect((m as unknown as { nav: { nearestPoly(p: Vec3, e: Vec3): unknown } }).nav.nearestPoly(c.move.pos, { x: 0.3, y: 0.6, z: 0.3 })).toBeFalsy();
@@ -387,7 +390,7 @@ describe('a bot on a lift on its way', () => {
   it('stays aboard when it plans its way anew over the ground, and gets off at the top', () => {
     const map = lift();
     const m = new Match(map, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, 3);
-    const c = m.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 100 })!;
+    const c = m.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 100 }, undefined, true, LOOK)!;
     const top = () => m.scenario.liftViews()[0]!.top.y;
     for (let i = 0; i < 1200 && top() > 0.4; i++) m.step();
     for (let i = 0; i < 1200 && top() < 3.4; i++) m.step();
@@ -410,7 +413,7 @@ describe('a lift whose landing lies off its platform', () => {
   /** A match with one bot at `at`, its goal always `goal.pos`. */
   const one = (map: MapDocument, at: Vec3, goal: { pos: Vec3 }) => {
     const m = new Match(map, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, 3);
-    const c = m.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 100 })!;
+    const c = m.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 100 }, undefined, true, LOOK)!;
     (m as unknown as { botGoal: () => { pos: Vec3; radius: number } }).botGoal = () => ({ pos: goal.pos, radius: 1.2 });
     c.move.pos = { ...at };
     c.move.velY = 0;
@@ -448,7 +451,7 @@ describe('a lift that is somewhere else', () => {
   /** A match on the high lift's map with one bot at `at`, its goal always `goal`; `open()`: the furthest it has been over its platform inside the shaft (m). */
   const one = (map: MapDocument, at: Vec3, goal: Vec3) => {
     const m = new Match(map, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, 3);
-    const c = m.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 100 })!;
+    const c = m.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 100 }, undefined, true, LOOK)!;
     (m as unknown as { botGoal: () => { pos: Vec3; radius: number } }).botGoal = () => ({ pos: goal, radius: 1.2 });
     const top = () => m.scenario.liftViews()[0]!.top.y;
     let open = 0;
@@ -543,7 +546,7 @@ describe('a ladder behind a balustrade', () => {
     const map = railed();
     map.physics = { gravity: 1, fallDamage: true };
     const m = new Match(map, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, 3);
-    const c = m.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 100 })!;
+    const c = m.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 100 }, undefined, true, LOOK)!;
     (m as unknown as { botGoal: () => { pos: Vec3; radius: number } }).botGoal = () => ({ pos: { x: 20, y: 0, z: 14 }, radius: 1.2 });
     c.move.pos = { x: 4, y: 6, z: 8 };
     c.move.velY = 0;

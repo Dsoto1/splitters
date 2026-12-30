@@ -25,6 +25,7 @@ import { loadWeaponTable } from '../weaponTableLoader.ts';
 import { SHAPE_TONES, mountShape, weaponShape, type HullShape } from './standInShapes.ts';
 import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 import { GLB, versioned } from '../assetUrl.ts';
+import { modelUrl } from './modelUrl.ts';
 import { applyPropSurfaces } from './propSurfaces.ts';
 import { applyLampPanes, panesOf } from './lampPanes.ts';
 import { lodWithHysteresis, propLodEdges, viewZoom } from '../game/propLod.ts';
@@ -65,11 +66,9 @@ export const mountModelFallbacks = (): Promise<Readonly<Record<string, string>>>
     throw e;
   });
 
-/** Base URL of built content (packages/client/public/models). */
 /** Skinned throwable models drawn at a set height (content/throwables.json `view.fit`), by path. */
 const FIT_HEIGHTS = new Map<string, number>(Object.values(THROWABLE_DEFS).flatMap((t) => (t.view?.fit ? [[t.view.model, t.view.fit] as const] : [])));
 
-export const MODEL_BASE = `${import.meta.env.BASE_URL}models/`;
 
 /**
  * Per-scene cache of loaded GLB models. Each model loads once into an
@@ -185,10 +184,11 @@ export class ModelLibrary {
     if (path.startsWith('procedural/')) return Promise.resolve(known(proceduralModel(this.scene, path)));
     // Behind a match's characters while they load first (loadOrder.ts).
     const own = /^(props|kit|creatures|city|packs|env)\//.test(path);
-    const url = versioned(own ? `${import.meta.env.BASE_URL}${path}` : `${MODEL_BASE}${path}`);
+    const url = own ? versioned(`${import.meta.env.BASE_URL}${path}`) : modelUrl(path);
     // (The map's own pieces, and what `soon` asks for: the match's own guns, before the other guns and vehicles.) One whose turn comes after the scene went (the match left
     // while it waited) loads nothing: a promise that never settles, so nothing builds into the dead scene.
-    const start = () => (this.scene.isDisposed ? new Promise<AssetContainer>(() => {}) : LoadAssetContainerAsync(url, this.scene, FIT_HEIGHTS.has(path) && perfOn('skinbounds') ? STILL_GLB : GLB));
+    const from = (at: string) => (this.scene.isDisposed ? new Promise<AssetContainer>(() => {}) : LoadAssetContainerAsync(at, this.scene, FIT_HEIGHTS.has(path) && perfOn('skinbounds') ? STILL_GLB : GLB));
+    const start = () => (typeof url === 'string' ? from(url) : url.then(from));
     // A failed file is tried again (retryLoad.ts): the first try in its turn of the download order, a retry at once
     // (it has had its turn; queued again, it waited behind every character still loading).
     let tries = 0;

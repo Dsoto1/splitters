@@ -1,5 +1,5 @@
 {
-  "$comment": "Shop fittings (tools/content/kit/market.mjs): each the size of the Kenney mini-market piece it replaces, colliding as finer boxes that close and leave open what that piece's did. Its variants share the size, collision and surface and differ in structure (from their seed and settings) and look. Tileset 11 (Urban & Civilian) adds the striped Shop Awning (tools/content/kit/street.mjs): it replaces nothing and has no collision.",
+  "$comment": "Shop fittings (tools/content/kit/shopstands.mjs, the cart kit/market.mjs): each the size of the Kenney mini-market piece it replaces, colliding as finer boxes that close and leave open what that piece's did. Its variants share the size, collision and surface and differ in structure (from their seed and settings) and look. Tileset 11 (Urban & Civilian) adds the striped Shop Awning (tools/content/kit/street.mjs): it replaces nothing and has no collision.",
   "type": "shop",
   "props": [
     {
@@ -112,9 +112,10 @@
       "id": "kit.shop.bakery_stand",
       "displayName": "Bakery Stand",
       "category": "Shop",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a wooden base under an open rack of loaf baskets (a slanted shelf, a step behind it), baskets on the rack's top, a roll bin and two baskets of baguettes in front, a back board with a painted header between two end pillars, the size of the Kenney bread display (2.24 × 1.6 × 1.92 m); collides as ten boxes for its thirteen (the hand-wide slot between the two heaps of bread is closed); plays as wood (that was concrete by the guess)."
+        "1": "First version: a wooden base under an open rack of loaf baskets (a slanted shelf, a step behind it), baskets on the rack's top, a roll bin and two baskets of baguettes in front, a back board with a painted header between two end pillars, the size of the Kenney bread display (2.24 × 1.6 × 1.92 m); collides as ten boxes for its thirteen (the hand-wide slot between the two heaps of bread is closed); plays as wood (that was concrete by the guess).",
+        "2": "Drawn again (look only): arched loaves, rolls and round loaves in wicker baskets, baguettes at both ends, a panelled bin, a plain word on its back. Size, solid and looks as before."
       },
       "size": [
         2.24,
@@ -200,9 +201,10 @@
       "id": "kit.shop.checkout",
       "displayName": "Checkout",
       "category": "Shop",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a belt counter (belt, scanner plate, bagging plate) beside a till cabinet under a ledge, a till and a screen on it (dark paint, still lines), the size of the Kenney cash register (1.715 × 1.2 × 1.715 m); collides as the same five boxes, the cashier's corner open; plays as wood, laminate on board (that was concrete by the guess)."
+        "1": "First version: a belt counter (belt, scanner plate, bagging plate) beside a till cabinet under a ledge, a till and a screen on it (dark paint, still lines), the size of the Kenney cash register (1.715 × 1.2 × 1.715 m); collides as the same five boxes, the cashier's corner open; plays as wood, laminate on board (that was concrete by the guess).",
+        "2": "Drawn again (look only): painted sheet steel with a stripe, a belt with seams, a scanner in a steel plate, a register with a drawer, keys, a printer and a screen that leans back. Size, solid and looks as before."
       },
       "size": [
         1.715,
@@ -210,7 +212,7 @@
         1.715
       ],
       "surface": "wood",
-      "detail": "painted_wood",
+      "detail": "painted_metal",
       "generator": {
         "kind": "checkout",
         "screen": "box"
@@ -236,7 +238,8 @@
             "top": "#c9c4b8",
             "trim": "#3a3d42",
             "till": "#26282b",
-            "grime": 0.2
+            "grime": 0.2,
+            "band": "#2f6b8a"
           }
         },
         {
@@ -251,7 +254,8 @@
             "top": "#d8d4c8",
             "trim": "#2b2d30",
             "till": "#1e2022",
-            "grime": 0.2
+            "grime": 0.2,
+            "band": "#e0ddd2"
           }
         },
         {
@@ -264,7 +268,8 @@
             "trim": "#26282b",
             "till": "#26282b",
             "bar": "#b3261e",
-            "grime": 0.2
+            "grime": 0.2,
+            "band": "#e0ddd2"
           }
         },
         {
@@ -279,7 +284,8 @@
             "top": "#3a3d42",
             "trim": "#5a3e27",
             "till": "#2b2d30",
-            "grime": 0.3
+            "grime": 0.3,
+            "band": "#c9a45a"
           }
         }
       ]
@@ -288,9 +294,10 @@
       "id": "kit.shop.bottle_return",
       "displayName": "Bottle Return",
       "category": "Shop",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a bottle-return machine (a crate slot at its foot, a round intake, a small screen of dark paint, a receipt slot, a kick plate; a housing and a sign box on top), the size of the Kenney bottle return (0.824 × 2 × 0.881 m); collides as eight boxes, the crate slot open and the top stepped as that was; plays as thin metal (that was concrete by the guess)."
+        "1": "First version: a bottle-return machine (a crate slot at its foot, a round intake, a small screen of dark paint, a receipt slot, a kick plate; a housing and a sign box on top), the size of the Kenney bottle return (0.824 × 2 × 0.881 m); collides as eight boxes, the crate slot open and the top stepped as that was; plays as thin metal (that was concrete by the guess).",
+        "2": "Drawn again (look only): eased edges, a crate of bottles in its slot, a steel collar round the hole, a screen in a bezel, a slip of paper, a bottle on its sign. Size, solid and looks as before."
       },
       "size": [
         0.824,
@@ -377,9 +384,10 @@
       "id": "kit.shop.produce_stand",
       "displayName": "Produce Stand",
       "category": "Shop",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a slatted plinth under a tray of fruit with a heap in its middle, a crate on a bracket under a price board against two sides, a long tray on a panel against the other two, the size of the Kenney fruit display (1.395 × 1.2 × 1.395 m); collides as six boxes for its eight, the corners and the space under the crates open as they were; plays as wood (that was concrete by the guess)."
+        "1": "First version: a slatted plinth under a tray of fruit with a heap in its middle, a crate on a bracket under a price board against two sides, a long tray on a panel against the other two, the size of the Kenney fruit display (1.395 × 1.2 × 1.395 m); collides as six boxes for its eight, the corners and the space under the crates open as they were; plays as wood (that was concrete by the guess).",
+        "2": "Drawn again (look only): round fruit in crates on a boarded plinth, price boards in frames with chalk on them, a striped melon. Size, solid and looks as before."
       },
       "size": [
         1.395,
@@ -559,9 +567,10 @@
       "id": "kit.shop.serving_line",
       "displayName": "Serving Line",
       "category": "Shop",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. Jasper's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): 3.6 m of a cafeteria serving counter: a counter 0.9 m high with four hot wells of food in its top, a tray rail of three tubes along the diners' side (-z), a sneeze guard on posts with a shelf over it (a pale pane, plain colour). Collides as the counter with its rail, and the guard."
+        "1": "First version (St. Jasper's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): 3.6 m of a cafeteria serving counter: a counter 0.9 m high with four hot wells of food in its top, a tray rail of three tubes along the diners' side (-z), a sneeze guard on posts with a shelf over it (a pale pane, plain colour). Collides as the counter with its rail, and the guard.",
+        "2": "Three looks for a line with a beginning and an end (St. Jasper's, 2026-12-29: \"the three equal counters get their own jobs\"): trays, plates and cutlery; a roast, potatoes, vegetables and gravy in steel pans with their spoons; bread, fruit and cups. Same size, same boxes; the two first looks stay as they were."
       },
       "size": [
         3.6,
@@ -611,6 +620,53 @@
             "rail": "#b9bdc1",
             "guard": "#cfe0e4",
             "food": "#8a5a36,#5d8a3c,#d9b23f,#b5552d"
+          }
+        },
+        {
+          "index": 2,
+          "name": "trays",
+          "seed": 37073,
+          "set": {
+            "stage": "trays"
+          },
+          "look": {
+            "body": "#8f9499",
+            "top": "#c5c9cc",
+            "rail": "#b9bdc1",
+            "guard": "#cfe0e4",
+            "tray": "#6d2430",
+            "china": "#e6e3da"
+          }
+        },
+        {
+          "index": 3,
+          "name": "hot",
+          "seed": 37074,
+          "set": {
+            "stage": "hot"
+          },
+          "look": {
+            "body": "#8f9499",
+            "top": "#c5c9cc",
+            "rail": "#b9bdc1",
+            "guard": "#cfe0e4",
+            "pan": "#b4b9bc"
+          }
+        },
+        {
+          "index": 4,
+          "name": "bread",
+          "seed": 37075,
+          "set": {
+            "stage": "bread"
+          },
+          "look": {
+            "body": "#8f9499",
+            "top": "#c5c9cc",
+            "rail": "#b9bdc1",
+            "guard": "#cfe0e4",
+            "basket": "#a67b45",
+            "china": "#e6e3da"
           }
         }
       ]

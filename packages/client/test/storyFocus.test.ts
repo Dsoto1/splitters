@@ -64,17 +64,17 @@ beforeEach(() => {
 });
 
 describe('Story’s page after a match', () => {
-  it('the button of what comes next is in focus: the next mission’s after a win, the same one’s after a loss, LIST VIEW with all of them won', async () => {
+  it('the button of what comes next is in focus: the next mission’s after a win, the same one’s after a loss, the row’s first card with all of them won', async () => {
     const [sector] = campaign.sectors;
     for (let n = 0; n <= sector!.maps.length; n++) {
       mine = won(sector!.id, n);
       front.go('home');
-      // (One had looked at another sector's list before the match.)
-      Object.assign(front.storyKept, { place: campaign.sectors[1]!.id, mission: 1, list: true });
+      // (One had looked at another sector before the match.)
+      Object.assign(front.storyKept, { place: campaign.sectors[1]!.id, mission: 1 });
       front.openStory(sector!.id);
       await settled();
-      expect(body.querySelector(`#story-detail-${sector!.id}`), `${n} won`).toBeTruthy();
-      expect(inFocus(), `${n} won`).toBe(n < sector!.maps.length ? `story-launch-${sector!.maps[n]!.map}` : 'story-back');
+      expect(body.querySelector(`#story-sector-${sector!.id}`)!.classList.contains('on'), `${n} won`).toBe(true);
+      expect(inFocus(), `${n} won`).toBe(n < sector!.maps.length ? `story-launch-${sector!.maps[n]!.map}` : `story-mission-${sector!.id}-1`);
       expect(page.activeElement!.isConnected).toBe(true);
     }
   });
@@ -84,7 +84,7 @@ describe('Story’s page after a match', () => {
     mine = won(sector!.id, 1);
     front.openStory(sector!.id);
     await settled();
-    front.collection!.key({ key: 'ArrowUp', target: page.activeElement, preventDefault: () => undefined } as unknown as KeyboardEvent);
+    body.querySelector(`#story-mission-${sector!.id}-1`)!.click();
     body.querySelector('#story-skill-hard')!.click();
     // (The panel is drawn again with the bots picked.)
     const hard = body.querySelector('#story-skill-hard')!;
@@ -97,7 +97,7 @@ describe('Story’s page after a match', () => {
     expect(after.getAttribute('aria-pressed')).toBe('true');
     // The first mission was looked at, and is still; the third is open now.
     expect(body.querySelector(`#story-launch-${sector!.maps[0]!.map}`)).toBeTruthy();
-    expect(body.querySelector('#story-mission-3')!.getAttribute('aria-disabled')).toBeNull();
+    expect(body.querySelector(`#story-mission-${sector!.id}-3`)!.getAttribute('aria-disabled')).toBeNull();
   });
 
   it('what was in focus is gone with the account’s progress (the last mission won elsewhere): the way on is, not nothing', async () => {
@@ -111,7 +111,7 @@ describe('Story’s page after a match', () => {
     answer();
     await settled();
     expect(page.activeElement!.isConnected).toBe(true);
-    expect(['story-back', `story-launch-${sector!.maps[last - 1]!.map}`]).toContain(inFocus());
+    expect([`story-mission-${sector!.id}-1`, `story-launch-${sector!.maps[last - 1]!.map}`]).toContain(inFocus());
   });
 
   it('a mission’s map is ours, whatever a player’s own or a community map with the same key is called; marked Experimental it is still ours', async () => {

@@ -76,3 +76,33 @@ describe('the props in a set piece of your own', () => {
     expect(card({ ...STALL, parts: STALL.parts.slice(0, 1) }).el.querySelector('#ed-sp-prop-go')).toBeNull();
   });
 });
+
+describe('walls that wear the style’s trim, on the same card (STYLE-TRIM F1)', () => {
+  const wall = (size: [number, number, number], x: number) => ({ kind: 'block', position: [x, 0, 0], size, yaw: 0, material: { role: 'stone' }, tint: null, behaviour: 'solid' });
+  const YARD = { ...STALL, id: 'local.yard', displayName: 'Yard', parts: [wall([6, 4, 0.5], 0), wall([0.5, 4, 6], 3), wall([1, 0.9, 1], -3)] } as unknown as SetPieceDefinition;
+  const faces = (c: ReturnType<typeof card>) => c.app.doc.setPieceDefs![0]!.parts.map((p) => (p.kind === 'block' ? p.wall?.faces : undefined));
+  const words = (c: ReturnType<typeof card>) => [c.el, ...c.el.querySelectorAll('*')].map((x) => x.textContent).join(' ');
+
+  it('marks the upright ones on the sides chosen, ticked or all, and takes the mark off', () => {
+    const c = card(YARD);
+    expect(c.at('ed-sp-wall-off').disabled).toBe(true);
+    c.at('ed-sp-wall-sides').value = 'both';
+    c.at('ed-sp-wall-mark').click();
+    expect(faces(c)).toEqual([['front', 'back'], ['right', 'left'], undefined]);
+    expect(c.app.said).toBe('2 walls marked: each copy’s style draws its trim on them');
+    const again = card(c.app.doc.setPieceDefs![0]!);
+    expect(words(again)).toContain('2 blocks marked.');
+    again.el.querySelectorAll('input[data-pick]')[0]!.checked = true;
+    again.at('ed-sp-wall-off').click();
+    expect(faces(again)).toEqual([undefined, ['right', 'left'], undefined]);
+  });
+
+  it('a block that can’t be one is named', () => {
+    const c = card(YARD);
+    c.el.querySelectorAll('input[data-pick]')[2]!.checked = true;
+    c.at('ed-sp-wall-sides').value = 'all';
+    c.at('ed-sp-wall-mark').click();
+    expect(c.app.said).toBe("Not marked: it can't be a wall: it is under 1.5 m high");
+    expect(faces(c)).toEqual([undefined, undefined, undefined]);
+  });
+});

@@ -1,0 +1,575 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1143. The walk through the campus's buildings (docs/verify/2026-12-29-campus-walk): ten bare places get a use, all from pieces the campus already has; on Harlan Pryce's second and third floor the hall's wall goes on where a second doorway stood beside the arch. The way through each place stays at least 1.5 m wide; no start point moves"
+  },
+  {
+   "op": "option",
+   "what": "Harlan Pryce, upper floors: the arch alone",
+   "id": "setpiece_stvv4tctvq",
+   "name": "upper",
+   "value": "arch"
+  },
+  {
+   "op": "place",
+   "what": "1, the museum over Coldbrook Gate: a trophy case",
+   "pick": "prop:kit.cabinet.trophy",
+   "x": 7.5,
+   "z": -76.75,
+   "pos": [
+    7.5,
+    4,
+    -76.75
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "1, the museum over Coldbrook Gate: a trophy case",
+   "pick": "prop:kit.cabinet.trophy",
+   "x": 11.84,
+   "z": -78.6,
+   "pos": [
+    11.84,
+    4,
+    -78.6
+   ],
+   "facing": -90,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "1, the museum over Coldbrook Gate: class pictures",
+   "pick": "prop:kit.school.pictures",
+   "x": 14.4,
+   "z": -79.94,
+   "pos": [
+    14.4,
+    5.45,
+    -79.94
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 3
+   }
+  },
+  {
+   "op": "place",
+   "what": "1, the museum over Coldbrook Gate: the honours board",
+   "pick": "prop:kit.sign.honours",
+   "x": 4.06,
+   "z": -81.6,
+   "pos": [
+    4.06,
+    5.1,
+    -81.6
+   ],
+   "facing": 90,
+   "rowSelects": {
+    "Variant": 4
+   }
+  },
+  {
+   "op": "place",
+   "what": "1, the museum over Coldbrook Gate: a bench under the board",
+   "pick": "prop:kit.seat.bench",
+   "x": 4.21,
+   "z": -81.6,
+   "pos": [
+    4.21,
+    4,
+    -81.6
+   ],
+   "facing": 90,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "1, the museum over Coldbrook Gate: a bench between the windows",
+   "pick": "prop:kit.seat.bench",
+   "x": 8,
+   "z": -83.29,
+   "pos": [
+    8,
+    4,
+    -83.29
+   ],
+   "facing": 0,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "2, DeVarne's trunk room: cartons and a hand truck",
+   "pick": "prop:kit.kitchen.delivery",
+   "x": 51.12,
+   "z": -41.4,
+   "pos": [
+    51.12,
+    -4,
+    -41.4
+   ],
+   "facing": -90,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "2, DeVarne's trunk room: a cabinet",
+   "pick": "prop:kit.bookcase.wide",
+   "x": 47.4,
+   "z": -43.17,
+   "pos": [
+    47.4,
+    -4,
+    -43.17
+   ],
+   "facing": 0,
+   "rowSelects": {
+    "Variant": 3
+   }
+  },
+  {
+   "op": "place",
+   "what": "2, DeVarne's trunk room: a cabinet",
+   "pick": "prop:kit.bookcase.wide",
+   "x": 49.5,
+   "z": -43.17,
+   "pos": [
+    49.5,
+    -4,
+    -43.17
+   ],
+   "facing": 0,
+   "rowSelects": {
+    "Variant": 3
+   }
+  },
+  {
+   "op": "place",
+   "what": "2, DeVarne's trunk room: a bench",
+   "pick": "prop:kit.seat.bench",
+   "x": 48.2,
+   "z": -36.71,
+   "pos": [
+    48.2,
+    -4,
+    -36.71
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "3, Brennock's west lobby: a second bench",
+   "pick": "prop:kit.seat.bench",
+   "x": -41.2,
+   "z": -68.71,
+   "pos": [
+    -41.2,
+    0,
+    -68.71
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "3, Brennock's west lobby: the hall's name plate",
+   "pick": "prop:kit.sign.crest_wall",
+   "x": -43.46,
+   "z": -75,
+   "pos": [
+    -43.46,
+    1.0,
+    -75
+   ],
+   "facing": 90,
+   "rowSelects": {
+    "Variant": 2
+   }
+  },
+  {
+   "op": "place",
+   "what": "3, Brennock's west lobby: a wall map",
+   "pick": "prop:kit.school.wall",
+   "x": -36.7,
+   "z": -71.2,
+   "pos": [
+    -36.7,
+    1.1,
+    -71.2
+   ],
+   "facing": -90,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "3, Brennock's west lobby: a plant",
+   "pick": "prop:kit.plant.potted",
+   "x": -37.15,
+   "z": -69.15,
+   "pos": [
+    -37.15,
+    0,
+    -69.15
+   ],
+   "facing": 0,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "4, DeVarne's porter's room: the desk with its chair",
+   "pick": "prop:kit.school.desk_chair",
+   "x": 40.4,
+   "z": -69.65,
+   "pos": [
+    40.4,
+    0,
+    -69.65
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "4, DeVarne's porter's room: a bookcase",
+   "pick": "prop:kit.bookcase.tall",
+   "x": 38,
+   "z": -68.8,
+   "pos": [
+    38,
+    0,
+    -68.8
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 2
+   }
+  },
+  {
+   "op": "place",
+   "what": "4, DeVarne's porter's room: the board of keys",
+   "pick": "prop:kit.school.wall",
+   "x": 40.4,
+   "z": -68.7,
+   "pos": [
+    40.4,
+    1.35,
+    -68.7
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "4, DeVarne's porter's room: an armchair",
+   "pick": "prop:kit.sofa.armchair",
+   "x": 42.5,
+   "z": -75.1,
+   "pos": [
+    42.5,
+    0,
+    -75.1
+   ],
+   "facing": 0,
+   "rowSelects": {
+    "Variant": 3
+   }
+  },
+  {
+   "op": "place",
+   "what": "5, the chapel's vestry: a cabinet",
+   "pick": "prop:kit.bookcase.wide",
+   "x": 4.83,
+   "z": 58.2,
+   "pos": [
+    4.83,
+    -4,
+    58.2
+   ],
+   "facing": 90,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "5, the chapel's vestry: a bookcase",
+   "pick": "prop:kit.bookcase.tall",
+   "x": 4.8,
+   "z": 60,
+   "pos": [
+    4.8,
+    -4,
+    60
+   ],
+   "facing": 90,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "5, the chapel's vestry: a bench",
+   "pick": "prop:kit.seat.bench",
+   "x": 6.7,
+   "z": 63.29,
+   "pos": [
+    6.7,
+    -4,
+    63.29
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "5, the chapel's vestry: a portrait",
+   "pick": "prop:kit.school.wall",
+   "x": 6.7,
+   "z": 63.3,
+   "pos": [
+    6.7,
+    -2.65,
+    63.3
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 2
+   }
+  },
+  {
+   "op": "place",
+   "what": "6, DeVarne, under the roof stair: a bench by the arched window",
+   "pick": "prop:kit.seat.bench",
+   "x": 45.4,
+   "z": -28.71,
+   "pos": [
+    45.4,
+    8,
+    -28.71
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "6, DeVarne, under the roof stair: a plant",
+   "pick": "prop:kit.plant.potted",
+   "x": 43.9,
+   "z": -29.1,
+   "pos": [
+    43.9,
+    8,
+    -29.1
+   ],
+   "facing": 0,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "6, DeVarne, under the roof stair: a portrait",
+   "pick": "prop:kit.school.wall",
+   "x": 42.7,
+   "z": -28.7,
+   "pos": [
+    42.7,
+    9.35,
+    -28.7
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 3
+   }
+  },
+  {
+   "op": "place",
+   "what": "7, Harlan Pryce, second floor: a sofa at the closed end",
+   "pick": "prop:kit.sofa.two_seat",
+   "x": -103.6,
+   "z": -73.69,
+   "pos": [
+    -103.6,
+    4,
+    -73.69
+   ],
+   "facing": 0,
+   "rowSelects": {
+    "Variant": 3
+   }
+  },
+  {
+   "op": "place",
+   "what": "7: a plant",
+   "pick": "prop:kit.plant.potted",
+   "x": -100.65,
+   "z": -73.45,
+   "pos": [
+    -100.65,
+    4,
+    -73.45
+   ],
+   "facing": 0,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "8, Harlan Pryce, third floor: an armchair",
+   "pick": "prop:kit.sofa.armchair",
+   "x": -104.3,
+   "z": -73.69,
+   "pos": [
+    -104.3,
+    8,
+    -73.69
+   ],
+   "facing": 0,
+   "rowSelects": {
+    "Variant": 3
+   }
+  },
+  {
+   "op": "place",
+   "what": "8: an armchair",
+   "pick": "prop:kit.sofa.armchair",
+   "x": -102.9,
+   "z": -73.69,
+   "pos": [
+    -102.9,
+    8,
+    -73.69
+   ],
+   "facing": 0,
+   "rowSelects": {
+    "Variant": 3
+   }
+  },
+  {
+   "op": "place",
+   "what": "8: a plant",
+   "pick": "prop:kit.plant.potted",
+   "x": -100.65,
+   "z": -73.45,
+   "pos": [
+    -100.65,
+    8,
+    -73.45
+   ],
+   "facing": 0,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "9, Aldergrove's stair hall: a second bench",
+   "pick": "prop:kit.seat.bench",
+   "x": 46.3,
+   "z": 3.29,
+   "pos": [
+    46.3,
+    0,
+    3.29
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "9, Aldergrove's stair hall: class pictures",
+   "pick": "prop:kit.school.pictures",
+   "x": 48.3,
+   "z": 3.46,
+   "pos": [
+    48.3,
+    1.45,
+    3.46
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 2
+   }
+  },
+  {
+   "op": "place",
+   "what": "9, Aldergrove's stair hall: a plant",
+   "pick": "prop:kit.plant.potted",
+   "x": 45.05,
+   "z": 2.95,
+   "pos": [
+    45.05,
+    0,
+    2.95
+   ],
+   "facing": 0,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "10, Lantern Hall, by the low window: an armchair",
+   "pick": "prop:kit.sofa.armchair",
+   "x": -47,
+   "z": -58.95,
+   "pos": [
+    -47,
+    4,
+    -58.95
+   ],
+   "facing": 20,
+   "rowSelects": {
+    "Variant": 3
+   }
+  },
+  {
+   "op": "place",
+   "what": "10, Lantern Hall, by the low window: an armchair",
+   "pick": "prop:kit.sofa.armchair",
+   "x": -45.7,
+   "z": -58.95,
+   "pos": [
+    -45.7,
+    4,
+    -58.95
+   ],
+   "facing": -20,
+   "rowSelects": {
+    "Variant": 3
+   }
+  }
+ ]
+}

@@ -469,6 +469,23 @@ describe('MapMaker 3b: trim from the style', () => {
       expect(back.filter((b) => b.texOrigin).length).toBeGreaterThan(0);
     });
 
+    it('damp and salt say which way is out of their wall, however the building is turned (DAMP-FOOT-DOTS)', () => {
+      for (const turn of [{}, { rotation: 1 }, { rotation: 2, mirror: true }] as const) {
+        const doc = house();
+        const ex = expandSetPieces({ ...doc, setPieces: [{ ...pieceOf(doc).p, ...turn }] }, withTrim({ damp: { role: 'stone' }, salt: { role: 'trim' }, cornice: { role: 'trim' } }));
+        const played = ex.map as MapDocument & { setPieceTrim?: WorldBox[] };
+        const solid = buildMapGeometry(played);
+        const inWall = (x: number, y: number, z: number) => solid.some((b) => !b.yaw && x > b.min[0] && x < b.max[0] && y > b.min[1] && y < b.max[1] && z > b.min[2] && z < b.max[2]);
+        const stains = played.setPieceTrim!.filter((b) => b.lit);
+        expect(stains.length).toBeGreaterThan(20);
+        expect(stains.length).toBeLessThan(played.setPieceTrim!.length);
+        for (const b of stains) {
+          const [x, z] = [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2];
+          expect([inWall(x - 0.05 * b.lit![0], b.max[1] - 0.005, z - 0.05 * b.lit![2]), inWall(x + 0.05 * b.lit![0], b.max[1] - 0.005, z + 0.05 * b.lit![2])]).toEqual([true, false]);
+        }
+      }
+    });
+
     it('a saved map carries none of it, and opened again it is laid the same, box for box', () => {
       const doc = house();
       const lifted = { ...doc, setPieces: [{ ...pieceOf(doc).p, lift: 3.2 }] };

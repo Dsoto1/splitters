@@ -1,6 +1,7 @@
 import { takeLifeFacing } from './lifeFacing.ts';
 import { BUILT_MOUNT_BASE, BUTTON_AUTO_RELOAD, BUTTON_FIRE, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, CLASS_IDS, CORE_WEAPONS, HOLD_CANCEL_TEXT, HOLD_KINDS, HOLD_LABEL, JET, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, SPEED_BOOST, getItem, orderSay, type HoldKind, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, type WeaponDefinition, akimboOf, akimboRaise, fireModeCount, mountDamageState, rigidOf, thirdPersonCamera, raisableShield, sideShield, weaponByCode } from '@tiletrigger/shared';
 import { mapsAtStart, mapsHint, nextMaps } from './mapToggle.ts';
+import { reloadShown } from './reloadShown.ts';
 import { DamageNumbers, autoReloadOn } from './combatReadouts.ts';
 import { CRASH_REACH, blastReach, blastShake, crashShake } from './cameraShake.ts';
 import { OwnRounds } from './ownRounds.ts';
@@ -1026,7 +1027,7 @@ export class SeatPlayer {
     view.updateViewmodel(dt, {
       moving,
       raise: local.state.roll ? 1 : weapon && weapon.raiseTicks ? Math.min(1, local.raiseTicks / weapon.raiseTicks) : 0,
-      reload: reloadFrac,
+      reload: reloadFrac, reloadRun: weapon && !pairSpec && local.reloadTicks > 0 && local.reload ? { run: local.reload, def: weapon } : null,
       hidden: zoomed || !local.alive || (this.thirdPerson && !ride) || this.rideView === 'chase',
       ads: this.adsAmount,
       speed: this.drawnSpeed,
@@ -1035,6 +1036,8 @@ export class SeatPlayer {
       shield: shield?.id ?? null,
       shieldUp: local.alive && !this.ride && local.shieldUp,
       shieldLeft: this.shieldLeft,
+      rounds: local.inventory.get(local.held)?.[0],
+      refill: weapon && local.reloadTicks > 0 ? 1 - local.reloadTicks / (local.reload?.total ?? weapon.reloadTicks) : null,
     });
 
     // The first player's scope (session.ts): its own reticle, and the distance marks for this view's shape.
@@ -1064,8 +1067,8 @@ export class SeatPlayer {
     if (seatGun && onGun) hud.setMountedGun(seatGun.displayName, onGun[2]!, onGun[3], gunSeat === null ? undefined : ride?.def.seats[gunSeat]?.ammo?.max);
     else {
       const second = local.paired ? local.offs.get(local.held) : undefined;
-      const [busy, busy2] = second ? local.pairReloading() : [local.reloadTicks > 0, false];
-      hud.setWeapons(local.inventory, local.held, busy, local.alive, handsBusy, second ? { mag: second.mag, reloading: busy2 } : null);
+      const load = reloadShown(local);
+      hud.setWeapons(local.inventory, local.held, !!load?.main, local.alive, handsBusy, second ? { mag: second.mag, reloading: !!load?.off } : null, load);
       if (local.weapon?.projectile?.emp) view.empCharge(local.windNow ?? 0);
       if (local.weapon?.projectile?.cover) view.foamCharges(hud.emp.out ? null : (local.inventory.get(local.held)?.[0] ?? 0));
     }

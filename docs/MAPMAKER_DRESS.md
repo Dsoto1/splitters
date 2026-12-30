@@ -115,6 +115,17 @@ holds: build on the systems we have; nothing new beside an old one left derelict
     turned and mirrored, one Undo, paint kept, My styles saved before 3.3, the roof over a styled top storey) and the `editordress` e2e flow (section 8). Pictures:
     `docs/pictures/dress-33-*.jpg` (the storey mix in MapMaker from above and top-down, as played from the street near and far; the Styles tab with the scope on One storey; the workspace).
 
+- **STYLE-TRIM F2a** (map format 83; docs/design/art/2026-12-29-style-trim/FORMAT.md):
+  "Save as my style…" keeps the trim that is worn, in the style (`lookDefs[].building.trim`), and the posts' look, with the
+  building (its own `posts`). The upper storeys' own materials stay too (`building.upper`; the owner's call, a commit of its
+  own), so nothing a shipped style gives is lost and the dialog's notice has nothing to say. A piece or a style that uses the new fields is wrapped where it is kept outside a map (`map/needs.ts`).
+
+- **STYLE-TRIM F2b** (with F2a): **Trim…** beside Rename… in Dress → Styles → My styles sets a style's patterned band, damp
+  base (light, medium, strong) and cornice, each in a material of the style or one from the library; what else its trim holds
+  stays and is named. In My styles and in the map, one undo step (`editor/lookTrim.ts`, client `lookTrimDialog.ts`).
+- **STYLE-TRIM F1**: **Mark as walls** on the card of a set piece of your own ("Edit the piece: every copy"); a step list's
+  `{"op": "walls", "sides": "both"}`. The rules: `editor/wallTrim.ts`; pictures: docs/design/art/2026-12-29-style-trim/F1.md.
+
 - **3b** (`wip/mapmaker-dress-3b`, no map format change, no protocol change, 2026-12-18): the Trim pass.
   - **In the style file:** `building.trim` (content/styles/<id>.json; README there) names the kinds a style gives, each
     in a material role (`{ "role": "trim" }`, through the building's ladder: Materials, a storey's style, the upper

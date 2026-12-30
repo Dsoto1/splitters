@@ -242,8 +242,9 @@ for (const [piece, pairs] of Object.entries(PAIRED)) {
     }
     // A map that hasn't asked keeps them one by one, at their old numbers; the pairs are the piece's last parts.
     expect(props(bay(piece, {})).some((p) => p.model === 'kit.room.sink_pair')).toBe(false);
-    // (Behind them only what One piece a room, its open door with it, and the corner bay's other layout bring.)
-    const last = library.pieces.get(piece)!.parts.filter((p) => p.when?.furniture !== 'set_door' && p.when?.furniture !== 'set_pair' && p.when?.corner !== 'washroom').map((p) => p.kind === 'prop' && p.model === 'kit.room.sink_pair');
+    // (Behind them only what One piece a room, its open door with it, One piece for two rooms, the corner bay's other layout and the entry bay's round door bring.)
+    const later = new Set(['set_door', 'set_pair', 'washroom', 'round']);
+    const last = library.pieces.get(piece)!.parts.filter((p) => ![p.when?.furniture, p.when?.corner, p.when?.wayIn].some((v) => typeof v === 'string' && later.has(v))).map((p) => p.kind === 'prop' && p.model === 'kit.room.sink_pair');
     expect(last.lastIndexOf(false)).toBe(last.length - pairs - 1);
   });
 }

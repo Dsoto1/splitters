@@ -44,8 +44,10 @@ import { getProp } from '../content/props.ts';
 import { mapTeams } from '../sim/npc.ts';
 import { addBotHintCommand, deleteBotHintsCommand } from './botHints.ts';
 import { ceilingCommand, doorCommand, dressBuildingCommand, edgeOn, eraseCommand, openingCommand, postCommand, renameBuildingCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, structureCopies, wallCommand, type BayRect, type BuildingDress, type EraseTarget, type MapEdge } from './buildTool.ts';
-import { DoorParts, type BuildingData, type BuildingEdgeStyle, type BuildingStair, type DoorStyle, type PostLook } from '../map/schema.ts';
+import { BUILDING_EDGE_STYLES, DOOR_STYLES, SET_PIECE_MATERIAL_ROLES, STAIR_KINDS, DoorParts, type BuildingData, type BuildingEdgeStyle, type BuildingStair, type DoorStyle, type PostLook } from '../map/schema.ts';
 import { deriveBuilding, derivationOf } from './building.ts';
+import { doorMake, oneSize } from '../map/doorMakes.ts';
+import { fitDoor } from './doorFit.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { openerLogicCommand } from './wallCard.ts';
 import { applyCommand, isEmptyCommand, refusalWords, type EditCommand } from './commands.ts';
@@ -73,6 +75,10 @@ import { isLegacyTile } from './tileVariants.ts';
 import { transformCommand, type Transform } from './transform.ts';
 import { coreMaterials, groundThemes, SURFACE_SLOT_LABELS, type SurfaceSlot } from '../map/materials.ts';
 import { plateauCommand, rampCommand, rampVehicleVerdict, type PlateauInfo, type PlateauSpec, type RampInfo, type RampSpec } from './groundFit.ts';
+import { TRIM_KINDS, type TrimLook } from './buildingTrim.ts';
+import { DAMP_SHADES, dampLook, updateLookCommand, withLookTrim, type DampShade } from './lookTrim.ts';
+import { lookIdFor, saveLookCommand } from './myLooks.ts';
+import { WALL_SIDES, WALL_SIDES_LABELS, markWallsCommand, type WallSides } from './setPieceAuthor.ts';
 
 /** How a step names a set piece or a thing in the map being edited. */
 export type StepFind =
@@ -551,7 +557,7 @@ export class MapActions {
   placeObject(key: string, x: number, z: number, yaw = 0): string {
     const card = SCENARIO_PALETTE.find((c) => c.key === key);
     if (!card) throw new Error(`unknown object ${key}`);
-    if (!/^(light|block|mover):/.test(key)) throw new Error(`${card.label}: no headless placing (lights, blocks and movers only)`);
+    if (!/^(light|block|mover):|^door$/.test(key)) throw new Error(`${card.label}: no headless placing (lights, blocks, movers and doors only)`);
     if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Error(`${card.label}: no place ${x}, ${z}`);
     const y = this.level * this.doc.classicStructure.levelHeight;
     const made = newScenarioEntities(key as ScenarioPaletteKey, [snapTo(x, 0.5), y, snapTo(z, 0.5)], yaw, this.doc);
@@ -564,6 +570,25 @@ export class MapActions {
     const e = this.doc.entities.find((x) => x.id === id);
     if (!e) throw new Error(`no thing ${id}`);
     this.run(label, { kind: 'updateEntities', before: [e], after: [{ ...e, ...patch } as MapEntity] });
+  }
+
+  /**
+   * A loose door's rows in its inspector (one not of a building's wall: `door` sets those): its look, its parts, how it
+   * opens. The wall it stands in is cut to fit it, as there.
+   */
+  looseDoor(id: string, set: { kind?: string; size?: 'room'; parts?: unknown; opens?: string; startOpen?: boolean }): void {
+    const e = this.doc.entities.find((x) => x.id === id);
+    if (e?.kind !== 'door') throw new Error(`${id} is no door`);
+    const kind = set.kind === undefined ? (e.style ?? 'sliding') : DOOR_STYLES.find((s) => s === set.kind);
+    if (!kind) throw new Error(`no door ${set.kind}`);
+    if (set.size && oneSize(kind)) throw new Error(`a door of that look has one size (${kind})`);
+    if (set.parts !== undefined && !doorMake(kind)) throw new Error(`a door of that look has no parts to choose (${kind})`);
+    const opens = set.opens ?? (e.locked ? 'locked' : e.auto ? 'near' : 'press');
+    if (!['near', 'press', 'locked'].includes(opens)) throw new Error(`opens ${opens}: near, press or locked`);
+    const door = { ...e, style: kind === 'sliding' ? undefined : kind, size: set.size ?? (oneSize(kind) ? undefined : e.size), parts: set.parts === undefined ? (kind === (e.style ?? 'sliding') ? e.parts : undefined) : DoorParts.parse(set.parts), auto: opens === 'near', locked: opens === 'locked', startOpen: set.startOpen ?? e.startOpen };
+    const fit = fitDoor(this.doc, door);
+    const change: EditCommand = { kind: 'updateEntities', before: [e], after: [fit.door] };
+    this.run('Set look', fit.commands.length ? { kind: 'batch', commands: [change, ...fit.commands] } : change);
   }
 
   /** The prop inspector's Scale field (0.25 to 4). */
@@ -1046,7 +1071,8 @@ export class MapActions {
         // An inspector's rows typed or picked, nothing moved: a block resized, a light's brightness.
         const id = target();
         this.fields(id, s);
-        return `${id}: ${Object.keys({ ...((s.fields ?? {}) as object), ...((s.rowSelects ?? {}) as object), ...((s.selects ?? {}) as object) }).join(', ') || 'nothing'} set`;
+        if (s.door) this.looseDoor(id, s.door as Parameters<MapActions['looseDoor']>[1]);
+        return `${id}: ${Object.keys({ ...(s.door ? { door: 1 } : {}), ...((s.fields ?? {}) as object), ...((s.rowSelects ?? {}) as object), ...((s.selects ?? {}) as object) }).join(', ') || 'nothing'} set`;
       }
       case 'move':
       case 'prop': {
@@ -1243,21 +1269,32 @@ export class MapActions {
         return `${s.op} in ${id}`;
       }
       case 'wall':
-        this.wall((need(s.edges, 'edges') as [number, number, MapEdge['side']][]).map(([x, y, side]) => ({ bay: [x, y], side })), Number(s.level ?? this.level), (s.style as 'wall' | 'none' | undefined) ?? 'wall', !!s.only);
+        this.wall((need(s.edges, 'edges') as [number, number, MapEdge['side']][]).map(([x, y, side]) => ({ bay: [x, y], side: oneOf('side', side, SIDE_NAMES) })), Number(s.level ?? this.level), oneOf('wall', s.style ?? 'wall', ['wall', 'none'] as const), !!s.only);
         return 'walls';
+      case 'walls': {
+        // The piece's card, "Walls that wear the style's trim": a copy of an own piece, its parts ticked (none: every block that can be), the sides (`off`: the mark taken off).
+        const id = target();
+        const piece = this.doc.setPieces?.find((p) => p.id === id)?.piece;
+        const sides = (s.sides as string | undefined) ?? 'both';
+        if (sides !== 'off' && !(WALL_SIDES as readonly string[]).includes(sides)) throw new Error(`no sides ${sides} (${[...WALL_SIDES, 'off'].join(', ')})`);
+        const r = markWallsCommand(this.doc, piece ?? '', sides === 'off' ? null : (sides as WallSides), s.parts as number[] | undefined);
+        if ('error' in r) throw new Error(r.error);
+        this.run(sides === 'off' ? 'Take the wall mark off' : 'Mark as walls', r.command);
+        return `${r.marked} wall${r.marked === 1 ? '' : 's'} ${sides === 'off' ? 'unmarked' : `marked, ${WALL_SIDES_LABELS[sides as WallSides].toLowerCase()}`}`;
+      }
       case 'opening': {
         const [x, y, side] = need(s.edge, 'edge') as [number, number, MapEdge['side']];
-        this.opening({ bay: [x, y], side }, need(s.style, 'style') as BuildingEdgeStyle, Number(s.level ?? this.level), !!s.corner, !!s.only);
+        this.opening({ bay: [x, y], side: oneOf('side', side, SIDE_NAMES) }, oneOf('opening', need(s.style, 'style'), BUILDING_EDGE_STYLES), Number(s.level ?? this.level), !!s.corner, !!s.only);
         return `opening ${String(s.style)}`;
       }
       case 'door': {
         const [x, y, side] = need(s.edge, 'edge') as [number, number, MapEdge['side']];
-        const id = this.door({ bay: [x, y], side }, Number(s.level ?? this.level), { kind: s.kind as DoorStyle | undefined, opens: s.opens as string | undefined, startOpen: !!s.startOpen, parts: s.parts === undefined ? undefined : DoorParts.parse(s.parts) });
+        const id = this.door({ bay: [x, y], side: oneOf('side', side, SIDE_NAMES) }, Number(s.level ?? this.level), { kind: s.kind === undefined ? undefined : oneOf('door', s.kind, DOOR_STYLES), opens: s.opens as string | undefined, startOpen: !!s.startOpen, parts: s.parts === undefined ? undefined : DoorParts.parse(s.parts) });
         return `door ${id ?? ''}`.trim();
       }
       case 'stair': {
         const [x, y] = need(s.bay, 'bay') as [number, number];
-        this.stair(x, y, Number(s.level ?? this.level), (s.kind as BuildingStair['kind'] | undefined) ?? 'straight', s.dir as BuildingStair['dir'] | undefined);
+        this.stair(x, y, Number(s.level ?? this.level), oneOf('stair', s.kind ?? 'straight', STAIR_KINDS), s.dir === undefined ? undefined : oneOf('side', s.dir, SIDE_NAMES));
         return 'stair';
       }
       case 'ceiling':
@@ -1287,6 +1324,34 @@ export class MapActions {
         if (typeof name !== 'string' || name.trim().length > 60) throw new Error('`name` takes text, 60 letters at most');
         this.run('Rename building', renameBuildingCommand(this.doc, id, name, this.placeLib));
         return `${id}: ${name.trim()}`;
+      }
+      case 'savestyle': {
+        // The card's Save as my style…: what the piece or building shows now, named, and worn by it at once.
+        const id = target();
+        const name = String(need(s.name, 'name'));
+        const r = saveLookCommand(this.doc, id, name, lookIdFor(name, (x) => !!this.doc.lookDefs?.some((l) => l.id === x) || this.placeLib.packs.has(x)), this.placeLib);
+        if ('error' in r) throw new Error(r.error);
+        this.run(`Save style ${r.look.displayName}`, r.command);
+        return `saved ${r.look.id} ("${r.look.displayName}")`;
+      }
+      case 'styletrim': {
+        // My styles → Trim…: `band` and `cornice` a material's id or name, or one of the style's own (`role:trim`), `damp` light, medium or strong; null takes one out, what isn't named stays; `drop`: other kinds unticked.
+        const name = String(need(s.style, 'style'));
+        const look = this.doc.lookDefs?.find((l) => l.id === name || l.displayName === name);
+        if (!look) throw new Error(`no style of your own "${name}" on this map: ${(this.doc.lookDefs ?? []).map((l) => l.id).join(', ') || 'none saved yet (savestyle)'}`);
+        const made = (v: unknown): TrimLook | null | undefined => {
+          if (v === undefined || v === null) return v as null | undefined;
+          if (typeof v === 'string' && v.startsWith('role:')) return { role: oneOf('role', v.slice(5), SET_PIECE_MATERIAL_ROLES) };
+          const m = coreMaterials.get(String(v)) ?? coreMaterials.all().find((x) => x.displayName === v);
+          if (!m) throw new Error(`no material ${String(v)}`);
+          return { material: m.id };
+        };
+        const damp = s.damp === undefined || s.damp === null ? (s.damp as null | undefined) : dampLook(oneOf('damp', s.damp, Object.keys(DAMP_SHADES) as DampShade[]));
+        const next = withLookTrim(look, { frieze: made(s.band), damp, cornice: made(s.cornice) }, ((s.drop as unknown[] | undefined) ?? []).map((k) => oneOf('trim', k, TRIM_KINDS)));
+        const cmd = updateLookCommand(this.doc, next);
+        if (!cmd) throw new Error(`"${look.displayName}" has that trim already`);
+        this.run(`Trim of ${look.displayName}`, cmd);
+        return `trim of ${look.id}: ${Object.keys(next.building?.trim ?? {}).join(', ') || 'none'}`;
       }
       case 'dress': {
         // Its style, its materials by role, its paint and its hidden parts, as `dressBuilding` takes them.
@@ -1457,6 +1522,7 @@ export class MapActions {
     if (f !== null && !laid) this.face(id, f);
     if (pos) this.setPosition(id, pos, 'Move object');
     this.fields(id, s);
+    if (key === 'door') this.looseDoor(id, (s.door ?? {}) as Parameters<MapActions['looseDoor']>[1]);
     const e = this.doc.entities.find((x) => x.id === id)!;
     return `placed ${id} (${key}) at ${e.position.map(r2).join(', ')}`;
   }
@@ -1491,6 +1557,12 @@ export class MapActions {
 /** Why a piece of the two old asset packs isn't put down anew (content/legacy-packs.json). */
 const oldPackWords = (name: string | undefined, id: string): string => `${name ?? id} (${id}) comes from an old asset pack we no longer build with: take a piece of ours (maps that have one keep it)`;
 
+const SIDE_NAMES = ['N', 'E', 'S', 'W'] as const;
+/** What a step names, where it is one of the names there are; else it is refused with them (MapMaker offers only those: any other would stand in a map that can't be drawn or opened). */
+function oneOf<T extends string>(what: string, v: unknown, names: readonly T[]): T {
+  if (!(names as readonly unknown[]).includes(v)) throw new Error(`no ${what} "${String(v)}": ${names.join(', ')}`);
+  return v as T;
+}
 function need<T>(v: T | undefined | null, what: string): T {
   if (v === undefined || v === null) throw new Error(`the step needs \`${what}\``);
   return v;

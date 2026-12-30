@@ -518,7 +518,7 @@ function storage(key: string, value?: string): string | null {
 let controlsMod: typeof import('./controlsPage.ts') | null = null;
 const warmControls = () => withLook(() => import('./controlsPage.ts')).then((m) => (controlsMod = m));
 /**
- * Story's page (storyScreen.ts: the Rift Atlas and LIST VIEW) is its own chunk too, out of the menu's first JS: fetched shortly after the menu opens;
+ * Story's page (storyScreen.ts: the Rift Atlas) is its own chunk too, out of the menu's first JS: fetched shortly after the menu opens;
  * until then Story shows its head and fills in place.
  */
 let storyMod: typeof import('./storyScreen.ts') | null = null;
@@ -1330,10 +1330,10 @@ export class FrontEnd {
     return u ? unlockHint(u, this.mapName, myUnlockProgress()) : null;
   }
 
-  /** Story, where one was last; `owner`: on that sector's page, its next mission's button in focus (back from a match). */
+  /** Story, where one was last; `owner`: on that sector's row, its next mission's button in focus (back from a match). */
   private openStory(owner: string | null = null): void {
     // (Where one was on its page stays for the visit; after a match it opens on what comes next there.)
-    if (owner) Object.assign(this.storyKept, { place: owner, mission: null, list: false });
+    if (owner) Object.assign(this.storyKept, { place: owner, mission: null });
     this.go('story');
     const focus = () => {
       const id = owner && this.storyKept.place === owner && this.screen === 'story' && !this.root.hidden ? storyMod?.missionFocus(CAMPAIGN, myStoryProgress(), owner) : null;
@@ -1355,9 +1355,9 @@ export class FrontEnd {
   }
 
   /** Where one was on Story's page, what one picked there, for as long as the menu is open. */
-  private readonly storyKept: AtlasKept = { place: null, mission: null, list: false, skill: null };
+  private readonly storyKept: AtlasKept = { place: null, mission: null, skill: null };
 
-  /** Story (design/atlas.ts lays it out): the Rift Atlas and LIST VIEW. Here: the maps, the player's progress, how a mission starts. */
+  /** Story (design/atlas.ts lays it out): the Rift Atlas. Here: the maps, the player's progress, how a mission starts. */
   private story(): HTMLElement {
     if (!storyMod) return this.pageWaits('Story', 'Rift Atlas', 'story', { home: () => this.go('home'), back: { label: 'Home', tip: 'Back to the main menu (Esc)', go: () => this.back() }, player: this.player() }, warmStory);
     const quick = loadQuickPrefs();

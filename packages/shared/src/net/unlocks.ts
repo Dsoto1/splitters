@@ -175,6 +175,24 @@ export const PLACED: readonly Unlock[] = [
   { kind: 'character', id: 'core.trex', name: 'Cool Hands Rex', how: { prize: 'st_johns' } },
 ];
 
+/**
+ * Characters added since the ladder was set (2026-12-29): each on a level of its own, given by hand, and left out of
+ * what the generator counts and deals below. A new character put among the others would move most of their rungs, and
+ * a player would find a character they had earned locked again. **Every new character to earn goes here** (the test
+ * "no character's unlock moves" goes red otherwise), after the last Story rung's level.
+ */
+export const ADDED_CHARACTERS: readonly Unlock[] = [
+  { kind: 'character', id: 'core.wallace', name: 'William Wallace', how: { level: 72 } },
+  { kind: 'character', id: 'core.nobunaga', name: 'Oda Nobunaga', how: { level: 73 } },
+  { kind: 'character', id: 'core.mozart', name: 'Wolfgang Amadeus Mozart', how: { level: 74 } },
+  { kind: 'character', id: 'core.tatterdoll', name: 'Suzy FunFun', how: { level: 76 } },
+  { kind: 'character', id: 'core.rustydoll', name: 'Billy FunFun', how: { level: 78 } },
+  { kind: 'character', id: 'core.terrier', name: 'Harlow Barksdale', how: { level: 80 } },
+  { kind: 'character', id: 'core.poodle', name: 'Dee Bellylaff', how: { level: 82 } },
+  { kind: 'character', id: 'core.sumopig', name: 'Tonkazan', how: { level: 84 } },
+];
+const ADDED_IDS: ReadonlySet<string> = new Set(ADDED_CHARACTERS.map((u) => u.id));
+
 /** The weapons a new player has: the default loadouts' (one per slot: knife, pistol, rifle). */
 export const STARTER_WEAPONS: readonly string[] = ['core.knife', 'core.pistol', 'core.rifle'];
 
@@ -239,7 +257,7 @@ const baseLook = (id: string): string => CORE_LOOKS.find((l) => l.id === id)?.va
 
 /** The characters to earn (no variant: it comes with its base; no MapMaker-only look; no starter, none placed by hand). */
 function rosterToEarn(): { id: string; name: string; group: string }[] {
-  const skip = new Set([...STARTER_LOOKS, ...placedIds('character')]);
+  const skip = new Set([...STARTER_LOOKS, ...placedIds('character'), ...ADDED_IDS]);
   return CORE_LOOKS.filter((l) => !l.npcOnly && !l.variantOf && !skip.has(l.id)).map((l) => ({ id: l.id, name: l.name, group: l.collection ?? l.group ?? '' }));
 }
 /** Character Select's groups taken in turn (a group's in roster order): each rung a different kind of character. */
@@ -252,8 +270,8 @@ function interleave<T extends { group: string }>(items: readonly T[]): T[] {
   return out;
 }
 
-/** The pickable roster's size (bases: the share's measure). */
-export const unlockRosterSize = (): number => CORE_LOOKS.filter((l) => !l.npcOnly && !l.variantOf).length;
+/** The pickable roster's size (bases: the share's measure), without the characters added since (ADDED_CHARACTERS). */
+export const unlockRosterSize = (): number => CORE_LOOKS.filter((l) => !l.npcOnly && !l.variantOf && !ADDED_IDS.has(l.id)).length;
 
 /** The characters' unlocks: Story (named, then its periods' to a third), the level drip, the challenges and milestones, the rest on levels. */
 export function characterUnlocks(campaign: UnlockCampaign | null): Unlock[] {
@@ -338,7 +356,7 @@ const storyNames = new Map<string, string>();
 function rebuild(): void {
   const weapons = weaponDefs ? weaponUnlocks(weaponDefs) : { unlocks: [], challenges: [] };
   CHALLENGE_LIST.splice(0, CHALLENGE_LIST.length, ...FIRST_CHALLENGES, ...characterChallenges(), ...weapons.challenges);
-  ALL.splice(0, ALL.length, ...sorted([...PLACED.map((u) => ({ ...u, src: 'placed' as const })), ...characterUnlocks(campaignIn), ...weapons.unlocks]));
+  ALL.splice(0, ALL.length, ...sorted([...[...PLACED, ...ADDED_CHARACTERS].map((u) => ({ ...u, src: 'placed' as const })), ...characterUnlocks(campaignIn), ...weapons.unlocks]));
 }
 rebuild();
 

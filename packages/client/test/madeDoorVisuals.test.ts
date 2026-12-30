@@ -29,7 +29,7 @@ async function drawn(doors: Door[], missing = false) {
   let clock = 1000;
   vi.spyOn(performance, 'now').mockImplementation(() => clock);
   const asked: string[] = [];
-  const sizes = new Map(doors.map((d) => {
+  const sizes = new Map(doors.filter((d) => doorLeafModel(d)).map((d) => {
     const [model, variant] = doorLeafModel(d)!;
     const b = getProp(model)!.boxes!;
     const span = (k: number) => [Math.min(...b.map((x) => x[k]!)), Math.max(...b.map((x) => x[k + 3]!))] as const;
@@ -183,5 +183,40 @@ describe('the leaves of doors made of parts', () => {
     doorLeaves(d, 0).forEach((b, k) => expect(apart(drawnCorners(plain[k]!), corners(b))).toBeLessThan(1e-4));
     sv.clear();
     expect(scene.meshes.filter((m) => /door/.test(m.name))).toEqual([]);
+  });
+});
+
+describe('the older doors that swing or rise by their bodies too', () => {
+  const old = (style: Door['style'], i: number, size?: 'room'): Door => ({ ...door('dorm', i), id: `door_${style}_${i}`, style, ...(size ? { size } : {}) }) as Door;
+
+  // How far the drawing may stand from its body's box, along the leaf, up and through it (m): a grille's outermost bars
+  // stand 15 cm in from the piers and its spikes go 23 cm below; rings, wheels, knobs and bolts stand off their leaves; a
+  // saloon door's halves leave 3 cm at the post and in the middle.
+  const slack: Partial<Record<NonNullable<Door['style']>, [number, number, number]>> = { oak: [0.01, 0.01, 0.07], portcullis: [0.16, 0.23, 0.01], vault: [0.03, 0.03, 0.2], saloon: [0.04, 0.02, 0.02], arched: [0.01, 0.01, 0.07], painted: [0.01, 0.01, 0.1] };
+
+  it('stand where their bodies are, shut, on the way and open, in the sizes they have', async () => {
+    const doors = [old('oak', 0), old('oak', 1, 'room'), old('portcullis', 2), old('portcullis', 3, 'room'), old('vault', 4), old('vault', 5, 'room'), old('saloon', 6), old('saloon', 7, 'room'), old('arched', 8), old('painted', 9), old('painted', 10, 'room')];
+    const { scene, run } = await drawn(doors);
+    for (const open of [0, 37, 100]) {
+      run(open, 200);
+      for (const d of doors) {
+        const nodes = scene.transformNodes.filter((n) => n.name.startsWith(`sc_${d.id}_hinge`) || n.name === `sc_${d.id}_grille`);
+        const bodies = doorLeaves(d, open / 100);
+        expect(nodes, d.id).toHaveLength(bodies.length);
+        // (Nodes are made for the left post first, as the bodies are.)
+        nodes.forEach((node, n) => {
+          const body = bodies[n]!;
+          const [c, s] = [Math.cos(body.yaw), Math.sin(body.yaw)];
+          const at = node.getChildMeshes().filter((m) => m.getTotalVertices() > 0).flatMap(drawnCorners).map(([x, y, z]): P3 => {
+            const [dx, dz] = [x - body.center.x, z - body.center.z];
+            return [dx * c - dz * s, y - body.center.y, dx * s + dz * c];
+          });
+          ([body.half.x, body.half.y, body.half.z] as const).forEach((half, k) => {
+            const v = at.map((q) => q[k]!);
+            for (const off of [Math.min(...v) + half, Math.max(...v) - half]) expect(Math.abs(off), `${d.id} ${d.size ?? ''} at ${open}, leaf ${n}, axis ${k}`).toBeLessThan(slack[d.style!]![k]!);
+          });
+        });
+      }
+    }
   });
 });

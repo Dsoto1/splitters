@@ -32,7 +32,7 @@ const NAMES = { jungle_steps: 'First', vinefall_sanctum: 'Second', step_temple: 
 const SLOTS = [
   { map: 'jungle_steps', teams: [6, 6], before: null, on: 'story-launch-vinefall_sanctum' },
   { map: 'vinefall_sanctum', teams: [10, 12], before: 'jungle_steps', on: 'story-launch-step_temple' },
-  { map: 'step_temple', teams: [14, 14], before: 'vinefall_sanctum', on: 'story-back' },
+  { map: 'step_temple', teams: [14, 14], before: 'vinefall_sanctum', on: `story-mission-${OWNER}-1` },
 ] as const;
 type Slot = keyof typeof NAMES;
 const IDS = SLOTS.map((s) => s.map);
@@ -64,7 +64,7 @@ describe.each(SLOTS.map((s, i) => ({ ...s, i })))('$map', ({ map, teams, before,
     }
   });
 
-  it("won, the card's Back to Story lands on the next mission, after the last on the way to the other sectors", () => {
+  it("won, the card's Back to Story lands on the next mission, after the last on its row’s first card", () => {
     const p = IDS.slice(0, i + 1).reduce((q, m) => recordWin(q, story.CAMPAIGN, OWNER, m).progress, emptyProgress());
     expect(screen.missionFocus(story.CAMPAIGN, p, OWNER)).toBe(on);
   });

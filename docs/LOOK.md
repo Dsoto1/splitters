@@ -228,6 +228,9 @@ depth bias is chosen for what else lies near:
   high that comes and goes as you walk, in a quarter of the views along St. Jasper's walks.
 - **Units -2, 8 less a rank, 3 less for each thing painted on it** (lines and kerbs, then the start line): from high above
   (MapMaker) a step of the depth buffer is thicker than the ribbon's height, and only they keep the order.
+- **Its sides go down to the grass** (pathSkirt.ts, December 2026): from every edge of the paving a side runs straight down
+  into the ground, in the same mesh, lit as the paving is and with its picture turned over at the edge. Before, somebody lying in the grass looked in
+  under the paving, at grass in its shadow: on High a dark gap along it. A boardwalk has none: it stands over the ground.
 - **How large a paving is drawn:** as the material is on walls and floors, but bricks and setts are half as large on a path
   (`size` in `PATH_LOOKS`, `pavingRepeat`), about as small as real ones: bricks 27 to 34 cm by 7.5, setts about 17 by 13.5.
 - **Where two run into one another** (map/pathJoins.ts; docs/design/2026-12-24-path-junctions) both are drawn at one
@@ -1389,7 +1392,7 @@ the scenes its moments need:
 |---|---|---|
 | `flashing` | arc, fence, blast | |
 | `flashing2` | muzzle, pair, jackpot, fight, rankup, glint | |
-| `flashing3` | rain, snow, loot, fixtures, stormown (your own Stormvolt, all three bolts of each burst) | |
+| `flashing3` | rain, snow, loot, fixtures, stormown (your own Stormvolt, all three bolts of each burst), swarm (the Swarm Launcher's volleys: the tubes' flames, the rockets, their blasts) | |
 | `flashing4` | blood, alarm, goostream, areas | scope, clouds, cloudsun |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
 | `flashing6` | | clouds, cloudsun, noticed, repulsion, inverter, without uniform buffers (a Mac Chrome user agent) |
@@ -1401,7 +1404,7 @@ the scenes its moments need:
 | `flashing12` | chemburst, cookoff, pairtp | |
 | `flashing13` | | lowhealth, frozen, shelffade, eyeout |
 | `flashing14` | emp (an EMP charged at your own muzzle and fired in a dark room, three bursts in two seconds round and before you, halos over a turret and two mines, your own display out for a second) | rewind (Rewind Mines: a bot 3 m ahead sent back, then you 5 m back with the violet edge, one that finds no place, one shot). Measured 2026-12-25: 0 transitions a second, on and off; with the edge made a strong red over the whole view it fails (a red flash). One made white over the whole view does not fail here (one trip is one flash): the unit test `rewindLook.test.ts` keeps the tint weak; and `loadfade` (`cover`, loadingFadeScene): the loading screen's fade into the view of a white wall in the sun, the whole page as seen, held to the limits and to lines A and B with the setting on; and `pausefade` (`cover`, pauseFade): the pause menu opened and closed over the same wall, held to the same and to no frame with a third of the change beside the menu (a cut has all of it) |
-| `flashingSplit` | blast, muzzle, in two views | |
+| `flashingSplit` | blast, muzzle, swarm, in two views | |
 | `flashingSplit2` | arc, fight, in two views | |
 | `flashingSplit3` | | lowhealth, turns, in two views |
 | `flashingSplit5` | nailsplit, in two views (the first player's Nailgun, seen by the second from 3 m), mountsplit (the first player at a Heavy MG Turret, the second in front of its barrel), rewindsplit (both players sent back twice each by Rewind Mines, in turn, out of the dark into a lit room) | |

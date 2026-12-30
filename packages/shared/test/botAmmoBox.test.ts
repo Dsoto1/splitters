@@ -22,7 +22,8 @@ const yard = (yaw: number | null): MapDocument => {
 const alone = (map: MapDocument, seed: number, from: Vec3) => {
   const m = new Match(map, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0, teamSizes: [1, 1] }, seed);
   m.addHuman('me');
-  m.addBot('bot', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal, true);
+  // (One look, whatever the roster deals: a middling body.)
+  m.addBot('bot', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal, true, { look: 'core.vietnamsoldier' });
   const step = () => {
     for (const c of m.combatants()) if (!c.bot) c.alive = false;
     return m.step();
