@@ -230,8 +230,9 @@ export function pipeStubMesh(seed, size, g, look, level) {
   const capC = hex(look.cap ?? (top === 'water' ? '#20383a' : top === 'grate' ? DARK : look.paint));
   const m = new Mesh();
   if (level > 1) {
-    spun(m, [0, 0, 0], [0, 1, 0], [[0.93, 0], [0.93, 0.5], [R, 0.5], [R, h], [0.88, h]], 8, (p, n, row) => (row > 0 ? collar(p, n) : body(p, n)), { hard: [1, 2, 3], phase: TAU / 16 });
-    sheet(m, Array.from({ length: 8 }, (_, k) => [Math.cos(((k + 0.5) / 8) * TAU) * 0.88, h, Math.sin(((k + 0.5) / 8) * TAU) * 0.88]), [0, 1, 0], scale3(capC, 0.9));
+    const far = Math.max(0, Math.min(0.3, g.band ?? 0.12));
+    spun(m, [0, 0, 0], [0, 1, 0], [[0.93, 0], [R, 0.5], ...(far ? [[R, 0.77], [R, 0.77 + far]] : []), [R, h]], 8, (p, n, row) => (row === 2 && far ? band : row > 0 ? collar : body)(p, n), { hard: [1, 2, 3, 4], phase: TAU / 16 });
+    sheet(m, Array.from({ length: 8 }, (_, k) => [Math.cos(((k + 0.5) / 8) * TAU) * R, h, Math.sin(((k + 0.5) / 8) * TAU) * R]), [0, 1, 0], scale3(capC, 0.9));
     return fill(m, size);
   }
   // Solid: the pipe and its wider collar, capped, round as they are drawn (boxes.mjs). Open: nothing (the bore is capped).
@@ -244,9 +245,9 @@ export function pipeStubMesh(seed, size, g, look, level) {
   // One turned outline: a shoe at the floor, the pipe, the collar of two flanges with a waist between, its mouth.
   const rows = fine
     ? [[0.95, 0], [0.925, 0.07], [0.925, 0.44], [0.945, 0.5], [R, 0.5], [R, 0.66], [1.0, 0.68], ...(hb ? [[1.0, 0.77], [1.0, 0.77 + hb]] : []), [1.0, yr - 0.15], [R, yr - 0.13], [R, yr - 0.015], [R - 0.015, yr], [ri, yr], [ri, h - dep]]
-    : [[0.94, 0], [0.94, 0.5], [R, 0.5], [R, yr], [ri, yr]];
+    : [[0.94, 0], [0.94, 0.5], [R, 0.5], ...(hb ? [[R, 0.77], [R, 0.77 + hb]] : []), [R, yr], [ri, yr]];
   const n = rows.length;
-  const bandRow = fine && hb ? 7 : -1;
+  const bandRow = hb ? (fine ? 7 : 3) : -1;
   const P = spun(m, [0, 0, 0], [0, 1, 0], rows, S, (p, q, row) => (fine && row === n - 2 ? scale3(collarC, 0.3 + (0.2 * (p[1] - h + dep)) / dep) : row === bandRow ? band(p, q) : row < (fine ? 3 : 1) ? body(p, q) : collar(p, q)), { hard: fine ? [1, 3, 4, 5, 6, ...(hb ? [7, 8] : []), n - 6, n - 5, n - 4, n - 2] : [1, 2, 3] });
   const y = fine ? h - dep : yr;
   const floor = (c) => sheet(m, P[P.length - 1], [0, 1, 0], c);
@@ -284,7 +285,13 @@ export function pipeStubMesh(seed, size, g, look, level) {
     for (const e of [-0.022, 0.022]) sheet(m, [P(0.91, 0.24, e), P(1.01, 0.498, e), P(0.91, 0.498, e)], [-s * e, 0, c * e], collar);
     quadN(m, P(0.92, 0.24, -0.022), P(0.92, 0.24, 0.022), P(1.01, 0.498, 0.022), P(1.01, 0.498, -0.022), [c, -0.4, s], collar);
   }
-  return fill(apart(m, layerStep(size, level)), size);
+  const done = fill(apart(m, layerStep(size, level)), size);
+  if (top === 'grate') {
+    // From afar the bars and the dark between them are one tone (the lighter levels take their colours from this).
+    const far = scale3(capC, 1.3);
+    done.farC = Array.from(done.C, (x, i) => { const v = i - (i % 3); return done.P[v + 1] > y - 0.01 && Math.hypot(done.P[v], done.P[v + 2]) < ri - 0.003 ? far[i % 3] : x; });
+  }
+  return done;
 }
 
 // ---------------------------------------------------------------- the junction
