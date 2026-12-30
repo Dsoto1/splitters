@@ -1,5 +1,5 @@
 {
-  "$comment": "A quarter bend of large pipe in the three ways it can lie (tools/content/kit/pipebend.mjs).",
+  "$comment": "Large pipe: a quarter bend in the three ways it can lie, a straight length (4 m, 2 m) and the valve stand beside it (tools/content/kit/pipebend.mjs).",
   "type": "pipebend",
   "props": [
     {
@@ -45,8 +45,8 @@
           "name": "red",
           "seed": 8801,
           "look": {
-            "pipe": "#8c2a21",
-            "flange": "#7d251d",
+            "pipe": "#8a3322",
+            "flange": "#7a2c1d",
             "bolt": "#6d6a66",
             "grime": 0.3
           }
@@ -167,8 +167,8 @@
           "name": "red",
           "seed": 8808,
           "look": {
-            "pipe": "#8c2a21",
-            "flange": "#7d251d",
+            "pipe": "#8a3322",
+            "flange": "#7a2c1d",
             "bolt": "#6d6a66",
             "grime": 0.3
           }
@@ -289,8 +289,8 @@
           "name": "red",
           "seed": 8815,
           "look": {
-            "pipe": "#8c2a21",
-            "flange": "#7d251d",
+            "pipe": "#8a3322",
+            "flange": "#7a2c1d",
             "bolt": "#6d6a66",
             "grime": 0.3
           }
@@ -364,6 +364,216 @@
             "pipe": "#bd9a34",
             "flange": "#a38438",
             "grime": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.pipebend.straight",
+      "displayName": "Pipe, Straight",
+      "category": "Industrial",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: 4 m of the pipe bend's large pipe along x, a bolted flange at each end, its middle 0.8 m up like the big valve's (kit.pipe.valve) and the level bend's, so they stand end to end. Solid; never explodes. The plain look is pale, so the piece's tint shows as picked."
+      },
+      "size": [
+        4.0,
+        1.6,
+        1.6
+      ],
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "pipebend",
+        "way": "straight",
+        "pipe": 0.64,
+        "bore": 0.5,
+        "flange": 0.16,
+        "reach": 0.8,
+        "bend": 0.95,
+        "bolts": 8,
+        "seams": 2
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 22
+        },
+        {
+          "distance": 60
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "red",
+          "seed": 8822,
+          "look": {
+            "pipe": "#8a3322",
+            "flange": "#7a2c1d",
+            "bolt": "#6d6a66",
+            "grime": 0.3
+          }
+        },
+        {
+          "index": 1,
+          "name": "plain",
+          "seed": 8823,
+          "look": {
+            "pipe": "#dcdcda",
+            "flange": "#d0d0ce",
+            "bolt": "#b4b4b2",
+            "grime": 0.25
+          }
+        },
+        {
+          "index": 2,
+          "name": "grey",
+          "seed": 8824,
+          "look": {
+            "pipe": "#7a8088",
+            "flange": "#6a7078",
+            "grime": 0.25
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.pipebend.short",
+      "displayName": "Pipe, Straight and Short",
+      "category": "Industrial",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: 2 m of the pipe bend's large pipe along x, as the straight pipe."
+      },
+      "size": [
+        2.0,
+        1.6,
+        1.6
+      ],
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "pipebend",
+        "way": "straight",
+        "pipe": 0.64,
+        "bore": 0.5,
+        "flange": 0.16,
+        "reach": 0.8,
+        "bend": 0.95,
+        "bolts": 8,
+        "seams": 1
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 22
+        },
+        {
+          "distance": 60
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "red",
+          "seed": 8825,
+          "look": {
+            "pipe": "#8a3322",
+            "flange": "#7a2c1d",
+            "bolt": "#6d6a66",
+            "grime": 0.3
+          }
+        },
+        {
+          "index": 1,
+          "name": "plain",
+          "seed": 8826,
+          "look": {
+            "pipe": "#dcdcda",
+            "flange": "#d0d0ce",
+            "bolt": "#b4b4b2",
+            "grime": 0.25
+          }
+        },
+        {
+          "index": 2,
+          "name": "grey",
+          "seed": 8827,
+          "look": {
+            "pipe": "#7a8088",
+            "flange": "#6a7078",
+            "grime": 0.25
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.pipebend.stand",
+      "displayName": "Valve Stand with a Hand Wheel",
+      "category": "Industrial",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a hand-wheel valve on a pedestal, to stand beside a large pipe (kit.pipebend, kit.pipe.valve), its wheel towards +z. Solid; never explodes. The plain look is pale, so the piece's tint shows as picked."
+      },
+      "size": [
+        0.8,
+        1.5,
+        0.6
+      ],
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "pipebend",
+        "way": "stand",
+        "wheel": 0.4
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 22
+        },
+        {
+          "distance": 60
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "red",
+          "seed": 8828,
+          "look": {
+            "pipe": "#8a3322",
+            "flange": "#7a2c1d",
+            "bolt": "#6d6a66",
+            "grime": 0.3
+          }
+        },
+        {
+          "index": 1,
+          "name": "plain",
+          "seed": 8829,
+          "look": {
+            "pipe": "#dcdcda",
+            "flange": "#d0d0ce",
+            "bolt": "#b4b4b2",
+            "grime": 0.25
+          }
+        },
+        {
+          "index": 2,
+          "name": "grey",
+          "seed": 8830,
+          "look": {
+            "pipe": "#7a8088",
+            "flange": "#6a7078",
+            "grime": 0.25
           }
         }
       ]
