@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 82,
+  "formatVersion": 83,
   "metadata": {
     "id": "st_johns",
     "name": "St. Jasper's Military Academy",
@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_33z5nwqzypnizhht",
-      "revision": 218,
-      "contentHash": "sha256:96e3320a9b72368c5519a249d48bdc1a7589cecd9e915e61aaf7e1ea0fbc1b92",
-      "schemaVersion": 82,
-      "releasedAt": "2026-12-30T13:16:53.508Z"
+      "versionId": "v_wamgr6dyebepmbmi",
+      "revision": 219,
+      "contentHash": "sha256:523dbdc0ba23447a2ee4a0d12ce1e493c6e86bc15ac425228092ee2f67894406",
+      "schemaVersion": 83,
+      "releasedAt": "2026-12-30T16:57:27.873Z"
     },
     "category": "modern"
   },
@@ -42481,7 +42481,12 @@
       "y": 4,
       "z": 0,
       "rotation": 0,
-      "mirror": false
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "upperDoor": "door"
+        }
+      }
     },
     {
       "id": "setpiece_w78p7rpw98",

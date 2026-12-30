@@ -2548,7 +2548,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
     packs: ['collegiate', 'gothic'],
     footprint: { cells: [[-1, 0], [-1, 1], [0, 0], [0, 1], [0, 2]], levels: [0, 3] },
     mirror: 'none',
-    options: [{ name: 'flat', label: 'The flat', choices: [{ value: 'furnished', label: 'Furnished', blurb: 'Living room with a kitchen and a desk in the bay, the bedroom upstairs, old things in the attic.' }, { value: 'empty', label: 'Empty', blurb: 'The rooms bare, their doors standing open.' }] }],
+    options: [{ name: 'flat', label: 'The flat', choices: [{ value: 'furnished', label: 'Furnished', blurb: 'Living room with a kitchen and a desk in the bay, the bedroom upstairs, old things in the attic.' }, { value: 'empty', label: 'Empty', blurb: 'The rooms bare, their doors standing open.' }] }, { name: 'upperDoor', label: 'Way into the flat, upper hall', choices: [{ value: 'open', label: 'Open', blurb: 'An opening of 2.3 m, as first built.' }, { value: 'door', label: 'Officer\'s door', blurb: 'One dorm door in dark oak with a brass knob and its plate, a small plaque beside it. Shut at the start, not locked, opened by hand into the flat.' }] }],
     ports: [
       { side: 'E', cell: [0, 0], level: 0, kind: 'opening' },
       { side: 'E', cell: [0, 1], level: 0, kind: 'opening' },
@@ -2567,7 +2567,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'block', name: 'Front door, over it', position: [0, 2.6, 3.35], size: [0.2, 0.9, 1.5], material: 'core.pbr_plaster_white' },
       { kind: 'block', name: 'Entrance hall wall', position: [-0.65, 0, 4.625], size: [1.1, 3.5, 0.15], material: 'core.pbr_plaster_white' },
       { kind: 'block', name: 'Stair wall', position: [-1.225, 0, 7.685], size: [0.15, 3.5, 6.27], material: 'core.pbr_plaster_white' },
-      { kind: 'block', name: 'Upper hall wall', position: [0, 4, 2], size: [7, 3.5, 0.2], material: 'core.pbr_plaster_white', doorways: [{ style: 'wide', at: 2.35, half: 1.15 }] },
+      { kind: 'block', name: 'Upper hall wall', position: [0, 4, 2], size: [7, 3.5, 0.2], material: 'core.pbr_plaster_white', doorways: [{ style: 'wide', at: 2.35, half: 1.15 }], when: { upperDoor: 'open' } },
       { kind: 'block', name: 'Dressing space wall', position: [1.1, 4, -0.8], size: [0.12, 3.5, 5.4], material: 'core.pbr_plaster_white', doorways: [{ style: 'door_room', at: 1.2 }] },
       { kind: 'block', name: 'Flat: hall wall', position: [0, 0, 2], size: [7, 3.5, 0.2], material: 'core.pbr_plaster_white', doorways: [{ style: 'wide', at: -2.6, half: 0.75 }] },
       { kind: 'block', name: 'Flat: hall wall (over the door)', position: [-2.6, 2.6, 2], size: [1.5, 0.9, 0.2], material: 'core.pbr_plaster_white' },
@@ -2652,6 +2652,9 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'block', name: 'North arch: springing stone', position: [1.801, 1.4, 11.85], size: [0.398, 0.1, 0.86], material: { role: 'trim' } },
       { kind: 'block', name: 'North arch: end of the skirting', position: [-1.681, 0, 11.505], size: [0.158, 0.16, 0.09], material: { role: 'trim' } },
       { kind: 'block', name: 'North arch: end of the skirting', position: [1.681, 0, 11.505], size: [0.158, 0.16, 0.09], material: { role: 'trim' } },
+      { kind: 'block', name: 'Upper hall wall', position: [0, 4, 2], size: [7, 3.5, 0.2], material: 'core.pbr_plaster_white', doorways: [{ style: 'door_room', at: 2.33 }], when: { upperDoor: 'door' } },
+      { kind: 'door', name: 'Officer\'s door', position: [2.33, 4, 2], yaw: 0, style: 'dorm', parts: { finish: 'walnut', handle: 'knob', metal: 'brass', into: 'back', number: 'TAC' }, startOpen: false, locked: false, auto: false, when: { upperDoor: 'door' } },
+      { kind: 'prop', model: 'kit.sign.crest_wall', position: [0.74, 4.78, 2.13], yaw: 0, scale: 1, variant: 8, unbreakable: true, when: { upperDoor: 'door' } },
     ],
   },
   {
