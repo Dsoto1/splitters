@@ -4,7 +4,7 @@
 
 ![Today, the swap, the branch](fires.jpg)
 
-*A test yard, one camera, one page load for each row's forms, except the branch's column for camp fires, barrel and wreck: that is the page built from the branch, at the same clock. The graphics level was read back from the game before each run. Software renderer, 1280 by 720.*
+*A test yard, one camera, "today" and "the swap" of a row always from one page load. The branch's column: on High, camp fires, barrel and wreck are the page built from the branch; the hearth and the two players are the branch's colours tried on today's page, in the same load; Medium the same in a load of its own. The graphics level was read back from the game before each run. Software renderer, 1280 by 720.*
 
 **The cause.** `flame.campfire` plays the pack's bonfire: yellow and crimson at brightness 6. High rolls that off to cream and pink, and Medium shows it pink too. Low draws no pack flame.
 The line serves camp fires, wood fires, burn barrels, the burning landing craft, and the hearth in the Gothic Manor draft (`kit.hall.wood_fire`; rebuilt here with the same fireplace, fire and light, as that draft needs pieces this branch lacks).
@@ -25,7 +25,7 @@ The line serves camp fires, wood fires, burn barrels, the burning landing craft,
 
 The branch's flame is today's with other numbers in it, so its differences from today (13 dearer, 8 cheaper, 5 dearer) are the measure's own spread. The swap is cheaper to fill: it covers less than half the picture. A real graphics card was not measured.
 
-**Flicker**, Reduce flashing on, High, from 1.6 m (the wreck from about 5 m), 3 s at 30 frames a second, noon and night:
+**Flicker**, Reduce flashing on, High, from 1.6 m (the wreck from about 4 m), 3 s at 30 frames a second, noon and night:
 
 | | Today | The swap | The branch |
 | --- | --- | --- | --- |
