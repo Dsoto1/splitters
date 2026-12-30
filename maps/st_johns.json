@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_fo7ig7w4yy2bnnia",
-      "revision": 230,
-      "contentHash": "sha256:84dba67176cc5f564c75553021da43446c75bd1b7bc14e56955e786b99cb439c",
+      "versionId": "v_2uy356kooyckltnu",
+      "revision": 231,
+      "contentHash": "sha256:f146dad3df96c2018ec20f983878e4bd6cdcbfa740561eb18557a2cac6f79f01",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-30T21:40:11.650Z"
+      "releasedAt": "2026-12-30T22:09:38.856Z"
     },
     "category": "modern"
   },
@@ -41850,33 +41850,6 @@
       "lay": true
     },
     {
-      "id": "path_0e638b7kov",
-      "points": [
-        [
-          58,
-          0.95,
-          121.9
-        ],
-        [
-          58,
-          0.8,
-          106
-        ],
-        [
-          58,
-          0.65,
-          89.9
-        ]
-      ],
-      "closed": false,
-      "uses": [
-        "road"
-      ],
-      "width": 1.8,
-      "style": "brick",
-      "lay": true
-    },
-    {
       "id": "path_7gq67hgwis",
       "points": [
         [
@@ -43030,6 +43003,33 @@
       "width": 2.4,
       "style": "brick",
       "lay": true
+    },
+    {
+      "id": "path_ds1j9ymdfo",
+      "points": [
+        [
+          58,
+          0.96,
+          121.7
+        ],
+        [
+          58,
+          0.8,
+          106
+        ],
+        [
+          58,
+          0.65,
+          89.9
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 1.8,
+      "style": "brick",
+      "lay": false
     }
   ],
   "backdrop": {
