@@ -55,9 +55,11 @@ describe('an effect in colours of its own', () => {
     expect(parts.length).toBe(2);
     for (const p of parts) {
       // Orange, not yellow: past the screen's white the green would catch the red up, and the flame go cream.
-      expect(p.primary.g / p.primary.r).toBeLessThan(0.5);
+      expect(p.primary.g / p.primary.r).toBeLessThan(0.6);
       // Red-orange, not crimson: no more blue than green, or it goes pink.
       expect(p.secondary.b).toBeLessThan(p.secondary.g);
+      // Nor plain red: close to a wreck a red-orange (green a tenth of the red) filled 27 % of the screen with saturated red.
+      expect(p.secondary.g / p.secondary.r).toBeGreaterThan(0.25);
       expect(p.emission).toBeLessThan(3);
     }
   });

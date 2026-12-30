@@ -727,8 +727,8 @@ export const FX_MAP = {
       "scale": 1,
       "decor": true,
       "colors": {
-        "primary": "#ff6b0f",
-        "secondary": "#cc1a03",
+        "primary": "#ff801a",
+        "secondary": "#d93d08",
         "emission": 2.4
       }
     },
