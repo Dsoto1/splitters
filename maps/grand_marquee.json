@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_e6dqdikseiiwt3s5",
-      "versionId": "v_pajapdhhncoiqxxa",
-      "revision": 14,
-      "contentHash": "sha256:26d2ec4c62a7043c3e650d568dd5e7da6a575b3db8c31a31ca050d5e45dfbabd",
+      "versionId": "v_hj7jjqapmcac3sfj",
+      "revision": 15,
+      "contentHash": "sha256:ff3e20e3e84e960b4ef48719326fe901d08a5fbf586caa6dc89519700b5c9e87",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-30T20:27:17.861Z"
+      "releasedAt": "2026-12-30T23:17:17.207Z"
     },
     "category": "modern"
   },
@@ -11010,14 +11010,14 @@
       "name": "Front doors",
       "kind": "door",
       "yaw": 0,
-      "startOpen": false,
-      "locked": false,
-      "auto": false,
       "style": "gym",
       "parts": {
         "finish": "maroon",
         "metal": "brass"
-      }
+      },
+      "startOpen": false,
+      "locked": false,
+      "auto": false
     },
     {
       "id": "door_front_2",
@@ -11029,14 +11029,14 @@
       "name": "Front doors",
       "kind": "door",
       "yaw": 0,
-      "startOpen": false,
-      "locked": false,
-      "auto": false,
       "style": "gym",
       "parts": {
         "finish": "maroon",
         "metal": "brass"
-      }
+      },
+      "startOpen": false,
+      "locked": false,
+      "auto": false
     },
     {
       "id": "door_front_3",
@@ -11048,9 +11048,28 @@
       "name": "Front doors",
       "kind": "door",
       "yaw": 0,
+      "style": "gym",
+      "parts": {
+        "finish": "maroon",
+        "metal": "brass"
+      },
       "startOpen": false,
       "locked": false,
-      "auto": false,
+      "auto": false
+    },
+    {
+      "id": "door_stalls_west",
+      "position": [
+        -8,
+        4,
+        11.75
+      ],
+      "name": "Stalls west door",
+      "kind": "door",
+      "yaw": 0,
+      "startOpen": false,
+      "locked": false,
+      "auto": true,
       "style": "gym",
       "parts": {
         "finish": "maroon",
@@ -11058,23 +11077,9 @@
       }
     },
     {
-      "id": "door_stalls_west",
-      "position": [
-        -8,
-        4,
-        12
-      ],
-      "name": "Stalls west door",
-      "kind": "door",
-      "yaw": 0,
-      "startOpen": false,
-      "locked": false,
-      "auto": true
-    },
-    {
       "id": "door_aisle_west",
       "position": [
-        -20,
+        -20.25,
         4,
         16
       ],
@@ -11083,7 +11088,12 @@
       "yaw": 1.5707963267948966,
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": true,
+      "style": "gym",
+      "parts": {
+        "finish": "maroon",
+        "metal": "brass"
+      }
     },
     {
       "id": "door_pit_west",
@@ -11097,26 +11107,37 @@
       "yaw": 1.5707963267948966,
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": true,
+      "style": "gym",
+      "parts": {
+        "finish": "maroon",
+        "metal": "brass",
+        "into": "back"
+      }
     },
     {
       "id": "door_stalls_east",
       "position": [
         8,
         4,
-        12
+        11.75
       ],
       "name": "Stalls east door",
       "kind": "door",
       "yaw": 0,
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": true,
+      "style": "gym",
+      "parts": {
+        "finish": "maroon",
+        "metal": "brass"
+      }
     },
     {
       "id": "door_aisle_east",
       "position": [
-        20,
+        20.25,
         4,
         16
       ],
@@ -11125,7 +11146,12 @@
       "yaw": 1.5707963267948966,
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": true,
+      "style": "gym",
+      "parts": {
+        "finish": "maroon",
+        "metal": "brass"
+      }
     },
     {
       "id": "door_pit_east",
@@ -11139,7 +11165,13 @@
       "yaw": 1.5707963267948966,
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": true,
+      "style": "gym",
+      "parts": {
+        "finish": "maroon",
+        "metal": "brass",
+        "into": "front"
+      }
     },
     {
       "id": "btn_film",
