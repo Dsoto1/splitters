@@ -195,11 +195,11 @@ describe('melee guards in third person and Character Select', () => {
 });
 
 describe('melee in first person', () => {
-  it('holds blades and axes one-handed, the spear and a gun-first weapon two-handed', () => {
+  it('holds blades and most axes one-handed, the spear and the Battle Axe two-handed', () => {
     for (const d of melee.filter((x) => isLongMelee(x))) {
       const tipZ = d.view.hold.grip[2] + (d.id === 'core.spear' ? 1.4 : 0.6);
       const fp = firstPersonHold(d, tipZ);
-      const two = d.id === 'core.spear' || !!d.alt?.first;
+      const two = d.id === 'core.spear' || d.id === 'core.battle_axe';
       expect(!!fp.support, d.id).toBe(two);
     }
   });
