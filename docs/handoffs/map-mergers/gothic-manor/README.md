@@ -1,36 +1,28 @@
-# Gothic manor, step 3: a library with books
+# Gothic manor, step 4: walnut, damask, furnished rooms
 
-30 December 2026. A private preview for MERGER-FIVE. Nothing in `maps/` is touched, no format number. The map is made from a blank one with 1,571 of MapMaker's own steps (`steps.json`), plus the things and rules a map maker sets by hand (`setup.json`). It uses three new kit pieces that aren't on main yet: a wall bookcase, a ladder and a great chandelier ([PIECES.md](PIECES.md)).
+30 December 2026. A private preview for MERGER-FIVE. Nothing in `maps/` is touched, no format number. The map is made from a blank one with 1,625 of MapMaker's own steps (`steps.json`), plus the things and rules a map maker sets by hand (`setup.json`). It uses five new kit pieces that aren't on main yet ([PIECES.md](PIECES.md)).
 
-## The library
+![The board, High and Low beside each other: library both ways, study, front from the gate](beside-board.jpg)
 
-![Library towards the windows and towards the fire, left High, right Low](library.jpg)
+Left the board, middle High, right Low, from a software renderer. Two soldiers in dark clothes stand in each view.
 
-Left High, right Low, from a software renderer. Two soldiers in dark clothes stand in each view of the library, the study and the front.
+![Wine cellar, study, upper southeast room, upper north room](other-rooms.jpg)
 
-## Bookcase, chandelier, gallery, wine cellar, all on High
+The same map on High: wine cellar, study, the upper southeast room, the upper north room.
 
-![A wall bookcase, the chandelier from the gallery, the gallery, the wine cellar](other-rooms.jpg)
-
-## Study and front
-
-![Study and front from the gate, left High, right Low](study-front.jpg)
-
-## What changed
+## What changed since step 3
 
 | Asked for | Now |
 |---|---|
-| Reads as a library | 20 wall bookcases on both storeys between the posts, 4 ladders, two reading tables with lamps, a globe, a desk and two armchairs as cover |
-| Spines behind dark figures | Mostly vellum, paper and light leather |
-| Red half as bright | Wall red from `#190b0c` to `#110507`, about half in light. The study's carpet is darker and has a border, both drop with the floor |
-| Warm candles | Wall brackets with a flame, their light 0.85 m out from the wall in `#ff8a30` at 4.4: a warm pool on the wall. The built-in candle lamp stays white at every colour tried (`#ff9238` at 5, `#ff7a1a` at 1.6, `#ff5a08` at 0.8): its light stands inside its own wax |
-| Smaller panels | Narrow dark boards on ceilings and stair side, joists every 1.25 m in the library |
-| Cellar | Two torches |
-| Chandelier for the crusher | The piece is there and hangs twice in the library. The crusher can't wear it yet, see below |
-| Balustrade and window | Grain runs up on posts and balusters; the window's stone is even |
-| King of the Hill's first hit at 1.4 s | Not the hill: two starts stood 32 m apart at the two ends of one row of doors on the south side. One start moved on each side; now 2.7 to 3.1 s in three runs |
+| Dark walnut, not orange | It was the finish. Near-black plain paint turned orange under the lamps. Posts, beams, frames and rails are `core.pbr_walnut` in `#e07c50` now: grain, dark brown. With a neutral tint walnut looked grey at night |
+| Flames on the chandelier | Larger and orange, part of the piece, no light added. The library's two are the brass ones |
+| Night sky in the tall windows | The glass is darker blue (`#1c3256`), the chandeliers' light ends before the chapel and the porch lamps are smaller. A small lit patch of the chapel still shows low in the middle window |
+| Books | About two thirds red-brown and dark leather, one third pale. A soldier in front of them on Low at 17 m is still clear to see |
+| Study | The sliding bookcase looks like the others and moves as one. Clock, curtains, wall torch, damask. A hole 1.6 m square with two joists across, too close to fall between; it drops with the floor |
+| Cellar | One lantern in the middle, two weaker torches, walnut boards overhead, three casks |
+| Upper rooms | 2 to 8 pieces each: two bedrooms, a sitting room, a music room with a clock, two dining rooms |
 
-One change nobody asked for: the floor is Cedar instead of Oak Beam, a little lighter, because it was close to black and swallowed the soldiers.
+Not asked for: the levers stood with their button at 2.5 m; they stand on the floor now.
 
 ## The plan
 
@@ -45,32 +37,31 @@ One change nobody asked for: the floor is Cedar instead of Oak Beam, a little li
 | Check | Result |
 |---|---|
 | Ways between 24 places: at the start, bookcase shut, floor gone, floor back | every place reaches every other, each time |
-| Longest view | indoors: upper 39 m, cellar 33 m; ground 45 m through the windows of the music room |
-| Draws, two soldiers in view | High: library towards the fire 153, study 141, front 147. Low: 84, 69, 85 |
-| Bot matches of 12, one per mode, 5 minutes | Team Deathmatch 62 to 56, Deathmatch 128 kills, King of the Hill 144 to 87 |
-| First hit | Team Deathmatch 5.6 s, Deathmatch 1.4 s, King of the Hill 3.1 s |
-| Bots held up for a moment | 39, 36 and 11 times; in Deathmatch bots found no way twice |
-| Starts that see the hill | three on the chapel side, through the pointed windows' bulletproof glass |
+| Draws, two soldiers in view | High: library 134 and 149, study 136, front 141. Low: 61, 78, 63, 79 |
+| Bot matches of 12, one per mode, 5 minutes | Team Deathmatch 66 to 62, Deathmatch 119 kills, King of the Hill 144 to 92 |
+| First hit | Team Deathmatch 5.7 s, Deathmatch 2 s, King of the Hill 3.1 s |
+| Bots held up for a moment | 28, 42 and 11 times; in Deathmatch bots found no way once |
 
-## Weak points, seen or measured
+The bot matches ran before the lamps were turned up and the wall's red was made warmer; nothing solid changed after them.
 
-- **King of the Hill leans west:** 144 to 87 in one match (149 to 97 before). Not looked into.
-- Deathmatch's first hit is still early.
-- The posts and door frames read orange beside a lamp, and are plain colour close up.
-- The wine cellar's floor is still dark in the middle.
-- The sliding bookcase in the study is a panelled block, not a bookcase: only blocks can slide.
-- The study and the upper rooms have no furniture yet.
-- White window frames upstairs still look too modern, and a lamp outside shows as a white spot in the middle window.
-- The lever in the study glows white.
-- MapMaker notes a 42 cm step at one doorway next to the cellar.
+## Weak points, seen
 
-Not tested: a real player, frame time on a real machine, import into MapMaker, two views on one screen, a full match's draws. Draws of the view towards the windows were not noted.
+- **Still much darker than the board, and its warm pools of light are missing.** 32 of the 46 lamps stand at 5, the strongest the map format allows. More takes another way: see below.
+- The damask is pinker than the board's brick red, though its tint is already `#ecc060`.
+- From the gate the house's windows show red wall and white frames, not warm yellow light.
+- The hole in the study shows the cellar, but hardly any light comes up.
+- A strip of the cellar's ceiling is orange: the underside of the study's boards, which must match the study's floor.
+- The study's lever still glows white; it is the game's own button.
+- King of the Hill leans west (144 to 92). Left for that mode's pass, with Deathmatch's first hit.
+
+Not tested: a real player, frame time on a real machine, import into MapMaker, two views on one screen, a full match's draws.
 
 ## What a player can't build today
 
-- **A chandelier that falls and hurts.** The crusher's Look offers a steel press and falling rocks. A third look that shows `kit.manor.chandelier` (made to its size, 3 × 3 m) needs a new value in the map's schema and a few lines where the game draws it. That is lane A's or the format owner's; nothing is built for it.
-- **Damask:** the plain red wall stays until Figured Damask is on main.
+- **A chandelier that falls and hurts.** The crusher's Look offers a steel press and falling rocks. A third look that shows `kit.manor.chandelier` (made to its size, 3 × 3 m) needs a new value in the map's schema and a few lines where the game draws it. The question is with the format's owner.
+- **Lamps stronger than 5**, or a brighter room at night: the map's light entity ends at 5. A higher limit is a format matter; a lighter sky would also light the garden. Nothing is built for it.
+- **A falling floor without a red edge:** the game draws a red frame on every trapdoor block. The small boards beside the hole are plain blocks that vanish; the big one under the rug swings.
 
 ## Make the map again
 
-Take `wip/pieces-20261230` at 664682df5, put `library-pieces.patch` on it and run `node tools/content/kitprops.mjs`. Copy this folder to the same place in that checkout, then run there: `PLAY=setup.json node --experimental-transform-types --no-warnings make.ts steps.json map.json`. Checked: it gives the map measured here, with format number 83 in place of 82.
+Take `wip/pieces-20261230` at 664682df5, put `library-pieces.patch` and then `library-palette.patch` on it and run `node tools/content/kitprops.mjs`. Copy this folder to the same place in that checkout, then run there: `PLAY=setup.json node --experimental-transform-types --no-warnings make.ts steps.json map.json`. The map measured here was made on that commit with the same steps.
