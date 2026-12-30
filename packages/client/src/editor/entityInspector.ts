@@ -97,6 +97,9 @@ import {
   UNLOCKS,
   unlockByKey,
   unlockKey,
+  fitToPatternCommand,
+  fitWords,
+  hasMotif,
 } from '@tiletrigger/shared';
 import { envRendererOn } from '../environment/envFlag.ts';
 import { PORTAL_LOOKS } from '../game/fixtureFx.ts';
@@ -107,6 +110,7 @@ import { button, fillWhenOpened, h2, idLine, numberInput, row, small, type Choic
 import { offeredProps } from './paletteCatalog.ts';
 import { pathLabel } from './pathTool.ts';
 import { ruleStarter } from './ruleStarter.ts';
+import { finishRows } from './finishRows.ts';
 import { doorKinds, doorPartsRows, doorPictures, partsKept } from './doorCard.ts';
 import { botsMiss, sizeRow } from './wallCardPanel.ts';
 
@@ -348,6 +352,20 @@ export class EntityInspector {
         for (const m of coreMaterials.all()) mats.append(new Option(m.displayName, m.id, false, m.id === e.material));
         mats.addEventListener('change', () => update('Block material', mats.value === '@solids' ? { material: null, paint: 'solids' } : { material: mats.value || null, paint: undefined }));
         el.append(row('Material', mats));
+        // (DYERS-TOOLS D) Its tint, over the material it has.
+        const finish = finishRows(this.app, [e.id], true);
+        if (finish) el.append(finish);
+        // (DYERS-TOOLS F) A finish with a motif: whole ones, none cut at the block's edges.
+        if (hasMotif(e)) {
+          const fit = button('Fit to its pattern', () => {
+            const r = fitToPatternCommand(this.app.doc, e.id);
+            if ('error' in r) return this.app.toast(r.error);
+            if (this.app.run('Fit to its pattern', r.command)) this.app.toast(fitWords(e, r.block));
+          });
+          fit.id = 'ed-block-fit-pattern';
+          fit.title = 'Moves and resizes this block a little, so that its edges lie between the motifs of its material. Its thickness, turn and tint stay';
+          el.append(row('Pattern', fit));
+        }
         if (e.doorways?.length && blockTakesDoorways(e) && !dressingOf(e.material)) {
           // What frames its openings: the theme's trim, or a material of their own ("Keep current look" gives them the old theme's).
           const frames = document.createElement('select');

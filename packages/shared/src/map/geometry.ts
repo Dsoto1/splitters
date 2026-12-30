@@ -55,6 +55,11 @@ export interface WorldBox {
    */
   texOrigin?: [number, number, number];
   /**
+   * (DYERS-TOOLS C) With a texOrigin: how much its texture is stretched (over 1) or squeezed along the box, so that whole
+   * repeats fit between its ends (map/setPieces.ts bandFit). Drawn trim only; a client without it cuts the last repeat.
+   */
+  texStretch?: number;
+  /**
    * (DAMP-FOOT-DOTS) The way out of the wall this thin trim box lies on (damp, salt): its top and underside take the
    * light as if they faced that way too. A ledge 12 mm deep is thinner than a pixel from a few metres, so lit as a floor
    * it came out as a row of dots, bright at noon and dark at evening. Drawn trim only; a client without it draws the dots.

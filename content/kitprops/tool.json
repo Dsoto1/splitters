@@ -6,9 +6,10 @@
       "id": "kit.tool.anvil",
       "displayName": "Anvil",
       "category": "Industrial",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: an anvil stapled to a timber block on two sleepers, a horn out to +x and a heel out to −x, iron straps round the block, a hammer or tongs left on it, the size of the Kenney anvil on its bench (0.769 × 0.8 × 0.704 m); collides as four boxes, as that did: open between the sleepers and beside the anvil; plays as metal (that piece was concrete by the guess)."
+        "1": "First version: an anvil stapled to a timber block on two sleepers, a horn out to +x and a heel out to −x, iron straps round the block, a hammer or tongs left on it, the size of the Kenney anvil on its bench (0.769 × 0.8 × 0.704 m); collides as four boxes, as that did: open between the sleepers and beside the anvil; plays as metal (that piece was concrete by the guess).",
+        "2": "Kit refresh, wave 6. The iron no longer shows the wood's grain; the shape as before."
       },
       "size": [
         0.769,

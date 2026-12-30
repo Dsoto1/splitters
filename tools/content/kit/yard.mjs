@@ -3,7 +3,7 @@
 // workbench in kit/roomtables.mjs.) Level 1 keeps the outline with far fewer triangles; level 2 is a stand-in of a few faces.
 
 import { rng } from '../env/rng.mjs';
-import { Mesh, bar, hex, quadN, scale3, triN } from './geom.mjs';
+import { Mesh, bar, bare, hex, quadN, scale3, triN } from './geom.mjs';
 import { lerp, onY, round, solid, tone } from './machines.mjs';
 
 const DARK = '#17191b';
@@ -33,7 +33,7 @@ function taper(m, a, b, seg, colour, cap = true) {
  * An anvil on a timber block that stands on two sleepers: its foot, its waist, its body under a worn face, a horn
  * out to +x and a heel out to −x, iron straps round the block, a tool left on it. Settings `g`: `baulks` (the
  * timbers side by side in the block), `straps` (0–2), `horn` ('round' or 'square'), `kit` ('hammer', 'tongs' or
- * 'none'). `look`: `iron`, `face` (the worn top), `wood`, `strap`, `tool` (the hammer's handle), `grime`.
+ * 'none'). The iron is bare of the wood's grain. `look`: `iron`, `face` (the worn top), `wood`, `strap`, `tool` (the hammer's handle), `grime`.
  */
 export function anvilMesh(seed, size, g, look, level) {
   const [w, h, d] = size;
@@ -47,7 +47,7 @@ export function anvilMesh(seed, size, g, look, level) {
   const m = new Mesh();
   if (level >= 2) {
     solid(m, [-X, 0, -Z, X, yb, Z], scale3(woodC, 0.85), ['ny']);
-    solid(m, [-X, yb, -za, X, h, za], scale3(ironC, 0.9), ['ny']);
+    bare(m, () => solid(m, [-X, yb, -za, X, h, za], scale3(ironC, 0.9), ['ny']));
     return m;
   }
   // Solid: the two sleepers, the block, the anvil from heel to horn. Open: between the sleepers under the block;
@@ -71,6 +71,7 @@ export function anvilMesh(seed, size, g, look, level) {
   const nk = fine ? Math.max(1, Math.min(4, g.baulks ?? 3)) : 1;
   for (let k = 0; k < nk; k++) solid(m, [lerp(-bx, bx, k / nk), ys, -bz, lerp(-bx, bx, (k + 1) / nk), yb, bz], endGrain(wood()), fine ? [] : ['ny']);
   // The anvil: its foot, its waist drawn in, its body, the heel a little lower than the face, the horn.
+  const from = m.vertexCount;
   solid(m, [-0.2, yb, -0.13, 0.2, yb + 0.06, 0.13], iron, ['ny']);
   const body = (p, n) => (n[1] > 0.5 ? scale3(faceC, 0.95) : iron(p, n));
   solid(m, [-0.11, yb + 0.06, -0.075, 0.11, 0.63, 0.075], iron, ['ny', 'py']);
@@ -78,7 +79,8 @@ export function anvilMesh(seed, size, g, look, level) {
   solid(m, [-X, 0.7, -za, -0.2, h - 0.004, za], iron, ['px']);
   const round8 = (g.horn ?? 'round') === 'round' && fine;
   taper(m, [0.2, 0.72, 0, 0.08, za * 0.9], [X, h - 0.025, 0, 0.025, 0.02], round8 ? 8 : 4, iron);
-  if (!fine) return m;
+  const metal = () => (m.bare ??= []).push([from, m.vertexCount]);
+  if (!fine) { metal(); return m; }
   // The hardy hole and the pritchel hole in the heel (paint).
   onY(m, -X + 0.05, -0.025, -X + 0.1, 0.025, h - 0.004, scale3(hex(DARK), 1));
   onY(m, -X + 0.13, -0.012, -X + 0.155, 0.012, h - 0.004, scale3(hex(DARK), 1));
@@ -92,16 +94,19 @@ export function anvilMesh(seed, size, g, look, level) {
     const z = ns === 1 ? 0 : lerp(-0.2, 0.2, k);
     solid(m, [-bx - 0.012, ys + 0.002, z - 0.03, bx + 0.012, yb + 0.006, z + 0.03], strap, ['ny']);
   }
+  metal();
   // What is left on the block, beside the anvil.
   const kit = g.kit ?? 'hammer';
   const toolC = hex(look.tool ?? '#8a5f3a');
   if (kit === 'hammer') {
     bar(m, [-0.22, yb + 0.03, 0.25], [0.12, yb + 0.03, 0.25], 0.035, tone(toolC, 0), { ends: true });
-    solid(m, [0.1, yb + 0.006, 0.19, 0.17, yb + 0.07, 0.31], iron, ['ny']);
+    bare(m, () => solid(m, [0.1, yb + 0.006, 0.19, 0.17, yb + 0.07, 0.31], iron, ['ny']));
   } else if (kit === 'tongs') {
     const steel = tone(scale3(strapC, 1.3), 0);
-    bar(m, [-0.26, yb + 0.02, -0.21], [0.24, yb + 0.02, -0.29], 0.025, steel, { ends: true });
-    bar(m, [-0.26, yb + 0.03, -0.29], [0.24, yb + 0.03, -0.21], 0.025, steel, { ends: true });
+    bare(m, () => {
+      bar(m, [-0.26, yb + 0.02, -0.21], [0.24, yb + 0.02, -0.29], 0.025, steel, { ends: true });
+      bar(m, [-0.26, yb + 0.03, -0.29], [0.24, yb + 0.03, -0.21], 0.025, steel, { ends: true });
+    });
   }
   return m;
 }

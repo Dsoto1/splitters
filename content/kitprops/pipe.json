@@ -1,5 +1,5 @@
 {
-  "$comment": "Pipe pieces (tools/content/kit/plant.mjs, yard.mjs, pipes.mjs): each the size of the Kenney piece it replaces, a pipe on the same axis, colliding as finer boxes: the valve, the glass pipe, the coolant pipe and the pipe junction leave the bore open as those pieces' did; the riser (a wide pipe standing out of the ground) is capped and solid.",
+  "$comment": "Pipe pieces (tools/content/kit/plant.mjs, yard.mjs, outpost.mjs): each the size of the Kenney piece it replaces, a pipe on the same axis, colliding as finer boxes: the valve, the glass pipe, the coolant pipe and the pipe junction leave the bore open as those pieces' did; the riser (a wide pipe standing out of the ground) is capped and solid.",
   "type": "pipe",
   "props": [
     {
@@ -321,9 +321,10 @@
       "id": "kit.pipe.coolant",
       "displayName": "Coolant Pipe",
       "category": "Orbital Station",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a section of large pipe along z, open through both ends, a flange at each end, hoops round it, a thin coolant line clamped along each side, a service panel on top, the size of the Kenney space kit's straight pipe (1.617 × 1.4 × 2.333 m), its axis where that one's was; collides as ten boxes, as that did, the bore open from end to end as it was; plays as metal, as that did."
+        "1": "First version: a section of large pipe along z, open through both ends, a flange at each end, hoops round it, a thin coolant line clamped along each side, a service panel on top, the size of the Kenney space kit's straight pipe (1.617 × 1.4 × 2.333 m), its axis where that one's was; collides as ten boxes, as that did, the bore open from end to end as it was; plays as metal, as that did.",
+        "2": "Drawn again after the real thing (30 December 2026, look only): raised flanges with a ring of bolts or clamped collars, rolled ribs, the line along each side in saddle clamps. White and grey are bolted, orange and teal clamped; ribs, band and hatch differ."
       },
       "size": [
         1.617,
@@ -333,12 +334,95 @@
       "surface": "metal",
       "detail": "painted_metal",
       "generator": {
-        "kind": "coolantpipe",
-        "flange": "hex",
-        "hoops": 2,
-        "panel": 1,
-        "band": 0,
-        "bolts": 6
+        "kind": "pipesection",
+        "end": "bolted",
+        "ribs": [
+          -0.42,
+          0.42
+        ],
+        "hatch": 0,
+        "boxes": [
+          [
+            -0.4,
+            0,
+            -1.1665,
+            0.4,
+            0.22,
+            1.1665
+          ],
+          [
+            -0.4,
+            1.18,
+            -1.1665,
+            0.4,
+            1.4,
+            1.1665
+          ],
+          [
+            -0.7,
+            0.36,
+            -1.1665,
+            -0.48,
+            1.04,
+            1.1665
+          ],
+          [
+            0.48,
+            0.36,
+            -1.1665,
+            0.7,
+            1.04,
+            1.1665
+          ],
+          [
+            -0.62,
+            0.08,
+            -1.1665,
+            -0.34,
+            0.36,
+            1.1665
+          ],
+          [
+            0.34,
+            0.08,
+            -1.1665,
+            0.62,
+            0.36,
+            1.1665
+          ],
+          [
+            -0.62,
+            1.04,
+            -1.1665,
+            -0.34,
+            1.32,
+            1.1665
+          ],
+          [
+            0.34,
+            1.04,
+            -1.1665,
+            0.62,
+            1.32,
+            1.1665
+          ],
+          [
+            -0.8085,
+            0.5,
+            -1.1665,
+            -0.7,
+            0.9,
+            1.1665
+          ],
+          [
+            0.7,
+            0.5,
+            -1.1665,
+            0.8085,
+            0.9,
+            1.1665
+          ]
+        ]
       },
       "lods": [
         {
@@ -369,10 +453,16 @@
           "name": "grey",
           "seed": 9932,
           "set": {
-            "flange": "round",
-            "hoops": 3,
-            "band": 0.2,
-            "bolts": 8
+            "ribs": [
+              -0.62,
+              -0.1,
+              0.62
+            ],
+            "band": [
+              0.14,
+              0.36
+            ],
+            "hatch": -0.36
           },
           "look": {
             "paint": "#7a8088",
@@ -387,7 +477,13 @@
           "name": "orange",
           "seed": 9933,
           "set": {
-            "hoops": 1
+            "end": "clamp",
+            "ribs": [
+              -0.5,
+              0,
+              0.5
+            ],
+            "hatch": 0.25
           },
           "look": {
             "paint": "#c8782a",
@@ -402,10 +498,16 @@
           "name": "teal",
           "seed": 9934,
           "set": {
-            "flange": "round",
-            "panel": 0,
-            "band": 0.3,
-            "bolts": 8
+            "end": "clamp",
+            "ribs": [
+              -0.45,
+              0.45
+            ],
+            "band": [
+              -0.15,
+              0.15
+            ],
+            "hatch": null
           },
           "look": {
             "paint": "#3f7a80",
