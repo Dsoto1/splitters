@@ -4,6 +4,7 @@
  * card of a set piece of your own. Drawn only.
  */
 import {
+  BAND_PATTERNS,
   DAMP_SHADES,
   ROLE_LABELS,
   TRIM_LABELS,
@@ -23,8 +24,6 @@ import type { EditorApp } from './editorApp.ts';
 import { $ } from './editorDom.ts';
 import { LOOKS_FULL, lookLibraryHasRoom, saveLook } from './storage.ts';
 
-/** Materials whose pattern is one band high: laid as a band it shows whole repeats. */
-const BANDS: ReadonlySet<string> = new Set(['stepped_band', 'fan_tile']);
 /** The style's own materials a band or cornice can be in. */
 const ROLES = ['stone', 'trim', 'wood', 'metal'] as const satisfies readonly SetPieceMaterialRole[];
 
@@ -40,7 +39,7 @@ function fill(sel: HTMLSelectElement, now: TrimLook | undefined, bands: boolean)
     sel.append(g);
   };
   const all = coreMaterials.all().filter((m) => m.category !== 'Ground');
-  const patterned = bands ? all.filter((m) => BANDS.has(m.pattern)) : [];
+  const patterned = bands ? all.filter((m) => BAND_PATTERNS.has(m.pattern)) : [];
   group('Patterned', patterned.map((m) => [m.id, m.displayName]));
   group("The style's own", ROLES.map((r) => [`role:${r}`, ROLE_LABELS[r]]));
   for (const c of [...new Set(all.map((m) => m.category))]) group(c, all.filter((m) => m.category === c && !patterned.includes(m)).map((m) => [m.id, m.displayName]));
