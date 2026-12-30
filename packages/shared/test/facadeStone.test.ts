@@ -5,6 +5,7 @@ import {
   buildMapDecor,
   buildMapGeometry,
   builtInSetPieces,
+  coreMaterials,
   expandSetPieces,
   explodeSetPieceCommand,
   invertCommand,
@@ -26,7 +27,7 @@ const HALLS = [...library.pieces.values()].filter((d) => d.options?.some((o) => 
 /** Every facade a released game of format 82 knows. A new one needs a new format number. */
 const FACADES_82 = 'none brick storefront plaster hull glass neon concrete corrugated false_front adobe gothic_stone collegiate_stone collegiate_red collegiate_fieldstone manor_brick temple overgrown clapboard suburban_brick roman egyptian timber_frame village_plaster prefab snow_bunker desert_ashlar desert_plaster harbour_render tarred_timber'.split(' ');
 const RUBBLE = 'core.pbr_collegiate_rubble';
-const LIMESTONE = 'core.pbr_limestone';
+const LIMESTONE = 'core.pbr_limestone_buff';
 
 const hall = (piece: string, options?: Record<string, string>): MapDocument => ({
   ...makeMap([], [[40, 0, 40]]),
@@ -40,6 +41,15 @@ const front = (piece: string): Record<string, string> => ({ stone: 'buff', ...(p
 const facades = (json: string) => [...json.matchAll(/"facade":\s*"([^"]+)"/g)].map((m) => m[1]!);
 
 describe('a hall front in another stone', () => {
+  it('has a stone of its own: Dressed Limestone lifted in shade, less than rubble is, and Dressed Limestone itself left as it was', () => {
+    const own = coreMaterials.get(LIMESTONE)!;
+    const dressed = coreMaterials.get('core.pbr_limestone')!;
+    for (const k of ['texture', 'base', 'scale', 'shine', 'surface'] as const) expect(own[k], k).toEqual(dressed[k]);
+    expect(dressed.shadeLift ?? 0).toBe(0);
+    expect(own.shadeLift).toBeGreaterThan(0.1);
+    expect(own.shadeLift).toBeLessThan(coreMaterials.get(RUBBLE)!.shadeLift!);
+  });
+
   it('is offered by the five pieces of the long front', () => {
     expect(HALLS.map((d) => d.id).sort()).toEqual(['setpiece.dorm_bay', 'setpiece.dorm_bay_closed', 'setpiece.dorm_corner_bay', 'setpiece.dorm_entry_bay', 'setpiece.stair_end_bay_tower']);
   });
