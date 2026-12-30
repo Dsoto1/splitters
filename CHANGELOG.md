@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Serene City: the warden's office has glazed swing doors, opened by hand.
 - Grand Marquee: maroon glazed front doors with brass bars, opened by hand.
 - Flatpack Depot: the entrance, exits, staff and yard doors are glazed swing doors, opened by hand.
 - Glasswork Office: six glazed swing doors with push bars, opened by hand, where sliding steel doors stood.
