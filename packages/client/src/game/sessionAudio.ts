@@ -14,6 +14,7 @@ import { shieldStrikeSound, shieldWearSound } from './shieldWear.ts';
 import { ExplosionVoice } from '../audio/explosionLayers.ts';
 import { FAR_TAKE_IDS, FarShots, farGunFor } from '../audio/farShots.ts';
 import { NearMiss, type Head } from '../audio/nearMiss.ts';
+import { Reactions, reactionIds } from '../audio/reactions.ts';
 import type { Outside } from '../audio/surroundings.ts';
 import { smallSplash, splashSpecOf } from './fxMap.ts';
 import { SplashMerge } from './splashMerge.ts';
@@ -322,6 +323,8 @@ export class SessionAudio {
   /** Rounds going by a head on this screen, or landing close to it (audio/nearMiss.ts), and those heads (kept, filled in for each shot). */
   private readonly near: NearMiss;
   private readonly heads: Head[] = [];
+  /** Characters' wordless reactions: hurt, going down, a hard effort (audio/reactions.ts). */
+  private readonly voices: Reactions;
   /** Layered explosions (audio/explosionLayers.ts): picks each blast's recordings. */
   private readonly boom = new ExplosionVoice();
   /** Small splashes heard per shooter, a stream's merged. */
@@ -341,13 +344,23 @@ export class SessionAudio {
     this.mine = new OwnSounds(localSlot, () => (this.seats.length ? this.myHead() : undefined));
     this.far = new FarShots(audio, (at) => this.roomAt(at), (at) => this.outsideAt(at));
     this.near = new NearMiss(audio, (from, to) => this.clearLine(from, to), (from, to) => this.grazeAt(from, to));
+    this.voices = new Reactions(
+      {
+        play: (id, o) => audio.play(id, o),
+        distance: (at) => {
+          const ear = typeof audio.earNear === 'function' ? audio.earNear(at) : at;
+          return Math.hypot(at.x - ear.x, at.y - ear.y, at.z - ear.z);
+        },
+      },
+      (slot) => this.lookOf(slot),
+    );
     this.wind = new WindAudio({ play: (id, o) => audio.play(id as SoundId, o), loop: (id, o) => (typeof audio.loop === 'function' ? audio.loop(id, o) : null) });
     this.announcer = new Announcer(this.voiceOut, localSlot);
     // Its lines load once the game's sounds are in, when the page is idle (never on the match's way in).
     if (typeof audio.onUnlock === 'function') loadVoiceLines(audio);
     // The weapons' own sounds that are picker-only alternates (content/sounds.json `lazy`, the Weapon Manager's picks)
     // load with the game's sounds; the rest of the picker's library never loads in a match.
-    if (typeof audio.want === 'function') audio.want([...weaponSoundIds(), ...this.boom.ids]);
+    if (typeof audio.want === 'function') audio.want([...weaponSoundIds(), ...this.boom.ids, ...reactionIds()]);
   }
 
   /**
@@ -543,13 +556,17 @@ export class SessionAudio {
       return;
     }
     if (s.grounded) {
-      if (!who.wasGrounded && who.fallSpeed > 5) this.audio.play('land', { gain: Math.min(1.4, who.fallSpeed / 9), ...who.from() });
+      if (!who.wasGrounded && who.fallSpeed > 5) {
+        this.audio.play('land', { gain: Math.min(1.4, who.fallSpeed / 9), ...who.from() });
+        this.voices.landed(who.slot(), who.fallSpeed, who.from() ?? true, performance.now());
+      }
       who.stride += Math.hypot(s.pos.x - before.x, s.pos.z - before.z);
       if (who.stride > STRIDE * speedScale) {
         who.stride = 0;
         this.audio.play(this.stepSound(s.pos), { gain: 0.7, ...who.from() });
       }
     } else {
+      if (who.wasGrounded && s.velY > 1) this.voices.jumped(who.slot(), who.from() ?? true, performance.now());
       who.fallSpeed = -s.velY;
     }
     who.wasGrounded = s.grounded;
@@ -708,6 +725,12 @@ export class SessionAudio {
   settle(now: number): void {
     this.tellHits(this.mine, now);
     for (const s of this.seats) this.tellHits(s, now);
+    this.voices.settle(now);
+  }
+
+  /** `slot` was hit in the flesh at `at`. */
+  private hurt(slot: number, at: Vec3 | undefined, own: OwnSounds | null, now: number): void {
+    this.voices.hurt(slot, at, own ? (own.from() ?? true) : null, now);
   }
 
   private tellHits(who: OwnSounds, now: number): void {
@@ -799,6 +822,7 @@ export class SessionAudio {
           const at = struck ? undefined : tuple(v.at);
           this.audio.play(heavy ? 'impact.heavy' : 'impact.body', { at, gain: struck ? 0.6 : 1, ...struck?.from() });
           this.audio.play('impact.thud', { at, gain: 0.8, ...struck?.from() });
+          this.hurt(victim, at, struck, now);
         }
         for (const [victim, s] of onShield) this.strikeShield(victim, tuple(s.at), local(victim), poses, s.face);
         if (shooter) this.landed(shooter, ev.hit, ev.z, !!ev.ar, ev.q);
@@ -815,6 +839,7 @@ export class SessionAudio {
           const at = struck ? undefined : tuple(ev.to);
           this.audio.play(head || def.damage >= 45 ? 'impact.heavy' : 'impact.body', { at, gain: struck ? 0.6 : 1, ...struck?.from() });
           this.audio.play('impact.thud', { at, gain: 0.8, ...struck?.from() });
+          this.hurt(ev.hit, at, struck, now);
         } else {
           const sound = this.worldImpact(tuple(ev.from), tuple(ev.to));
           if (sound) {
@@ -889,7 +914,10 @@ export class SessionAudio {
           else if (!striker && at) this.audio.play('fire.knife', { at, gain: 0.6 });
           if (ev.hit !== null) {
             if (ev.bl || this.shielded(ev.hit)) this.strikeShield(ev.hit, hitAt, struck, poses, !!ev.bl);
-            else this.audio.play('impact.body', hitAt ? { at: hitAt, gain: 0.9 } : { gain: 0.6, ...struck?.from() });
+            else {
+              this.audio.play('impact.body', hitAt ? { at: hitAt, gain: 0.9 } : { gain: 0.6, ...struck?.from() });
+              this.hurt(ev.hit, hitAt, struck, now);
+            }
             this.audio.play('impact.thud', hitAt ? { at: hitAt } : { ...struck?.from() });
             striker?.hits.hit(blowKind(ev.hit, !!ev.bl, this.shielded), [ev.hit]);
           }
@@ -976,6 +1004,7 @@ export class SessionAudio {
         const at = fallen ? undefined : poseOf(ev.victim);
         if (fallen) this.audio.play('death', fallen.from());
         else if (at) this.audio.play('death', { at });
+        this.voices.down(ev.victim, at, fallen ? (fallen.from() ?? true) : null, now);
         if (at && this.bloodOn(ev.victim)) this.audio.play('blood.splat', { at });
         // A team kill: the death sounds only, no kill confirmation.
         const killer = local(ev.killer);
