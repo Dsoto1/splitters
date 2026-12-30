@@ -271,6 +271,10 @@ export class SessionAudio {
 
   /** At the match's end: whether you top the board (most kills, nobody level with you). */
   topScorer: () => boolean = () => false;
+  /** ...and the score the match was won with. */
+  wonWith: () => number = () => 0;
+  /** A player's health now, 0 to 1 (null: not known). */
+  healthOf: (slot: number) => number | null = () => null;
 
   /** Bomb and Breakthrough: the attacking team this round, as the snapshot has it (ModeHud.attackTeam), else null. */
   attackers: () => string | null = () => null;
@@ -398,6 +402,11 @@ export class SessionAudio {
     this.winders = [];
     this.announcer.update(now / 1000);
     for (const s of this.seats) s.announcer?.update(now / 1000);
+  }
+
+  /** King of the Hill: the hill your side holds is contested. */
+  hillContested(now = performance.now()): void {
+    this.announcer.hill('contested', now / 1000);
   }
 
   /** King of the Hill: a side was named as holding the hill (hillCalls.ts), yours or not. */
@@ -1024,7 +1033,7 @@ export class SessionAudio {
         const t = now / 1000;
         if (ev.team !== undefined) this.announcer.sound(ev.team === null ? 'announce.tie' : ev.team === this.myTeam() ? 'announce.win' : 'announce.lose', 'flow', t, 'result');
         else this.announcer.sound(ev.winner === null ? 'announce.tie' : ev.winner === me ? 'announce.win' : 'announce.lose', 'flow', t, 'result');
-        this.announcer.matchOver(this.topScorer(), !!(ev.next || ev.up), t + 0.001);
+        this.announcer.matchOver(this.topScorer(), !!(ev.next || ev.up), t + 0.001, (ev.team !== undefined ? ev.team !== null && ev.team === this.myTeam() : ev.winner === me) ? this.wonWith() : null);
         break;
       }
       // Objective modes: existing cues, chosen by whether it is good or bad news for your team.
@@ -1039,11 +1048,16 @@ export class SessionAudio {
       }
       case 'hill':
         // (Who holds it: hillHeld, with its line.)
-        if (ev.a === 'move') this.audio.play('objective.new');
+        if (ev.a === 'move') {
+          this.audio.play('objective.new');
+          this.announcer.hill('move', now / 1000);
+        }
         break;
       case 'hostage':
-        if (ev.a === 'rescue') this.audio.play('objective.complete');
-        else if (ev.a === 'follow' && local(ev.s)) this.audio.play('cue.chime');
+        if (ev.a === 'rescue') {
+          this.audio.play('objective.complete');
+          this.announcer.hostageRescued(now / 1000);
+        } else if (ev.a === 'follow' && local(ev.s)) this.audio.play('cue.chime');
         break;
       case 'bomb':
         if (ev.a === 'plant' || ev.a === 'defuse') this.announcer.bomb(ev.a, now / 1000);
@@ -1062,9 +1076,19 @@ export class SessionAudio {
         else if (ev.a === 'round') this.announcer.sideWon(ev.team === this.attackers(), now / 1000);
         else if (ev.a === 'start') this.announcer.started(now / 1000);
         else if (ev.a === 'pool' && ours) this.audio.play('cue.alarm');
+        if (ev.a === 'sector') this.announcer.sector(now / 1000);
+        else if (ev.a === 'pool' && ours && ev.n === 0) this.announcer.oneLife(now / 1000);
         if (ev.a === 'plant' || ev.a === 'defuse') this.announcer.bomb(ev.a, now / 1000);
         break;
       }
+      case 'last':
+        if (ev.a === 'win' && ev.s !== null && !ev.why) this.announcer.lastStanding(now / 1000);
+        break;
+      // (A callout is for whoever it is about, on a shared screen too; it comes after its kill.)
+      case 'callout':
+        if (ev.s === me) this.announcer.callout(ev.a, now / 1000);
+        for (const s of this.seats) if (s.slot() === ev.s) s.announcer?.callout(ev.a, now / 1000);
+        break;
       case 'elim': {
         const t = now / 1000;
         const attackers = this.attackers();
@@ -1266,7 +1290,7 @@ export class SessionAudio {
     }
     const melee = ev.weapon === UNARMED.punch.id || ev.weapon === UNARMED.kick.id || CORE_WEAPONS[ev.weapon]?.kind === 'melee';
     announcer.kill(
-      { killer: ev.killer, victim: ev.victim, tk: !!ev.tk, headshot: !!ev.hs, distance, melee, explosive: blast !== null, blast, victimAnimal: mine && lookGroup(this.lookOf(ev.victim)) === 'animals' },
+      { killer: ev.killer, victim: ev.victim, tk: !!ev.tk, headshot: !!ev.hs, distance, melee, explosive: blast !== null, blast, health: mine ? this.healthOf(me) : null, victimAnimal: mine && lookGroup(this.lookOf(ev.victim)) === 'animals' },
       now / 1000,
     );
   }

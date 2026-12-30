@@ -175,6 +175,8 @@ export class ModeHud {
   private hillCalls: HillCalls | null = new HillCalls();
   /** King of the Hill: a side was named as holding it (its sound; the first view's only). */
   onHillHeld: ((ours: boolean) => void) | null = null;
+  /** The hill your side holds is contested. */
+  onHillContested: (() => void) | null = null;
 
   /**
    * Breakthrough: the pool at this point of the message being read (null: not known, or no round on), and whether the
@@ -473,7 +475,10 @@ export class ModeHud {
     if (!team) return;
     const ours = team.id === this.myTeam?.id;
     if (call.kind === 'contested') {
-      if (ours) this.hud.showMessage('Hill contested!', 2);
+      if (ours) {
+        this.hud.showMessage('Hill contested!', 2);
+        this.onHillContested?.();
+      }
       return;
     }
     if (!this.once(`${this.teamName(team.id)} hold the hill!`, 2)) this.hud.showMessage(ours ? 'Your team holds the hill' : `${this.teamName(team.id)} hold the hill!`, 2);
