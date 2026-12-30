@@ -1553,6 +1553,15 @@ on the pylon's upper ring, 7.06 m up. The body is `loft`, rings from back to fro
 set for every 20 cm of the raked nose. Numbers and
 pictures: docs/verify/2026-12-28-streets-and-yards/.
 
+#### The far planet
+
+`content/kitprops/planet.json`, drawn by `tools/content/kit/planet.mjs`: `kit.planet.far`, scenery for a map in space (Void Decks, 30 December 2026).
+Stand it well past the boundary, its +Z side to the map, about 370 m off at scale 4; it collides with nothing. It is only the part of a ball that is
+seen from there (`from`: how many of its own radii off), because from so near a ball hides its own edge: the first version was a whole half, and its
+bright rim and thin air stood behind its curve, unseen. Its light is part of its colours (`light`: lit from the upper right, dark at the lower left), so
+no map's sun turns it; the spokes crowd on the lit half, where the clouds are. It needs no word about shadows: they end 120 m from the eye, and at
+370 m it is drawn into none, not even on the sun's side of the map (measured on High, both places). `tools/content/test/planet.test.mjs`.
+
 #### The station (28 December 2026, in place of the old packs')
 
 `content/kitprops/station.json`, drawn by `tools/content/kit/station.mjs`: consoles, a computer bank, a wall display, two tables that show things, a power

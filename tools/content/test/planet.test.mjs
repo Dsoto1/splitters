@@ -5,6 +5,7 @@ import { planetMesh } from '../kit/planet.mjs';
 const f = JSON.parse(readFileSync(new URL('../../../content/kitprops/planet.json', import.meta.url), 'utf8')).props[0];
 const v = f.variants[0];
 const m = planetMesh(v.seed, f.size, f.generator, v.look);
+// The radius of the disc the map sees.
 const [R, mid] = [f.size[1] / 2 / (1 + f.generator.air), f.size[1] / 2];
 const at = (i) => [m.P[i * 3], m.P[i * 3 + 1] - mid, m.P[i * 3 + 2]];
 const light = (i) => 0.2126 * m.C[i * 3] + 0.7152 * m.C[i * 3 + 1] + 0.0722 * m.C[i * 3 + 2];
@@ -17,6 +18,16 @@ describe('the far planet', () => {
     const xs = every.map((i) => at(i)[0]);
     expect(Math.max(...xs)).toBeCloseTo(f.size[0] / 2, 1);
     expect(Math.min(...xs)).toBeCloseTo(-f.size[0] / 2, 1);
+  });
+
+  it('ends where the map sees its edge: nothing of it stands behind its own curve, the thin air least of all', () => {
+    // From `from` radii off its middle, on the +Z side: the ball's edge must be the widest thing seen but for the air round it.
+    const ball = R / Math.sin(Math.acos(1 / f.generator.from));
+    const eye = Math.max(...every.map((i) => at(i)[2])) + ball * (f.generator.from - 1);
+    const wide = (i) => Math.hypot(at(i)[0], at(i)[1]) / (eye - at(i)[2]);
+    const disc = every.filter((i) => Math.hypot(at(i)[0], at(i)[1]) <= R * 1.0001);
+    const air = every.filter((i) => Math.hypot(at(i)[0], at(i)[1]) > R * 1.0001);
+    expect(Math.min(...air.map(wide))).toBeGreaterThan(Math.max(...disc.map(wide)));
   });
 
   it('shows every face to the map (+Z)', () => {

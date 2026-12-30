@@ -13,7 +13,7 @@
    "size": [
     100,
     100,
-    48
+    31
    ],
    "bounds": "within",
    "collide": "none",
@@ -21,14 +21,15 @@
    "detail": "plastic",
    "generator": {
     "kind": "planet",
-    "seg": 96,
-    "rings": 36,
+    "seg": 116,
+    "rings": 34,
     "air": 0.05,
     "light": [
-     -0.5,
-     0.72,
-     0.3
-    ]
+     -0.45,
+     0.8,
+     0.12
+    ],
+    "from": 2.4
    },
    "lods": [
     {
@@ -39,11 +40,11 @@
     {
      "index": 0,
      "name": "ocean",
-     "seed": 70101,
+     "seed": 70908,
      "look": {
-      "sea": "#4f98e6",
-      "deep": "#2560b8",
-      "land": "#5f8f9c",
+      "sea": "#3f7fc4",
+      "deep": "#1c4486",
+      "land": "#5d7f86",
       "cloud": "#ffffff",
       "rim": "#d2edff",
       "dark": "#04070f",
