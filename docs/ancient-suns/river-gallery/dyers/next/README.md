@@ -42,27 +42,32 @@ The pictures of the maps below still show the first root.
 
 ## The roots tested, 30 December, on 664682df5 with the corrected boxes
 
-![Arena: the two western roots; walk: the stump at the paving's edge, twice](roots.jpg)
+![Arena's west end, before and with root and sand bank; the root further east; the bank from the other side](roots.jpg)
 
-*High, software. The stump alone is the weakest: small, with a spiky top.*
+*High, software. Above: the arena's west end before and now. Below: the other western root (taken before the bank was added), and the bank from the other side.*
 
-Two of the six places were wrong and are changed:
+Changed after the test:
 - **Arena, west (-26, -30.5):** at full size the root closed the only gap between the shallows and the bank, at (-23, -30). A way of 13 m became 78 m. At 0.8 and turned by 22 degrees the gap stays open.
-- **Walk, stump:** it stood in the jetty at (11.5, -35.6) and came up through its boards. Now at (5.5, -34), size 0.6, at the edge of the paving.
+- **Arena, far west (-39.5, -31):** the water ended in the air, about 45 cm above the sand, for some six metres. That was there before the root. A sand bank now meets the water's edge, with a slope of two metres under water, and a stone stands at the cliff. The river's own depth and current are untouched; only that strip at the shore is shallower. A thin tip of water still shows in front of the stone.
+- **The reed boat at (-38, -28.6) is left out:** it lay buried with one tip showing. On top of the new bank it closed the way out of the shallows (10 m became 81 m).
+- **Walk, stump:** left out. It stood in the jetty first and looked like thorns.
 
-| With the roots against without | Arena | Walk |
+| With against without | Arena | Walk |
 |---|---|---|
 | Starts that see a start of the other side | 2 of 128, the same without | 0 of 72, the same |
-| Root's edge to the nearest start | 5.2, 11.8 and 14.2 m | 5.6, 14.3 and 16.3 m |
-| Open lines between points on the bank | 0.6 % fewer | six lines of 13,441 fewer |
-| Ways round a root | at most 1.5 m longer | one 3.7 m longer, the rest the same |
+| Root's edge to the nearest start | 5.2, 11.8 and 14.2 m | 14.3 and 16.3 m |
+| Open lines between points on the bank | 1.7 % fewer, most of it the new stone | six lines of 13,566 fewer |
+| Ways round a root | at most 1.5 m longer | the same |
 | Places to stand between the roots | all have a way out | all but 13 on a rock island that was cut off before |
-| Bots, 6 against 6, 3 minutes, three seeds | see below | Team Deathmatch 93, 105, 91 downs (94, 105, 78 without) |
-| Bots without a way | none | none |
+| Draws, High, four places | 220, 232, 227, 239 | 214, 234, 183, 236 |
+| Draws, Low, four places | not measured again | 101, 125, 103, 117 |
 
-Arena, downs with the roots (without): Team Deathmatch 59, 67, 66 (54, 61, 65); Capture the Flag 41, 80, 61 (40, 79, 50). The first hit falls at the same moment in every pair.
+Bots, 6 against 6, 3 minutes, three seeds, downs with (without). No bot was without a way.
+- Arena, Team Deathmatch 63, 63, 61 (54, 61, 65); Capture the Flag 37, 78, 58 (40, 79, 50). These ran before the stone was added.
+- Walk, Team Deathmatch 93, 105, 91 (94, 105, 78). These ran with the stump still in.
+
 Bots spend 2 % of their time or less at any of the roots, so the matches say little about them as cover.
 
-**Not tested yet:** a real player, MapMaker's import with this version, and the walk's draws. That comes with the play files.
+**Not tested yet:** a real player, and MapMaker's import with this version. That comes with the play files.
 
 The lists [arena-steps.json](arena-steps.json) and [walk-steps.json](walk-steps.json) build with `../make.ts`, `HOUR=7.75 CLOUDS=0` and the setups one folder up. The two pieces aren't in them: `node with-pieces.mjs arena out.json` (or `walk`) puts them in from [pieces.json](pieces.json), with the trees that stand in the roots. That works only where the pieces are.
