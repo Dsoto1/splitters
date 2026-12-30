@@ -32,14 +32,21 @@ export function meleeFist(gun: { up: Vector3; ahead: Vector3; right: Vector3 }, 
   return { fingers, palm, thumb };
 }
 
+/** How far (rad) each fist is turned round an axe's haft from pointing the blade's way, toward pointing across to the other side. */
+const HAFT_ROLL = { r: 0.4, l: 1.1 };
+
 /**
  * A fist round a two-handed haft (WeaponHold.haft: the Battle Axe), first and third person: the right hand on the haft's
  * right, the left on its left, both palms in, the fingers round its front, the way its blade hangs (-y), the thumb over
  * them. (Held as a gun until 2026-12-30: the hands lay along the haft, open.)
  */
 export function haftFist(gun: { up: Vector3; ahead: Vector3; right: Vector3 }, side: 'l' | 'r'): { fingers: Vector3; palm: Vector3; thumb: Vector3 } {
+  // Turned round the haft toward its own elbow: straight across the blade's way both wrists stood behind the haft, the
+  // left one bent back at a right angle and its elbow at the chin in the chop.
+  const [c, d] = [Math.cos(HAFT_ROLL[side]), Math.sin(HAFT_ROLL[side])];
+  const inward = side === 'r' ? gun.right.scale(-1) : gun.right;
   // (meleeFist's, `up` toward the fingers and `right` the way the palm faces.)
-  return meleeFist({ up: gun.up.scale(-1), ahead: gun.ahead, right: side === 'r' ? gun.right.scale(-1) : gun.right }, { edge: 'y' });
+  return meleeFist({ up: gun.up.scale(-c).add(inward.scale(d)), ahead: gun.ahead, right: inward.scale(c).add(gun.up.scale(d)) }, { edge: 'y' });
 }
 
 /** How far (rad) a fist's fingers point up the handle from square across it (a sword's diagonal grip). */

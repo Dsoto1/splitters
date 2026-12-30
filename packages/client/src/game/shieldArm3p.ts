@@ -78,7 +78,7 @@ export const HAFT_GUARD_3P: MeleeGuard = { ahead: 0.42, down: 0.66, out: -0.12, 
 const HAFT_SWING_3P: readonly (MeleeGuard & { at: number })[] = [
   { ...HAFT_GUARD_3P, at: 0 },
   { at: 0.28, ahead: 0.34, down: 0.12, out: 0.05, tip: 2.0, inward: 0.3 },
-  { at: 0.52, ahead: 0.68, down: 0.5, out: -0.3, tip: -0.2, inward: 0.25 },
+  { at: 0.52, ahead: 0.7, down: 0.64, out: -0.14, tip: -0.12, inward: 0.22 },
   { ...HAFT_GUARD_3P, at: 1 },
 ];
 /** The guard of an axe `u` (0..1) through its swing; null: at rest. */

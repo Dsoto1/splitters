@@ -188,10 +188,11 @@ describe('melee guards in third person and Character Select', () => {
     // Both palms in, on their own side of the haft, the fingers round its front.
     const m = Matrix.FromQuaternionToRef(guardPlace(HAFT_GUARD_3P, Vector3.Zero(), Quaternion.Identity(), 0.6).rot, new Matrix());
     const [r, l] = [haftFist(gunAxes(m), 'r'), haftFist(gunAxes(m), 'l')];
-    expect(r.palm.x).toBeLessThan(-0.5);
-    expect(l.palm.x).toBeGreaterThan(0.5);
+    expect(r.palm.x).toBeLessThan(-0.3);
+    // (The left hand reaches across from its own side: its wrist left of the haft, not bent back behind it.)
+    expect(l.fingers.x).toBeGreaterThan(0);
+    expect(r.fingers.x).toBeLessThan(-0.3);
     for (const f of [r, l]) {
-      expect(f.fingers.z).toBeGreaterThan(0.3);
       // Across the haft, not along it as on a gun's.
       expect(Math.abs(Vector3.Dot(f.fingers, gunAxes(m).ahead))).toBeLessThan(0.6);
     }

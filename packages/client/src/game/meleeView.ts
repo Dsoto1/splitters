@@ -98,7 +98,7 @@ const HAFT_REST: Key = { at: 0, hand: [0.26, -0.265, 0.46], ...turnTo([-0.12, 0.
 /** Its swing, both hands on: the head drawn back up over the right shoulder, then chopped down ahead, low in the middle. */
 const HAFT_SWING: readonly Key[] = [
   HAFT_REST,
-  { at: 0.25, hand: [0.24, -0.2, 0.36], ...turnTo([0.05, 0.9, -0.3], [1, 0, 0]) },
+  { at: 0.25, hand: [0.25, -0.27, 0.38], ...turnTo([0.05, 0.9, -0.3], [1, 0, 0]) },
   { at: 0.5, hand: [0.06, -0.3, 0.5], ...turnTo([-0.2, -0.15, 1], [1, 0, 0]) },
   { ...HAFT_REST, at: 1 },
 ];
