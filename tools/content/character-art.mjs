@@ -26,6 +26,8 @@
 //   git archive f6999b948e docs/handoffs/einstein | tar -x --strip-components=3 -C <a folder of its own>
 //   git fetch origin c6cce1b06558266e946f654b6f1e885ba6510abe     Wallace, Nobunaga and Mozart: PNGs
 //   git archive c6cce1b065 docs/handoffs/historical-trio | tar -x --strip-components=3 -C <a folder>
+//   git fetch origin ef74d1611f8454d140d7ce6af7b43383d8f1f3bc     The FunFun dolls, Harlow Barksdale, Dee Bellylaff and Tonkazan: PNGs
+//   git archive ef74d1611f docs/handoffs/toys-animalia | tar -x --strip-components=3 -C <a folder>
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

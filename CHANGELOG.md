@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Three new Historical characters: William Wallace, Oda Nobunaga and Wolfgang Amadeus Mozart.
+- Five new characters: Billy and Suzy FunFun (Toys), Harlow Barksdale, Dee Bellylaff and Tonkazan (Animals).
 - Big fights: a fighter raising or lowering a handgun no longer has every finger worked out anew in each picture.
 - Collection and Character Select: characters stand at ease, feet a little apart with one ahead and the knees soft, instead of at attention.
 - Story: every sector is a row of mission cards with the briefing beside it, and each character stands on the card of the mission that earns it. The arrow keys walk all the cards.
