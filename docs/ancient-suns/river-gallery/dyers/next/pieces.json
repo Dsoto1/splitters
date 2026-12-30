@@ -1,0 +1,21 @@
+{
+"arena": {
+"drop": [2336, 2337, 1008, 1018, 1032, 1058, 1084],
+"add": [
+{"op": "place", "pick": "prop:kit.rainforest.temple_panel", "x": -15.77, "z": -22, "facing": 90.0, "hold": true, "pos": [-15.77, 0.66, -22], "fields": {"Scale": 1}, "what": "Temple panel and buttressed roots, for when the pieces are on main"},
+{"op": "place", "pick": "prop:kit.rainforest.buttress_root", "x": -26, "z": -30.5, "facing": 22.35, "hold": true, "pos": [-26, -0.55, -30.5], "fields": {"Scale": 0.8}},
+{"op": "place", "pick": "prop:kit.rainforest.buttress_root", "x": 19.5, "z": -30.6, "facing": 114.59, "hold": true, "pos": [19.5, -0.6, -30.6], "fields": {"Scale": 0.75}},
+{"op": "place", "pick": "prop:kit.rainforest.buttress_root", "x": -39.5, "z": -31, "facing": 229.18, "hold": true, "pos": [-39.5, -0.55, -31], "fields": {"Scale": 0.9}},
+{"op": "place", "pick": "prop:env.broadleaf.jungle", "x": -26, "z": -30.5, "facing": 143.2, "hold": true, "pos": [-26, -0.7, -30.5], "fields": {"Scale": 1.6}},
+{"op": "place", "pick": "prop:env.broadleaf.jungle", "x": -39.5, "z": -31, "facing": 0, "hold": true, "pos": [-39.5, -0.7, -31], "fields": {"Scale": 1.45}}
+]},
+"walk": {
+"drop": [979, 980, 756],
+"add": [
+{"op": "place", "pick": "prop:kit.rainforest.temple_panel", "x": -11.44, "z": -22.9, "facing": 90.0, "hold": true, "pos": [-11.44, 0.6, -22.9], "fields": {"Scale": 1.25}, "what": "Temple panel and buttressed roots, for when the pieces are on main"},
+{"op": "place", "pick": "prop:kit.rainforest.buttress_root", "x": -19.5, "z": -42, "facing": 0.0, "hold": true, "pos": [-19.5, -0.75, -42], "fields": {"Scale": 1.1}},
+{"op": "place", "pick": "prop:kit.rainforest.buttress_root", "x": -25, "z": -29, "facing": 57.3, "hold": true, "pos": [-25, -0.75, -29], "fields": {"Scale": 1}},
+{"op": "place", "pick": "prop:kit.rainforest.buttress_root", "x": 5.5, "z": -34, "facing": 171.89, "hold": true, "pos": [5.5, -0.5, -34], "fields": {"Scale": 0.6}},
+{"op": "place", "pick": "prop:env.broadleaf.jungle", "x": -25, "z": -29, "facing": 57.3, "hold": true, "pos": [-25, -0.9, -29], "fields": {"Scale": 1.55}}
+]}
+}

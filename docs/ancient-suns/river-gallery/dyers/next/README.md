@@ -36,10 +36,33 @@ The pictures of the maps below still show the first root.
 - **Sand:** low flat mounds with uneven edges, their ends under stones and plants. The straight piece beside the boat is gone. No large rock moved or changed its size.
 - **Pyramid:** two paler ledges and some green.
 - **Water on High stays grey-white.** Tried: a jade bottom. It shows only on dry ground, because High draws the sky on the water. Only the river's own colour can change that.
-- **Roots:** arena, two round trees and one as a stump; walk, two round trees and one as a stump. They stand at the water, not in a crossing. In the arena the western one is about 9 m from the nearest start. They are new cover.
+- **Roots:** arena, two round trees and one as a stump; walk, two round trees and one as a stump. They stand at the water. They are new cover; how they were tested is below.
 
 **Arena, High, draws:** bank 220, landing 232, east 227, from the steps 240. The reeds went out for it. The new list without the two pieces was at 243.
 
-**Not tested yet:** bots, sight lines and MapMaker's import with this version, and the walk's draws. That comes with the play files.
+## The roots tested, 30 December, on 664682df5 with the corrected boxes
 
-The lists [arena-steps.json](arena-steps.json) and [walk-steps.json](walk-steps.json) build with `../make.ts`, `HOUR=7.75 CLOUDS=0` and the setups one folder up. The two pieces aren't in them yet.
+![Arena: the two western roots; walk: the stump at the paving's edge, twice](roots.jpg)
+
+*High, software. The stump alone is the weakest: small, with a spiky top.*
+
+Two of the six places were wrong and are changed:
+- **Arena, west (-26, -30.5):** at full size the root closed the only gap between the shallows and the bank, at (-23, -30). A way of 13 m became 78 m. At 0.8 and turned by 22 degrees the gap stays open.
+- **Walk, stump:** it stood in the jetty at (11.5, -35.6) and came up through its boards. Now at (5.5, -34), size 0.6, at the edge of the paving.
+
+| With the roots against without | Arena | Walk |
+|---|---|---|
+| Starts that see a start of the other side | 2 of 128, the same without | 0 of 72, the same |
+| Root's edge to the nearest start | 5.2, 11.8 and 14.2 m | 5.6, 14.3 and 16.3 m |
+| Open lines between points on the bank | 0.6 % fewer | six lines of 13,441 fewer |
+| Ways round a root | at most 1.5 m longer | one 3.7 m longer, the rest the same |
+| Places to stand between the roots | all have a way out | all but 13 on a rock island that was cut off before |
+| Bots, 6 against 6, 3 minutes, three seeds | see below | Team Deathmatch 93, 105, 91 downs (94, 105, 78 without) |
+| Bots without a way | none | none |
+
+Arena, downs with the roots (without): Team Deathmatch 59, 67, 66 (54, 61, 65); Capture the Flag 41, 80, 61 (40, 79, 50). The first hit falls at the same moment in every pair.
+Bots spend 2 % of their time or less at any of the roots, so the matches say little about them as cover.
+
+**Not tested yet:** a real player, MapMaker's import with this version, and the walk's draws. That comes with the play files.
+
+The lists [arena-steps.json](arena-steps.json) and [walk-steps.json](walk-steps.json) build with `../make.ts`, `HOUR=7.75 CLOUDS=0` and the setups one folder up. The two pieces aren't in them: `node with-pieces.mjs arena out.json` (or `walk`) puts them in from [pieces.json](pieces.json), with the trees that stand in the roots. That works only where the pieces are.
