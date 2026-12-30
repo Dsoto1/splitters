@@ -2,14 +2,16 @@
  * A river's own look (docs/MAPMAKER_TERRAIN.md, "A river's colour and bank"): its water's colour, and a bank that thins
  * out over the shallows. Neither set, a river is drawn exactly as before.
  */
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { MapPath, layPathsIntoTerrain, newTerrain, riverLine, terrainHeightAt } from '@tiletrigger/shared';
+import { MapPath, layPathsIntoTerrain, newTerrain, riverLine, terrainHeightAt, type WorldBox } from '@tiletrigger/shared';
 import { WaterVisuals } from '../src/game/waterVisuals.ts';
+import { riverBedKey } from '../src/editor/riverBeds.ts';
 import { plainRiverColor } from '../src/game/scenarioVisuals.ts';
 
 const engines: NullEngine[] = [];
@@ -69,5 +71,23 @@ describe("a river's own look", () => {
   it("Low's plain water takes the same colour darker, hue kept", () => {
     const [was, now] = ['#2a8f86', plainRiverColor('#2a8f86')].map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
     for (let i = 0; i < 3; i++) expect(Math.abs(now![i]! - was![i]! * 0.6)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("a river's bed in MapMaker", () => {
+  const river = MapPath.parse({ id: 'r', points: [[0, 0, 0], [40, 0, 0]], width: 8, river: { depth: 1.5, tint: '#2f8f86' } });
+  const block = (min: [number, number, number], max: [number, number, number], kind = 'floor') => ({ min, max, kind }) as unknown as WorldBox;
+  it('changes with a step moved in its water, not with a house far from it or a ledge', () => {
+    const step = block([10, -1, -1], [12, 0, 1]);
+    const key = riverBedKey([river], [step]);
+    expect(riverBedKey([river], [step, block([10, 0, 60], [20, 4, 70]), block([10, 0, 0], [20, 0.1, 1], 'trim')])).toBe(key);
+    expect(riverBedKey([river], [block([10, -1, -1], [12, 0.25, 1])])).not.toBe(key);
+  });
+  it('the water gets the ground just laid before the rivers are drawn from it', () => {
+    const view = readFileSync(new URL('../src/editor/editorView.ts', import.meta.url), 'utf8');
+    const [ground, paths, water] = ['liquids.lakeGround = this.shownTerrain', 'this.drawPaths(doc, shown', 'this.drawRivers(doc, all)'].map((t) => view.indexOf(t));
+    expect(ground).toBeGreaterThan(0);
+    expect(ground!).toBeLessThan(paths!);
+    expect(paths!).toBeLessThan(water!);
   });
 });

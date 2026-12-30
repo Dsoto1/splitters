@@ -1,4 +1,5 @@
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
+import { riverBedKey } from './riverBeds.ts';
 import { installMaterialWalk } from '../content/freshMaterials.ts';
 import '@babylonjs/core/Rendering/edgesRenderer';
 import { Scene } from '@babylonjs/core/scene';
@@ -646,7 +647,10 @@ export class EditorView {
     this.shownLevel = level;
     this.shownLevelHeight = doc.classicStructure.levelHeight;
     this.showBuried(shown, level);
+    // (First: a river's water is as deep, and as coloured, as the ground just laid under it says.)
+    this.scenario.liquids.lakeGround = this.shownTerrain;
     if (doc.paths !== this.drawnPaths || bedded) this.drawPaths(doc, shown, bedded, regionTest(relaid));
+    this.drawRivers(doc, all);
     // (The ground as drawn, its roads laid in: what the land outside has to meet, as in play.)
     this.backdrop.build(shown, boxes);
     this.lightLamps();
@@ -670,7 +674,6 @@ export class EditorView {
     this.area.setMap(doc, level, this.shownTerrain);
     // Light fixtures and hung props are drawn fastened to the ceiling over them (settle.ts fixtureGap, hungPropLift).
     this.scenario.ceilings = boxes;
-    this.scenario.liquids.lakeGround = this.shownTerrain;
     this.setEntities(doc, level, showAll, this.selectedShown);
     // Glass in glazed windows (after the backdrop, whose sky it reflects).
     // (Only when a tile changed: window glass comes from the tiles alone, and an edit leaves most of them the very same.)
@@ -713,11 +716,26 @@ export class EditorView {
       for (const m of this.guideLines) m.dispose();
       this.guideLines = buildGuideLines(this.scene, doc, this.shownTerrain, 'edguide');
     }
-    // (Rivers' water: read from the ground as made, where their paths still lay.)
-    if (changed((paths) => paths.filter(pathRiver))) this.scenario.rivers(doc, doc.terrain, 'edriver');
+    if (changed((paths) => paths.filter(pathRiver))) this.riverBeds = null;
     const redrawn = now.filter((p) => !was || again.has(p.id) || under?.has(p.id)).length;
     this.redraws.paths += redrawn;
     this.redraws.pathsKept += now.length - redrawn;
+  }
+
+  /** What stood in the rivers with a look of their own when their water was last drawn (null: draw it again). */
+  private riverBeds: string | null = null;
+
+  /** The rivers' water, when their paths, the ground under them or what stands in them changed (a river with a colour or a soft bank of its own is clearer over steps and stones, as in play). */
+  private drawRivers(doc: MapDocument, boxes: readonly WorldBox[]): void {
+    const own = (doc.paths ?? []).filter((p) => p.river?.tint !== undefined || p.river?.bank !== undefined);
+    const beds = own.length ? riverBedKey(own, boxes) : '';
+    if (beds === this.riverBeds) return;
+    this.riverBeds = beds;
+    // (Lakes keep the ground alone, as before: only the rivers are drawn with the blocks.)
+    this.scenario.liquids.levelBoxes = own.length ? boxes : null;
+    // (Read from the ground as made, where their paths still lay.)
+    this.scenario.rivers(doc, doc.terrain, 'edriver');
+    this.scenario.liquids.levelBoxes = null;
   }
 
   /** The ground under the floors as last worked out: an edit works out again what lies round it. */
