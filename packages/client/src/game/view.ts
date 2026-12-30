@@ -193,6 +193,7 @@ import { shakeScale } from './combatPrefs.ts';
 import { addShake, shakeLeft } from './cameraShake.ts';
 import { SteadyArcs } from './steadyArcs.ts';
 import { ScopeGlints } from './scopeGlint.ts';
+import { ROCKET_OUT, ROCKET_REST, RocketBlast } from './rocketBlast.ts';
 import { GodotVfx, type VfxHandle } from './godotVfx.ts';
 import { LastingFx } from './lastingFx.ts';
 import { HeatHaze, exhaustHeat } from './heatHaze.ts';
@@ -1824,6 +1825,8 @@ export class GameView {
     void loadMuzzleFlashes();
     installFlashHold();
     this.vfx = new GodotVfx(this.scene);
+    this.rocketBlast = new RocketBlast(this.scene);
+    this.rocketBlast.warm();
     this.steadyArcs = new SteadyArcs(this.scene);
     this.glints = new ScopeGlints(this.scene);
     // Effects on a gun's muzzle are placed once every gun is, just before the frame is drawn (followMuzzles).
@@ -4127,6 +4130,10 @@ export class GameView {
     if (prof) t = perfProbe.add(SYS.fx, t);
     this.propFlames.show();
     if (prof) t = perfProbe.add(SYS.flames, t);
+    if (this.rocketBlast.count || this.rocketBlast.shown) {
+      const sun = this.sunLight;
+      if (sun) this.rocketBlast.update(sun.direction.normalizeToNew(), sun.diffuse.scale(sun.intensity), (this.hemi?.diffuse ?? Color3.White()).scale((this.hemi?.intensity ?? 0.8) * 0.7));
+    }
     if (this.vfx.count) {
       // The packs' toon smoke is lit like everything else: this sun, this sky.
       if (this.sunLight) this.vfx.setLight(this.sunLight.direction.clone(), this.sunLight.diffuse.scale(this.sunLight.intensity), (this.hemi?.diffuse ?? Color3.White()).scale((this.hemi?.intensity ?? 0.8) * 0.7));
@@ -7706,13 +7713,20 @@ export class GameView {
     const calm = reduceFlashing() ? { gain: this.blastStrength(at, radius), fadeIn: BLAST_FADE_IN } : {};
     const scale = Math.max(minScale, radius * fx.scale) * this.blastSize(at, radius);
     // (`blast`: every frame in view however far, with fewer, larger particles far off: frameGovernor.ts farBlastShare.)
-    const played = this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, y, at.z), { scale, blast: true, ...(fx.tint ? { tint: fx.tint } : {}), ...calm });
+    const hybrid = kind === null && this.rocketHybrid(at, weapon, airborne) && GodotVfx.without(fx.pack, fx.effect, ROCKET_REST, ROCKET_OUT);
+    if (hybrid) {
+      const floor = this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: -1, z: 0 }, 2.4);
+      this.rocketBlast.play(at, floor ? at.y + 0.2 - floor.dist : at.y, radius * this.blastSize(at, radius), reduceFlashing() ? this.blastStrength(at, radius) : 1, reduceFlashing() ? BLAST_FADE_IN : 0);
+    }
+    const played = this.vfx.play(fx.pack, hybrid ? ROCKET_REST : fx.effect, new Vector3(at.x, y, at.z), { scale, blast: true, ...(fx.tint ? { tint: fx.tint } : {}), ...calm });
     this.heatHaze?.blast({ x: at.x, y, z: at.z }, radius);
     // From inside its smoke the view hazes over a little (updateSmokeFog: a dark grey, eased in and out).
     if (played) this.blastHaze.push({ x: at.x, y: y + scale * 0.6, z: at.z, radius: scale * BLAST_HAZE.reach, born: performance.now() });
-    return played;
+    return hybrid || played;
   }
 
+  /** The Rocket Launcher's blast as pictures in 3D (a prototype, off). */
+  rocketBlast!: RocketBlast;
   /** Blasts whose smoke hazes the view from inside (updateSmokeFog, blastHaze.ts), newest last. */
   private blastHaze: BlastSmoke[] = [];
   /** What blasts leave: scorch, small fires, smoke, debris, dust, bent grass (blastMarks.ts). */
@@ -7727,6 +7741,11 @@ export class GameView {
     return !!t?.projectile?.ignites;
   }
 
+  /** ROCKET-HYBRID (a prototype, off: rocketBlast.ts): the Rocket Launcher's blast on the ground, but on Low and far off. */
+  private rocketHybrid(at: Vec3, weapon: string | undefined, airborne: boolean): boolean {
+    return weapon === 'core.rockets' && !airborne && this.atmosphere.quality !== 'low' && GodotVfx.ready('explosion_fx') && this.rocketBlast.takes(Vector3.Distance(this.nearEye(at), new Vector3(at.x, at.y, at.z)));
+  }
+
   explosion(at: Vec3, radius: number, weapon?: string): void {
     // Goo and acid have their own burst, never a blast (with the streams' splashes switched off they still come here).
     if (chemKindOf(splashSpecOf(weapon, radius, (id) => CORE_WEAPONS[id])?.visual)) {
@@ -7735,7 +7754,7 @@ export class GameView {
     }
     this.zoneVisuals.hint(at);
     const airborne = !this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: -1, z: 0 }, 2.2);
-    this.blastMarks.blast(at, radius, { incendiary: this.incendiary(weapon), airborne });
+    this.blastMarks.blast(at, radius, { incendiary: this.incendiary(weapon), airborne, plume: !this.rocketHybrid(at, weapon, airborne) });
     this.flashLights.blast(at, radius, reduceFlashing() ? this.blastStrength(at, radius) : 1);
     // A Swarm rocket's adds a few small sparks, near you alone (Reduce flashing: two; Low: none, it keeps to the flames).
     if (this.swarmFx && weapon === SWARM_LAUNCHER && this.atmosphere.quality !== 'low' && Vector3.DistanceSquared(this.nearEye(at), new Vector3(at.x, at.y, at.z)) < 40 * 40) this.impacts.sparkBurst(at, reduceFlashing() ? 2 : 3, 2.4);

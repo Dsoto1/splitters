@@ -127,7 +127,7 @@ export class BlastMarks {
     this.patches.length = 0;
   }
 
-  blast(at: V3, radius: number, o: { incendiary: boolean; airborne?: boolean }): void {
+  blast(at: V3, radius: number, o: { incendiary: boolean; airborne?: boolean; plume?: boolean }): void {
     const t0 = performance.now();
     this.lay(at, radius, o);
     const ms = performance.now() - t0;
@@ -136,7 +136,7 @@ export class BlastMarks {
     this.stats.maxMs = Math.max(this.stats.maxMs, ms);
   }
 
-  private lay(at: V3, radius: number, o: { incendiary: boolean; airborne?: boolean }): void {
+  private lay(at: V3, radius: number, o: { incendiary: boolean; airborne?: boolean; plume?: boolean }): void {
     const h = this.host;
     const key = `blast${++this.n}`;
     const seed = Math.floor(Math.abs(at.x * 91.3 + at.z * 37.9 + at.y * 5.1) * 100) % 100000;
@@ -179,7 +179,8 @@ export class BlastMarks {
     // Indoors (a roof within 8 m): the plume spreads under it.
     const up = h.raycast({ x: at.x, y: at.y + 0.3, z: at.z }, { x: 0, y: 1, z: 0 }, 8);
     const ceiling = up ? at.y + 0.3 + up.dist : null;
-    h.drift(`${key}s`, { kind: 'plume', at: base, radius: Math.max(1, radius * 0.8), seconds: sm.seconds, heat: sm.heat, count: sm.puffs, size: [sm.size[0] * Math.max(0.7, radius / 3), sm.size[1] * Math.max(0.7, radius / 3)], life: sm.life, alpha: sm.alpha, color: sm.color, ceiling });
+    // (`plume` false: the blast's own pictures carry its smoke, rocketBlast.ts.)
+    if (o.plume !== false) h.drift(`${key}s`, { kind: 'plume', at: base, radius: Math.max(1, radius * 0.8), seconds: sm.seconds, heat: sm.heat, count: sm.puffs, size: [sm.size[0] * Math.max(0.7, radius / 3), sm.size[1] * Math.max(0.7, radius / 3)], life: sm.life, alpha: sm.alpha, color: sm.color, ceiling });
     const surf = ground ? h.surface(ground) : null;
     const dust = surf?.dust ?? null;
     if (ground && !o.airborne) {

@@ -2941,6 +2941,15 @@ export class GodotVfx {
     );
   }
 
+  /** `effect` once more as `as`, without some of its parts (ROCKET-HYBRID: today's blast without its fireball). */
+  static without(pack: string, effect: string, as: string, parts: readonly string[]): boolean {
+    const p = loaded.get(pack);
+    const e = p?.effects[effect];
+    if (!p || !e) return false;
+    p.effects[as] ??= { ...e, nodes: e.nodes.filter((n) => !parts.includes(String(n.name))) };
+    return true;
+  }
+
   /** Whether that pack's effects can be played now. */
   static ready(pack: string): boolean {
     return loaded.has(pack);
