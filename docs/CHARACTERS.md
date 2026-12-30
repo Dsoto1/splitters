@@ -2950,6 +2950,11 @@ the Drive has the same name, so each was saved by its manifest's id (`meshy_<wor
 | William Wallace (`core.wallace`, 29 Dec) | after Cleopatra | Battle Axe | Battle Axe | nothing |
 | Oda Nobunaga (`core.nobunaga`, 29 Dec) | after Leonardo da Vinci | Katana | Katana | nothing |
 | Wolfgang Amadeus Mozart (`core.mozart`, 29 Dec) | after Benjamin Franklin | Flintlock Pistol | Flintlock Pistol | nothing |
+| Suzy FunFun (`core.tatterdoll`, small, 30 Dec) | after the Ragdoll | the match's kit | Sawed-Off | nothing |
+| Billy FunFun (`core.rustydoll`, small, 30 Dec) | after Suzy FunFun | the match's kit | Nailgun | nothing |
+| Harlow Barksdale (`core.terrier`, 30 Dec) | after the Shiba | the match's kit | Machine Pistol | nothing |
+| Dee Bellylaff (`core.poodle`, 30 Dec) | after Harlow Barksdale | the match's kit | Revolver | nothing |
+| Tonkazan (`core.sumopig`, large, 30 Dec) | after the Warthog | the match's kit | Shotgun | nothing |
 
 - **Extra bones.** Five downloads carry more bones than a body (hair, scarf, wings, chain, beard). The importer gives each
   one's skin to its nearest ancestor among the body's joints. Two of those were wrong in play and are set by hand: Annie

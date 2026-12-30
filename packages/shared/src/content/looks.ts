@@ -301,6 +301,8 @@ export const CHARACTER_NEIGHBOURS: readonly (readonly string[])[] = [
     'core.bronzer', 'core.rourke', 'core.dapper', 'core.dale', 'core.radishman', 'core.hoboclown',
     'core.bananaman', 'core.hoopsafro',
   ],
+  // The stitched dolls together (2026-12-30).
+  ['core.ragdoll', 'core.tatterdoll', 'core.rustydoll'],
   // Owner, 2026-12-01 (Character Manager): the Holiday row in the owner's order.
   [
     'core.easterbunny', 'core.unclesam', 'core.witch', 'core.punkin', 'core.turkeypilgrim', 'core.snowman',
@@ -310,12 +312,12 @@ export const CHARACTER_NEIGHBOURS: readonly (readonly string[])[] = [
   [
     'core.acesquirrel', 'core.tasmaniandevil', 'core.baboon', 'core.owlsniper', 'core.badgeragent', 'core.bandit',
     'core.warlord', 'core.harecourier', 'core.boxerbunny', 'core.eagleace', 'core.ravennoir', 'core.coachtortoise',
-    'core.gymfrog', 'core.axolotl', 'core.barnaby', 'core.boglurker', 'core.warthog', 'core.wackyshark',
+    'core.gymfrog', 'core.axolotl', 'core.barnaby', 'core.boglurker', 'core.warthog', 'core.sumopig', 'core.wackyshark',
     'core.croakley', 'core.cyberlion', 'core.lionsuit', 'core.detectiveduck', 'core.blobfish', 'core.synthwaveeel',
     'core.chameleon', 'core.cheetah', 'core.whitetiger', 'core.elephantwarrior', 'core.fennec', 'core.fishyfred',
     'core.gorillag', 'core.greyfang', 'core.penguinking', 'core.cardinal', 'core.zencapybara', 'core.gladiatorrooster',
     'core.koala', 'core.octobuddy', 'core.baristaotter', 'core.pinkalien', 'core.boxduck', 'core.flamingo',
-    'core.hyena', 'core.mantisshrimp', 'core.seetah', 'core.shiba', 'core.tuxedocat', 'core.graffitiraccoon',
+    'core.hyena', 'core.mantisshrimp', 'core.seetah', 'core.shiba', 'core.terrier', 'core.poodle', 'core.tuxedocat', 'core.graffitiraccoon',
     'core.chimp',
   ],
 ];
