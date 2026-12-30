@@ -74,6 +74,7 @@ import type { EditorApp } from './editorApp.ts';
 import { emptyLine, modeSection } from './modeInspector.ts';
 import { PART_PICK_HELP, PART_PICK_HINT, boxPartsSection, partSection } from './partPick.ts';
 import { $, button, h2, idLine, numberInput, plural, row, small, text } from './editorDom.ts';
+import { finishRows } from './finishRows.ts';
 import { groupSection, type GroupHost } from './groupPanel.ts';
 import { rebuildKeepingEdit } from './inspectorKeep.ts';
 import { offeredTiles } from './paletteCatalog.ts';
@@ -240,6 +241,9 @@ export class Inspector {
       if (tunnel) el.append(tunnel);
       const breakWalls = breakWallPanel(this.app, tiles, this.app.designer.on ? [] : pieces);
       if (breakWalls) el.append(breakWalls);
+      // (DYERS-TOOLS D) One material for the blocks, one tint for blocks and props together.
+      const finish = finishRows(this.app, entities);
+      if (finish) el.append(finish);
       // Groups (MapMaker overhaul Phase 3 item 3): its name and Ungroup, or Group.
       el.append(groupSection(this.groupHost));
       // Box-selected pieces can become a set piece of their own.
@@ -529,9 +533,10 @@ export class Inspector {
     brush.className = 'ed-use-brush';
     brush.textContent = 'Brush';
     const brushDef = coreMaterials.get(this.app.paint.paintStyle.material);
-    brush.disabled = brushDef?.category === 'Ground' && !takesGround(slot);
-    brush.title = brush.disabled ? `${brushDef!.displayName} is a ground: on buildings it goes on floors and roofs only` : `Paint it with Paint's brush (${brushDef?.displayName ?? this.app.paint.paintStyle.material})`;
-    brush.addEventListener('click', () => apply(this.app.paint.paintStyle));
+    const alone = this.app.paint.colourOnly;
+    brush.disabled = !alone && brushDef?.category === 'Ground' && !takesGround(slot);
+    brush.title = brush.disabled ? `${brushDef!.displayName} is a ground: on buildings it goes on floors and roofs only` : `Paint it with Paint's brush (${alone ? 'its colour only' : (brushDef?.displayName ?? this.app.paint.paintStyle.material)})`;
+    brush.addEventListener('click', () => apply(this.app.paint.brushOn({ kind: 'tile', tile: t, slot })));
     wrap.append(text(SURFACE_SLOT_LABELS[slot]), mat, tint, brush);
     return wrap;
   }

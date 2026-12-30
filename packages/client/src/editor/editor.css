@@ -148,6 +148,8 @@ label.inline-row { flex-direction: row; align-items: center; justify-content: sp
 .lg-target { display: inline-flex; gap: 2px; }
 #ed-logic button { padding: 4px 8px; }
 :is(#ed-inspector, #ed-ms-body) .rule-link { display: block; width: 100%; text-align: left; margin: 3px 0; font-size: 12px; }
+/* (A colour's swatch fills its field: the common padding left a sliver of it.) */
+:is(#ed-inspector, #ed-ms-body) .row input[type='color'], #ed-tint-custom { flex: none; width: 44px; height: 26px; padding: 2px; }
 :is(#ed-inspector, #ed-ms-body) input[type='checkbox'] { width: auto; }
 @media (max-width: 1100px) {
   #ed-logic { right: 0; width: min(620px, 100vw); }

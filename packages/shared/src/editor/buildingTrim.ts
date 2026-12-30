@@ -14,6 +14,7 @@
  *   (TRIM.damp.height over the ground, fixed: ART03-Q5), stopping at doorways, in its look darkened by a shade (by
  *   default TRIM.damp.shade: about a fifth darker, a little cool), fading out over its top 18 cm in thin steps back to
  *   the wall's own colour, so it has no top line;
+ *   With a plinth it lies on that, in the plinth's own stone, and fades out up the wall over it (DYERS-TOOLS A);
  * - (ART03-G1) `salt`: a faint, broken line of salt just above the tide line (the style gives the pale look): short
  *   pieces of different heights with gaps between, laid out from where they stand (the same building, the same line);
  * - (ART02-G2) `frieze`: a band from the door head to the ceiling (TRIM.frieze.from to .to over each storey's floor),
@@ -101,6 +102,37 @@ export function brokenLine(u0: number, u1: number, line: number, o: 'h' | 'v'): 
 export function lighten(shade: string, f: number): string {
   return `#${[0, 1, 2].map((i) => { const c = parseInt(shade.slice(1 + 2 * i, 3 + 2 * i), 16); return Math.round(c + (255 - c) * f).toString(16).padStart(2, '0'); }).join('')}`;
 }
+
+/** One strip of damp: from and to over the ground, how far it has faded (0 to 1), and whether it lies on the plinth or on the wall. */
+export interface DampStrip {
+  y0: number;
+  y1: number;
+  fade: number;
+  on: 'plinth' | 'wall';
+}
+/**
+ * The strips of a damp foot, up from the ground: full to TRIM.damp.fade, then lighter in steps to the tide line. With a
+ * plinth (`top`: its top over the ground; DYERS-TOOLS A) the plinth stands in the wet too: it is damp to its top, in its own
+ * stone, and the fade runs up the wall over it; one as high as the tide line takes it all. Without, all on the wall, as it
+ * was; the same number of strips either way.
+ */
+export function dampStrips(top: number | null): DampStrip[] {
+  const D = TRIM.damp;
+  const all = top !== null && top >= D.height + 0.002;
+  const wet = top !== null && !all && top > 0.05 ? top : null;
+  const from = wet ?? D.fade;
+  const step = (D.height - from) / D.steps;
+  const on = all ? 'plinth' : 'wall';
+  // (On the plinth it ends 2 mm under its top, so the two never share a top face.)
+  return [
+    { y0: -D.sink, y1: wet === null ? from : from - 0.002, fade: 0, on: wet === null ? on : 'plinth' },
+    ...Array.from({ length: D.steps }, (_, i): DampStrip => ({ y0: from + i * step, y1: from + (i + 1) * step, fade: (i + 1) / (D.steps + 1), on })),
+  ];
+}
+/** What a strip of damp on the plinth is made of: the plinth's look, wet. */
+export const wetLook = (plinth: TrimLook, shade: string): string => shadeTint(plinth.shade ?? null, shade);
+/** How far damp on a plinth goes round the plinth's own ends, so that they are wet too: less than the 2.5 mm two walls' trims stand apart. */
+export const DAMP_WRAP = 0.002;
 
 /**
  * Sizes (m). `proud`: how far it stands out from the wall's face. Each band is let 1 cm into the wall (EMBED), so no
@@ -374,13 +406,14 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
       const ground = y0 - (b.plinth ?? 0);
       const D = TRIM.damp;
       if (spec.damp) {
-        const shade = spec.damp.shade ?? D.shade;
-        band('damp', spec.damp, D.proud, y0 - BUILD_SLAB - (b.plinth ?? 0) - D.sink, ground + D.fade, () => true, footCut, shade);
-        // The fade: thin bands, each a step back toward the wall's own colour (the last a quarter of the shade left).
-        const step = (D.height - D.fade) / D.steps;
-        for (let i = 0; i < D.steps; i++) {
-          band('damp', spec.damp, D.proud, ground + D.fade + i * step, ground + D.fade + (i + 1) * step, () => true, footCut, lighten(shade, (i + 1) / (D.steps + 1)));
-        }
+        // Thin bands, each after the first a step back toward the wall's own colour (the last a quarter of the shade left).
+        const wet = spec.damp.shade ?? D.shade;
+        dampStrips(spec.plinth ? y0 + TRIM.plinth.height - ground : null).forEach((q, i) => {
+          const shade = q.fade ? lighten(wet, q.fade) : wet;
+          const from = i ? ground + q.y0 : y0 - BUILD_SLAB - (b.plinth ?? 0) - D.sink;
+          if (q.on === 'wall') band('damp', spec.damp!, D.proud, from, ground + q.y1, () => true, footCut, shade);
+          else band('damp', spec.plinth!, TRIM.plinth.proud + D.proud, from, ground + q.y1, () => true, (o) => footCut(o).map(([p, q2]) => [p - DAMP_WRAP, q2 + DAMP_WRAP]), wetLook(spec.plinth!, shade));
+        });
       }
       if (spec.salt) band('salt', spec.salt, TRIM.salt.proud, ground + D.height, ground + D.height + TRIM.salt.height, () => true, footCut, undefined, true);
     }
@@ -392,28 +425,10 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
       band('cornice', spec.cornice, TRIM.cornice.proud, top - BUILD_SLAB, top - TRIM.cornice.capFrom, want);
       band('cornice', spec.cornice, TRIM.cornice.cap, top - TRIM.cornice.capFrom, top + TRIM.cornice.capOver, want);
     }
-    // (ART02-G2) The frieze outside: round the outline from the door head to the ceiling, stopping at openings reaching it.
-    if (spec.frieze) {
-      const reach = (o: (typeof outline)[number]) => clearOf(o.a - 1, o.b + 1, o.holes.map((h) => ({ ...h, y0: h.y0 + o.wall.y - y0, y1: h.y1 + o.wall.y - y0 })), F.from, F.to);
-      band('frieze', spec.frieze, F.proud, y0 + F.from + F.inset, y0 + F.to - F.inset, (o) => o.wall.y + o.wall.h >= y0 + F.to - 1e-3, reach, undefined, false, y0 + F.from);
-    }
-    // Sills and lintels of the openings on the outline.
-    for (const o of outline) {
-      for (const hole of o.holes) {
-        const w = o.wall;
-        if (spec.sills && SILLS.has(hole.style) && hole.y0 > 0.3) {
-          const yt = w.y + hole.y0;
-          push('sills', z, w.part, spec.sills, o.e.o, hole.u0 - TRIM.sill.past, hole.u1 + TRIM.sill.past, o.line - o.s * EMBED, o.line + o.s * TRIM.sill.proud, yt - TRIM.sill.height, yt);
-        }
-        if (spec.lintels && LINTELS.has(hole.style) && hole.y1 < w.h - TRIM.lintel.height - 0.02) {
-          const yb = w.y + hole.y1;
-          push('lintels', z, w.part, spec.lintels, o.e.o, hole.u0 - TRIM.lintel.past, hole.u1 + TRIM.lintel.past, o.line - o.s * EMBED, o.line + o.s * TRIM.lintel.proud, yb, yb + TRIM.lintel.height);
-        }
-      }
-    }
     // Pilasters on long walls: at the bay lines inside a straight run of PILASTER_RUN sides or more, clear of openings and posts.
-    const pilaster = spec.pilasters;
-    if (pilaster) {
+    // (Worked out before the frieze, which ends at them, so that its pattern is whole where one sees it.)
+    const piers: { wall: (typeof outline)[number]; u: number; ya: number; yb: number }[] = [];
+    if (spec.pilasters) {
       const byLine = new Map<string, (typeof outline)[number][]>();
       for (const o of outline) {
         const k = `${o.e.o}${o.line}:${o.s}`;
@@ -434,7 +449,7 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
               if ([...l.holes, ...r.holes].some((h) => h.u1 > u - half - TRIM.pilaster.clear && h.u0 < u + half + TRIM.pilaster.clear)) continue;
               const ya = Math.max(l.wall.y, r.wall.y);
               const yb = Math.min(l.wall.y + l.wall.h, r.wall.y + r.wall.h);
-              push('pilasters', z, l.wall.part, pilaster, l.e.o, u - half, u + half, l.line - l.s * EMBED, l.line + l.s * TRIM.pilaster.proud, ya, yb);
+              piers.push({ wall: l, u, ya, yb });
             }
           }
           run = [];
@@ -446,6 +461,30 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
         flush();
       }
     }
+    // (ART02-G2) The frieze outside: round the outline from the door head to the ceiling, stopping at openings reaching it.
+    if (spec.frieze) {
+      const reach = (o: (typeof outline)[number]) => {
+        const pier = piers.filter((q) => q.wall.e.o === o.e.o && q.wall.s === o.s && Math.abs(q.wall.line - o.line) < 1e-3).map((q): Hole => ({ u0: q.u - TRIM.pilaster.width / 2, u1: q.u + TRIM.pilaster.width / 2, y0: 0, y1: STOREY, style: 'pier' }));
+        return clearOf(o.a - 1, o.b + 1, [...o.holes.map((h) => ({ ...h, y0: h.y0 + o.wall.y - y0, y1: h.y1 + o.wall.y - y0 })), ...pier], F.from, F.to);
+      };
+      band('frieze', spec.frieze, F.proud, y0 + F.from + F.inset, y0 + F.to - F.inset, (o) => o.wall.y + o.wall.h >= y0 + F.to - 1e-3, reach, undefined, false, y0 + F.from);
+    }
+    // Sills and lintels of the openings on the outline.
+    for (const o of outline) {
+      for (const hole of o.holes) {
+        const w = o.wall;
+        if (spec.sills && SILLS.has(hole.style) && hole.y0 > 0.3) {
+          const yt = w.y + hole.y0;
+          push('sills', z, w.part, spec.sills, o.e.o, hole.u0 - TRIM.sill.past, hole.u1 + TRIM.sill.past, o.line - o.s * EMBED, o.line + o.s * TRIM.sill.proud, yt - TRIM.sill.height, yt);
+        }
+        if (spec.lintels && LINTELS.has(hole.style) && hole.y1 < w.h - TRIM.lintel.height - 0.02) {
+          const yb = w.y + hole.y1;
+          push('lintels', z, w.part, spec.lintels, o.e.o, hole.u0 - TRIM.lintel.past, hole.u1 + TRIM.lintel.past, o.line - o.s * EMBED, o.line + o.s * TRIM.lintel.proud, yb, yb + TRIM.lintel.height);
+        }
+      }
+    }
+    const half = TRIM.pilaster.width / 2;
+    for (const { wall: l, u, ya, yb } of piers) push('pilasters', z, l.wall.part, spec.pilasters!, l.e.o, u - half, u + half, l.line - l.s * EMBED, l.line + l.s * TRIM.pilaster.proud, ya, yb);
   }
   for (const p of out) p.block.position = p.block.position.map(r3) as [number, number, number];
   return out;
