@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- One of each character at a time: no two players or bots in a match play the same character, outfits included, in every mode. A player's pick comes before a bot's, and between two players the first in the match keeps it.
+- One of each character at a time: no two players or bots in a match play the same character, outfits included, in every mode. A player's pick comes before a bot's, the bots written into a map included, and between two players the first in the match keeps it.
 - Roulette Bodies: bots have general names, as in Roulette, instead of keeping the name of the first character they played.
 - MapMaker: five pieces for a manor. A wall bookcase as high as a storey, a ladder to lean on it, a great chandelier whose candles glow at night, a longcase clock, and long curtains tied back.
 - The support hand closes round a Foregrip, Titan Grip or Angled Grip, and round the front grip that the Submachine Gun, Rocket Launcher, Swarm Launcher and Flak Cannon have of their own, instead of cupping the gun behind them. On a bare Assault Rifle it holds the handguard clear of the magazine.

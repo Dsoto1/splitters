@@ -186,8 +186,12 @@ soldiers and creatures a map places, don't count.
   stays as it is.
 - **Nobody has to give way in the middle of a life.** (Swap on kill, and a host who changes Bot characters during a
   match, still change a body at once.)
-- **Casts:** the bots written into a map stay as they are written, twice in it or not, and also beside a player with the
-  same pick. In the host's own bot set the first of two alike keeps the character, and a player's pick beats both.
+- **Casts:** the bots written into a map stay as they are written, two alike too, but for a player's pick. Before play
+  begins the player has the character and that bot a free one that plays the same; its name, team, skill and style stay.
+  Whoever joins later has a free character until that bot is down: it comes back as another, and the player has their pick
+  at their own next spawn. The bot has its written character again at the first spawn that finds it free. The bots written
+  into a co-op mission's map never change: there the player keeps the free character. In the host's own bot set the first
+  of two alike keeps the character, and a player's pick beats both.
 - **Names:** where every life brings another character (Roulette, Random characters) bots have general names, kept for
   the match, since a name after the first character would soon be on another one.
 - **Too few characters** (a narrow Bot characters setting with many bots): some come twice, and a line says so once.

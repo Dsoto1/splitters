@@ -77,7 +77,7 @@ const NO_MODS: AttachmentMods = Object.freeze({});
 import { SHIELD_ZONE, lastHit, shapesFor, type LookHitbox, type ShieldShape } from './hitbox.ts';
 import { lookHitbox, npcHitbox } from './lookHitbox.ts';
 import { classStats, matchStats, type CharacterStats } from './characterStats.ts';
-import { charactersTaken, freeLook, mayWear, type LookPick } from './oneOfEach.ts';
+import { charactersTaken, freeLook, givesWay, mayWear, type LookPick } from './oneOfEach.ts';
 import { randomLook } from './randomLooks.ts';
 import { RouletteDirector } from './roulette.ts';
 import { RESOURCE_BUDGETS } from '../map/budgets.ts';
@@ -2161,7 +2161,7 @@ export class Match {
     const c = this.addCombatant('bot', typeof name === 'string' ? name : '', team);
     if (c) {
       const own = o?.look ? validLookId(o.look) : this.botLook(c.slot);
-      const pick = !o?.look ? 'auto' : o.mapCast ? 'map' : 'host';
+      const pick = !o?.look ? 'auto' : !o.mapCast ? 'host' : this.rules.mode === 'core.coop' ? 'story' : 'map';
       // A random bot is named after what it wears (BotFiller: the look's own name, else its theme's).
       if (typeof name === 'function') c.name = name(own);
       this.chooseLook(c, own, pick);
@@ -2330,7 +2330,7 @@ export class Match {
     const life = (c: Combatant) => (room && this.hasLife(c) !== (room === 'up') ? 1 : 0);
     // Among bots alike, the one who plays the character they come as: it is theirs at once.
     const pick = lookBase(validLookId(look));
-    const same = (c: Combatant) => (!this.dealsLooks && c.pick !== 'map' && lookBase(c.look) === pick ? 0 : 1);
+    const same = (c: Combatant) => (!this.dealsLooks && c.pick !== 'story' && lookBase(c.look) === pick ? 0 : 1);
     bots.sort((a, b) => mine(a) - mine(b) || near(a) - near(b) || people(a.faction) - people(b.faction) || life(a) - life(b) || setRank(a) - setRank(b) || same(a) - same(b) || score(a) - score(b) || a.kills - b.kills || b.slot - a.slot);
     const out = bots[0]!;
     const from = out.name;
@@ -2583,7 +2583,7 @@ export class Match {
     }
     // Before play begins a bot who has it comes in again as somebody else. In play it keeps it until it is down.
     const early = this.phase === 'waiting' || this.phase === 'countdown';
-    const again = early && !this.dealsLooks ? this.combatants().filter((o) => o !== c && o.alive && (o.pick === 'auto' || (o.pick === 'host' && pick === 'own')) && lookBase(o.look) === lookBase(look)) : [];
+    const again = early && !this.dealsLooks ? this.combatants().filter((o) => o !== c && o.alive && givesWay(o.pick, pick) && lookBase(o.look) === lookBase(look)) : [];
     for (const o of again) o.alive = false;
     const free = this.dealsLooks || pick === 'auto' || this.mayWear(c, look);
     if (!free) {

@@ -3,10 +3,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   BOT_TYPES,
+  CORE_BOT_PROFILES,
   CORE_LOOKS,
   DEFAULT_ROULETTE_RULES,
   DEFAULT_RULES,
   ROULETTE_SAY_PICK,
+  ROULETTE_SAY_REROLL,
   RouletteDirector,
   STREAK_PICK_KILLS,
   TICK_RATE,
@@ -334,13 +336,147 @@ describe('one of each character at a time', () => {
     expect(pairs(m)).toEqual([]);
   });
 
-  it("a cast written into a map stays as it is written, a player's pick beside it too", () => {
-    const m = new Match({ ...yard(), bots: { entries: [{ name: 'One', look: 'core.knight' }, { name: 'Two', look: 'core.knight' }], fill: 'random' } } as MapDocument, { ...DEFAULT_RULES['core.deathmatch'] }, 9);
-    const filler = new BotFiller(m);
-    expect(filler.botSet?.entries).toHaveLength(2);
-    filler.join('Host', 'core.knight', 8);
-    newRound(m);
-    expect(m.combatants().filter((c) => c.look === 'core.knight').map((c) => c.name).sort()).toEqual(['Host', 'One', 'Two']);
+  describe("a map's own cast and a player who picks one of it", () => {
+    const CAST = [
+      { name: 'One', look: 'core.knight', style: 'arena' },
+      { name: 'Two', look: 'core.visitor' },
+      { name: 'Three', look: 'core.visitor' },
+    ];
+    const game = (rules: Partial<MatchRules> = {}, base = DEFAULT_RULES['core.deathmatch'], startGate = false) => {
+      const m = new Match({ ...yard(), bots: { entries: CAST, fill: 'random' } } as MapDocument, { ...base, ...rules }, 9, { startGate });
+      const bots = new BotFiller(m);
+      const named = (name: string): Combatant => m.combatants().find((c) => c.name === name)!;
+      return { m, bots, named };
+    };
+    /** No two of the living alike, but for the two the cast is written with. */
+    const alike = (m: Match): string[] => pairs(m).filter((x) => x !== 'core.visitor x2');
+    const again = (m: Match, c: Combatant): void => {
+      kill(m, c, null);
+      spawn(m, c);
+    };
+
+    it('stays as it is written, two alike too, and random bots step round it', () => {
+      const { m, bots, named } = game();
+      bots.join('Host', 'core.dale', 8);
+      for (let r = 0; r < 3; r++) {
+        newRound(m);
+        expect(CAST.map((e) => named(e.name).look)).toEqual(CAST.map((e) => e.look));
+        expect(alike(m)).toEqual([]);
+      }
+    });
+
+    it('the player before play: theirs at once, the bot another that plays the same, with its name and style', () => {
+      const { m, bots, named } = game();
+      const host = bots.join('Host', 'core.knight', 8)!;
+      const one = named('One');
+      expect(told(m, host)).toEqual([]);
+      for (let r = 0; r < 3; r++) {
+        expect(host.look).toBe('core.knight');
+        expect(lookBase(one.look)).not.toBe('core.knight');
+        expect([one.name, one.botSet?.style, one.stats]).toEqual(['One', 'arena', host.stats]);
+        expect(alike(m)).toEqual([]);
+        newRound(m);
+      }
+      // Gone: the bot has its own again, at a spawn and not before.
+      const meanwhile = one.look;
+      bots.leave(host.slot, 8);
+      expect(one.look).toBe(meanwhile);
+      again(m, one);
+      expect(one.look).toBe('core.knight');
+      expect(alike(m)).toEqual([]);
+    });
+
+    it('both already there before play, the bot first: the bot gives way before it begins', () => {
+      const { m, bots, named } = game({}, undefined, true);
+      bots.rebalance(8);
+      expect(m.phase).not.toBe('playing');
+      expect(named('One').look).toBe('core.knight');
+      const host = m.addHuman('Late', 'core.knight')!;
+      expect(host.look).toBe('core.knight');
+      expect(lookBase(named('One').look)).not.toBe('core.knight');
+      expect(alike(m)).toEqual([]);
+    });
+
+    it('the player joining in play: a free one until the bot is down, then the bot changes, then the player has their pick', () => {
+      const { m, bots, named } = game();
+      bots.join('Host', 'core.dale', 8);
+      everyoneIn(m);
+      for (let i = 0; i < 1200 && m.phase !== 'playing'; i++) m.step();
+      const one = named('One');
+      const guest = bots.join('Guest', 'core.knight', 8)!;
+      expect(m.slots[one.slot]).toBe(one);
+      expect(one.look).toBe('core.knight');
+      expect(lookBase(guest.look)).not.toBe('core.knight');
+      expect(told(m, guest)).toHaveLength(1);
+      // The player's own spawns change nothing while the bot stands.
+      again(m, guest);
+      expect(lookBase(guest.look)).not.toBe('core.knight');
+      expect(one.look).toBe('core.knight');
+      const waiting = guest.look;
+      again(m, one);
+      expect(lookBase(one.look)).not.toBe('core.knight');
+      expect(one.name).toBe('One');
+      // The player still lives as they were: nobody has it for that while.
+      expect(guest.look).toBe(waiting);
+      expect(alike(m)).toEqual([]);
+      again(m, guest);
+      expect(guest.look).toBe('core.knight');
+      expect(alike(m)).toEqual([]);
+    });
+
+    it('the bot refilled beside them, and two players at one screen', () => {
+      const { m, bots, named } = game({ teamSizes: [4, 4] }, DEFAULT_RULES['core.tdm']);
+      const first = bots.join('Host', 'core.knight', 8)!;
+      const second = bots.join('Guest', 'core.knight', 8, undefined, [], first.faction ?? undefined)!;
+      everyoneIn(m);
+      // The whole cast goes and comes again.
+      for (const e of CAST) m.remove(named(e.name).slot);
+      bots.rebalance(8);
+      everyoneIn(m);
+      for (let r = 0; r < 3; r++) {
+        expect(first.look).toBe('core.knight');
+        expect(lookBase(second.look)).not.toBe('core.knight');
+        expect(lookBase(named('One').look)).not.toBe('core.knight');
+        expect(alike(m)).toEqual([]);
+        newRound(m);
+      }
+      // The second player has it next, not the bot.
+      bots.leave(first.slot, 8);
+      again(m, named('One'));
+      again(m, second);
+      expect(second.look).toBe('core.knight');
+      expect(alike(m)).toEqual([]);
+    });
+
+    it('where the match deals the characters the cast is dealt them like everyone, rerolls too', () => {
+      const { m, bots, named } = game({ rouletteRerolls: true }, DEFAULT_RULES['core.roulette']);
+      const host = bots.join('Host', 'core.knight', 16)!;
+      everyoneIn(m);
+      const roulette = m.roulette!;
+      for (let r = 0; r < 6; r++) {
+        for (const c of [host, named('One')]) {
+          (roulette as unknown as { seats: Map<number, { tokens: number }> }).seats.get(c.slot)!.tokens = 1;
+          kill(m, c, null);
+          roulette.input(c, ROULETTE_SAY_REROLL);
+          const next = roulette.privateState(c).n;
+          expect(m.combatants().filter((o) => o.alive).map((o) => lookBase(o.look))).not.toContain(next);
+          spawn(m, c);
+          expect(pairs(m)).toEqual([]);
+        }
+      }
+      expect(host.ownLook).toBe('core.knight');
+    });
+
+    it("a co-op mission's cast never changes: the player stays with a free one", () => {
+      const { m, named } = game({}, DEFAULT_RULES['core.coop']);
+      m.addBot('One', CORE_BOT_PROFILES[0]!, undefined, true, { look: 'core.knight', mapCast: true });
+      const host = m.addHuman('Host', 'core.knight')!;
+      for (let r = 0; r < 3; r++) {
+        expect(named('One').look).toBe('core.knight');
+        expect(lookBase(host.look)).not.toBe('core.knight');
+        newRound(m);
+      }
+    });
   });
 
   it('fewer characters than bots: said once, some twice, and the match goes on', () => {

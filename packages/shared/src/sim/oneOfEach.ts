@@ -11,11 +11,15 @@ import { RANDOM_LOOK_POOL, lookMix } from './randomLooks.ts';
 
 /**
  * How a look came to be worn, and so who gives way: `auto`, dealt to a bot; `host`, a hand pick in the host's bot set;
- * `own`, a person's. The later in this list wins; between equals whoever has it keeps it. `map`: the cast a map's own
- * bots are written with, which stays as it is written, twice in it or not.
+ * `map`, as the map's own bots are written; `own`, a person's; `story`, as a co-op mission's bots are written, whom
+ * nothing changes. The later in this list wins; between equals whoever has it keeps it, but a map's cast stays as it is
+ * written among itself, twice in it or not.
  */
-export type LookPick = 'auto' | 'host' | 'own' | 'map';
-const RANK: Record<LookPick, number> = { auto: 0, host: 1, own: 2, map: 3 };
+export type LookPick = 'auto' | 'host' | 'map' | 'own' | 'story';
+const RANK: Record<LookPick, number> = { auto: 0, host: 1, map: 2, own: 3, story: 4 };
+
+/** Whether a look come by as `a` gives way to one come by as `b`. */
+export const givesWay = (a: LookPick | undefined, b: LookPick): boolean => a !== undefined && RANK[a] < RANK[b];
 
 /** What this needs of a player or bot (sim/match.ts Combatant). `pick` is absent until its look is chosen. */
 export interface Wearer {
@@ -48,20 +52,21 @@ export function charactersTaken(slots: Slots, self: number, dealt: boolean, kept
 /** Whether `c`, starting a life, may wear `look`, its pick, where players keep their own characters. `watching`: the looks of those who watch. */
 export function mayWear(slots: Slots, c: Wearer, look: string, watching: Iterable<string> = []): boolean {
   const rank = RANK[c.pick ?? 'auto'];
-  if (rank === RANK.map) return true;
+  if (rank === RANK.story) return true;
   const base = lookBase(look);
   const has = !c.ownLook && lookBase(c.look) === base;
   for (const o of slots) {
     if (!o || o.slot === c.slot || o.pick === undefined) continue;
     const theirs = RANK[o.pick];
-    // (A map's cast stays whoever picks the same: neither gives way.)
-    if (theirs === RANK.map && rank > RANK.auto) continue;
+    // (Two of a map's cast written alike.)
+    if (theirs === RANK.map && rank === RANK.map) continue;
     // Somebody plays it: until they are down whatever they are, and after it too unless their pick counts for less.
     if (lookBase(o.look) === base && (o.alive || (!o.ownLook && theirs >= rank))) return false;
     // Somebody waits for it.
     if (o.ownLook && lookBase(o.ownLook) === base && (theirs > rank || (theirs === rank && !has && o.slot < c.slot))) return false;
   }
-  for (const w of watching) if (w && lookBase(w) === base) return false;
+  // (Whoever only watches takes nobody out of the map's cast: that bot gives way once they play.)
+  if (rank !== RANK.map) for (const w of watching) if (w && lookBase(w) === base) return false;
   return true;
 }
 
