@@ -2,6 +2,8 @@
 
 **Next major milestone · Owner approved 26 Dec 2026, 04:10 UTC.** Make the refreshed St. Jasper’s, redesigned menus and first campaign trilogy playable together in the public build. Deliver each checked improvement as it clears its existing approvals. No need to wait for all three tracks.
 
+**30 Dec 2026 · 16:51 UTC · Owner requests · Awaiting pickup.** Apply the [unique character rule](MASTER.md#one-of-each-character-at-a-time) across both teams and all outfits. Check Team Elimination with Roulette bodies as well as Roulette mode. [Ordinary doors](MASTER.md#modular-doors) should use the new modular designs and open or close on Use (F by default).
+
 **Owner requests · 30 Dec 2026 · 16:43 UTC · Awaiting pickup.** [Aldergrove’s officer door, dorm windows, campus grounds and Marchbank’s roof](MASTER.md#st-jaspers-grounds-and-quarters) follow Lane A’s existing campus work. [Viking Battle Axe](MASTER.md#viking-battle-axe) becomes melee only. Suggested split is B for weapons and A for presentation. Existing priorities stand.
 
 **[MENU-DESIGN](MASTER.md#collection-and-mode-variants) · Lane A · 30 Dec 2026 · 15:24 UTC.** Owner approved Icons of History (20), Warriors of Time (24), Free-for-All and Teams for both Deathmatch and Elimination, and Collection navigation improvements. Reuse the full portrait set. [Both screens are built](https://github.com/Dsoto1/splitters/blob/7a00642151a4d4c5a23b6f1fa27fb6b357b36404/CHANGELOG.md#L10-L11) on [7a0064215](https://github.com/Dsoto1/splitters/commit/7a00642151a4d4c5a23b6f1fa27fb6b357b36404). [A reports prepush and six flows passed](https://github.com/Dsoto1/splitters/blob/4bef5901a4de5a6e050f1a9988f33ba062a71404/HANDOFF.md#L1056). Branch only. Campus still goes first.
@@ -36,7 +38,7 @@
 
 **[INVERTER-2 / INVERTER-CUES](MASTER.md#gravity-inverter-reach) · Owner approved 28 Dec at 20:20 UTC.** The served client includes B’s Chaos timer from [d83aa1c0c](https://github.com/Dsoto1/splitters/commit/d83aa1c0c8797c1c18c85fe489949a5a9c77ebf5). Immediate trips and caps stay. At 30 seconds an eligible enemy anywhere in the three-level field triggers one lift. Otherwise the device clears silently.
 
-**[MODULAR-DOORS](MASTER.md#modular-doors) · St. Jasper’s.** With v82 door support in [the public client](https://github.com/Dsoto1/splitters/blob/45c6055ef59f99750532a60ff348067a1c825ac2/CHANGELOG.md#L10-L17), ten campus doors open on approach and six by hand. B’s separate [40 cm Blast door](https://github.com/Dsoto1/splitters/blob/bb9453261cc0aabdd3668790c68f6beec8e7da1a/packages/shared/src/sim/scenarioDefs.ts#L169-L172) landed in [Round G](https://github.com/Dsoto1/splitters/actions/runs/52633415001).
+**[MODULAR-DOORS](MASTER.md#modular-doors) · St. Jasper’s.** The first v82 batch reached [the public client](https://github.com/Dsoto1/splitters/blob/45c6055ef59f99750532a60ff348067a1c825ac2/CHANGELOG.md#L10-L17). On main the full campus count is 24 automatic and six manual doors. The conversion remains open. B’s separate [40 cm Blast door](https://github.com/Dsoto1/splitters/blob/bb9453261cc0aabdd3668790c68f6beec8e7da1a/packages/shared/src/sim/scenarioDefs.ts#L169-L172) landed in [Round G](https://github.com/Dsoto1/splitters/actions/runs/52633415001).
 
 **[Open the Tile Trigger master list](MASTER.md)** · [Find a fix by audit ID](FINDINGS.md) · [Roadmap, owner decisions and shelved items](PLAN.md)
 
