@@ -26863,6 +26863,7 @@ async function charactersFlow(browser, part = 0) {
   // Full-body first person (your own whole character from its eyes): the same palms on the same guns, looking ahead
   // and down at your feet.
   const bodyMisses = [];
+  const onMagazine = [];
   for (const look of ['core.dale', 'core.galloway']) {
     for (const weapon of ['core.rifle', 'core.lmg', 'core.pistol']) {
       await page.evaluate(([l, w]) => window.__grips.pose(l, w, 'body'), [look, weapon]);
@@ -26870,10 +26871,14 @@ async function charactersFlow(browser, part = 0) {
         await page.evaluate((p) => window.__grips.look(p), pitch);
         const m = await page.evaluate(() => window.__grips.miss());
         if (!m || m.r > 0.02 || m.l > 0.02) bodyMisses.push(`${look} ${weapon} pitch ${pitch}: ${m ? `${(m.r * 100).toFixed(0)}/${(m.l * 100).toFixed(0)} cm` : 'no grip'}`);
+        const s = weapon === 'core.rifle' ? await page.evaluate(() => window.__grips.support()) : null;
+        if (weapon === 'core.rifle' && !(s && s.back !== null && s.slid <= s.back + 0.005)) onMagazine.push(`${look} ${weapon} pitch ${pitch}: ${JSON.stringify(s)}`);
       }
     }
   }
   check(bodyMisses.length === 0, `full-body first person: palms on the gun's grip and handguard (${bodyMisses.join('; ') || 'all within 2 cm'})`);
+  // (Owner, 2026-12-30: the bare Assault Rifle's support hand slid back behind the magazine.)
+  check(onMagazine.length === 0, `full-body first person: the Assault Rifle's support hand stays on the handguard, clear of the magazine (${onMagazine.join('; ') || 'all'})`);
   // Third person, strafing and backing up while firing: the hips turn toward the motion and the shoulders stay square
   // to the aim (they used to wind about 140 degrees off it), the hands on the gun. Two whole bodies (Cal and
   // the WW2 paratrooper, Sgt. Mickey Callahan, since WWII Infantry was removed 2026-11-26), both on the default clip set (its walk/run legs, the running shot on the upper body, the backward shooting

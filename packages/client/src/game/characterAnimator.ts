@@ -367,7 +367,11 @@ const FP_SHOULDER_IDLE = -0.62;
 const FP_SHOULDER_REACH = 0.4;
 /** First person: how far (m) a shoulder comes forward before the support hand slides back along the handguard instead. */
 const FP_SHOULDER_EASY = 0.12;
+/** First person: how far (model m) that hand slides back on a gun with a magazine behind its handguard: seen from the eye, a hand close before the magazine looks to hold it. */
+const FP_SLIDE_MOST = 0.045;
 const FP_BEND = 0.9;
+/** ...and the share an arm may straighten to where the gun is still out of reach. */
+const FP_STRAIGHT = 0.96;
 /** Full-body first person: the share of the aim pitch the spine bends by (the rest is the view's own). */
 const FP_BODY_PITCH = 0.25;
 /** Full-body first person: furthest (radians) a collarbone rolls to bring its shoulder toward the gun. */
@@ -3015,7 +3019,8 @@ export class CharacterAnimator {
   /**
    * Third-person long gun: where the support hand went on the last full grip (model m): how far it slid back from the
    * support point, how far back the handguard runs (null: the gun's model wasn't measured), the handguard's underside
-   * there (model y) and how far it was still out of the arm's reach (the grip page's `__grips.support()`; e2e). A
+   * there (model y) and how far it was still out of the arm's reach (the grip page's `__grips.support()`; e2e). In first
+   * person `back` is how far it may slide clear of the magazine, the rest not told. A
    * spear's front hand on its shaft too (`back` and `under` null).
    */
   supportHold: { slid: number; back: number | null; under: number | null; short: number } | null = null;
@@ -4047,6 +4052,17 @@ export class CharacterAnimator {
     /** The off hand's point, on its way off the gun (offHand). */
     const working = (on: Vector3): Vector3 => (off2 ? Vector3.Lerp(on, off(grip.grip, off2.hand), off2.away) : on);
     const view = this.ch.root.parent as TransformNode | null;
+    /** The support palm slid back along the handguard for a short arm, never onto the magazine (owner, 2026-12-30: full body, it held the Assault Rifle's). */
+    const slide = (at: Vector3, shoulder: Vector3, reach: number): Vector3 => {
+      const guard = grip.style === 'long' ? guardOf(weapon, grip, grip.grip[2] + SUPPORT_MIN_AHEAD) : null;
+      const most = guard ? Math.max(0, guard.clear < guard.back ? Math.min(guard.clear, FP_SLIDE_MOST) : guard.clear) : Infinity;
+      let to = slideSupport(arms.l, grip, grip.support!, at, shoulder, reach, point, scale, most);
+      // (On toward the magazine only when the straight arm, its shoulder as far forward as it goes, still falls short.)
+      const furthest = armReach(arms.l.upper, arms.l.lower, arms.l.hand, arms.l.palm) * FP_STRAIGHT + FP_SHOULDER_REACH * (this.fp ? 1 : (view?.absoluteScaling.x ?? 1));
+      if (Vector3.Distance(shoulder, to) > furthest) to = slideSupport(arms.l, grip, grip.support!, at, shoulder, furthest, point, scale);
+      this.supportHold = { slid: Vector3.Dot(at.subtract(to), gun.ahead) / unit, back: guard ? most : null, under: null, short: 0 };
+      return to;
+    };
     if (this.fp) {
       // Full body: each shoulder starts from its own place on the body and comes forward toward the gun only as
       // far as the arm needs (the arms-only view sets them beside the eye instead, its body being out of view).
@@ -4059,7 +4075,7 @@ export class CharacterAnimator {
       if (grip.support && supportAt) {
         const s = pos(arms.l.upper);
         const reachL = armReach(arms.l.upper, arms.l.lower, arms.l.hand, arms.l.palm) * FP_BEND + FP_SHOULDER_EASY;
-        supportAt = working(post ? supportAt : slideSupport(arms.l, grip, grip.support, supportAt, s, reachL, point, scale));
+        supportAt = working(post ? supportAt : slide(supportAt, s, reachL));
       }
       // Shoulders come forward by rolling the collarbone first (a shrug toward the gun bends the skin as a body
       // does); only what is still out of reach moves the shoulder joint, which stretches the skin round it, and
@@ -4101,7 +4117,7 @@ export class CharacterAnimator {
         // shoulder only comes forward a little, so the upper arm stays out of view), then the shoulder comes further.
         const s = anchor(-1);
         const reachL = armReach(arms.l.upper, arms.l.lower, arms.l.hand, arms.l.palm) * FP_BEND + FP_SHOULDER_EASY * view.absoluteScaling.x;
-        supportAt = working(post ? supportAt : slideSupport(arms.l, grip, grip.support, supportAt, s, reachL, point, scale));
+        supportAt = working(post ? supportAt : slide(supportAt, s, reachL));
       }
       placeShoulder(arms.r, anchor(1), gripAt, shift);
       placeShoulder(arms.l, anchor(-1), supportAt, shift);
@@ -4838,11 +4854,12 @@ function palmOnGripBy(arm: Arm, scale: number, cup = false): (gripPoint: Vector3
 
 /**
  * First person: a support point out of the arm's reach (from the shoulder at `shoulder`) slides back along the handguard
- * toward the grip, a centimetre at a time, until the arm reaches it or it is SUPPORT_MIN_AHEAD ahead of the grip.
+ * toward the grip, a centimetre at a time, until the arm reaches it or it is SUPPORT_MIN_AHEAD ahead of the grip, or
+ * `most` (model m) back: the whole hand stays clear of the magazine (Guard.clear; the shoulder comes further instead).
  * `at`: the palm's place for the support point itself; `point`: model to world. Returns the palm's place.
  */
-export function slideSupport(arm: Arm, grip: WeaponHold, support: ModelPoint, at: Vector3, shoulder: Vector3, reach: number, point: (p: ModelPoint) => Vector3, scale: number): Vector3 {
-  const room = Math.max(0, support[2] - grip.grip[2] - SUPPORT_MIN_AHEAD);
+export function slideSupport(arm: Arm, grip: WeaponHold, support: ModelPoint, at: Vector3, shoulder: Vector3, reach: number, point: (p: ModelPoint) => Vector3, scale: number, most = Infinity): Vector3 {
+  const room = Math.min(most, Math.max(0, support[2] - grip.grip[2] - SUPPORT_MIN_AHEAD));
   const cup = grip.style === 'long';
   // (Nothing moves while it slides: the hand's offsets are read once, at its first step.)
   // (`?perfoff=gripfit`: read afresh at every step, as before 2026-11-23.)
