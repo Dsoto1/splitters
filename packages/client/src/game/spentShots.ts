@@ -17,11 +17,12 @@ const ANEW: ReadonlySet<ProjectileVisual> = new Set<ProjectileVisual>(['slime', 
  * in streams, and the sheep, which brings a skeleton and its clips; what else is thrown lies about and changes. They go with the scene. `?perfoff=spentshots`: built for every shot.
  */
 export class SpentShots {
-  private readonly byLook = new Map<ProjectileVisual, TransformNode[]>();
+  /** (The Swarm Launcher's rockets on a shelf of their own: the Bamboo Rockets share their look, not their body; view.ts swarmProjectile.) */
+  private readonly byLook = new Map<string, TransformNode[]>();
 
-  /** The body of an ended shot of this look, as if just built, or null: build one. */
-  take(look: ProjectileVisual, id: number): TransformNode | null {
-    const node = perfOn('spentshots') ? this.byLook.get(look)?.pop() : null;
+  /** The body of an ended shot of this look, as if just built, or null: build one. `launched`: the Swarm Launcher's. */
+  take(look: ProjectileVisual, id: number, launched = false): TransformNode | null {
+    const node = perfOn('spentshots') ? this.byLook.get(shelf(look, launched))?.pop() : null;
     if (!node || node.isDisposed()) return null;
     node.name = `proj_${id}`;
     node.position.setAll(0);
@@ -47,8 +48,9 @@ export class SpentShots {
   /** Keep the body of a shot that has ended; false: not one to keep, the caller disposes of it. */
   keep(look: ProjectileVisual, node: TransformNode): boolean {
     if (!perfOn('spentshots') || !(STREAM_VISUALS.has(look) || look === 'sheep') || ANEW.has(look)) return false;
-    let kept = this.byLook.get(look);
-    if (!kept) this.byLook.set(look, (kept = []));
+    const key = shelf(look, !!(node.metadata as { launched?: boolean } | null)?.launched);
+    let kept = this.byLook.get(key);
+    if (!kept) this.byLook.set(key, (kept = []));
     if (kept.length >= SPENT_KEPT) return false;
     for (const g of clipsOf(node)) g.stop();
     node.setEnabled(false);
@@ -56,6 +58,8 @@ export class SpentShots {
     return true;
   }
 }
+
+const shelf = (look: ProjectileVisual, launched: boolean): string => (launched ? `${look}, launched` : look);
 
 /** The clips of the model a shot is drawn with (models.ts keeps them on the model's root). */
 const clipsOf = (node: TransformNode): AnimationGroup[] => (node.getChildren((c) => !!(c.metadata as { clips?: unknown } | null)?.clips, true)[0]?.metadata as { clips: AnimationGroup[] } | undefined)?.clips ?? [];
