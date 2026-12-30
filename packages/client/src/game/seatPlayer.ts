@@ -1036,6 +1036,7 @@ export class SeatPlayer {
       shield: shield?.id ?? null,
       shieldUp: local.alive && !this.ride && local.shieldUp,
       shieldLeft: this.shieldLeft,
+      rounds: local.inventory.get(local.held)?.[0],
     });
 
     // The first player's scope (session.ts): its own reticle, and the distance marks for this view's shape.

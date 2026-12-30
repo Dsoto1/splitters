@@ -5429,7 +5429,7 @@ export class GameView {
     );
     this.viewRoot.rotation.set(aim.pitch - kick * (melee ? -0.6 : 0.12 * heavy) + tip, aim.yaw + (melee ? kick * 0.5 : 0) + (worked?.yaw ?? 0), roll);
     // The Swarm Launcher's own shove and its four lights (swarmHeld.ts: a picture only).
-    if (def.id === 'core.swarm' && up === 0 && perfOn('swarmlook')) this.seat.swarmHeld.step(dt, this.viewRoot, this.viewmodel, { rounds: o.rounds ?? def.magazine, magazine: def.magazine, done: o.reloadRun ? o.reloadRun.run.t / Math.max(1, o.reloadRun.run.total) : null, kick: this.kickAmount, share: (still / picture) * (1 - ads * 0.5), calm: reduceFlashing() });
+    if (def.id === 'core.swarm' && up === 0 && perfOn('swarmlook')) this.seat.swarmHeld.step(dt, this.viewRoot, this.viewmodel, { rounds: o.rounds ?? def.magazine, magazine: def.magazine, done: o.reloadRun ? o.reloadRun.run.t / Math.max(1, o.reloadRun.run.total) : null, kick: this.kickAmount, share: (still / picture) * (1 - ads * 0.5), calm: reduceFlashing(), seen: !o.hidden, at: performance.now() });
     if (isLongMelee(def) && up === 0) {
       // A long melee weapon (meleeView.ts): placed by its grip so both hands show, raised at rest, swung on a pose
       // curve, drawn up from the shoulder; its barrel going off (the Battle Axe) brings it level to the aim with a

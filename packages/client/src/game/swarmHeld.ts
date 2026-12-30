@@ -58,6 +58,9 @@ export interface SwarmHeldNow {
   kick: number;
   share: number;
   calm: boolean;
+  /** In view (not while you are dead, or it is put aside for a scope), and when (ms). */
+  seen: boolean;
+  at: number;
 }
 
 /** One seat's launcher. */
@@ -69,6 +72,8 @@ export class SwarmHeld {
   private readonly drawn = [1, 1, 1, 1];
   private since = Infinity;
   private kick = 0;
+  /** When it was last in view. */
+  private last = -Infinity;
 
   /** Once a picture while it is in hand, after its own place is set: `root` is what the gun hangs on, `gun` its model. */
   step(dt: number, root: TransformNode, gun: TransformNode | undefined, now: SwarmHeldNow): void {
@@ -81,11 +86,12 @@ export class SwarmHeld {
     }
     if (!gun) return;
     swarmLights(now.rounds, now.magazine, now.done, this.want);
-    // (Just taken in hand, or its sharper copy has come: as they are, with no play.)
-    const fresh = this.on !== gun;
+    // (Taken in hand, also again, a new life, or its sharper copy has come: the true count at once, with no play.)
+    const fresh = this.on !== gun || now.at - this.last > dt * 1000 + 100;
+    if (now.seen) this.last = now.at;
     const most = (now.calm ? SWARM_HELD.calmRate : SWARM_HELD.rate) * dt;
     for (let k = 0; k < 4; k++) this.lit[k] = fresh ? this.want[k]! : this.lit[k]! + Math.min(most, Math.max(-most, this.want[k]! - this.lit[k]!));
-    if (fresh) this.hang(gun);
+    if (this.on !== gun) this.hang(gun);
     this.draw();
   }
 

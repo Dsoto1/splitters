@@ -11,10 +11,12 @@ describe('the Swarm Launcher in your own hands (swarmHeld.ts)', () => {
   let root: TransformNode;
   let gun: TransformNode;
   let held: SwarmHeld;
-  const now = (o: Partial<SwarmHeldNow> = {}): SwarmHeldNow => ({ rounds: 4, magazine: 4, done: null, kick: 0, share: 1, calm: false, ...o });
+  let at = 0;
+  const now = (o: Partial<SwarmHeldNow> = {}): SwarmHeldNow => ({ rounds: 4, magazine: 4, done: null, kick: 0, share: 1, calm: false, seen: true, at, ...o });
   const step = (o: Partial<SwarmHeldNow> = {}, dt = 1 / 60): void => {
     root.position.setAll(0);
     root.rotation.setAll(0);
+    at += dt * 1000;
     held.step(dt, root, gun, now(o));
   };
   beforeEach(() => {
@@ -66,6 +68,21 @@ describe('the Swarm Launcher in your own hands (swarmHeld.ts)', () => {
     expect(held.shown().lit[1]).toBeGreaterThan(0.9);
     for (let k = 0; k < 60; k++) step({ rounds: 1 });
     expect(held.shown().lit).toEqual([1, 0, 0, 0]);
+  });
+
+  it('taken in hand again, or in a new life, it shows the true count at once, not what it showed last', () => {
+    step({ rounds: 4 });
+    // Another gun for two seconds (no step), then this one with a volley left.
+    at += 2000;
+    step({ rounds: 1 });
+    expect(held.shown().lit).toEqual([1, 0, 0, 0]);
+    // Dead (still called, not in view), then alive with a full one.
+    for (let k = 0; k < 30; k++) step({ rounds: 1, seen: false });
+    step({ rounds: 4 });
+    expect(held.shown()).toEqual({ lit: [1, 1, 1, 1], drawn: false });
+    // One slow picture is no new gun: a volley spent meanwhile still dims.
+    step({ rounds: 3 }, 0.08);
+    expect(held.shown().lit[3]).toBeGreaterThan(0);
   });
 
   it('one mesh, one material, however often it fires; its colours go to the card only when a light changes', () => {
