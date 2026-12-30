@@ -8,8 +8,15 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - MapMaker: the Far Planet, a blue planet to stand past the edge of a map in space, with clouds, a dark side and a bright rim.
+- MapMaker: a new wall finish, Figured Damask, with real woven leaves and fruit: deep red, or ivory to tint any colour. The striped Damask Wallpaper is as before.
+- Shops and kitchens are drawn again: shelves, market stalls, counters, checkouts, bakery and produce stands, freezers, fridges, stoves and washing machines, with goods, bread and fruit one can tell apart. Cover and size are as before.
+- A wall's damp base no longer has a row of bright or dark dots along its top edge.
+- Jump pads: their rising rings look the same with a seventh of the drawing work, which helps slower devices on maps with many pads.
 - MapMaker: a style of your own keeps its trim: "Save as my style…" takes a building's ledges, cornice and posts along, Trim… gives it a patterned band, a damp base and a cornice, and blocks of your own set piece you mark as walls wear them too. Maps saved from now on need this version of the game.
 - Swarm Launcher: its rockets show their fins behind a narrow white and orange flame and leave thin grey trails that follow their turns, and each volley leaves with four flames at the tubes. In your hands it kicks back a little harder, and its four lights show the volleys left: one goes out with each, and the reload fills them again. The Bamboo Rockets look as before.
+- St. Jasper's Military Academy: at Harlan Pryce's centre stair the hall and the lounge are one open room on all three floors. MapMaker: the Barracks Centre has that as a choice.
+- Oda Nobunaga: both hands close round pistols, revolvers and rifles instead of standing off them.
+- Swarm Launcher: its rockets show their fins behind a narrow white and orange flame and leave thin grey trails that follow their turns, and each volley leaves with four flames at the tubes. The Bamboo Rockets look as before.
 - St. Jasper's Military Academy: Aldergrove Hall has a new south front by the cairn: a porch with a round brick arch and oak doors between a round turret and the stair tower, a four-lobed window over it, and brick arches over the wing's windows.
 - St. Jasper's Military Academy: the three walk-in freezers in the mess hall's kitchen have steel doors that open as you walk up.
 - MapMaker: the Rose Window has a four-lobed look (quatrefoil) in a deep stone ring.
@@ -29,6 +36,8 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: sixteen of its ways in have doors that really open and shut, by themselves or by hand: oak at the halls' ends, red under the chapel's porch, a round one at Aldergrove, glazed ones with push bars at the pool's locker room, the health center and the post office.
 - MapMaker: the Dorm Entry Bay can have a round oak door that opens by itself (Way in, Round door).
 - After an update that changes a gun, your next visit downloads that gun alone, not every gun of your match again (about 4 MB on St. Jasper's instead of 32).
+- The room furniture (armchairs, sofas, chairs, desks, tables, bookcases, cabinets, wall shelves, bins, beds) is drawn again: rounded cushions, turned and tapered legs, panelled drawers and doors; their looks differ in form too. Size and cover are as before.
+- Pipes, factory machines, the control console, hoppers, warning signs, traffic cones, factory crates and stone walls are drawn again: round flanges and bolts, louvres and portholes, braced crates with shipping labels, laid stones. Size and cover are as before.
 - Chairs, shelves, lamps, consoles, crates, wagons and other furniture on 57 maps are pieces of our own now, 105 kinds of them; cover, ways and health are as before.
 - MapMaker: Rubble, Brick Rubble, a Concrete Block, a Broken Barrier, a Stone Altar, a stout Column, a Wide Container and Hanging Moss of our own, in three looks each.
 - MapMaker: a Flat Television, a Wide Rug, a High Bar Stool, a Pail, a Corner Desk and a Tavern Table of our own, in three looks each.

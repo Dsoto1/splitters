@@ -1,6 +1,6 @@
 // Fences, walls and barriers (kit-prop families `fence`, `wall`, `barrier`; docs/PROCEDURAL_ENVIRONMENT.md §11 Phase 6
 // part 2): wooden fences (post and rail, planks, pickets, a palisade of pointed stakes), iron railings on a stone
-// kerb, drystone walls and concrete road barriers. Each stays inside its bounds, [-w/2, w/2] × [0, h] × [-d/2, d/2]:
+// kerb and concrete road barriers (the stone walls are in kit/laidstone.mjs). Each stays inside its bounds, [-w/2, w/2] × [0, h] × [-d/2, d/2]:
 // collision is the box, as the pieces they replace had it (a fence stops you and a round like a thin wall).
 //
 // A piece runs along its longer ground axis (x, or z when it is deeper than wide: the Town Fence). Structure comes
@@ -15,7 +15,7 @@ import { woodTone } from './crate.mjs';
 /**
  * The piece's own axes: u along its run (−L/2 … L/2), y up, v across (−T/2 … T/2). `P` maps a point, `bx` a box.
  */
-function frame(size) {
+export function frame(size) {
   const [w, h, d] = size;
   const alongZ = d > w;
   const L = alongZ ? d : w;
@@ -271,111 +271,6 @@ export function railingMesh(seed, size, g, look, level) {
     const top = HAND ? h - HAND : h - tip - (i % 2 ? g.bar * 1.5 : 0);
     f.bx(m, u - a, yLow, -a, u + a, top, a, metal, tip ? ['ny', 'py'] : ['ny']);
     if (tip) point(m, f, u, top, 0, a * 1.7, tip, metal);
-  }
-  return m;
-}
-
-// ---------------------------------------------------------------- drystone walls
-
-/**
- * A drystone wall: courses of stones of uneven length, each a block through the wall set a little in or out, and a
- * course of flat capstones. Settings `g`: `courses`, `stone` [min, max] (a stone's length, m), `cap` (the capstones'
- * height, m), `inset` (how far a stone may sit back from the face, m), `broken` (0–1: the top courses fall away
- * towards one end, with fallen stones at the foot). `look`: `stone`, `dark` (hex: the gaps), `moss` (hex), `jitter`.
- */
-export function stoneWallMesh(seed, size, g, look, level) {
-  const f = frame(size);
-  const { L, T, h } = f;
-  const r = rng(seed);
-  const m = new Mesh();
-  const n = noise3(seed);
-  const stone = hex(look.stone);
-  const moss = look.moss ? hex(look.moss) : null;
-  const broken = g.broken ?? 0;
-  const tint = (base) => {
-    const c = scale3(base, 1 + r.jitter(look.jitter ?? 0.12));
-    const warm = r.jitter(0.03);
-    const s = [c[0] * (1 + warm), c[1], c[2] * (1 - warm)];
-    return (p, nn) => {
-      let col = scale3(s, groundShade(p[1], 0.2, 0.75) * (1 - 0.14 * clamp01(n(p[0] * 7, p[1] * 7, p[2] * 7))));
-      if (moss && nn && nn[1] > 0.5) col = mix3(col, moss, 0.5 * clamp01(n(p[0] * 3, 1, p[2] * 3) * 0.5 + 0.5));
-      return col;
-    };
-  };
-  // How high the wall stands at u: whole, or falling away towards +u when broken.
-  const heightAt = (u) => (broken > 0 ? h * (1 - broken * clamp01((u + L * 0.12) / (L * 0.5))) : h);
-  if (broken > 0) {
-    // Collision: the wall as it stands, in six steps down to its low end, each as high as its stones reach (one may lie half its length past the slope).
-    m.boxes = f.solids;
-    for (let i = 0; i < 6; i++) {
-      const u0 = -L / 2 + (L * i) / 6;
-      f.solid(u0, 0, -T / 2, u0 + L / 6, Math.max((h - g.cap) / g.courses, Math.round(heightAt(u0 - g.stone[0] / 2) * 100) / 100), T / 2);
-    }
-  }
-  if (level >= 2) {
-    const steps = broken > 0 ? 3 : 1;
-    for (let i = 0; i < steps; i++) {
-      const u0 = -L / 2 + (L * i) / steps;
-      const u1 = u0 + L / steps;
-      f.bx(m, u0, 0, -T / 2, u1, Math.max(h * 0.25, heightAt((u0 + u1) / 2)), T / 2, tint(stone), ['ny']);
-    }
-    return m;
-  }
-  const capH = g.cap;
-  // From the first lighter level on: two courses of two or three long stones under one cap (no heavier than the piece replaced).
-  const courses = level === 1 ? 2 : g.courses;
-  const ch = (h - capH) / courses;
-  const inset = level === 0 ? g.inset : 0;
-  // The dark heart behind the stones' faces, so the gaps between them read as shadow.
-  const dark = hex(look.dark ?? '#2b2a27');
-  for (let c = 0; c < courses; c++) {
-    const y0 = c * ch;
-    const y1 = y0 + ch;
-    let u = -L / 2;
-    // Alternate courses start with a half stone, so the joints don't line up.
-    let first = c % 2 ? r.range(g.stone[0] * 0.4, g.stone[0] * 0.7) : r.range(g.stone[0], g.stone[1]);
-    while (u < L / 2 - 0.001) {
-      let len = level === 1 ? L / 2 + (c ? L * 0.12 : -L * 0.1) * (first === null ? -1 : 1) : (first ?? r.range(g.stone[0], g.stone[1]));
-      first = null;
-      if (L / 2 - (u + len) < g.stone[0] * 0.5) len = L / 2 - u;
-      const mid = u + len / 2;
-      if (y1 <= heightAt(mid) - capH * (broken > 0 ? 0 : 1) + 0.0001 || c === 0) {
-        const seam = level === 0 ? 0.006 : 0;
-        const back = r.range(0, inset);
-        const front = r.range(0, inset);
-        // (No seam at the wall's own ends, and the first stone of the bottom course out to the faces: the piece fills its bounds.)
-        const s0 = u <= -L / 2 + 0.0001 ? 0 : seam;
-        const s1 = u + len >= L / 2 - 0.0001 ? 0 : seam;
-        const flush = c === 0 && s0 === 0;
-        f.bx(m, u + s0, y0 + (c ? seam : 0), -T / 2 + (flush ? 0 : back), u + len - s1, y1 - seam, T / 2 - (flush ? 0 : front), tint(stone), c ? [] : ['ny']);
-      }
-      u += len;
-    }
-    if (level === 0) f.bx(m, -L / 2 + 0.01, y0, -T / 2 + inset + 0.004, Math.min(L / 2 - 0.01, broken > 0 ? L / 2 : L / 2 - 0.01), Math.min(y1, heightAt(0)), T / 2 - inset - 0.004, dark, ['ny', 'py']);
-  }
-  // Capstones: flat, the full depth, where the wall still stands whole.
-  let u = -L / 2;
-  let caps = 0;
-  while (u < L / 2 - 0.001) {
-    let len = level === 1 ? L : r.range(g.stone[0] * 1.2, g.stone[1] * 1.5);
-    if (level === 1 && broken > 0) len = L * 0.3;
-    if (L / 2 - (u + len) < g.stone[0]) len = L / 2 - u;
-    // (The first capstone is level with the top and reaches the end: the piece fills its bounds.)
-    const whole = heightAt(u + len) >= h - 0.0001 || caps === 0;
-    if (whole) f.bx(m, u + (caps ? 0.004 : 0), h - capH, -T / 2, u + len - (u + len >= L / 2 - 0.0001 ? 0 : 0.004), h - (caps ? Math.abs(r.jitter(level === 0 ? 0.012 : 0)) : 0), T / 2, tint(scale3(stone, 0.92)));
-    caps++;
-    u += len;
-    if (level === 1 && broken > 0) break;
-  }
-  if (broken > 0 && level === 0) {
-    // Fallen stones at the foot of the low end, inside the bounds.
-    for (let i = 0; i < 4; i++) {
-      const s = r.range(0.1, 0.17);
-      const uu = r.range(L * 0.05, L / 2 - s);
-      const side = i % 2 ? 1 : -1;
-      const top = Math.min(h * 0.5, heightAt(uu) + s * 0.6);
-      f.bx(m, uu - s / 2, Math.max(0, top - s * 0.7), side * (T / 2 - s * 0.55) - s * 0.25, uu + s / 2, top, side * (T / 2 - s * 0.55) + s * 0.25, tint(stone), ['ny']);
-    }
   }
   return m;
 }

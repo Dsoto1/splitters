@@ -6,9 +6,10 @@
       "id": "kit.sign.warning",
       "displayName": "Warning Sign",
       "category": "Industrial",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a hazard-striped board on a post and a weighted base, the size of the Kenney warning post (0.284 × 1.1 × 0.284 m); plays as thin metal (that post was concrete by the guess)."
+        "1": "First version: a hazard-striped board on a post and a weighted base, the size of the Kenney warning post (0.284 × 1.1 × 0.284 m); plays as thin metal (that post was concrete by the guess).",
+        "2": "Drawn again (look only): a framed board with rounded corners on a turned post and a weighted foot, a folding stand with a grip, a round banded marker. Size, solid, looks and breaking as before."
       },
       "size": [
         0.284,
@@ -46,7 +47,7 @@
           "name": "striped",
           "seed": 9621,
           "look": {
-            "a": "#e8b520",
+            "a": "#d9ab2e",
             "b": "#1c1d20",
             "base": "#26272a",
             "post": "#8b8d8f",
@@ -62,7 +63,7 @@
             "mark": "triangle"
           },
           "look": {
-            "a": "#e8c22a",
+            "a": "#d8b43a",
             "b": "#1c1d20",
             "ink": "#1c1d20",
             "grime": 0.2
@@ -73,7 +74,7 @@
           "name": "red_white",
           "seed": 9623,
           "look": {
-            "a": "#b8322a",
+            "a": "#a83a32",
             "b": "#e6e3da",
             "base": "#26272a",
             "post": "#8b8d8f",
@@ -88,7 +89,7 @@
             "style": "post"
           },
           "look": {
-            "a": "#d9661f",
+            "a": "#cc6a30",
             "b": "#e6e3da",
             "base": "#26272a",
             "grime": 0.3
@@ -102,7 +103,7 @@
             "mark": "triangle"
           },
           "look": {
-            "a": "#e8b520",
+            "a": "#d9ab2e",
             "b": "#e6e3da",
             "ink": "#1c1d20",
             "base": "#26272a",
@@ -116,9 +117,10 @@
       "id": "kit.sign.cone",
       "displayName": "Traffic Cone",
       "category": "Industrial",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a traffic cone on a square or eight-sided foot, painted bands, the size of the Kenney factory cone (0.685 × 0.7 × 0.685 m); no collision, as that had none."
+        "1": "First version: a traffic cone on a square or eight-sided foot, painted bands, the size of the Kenney factory cone (0.685 × 0.7 × 0.685 m); no collision, as that had none.",
+        "2": "Drawn again (look only): a turned cone with a rolled lip and sleeves that stand off it, on a foot with cut corners. Size, looks and breaking as before; still no collision."
       },
       "size": [
         0.685,
@@ -150,7 +152,7 @@
           "name": "orange",
           "seed": 9911,
           "look": {
-            "body": "#d8571a",
+            "body": "#cc5c28",
             "band": "#e8e6de",
             "foot": "#1e1f22",
             "grime": 0.2
@@ -165,9 +167,9 @@
             "foot": "octagon"
           },
           "look": {
-            "body": "#d8571a",
+            "body": "#cc5c28",
             "band": "#e8e6de",
-            "foot": "#d8571a",
+            "foot": "#cc5c28",
             "grime": 0.2
           }
         },
@@ -176,7 +178,7 @@
           "name": "yellow",
           "seed": 9913,
           "look": {
-            "body": "#d8b020",
+            "body": "#cba634",
             "band": "#1c1d20",
             "foot": "#1e1f22",
             "grime": 0.2
@@ -190,9 +192,9 @@
             "foot": "octagon"
           },
           "look": {
-            "body": "#9ac02a",
+            "body": "#90ac3c",
             "band": "#e8e6de",
-            "foot": "#9ac02a",
+            "foot": "#90ac3c",
             "grime": 0.2
           }
         },
@@ -215,9 +217,10 @@
       "id": "kit.sign.cone_slim",
       "displayName": "Traffic Cone (Slim)",
       "category": "Neon Megacity",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a slimmer traffic cone, the size of the Kenney roads cone (0.56 × 0.7 × 0.56 m); no collision, as that had none."
+        "1": "First version: a slimmer traffic cone, the size of the Kenney roads cone (0.56 × 0.7 × 0.56 m); no collision, as that had none.",
+        "2": "Drawn again (look only): a turned cone with a rolled lip and sleeves that stand off it, on a foot with cut corners. Size, looks and breaking as before; still no collision."
       },
       "size": [
         0.56,
@@ -249,7 +252,7 @@
           "name": "orange",
           "seed": 9921,
           "look": {
-            "body": "#d8571a",
+            "body": "#cc5c28",
             "band": "#e8e6de",
             "foot": "#1e1f22",
             "grime": 0.2
@@ -264,9 +267,9 @@
             "foot": "octagon"
           },
           "look": {
-            "body": "#d8571a",
+            "body": "#cc5c28",
             "band": "#e8e6de",
-            "foot": "#d8571a",
+            "foot": "#cc5c28",
             "grime": 0.2
           }
         },
@@ -275,7 +278,7 @@
           "name": "yellow",
           "seed": 9923,
           "look": {
-            "body": "#d8b020",
+            "body": "#cba634",
             "band": "#1c1d20",
             "foot": "#1e1f22",
             "grime": 0.2

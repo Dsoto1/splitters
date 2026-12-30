@@ -1,14 +1,15 @@
 {
-  "$comment": "Cabinets (tools/content/kit/cabinet.mjs): a kitchen unit under its worktop and a low media unit, each the size of the Kenney piece it replaces, colliding as its box; a dorm sink with its mirror cabinet over it, colliding as the vanity and the cabinet.",
+  "$comment": "Cabinets (tools/content/kit/roomcases.mjs): a kitchen unit under its worktop and a low media unit, each the size of the Kenney piece it replaces, colliding as its box; a dorm sink with its mirror cabinet over it, colliding as the vanity and the cabinet.",
   "type": "cabinet",
   "props": [
     {
       "id": "kit.cabinet.kitchen",
       "displayName": "Kitchen Cabinet",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a kitchen base unit, doors under a drawer each and a worktop, the size of the Kenney kitchen cabinet (0.908 × 0.95 × 0.95 m)."
+        "1": "First version: a kitchen base unit, doors under a drawer each and a worktop, the size of the Kenney kitchen cabinet (0.908 × 0.95 × 0.95 m).",
+        "2": "Drawn again (look only): a frame round fielded, framed or flat fronts, its base and pulls by look, an eased worktop. Size, solid, looks and breaking as before."
       },
       "size": [
         0.908,
@@ -22,14 +23,15 @@
         "debris": "#8a5a32"
       },
       "generator": {
-        "kind": "cabinet",
+        "kind": "cupboard",
         "side": 0.02,
         "top": 0.04,
         "plinth": 0.1,
         "kick": 0.05,
         "over": 0.022,
         "bays": 2,
-        "drawerRow": 0.16
+        "drawerRow": 0.16,
+        "stone": true
       },
       "lods": [
         {
@@ -47,6 +49,10 @@
           "index": 0,
           "name": "oak",
           "seed": 9301,
+          "set": {
+            "fronts": "fielded",
+            "pull": "cup"
+          },
           "look": {
             "wood": "#a67c4e",
             "jitter": 0.06,
@@ -59,6 +65,11 @@
           "index": 1,
           "name": "white",
           "seed": 9302,
+          "set": {
+            "fronts": "framed",
+            "pull": "knob",
+            "stone": false
+          },
           "look": {
             "wood": "#d9d6cc",
             "jitter": 0.06,
@@ -72,7 +83,10 @@
           "name": "green",
           "seed": 9303,
           "set": {
-            "drawerRow": 0
+            "drawerRow": 0,
+            "fronts": "framed",
+            "pull": "drop",
+            "base": "feet"
           },
           "look": {
             "wood": "#55684a",
@@ -90,7 +104,9 @@
             "stack": [
               1
             ],
-            "drawers": 3
+            "drawers": 3,
+            "fronts": "flat",
+            "pull": "bar"
           },
           "look": {
             "wood": "#6b4a30",
@@ -109,7 +125,10 @@
             "stack": [
               1
             ],
-            "drawers": 4
+            "drawers": 4,
+            "fronts": "framed",
+            "pull": "cup",
+            "stone": false
           },
           "look": {
             "wood": "#4c6178",
@@ -125,9 +144,10 @@
       "id": "kit.cabinet.media",
       "displayName": "TV Cabinet",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a low, wide media unit with an open shelf bay between doors, the size of the Kenney TV cabinet (1.548 × 0.6 × 0.484 m)."
+        "1": "First version: a low, wide media unit with an open shelf bay between doors, the size of the Kenney TV cabinet (1.548 × 0.6 × 0.484 m).",
+        "2": "Drawn again (look only): a frame round fielded, framed or flat fronts, on bracket feet, splayed legs or a plinth by look; books on its open shelves. Size, solid, looks and breaking as before."
       },
       "size": [
         1.548,
@@ -141,7 +161,7 @@
         "debris": "#8a5a32"
       },
       "generator": {
-        "kind": "cabinet",
+        "kind": "cupboard",
         "side": 0.022,
         "top": 0.03,
         "plinth": 0.06,
@@ -169,6 +189,12 @@
           "index": 0,
           "name": "oak",
           "seed": 9311,
+          "set": {
+            "fronts": "fielded",
+            "pull": "knob",
+            "base": "feet",
+            "plinth": 0.09
+          },
           "look": {
             "wood": "#a67c4e",
             "jitter": 0.06,
@@ -188,7 +214,12 @@
             "stack": [
               2
             ],
-            "drawers": 2
+            "drawers": 2,
+            "fronts": "flat",
+            "pull": "knob",
+            "base": "legs",
+            "plinth": 0.1,
+            "books": true
           },
           "look": {
             "wood": "#6b4a30",
@@ -209,7 +240,9 @@
             "stack": [
               0
             ],
-            "drawers": 3
+            "drawers": 3,
+            "fronts": "framed",
+            "pull": "cup"
           },
           "look": {
             "wood": "#d9d6cc",
@@ -229,7 +262,12 @@
             "open": [
               1,
               2
-            ]
+            ],
+            "fronts": "flat",
+            "pull": "bar",
+            "base": "legs",
+            "plinth": 0.09,
+            "books": true
           },
           "look": {
             "wood": "#34322f",
@@ -250,7 +288,12 @@
             "stack": [
               1
             ],
-            "drawers": 2
+            "drawers": 2,
+            "fronts": "framed",
+            "pull": "knob",
+            "base": "feet",
+            "plinth": 0.09,
+            "books": true
           },
           "look": {
             "wood": "#c09a66",

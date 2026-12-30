@@ -1,0 +1,48 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1153. Harlan Pryce's centre stair (owner, 30 December): the hall and the stair's lounge are one open room on each of the three floors. The whole wall between them goes, the arch, the framed opening beside it and what stood between, upstairs the filled part too, up to the ceiling. The washroom's doorway stays as it is. The sofa and the armchairs upstairs, which stood against that wall, now stand with their backs to the stair's railing and face the hall"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_stvv4tctvq",
+   "name": "stairhall",
+   "value": "open",
+   "what": "Harlan Pryce, the centre stair"
+  },
+  {
+   "op": "move",
+   "id": "prop_p7pxou4cr0",
+   "to": [
+    -104.7,
+    4,
+    -71.3
+   ],
+   "facing": 180,
+   "what": "the sofa, first floor"
+  },
+  {
+   "op": "move",
+   "id": "prop_56fjjw63m6",
+   "to": [
+    -104.0,
+    8,
+    -71.3
+   ],
+   "facing": 180,
+   "what": "an armchair, top floor"
+  },
+  {
+   "op": "move",
+   "id": "prop_hf5w3gwy8x",
+   "to": [
+    -105.5,
+    8,
+    -71.3
+   ],
+   "facing": 180,
+   "what": "an armchair, top floor"
+  }
+ ]
+}

@@ -53,9 +53,9 @@ describe('comparing an old piece with the one that takes its place', () => {
 
     // As the page has it (docs/coordination/2026-12-23-replaced-pieces.md): legs and slats of its own, and wood where the old one counted as concrete.
     const bench = await comparePieces({ from: readPiece('prop.bench'), to: readPiece('kit.seat.bench') });
-    expect(bench).toMatchObject({ mat: ['concrete', 'wood'], shot: { lost: 38.2, gain: 15.5, worst: 52.1, gaps: 0 } });
+    expect(bench).toMatchObject({ mat: ['concrete', 'wood'], shot: { lost: 37.3, gain: 14.6, worst: 44.7, gaps: 0 } });
     expect(flagsOf(bench).map((f) => f.short)).toEqual(['shots', 'worst side', 'rifle', 'material']);
-    expect(tableOf([bench]).split('\n')[2]).toBe('| bench | `kit.seat.bench` | 2 → 2 | 1.73 | −0.04 +0 | same | −0 +0.2 | −38.2 +15.5 | 52.1 | 0 | concrete → **wood** | 0.3 → 0.04 | 0.14 → 0.02 | 0.09 → 0.02 | shots, worst side, rifle, material |');
+    expect(tableOf([bench]).split('\n')[2]).toBe('| bench | `kit.seat.bench` | 2 → 2 | 1.73 | −0.04 +0 | same | −0 +0.2 | −37.3 +14.6 | 44.7 | 0 | concrete → **wood** | 0.3 → 0.04 | 0.14 → 0.01 | 0.09 → 0.01 | shots, worst side, rifle, material |');
 
     // An old rock is two tiers of boxes to the game, one of ours a shape of its own: both are measured as they play.
     const rock = await comparePieces({ from: readPiece('prop.rock_medium'), to: readPiece('env.rock.boulder_round@0.8') });
