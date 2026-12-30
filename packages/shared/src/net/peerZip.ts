@@ -11,6 +11,16 @@ export const CHUNK = 60_000;
  * binary pieces of at most CHUNK bytes, the first byte saying whether more
  * of the same message follow (0) or it's the last (1).
  */
+/**
+ * A friend's link can carry two streams: the match's messages, and the checkpoints for the friend who would take the
+ * match over (net/handoff.ts). A checkpoint of a crowd is 26 KB and nearly the same as the one before, but deflate looks
+ * back 32 KB only, and the snapshots between two of them push the last one out of sight: beside its own kind it packs to
+ * 1.2 to 1.6 KB. First bytes of the second stream's pieces: more follow (3), last (4). Only a friend whose build
+ * reads them gets any (hello `hv`, CHECKPOINT_STREAM_READS). Whole messages take turns, whichever stream they are in.
+ */
+const SECOND_MORE = 3;
+const SECOND_LAST = 4;
+
 type ZipLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 export const ZIP_LEVEL: ZipLevel = 6;
 
@@ -19,7 +29,8 @@ export class Zipper {
   private out: Uint8Array[] = [];
   private readonly enc = new TextEncoder();
 
-  constructor(level: ZipLevel = ZIP_LEVEL) {
+  /** `second`: the link's second stream (above). */
+  constructor(level: ZipLevel = ZIP_LEVEL, private readonly second = false) {
     this.deflate = new Deflate({ raw: true, level });
     this.deflate.onData = (c) => this.out.push(c as Uint8Array);
   }
@@ -32,7 +43,8 @@ export class Zipper {
     for (let at = 0; at < body.length || !list.length; at += chunk) {
       const part = body.subarray(at, at + chunk);
       const piece = new Uint8Array(part.length + 1);
-      piece[0] = at + chunk >= body.length ? 1 : 0;
+      const last = at + chunk >= body.length;
+      piece[0] = this.second ? (last ? SECOND_LAST : SECOND_MORE) : last ? 1 : 0;
       piece.set(part, 1);
       list.push(piece);
     }
@@ -64,15 +76,25 @@ export function plainPiece(text: string): Uint8Array {
 export const MAX_INFLATED_MESSAGE = 6 * 1024 * 1024;
 
 export class Unzipper {
-  private readonly inflate = new Inflate({ raw: true });
+  private readonly inflate: Inflate;
+  /** The link's second stream, once it has sent a piece. */
+  private second: Inflate | null = null;
+  /** The stream a message is half received of. */
+  private open: Inflate | null = null;
   private got: Uint8Array[] = [];
   private size = 0;
   private broken: string | null = null;
   private readonly dec = new TextDecoder();
 
   constructor(private readonly maxOutput = MAX_INFLATED_MESSAGE) {
+    this.inflate = this.stream();
+  }
+
+  private stream(): Inflate {
+    const s = new Inflate({ raw: true });
     // Throwing here stops pako in the middle of a push, so a bomb never inflates past the cap.
-    this.inflate.onData = (c) => this.take((c as Uint8Array).slice());
+    s.onData = (c) => this.take((c as Uint8Array).slice());
+    return s;
   }
 
   private take(c: Uint8Array): void {
@@ -85,27 +107,33 @@ export class Unzipper {
   piece(data: Uint8Array): string | null {
     if (this.broken) throw new Error(this.broken);
     if (data[0] === PLAIN_PIECE) {
-      if (this.got.length) throw new Error((this.broken = 'plain message inside a compressed one'));
+      if (this.open) throw new Error((this.broken = 'plain message inside a compressed one'));
       if (data.length - 1 > this.maxOutput) throw new Error((this.broken = `message over ${this.maxOutput} bytes`));
       return this.dec.decode(data.subarray(1));
     }
+    const kind = data[0];
+    const own = kind === SECOND_MORE || kind === SECOND_LAST;
+    const inflate = own ? (this.second ??= this.stream()) : this.inflate;
+    if (this.open && this.open !== inflate) throw new Error((this.broken = "a message of one stream inside the other's"));
+    this.open = inflate;
     try {
-      this.inflate.push(data.subarray(1), zlib.Z_SYNC_FLUSH);
+      inflate.push(data.subarray(1), zlib.Z_SYNC_FLUSH);
       // pako hands output over only when its buffer fills: take what a flushed message left in it.
-      const st = (this.inflate as unknown as { strm: { output: Uint8Array; next_out: number; avail_out: number } }).strm;
+      const st = (inflate as unknown as { strm: { output: Uint8Array; next_out: number; avail_out: number } }).strm;
       if (st.next_out) {
         const rest = st.output.slice(0, st.next_out);
         st.next_out = 0;
         st.avail_out = st.output.length;
         this.take(rest);
       }
-      if (this.inflate.err) throw new Error(`bad compressed data (${this.inflate.msg})`);
+      if (inflate.err) throw new Error(`bad compressed data (${inflate.msg})`);
     } catch (e) {
       this.broken = (e as Error).message;
       this.got = [];
       throw e;
     }
-    if (data[0] !== 1) return null;
+    if (kind !== 1 && kind !== SECOND_LAST) return null;
+    this.open = null;
     const text = this.dec.decode(concat(this.got));
     this.got = [];
     this.size = 0;

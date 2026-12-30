@@ -19,6 +19,8 @@ export interface FxRef {
   readonly fixture?: boolean;
   /** Recolour it (#rrggbb): godotVfx.ts VfxOptions.tint. */
   readonly tint?: string;
+  /** Lasting effects: its flame in these colours, its shape and motion as the pack has them (godotVfx.ts VfxOptions.colors). */
+  readonly colors?: { readonly primary: string; readonly secondary: string; readonly emission: number };
   /** Lasting effects: parts of it left out (node names; godotVfx.ts VfxOptions.skip). */
   readonly skip?: readonly string[];
   /** The effect's animation to play (godotVfx.ts VfxOptions.anim): Poison VFX's `oneshot` for a splash. */
