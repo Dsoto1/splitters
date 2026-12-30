@@ -48,7 +48,7 @@ const OPEN = {
   'kit.door.oak_ajar': 10, // the ring and its plate
   'kit.door.oak_slim_ajar': 9, // the ring and its plate
   'kit.window.great_front': 28, // the bands that lie in the wall round it
-  'kit.library.globe': 10, // the ring and the feet
+  'kit.library.globe': 11, // the ring and the feet, turned legs' heads under the ring
   'kit.seat.bleacher': 20, // undersides: 0.6 % of the shots pass
   'kit.table.altar': 20, // mouldings: 0.7 % of the shots pass
   'kit.seat.pew_rows': 10, // the kneeler, which one steps over
