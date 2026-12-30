@@ -73,6 +73,7 @@
       "buttressroot": [1700, 660, 220],
       "templepanel": [900, 420, 140],
       "planet": [9000],
+      "boxtruck": [1800, 560, 330],
       "rangehood": [1400, 60], "washstation": [900, 420, 200], "prepthings": [900, 300], "coldroom": [1500, 800, 200], "deliverycorner": [480, 250, 120],
       "pointedwindow": [1700, 900, 420], "balustrade": [2600, 1300, 220],
       "rubble": [340, 170, 80], "brickrubble": [420, 88, 80], "castblock": [220, 12], "brokenbarrier": [440, 40, 32], "stonealtar": [800, 166, 90], "stoutcolumn": [600, 104], "hangingmoss": [820, 52, 14],
