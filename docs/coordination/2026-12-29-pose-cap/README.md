@@ -138,3 +138,32 @@ line; it gives back part of the time saved. Nothing built.
 How: `outtwo.mjs.txt`, `tworead.py.txt`.
 
 How: `fight.mjs.txt`, `posecmp.py.txt` (output: `fights.txt`), `posepic.mjs.txt`.
+
+## Two views: twelve or eighteen? (POSE-CAP-COUCH, 30 December 2026)
+
+**Keep twelve. The eye sees no difference, so no code changes.**
+
+St. Jasper's, 64 fighters, two players, High, one seed. The cap was set to 12 or 18 at random every three seconds of one fight (7,200 pictures).
+
+| | 12 | 18 |
+|---|---|---|
+| Pictures where the cap is full | 63 % | 22 % |
+| Poses that came late | 29 % | 8 % |
+| Latest pose | 8 pictures | 7 pictures |
+| Late poses within 20 m | none | 3 in 10,000, by one picture |
+| Time spent posing a picture, mean (this machine) | 5.5 ms | 6.3 ms |
+
+Then a second fight at 1920 × 1080 was held at 24 moments, twelve under each cap by the same rule. Every fighter was drawn as the game had it and again
+posed that very moment. How far the furthest hand, foot or head was from its place, in pixels, on the mean:
+
+| Distance | Height on screen | 12 | 18 |
+|---|---|---|---|
+| 20 to 40 m | about 30 px | 2.1 | 2.4 |
+| 40 to 80 m | about 15 px | 1.8 | 1.6 |
+| over 80 m | 6 px | 1.0 | 0.8 |
+
+Far fighters are posed only every few pictures under either cap, and that step is most of what is off; the wait adds a fraction of a pixel. `couch.jpg`:
+fighters who had to wait under twelve beside fighters who did not under eighteen. In both rows a leg is part of a stride out and nothing else.
+
+What this does not say: these are held pictures, not a film watched at full speed, and one map. The two caps saw different moments of the fight, so the
+0.8 ms is a rough size. The scripts: `couchcaps.mjs.txt`, `couchpics.mjs.txt`.
