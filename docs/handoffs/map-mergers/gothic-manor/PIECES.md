@@ -20,3 +20,17 @@ For the two older pieces: the window for St. Jasper's chapel, the balustrade for
 
 Tested on 664682df5 with the patch and rebuilt tables: `kitProps.test.ts`, `kitprops.test.mjs`, `outsideBoxes.test.mjs` and the typecheck green; prop contacts up to date. Not run: prepush, content check.
 Weak: the bookcase's lower panels hardly show in the dark; the far chandelier has 357 triangles, because its candles keep their shape.
+
+## Lit windows (step 8)
+
+`window-pieces.patch` goes on top of `library-pieces.patch` and `library-palette.patch`, which stay as they are. Sources only: run `node tools/content/kitprops.mjs` and `node tools/content/prop-contacts.mjs` after it. The palette's pictures aren't made yet.
+
+| Piece | Size | Looks | Triangles near / middle / far | Bytes a look | Second map, a proposal |
+|---|---|---|---|---|---|
+| `kit.manor.window_lit`, Lit Window | 1.5 × 2 × 0.24 m | sandstone, limestone | 228 / 110 / 60 | 38 KB | Hollowmere Manor |
+| `kit.manor.window_lit_pointed`, Lit Pointed Window | 2.5 × 5.2 × 0.24 m | sandstone, limestone | 710 / 342 / 156 | 107 KB | St. Jasper's chapel |
+
+- 290 KB for all four files. For closed walls; the back is a dark shutter, the glass doesn't break.
+- The glow is painted in and steady, brightest in the middle; no flicker. It lights nothing by itself.
+- Each collides as its body; 0.0 % of what is drawn lies outside its boxes (`outside-boxes.mjs`).
+- Tested on 664682df5 with all patches: `kitProps.test.ts`, `kitprops.test.mjs`, `outsideBoxes.test.mjs` and the typecheck green. Not run: prepush, content check, the flicker check.
