@@ -1,7 +1,7 @@
 // make.ts <steps.json> <map out>: a blank map (New map with a terrain, Map properties, spawns), then the steps through MapMaker's actions.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { MapActions, applyCommand, createRng, loadMap, newMapDocument, newTerrain, setIdRandom, settlePropsCommand, stairOptionsCommand, terrainHeightAt } from '../../../../packages/shared/src/index.ts';
-const [stepsFile, out] = process.argv.slice(2); setIdRandom(createRng(8313));
+const [stepsFile, out] = process.argv.slice(2); setIdRandom(createRng(8314));
 let doc: any = newMapDocument('Gothic Manor (private preview)', new Date('2026-12-30T00:00:00Z'));
 doc = applyCommand(doc, { kind: 'removeTiles', tiles: doc.classicStructure.tiles } as any);
 const m: any = new MapActions(doc); const run = (l: string, c: any) => m.run(l, c);

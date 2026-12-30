@@ -43,6 +43,20 @@ The pace is the same as before. King of the Hill still leans west, and that wait
 
 Not tested: split screen, Medium, MapMaker's import of this step, a real player.
 
+**The new step has its own id**, so it doesn't replace the step 6 play file.
+
+## For lane A: 12 panes that hold bots up
+
+[panes-case.json](panes-case.json) is step 6 with 12 blocks of Bulletproof Glass, 6 cm thick, close behind the arched windows of the east and south walls, both floors (`window_amber_1` to `window_amber_12`). Step 6 without them is `gothic-manor.json`.
+
+| Deathmatch, 5 minutes, 6 against 6 | Seed 1 | Seed 2 |
+|---|---|---|
+| Hold-ups with the panes | 84 | 82 |
+| of these within 2 m of (-25, 9) and (-25, 11), behind the shut bookcase | 33 | 43 |
+| Hold-ups without the panes | 38 | 48 |
+
+The bookcase stands on the other side of the house, 38 m from the nearest pane. The cause is not known. The map needs the five library pieces.
+
 ---
 
 # Step 6: storm dusk, oak floor, deep red
