@@ -6,9 +6,10 @@
       "id": "kit.library.globe",
       "displayName": "Globe on a Stand",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. Jasper's step 8b; the owner's interior photo: a large globe on a turned wooden stand in the middle of the floor): a faded globe 0.96 m across in a four-legged wooden stand with a horizon ring, 1.5 m high; its map is a made-up pattern. Collides as one box."
+        "1": "First version (St. Jasper's step 8b; the owner's interior photo: a large globe on a turned wooden stand in the middle of the floor): a faded globe 0.96 m across in a four-legged wooden stand with a horizon ring, 1.5 m high; its map is a made-up pattern. Collides as one box.",
+        "2": "The campus refresh (2026-12-30): clean coasts on a painted sea, a brass meridian, a scale on the horizon ring, turned legs; no wood's grain over the seas. Same size and box."
       },
       "size": [
         1.2,

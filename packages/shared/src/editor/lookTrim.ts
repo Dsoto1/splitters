@@ -1,7 +1,7 @@
 /**
  * (STYLE-TRIM F2b, docs/design/art/2026-12-29-style-trim/FORMAT.md) The trim a style of your own gives, as MapMaker's Trim…
  * sets it: the patterned band, the damp base and the cornice. What else it holds ("Save as my style…" keeps all that was
- * worn: ledges, sills, skirting…) stays as it is, or is taken out there: a plinth, say, hides a damp base behind it.
+ * worn: ledges, sills, skirting…) stays as it is, or is taken out there: a plinth, say, which a damp base wets as well.
  */
 import { SetPieceLookDef, type MapDocument } from '../map/schema.ts';
 import { TRIM, type BuildingTrimStyle, type TrimKind, type TrimLook } from './buildingTrim.ts';
