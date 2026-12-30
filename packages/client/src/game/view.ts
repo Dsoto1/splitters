@@ -257,7 +257,7 @@ import { CharacterAnimator, useClimbPose, useShieldArm3p, type OneShot } from '.
 import { CLIMB_PARTS } from './ladderPose.ts';
 import { onLadder, type ClimbPlace } from './ladderClips.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
-import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, EVERY_FRAME, animStep, animStepByShare, byNumber, crowdStep, hiddenStep, onAimLine, poseTurns, FIRST_GRIP_TURNS, rankIn, seatsShare, splitAnimOn, ANIM_SHARE_FULL, type AimEye, type SeatEye } from './animLod.ts';
+import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, hiddenStep, onAimLine, outStep, poseTurns, FIRST_GRIP_TURNS, rankIn, seatsShare, splitAnimOn, ANIM_SHARE_FULL, type AimEye, type SeatEye } from './animLod.ts';
 import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal, bodyToDrop } from './bodyPool.ts';
 import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type PoseSample } from './poseCheck.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -5826,14 +5826,16 @@ export class GameView {
           const banded = perfOn('animlod4') ? animStepByShare(share) : animStep(far, perfOn('animlod2'));
           // In a crowd, all but the nearest few a rung or two slower (crowdStep).
           const open = crowdRule ? crowdStep(banded, rankIn(near, d2), share, near.length) : banded;
-          // Behind a wall in every view a moment ago: 10 Hz; and out from behind it, posed at once.
+          // Behind a wall in every view a moment ago: 10 Hz; and out from behind it, posed at once
+          // (outStep: only near or aimed at do the fingers close afresh).
           const behind = !!this.bodyCull?.behind.has(a.root);
-          const step = behind ? hiddenStep(open) : a.behind ? EVERY_FRAME : open;
+          const close = share >= ANIM_SHARE_FULL || onAimLine(aimEyes, p.x, p.y + 0.9, p.z);
+          const step = behind ? hiddenStep(open) : a.behind ? outStep(close) : open;
           // At most so many a picture (poseTurns): near enough for every picture, aimed at or dying, at once; the rest by
           // how late they are for their size. A gun not yet in the hands is switched off until they have closed on it
           // (CharacterAnimator.hold): its first grip takes more turns, and soon, as a body never posed yet does.
           const gunless = !!a.muzzle && !a.muzzle.node.isEnabled(false);
-          const must = !p.alive || (!behind && (share >= ANIM_SHARE_FULL || onAimLine(aimEyes, p.x, p.y + 0.9, p.z)));
+          const must = !p.alive || (!behind && close);
           poseTurns.ask(must, d2, !behind && (gunless || !a.anim.posed) ? Math.min(2, open.frames) : open.frames, gunless ? FIRST_GRIP_TURNS : 1);
           run = a.anim.stepAt(now, step, this.avatarFrame, (p.slot * 37) % 100);
           poseTurns.done();
