@@ -1,0 +1,8 @@
+[
+  {"op": "set", "id": "door_1", "door": {"kind": "entrance", "opens": "press", "parts": {"finish": "oak", "handle": "knob", "hinges": "plain", "metal": "brass", "threshold": "wood"}}, "what": "The five houses' front doors: panelled double doors opened and shut by hand, where sliding steel doors stood (owner, 30 December 2026)"},
+  {"op": "set", "id": "door_2", "door": {"kind": "entrance", "opens": "press", "parts": {"finish": "dark", "handle": "knob", "hinges": "plain", "metal": "brass", "threshold": "wood"}}},
+  {"op": "set", "id": "door_3", "door": {"kind": "entrance", "opens": "press", "parts": {"finish": "weathered", "handle": "knob", "hinges": "plain", "metal": "iron", "threshold": "wood"}}},
+  {"op": "set", "id": "door_4", "door": {"kind": "entrance", "opens": "press", "parts": {"finish": "oak", "handle": "knob", "hinges": "plain", "metal": "brass", "threshold": "wood"}}},
+  {"op": "set", "id": "door_5", "door": {"kind": "entrance", "opens": "press", "parts": {"finish": "dark", "handle": "knob", "hinges": "plain", "metal": "brass", "threshold": "wood"}}},
+  {"op": "set", "id": "door_store", "door": {"kind": "gym", "opens": "press", "parts": {"finish": "grey"}}, "what": "The liquor store: glazed shop doors with push bars"}
+]

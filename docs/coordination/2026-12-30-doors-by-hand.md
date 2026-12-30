@@ -42,3 +42,20 @@ St. Jasper's, all 30 doors by hand on a copy (its 24 automatic and 6 by hand as 
 
 Scripts: `docs/verify/2026-12-29-doors-82/doorbots.mts.txt` (the matches) and [squads.mts.txt](2026-12-30-doors-by-hand/squads.mts.txt).
 Not tried: players among the bots, other modes, a phone.
+
+## Our own maps
+
+Steps in `docs/map-briefs/<map>/steps-doors-by-hand.json`, run with MapMaker's own actions. Doors stand where they stood and
+no wall was cut. Bots: 12 v 12 team deathmatch, four minutes, seed 1, today's map in brackets.
+
+| Map | What changed | Walks through its doors | Openings |
+|---|---|---|---|
+| Sandfall Colosseum | 16 oak street doors by hand | 0 (0): the bots stay in the arena | 0 (0) |
+| Dustwater | the saloon doors by hand | 19 (20) | 1 (31) |
+| Maple Court | five house doors: Oak entrance, plain hinges, a knob, in three finishes; the liquor store: Gym door, grey. By hand, where sliding steel stood | 204 (216) | 5 (69) |
+
+Maple Court over seeds 1 to 4 (22 minutes each way): 1 bot stood 5 s near a door, 4 did with the sliding ones; each was chasing or in cover,
+the door open. **Clear opening:** 2.80 m where the sliding steel left 3.00 m: a swinging leaf stands 10 cm inside its frame on each
+side, and none of our swinging doors leaves the whole 3 m (Chapel 2.92, Arched 2.88, but they need another doorway).
+Pictures, today's left of each pair: [High](2026-12-30-doors-by-hand/maple_court-high.jpg), [Low](2026-12-30-doors-by-hand/maple_court-low.jpg)
+(a house from inside, outside and open; the store from inside, outside and open).
