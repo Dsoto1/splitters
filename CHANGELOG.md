@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: at Harlan Pryce's centre stair the hall and the lounge are one open room on all three floors. MapMaker: the Barracks Centre has that as a choice.
 - St. Jasper's Military Academy: Aldergrove Hall has a new south front by the cairn: a porch with a round brick arch and oak doors between a round turret and the stair tower, a four-lobed window over it, and brick arches over the wing's windows.
 - St. Jasper's Military Academy: the three walk-in freezers in the mess hall's kitchen have steel doors that open as you walk up.
 - MapMaker: the Rose Window has a four-lobed look (quatrefoil) in a deep stone ring.
