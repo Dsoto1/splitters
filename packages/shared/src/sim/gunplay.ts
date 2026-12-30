@@ -188,7 +188,7 @@ export interface Gunplay {
 }
 
 /** Handling of a weapon without a family: full speed; melee straight out of a sprint, anything else after 0.1 s. */
-const DEFAULT_MOVE = 1;
+export const DEFAULT_MOVE = 1;
 const DEFAULT_SPRINT_EXIT = 6;
 
 /** Head / leg multipliers for weapons without a family (unchanged from before the gunplay pass; weapons.ts exports them). */
@@ -776,8 +776,8 @@ export function stepReload(def: WeaponDefinition, w: AmmoBox, run: ReloadRun): R
     }
     return run;
   }
-  const outAt = Math.max(1, Math.round(run.total * r.out));
-  const inAt = Math.max(outAt, Math.round(run.total * r.in));
+  const outAt = magazineOut(run.total, r.out);
+  const inAt = magazineIn(run.total, r.out, r.in);
   if (run.stage === 0 && run.t >= outAt) {
     // Magazine out: its rounds go back to reserve; a tactical reload keeps one in the chamber.
     const keep = run.kind === 'tactical' ? Math.min(1, w.mag) : 0;
@@ -800,11 +800,102 @@ export function stepReload(def: WeaponDefinition, w: AmmoBox, run: ReloadRun): R
   return run;
 }
 
+/** The input of a magazine reload of `total` with which the old magazine is out, and the one with which the new one is in (stepReload, reloadNow). */
+const magazineOut = (total: number, out: number): number => Math.max(1, Math.round(total * out));
+const magazineIn = (total: number, out: number, into: number): number => Math.max(magazineOut(total, out), Math.round(total * into));
+
+/** How far through an empty reload its chambering begins (0..1; 1: it has none of its own, the gun is ready with its magazine). `paired`: at a pair's pace. */
+export function chamberFrom(def: WeaponDefinition, paired = false): number {
+  const r = gunplayOf(paired ? akimboLoader(def) : def).reload;
+  return r.type === 'shell' ? 1 : Math.min(1, magazineIn(r.empty, r.out, r.in) / Math.max(1, r.empty));
+}
+
+/** Where a reload is, for what shows and sounds it (reloadNow). */
+export interface ReloadNow {
+  /** The gun a hand is on: the one you held, or a pair's second. The gun that waits its turn is never reported. */
+  hand: 'main' | 'off';
+  kind: ReloadRun['kind'];
+  /**
+   * A magazine: `out` until the old one is out, `in` until the new one is in, then `chamber` (an empty reload, or one
+   * taken up again with only that left) or `settle` (a tactical one). Round by round: `open`, `shell` for each, `close`.
+   */
+  stage: 'out' | 'in' | 'settle' | 'chamber' | 'open' | 'shell' | 'close';
+  /** How far through the stage (0..1; each shell starts again at 0). */
+  at: number;
+  /** How far through the whole reload (0..1). */
+  done: number;
+  /** Rounds loaded one by one so far, and to be loaded altogether (0 with a magazine). */
+  loaded: number;
+  toLoad: number;
+}
+
+/** The reloads a player has under way, as the match and the prediction keep them (`mag`, `mag2`: the two guns' magazines, for a pair's turn). */
+export interface ReloadsHeld {
+  reload: ReloadRun | null;
+  reload2?: ReloadRun | null;
+  paired?: boolean;
+  mag?: number;
+  mag2?: number;
+}
+
+/**
+ * Where the reload under way is: the hand, the stage and how far (docs/GUNPLAY_SPEC.md, "Reload stages"); null when
+ * nobody is reloading. Read from the reload state there is, with the boundaries stepReload moves the ammunition by,
+ * so what is shown and heard can't part from what happens. `def`: the weapon as it is fitted; `part`: the share of an
+ * input's time since the last one, for a motion that runs smoothly between them.
+ */
+export function reloadNow(def: WeaponDefinition, held: ReloadsHeld, part = 0): ReloadNow | null {
+  const second = held.paired ? (held.reload2 ?? null) : null;
+  const off = second !== null && pairReloadTurn(held.reload, second, held.mag ?? 0, held.mag2 ?? 0) === 2;
+  const run = off ? second : held.reload;
+  // (A weapon that isn't reloaded, the Spear, has a reload of no time.)
+  if (!run || run.total <= 0) return null;
+  const loader = barrelLoader(def) ?? (held.paired ? akimboLoader(def) : def);
+  const r = gunplayOf(loader).reload;
+  const t = Math.min(run.total, run.t + part);
+  const out: ReloadNow = { hand: off ? 'off' : 'main', kind: run.kind, stage: 'chamber', at: 0, done: t / run.total, loaded: 0, toLoad: 0 };
+  let from = 0;
+  let to = run.total;
+  if (r.type === 'shell') {
+    out.loaded = run.stage;
+    out.toLoad = Math.max(run.stage, Math.round((run.total - r.start - r.end) / r.each));
+    const next = r.start + r.each * run.stage;
+    if (run.stage >= out.toLoad) {
+      out.stage = 'close';
+      from = run.total - r.end;
+    } else if (run.t < r.start) {
+      out.stage = 'open';
+      to = r.start;
+    } else {
+      out.stage = 'shell';
+      from = next;
+      to = next + r.each;
+    }
+  } else if (run.kind !== 'chamber') {
+    const outAt = magazineOut(run.total, r.out);
+    const inAt = magazineIn(run.total, r.out, r.in);
+    if (run.stage === 0) {
+      out.stage = 'out';
+      to = outAt;
+    } else if (run.stage === 1) {
+      out.stage = 'in';
+      from = outAt;
+      to = inAt;
+    } else {
+      out.stage = run.kind === 'empty' ? 'chamber' : 'settle';
+      from = inAt;
+    }
+  }
+  out.at = to > from ? Math.max(0, Math.min(1, (t - from) / (to - from))) : 1;
+  return out;
+}
+
 /** Rounds that can be fired right now (an unchambered magazine can't). */
 export const roundsReady = (w: AmmoBox): number => (w.unchambered ? 0 : w.mag);
 
 /**
- * Auto-reload (movement.ts BUTTON_AUTO_RELOAD): an empty magazine with rounds in reserve, the gun up and between
+ * Auto-reload (movement.ts BUTTON_AUTO_RELOAD): an empty magazine with rounds in reserve, or a full one still to be
+ * chambered (a reload broken off after its magazine went in), the gun up and between
  * rounds, nothing else under way, and not `busy`: sprinting forward or holding quick melee (both break a reload,
  * so they must not start it again; it starts once they stop, from the stage reached). The host (Match) and client
  * prediction both ask this, so the reload starts on the same input.
@@ -815,7 +906,9 @@ export function autoReloadDue(
   t: { reloadTicks: number; fireCooldown: number; raiseTicks: number; burstLeft: number },
   busy: boolean,
 ): boolean {
-  if (def.magazine <= 0 || def.kind === 'melee' || def.heat || box.reserve <= 0 || roundsReady(box) > 0) return false;
+  if (def.magazine <= 0 || def.kind === 'melee' || def.heat || roundsReady(box) > 0) return false;
+  // (With the magazine in and only the chambering left, it needs nothing from the reserve.)
+  if (box.reserve <= 0 && !box.unchambered) return false;
   if (t.reloadTicks > 0 || t.fireCooldown > 0 || t.raiseTicks > 0 || t.burstLeft > 0) return false;
   return !busy;
 }

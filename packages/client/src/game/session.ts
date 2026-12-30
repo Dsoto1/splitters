@@ -228,6 +228,7 @@ import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
 import { couchLineup, couchSeats, lineupPads, seatName, seatSecond, unseatSecond } from '../couchSeats.ts';
 import { couchLineOf, couchLineShown } from './couchJoin.ts';
 import { type HeldChange, HeldPicture, type Programs } from './heldPicture.ts';
+import { reloadShown } from './reloadShown.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
 import { noticedCueOn } from './combatReadoutPrefs.ts';
 import { NoticedCue, type NoticedEntry } from './noticedCue.ts';
@@ -4543,7 +4544,7 @@ export class GameSession {
     const left = this.view.left;
     let filesIn: () => void = () => {};
     const loaded = new Promise<void>((r) => (filesIn = r));
-    const warm = this.view.prewarm(looks, guns, () => !started && !this.closed, () => filesIn(), { own: mine });
+    const warm = this.view.prewarm(looks, guns, () => !started && !this.closed, () => filesIn(), { own: mine, yours: firstGuns });
     void warm.then(
       () => void (warmTimes.doneAt = performance.now()),
       () => {},
@@ -5242,18 +5243,13 @@ export class GameSession {
   private touchContext(local: LocalPlayer): TouchContext {
     const alive = local.alive && !this.outOfPlay;
     const def = this.seat ? undefined : weaponByCode(local.held);
-    const ammo = local.inventory.get(local.held);
-    const second = local.paired ? local.offs.get(local.held) : undefined;
-    const notFull = !!def && !!ammo && def.magazine > 0 && (ammo[0] < def.magazine || (!!second && second.mag < def.magazine));
-    // A melee weapon's barrel loaded from a reserve (the Battle Axe) reloads too.
-    const barrel = !!def && def.magazine === 0 && !!def.alt?.reload;
     // A shield that plants, with another weapon to hold (the match's plantShield): Reload sets it down.
     const plant = alive && !!def?.deploy && local.inventory.size > 1;
     // Its second trigger (a pair in hand: Fire pulls both guns), and its fire modes.
     const trigger2 = alive && !this.seat && !local.paired ? local.altState() : null;
     const alt = trigger2 && def?.alt ? { word: altWord(def.alt.label), ...trigger2, ...(this.hud.emp.out ? { left: null } : {}) } : null;
     const mode = alive && !!def && !local.paired && fireModeCount(def) > 1;
-    const reload = plant || (alive && !!def && (local.reloadTicks > 0 || (!!ammo && ammo[1] > 0 && (notFull || barrel))));
+    const reload = plant || (alive && !!def && (local.reloadTicks > 0 || local.canReload));
     return { use: alive && (this.useHere || !!this.holdUse), reload, throw: alive && !this.seat && (local.throwable?.count ?? 0) > 0, plant, alt, mode };
   }
 
@@ -6235,7 +6231,7 @@ export class GameSession {
       const thrownAway = !!weapon && inHand(weapon) && local.inventory.get(weaponCode(weapon))?.[0] === 0;
       // The shield arm (shared sim/offhand.ts): a shield you carry, on your left arm beside the blade in hand.
       const shield = local.alive && !this.seat ? sideShield(weapon ?? undefined, this.carriedDefs(local.inventory)) : null;
-      this.view.updateViewmodel(dt, { moving, raise: local.state.roll ? 1 : weapon && weapon.raiseTicks ? Math.min(1, local.raiseTicks / weapon.raiseTicks) : 0, reload: reloadFrac, hidden: thrownAway || zoomed || (this.thirdPerson && !ride) || this.rideView === 'chase', ads: this.adsAmount, speed: this.drawnSpeed, pair: pairView, braced: (local.state.stance ?? 0) > 0, shield: shield?.id ?? null, shieldUp: local.alive && !this.seat && local.shieldUp, shieldLeft: this.localShieldLeft });
+      this.view.updateViewmodel(dt, { moving, raise: local.state.roll ? 1 : weapon && weapon.raiseTicks ? Math.min(1, local.raiseTicks / weapon.raiseTicks) : 0, reload: reloadFrac, reloadRun: weapon && !pairSpec && local.reloadTicks > 0 && local.reload ? { run: local.reload, def: weapon } : null, hidden: thrownAway || zoomed || (this.thirdPerson && !ride) || this.rideView === 'chase', ads: this.adsAmount, speed: this.drawnSpeed, pair: pairView, braced: (local.state.stance ?? 0) > 0, shield: shield?.id ?? null, shieldUp: local.alive && !this.seat && local.shieldUp, shieldLeft: this.localShieldLeft, rounds: weapon ? local.inventory.get(weaponCode(weapon))?.[0] : undefined, refill: weapon && local.reloadTicks > 0 ? 1 - local.reloadTicks / (local.reload?.total ?? weapon.reloadTicks) : null });
       // The worn shield's health by the ammo readout (docs/GUNPLAY_SPEC.md, "Shields wear down and break").
       const worn = local.alive && !this.seat ? (weapon?.offhand ? weapon : shield) : null;
       this.hud.setShield(worn?.guard?.health ? worn.displayName : null, this.localShieldLeft ?? 100);
@@ -6265,8 +6261,8 @@ export class GameSession {
       if (seatGun && this.seat) this.hud.setMountedGun(seatGun.displayName, this.seat[2], this.seat[3], gunSeat === null ? undefined : ride?.def.seats[gunSeat]?.ammo?.max);
       else {
         const second = local.paired ? local.offs.get(local.held) : undefined;
-        const [busy, busy2] = second ? local.pairReloading() : [local.reloadTicks > 0, false];
-        this.hud.setWeapons(local.inventory, local.held, busy, local.alive, handsBusy, second ? { mag: second.mag, reloading: busy2 } : null);
+        const load = reloadShown(local);
+        this.hud.setWeapons(local.inventory, local.held, !!load?.main, local.alive, handsBusy, second ? { mag: second.mag, reloading: !!load?.off } : null, load);
         if (local.weapon?.projectile?.emp) this.view.empCharge(local.windNow ?? 0);
         if (local.weapon?.projectile?.cover) this.view.foamCharges(this.hud.emp.out ? null : (local.inventory.get(local.held)?.[0] ?? 0));
       }
