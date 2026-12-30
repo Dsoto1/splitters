@@ -32,7 +32,7 @@
 "maps/grand_marquee.json":{"faces":"bbce841c85032e4f","ground":null},
 "maps/grid_rings.json":{"faces":"c77aae2cec09b8b5","ground":null},
 "maps/halcyon_station.json":{"faces":"708b7ac7c3fb1275","ground":null},
-"maps/hollowmere_manor.json":{"faces":"b1e84c1c1227dfe4","ground":"5bdb0df8491997ae"},
+"maps/hollowmere_manor.json":{"faces":"5508274edb441ac2","ground":"5bdb0df8491997ae"},
 "maps/iron_coast.json":{"faces":"b2025c7ca9a46baf","ground":"51c32006b1dd3ba6"},
 "maps/iron_compound.json":{"faces":"9c2e1f5a808d845a","ground":null},
 "maps/iron_maw.json":{"faces":"5c9d0f8863ed414f","ground":"6d4550612a69590e"},
