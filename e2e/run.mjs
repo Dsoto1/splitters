@@ -36119,8 +36119,9 @@ async function dodgerollFlow(browser) {
       return out;
     };
   });
-  // An open stretch of the yard's floor, facing +z (the bot well out of the way).
-  await place(bot, { x: 14, y: 0, z: 14 }, 0);
+  // An open stretch of the yard's floor, facing +z (the bot well out of the way, on the floor too: it stood over empty
+  // space at z 14, fell to its death, and, moved for its roll while down, came back in the air over the high pad).
+  await place(bot, { x: 12.5, y: 0, z: -6 }, 0);
   await place(me, { x: 0, y: 0, z: -8 }, 0);
   await look(0, -0.05);
   await drive(0, 0, 0);
@@ -36189,7 +36190,8 @@ async function dodgerollFlow(browser) {
   // (Crouched where it stands, then forward and the roll in one go: walking while the page caught up, it left the yard on
   // a slow runner, 19 m on, and nobody rolls in a fall.)
   await sim(page, (m, me, a) => void Object.assign(m.combatants().find((c) => c.slot === a).queue, { fwd: 0, btn: 256, once: 0 }), bot);
-  await simWait(page, (m, me, a) => m.combatants().find((c) => c.slot === a).move.stance === 1, bot, T(10000));
+  // (On its feet as well: crouched in the air, the press is spent and nobody rolls; runs 52728838949 and 52748696406.)
+  await simWait(page, (m, me, a) => ((c) => c.alive && c.move.grounded && c.move.stance === 1)(m.combatants().find((c) => c.slot === a)), bot, T(10000));
   await sim(page, (m, me, a) => void Object.assign(m.combatants().find((c) => c.slot === a).queue, { fwd: 1, once: 262144 }), bot);
   const drawnRoll = await page.waitForFunction(() => window.__tumble > 1, null, { timeout: T(20000), polling: 'raf' }).then(() => true, () => false);
   // (Not drawn: what the match and the page had of the body, to tell a roll that never began from one not drawn; run 52728838949.)

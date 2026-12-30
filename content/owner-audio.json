@@ -10,14 +10,15 @@
     "music": { "lufs": -16, "truePeak": -1.5, "kbps": 64, "channels": 2 },
     "voice": { "lufs": -16, "truePeak": -1.5, "kbps": 48, "channels": 1 }
   },
-  "budgets": { "musicTrackBytes": 2000000, "musicTotalBytes": 14000000, "voiceBytes": 64000 },
+  "budgets": { "musicTrackBytes": 2000000, "musicTotalBytes": 14250000, "voiceBytes": 64000 },
   "music": {
     "menu": [
       { "id": "menu_1", "source": "Arena_Music_1" },
       { "id": "menu_2", "source": "Arena_Music_2" },
       { "id": "menu_3", "source": "Arena_Music_3" },
       { "id": "menu_4", "source": "Arena_Music_4" },
-      { "id": "menu_5", "source": "Arena_Music_5" }
+      { "id": "menu_5", "source": "Arena_Music_5" },
+      { "id": "menu_6", "source": "Temporal_Rift_Warriors" }
     ],
     "mapmaker": [
       { "id": "mapmaker_1", "source": "Map_Maker_Music_1" },

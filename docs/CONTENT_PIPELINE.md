@@ -1019,6 +1019,9 @@ barrels and boxes first; fences and walls, then containers, come next.
   the lever panel, the giant cog), `yard.mjs` (the glass pipe, the capped pipe riser, the workbench, the traffic
   cone, the anvil on its timber block; all but the cone collide as finer boxes written in their generators),
   `pipes.mjs` (the station's coolant pipe and its pipe junction: pipes along z, the bore open from end to end),
+  `pipebend.mjs` (the smooth quarter bend with a flange at each end, in the big valve's bore and flange, `kit.pipebend.*`: a prop
+  turns about the upright only, so one bend stands here three times, from the floor, upwards and level;
+  with it the straight pipe, 4 m and 2 m, and the hand-wheel valve stand),
   `messhall.mjs` (the mess hall's pieces, St. Jasper's step 7d: "The mess hall's kit" below),
   `dome.mjs` (the Desert City dome kit: "The dome kit" below), `academy.mjs` (the dormitory pieces: the Oak Door
   in its frame, shut, ajar and open as three families, since a family has one collision; the desk with a hutch; the
@@ -1553,6 +1556,19 @@ of their own round a wall that runs on behind them:** hoops as steps in the wall
 on the pylon's upper ring, 7.06 m up. The body is `loft`, rings from back to front, and its collision boxes are cut from the same rings, a new
 set for every 20 cm of the raked nose. Numbers and
 pictures: docs/verify/2026-12-28-streets-and-yards/.
+
+#### The far planet
+
+`content/kitprops/planet.json`, drawn by `tools/content/kit/planet.mjs`: `kit.planet.far`, scenery for a map in space (Void Decks, 30 December 2026).
+Stand it well past the boundary, its +Z side to the map, about 370 m off at scale 4; it collides with nothing. It is only the part of a ball that is
+seen from there (`from`: how many of its own radii off), because from so near a ball hides its own edge: the first version was a whole half, and its
+bright rim and thin air stood behind its curve, unseen. Its light is part of its colours (`light`: lit from the upper right, dark at the lower left), so
+no map's sun turns it; the spokes crowd on the lit half, where the clouds are. It needs no word about shadows: they end 120 m from the eye, and at
+370 m it is drawn into none, not even on the sun's side of the map (measured on High, both places). `tools/content/test/planet.test.mjs`.
+
+#### The rainforest
+
+`content/kitprops/rainforest.json`, drawn by `tools/content/kit/rainforest.mjs` (30 December 2026): the Buttressed Root (set a tree in its middle: a jungle tree at 1.45 to 1.6 fills it) and the Temple Panel (a variant's `look.motif` picks the serpent or the sun; its flat back is at -Z, its origin at the foot like every piece's).
 
 #### The station (28 December 2026, in place of the old packs')
 

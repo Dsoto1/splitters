@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: two pieces for jungle maps. The Buttressed Root stands round any tree, or alone as a hollow stump. The Temple Panel is a carved wall panel with a serpent or a sun, painted or in plain stone.
+- MapMaker: the Far Planet, a blue planet to stand past the edge of a map in space, with clouds, a dark side and a bright rim.
 - MapMaker: a new wall finish, Figured Damask, with real woven leaves and fruit: deep red, or ivory to tint any colour. The striped Damask Wallpaper is as before.
 - Shops and kitchens are drawn again: shelves, market stalls, counters, checkouts, bakery and produce stands, freezers, fridges, stoves and washing machines, with goods, bread and fruit one can tell apart. Cover and size are as before.
 - A wall's damp base no longer has a row of bright or dark dots along its top edge.
@@ -25,7 +27,10 @@ made only on a commit that passed CI on a check branch.
 - Five new characters: Billy and Suzy FunFun (Toys), Harlow Barksdale, Dee Bellylaff and Tonkazan (Animals).
 - Characters grunt when hurt, cry out going down and strain at a heavy landing, each in the voice of its kind: people, robots, the undead, monsters and animals.
 - The announcer has 32 new lines: its own calls at 3, 7, 12, 20 and 25 kills, overtime, sudden death, the last thirty and ten seconds, hills, hostages, sectors and waves, revenge, comebacks, and a few jokes.
+- A new track in the menus: Temporal Rift Warriors.
 - Big fights: a fighter raising or lowering a handgun no longer has every finger worked out anew in each picture.
+- MapMaker: a smooth, flanged Pipe Bend that fits the Pipe Valve, from the floor, upwards or level, in seven colours and one plain look to tint; with it a straight Pipe (4 m and 2 m) and a Valve Stand with a hand wheel.
+- MapMaker: a pointed library window, 4 m wide and 7.4 m high, and a turned gallery balustrade, 4 m long, each in several looks.
 - Collection and Character Select: characters stand at ease, feet a little apart with one ahead and the knees soft, instead of at attention.
 - Story: every sector is a row of mission cards with the briefing beside it, and each character stands on the card of the mission that earns it. The arrow keys walk all the cards.
 - Vex Scrapjaw now stands with the Machines in Character Select and the Collection.
