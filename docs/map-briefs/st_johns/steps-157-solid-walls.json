@@ -1,0 +1,120 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1157. The dorm bays' shut rooms (owner, 30 December): solid stone outside, plaster inside, in place of windows one cannot open into rooms nobody reaches"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_ki80jn7ntk",
+   "name": "shut",
+   "value": "wall",
+   "what": "cell 6, 1, floor 0, turn 1"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_2ls5ymrezs",
+   "name": "shut",
+   "value": "wall",
+   "what": "cell 6, 3, floor 1, turn 1"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_7mfvzrvurk",
+   "name": "shut",
+   "value": "wall",
+   "what": "cell -15, -10, floor 0, turn 0"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_qafubgr7py",
+   "name": "shut",
+   "value": "wall",
+   "what": "cell -12, -9, floor 0, turn 2"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_u2ewet59uc",
+   "name": "shut",
+   "value": "wall",
+   "what": "cell -16, -9, floor 1, turn 2"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_r9njdxq9rt",
+   "name": "shut",
+   "value": "wall",
+   "what": "cell -11, -10, floor 1, turn 0"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_8ko5gz8jen",
+   "name": "shut",
+   "value": "wall",
+   "what": "cell -15, -9, floor 2, turn 2"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_lmojxl69zk",
+   "name": "shut",
+   "value": "wall",
+   "what": "cell -12, -10, floor 2, turn 0"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_rpbkojdwi4",
+   "name": "shut",
+   "value": "wall",
+   "what": "cell 4, -11, floor 2, turn 0"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_u1764v8rzg",
+   "name": "shut",
+   "value": "wall",
+   "what": "cell 8, -11, floor 2, turn 0"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_kqiotkal2j",
+   "name": "shut",
+   "value": "wall",
+   "what": "cell 5, -7, floor 2, turn 1"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_e0vy881cwa",
+   "name": "shut",
+   "value": "wall",
+   "what": "cell 5, -5, floor 2, turn 1"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_5zc9plm57c",
+   "name": "shut",
+   "value": "wall",
+   "what": "cell 4, -11, floor 1, turn 0"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_0nw3y6zku9",
+   "name": "shut",
+   "value": "wall",
+   "what": "cell 8, -11, floor 1, turn 0"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_3gsofeql0q",
+   "name": "north",
+   "value": "upper",
+   "what": "Aldergrove: no arched head over the ground floor's solid wall"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_pxaod0uwjl",
+   "name": "north",
+   "value": "lower",
+   "what": "Aldergrove: none over the first floor's either"
+  }
+ ]
+}

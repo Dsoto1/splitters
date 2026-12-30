@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_wamgr6dyebepmbmi",
-      "revision": 219,
-      "contentHash": "sha256:523dbdc0ba23447a2ee4a0d12ce1e493c6e86bc15ac425228092ee2f67894406",
+      "versionId": "v_7qulh7cjvzmb7gor",
+      "revision": 220,
+      "contentHash": "sha256:0925dafdd12596208ad54159c05bf68c27ef1fc525252fd5f11d51a59d6fc847",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-30T16:57:27.873Z"
+      "releasedAt": "2026-12-30T17:29:51.194Z"
     },
     "category": "modern"
   },
@@ -40062,7 +40062,8 @@
           "roomDoors": "slim_room",
           "furniture": "set_door",
           "washstands": "paired",
-          "stone": "buff"
+          "stone": "buff",
+          "shut": "wall"
         }
       }
     },
@@ -40080,7 +40081,8 @@
           "roomDoors": "slim_room",
           "furniture": "set_door",
           "south": "cadets_four",
-          "stone": "buff"
+          "stone": "buff",
+          "shut": "wall"
         }
       }
     },
@@ -40236,7 +40238,8 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set_pair",
-          "washstands": "paired"
+          "washstands": "paired",
+          "shut": "wall"
         }
       }
     },
@@ -40255,7 +40258,8 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set_pair",
-          "washstands": "paired"
+          "washstands": "paired",
+          "shut": "wall"
         }
       }
     },
@@ -40293,7 +40297,8 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set_pair",
-          "washstands": "paired"
+          "washstands": "paired",
+          "shut": "wall"
         }
       }
     },
@@ -40350,7 +40355,8 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set_pair",
-          "washstands": "paired"
+          "washstands": "paired",
+          "shut": "wall"
         }
       }
     },
@@ -40388,7 +40394,8 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set_pair",
-          "washstands": "paired"
+          "washstands": "paired",
+          "shut": "wall"
         }
       }
     },
@@ -40407,7 +40414,8 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set_pair",
-          "washstands": "paired"
+          "washstands": "paired",
+          "shut": "wall"
         }
       }
     },
@@ -40818,7 +40826,8 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set_pair",
-          "washstands": "paired"
+          "washstands": "paired",
+          "shut": "wall"
         }
       }
     },
@@ -40866,7 +40875,8 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set_pair",
-          "washstands": "paired"
+          "washstands": "paired",
+          "shut": "wall"
         }
       }
     },
@@ -41167,7 +41177,8 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set_pair",
-          "washstands": "paired"
+          "washstands": "paired",
+          "shut": "wall"
         }
       }
     },
@@ -41199,7 +41210,8 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set_pair",
-          "washstands": "paired"
+          "washstands": "paired",
+          "shut": "wall"
         }
       }
     },
@@ -41253,7 +41265,8 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set_pair",
-          "washstands": "paired"
+          "washstands": "paired",
+          "shut": "wall"
         }
       }
     },
@@ -41493,7 +41506,8 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set_pair",
-          "washstands": "paired"
+          "washstands": "paired",
+          "shut": "wall"
         }
       }
     },
@@ -42516,7 +42530,8 @@
       "mirror": false,
       "overrides": {
         "options": {
-          "sides": "lower_south"
+          "sides": "lower_south",
+          "north": "upper"
         }
       }
     },
@@ -42544,7 +42559,8 @@
       "mirror": false,
       "overrides": {
         "options": {
-          "sides": "north"
+          "sides": "north",
+          "north": "lower"
         }
       }
     }

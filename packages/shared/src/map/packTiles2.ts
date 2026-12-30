@@ -390,7 +390,8 @@ function gothicTiles(): TileDefinition[] {
     roofStairCover(true),
     hallTowerFront(),
     windowHeads(),
-    windowHeads(true),
+    windowHeads('below'),
+    windowHeads('above'),
   ];
 }
 
@@ -1212,13 +1213,13 @@ function hallTowerFront(): TileDefinition {
  * Window Heads (the set piece Arched Window Heads; St. Jasper's Aldergrove Hall, 2026-12-29: "paired windows with arched heads down the
  * long wing"): over the two sash windows (4 m apart) in a cell's -z wall a low brick arch each with dark glass in it, so that the window
  * reads as an arched one. It hangs from the second cell over a two-floor hall (one right on the hall's roof would take its battlements away): on both
- * floors, or (`below`) on the lower one only. Looks only, a hand's breadth proud of a
+ * floors, or on one only (`below`, `above`). Looks only, a hand's breadth proud of a
  * built facade's brick frames.
  */
-function windowHeads(below = false): TileDefinition {
+function windowHeads(only?: 'below' | 'above'): TileDefinition {
   const out: Box[] = [];
   const [WALL, foot] = [-4, 3.0];
-  for (const floor of below ? [-12] : [-12, -8])
+  for (const floor of only === 'below' ? [-12] : only === 'above' ? [-8] : [-12, -8])
     for (const x of [-2, 2]) {
       // Steps of a low arch `w` to either side and `h` high, `d` before the wall.
       const arch = (w: number, h: number, n: number, d: number, material: string, tint: string) => {
@@ -1232,9 +1233,9 @@ function windowHeads(below = false): TileDefinition {
       out.push(trim(x - 0.03, floor + foot, WALL - 0.275, x + 0.03, floor + foot + 0.31, WALL), trim(x - 0.62, floor + foot - 0.03, WALL - 0.275, x + 0.62, floor + foot + 0.04, WALL));
     }
   return {
-    id: below ? 'gothic.window_heads_below' : 'gothic.window_heads',
+    id: only ? `gothic.window_heads_${only}` : 'gothic.window_heads',
     category: 'Vertical',
-    displayName: below ? 'Window Heads, lower floor' : 'Window Heads',
+    displayName: only === 'below' ? 'Window Heads, lower floor' : only === 'above' ? 'Window Heads, upper floor' : 'Window Heads',
     blurb: 'Low brick arches over a pair of sash windows, on the two floors 12 m and 8 m under it',
     cells: footprint(1, 1, 1),
     floors: [],
