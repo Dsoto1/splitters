@@ -32,10 +32,10 @@ function run(a: Announcer, from: number, to: number): void {
 describe('announcer', () => {
   it('ships a file for every line', () => {
     const lock = JSON.parse(readFileSync(fileURLToPath(new URL('../../../content/owner-audio.lock.json', import.meta.url)), 'utf8')) as { files: { file: string }[] };
-    expect(VOICE_LINES.length).toBe(40);
+    expect(VOICE_LINES.length).toBe(72);
     // Shipped but switched off (owner, 2026-11-23): never said, never loaded.
     expect([...DISABLED_LINES].sort()).toEqual(['blew_up_a_dog', 'botta_boi']);
-    expect(ACTIVE_LINES.length).toBe(38);
+    expect(ACTIVE_LINES.length).toBe(70);
     for (const id of DISABLED_LINES) expect([...HYPE_LINES, ...STREAK_LINES.values()]).not.toContain(id);
     for (const id of VOICE_LINES) {
       expect(lock.files.some((f) => f.file === `voice/${id}.ogg`)).toBe(true);
