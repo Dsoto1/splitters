@@ -43,8 +43,9 @@ What is new, and how looks of one piece differ in form:
 
 ## Against the old ones
 
-`tools/content/compare-pieces.mts`, 25 looks: the same boxes, the same ground for people. The area shots strike is within 3 %. The area that stops a rifle's
-round is within 9 %, but for the counter of upright boards (14 % less; the tool flags 15 %).
+`tools/content/compare-pieces.mts`, 27 looks (the shelves before their signs changed): the same boxes, the same ground for people. The area shots strike is within 3 %. The area that stops a rifle's
+round is within 10 %, but for the counter of upright boards (14 % less; the tool flags 15 %). For a submachine gun it is 14 % less on the stall and 16 % more
+on the end shelf.
 What lies on the stall stops no round, as before; its crates are bigger, so more of what one sees there lets shots through (17 % of what is drawn lies outside
 the boxes, the limit in the outside-boxes test is 17.5 %).
 
