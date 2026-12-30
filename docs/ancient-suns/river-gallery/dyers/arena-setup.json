@@ -2,7 +2,7 @@
  "name": "The Dyers’ Landing, arena (private preview)",
  "idSeed": 8209,
  "haze": 0.8,
- "mist": 0.35,
+ "mist": 0.45,
  "modes": [
   "core.tdm",
   "core.deathmatch",

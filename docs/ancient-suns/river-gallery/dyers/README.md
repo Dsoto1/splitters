@@ -15,6 +15,12 @@ All pictures come from a software renderer, at 08:00 on the map's clock (the fir
 
 ![The painting beside the walk](walk.jpg)
 
+The first walk on the left, the new one on the right, same camera, 08:00 and High. The house and the river moved, so the bank picture shows two different places:
+
+![The walk, before and after](walk-compare.jpg)
+
+[The way in, 12 seconds](walk-approach.mp4)
+
 The top right picture runs with lane A's river colour (`"tint": "#2a8f86", "bank": "soft"`), which needs a format number. The files here play without it.
 
 - The river fills the left side and bends behind the red dye house. A loaded boat, sunken steps, low rocks, and a stilt hut far off.
@@ -28,17 +34,24 @@ Jetty to clearing is 88 m (87 before). River width, depth and current are unchan
 
 ## The arena
 
-![Before and after](arena.jpg)
+The first arena on the left, the new one on the right: same camera, 08:00 and High for both. The first map was set to 08:00 in a copy, for the picture only.
 
-- The shelter on the landing is the red dye house now: the same walls, posts and openings, with band, panel, quoins and a hip roof.
-- The galleries and houses have the deeper red. The landing is paved, the bank and the shallows are sand, low rocks and tufts break the waterline.
-- Three cloths hang on a rail before the great rock, and bundles lie in the two boats.
+![The arena, before and after](arena.jpg)
 
-**Checked against the first arena:** the ground, the river, the boundary, all starts, flags and pickups are the same, and every prop stands where it stood.
+- The shelter on the landing is the red dye house now: the same walls, posts and openings, with a panel, quoins and a hip roof. Its jade band makes one step and runs round the corner posts.
+- **The river side:** sand in uneven bays, low rocks, half-sunk slabs, driftwood and tufts of grass break the water line. One paved way runs from the house to worn steps in the shallows.
+- **The view:** a stilt hut far off on the river, more mist, and a stepped pyramid over the far trees, seen from the steps. All of it stands outside the boundary.
+- Three cloths hang on a rail before the great rock, bundles lie in the two boats, the landing is paved, the red is deeper.
+
+**Checked by script against the first arena:** the ground, the river, the boundary, all starts, flags and pickups are the same. No prop moved.
+24 plants are gone: 20 on the far bank, in the gap for the pyramid, and four small ones where the paved way runs. None of them was cover.
 From the platform no start and no flag can be seen. The longest open line on the bank is 44 m, as before.
 
-**New things that a body or a shot can touch:** the cloth rail (2.4 m high, 3.2 m long, in front of the great rock), three jars, the bundles in the boats, low rocks
-along the water, and slabs whose edges stand up to about 40 cm over uneven ground. Band and panel stand about 20 cm out from the dye house's wall.
+**New things that a body or a shot can touch:** the cloth rail (2.4 m high, 3.2 m long, in front of the great rock), three jars, the bundles in the boats,
+sand and grass mounds up to about 15 cm, slabs whose edges stand up to about 40 cm over uneven ground, and the low rocks. The rocks rise 40 cm over the water at most.
+The shallows' floor lies deeper, so for someone wading a rock is up to 87 cm of cover.
+
+[The way in, 12 seconds](arena-approach.mp4)
 
 ## Tested
 
@@ -50,32 +63,32 @@ along the water, and slabs whose edges stand up to about 40 cm over uneven groun
 |---|---|---|
 | Walk, Team Deathmatch, 1 match | 4.5 s | 100 |
 | Walk, Deathmatch, 1 match | 0.6 s | 144 |
-| Arena, Team Deathmatch, 2 matches | 5.6 and 5.8 s | 59 and 76 |
-| Arena, Deathmatch, 2 matches | 0.4 and 0.6 s | 83 and 104 |
-| Arena, Capture the Flag, 2 matches | 4.8 and 6.6 s | 52 and 78 |
+| Arena, Team Deathmatch, 2 matches | 5.6 and 5.8 s | 63 and 71 |
+| Arena, Deathmatch, 2 matches | 0.4 and 0.6 s | 72 and 104 |
+| Arena, Capture the Flag, 2 matches | 4.8 and 7.2 s | 65 and 73 |
 
-The walk's matches ran before one start moved out of the stall. Deathmatch starts players close to each other, because it uses the team starts too.
+The walk's matches ran before one start moved out of the stall. Deathmatch's first hit is the same on the first arena (0.4 and 0.6 s, the same two matches), so it belongs to the mode's starts and not to these changes.
 
 | Cost, one player, software | First | New |
 |---|---|---|
-| Walk, High, draws at four places | 180 to 240 | 181 to 240 |
-| Arena, High, draws at three places | 217 to 223 | 224 to 228 |
-| Arena, High, triangles | 909,000 to 941,000 | 960,000 to 988,000 |
-| Arena, High, picture time | 1,117 to 1,150 ms | 1,100 to 1,150 ms |
-| Arena, Low, draws at three places | 128 to 156 | 130 to 156 |
+| Walk, High, draws at four places | 180 to 240 | 185 to 236 |
+| Arena, High, draws at four places | 217 to 224 | 221 to 242 |
+| Arena, High, triangles | 869,000 to 941,000 | 994,000 to 1,035,000 |
+| Arena, High, picture time | 1,117 to 1,167 ms | 1,083 to 1,250 ms |
+| Arena, Low, draws at three places | 128 to 156 | 130 to 157 |
 
-The walk's cost is from the build before the pyramid and the stall moved.
+The 242 is the look from the steps over the river, with the pyramid; the lead's limit is 240. The other three stay at 230 or less.
 
 ## What is weak
 
 - Today's water is white and striped on High. Lane A's colour cures most of it.
-- In the arena's bank the edge between sand and water is still one smooth line, and between sand and grass too. The low rocks are few.
-- The arena's river view has no far hut and no landmark.
+- In the arena a short stretch of the water line beside the boat is still smooth. The sand mounds show straight edges from close by.
+- The arena's pyramid is plain, and from the landing the trees and the house hide part of it.
 - The panel has only a pattern, there are no great roots, the cloths are boards, the walk's boat is short and round. These four pieces come next.
 - The leaves are dark. On Low there are no shadows, so the red is bright and flat.
 - MapMaker shows 2 warnings on the walk and 6 on the arena, no errors.
 
-**Not tested:** a real player, a real graphics card, two players on one screen, a moving approach.
+**Not tested:** a real player, a real graphics card, two players on one screen. The two films run at 10 pictures a second along a set line; they say nothing about the frame rate.
 
 To make them again (on main 59781be18): `PLAY=<walk|arena>-setup.json node --experimental-transform-types --no-warnings make.ts <walk|arena>-steps.json out.json`.
 Only the time of making differs. Earlier steps of the walk: [1](walk-step1.jpg), [2](walk-step2.jpg), [3](walk-step3.jpg), [the hours tried](walk-hours.jpg).
