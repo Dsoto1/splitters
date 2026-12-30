@@ -1,33 +1,55 @@
-# The Canyon: second draft
+# The Canyon: first version to play (private preview)
 
-From [Rockfall Canyon](../../../../maps/canyon.json) and [Coldwater Gulch](../../../../maps/coldwater_gulch.json). Both stay as they are. A draft to look at, on no list, format 82. Only the board's three places are dressed. The first plan (an oval round a hill, in a box of cliffs) is in this folder's history at 6a85ad8656.
+**The file: [the-canyon-1.json](the-canyon-1.json).** From [Rockfall Canyon](../../../../maps/canyon.json) and [Coldwater Gulch](../../../../maps/coldwater_gulch.json); both stay as they are. It plays in the game as it is today (map format 82), has its own name and id, and replaces nothing.
 
-![The board's three places: High on the left, Low on the right](three-places.jpg)
+Two garages face each other across a grassy valley. A farm track joins them. A dry stream bed (north) and old ruins (south) let you cross with less of the valley watching; the strong weapons lie there. Each base has a jeep, a buggy and a tank.
+
+![The board on the left, High in the middle, Low on the right](beside-the-board.jpg)
+
+1. Download the file.
+2. On the main menu, click **MAPMAKER**.
+3. Click **FILE**, then **Import file…**, and pick `the-canyon-1.json`. The bar at the top then says "The Canyon — Valley Road".
+4. Click **FILE**, then **Save**. In the window "Save your map", click **SAVE**.
+5. Click the small **▾** beside PLAY TEST and set Bots to **11 bots**.
+6. Click **▶ PLAY TEST** (or press F5). When "Click to fight" shows, click. It starts as Capture the Flag.
+7. To stop: **Esc**, then **BACK TO MAPMAKER**.
+8. Another day: **MAPMAKER**, **FILE**, **Open…**, and click "The Canyon — Valley Road".
+
+These steps were clicked through with this exact file on 30 December, on a build of the current game, without errors, up to "Click to fight" and back. Not tried on the public site.
+
+## Checked on this exact file
+
+- The map check finds nothing. MapMaker shows **2 warnings**, one per team: its starts are less than 20 m from its own flag, so in Capture the Flag it uses the farther half of them. That comes with the base's layout.
+- **Team Deathmatch**, 12 bots, 4 matches of 2 minutes, teams swapped for half: first shot at 10.4 to 13.6 s. 138 downs, Embers 74, Tide 64, none in the first 10 s. Stream bed and ruins see 34 % of them.
+- **Capture the Flag**, 12 bots, 2 matches of 3 minutes: first shot at 8.7 and 10.0 s, Embers 49 downs, Tide 57, none in the first 10 s. 44 % fall on the rise in the middle, 5 % in the stream bed and ruins: the flag run goes straight across. Captures were not counted.
+- **Vehicles:** all three once round both ways, no damage, never backed out. Jeep 10 s, buggy 14 to 17 s (once 10 m wide of the line), tank 19 s.
+- **No line into a start** from the ground or the ledge.
+- **Longest line** between two places one can walk to: 174 m, on the grass along the edges (185 before). Lines over 100 m are fewer by a quarter.
+- **High:** heaviest of five views 777,000 triangles (778,000 before), 135 to 164 draws. **Low:** at most 100 draws and 350,000 triangles.
 
 ![From above, north at the top](from-above.jpg)
 
-## The six points
+## What the land is made of
 
-1. **Valley, not a stadium.** The road winds up the valley and back, 8 m wide and closed for driving, close to the ruins in the south and under the ledge in the north. Road, rise and valley rocks are the same turned by half a circle.
-   **Not turned: the bases.** Turned by half a circle, one front would always face away from the sun, so they mirror each other instead. The ledge and stream bed (north) and the ruins and tower (south) are different places, off-centre to opposite sides.
-2. **Edge.** Cliffs in two to three steps, set back unevenly, with grass up to their feet. The east end is open to the mountains. No border setting was needed: the border is off and the cliffs are made with Plateau and Roughen.
-3. **Light.** Both fronts are turned 40 degrees to the south, a quarter to one in the afternoon. At 30 degrees the west front was only grazed. Warm stone, ochre cliffs, lighter grass with dry patches and flowers.
-4. **Covered ways.** Rocket launcher and shotgun in the stream bed, sniper rifle in the tower, marksman rifle and health in the ruins. In the open middle only grenades. Stream bed, ruins and tower now see 38 % of the downs (89 of 233, one of them a fall or own shot); in the first draft 13 %.
-5. **Side doors.** A turn in the wall behind each. No place on the ground or the ledge sees a start any more (it was 23 and 27 lines).
-6. **Cost.** High, heaviest of five views: 778,000 triangles, **6,000 over** the 772,000 asked for. Vehicles in the yard and their shadows are about half of it. Draws 130 to 155. Low: at most 99 draws and 334,000 triangles.
+- **Cliffs:** 382 flat blocks in courses, each too high to climb, in three pale tones of the concrete finish, before sand-coloured ground. Behind them and at the far backs the ground stays plain. The first 40 m were tried alone with 56 blocks, before above and after below, High left and Low right:
 
-## Tried on this file
+![The trial](cliff-trial.jpg)
 
-- **Team Deathmatch**, 12 bots, six matches of 2 minutes, teams swapped for half: first shot at 7.4 to 12.7 s, middle 12.0. Six more on the same layout before the last trimming: 9.6 to 13.4, middle 10.3. Downs here 232, Embers 111, Tide 121, none in the first 10 s.
-- **Vehicles:** all three kinds once round both ways, no damage, never backed out. Jeep 10 s, buggy 14 to 16 s, tank 19 s.
-- **Stuck moments:** 86 in 12 minutes, 230 in the first draft.
-- **Not tried again:** Capture the Flag.
+- `core.pbr_rock` is a mossy brick wall when one looks at it, so it is not used; neither is limestone, which shows square tiles.
+- **Road:** two wheel ruts from base to base, faint broken ones back past the ledge. The 8 m round stays as an invisible route for the drivers.
+- **Ruins and tower:** single big stones instead of slates. Walls lower, in four broken steps.
+- **New in the bases, not asked for:** one lamp in each start room. It was nearly dark.
 
 ## Still weak
 
-- **Long lines:** up to 185 m, from the grass at the cliffs' feet across the whole valley (145 m in the first draft, 196 m in Rockfall). Trees or a rock step there would cut them.
-- **The rock.** The ochre ground is rippled sand; on a cliff its waves show as a pattern. High mixes some green into it, Low does not, so the cliffs look different on the two. **Missing:** a ground material of pale layered rock. Rockfall Canyon's own cliffs would use it too.
-- The concrete looks like worn rock close by, as in The Annex.
-- The stair now runs along the base's north side. In front, its foot stood where the vehicles turn.
+- **Boulders are brown, not pale.** The props come only near black or brown, and a tint does not change them. **Missing:** a pale limestone variant of the round boulder. Rockfall Canyon would use it too.
+- From near by the cliffs look like cut stone more than grown rock; from the bases and the track they read as banks.
+- The sky has faint upright streaks low down, which come with the "Partly cloudy" picture.
+- The far mountains are lower and greyer than the board's.
+- Low shows the few green grass patches with straight edges.
 
-Files: [canyon.mts](canyon.mts) builds [draft-2.json](draft-2.json) through MapMaker's own commands.
+Made again through MapMaker's own commands:
+
+```bash
+packages/server/node_modules/.bin/tsx docs/handoffs/map-mergers/canyon/canyon.mts the-canyon-1.json
+```
