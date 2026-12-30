@@ -20,8 +20,9 @@
 |---|---|---|
 | Open, 2 m (`oak_open`): classrooms 23, offices 14, Harlan Pryce's centre 14, stair ends 3 | 54 | yes |
 | Open, 1.5 m (`oak_slim_open`): dorm rooms, 2 of them loose | 86 | yes |
+| Open, 1.5 m, in one piece with the room's furniture (`cadet_door`): dorm rooms | 30 | yes |
 | Open pairs at stair lobbies, porch and the officer's flat | 11 leaves | yes |
-| Shut (`cadet_door` 30, `oak_slim` 28, `oak` 4) | 62 | no |
+| Shut: 28 at the dorms' sealed rooms, 4 at offices in DeVarne | 32 | no |
 
 **The 54 of 2 m**, tried on a copy as played, all shut at the start:
 
@@ -35,8 +36,8 @@
 | Standing 5 s at a door | 2 | 4 |
 | Pressed again within 5 s; for nothing | 0; 0 | 2; 4 |
 
-Four bots from each side at each of the 54: all eight through at every one. They need no new engine work: the pieces (Classroom Bay, Admin Bay, Barracks Centre, Stair End Bay) would get a choice, Room doors: still or working. Draw calls were not measured; 70 doors cost 2 to 18 a picture on 29 December (docs/verify/2026-12-29-doors-82).
+Four bots from each side at each of the 54: all eight through at every one. They need no new engine work: the pieces (Classroom Bay, Admin Bay, Barracks Centre, Stair End Bay) would get a choice, Room doors: still or working. A door is sent to players only when it changes, and all of them with every full picture of the match. Draw calls were not measured; 70 doors cost 2 to 18 a picture on 29 December (docs/verify/2026-12-29-doors-82).
 
-**The 86 of 1.5 m** can't work today. A working door is 2 m or 3 m wide; bots pass a 1.5 m doorway only on a link that belongs to the still open leaf. It takes a third door size, a link that closes with the door, and work on the one-piece dorm rooms, whose walls are part of the floor tile. A new size probably needs a new map format number.
+**The 116 of 1.5 m** can't work today. A working door is 2 m or 3 m wide; bots pass a 1.5 m doorway only on a link that belongs to the still open leaf. It takes a third door size, a link that closes with the door, and work on the one-piece dorm rooms, whose walls are part of the floor tile. For 30 of them the leaf would first have to come out of the furniture piece again, which was made to save one prop a room: 30 props more, with 1,469 of 1,500 used. A new size probably needs a new map format number.
 
-**Recommendation:** the 54 first, as a choice of the pieces, open at the start: the halls look and play as now, and a player can shut a door. The 86 only once the 1.5 m size exists. The 62 shut ones stay as they are, since nothing lies behind them.
+**Recommendation:** the 54 first, as a choice of the pieces, open at the start: the halls look and play as now, and a player can shut a door. The 116 only once the 1.5 m size exists. The 28 at sealed rooms stay shut; what lies behind the 4 office doors I have not looked at.
