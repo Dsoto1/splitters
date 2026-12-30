@@ -11,7 +11,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { GripTune, ModelPoint, Foregrip, WeaponHold } from '@tiletrigger/shared';
 import type { CharacterInstance, Clip } from '../content/characters.ts';
 import { gripReport, handMarks, markAt, MARK, skinHandFrame, type PalmCues } from './handProbe.ts';
-import { meleeFist } from './meleeFist.ts';
+import { haftFist, meleeFist } from './meleeFist.ts';
 import { pairHold3p } from './pairView.ts';
 import { EVERY_FRAME, StepClock, blendAt, skinOnceOn, torsoMeasures, type AnimStep } from './animLod.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -3219,6 +3219,8 @@ export class CharacterAnimator {
         const slid = shieldArm3p.slideBack(shoulderL, at, new Vector3(0, 0, 1).applyRotationQuaternion(gripped.rot), reachL, room, scale);
         support = [grip.support![0], grip.support![1], grip.support![2] - slid];
         this.supportHold = { slid, back: null, under: null, short: Math.max(0, Vector3.Distance(shoulderL, point(gripped.pos, gripped.rot, support)) - reachL) / scale };
+        // (Turned once the shoulder is where it stays.)
+        if (grip.haft) this.haftHand(space, arms.l, Matrix.FromQuaternionToRef(gripped.rot, new Matrix()), 'l', this.ik);
       }
     } else if (grip.style === 'long' && grip.shoulder) {
       const shoulder = pos(arms.r.upper);
@@ -3366,7 +3368,10 @@ export class CharacterAnimator {
         if (post) {
           this.curl(space, arms.l, w * (tune?.curlL ?? 1), () => point(gripped!.pos, gripped!.rot, at), () => fistWrap(post, by, offGun));
           pointThumb(space, arms.l, gunDir(by, FIST.thumb), w);
-        } else this.curl(space, arms.l, w * supportCurl(grip) * (tune?.curlL ?? 1), () => point(gripped!.pos, gripped!.rot, at));
+        } else {
+          this.curl(space, arms.l, w * supportCurl(grip) * (tune?.curlL ?? 1), () => point(gripped!.pos, gripped!.rot, at));
+          if (grip.haft) pointThumb(space, arms.l, haftFist(by, 'l').thumb, w);
+        }
       }
     }
 
@@ -4007,6 +4012,8 @@ export class CharacterAnimator {
       const f = meleeFist(gunAxes(world), grip);
       turnHand(space, arms.r, f.fingers, f.palm, w);
     }
+    // (A two-handed haft: a fist of each.)
+    if (grip.haft) for (const side of ['r', 'l'] as const) this.haftHand(space, arms[side], world, side, w);
     // ...and a pistol's support hand, whatever its rig: it wraps the shooting hand. (The pistol hold below is a
     // two-handed one, for a gun's pistol grip: a one-handed hold, the Spear's shaft or the Medkit's handle, keeps the
     // close it had before it; turned and closed as a raked grip, their fingers stood straight off the shaft and the
@@ -4138,6 +4145,7 @@ export class CharacterAnimator {
     // hand whose fingertips are one surface it goes only as far from the middle finger as their skin allows.
     if (pistol && grip.support && arms.r.fingers[0]) this.unTorn(true, arms.r, 'r', () => layChain(space, arms.r.fingers[0]!, gunDir(gun, PISTOL.triggerFinger), w), this.withMiddle(arms.r));
     if (fist) pointThumb(space, arms.r, meleeFist(gun, grip).thumb, w);
+    else if (grip.haft) pointThumb(space, arms.r, haftFist(gun, 'r').thumb, w);
     if (supportAt && grip.support) {
       const elbowL = pos(arms.l.upper).subtract(outward.scale(0.1 * scale)).add(down.scale(0.4 * scale));
       solveArm(space, arms.l, supportAt, elbowL, w);
@@ -4159,6 +4167,7 @@ export class CharacterAnimator {
         closeHand(space, arms.l, cupAt ? w : w * supportCurl(grip), palmAt.add(palmSideWorld(arms.l).scale(arms.l.gripOffset * scale)), cupAt);
         if (pistol) pointThumb(space, arms.l, gunDir(gun, PISTOL.thumbL), w);
         else if (post) pointThumb(space, arms.l, gunDir(gun, FIST.thumb), w);
+        else if (grip.haft) pointThumb(space, arms.l, haftFist(gun, 'l').thumb, w);
       });
     } else if (this.fp && solo) {
       // Full body, one gun of a pair: the other hand's gun and arm are the view's.
@@ -4172,6 +4181,12 @@ export class CharacterAnimator {
       solveArm(space, arms.l, hang, s.add(new Vector3(0, -reach * 0.5, 0)).subtract(fwd.scale(reach * 0.5)), w);
     }
     this.gripMiss ={ r: Vector3.Distance(palmWorld(arms.r), gripAt) / scale, l: supportAt ? Vector3.Distance(palmWorld(arms.l), supportAt) / scale : 0 };
+  }
+
+  /** One fist turned onto a two-handed haft (haftFist). `weapon`: its world matrix. */
+  private haftHand(space: SkeletonSpace, arm: Arm, weapon: Matrix, side: 'l' | 'r', weight: number): void {
+    const f = haftFist(gunAxes(weapon), side);
+    turnHand(space, arm, f.fingers, f.palm, weight);
   }
 
   /** How far (model m) each palm ended up from where it was sent on the last external grip (tests and the grip tool). */
@@ -4972,7 +4987,7 @@ export interface ShieldArm3p {
   slideBack(shoulder: Vector3, at: Vector3, along: Vector3, reach: number, most: number, scale: number): number;
 }
 /** Which melee guard (ShieldArm3p.guard). */
-export type MeleeGuardKind = 'blade' | 'bladeShield' | 'spear' | 'spearKept' | 'spearShield';
+export type MeleeGuardKind = 'haft' | 'blade' | 'bladeShield' | 'spear' | 'spearKept' | 'spearShield';
 let shieldArm3p: ShieldArm3p | null = null;
 /** The hands and feet on a ladder's rungs (ladderPose.ts), installed by the match's view: out of the menu's first load. */
 let climbParts: ClimbParts | null = null;
@@ -5174,7 +5189,7 @@ export function solveArm(space: SkeletonSpace, arm: Arm, palmTarget: Vector3, po
  */
 const LONG_SUPPORT_CURL = 0.6;
 function supportCurl(grip: WeaponHold): number {
-  return grip.style === 'long' ? LONG_SUPPORT_CURL : 0.7;
+  return grip.style === 'long' ? LONG_SUPPORT_CURL : grip.haft ? 1 : 0.7;
 }
 
 /** The standing pass's share (1; the limb audit's before/after sets 0: `__grips.standLegs`). */

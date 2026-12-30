@@ -7,7 +7,7 @@ All gameplay numbers live in `content/weapons/*.json`, `content/throwables.json`
 | Slot | Weapon | Ammo | Second trigger (right mouse) |
 |---|---|---|---|
 | 1 | Knife | — | — |
-| 1 | Battle Axe (pickup) | Shells (12, for the barrel) | The axe swing (the blunderbuss comes first, on the trigger: 9 wide pellets, 2 loads, each loaded by hand from the shells) |
+| 1 | Battle Axe (pickup) | none | A heavy two-handed swing and a shove |
 | 2 | Pistol | Light rounds | — |
 | 3 | Assault Rifle | Rifle rounds | Underbarrel grenade (own ammo, 4 max) |
 | 4 | Shotgun | Shells | Both barrels (2 shells, 16 pellets) |
@@ -417,7 +417,7 @@ replaced are no longer built (the kit models stay the fallbacks).
 | Tactical Biohazard Goo Gun | Acid Blaster (the Goo Gun's until 2026-12-02) | 12k / 50k, 0.85 m, its tank lit; a long gun at the shoulder | its flip-ups, fitted |
 | Viking Freeze Ray Pistol | Freeze Ray | 10k / 40k, 0.36 m, grip raked 22°, its ice crystals lit | its nubs, fitted |
 | Tactical Combat Knife | Knife | 6k / 24k, 0.3 m; an untextured copy `guns/combat_knife_plain.glb` (`flat`) for tinted colour variants, not drawn yet | — |
-| Viking Battleaxe | Battle Axe | 10k / 40k, 0.8 m, its blade below the haft (the edge leads the cut); its alt shot's flash from the head | — |
+| Viking Battleaxe | Battle Axe | 10k / 40k, 0.8 m, its blade below the haft (the edge leads the cut) | — |
 | Mesoamerican Obsidian Spear | Spear, held and thrown | 12k / 40k, 2 m, gripped at z -0.35 as before | — |
 | MK2 Fragmentation Grenade | the Frag Grenade (the Military set keeps its M67) | 3k, 0.11 m tall | — |
 | AN-M8 HC Smoke Grenade | the Smoke Grenade (the Sci-fi set keeps its own) | 3k, 0.15 m tall | — |
@@ -916,8 +916,9 @@ is a weapon of its own).
   trigger, no ammunition, nothing to reload; like every plain blade it isn't
   dropped on death.
 - **Bots** value it at 0.45 for 0–2.5 m: they close in and swing.
-- In first person it is held in both hands, the head up ahead of them
-  (game/meleeView.ts `GUN_REST`).
+- It is held in both fists: in first person the head up ahead of them
+  (game/meleeView.ts `HAFT_REST`), in third person across the body
+  (game/shieldArm3p.ts `HAFT_GUARD_3P`).
 
 It answers "why pick this up?" with a two-hit kill up close that throws people
 off ledges.

@@ -2054,7 +2054,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       viewOffset: [0.24, -0.26, 0.42],
       tracer: '#ffd9a0',
       sound: 'fire.knife',
-      hold: { style: 'melee', grip: [0, 0.08, -0.28] },
+      hold: { style: 'melee', grip: [0, 0.08, -0.28], support: [0, 0.08, 0.02], haft: true },
       impactSound: 'impact.flesh.13',
     },
   },

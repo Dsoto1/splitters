@@ -32,6 +32,16 @@ export function meleeFist(gun: { up: Vector3; ahead: Vector3; right: Vector3 }, 
   return { fingers, palm, thumb };
 }
 
+/**
+ * A fist round a two-handed haft (WeaponHold.haft: the Battle Axe), first and third person: the right hand on the haft's
+ * right, the left on its left, both palms in, the fingers round its front, the way its blade hangs (-y), the thumb over
+ * them. (Held as a gun until 2026-12-30: the hands lay along the haft, open.)
+ */
+export function haftFist(gun: { up: Vector3; ahead: Vector3; right: Vector3 }, side: 'l' | 'r'): { fingers: Vector3; palm: Vector3; thumb: Vector3 } {
+  // (meleeFist's, `up` toward the fingers and `right` the way the palm faces.)
+  return meleeFist({ up: gun.up.scale(-1), ahead: gun.ahead, right: side === 'r' ? gun.right.scale(-1) : gun.right }, { edge: 'y' });
+}
+
 /** How far (rad) a fist's fingers point up the handle from square across it (a sword's diagonal grip). */
 export const MELEE_DIAGONAL = 0.6;
 /** meleeFist's thumb: how much toward the fingertips' side, how far on past the handle from the palm, how far along the handle. */
