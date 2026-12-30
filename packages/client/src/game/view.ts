@@ -251,6 +251,7 @@ import { uploadSpread, WARM_FAR_ROW, WARMUP_BODIES, warmupList, warmupPlaces } f
 import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
 import { nameNewShaders, type ShaderBuilt } from './shaderNames.ts';
 import { decodeBeside, lateImages, spreadImageUploads } from './lateUploads.ts';
+import { SwarmHeld } from './swarmHeld.ts';
 import { handMarksAhead } from './handProbe.ts';
 import { torsoSkinAhead } from './torsoSurface.ts';
 import { CharacterAnimator, useClimbPose, useShieldArm3p, type OneShot } from './characterAnimator.ts';
@@ -920,6 +921,8 @@ class SeatView {
   kickAmount = 0;
   /** The last kick was a melee weapon's barrel going off (a gun's recoil, heavier), not a swing. */
   kickShot = false;
+  /** The Swarm Launcher's shove and lights (swarmHeld.ts). */
+  readonly swarmHeld = new SwarmHeld();
   bobPhase = 0;
   /** Weapon bob strength (0..1), eased so starting or stopping doesn't pop the gun. */
   bobAmount = 0;
@@ -2355,6 +2358,7 @@ export class GameView {
       seat.cockpitInteriorRef?.update(null, null, null);
       seat.flashRig.dispose();
       seat.flashRig2?.dispose();
+      seat.swarmHeld.dispose();
       // (The star flashes' own materials: a mesh leaves its material behind. Their picture is everybody's and stays.)
       for (const flash of [seat.flash, seat.flash2]) flash?.material?.dispose(false, false);
       // (Its gun, arms, shield and flashes hang from its camera and go with it.)
@@ -5305,8 +5309,9 @@ export class GameView {
    * Position the viewmodel: offset, bob while moving, recoil, and dips for raising/reloading. `pair`: a pair is in
    * hand (dual wielding): the second gun's raise time (s) and how far into its own reload dip it is (0..1; `reload`
    * is then the first gun's own, each gun dipping out of view by itself).
+   * `rounds` in the gun, and how far through a reload it is (`refill` 0..1, null: none): the Swarm Launcher's lights.
    */
-  updateViewmodel(dt: number, o: { moving: boolean; raise: number; reload: number; hidden: boolean; ads?: number; speed?: number; pair?: { raise: number; reload: number } | null; braced?: boolean; shield?: string | null; shieldUp?: boolean; shieldLeft?: number }): void {
+  updateViewmodel(dt: number, o: { moving: boolean; raise: number; reload: number; hidden: boolean; ads?: number; speed?: number; pair?: { raise: number; reload: number } | null; braced?: boolean; shield?: string | null; shieldUp?: boolean; shieldLeft?: number; rounds?: number; refill?: number | null }): void {
     // A bipod's legs down crouched or prone (game/attachments.ts).
     if (this.viewmodel) setBraced(this.viewmodel.getChildTransformNodes(true).find((n) => n.name.startsWith('attachments_')), !!o.braced);
     const def = this.viewWeapon ? getWeapon(this.viewWeapon) : undefined;
@@ -5390,6 +5395,8 @@ export class GameView {
       z - kick * (melee ? -0.25 : 0.06 * heavy) * (1 - ads * 0.5),
     );
     this.viewRoot.rotation.set(aim.pitch - kick * (melee ? -0.6 : 0.12 * heavy) + tip, aim.yaw + (melee ? kick * 0.5 : 0), roll);
+    // The Swarm Launcher's own shove and its four lights (swarmHeld.ts: a picture only).
+    if (def.id === 'core.swarm' && up === 0 && perfOn('swarmlook')) this.seat.swarmHeld.step(dt, this.viewRoot, this.viewmodel, { rounds: o.rounds ?? def.magazine, magazine: def.magazine, done: o.refill ?? null, kick: this.kickAmount, share: (still / picture) * (1 - ads * 0.5), calm: reduceFlashing(), seen: !o.hidden, at: performance.now() });
     if (isLongMelee(def) && up === 0) {
       // A long melee weapon (meleeView.ts): placed by its grip so both hands show, raised at rest, swung on a pose
       // curve, drawn up from the shoulder; its barrel going off (the Battle Axe) brings it level to the aim with a
