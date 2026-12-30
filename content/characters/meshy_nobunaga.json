@@ -33,7 +33,11 @@
     "feet": true,
     "hands": {
       "l": {
-        "thumb": false
+        "thumb": false,
+        "mitten": true
+      },
+      "r": {
+        "mitten": true
       }
     }
   }
