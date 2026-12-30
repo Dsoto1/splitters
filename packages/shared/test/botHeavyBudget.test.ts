@@ -8,6 +8,9 @@ import { FitCheck, vehicleRouteFits } from '../src/bots/vehicles.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
+/** The bots' look (named: left to the match, the seed deals one by the character list, and a new character changes the test). */
+const LOOK = { look: 'core.vietnamsoldier' };
+
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 /** Flat ground at y 0, open everywhere except a wall across the way at x = `wallAt` (none: Infinity). */
@@ -59,7 +62,7 @@ describe('heavy bot calls on a budget (fix 8)', () => {
     // allowance (and one sample) in a tick, and the checks finish. (Seed 43: 3 checks or more however the bots are dealt;
     // with 42 and both sides dealt alike, SIDE-MIX, nobody thinks of driving in these 40 s.)
     const dealer = new ProfileDealer();
-    for (let i = 0; i < 32; i++) match.addBot(`b${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true);
+    for (let i = 0; i < 32; i++) match.addBot(`b${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true, LOOK);
     let started = 0;
     let done = 0;
     let spentMost = 0;
@@ -97,7 +100,7 @@ describe('heavy bot calls on a budget (fix 8)', () => {
       return boxClear(...a);
     };
     const dealer = new ProfileDealer();
-    for (let i = 0; i < 16; i++) match.addBot(`b${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true);
+    for (let i = 0; i < 16; i++) match.addBot(`b${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true, LOOK);
     let most = 0;
     let driving = 0;
     for (let t = 0; t < TICK_RATE * 60; t++) {

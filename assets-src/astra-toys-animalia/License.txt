@@ -1,0 +1,13 @@
+Tile Trigger character paintings: two Toys and three Animalia
+
+Paintings of the game's own characters Billy FunFun and Suzy FunFun (the FunFun Dolls line), Harlow Barksdale, Dee
+Bellylaff and Tonkazan, for the Characters page and the menu's main page. Astra (GPT) made them for the owner with OpenAI
+image generation, after the owner's own models of the five. The owner approved them on 2026-12-30.
+
+They belong to the Tile Trigger owner and ship as part of the game (licence "Owned" in content/character-art.json and
+the provenance ledger). Only what tools/content/character-art.mjs makes of them ships: a backdrop and a tile each.
+
+What was handed off, and what the pictures are made from, are full-size PNGs (1672 x 941), which aren't in this branch.
+They are in the repository's history only, at commit ef74d1611f8454d140d7ce6af7b43383d8f1f3bc, in
+docs/handoffs/toys-animalia (git fetch origin ef74d1611f8454d140d7ce6af7b43383d8f1f3bc); content/character-art.json has
+the sha256 of each, as the hand-off's own list (character-crops.json) does.

@@ -15,6 +15,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: Arched Window Heads, brick arches over the paired windows of a two-floor dorm bay, on both sides or one.
 - MapMaker: the Stair End Bay with Tower has a second front, a low porch with a brick arch between a round turret and the square tower, whose top is closed with a metal cap.
 - Three new Historical characters: William Wallace, Oda Nobunaga and Wolfgang Amadeus Mozart.
+- Five new characters: Billy and Suzy FunFun (Toys), Harlow Barksdale, Dee Bellylaff and Tonkazan (Animals).
 - Big fights: a fighter raising or lowering a handgun no longer has every finger worked out anew in each picture.
 - Swarm Launcher: its rockets show their fins behind a narrow white and orange flame and leave thin grey trails that follow their turns, and each volley leaves with four flames at the tubes. In your hands it kicks back a little harder, and its four lights show the volleys left: one goes out with each, and the reload fills them again. The Bamboo Rockets look as before.
 - Collection and Character Select: characters stand at ease, feet a little apart with one ahead and the knees soft, instead of at attention.
