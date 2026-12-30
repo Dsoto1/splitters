@@ -141,8 +141,9 @@ export const rangeHoodMesh = piece((m, seed, size, g, look, level) => {
   const joint = hex(look.joint);
   const r = rng(seed);
   const [y0, y1, y2] = [g.tiles, g.rim, g.rim + 0.16];
-  // The tiles: a grouted sheet, each tile a little proud of it.
-  box(m, [-X, y0, -Z], [X, y1 + 0.05, -Z + 0.012], level === 0 ? joint : mix3(joint, tile, 0.85), ['nz']);
+  // The tiles: a grouted sheet, each tile a little proud of it. (The sheet goes down to the floor behind the ranges: a piece is set on its lowest
+  // point, and one that began over the ranges was drawn stretched, its hood 0.6 m too low.)
+  box(m, [-X, 0, -Z], [X, y1 + 0.05, -Z + 0.012], level === 0 ? joint : mix3(joint, tile, 0.85), ['nz']);
   if (level === 0) {
     const [tw, th] = [w / 20, 0.105];
     const rows = Math.floor((y1 - y0) / th);
@@ -335,6 +336,7 @@ export const coldRoomMesh = piece((m, seed, size, g, look, level) => {
     m.boxes = [
       [-X, 0, -Z, -X + T, h, Z], [X - T, 0, -Z, X, h, Z], [-X + T, 0, -Z, X - T, h, -Z + T],
       [-X + T, 0, Z - T, -O, h, Z], [O, 0, Z - T, X - T, h, Z], [-O, oh, Z - T, O, h, Z],
+      [-O - co, 0, cz, ci - O, oh + co, Z], [O - ci, 0, cz, O + co, oh + co, Z], [ci - O, oh - ci, cz, O - ci, oh + co, Z],
       [-X + T, h - T, -Z + T, X - T, h, Z - T], [-X + T, 0, -Z + T, X - T, 0.02, Z],
       [-rx, 0.02, rz0, rx, rh, rz1], [-0.75, fy0, -Z + T, 0.75, fy1, fz],
     ];
