@@ -1,4 +1,4 @@
-import { MAP_FORMAT_VERSION, MAX_FACTIONS, MAX_MAP_LOOK_DEFS, RESOURCE_BUDGETS, SetPieceLookDef, buildingStyles, loadMap, logicFormatProblem, isPropGroup, looksOf, mapFormatIssues, newId, utf8Length, parseSetPiece, playableModes, serializeMap, stampMapRelease, type MapDocument, type SetPieceDefinition, type ValidationIssue } from '@tiletrigger/shared';
+import { MAP_FORMAT_VERSION, MAX_FACTIONS, MAX_MAP_LOOK_DEFS, RESOURCE_BUDGETS, SetPieceLookDef, buildingStyles, loadMap, logicFormatProblem, isPropGroup, looksOf, mapFormatIssues, newId, utf8Length, parseSetPiece, playableModes, serializeMap, stampMapRelease, type MapDocument, type SetPieceDefinition, type ValidationIssue , NEWER_BUILD, lookNeeds, pieceNeeds, unwrapped, wrapped } from '@tiletrigger/shared';
 import {
   deleteDraft,
   deleteLocalMap,
@@ -308,16 +308,24 @@ function storedSetPieces(): StoredSetPiece[] {
   }
 }
 
-const storedId = (s: StoredSetPiece): unknown => (s.def as { id?: unknown } | null)?.id;
+/** The first of each id. */
+const newestOfEach = <T>(list: readonly T[], id: (x: T) => string): T[] => [...new Map([...list].reverse().map((x) => [id(x), x])).values()].reverse();
+const storedId = (s: StoredSetPiece): unknown => (unwrapped('def', s.def).value as { id?: unknown } | null | undefined)?.id;
 
-/** The library's pieces, newest first; each is read as untrusted data (one that no longer parses is left out). */
+/**
+ * The library's pieces, newest first; each is read as untrusted data. One that no longer parses, or needs a newer build
+ * (map/needs.ts), is left out and stays stored as it is. Of two of one id (an older page of this browser couldn't see the
+ * first and made another) the newest is the one.
+ */
 export function listSetPieces(): { def: SetPieceDefinition; savedAt: string }[] {
   const out: { def: SetPieceDefinition; savedAt: string }[] = [];
   for (const s of storedSetPieces()) {
-    const r = parseSetPiece(s.def);
+    const { value, newer } = unwrapped('def', s.def);
+    if (newer !== null) continue;
+    const r = parseSetPiece(value);
     if (r.ok && r.def.id.startsWith('local.')) out.push({ def: r.def, savedAt: String(s.savedAt ?? '') });
   }
-  return out.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  return newestOfEach(out.sort((a, b) => b.savedAt.localeCompare(a.savedAt)), (s) => s.def.id);
 }
 
 /** Whether the library can take this piece: one already there (an update) always can, a new one while it has room. */
@@ -335,7 +343,7 @@ export function saveSetPiece(def: SetPieceDefinition): boolean {
   const list = storedSetPieces();
   const rest = list.filter((s) => storedId(s) !== def.id);
   if (rest.length === list.length && list.length >= SET_PIECE_LIBRARY_MAX) return false;
-  return set(SET_PIECES_KEY, JSON.stringify([{ def, savedAt: new Date().toISOString() }, ...rest]));
+  return set(SET_PIECES_KEY, JSON.stringify([{ def: wrapped('def', def, pieceNeeds(def)), savedAt: new Date().toISOString() }, ...rest]));
 }
 
 /** What to say when a new piece won't fit. */
@@ -360,11 +368,14 @@ export function officialSetPiece(def: SetPieceDefinition): Record<string, unknow
 /**
  * A piece's own file: the definition as it is and, beside its fields (`looks`), the styles of your own it names, so it
  * looks the same in another browser. `looks` are the ones there are, the map's before your library's: the first of an
- * id is the one. (A build from before 2026-12-22 reads the piece and leaves them.)
+ * id is the one. (A build from before 2026-12-22 reads the piece and leaves them.) A piece, or a style with it, that an older
+ * build would cut goes wrapped (map/needs.ts), its styles beside it, and that build imports nothing.
  */
 export function setPieceFile(def: SetPieceDefinition, looks: Iterable<SetPieceLookDef> = []): string {
   const own = [...new Map([...looksOf(def, looks)].reverse().map((l) => [l.id, l])).values()].reverse();
-  return `${JSON.stringify(own.length ? { ...def, looks: own } : def, null, 2)}\n`;
+  const needs = Math.max(pieceNeeds(def) ?? 0, ...own.map((l) => lookNeeds(l) ?? 0));
+  const beside = own.length ? { looks: own } : {};
+  return `${JSON.stringify(needs ? { ...(wrapped('piece', def, needs) as object), ...beside } : { ...def, ...beside }, null, 2)}\n`;
 }
 
 /**
@@ -400,12 +411,15 @@ export async function importSetPieceFile(file: File): Promise<{ defs: SetPieceDe
   // CL01: a file holds at most a full library's worth; the rest is named, not dropped quietly.
   if (list.length > SET_PIECE_LIBRARY_MAX) problems.push(`pieces ${SET_PIECE_LIBRARY_MAX + 1}–${list.length} left out: one file brings in at most ${SET_PIECE_LIBRARY_MAX}`);
   list.slice(0, SET_PIECE_LIBRARY_MAX).forEach((item, i) => {
-    const o = item && typeof item === 'object' ? (item as Record<string, unknown>) : null;
-    const local = o && typeof o.id === 'string' ? { ...o, id: o.id.replace(/^setpiece\./, 'local.'), family: o.family ?? family ?? 'custom' } : item;
+    const { value, newer } = unwrapped('piece', item);
+    if (newer !== null) return void problems.push(`piece ${i + 1}: ${NEWER_BUILD}`);
+    const o = value && typeof value === 'object' ? (value as Record<string, unknown>) : null;
+    const beside = (item as { looks?: unknown } | null)?.looks;
+    const local = o && typeof o.id === 'string' ? { ...o, id: o.id.replace(/^setpiece\./, 'local.'), family: o.family ?? family ?? 'custom' } : value;
     const r = parseSetPiece(local);
     if (!r.ok) return void problems.push(`piece ${i + 1}: ${r.problems.slice(0, 3).join('; ')}`);
     defs.push(r.def);
-    const came = (Array.isArray(o?.looks) ? o.looks.slice(0, MAX_MAP_LOOK_DEFS) : []).map((l) => SetPieceLookDef.safeParse(l));
+    const came = (Array.isArray(beside) ? beside.slice(0, MAX_MAP_LOOK_DEFS) : []).map((l) => SetPieceLookDef.safeParse(l));
     for (const l of looksOf(r.def, came.flatMap((l) => (l.success ? [l.data] : [])))) if (!looks.has(l.id)) looks.set(l.id, l);
     const bad = came.filter((l) => !l.success).length;
     if (bad) problems.push(`${r.def.displayName}: ${bad} of its styles can’t be read`);
@@ -477,16 +491,17 @@ function storedLooks(): StoredLook[] {
   }
 }
 
-const storedLookId = (s: StoredLook): unknown => (s.look as { id?: unknown } | null)?.id;
+const storedLookId = (s: StoredLook): unknown => (unwrapped('look', s.look).value as { id?: unknown } | null | undefined)?.id;
 
-/** Your looks, newest first; each read as untrusted data (one that no longer parses is left out). */
+/** Your looks, newest first; each read as untrusted data (one that no longer parses, or needs a newer build, is left out, as listSetPieces does). */
 export function listLooks(): { look: SetPieceLookDef; savedAt: string }[] {
   const out: { look: SetPieceLookDef; savedAt: string }[] = [];
   for (const s of storedLooks()) {
-    const r = SetPieceLookDef.safeParse(s.look);
-    if (r.success) out.push({ look: r.data, savedAt: String(s.savedAt ?? '') });
+    const { value, newer } = unwrapped('look', s.look);
+    const r = SetPieceLookDef.safeParse(value);
+    if (newer === null && r.success) out.push({ look: r.data, savedAt: String(s.savedAt ?? '') });
   }
-  return out.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  return newestOfEach(out.sort((a, b) => b.savedAt.localeCompare(a.savedAt)), (s) => s.look.id);
 }
 
 /** Whether your styles can take this one: one already there (an update) always can, a new one while there is room. */
@@ -503,7 +518,7 @@ export function saveLook(look: SetPieceLookDef): boolean {
   const list = storedLooks();
   const rest = list.filter((s) => storedLookId(s) !== look.id);
   if (rest.length === list.length && list.length >= LOOK_LIBRARY_MAX) return false;
-  return set(LOOKS_KEY, JSON.stringify([{ look, savedAt: new Date().toISOString() }, ...rest]));
+  return set(LOOKS_KEY, JSON.stringify([{ look: wrapped('look', look, lookNeeds(look)), savedAt: new Date().toISOString() }, ...rest]));
 }
 
 /** What to say when a new style won't fit. */
@@ -529,7 +544,7 @@ export function keepLooksOf(defs: readonly SetPieceDefinition[], looks: Iterable
   const fresh = worn.filter((l) => !yours.has(l.id));
   const kept = fresh.filter((l) => saveLook(l));
   const left = fresh.filter((l) => !kept.includes(l));
-  const values = (l: SetPieceLookDef) => JSON.stringify(SetPieceLookDef.parse(l).roles);
+  const values = (l: SetPieceLookDef) => { const { roles, building } = SetPieceLookDef.parse(l); return JSON.stringify([roles, building]); };
   const other = worn.filter((l) => yours.has(l.id) && values(yours.get(l.id)!) !== values(l));
   const its = (l: readonly SetPieceLookDef[]) => `${defs.length > 1 ? 'their' : 'its'} style${l.length > 1 ? 's' : ''} ${quoted(l.map((x) => x.displayName))}`;
   const note = [
@@ -550,7 +565,8 @@ export function deleteLookQuestion(look: SetPieceLookDef, pieces: Iterable<SetPi
 
 /** Rename a look in your library (its id and place in the list stay). */
 export function renameLook(id: string, displayName: string): boolean {
-  return set(LOOKS_KEY, JSON.stringify(storedLooks().map((s) => (storedLookId(s) === id ? { ...s, look: { ...(s.look as object), displayName } } : s))));
+  const named = (look: unknown) => ({ ...(look as object), displayName });
+  return set(LOOKS_KEY, JSON.stringify(storedLooks().map((s) => (storedLookId(s) !== id ? s : { ...s, look: unwrapped('look', s.look).value === s.look ? named(s.look) : { ...(s.look as object), look: named((s.look as { look: unknown }).look) } }))));
 }
 
 export function deleteLook(id: string): void {

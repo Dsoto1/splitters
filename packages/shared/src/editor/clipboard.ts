@@ -8,6 +8,7 @@ import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { freshCopies, type MapItems } from './copyItems.ts';
 import { addGroupsCommand, copiedGroups, wholeGroups } from './groups.ts';
+import { lookNeeds, pieceNeeds } from '../map/needs.ts';
 import { addLooksCommand, looksWorn } from './mapLooks.ts';
 import { putPastedDown, risenPieces, seatedThere, stoodOf } from './moveThings.ts';
 import { checkLayout, levelName, placementCells, type Selection } from './operations.ts';
@@ -31,7 +32,8 @@ export const PASTE_ACROSS_THEMES = true;
 
 export const MapClipboard = z.object({
   format: z.literal(CLIPBOARD_FORMAT),
-  version: z.literal(1),
+  /** 2: it holds something a build from before the wall mark and own styles' trim would drop (map/needs.ts); that build reads no copy. */
+  version: z.union([z.literal(1), z.literal(2)]),
   /** Where it was copied from. */
   from: z.object({ mapId: z.string().max(64), mapName: z.string().max(80), theme: z.string().max(64), cellSize: z.number().positive(), levelHeight: z.number().positive() }),
   /** The cell and level the copy is placed by. */
@@ -79,16 +81,17 @@ export function copySelection(doc: MapDocument, sel: Selection, catalog: TileCat
   const stood = stoodOf(doc, sel, entities, catalog, library);
   const setPieceDefs = (doc.setPieceDefs ?? []).filter((d) => used.has(d.id));
   const worn = looksWorn(setPieces, setPieceDefs);
+  const lookDefs = (doc.lookDefs ?? []).filter((l) => worn.has(l.id));
   return {
     format: CLIPBOARD_FORMAT,
-    version: 1,
+    version: setPieceDefs.some(pieceNeeds) || lookDefs.some(lookNeeds) ? 2 : 1,
     from: { mapId: doc.metadata.id, mapName: doc.metadata.name, theme, cellSize, levelHeight },
     anchor,
     tiles,
     entities,
     setPieces,
     setPieceDefs,
-    lookDefs: (doc.lookDefs ?? []).filter((l) => worn.has(l.id)),
+    lookDefs,
     groups: wholeGroups(doc.groups, ids),
     ...(stood ? { stood } : {}),
   };
@@ -113,7 +116,7 @@ export function pasteRefusal(doc: MapDocument, clip: MapClipboard): string | nul
   }
   for (const l of clip.lookDefs) {
     const mine = doc.lookDefs?.find((x) => x.id === l.id);
-    if (mine && JSON.stringify(mine.roles) !== JSON.stringify(l.roles)) return `${from}: it wears your look ${l.displayName} (${l.id}), and this map has a different look of that name`;
+    if (mine && JSON.stringify([mine.roles, mine.building]) !== JSON.stringify([l.roles, l.building])) return `${from}: it wears your look ${l.displayName} (${l.id}), and this map has a different look of that name`;
   }
   return null;
 }

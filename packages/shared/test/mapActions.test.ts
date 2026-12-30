@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { applyBrush, buildMapGeometry, builtInSetPieces, placePropGroupCommand, propGroupFromSelection, SetPieceDefinition, cellGround, coreCatalog, ENTITY_ROWS, GROUND_MATERIALS, isCoveredTile, LEGACY_PACK_PROPS, LEGACY_PACK_TILES, loadMap, MapActions, MapPath, newMapDocument, newTerrain, pathGeometry, presetTiles, terrainHeightAt, type MapDocument, type MapStep, type TerrainData } from '../src/index.ts';
+import { applyBrush, buildMapGeometry, builtInSetPieces, placePropGroupCommand, propGroupFromSelection, SetPieceDefinition, cellGround, coreCatalog, ENTITY_ROWS, GROUND_MATERIALS, isCoveredTile, LEGACY_PACK_PROPS, LEGACY_PACK_TILES, loadMap, MapActions, MapPath, newMapDocument, newTerrain, OPENING_STYLES, serializeMap, pathGeometry, presetTiles, terrainHeightAt, type MapDocument, type MapStep, type TerrainData } from '../src/index.ts';
 import { vehicleGuides } from '../src/bots/guides.ts';
 import { stepChanges, type StepChanges } from './stepChanges.ts';
 
@@ -909,5 +909,60 @@ describe('MapActions: bot hints (the Bot hints tool, Y)', () => {
     maker.step({ op: 'breakwalls', id: tile });
     expect(maker.doc.classicStructure.tiles[0]!.breakWalls).toEqual({});
     expect(() => maker.step({ op: 'breakwalls', id: maker.doc.entities[0]!.id })).toThrow('tiles and set pieces');
+  });
+});
+
+describe('a step that names what doesn’t exist', () => {
+  const house = () => {
+    const m = new MapActions(newMapDocument('house', new Date(0)));
+    m.step({ op: 'room', rect: [10, 10, 12, 11] });
+    return m;
+  };
+  it('is refused, with the names there are, and changes nothing: the map could not be drawn or opened after it', () => {
+    const m = house();
+    m.step({ op: 'opening', edge: [10, 10, 'S'], style: 'door' });
+    const before = serializeMap(m.doc);
+    for (const [step, says] of [
+      [{ op: 'opening', edge: [11, 10, 'S'], style: 'window_wide' }, /no opening "window_wide": .*\bwindow, windows\b/],
+      [{ op: 'opening', edge: [11, 10, 'Q'], style: 'window' }, /no side "Q": N, E, S, W/],
+      [{ op: 'wall', edges: [[11, 10, 'E']], style: 'thick' }, /no wall "thick": wall, none/],
+      [{ op: 'stair', bay: [11, 10], kind: 'escalator' }, /no stair "escalator": straight, l, u/],
+      [{ op: 'door', edge: [10, 10, 'S'], kind: 'trapdoor' }, /no door "trapdoor": sliding/],
+    ] as const) {
+      expect(() => m.step(step as never), JSON.stringify(step)).toThrow(says);
+      expect(serializeMap(m.doc)).toBe(before);
+    }
+  });
+
+  it('Save as my style and its Trim…, as steps: the building wears it, and what is misnamed is refused', () => {
+    const m = house();
+    const id = m.doc.setPieces![0]!.id;
+    m.step({ op: 'dress', id, dress: { style: 'imperial' } });
+    expect(() => m.step({ op: 'styletrim', style: 'my_hall', damp: 'light' })).toThrow('none saved yet');
+    expect(m.step({ op: 'savestyle', id, name: 'Jade hall' })).toBe('saved my_jade_hall ("Jade hall")');
+    expect(m.step({ op: 'styletrim', style: 'Jade hall', band: 'Jade Stepped Band', damp: 'medium', cornice: 'role:trim' })).toContain('frieze');
+    const trim = m.doc.lookDefs![0]!.building!.trim!;
+    expect([trim.frieze, trim.damp, trim.cornice, !!trim.sills]).toEqual([{ material: 'core.jade_band' }, { role: 'stone' }, { role: 'trim' }, true]);
+    m.step({ op: 'styletrim', style: 'my_jade_hall', damp: null, drop: ['plinth'] });
+    expect(m.doc.lookDefs![0]!.building!.trim).not.toHaveProperty('plinth');
+    expect(() => m.step({ op: 'styletrim', style: 'my_jade_hall', drop: ['crown'] })).toThrow('no trim "crown": course');
+    expect(m.doc.lookDefs![0]!.building!.trim).not.toHaveProperty('damp');
+    for (const [step, says] of [[{ damp: 'soaked' }, 'no damp "soaked": light, medium, strong'], [{ band: 'gold leaf' }, 'no material gold leaf'], [{ cornice: 'role:glass' }, 'no role "glass"'], [{ damp: null }, 'has that trim already']] as const) expect(() => m.step({ op: 'styletrim', style: 'my_jade_hall', ...step })).toThrow(says);
+    expect(loadMap(serializeMap(m.doc), undefined, { forEditing: true }).ok).toBe(true);
+  });
+
+  it('every opening there is still goes in, and the map opens again', () => {
+    for (const style of OPENING_STYLES) {
+      const m = house();
+      // (A wide one stands at a bay corner, over two bays.)
+      const put = (corner: boolean) => m.step({ op: 'opening', edge: [11, 10, 'S'], style, corner });
+      try {
+        put(false);
+      } catch (e) {
+        expect((e as Error).message, style).toContain('Too wide for one bay');
+        put(true);
+      }
+      expect(loadMap(serializeMap(m.doc), undefined, { forEditing: true }).ok, style).toBe(true);
+    }
   });
 });
