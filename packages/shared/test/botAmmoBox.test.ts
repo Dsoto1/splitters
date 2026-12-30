@@ -3,6 +3,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { initPhysics, rulesForMode, type MapDocument } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
+import { getWeapon, weaponCode } from '../src/sim/weapons.ts';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES } from '../src/bots/profile.ts';
 import type { Vec3 } from '../src/math.ts';
 import { makeMap } from './helpers.ts';
@@ -83,4 +84,34 @@ describe('bots and the Ammo Box', () => {
       }
     }
   }, 60_000);
+
+  /** Past a box, close by, with a rifle and a pistol: whether it stops there to refill. `seen`: it has just lost sight of an enemy. */
+  const stops = (rifle: [number, number], pistol: number, seen = false) => {
+    const { m, c, step } = alone(yard(0), 2, { x: 7, y: 0.02, z: 13.2 });
+    const goal = { x: 25, y: 0, z: 13.2 };
+    (m as unknown as { botGoal(c: Combatant): unknown }).botGoal = () => ({ pos: goal, radius: 1, push: true });
+    const def = getWeapon('core.rifle');
+    c.weapons.set(weaponCode(def), { ...[...c.weapons.values()][0]!, def, mag: rifle[0], reserve: rifle[1] });
+    c.throwable = { kind: 'frag', count: 1 };
+    let held = false;
+    for (let k = 0; k < 900 && !held && c.move.pos.x < 24; k++) {
+      for (const w of c.weapons.values()) if (w.def.id === 'core.pistol') w.reserve = pistol;
+      if (seen) Object.assign(c.bot!, { lastTargetTick: (m as unknown as { tick: number }).tick });
+      step();
+      held = !!c.hold;
+    }
+    m.destroy();
+    return held;
+  };
+
+  it('stop at one they pass for a gun that is short, not for a pistol beside a full rifle, nor for one a third full', () => {
+    expect(stops([30, 20], 96), 'rifle short').toBe(true);
+    expect(stops([30, 180], 24), 'only the pistol short').toBe(false);
+    expect(stops([30, 60], 96), 'rifle a third full, as it is picked up').toBe(false);
+  });
+
+  it('with an enemy only just out of sight they stand there only when they have nothing left to load', () => {
+    expect(stops([30, 20], 96, true), 'a few rounds left').toBe(false);
+    expect(stops([0, 0], 0, true), 'nothing left').toBe(true);
+  });
 });

@@ -3402,10 +3402,14 @@ export class BotBrain {
     return c.score * 2.4 * (health ? 1.6 : 1);
   }
 
-  /** Short enough to resupply (an ammo box, a Supply Buggy): any gun under half its reserve, or no grenades. */
+  /**
+   * Short enough to resupply (an ammo box, a Supply Buggy): a gun as short as it would come for (shortGuns), or no
+   * grenades. It stands a second and a half for it: with an enemy in sight or only just out of it, only with nothing
+   * left to load.
+   */
   private wantsResupply(view: BotWorldView): boolean {
-    if (view.inventory.some((w) => w.def.reserveMax > 0 && w.reserve < w.def.reserveMax / 2)) return true;
-    return view.throwable === null;
+    if (view.tick - this.lastTargetTick < TICK_RATE) return nothingToLoad(view.inventory);
+    return shortGuns(view.inventory).length > 0 || view.throwable === null;
   }
 
   /** The best pickup within `within` m that a route reaches, with its score (bestPickup's), or null. */
@@ -9806,6 +9810,21 @@ export function pickupUrgent(e: ItemEffect, need: number, me: CombatantView, bes
 }
 
 /**
+ * The guns a bot is short of rounds for: under a third of their reserve. A sidearm only while it carries no better gun
+ * with rounds: everybody starts with a quarter of the pistol's, and bots stopped at every box for it, a full rifle in hand.
+ */
+function shortGuns(inventory: readonly InventoryView[]): InventoryView[] {
+  const better = bestLoadedGun(inventory) > SIDEARM;
+  return inventory.filter((w) => w.def.magazine > 0 && w.reserve < w.def.reserveMax / 3 && !(better && w.def.botDesirability <= SIDEARM));
+}
+
+/** The best loaded gun's desirability (0 with none; a blade is no gun). */
+const bestLoadedGun = (inventory: readonly InventoryView[]): number => inventory.reduce((n, w) => (w.def.magazine > 0 && w.mag + w.reserve > 0 ? Math.max(n, w.def.botDesirability) : n), 0);
+
+/** On its last magazines: no gun it carries has a round in reserve. */
+const nothingToLoad = (inventory: readonly InventoryView[]): boolean => inventory.some((w) => w.def.magazine > 0 && w.def.reserveMax > 0) && inventory.every((w) => w.def.magazine <= 0 || w.reserve === 0);
+
+/**
  * How badly a bot needs a pickup (0: not at all): health and armor by what's
  * missing, a weapon it lacks or has run dry, ammo only when it fits a weapon
  * running low (a box fits all), grenades when it has few.
@@ -9822,11 +9841,10 @@ export function pickupNeed(e: ItemEffect, me: CombatantView, inventory: readonly
     return !w ? 1 : w.def.magazine > 0 && w.mag === 0 && w.reserve === 0 ? 1.2 : w.reserve < w.def.reserveMax / 3 ? 0.4 : 0;
   }
   if (e.kind === 'ammo') {
-    const low = inventory.filter((w) => w.def.magazine > 0 && (!e.ammo || w.def.ammo === e.ammo) && w.reserve < w.def.reserveMax / 3);
+    const low = shortGuns(inventory).filter((w) => !e.ammo || w.def.ammo === e.ammo);
     // (A gun gone dry; or nothing left to load for any gun it carries. At 0.6 a bot of middling greed walked past a box
     // 7 m off with its last magazine in, and wandered until chance took it nearer: SMALL-BODY-AMMO.)
-    const last = low.length > 0 && inventory.every((w) => w.def.magazine <= 0 || w.reserve === 0);
-    return low.length ? (last || low.some((w) => w.mag + w.reserve === 0) ? 0.9 : 0.6) : 0;
+    return low.length ? (nothingToLoad(inventory) || low.some((w) => w.mag + w.reserve === 0) ? 0.9 : 0.6) : 0;
   }
   if (e.kind === 'throwable') return throwables === 0 ? 0.5 : throwable === e.throwable && throwables < 2 ? 0.3 : 0;
   // Power discs (Disc Arena), for disc throwers.
