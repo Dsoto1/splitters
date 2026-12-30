@@ -11,7 +11,7 @@ import { cloudReady } from './cloudShadows.ts';
  * volley leaves, and its four lights, one for each volley in it: one goes out as a volley leaves, and the reload fills
  * them again. A picture only: the camera, the crosshair and the aim are never touched.
  *
- * The lights are the model's own cyan bars. What is drawn here is dark covers over the spent ones, one small mesh for
+ * The lights are the model's own cyan lights. What is drawn here is dark covers over the spent ones, one small mesh for
  * all; a full launcher draws nothing. Nothing blinks: a cover comes and goes smoothly, slower with Reduce flashing on.
  */
 export const SWARM_HELD = {
@@ -27,9 +27,9 @@ export const SWARM_HELD = {
   dark: 0.92,
 } as const;
 
-/** The bars on the model (m, in the held gun's own space): along it, the last one to go out first; both sides alike. */
-const BARS = [-0.3252, -0.2951, -0.2651, -0.2346] as const;
-const [HALF_Z, LOW_Y, HIGH_Y, OUT_X] = [0.0098, 0.0112, 0.0226, 0.0194] as const;
+/** The model's four lights, one above the other behind its receiver (m, in the held gun's own space): the lowest goes out last; both sides alike. */
+const BARS = [0.0722, 0.0785, 0.0849, 0.0914] as const;
+const [HALF_Y, BACK_Z, FRONT_Z, OUT_X] = [0.0033, -0.2376, -0.2228, 0.0343] as const;
 const COVER = [0.012, 0.014, 0.017] as const;
 
 /** How far the shove has come `s` seconds after a volley (0..1): in at once, out softly, never past its rest. */
@@ -137,11 +137,11 @@ function covers(gun: TransformNode): Mesh {
   const mesh = new Mesh('swarmLights', scene);
   const data = new VertexData();
   const [positions, colors, indices]: [number[], number[], number[]] = [[], [], []];
-  for (const z of BARS) {
+  for (const y of BARS) {
     for (const side of [-1, 1]) {
       const v = positions.length / 3;
-      for (const [dz, y] of [[-HALF_Z, LOW_Y], [HALF_Z, LOW_Y], [HALF_Z, HIGH_Y], [-HALF_Z, HIGH_Y]] as const) {
-        positions.push(side * OUT_X, y, z + dz);
+      for (const [z, dy] of [[BACK_Z, -HALF_Y], [FRONT_Z, -HALF_Y], [FRONT_Z, HALF_Y], [BACK_Z, HALF_Y]] as const) {
+        positions.push(side * OUT_X, y + dy, z);
         colors.push(...COVER, 0);
       }
       indices.push(v, v + 1, v + 2, v, v + 2, v + 3);
