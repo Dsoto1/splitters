@@ -55,7 +55,7 @@ Not tested: split screen, Medium, MapMaker's import of this step, a real player.
 | of these within 2 m of (-25, 9) and (-25, 11), behind the shut bookcase | 33 | 43 |
 | Hold-ups without the panes | 38 | 48 |
 
-The bookcase stands on the other side of the house, 38 m from the nearest pane. The cause is not known. The map needs the five library pieces.
+The bookcase stands 31 m from the nearest pane. The cause is not known. The map needs the five library pieces.
 
 ---
 
