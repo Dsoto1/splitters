@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - St. Jasper's Military Academy: a brick path, a stone landing, a second handrail and a street lantern join the Lantern Hall's gabled door to the brick walk.
+- St. Jasper's Military Academy: Harlan Pryce's entrance is framed by low stepped walls and two piers with lanterns; the pier that hung in the air stands on the ground.
 - St. Jasper's Military Academy: the memorials stand together on the central green, the bronze eagle has a stone pad by the library's walk, and low stone seats with ways between them edge the parade field where thick walls stood.
 - St. Jasper's Military Academy: the dormitories' shut rooms have solid stone walls outside, where bulletproof windows showed rooms nobody can enter. MapMaker: the Dorm Bay with two rooms shut has that as a choice, Solid wall beside Window.
 - St. Jasper's Military Academy: the officer's flat in Aldergrove Hall has its own front door upstairs, dark oak with a brass knob and a name plate. It is shut at the start; open it by hand.

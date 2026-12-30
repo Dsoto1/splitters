@@ -70,3 +70,10 @@ The plan: [PLAN.md](PLAN.md). Pictures at 15:00 where nothing else is said.
 
 - A pale stone landing of 3.4 x 2 m before the steps, a second handrail like the first, a street lantern, and a brick path 2.4 m wide to the brick walk 15 m east. No grass is left between door and walk.
 - The map has 64 of 64 paths. The one this needed came from joining two dirt tracks north of the parade field that began half a metre apart.
+
+## 6. Harlan Pryce's entrance (step 161)
+
+![Before and now](6-pryce-entrance.jpg)
+
+- The end pier hung 74 cm above the ground and its cap cut through the middle of it. A new one stands in the ground with the cap on top, 1 m further north, where the old curved wall ends.
+- From it a capped wall steps down in three stretches to a stone pier with a lantern beside the walk; the same stands on the other side. 4 m stay open between the two piers. The crest over the arch is as it was, and the two lamp posts with banners stand clear in front of the walls.
