@@ -1,0 +1,452 @@
+{
+  "$comment": "What hangs from eaves, beams and lines (tools/content/kit/hangings.mjs; docs/coordination/2026-12-30-hangings.md): a leaf edge for roofs, dyed cloths in folds, single vines. Flat back on −z, foot at y 0, the box filled; nobody collides with them, nothing moves.",
+  "type": "hanging",
+  "props": [
+    {
+      "id": "kit.hanging.leaf_edge",
+      "displayName": "Leaf Edge",
+      "category": "Jungle Ruins",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (30 December 2026): hanging palm leaves or thatch for the edge of a roof, 1 m long. Pieces side by side join without a seam. Its flat back is on −z, its foot at y 0. Nobody collides with it."
+      },
+      "size": [
+        1,
+        0.5,
+        0.16
+      ],
+      "collide": "none",
+      "surface": "foliage",
+      "detail": "plastic",
+      "generator": {
+        "kind": "leafedge",
+        "leaves": [
+          12,
+          7,
+          6
+        ],
+        "drop": [
+          0.31,
+          0.47
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 14
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "palm_green",
+          "seed": 91011,
+          "look": {
+            "leaf": "#5f8a3c",
+            "dark": "#2f4a24",
+            "tip": "#9aa653",
+            "band": "#6b5a34"
+          }
+        },
+        {
+          "index": 1,
+          "name": "palm_dry",
+          "seed": 91012,
+          "look": {
+            "leaf": "#b0935a",
+            "dark": "#6d5430",
+            "tip": "#d0b67c",
+            "band": "#7a6238"
+          }
+        },
+        {
+          "index": 2,
+          "name": "thatch",
+          "seed": 91013,
+          "look": {
+            "leaf": "#8d7a55",
+            "dark": "#4d402b",
+            "tip": "#a89a76",
+            "band": "#5f4e33"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hanging.leaf_edge_wide",
+      "displayName": "Leaf Edge, 2 m",
+      "category": "Jungle Ruins",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (30 December 2026): hanging palm leaves or thatch for the edge of a roof, 2 m long. Pieces side by side join without a seam. Its flat back is on −z, its foot at y 0. Nobody collides with it."
+      },
+      "size": [
+        2,
+        0.5,
+        0.16
+      ],
+      "collide": "none",
+      "surface": "foliage",
+      "detail": "plastic",
+      "generator": {
+        "kind": "leafedge",
+        "leaves": [
+          12,
+          7,
+          6
+        ],
+        "drop": [
+          0.31,
+          0.47
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 14
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "palm_green",
+          "seed": 91011,
+          "look": {
+            "leaf": "#5f8a3c",
+            "dark": "#2f4a24",
+            "tip": "#9aa653",
+            "band": "#6b5a34"
+          }
+        },
+        {
+          "index": 1,
+          "name": "palm_dry",
+          "seed": 91012,
+          "look": {
+            "leaf": "#b0935a",
+            "dark": "#6d5430",
+            "tip": "#d0b67c",
+            "band": "#7a6238"
+          }
+        },
+        {
+          "index": 2,
+          "name": "thatch",
+          "seed": 91013,
+          "look": {
+            "leaf": "#8d7a55",
+            "dark": "#4d402b",
+            "tip": "#a89a76",
+            "band": "#5f4e33"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hanging.cloth",
+      "displayName": "Dyed Cloth",
+      "category": "Town & Market",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (30 December 2026): a plain dyed cloth, 1 m wide and 2 m long, hung in soft folds with a hem; the undyed one takes any tint. Its flat back is on −z, its foot at y 0. Nobody collides with it."
+      },
+      "size": [
+        1,
+        2,
+        0.14
+      ],
+      "collide": "none",
+      "surface": "fabric",
+      "detail": "fabric",
+      "generator": {
+        "kind": "dyecloth",
+        "folds": 3,
+        "rows": [
+          [
+            0,
+            0.03,
+            0.45,
+            1
+          ],
+          [
+            0,
+            0.5,
+            1
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 14
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "indigo",
+          "seed": 91021,
+          "look": {
+            "cloth": "#34508c",
+            "hem": "#2a4175"
+          }
+        },
+        {
+          "index": 1,
+          "name": "madder",
+          "seed": 91022,
+          "look": {
+            "cloth": "#a8402f",
+            "hem": "#8a3225"
+          }
+        },
+        {
+          "index": 2,
+          "name": "weld",
+          "seed": 91023,
+          "look": {
+            "cloth": "#d3a43a",
+            "hem": "#b3882c"
+          }
+        },
+        {
+          "index": 3,
+          "name": "undyed",
+          "seed": 91024,
+          "look": {
+            "cloth": "#e9e2d0",
+            "hem": "#d6cdb7"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hanging.cloth_wide",
+      "displayName": "Dyed Cloth, 2 m wide",
+      "category": "Town & Market",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (30 December 2026): a plain dyed cloth, 2 m wide and 2 m long, hung in soft folds with a hem; the undyed one takes any tint. Its flat back is on −z, its foot at y 0. Nobody collides with it."
+      },
+      "size": [
+        2,
+        2,
+        0.14
+      ],
+      "collide": "none",
+      "surface": "fabric",
+      "detail": "fabric",
+      "generator": {
+        "kind": "dyecloth",
+        "folds": 6,
+        "rows": [
+          [
+            0,
+            0.03,
+            0.45,
+            1
+          ],
+          [
+            0,
+            0.5,
+            1
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 14
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "indigo",
+          "seed": 91021,
+          "look": {
+            "cloth": "#34508c",
+            "hem": "#2a4175"
+          }
+        },
+        {
+          "index": 1,
+          "name": "madder",
+          "seed": 91022,
+          "look": {
+            "cloth": "#a8402f",
+            "hem": "#8a3225"
+          }
+        },
+        {
+          "index": 2,
+          "name": "weld",
+          "seed": 91023,
+          "look": {
+            "cloth": "#d3a43a",
+            "hem": "#b3882c"
+          }
+        },
+        {
+          "index": 3,
+          "name": "undyed",
+          "seed": 91024,
+          "look": {
+            "cloth": "#e9e2d0",
+            "hem": "#d6cdb7"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hanging.vines",
+      "displayName": "Vine Strands",
+      "category": "Jungle Ruins",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (30 December 2026): single vines with leaves, 1 m wide and 2.2 m long, room between them and nothing behind. Its flat back is on −z, its foot at y 0. Nobody collides with it."
+      },
+      "size": [
+        1,
+        2.2,
+        0.16
+      ],
+      "collide": "none",
+      "surface": "foliage",
+      "detail": "plastic",
+      "generator": {
+        "kind": "vinestrands",
+        "strands": 5,
+        "leaves": [
+          21,
+          11,
+          6
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 35
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "green",
+          "seed": 91031,
+          "look": {
+            "stem": "#6a5a38",
+            "leaf": "#4f8038",
+            "young": "#8fb552",
+            "dark": "#2c5128"
+          }
+        },
+        {
+          "index": 1,
+          "name": "autumn",
+          "seed": 91032,
+          "look": {
+            "stem": "#5c4630",
+            "leaf": "#a9632d",
+            "young": "#d09a42",
+            "dark": "#7a3524"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hanging.vines_wide",
+      "displayName": "Vine Strands, 2 m wide",
+      "category": "Jungle Ruins",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (30 December 2026): single vines with leaves, 2 m wide and 2.2 m long, room between them and nothing behind. Its flat back is on −z, its foot at y 0. Nobody collides with it."
+      },
+      "size": [
+        2,
+        2.2,
+        0.16
+      ],
+      "collide": "none",
+      "surface": "foliage",
+      "detail": "plastic",
+      "generator": {
+        "kind": "vinestrands",
+        "strands": 10,
+        "leaves": [
+          21,
+          11,
+          6
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 35
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "green",
+          "seed": 91031,
+          "look": {
+            "stem": "#6a5a38",
+            "leaf": "#4f8038",
+            "young": "#8fb552",
+            "dark": "#2c5128"
+          }
+        },
+        {
+          "index": 1,
+          "name": "autumn",
+          "seed": 91032,
+          "look": {
+            "stem": "#5c4630",
+            "leaf": "#a9632d",
+            "young": "#d09a42",
+            "dark": "#7a3524"
+          }
+        }
+      ]
+    }
+  ]
+}
