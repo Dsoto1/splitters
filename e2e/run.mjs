@@ -9626,6 +9626,25 @@ async function editorPaintChecks(browser) {
   await settle();
   const undone = await doc();
   check(!undone.classicStructure.tiles.find((t) => t.id === 'paint_bars').surfaces && undone.entities.find((e) => e.id === 'paint_blk').material === null, 'undo takes every paint back');
+  // DYERS-TOOLS F: a block in a finish with a motif is fitted to whole ones; one without has no such button.
+  const pickOf = async (...ids) => {
+    await page.evaluate((entities) => window.__editor.setSelection({ tiles: [], entities, setPieces: [] }), ids);
+    await settle();
+  };
+  await pickOf('paint_blk');
+  const plainFit = await page.locator('#ed-block-fit-pattern').count();
+  await page.selectOption('#ed-block-material', 'core.carved_stone');
+  await settle();
+  const carved = JSON.stringify((await doc()).entities.find((e) => e.id === 'paint_blk'));
+  await page.click('#ed-block-fit-pattern');
+  await settle();
+  const fitted = (await doc()).entities.find((e) => e.id === 'paint_blk');
+  const fitUndo = await undoLabel();
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  check(plainFit === 0 && JSON.stringify(fitted) !== carved && JSON.stringify((await doc()).entities.find((e) => e.id === 'paint_blk')) === carved, `Fit to its pattern moves and resizes a carved block, one undo step (${JSON.stringify({ plainFit, size: fitted.size, position: fitted.position, fitUndo })})`);
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
 
   // Ground paint (Shift+B): the Terrain tool's Paint brush, the 25 grounds and the base only (no Marble Checker), and it passes
   // under a building.
