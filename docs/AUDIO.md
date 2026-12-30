@@ -631,6 +631,25 @@ Owner, 2026-12-30: wordless reactions from the sound library we ship; spoken lin
 - No clip with words in it and no child's voice.
 - To change one: edit the table; a new character needs a line only where its theme and body say the wrong kind.
 
+## A reload, stage by stage (2026-12-29)
+
+Your own guns only (`game/reloadSounds.ts`, read off `LocalPlayer.reloadNow`; others' reloads make no sound). All are
+recordings the game had; nothing is sent. The start stays the weapon's own (`view.reloadSound`), at the key press.
+
+| Moment | Sound |
+|---|---|
+| Magazine in | `reload.end` |
+| Finish, rounds were left (nothing is chambered) | `foley.25`, a cloth rustle, gain 0.45 |
+| Chambering (empty), a little after it begins, so it doesn't meet "magazine in" | `reload.bolt`; pistols, machine pistols and SMGs `reload.tt33` (a slide) |
+| Finish, chambered | `reload.end.b`, gain 0.85 |
+| Each shell in | `reload.shell`, one take at four slightly different pitches |
+| Finish of a shell reload | `reload.end` |
+
+Each gun's sounds share a chain (a new one fades the last out over 0.12 s), a pair's are panned to their hand. Guns
+without a magazine or shells of that kind (launchers, energy, belts, bows, single shots) keep the start and one finish:
+`reloadVoice`, and `NO_BOLT` for three whose sounds would be wrong. The table by weapon and a recording of before and
+after: docs/verify/2026-12-29-reload-feel/. Tests: `packages/client/test/reloadFeel.test.ts`.
+
 ## Sound captions (2026-11-24)
 
 The owner's ask (2026-11-19, "A"): important sounds shown on screen for hard-of-hearing players and phone play with the sound off. **Options → Accessibility → Sound captions**: **Off** (the default), **On** ("Gunfire ×3"), or **On, with direction** ("Gunfire, left ×3", "Grenade! behind", "Footsteps, far right"). Kept in the browser (`tiletrigger.captions`) and, signed in, on the account (the profile's new `prefs` map): Options shows and saves the account's value, and a match brings the browser in step with the account as it starts (`game/prefSync.ts`, in-match code; the menu's first load stays at its budget). An older hub keeps it in the browser only; the hub needs a redeploy for it.

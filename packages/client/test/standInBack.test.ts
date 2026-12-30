@@ -41,6 +41,18 @@ vi.mock('../src/content/retryLoad.ts', async (orig) => {
     madeLater: <T>(make: (n: number) => Promise<T>, wanted: () => boolean) => real.madeLater(make, wanted, real.LATE_MS, wait),
   };
 });
+// The sharper copy's magazine is cut over several pictures: how its meshes stand in the scene when that wait begins.
+const { waiting } = vi.hoisted(() => ({ waiting: [] as number[][] }));
+vi.mock('../src/game/magazinePart.ts', async (orig) => {
+  const real = (await orig()) as typeof import('../src/game/magazinePart.ts');
+  return {
+    ...real,
+    cutMagazineAhead: (gun: TransformNode, ...rest: [string, () => boolean]) => {
+      waiting.push(gun.getChildMeshes(false).map((c) => c.renderingGroupId));
+      return real.cutMagazineAhead(gun, ...rest);
+    },
+  };
+});
 vi.mock('@tiletrigger/shared', async (orig) => ({
   ...((await orig()) as object),
   buildFacades: () => [],
@@ -379,6 +391,16 @@ describe('a stand-in goes once the right model is in', () => {
       expect(nodes(`view_${RIFLE}`)).toBe(1);
       expect(times(right(RIFLE))).toBe(ROUND + 1);
       expect(unhandled).toEqual([]);
+    });
+
+    it('the sharper copy is marked as in your hands before its magazine is cut: never taken for a thing in the world, with its shadows', async () => {
+      Object.assign(view, { atmosphere: { quality: 'high' } });
+      waiting.length = 0;
+      v.setViewmodel(getWeapon(RIFLE));
+      await settle(() => nodes(`view_${RIFLE}_held`) === 1 && waiting.length > 0);
+      expect(waiting.length).toBe(1);
+      expect(waiting[0]!.length).toBeGreaterThan(0);
+      expect(new Set(waiting[0])).toEqual(new Set([1]));
     });
 
     it('two copies of one gun on the way: the one in your hands stays, whichever comes last', async () => {
