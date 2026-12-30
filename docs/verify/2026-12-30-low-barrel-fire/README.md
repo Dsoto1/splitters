@@ -46,8 +46,9 @@ loss of colour doesn't show in a match. Nothing is mended here.
 - Size, collision box, contacts and surface of both pieces are the same as main's: in the three generated tables only the two flame
   entries differ (the still material's name). Bots plan on those tables, so their paths can't change; no bots were walked for it.
 - Wreck: 300,000 rays, old model against new: none ends elsewhere.
-- Barrel: its box always reached above the rim, so a shot low through the flame can now stop on it. 100,000 rays each:
-  0.062 % of level shots, 0.475 % of shots aimed right at the flame, 0.137 % from above flew past before and stop now.
+- Barrel: its box always reached above the rim, so a shot low through the flame can now stop on it. 100,000 rays each, from 4 to 12 m:
+  0.17 % of level shots, 1.48 % of shots aimed right at the flame, 0.35 % from above flew past before and stop now.
+  (Corrected: the first figures, 0.062, 0.475 and 0.137 %, counted shots that the test map's own walls had stopped on the way.)
 
 ## Checks
 
