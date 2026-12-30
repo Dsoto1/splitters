@@ -24,6 +24,8 @@
 //   git archive c7de5269ea docs/handoffs/character-portraits/cyber-commando-ziggy | tar -x --strip-components=4 -C <a folder of its own>
 //   git fetch origin f6999b948ed049c3e7ba584f85b5dc502561f6e2     Albert Einstein, his eyes straightened: a PNG
 //   git archive f6999b948e docs/handoffs/einstein | tar -x --strip-components=3 -C <a folder of its own>
+//   git fetch origin c6cce1b06558266e946f654b6f1e885ba6510abe     Wallace, Nobunaga and Mozart: PNGs
+//   git archive c6cce1b065 docs/handoffs/historical-trio | tar -x --strip-components=3 -C <a folder>
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

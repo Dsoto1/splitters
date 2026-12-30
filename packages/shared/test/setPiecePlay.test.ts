@@ -127,6 +127,8 @@ const OPEN_SIDED = [
   'setpiece.gate_tower_front',
   'setpiece.dorm_office_bay', 'setpiece.gable_wing', 'setpiece.gable_annex',
   'setpiece.hall_centre',
+  // The Honors Wall (setPieceRoofLookout.test.ts walks it): two steps up to a wall, open on three sides.
+  'setpiece.honors_wall',
   'setpiece.landing_craft_beached',
   'setpiece.loading_dock',
   // The officer's apartment (setPiecesAcademy.test.ts): open to the hall beside it, its arch between blocks.
@@ -142,6 +144,10 @@ const OPEN_SIDED = [
   'setpiece.refectory_servery',
   // The Roof Lookout (setPieceRoofLookout.test.ts walks it): a platform on a flat roof, open on three sides.
   'setpiece.roof_lookout',
+  // The Roof Tower Room (setPieceRoofTower.test.ts walks it): two doorways of its own, no walled port.
+  'setpiece.roof_tower',
+  // The Arched Window Heads (setPieceHallFront.test.ts): looks on a hall's walls, hung from its roof; nothing to walk through.
+  'setpiece.window_heads',
   'setpiece.sea_wall',
   'setpiece.sea_wall_breach',
   'setpiece.shop_unit',
