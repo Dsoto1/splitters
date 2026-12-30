@@ -865,7 +865,8 @@ weapon or wears a shield, so the menu's first load keeps its budget):
   Doyle's outfits, Sir Galloway, and an NPC's mannequin. Checks: `packages/client/test/spearHold.test.ts`
   (`SPEAR_HOLD=all`: every look, outfits too, both holds, and who is worse off with D: run it for a new body); docs/design/characters/cq01-spear-hold/. Beside a shield the right hand alone, underarm (`SPEAR_SHIELD_3P`; since 2026-12-14 in a fist, the hand up and forward: `SPEAR_SHIELD_FIST_3P`, docs/ARSENAL.md, "Wrists on melee weapons").
 - The guard follows the body's facing and a third of the aim's pitch (carried, not aimed); walking and running keep it;
-  a swing lets go of it (its clip plays, the weapon in the hand) and comes back to it.
+  a swing lets go of it (its clip plays, the weapon in the hand) and comes back to it. An axe's keeps both fists on
+  the haft (`HAFT_SWING_3P`: back over the right shoulder, chopped down ahead), the clip turning the body under it.
 - **Sizes:** each melee model is built to its real length (content/guns.json `length`: Spear 2.0 m, Katana 1.0,
   Battle Axe 0.8 (about 1 m with its head), Scimitar 0.9, Baseball Bat 0.86, Gladius 0.66, Knife 0.3; `meleeHolds.test.ts` pins
   them) and takes the body's size as any held item does (a small body's spear is 0.78 of it).

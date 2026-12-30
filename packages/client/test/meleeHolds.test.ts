@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CORE_LOOKS, CORE_WEAPONS, type WeaponDefinition } from '@tiletrigger/shared';
 import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
-import { BLADE_GUARD_3P, BLADE_READY_3P, FREE_ARM_3P, HAFT_GUARD_3P, SHIELD_ARM_3P, SPEAR_GUARD_3P, SPEAR_GUARD_KEPT_3P, SPEAR_SHIELD_3P, SPEAR_SHIELD_FIST_3P, fist3p, guardPlace, type MeleeGuard } from '../src/game/shieldArm3p.ts';
+import { BLADE_GUARD_3P, BLADE_READY_3P, FREE_ARM_3P, HAFT_GUARD_3P, SHIELD_ARM_3P, haftGuard, SPEAR_GUARD_3P, SPEAR_GUARD_KEPT_3P, SPEAR_SHIELD_3P, SPEAR_SHIELD_FIST_3P, fist3p, guardPlace, type MeleeGuard } from '../src/game/shieldArm3p.ts';
 import { gunAxes } from '../src/game/characterAnimator.ts';
 import { haftFist, meleeFist } from '../src/game/meleeFist.ts';
 import { firstPersonHold, isLongMelee } from '../src/game/meleeView.ts';
@@ -195,6 +195,18 @@ describe('melee guards in third person and Character Select', () => {
       // Across the haft, not along it as on a gun's.
       expect(Math.abs(Vector3.Dot(f.fingers, gunAxes(m).ahead))).toBeLessThan(0.6);
     }
+  });
+
+  it('swings the axe in both hands: back over the shoulder, down ahead, and back to its guard', () => {
+    expect(haftGuard(null)).toEqual(HAFT_GUARD_3P);
+    expect(haftGuard(0)).toEqual(HAFT_GUARD_3P);
+    const back = place(haftGuard(0.28));
+    const hit = place(haftGuard(0.52));
+    expect(back.along.z).toBeLessThan(-0.2);
+    expect(back.along.y).toBeGreaterThan(0.7);
+    expect(hit.along.z).toBeGreaterThan(0.8);
+    expect(hit.hand.z).toBeGreaterThan(back.hand.z + 0.1);
+    for (const k of ['ahead', 'down', 'out', 'tip', 'inward'] as const) expect(haftGuard(1)[k]).toBeCloseTo(HAFT_GUARD_3P[k], 9);
   });
 
   it('every melee weapon is held as melee, never in the gun aim pose; only the spear and the axe take both hands', () => {
