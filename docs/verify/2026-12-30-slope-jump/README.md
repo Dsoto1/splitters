@@ -51,7 +51,7 @@ Every map was sampled each metre. From where bots' routes go, every ordinary wal
 | `vinefall_sanctum` | 429 m² | 177 m² |
 | `whiteout_station` | 101 m² | 12 m² |
 
-Eight more maps have 22 m² or less each; the other 74 have none.
+Ten more maps have 22 m² or less each; the other 72 have none.
 
 - **Ways out of the map: none found.** No such ground lies past the boundary, though it reaches the edge on nine maps, where the border's own wall holds. Ten small maps have no boundary to measure against; none of them has such ground.
 - **Places meant to be closed:** a map file doesn't say which high ground is meant to be. The table is the list to look at; somebody who knows each map has to say.
@@ -84,7 +84,7 @@ Nothing in the messages changes, so nothing refuses such a match. Worked out on 
 | | On ground up to 50° | At a steep side, jump held |
 |---|---|---|
 | New host, old player | the same | Can't get up. Their own screen lifts them up to 1.4 m too high and pulls them back, about 26 small corrections a second: it shakes while they hold jump. |
-| Old host, new player | the same | They still get up, as the host says so. Their view is corrected 12 to 27 times a second, and from about 130 ms it also jumps by 1 m or more once or twice a second. |
+| Old host, new player | the same | They still get up, as the host says so. Their view is corrected up to 26 times a second, and from about 130 ms it also jumps by about 1 to 2 m once or twice a second. |
 
 The host always decides, so nobody gains anything; it only looks bad, only there, and only until both have the update.
 
