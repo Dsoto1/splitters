@@ -75,3 +75,30 @@ Reduce flashing doesn't apply: these are sounds only.
 The Drive's `sounds` root holds 40 lines named `<line>_Showtime_MiniMax_02_HD_<id>.mp3`. 39 are the lines already in the game: encoded again they decode to the same samples as the shipped files (same length and loudness), so nothing changed. The new one, "We ain't no botta, boi" (`botta_boi`), is processed the same way (silence trimmed, -16 LUFS, 48 kbps Opus, 14.7 KB). Kenney's "You win", "You lose" and "Tie" stay: the owner's set has no line for them.
 
 **Switched-off lines (owner, 2026-11-23):** a line with `"disabled": true` in `content/owner-audio.json` stays shipped (its file, lock and provenance) but the announcer never says it (`DISABLED_LINES` in `audio/announcer.ts`: `line()` drops it, a special kill whose line is off is silent) and never loads it in a match (`ACTIVE_LINES`). Off now: "We ain't no botta, boi" (`botta_boi`) and "That guy just blew up a dog" (`blew_up_a_dog`). Deleting the flag switches a line back on. Kenney's "You win", "You lose" and "Tie" stay until the owner records their own.
+
+## The owner's 32 lines of 2026-12-30
+Approved through GPT's list (OWNER-AUDIO-2). Encoded by lane B as the others (48 kbps mono, -16 LUFS, 414,394 bytes together). Offline speech recognition picked the right one of the 32 for every file, so names and words agree; how they sound is the owner's to judge.
+
+| Moment | Line |
+|---|---|
+| 3, 7, 12, 20, 25 kills in one life | You're heating up · Absolutely ruthless · Somebody stop this guy, or A dozen? You buying in bulk? (life by life) · This is getting ridiculous · You are the final boss |
+| A chain that goes on past Server overload | Brother, I can't count that high (once a life) |
+| Capture the Flag and Fort Wars go to overtime | Overtime! Next capture wins |
+| Elimination, Bomb, Hostage Rescue: every side one round short | Sudden death (once a match) |
+| The clock crosses 30 s and 10 s | Thirty / Ten seconds remaining (once each; dropped when 2 s late) |
+| The hill moves; the hill your side holds is contested | The hill has moved · Hill contested |
+| A hostage is brought home; a Breakthrough sector falls | Hostage rescued · Sector secured |
+| Breakthrough: your side attacks and its reinforcements are spent | One life remaining |
+| Zombies, Horde: a wave starts, a wave is cleared | Wave incoming · Wave survived |
+| Last Man Standing's round won as the last alive; the last of your side in Elimination and Bomb (in turn with Timmy) | Last man standing |
+| Your side wins after trailing by a third of the winning score (two at least) | Comeback of the century, in place of This is my rifle |
+| Your revenge; you become someone's nemesis | Revenge · That was personal |
+| Melee kills, in turn with Twist his eggplant | You brought a WHAT to a gunfight · Oh, that's just disrespectful |
+| Three deaths without a kill, in turn with Irate now | Medic! Actually, never mind |
+| In place of a hype line, each once a match | How are you still alive (your health at 15 % or less) · Well, that escalated quickly (a chain of three already called) · Physics has left the building, Somebody check on that man (a blast) · That's going in the highlight reel (from 40 m) · I'm running out of things to say (past 25 kills) |
+| Hype | You're my boy, Blue; and Give me more, This is wild, Can you believe it are hype again |
+
+- No line comes more often than before for kills: the new ones take a moment that already had a line, or a hype line's place. Match and objective lines go through the first player's announcer alone, so a shared screen says each once; revenge and nemesis go to whoever they are about. Objectives go before streaks and jokes (PRIORITY).
+- Someone joining in overtime or in a wave isn't told that it has begun.
+- Left for later, unrecorded: Bomb dropped, One kill remaining, The lead has changed, The score is tied, Reinforcements depleted, Flawless victory.
+- *Temporal Rift Warriors* isn't in: 89.1 s at our 64 kbps is 729,082 bytes, 207,537 more than is left of the 14,000,000 for music. The owner chooses.

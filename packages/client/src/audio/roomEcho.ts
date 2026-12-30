@@ -120,6 +120,8 @@ export function echoShareOf(id: string): number {
     case 'knife':
       return 0.9;
     case 'death':
+    case 'voice':
+    case 'creature':
     case 'door':
     case 'glass':
       return 0.8;
