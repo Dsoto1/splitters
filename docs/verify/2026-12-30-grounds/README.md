@@ -63,3 +63,10 @@ The plan: [PLAN.md](PLAN.md). Pictures at 15:00 where nothing else is said.
 
   Whole backs do nothing for the two starts: they are 9 m away, and a standing player sees over 1.1 m. So the two seats have a clipped hedge behind them instead. It does not bring back the starts' figure, but 10 m from each start there is a place to hide again as good as the old wall. Standing players were seen from 95 % and 82 % of the places with the walls, and are from 95 % and 96 % now. To get the starts' old figure back the whole edge would have to be 1.3 m high again.
 - The hedges are counted in this as solid boxes of their own size.
+
+## 5. The Lantern Hall's gabled door (step 160)
+
+![Before and now](5-lantern-hall.jpg)
+
+- A pale stone landing of 3.4 x 2 m before the steps, a second handrail like the first, a street lantern, and a brick path 2.4 m wide to the brick walk 15 m east. No grass is left between door and walk.
+- The map has 64 of 64 paths. The one this needed came from joining two dirt tracks north of the parade field that began half a metre apart.

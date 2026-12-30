@@ -1,0 +1,183 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1160. The Lantern Hall's gabled door is joined to the brick walk (owner, 30 December): a stone landing before its steps, a second handrail like the first, a street lantern, and a brick path 2.4 m wide. The two dirt tracks north of the parade field that began half a metre apart are one now, which frees the path it needs (64 of 64)"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_8dvkckm3i6",
+   "point": "last",
+   "what": "the eastern track taken up"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_8dvkckm3i6",
+   "point": "last"
+  },
+  {
+   "op": "pathadd",
+   "id": "path_gzofq9rdwn",
+   "end": "start",
+   "at": [
+    -134.6,
+    78.72
+   ],
+   "what": "and laid on at the western one's start"
+  },
+  {
+   "op": "pathadd",
+   "id": "path_gzofq9rdwn",
+   "end": "start",
+   "at": [
+    -131.52,
+    78.7
+   ]
+  },
+  {
+   "op": "path",
+   "what": "the brick path from the landing to the walk",
+   "style": "brick",
+   "width": 2.4,
+   "points": [
+    [
+     -44,
+     -28.3
+    ],
+    [
+     -41.2,
+     -27.5
+    ],
+    [
+     -36,
+     -26.3
+    ],
+    [
+     -31.5,
+     -25.8
+    ],
+    [
+     -28.7,
+     -25.7
+    ]
+   ]
+  },
+  {
+   "op": "place",
+   "what": "the stone landing",
+   "pick": "scenario:block:solid",
+   "x": -44,
+   "z": -28.72,
+   "pos": [
+    -44,
+    0.12,
+    -28.72
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 3.4,
+    "Thickness": 0.31,
+    "Depth": 2.0
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the second handrail, like the first: its posts",
+   "pick": "scenario:block:solid",
+   "x": -45.15,
+   "z": -29.9,
+   "pos": [
+    -45.15,
+    0.45,
+    -29.9
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.1,
+    "Thickness": 1.05,
+    "Depth": 0.1
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its posts",
+   "pick": "scenario:block:solid",
+   "x": -45.15,
+   "z": -29.15,
+   "pos": [
+    -45.15,
+    0.37,
+    -29.15
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.1,
+    "Thickness": 0.73,
+    "Depth": 0.1
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its rail",
+   "pick": "scenario:block:solid",
+   "x": -45.15,
+   "z": -29.525,
+   "pos": [
+    -45.15,
+    1.2,
+    -29.525
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.1,
+    "Thickness": 0.1,
+    "Depth": 0.9,
+    "Pitch": -28.65
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a street lantern by the landing",
+   "pick": "prop:kit.lamp.lantern_post",
+   "x": -46.4,
+   "z": -27.3,
+   "facing": 0,
+   "rowSelects": {
+    "Variant": "Black"
+   }
+  },
+  {
+   "op": "paint",
+   "id": "block_we63inkyzm",
+   "material": "core.pbr_steel",
+   "tint": "#1c1c1e",
+   "what": "the first handrail's black"
+  },
+  {
+   "op": "paint",
+   "id": "block_ap80cgp55d",
+   "material": "core.pbr_steel",
+   "tint": "#1c1c1e",
+   "what": "the first handrail's black"
+  },
+  {
+   "op": "paint",
+   "id": "block_d96l6prenh",
+   "material": "core.pbr_steel",
+   "tint": "#1c1c1e",
+   "what": "the first handrail's black"
+  }
+ ]
+}
