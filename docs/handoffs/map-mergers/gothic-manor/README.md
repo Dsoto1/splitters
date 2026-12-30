@@ -10,6 +10,15 @@ From the left: the board, step 5 on High, now on High, now on Low. Software rend
 
 Now, on High: wine cellar, study, the upper southeast room; below them the upper north room, the front, and the hole in the study's floor. Rain inside a room is a fault of the still camera; it isn't there in the pictures with soldiers.
 
+## The play file
+
+**[gothic-manor.json](gothic-manor.json)**: "Gothic Manor (private preview)", for Team Deathmatch, Deathmatch and King of the Hill, 8 to 14 players.
+
+- **Needs** five kit pieces that are not on `main` yet: bookwall, chandelier, curtains, library ladder and longcase clock ([library-pieces.patch](library-pieces.patch)). Map format 83. Hold the file back until they are in the owner's version.
+- **To play:** in MapMaker choose File, "Import file…", then ▶ PLAY TEST.
+- **Its own id.** Until now the build gave it the id of the River Gallery files, which the owner may have saved; it would have landed on top of them. It is built again with a new one; things and rules are the same.
+- **Import tested** beside both River Gallery and both new Dyers' Landing files: imported and saved without a question, opened again with the same id and the same things, then a play test with bots began.
+
 ## What changed since step 5
 
 | Asked for | Now |
@@ -57,7 +66,7 @@ The draws and pictures of library and study are from the build with the amber pa
 - The study's lever still glows white; it is the game's own button.
 - King of the Hill leans west (162 to 79 and 139 to 115). Left for that mode's pass, with Deathmatch's first hit.
 
-Not tested: a real player, frame time on a real machine, import into MapMaker, two views on one screen, a full match's draws.
+Not tested: a real player, frame time on a real machine, two views on one screen, a full match's draws.
 
 ## What a player can't build today
 

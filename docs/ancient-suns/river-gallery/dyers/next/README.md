@@ -1,6 +1,13 @@
 # The Dyers' Landing, next step: a carved panel, a buttressed root, warmer light
 
-Proposal of 30 December 2026. **The two play files are unchanged.** They can hold the two new pieces only when the pieces are on `main`.
+30 December 2026. **Two new play files, for the owner's version once it holds the pieces.** The earlier two play files one folder up are unchanged.
+
+- **[dyers-landing-walk-2.json](dyers-landing-walk-2.json)**: "The Dyers’ Landing, walk 2 (private preview)", for Team Deathmatch and Deathmatch.
+- **[dyers-landing-arena-2.json](dyers-landing-arena-2.json)**: "The Dyers’ Landing, arena 2 (private preview)", for Team Deathmatch, Deathmatch and Capture the Flag.
+
+**Needs:** the kit pieces Temple Panel and Buttressed Root with the corrected boxes, both on `main` since 30 December, 13:32 UTC, and map format 83. An older version refuses the files.
+**To play:** in MapMaker choose File, "Import file…", then ▶ PLAY TEST (its ▾ sets the number of bots; 11 make 6 against 6).
+
 All pictures and times come from a software renderer.
 
 ## The two pieces
@@ -62,12 +69,20 @@ Changed after the test:
 | Draws, High, four places | 220, 232, 227, 239 | 214, 234, 183, 236 |
 | Draws, Low, four places | not measured again | 101, 125, 103, 117 |
 
-Bots, 6 against 6, 3 minutes, three seeds, downs with (without). No bot was without a way.
-- Arena, Team Deathmatch 63, 63, 61 (54, 61, 65); Capture the Flag 37, 78, 58 (40, 79, 50). These ran before the stone was added.
-- Walk, Team Deathmatch 93, 105, 91 (94, 105, 78). These ran with the stump still in.
+Bots, 6 against 6, 3 minutes, seeds 1, 2 and 3, on the two play files. In brackets the same seeds without the changes, where that was run. No bot was without a way.
 
-Bots spend 2 % of their time or less at any of the roots, so the matches say little about them as cover.
+| | Downs | First hit after |
+|---|---|---|
+| Arena, Team Deathmatch | 63, 63, 61 (54, 61, 65) | 5.8, 5.2, 4.2 s |
+| Arena, Deathmatch | 79, 90, 87 | 0.4, 0.6, 1.2 s |
+| Arena, Capture the Flag | 45, 78, 51 (40, 79, 50) | 6.9, 5.3, 6.2 s |
+| Walk, Team Deathmatch | 94, 105, 78 (94, 105, 78) | 3, 4.4, 4.3 s |
+| Walk, Deathmatch | 139, 156, 148 | 0.5, 0.5, 0.5 s |
 
-**Not tested yet:** a real player, and MapMaker's import with this version. That comes with the play files.
+Bots spend 2 % of their time or less at any of the arena's roots, so the matches say little about them as cover.
 
-The lists [arena-steps.json](arena-steps.json) and [walk-steps.json](walk-steps.json) build with `../make.ts`, `HOUR=7.75 CLOUDS=0` and the setups one folder up. The two pieces aren't in them: `node with-pieces.mjs arena out.json` (or `walk`) puts them in from [pieces.json](pieces.json), with the trees that stand in the roots. That works only where the pieces are.
+**Import, in MapMaker in one browser:** both earlier play files and both new ones imported and saved without a question, the page loaded again, all four in the list, both new ones opened with the same id and the same things, then a play test with bots began on each.
+
+**Not tested yet:** a real player, a real graphics card, and split screen.
+
+The lists [arena-steps.json](arena-steps.json) and [walk-steps.json](walk-steps.json) build with `../make.ts`, `HOUR=7.75 CLOUDS=0` and the setups here (`arena-setup.json`, `walk-setup.json`: new name, new id, the rest as one folder up). The two pieces aren't in them: `node with-pieces.mjs arena out.json` (or `walk`) puts them in from [pieces.json](pieces.json), with the trees that stand in the roots. That works only where the pieces are.
