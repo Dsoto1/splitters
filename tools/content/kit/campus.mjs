@@ -3250,13 +3250,14 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
       // The canvas is painted at the single portrait's size and brought to this one's.
       const c = new Mesh();
       if (g.pictures === 'scenes') paintScene(c, 0.4, 1, 0.075, z0 + 0.05, [0, 1, 2][i], level);
-      else (level === 0 ? officerInOils : paintOfficer)(c, 0.4, 1, 0.075, z0 + 0.05, i, { ...look, small: true, coat: coats[i], hair: hairs[i], ground: ['#3b3a2c', '#33302a', '#2f3430'][i] }, level);
+      else (level < 2 ? officerInOils : paintOfficer)(c, 0.4, 1, 0.075, z0 + 0.05, i, { ...look, small: true, coat: coats[i], hair: hairs[i], ground: ['#3b3a2c', '#33302a', '#2f3430'][i] }, level < 2 ? level === 1 : level);
       for (let k = 0; k < c.P.length; k += 3) {
         c.P[k] = cx + (c.P[k] * w) / 0.65;
         c.P[k + 1] = ((c.P[k + 1] - 0.075) * h) / 0.85;
       }
       append(m, c);
     });
+    if (g.pictures === 'officers' && level === 1) m.painted = true;
     return done();
   }
   if (item === 'flag_stand') {

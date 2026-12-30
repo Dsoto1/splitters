@@ -387,7 +387,7 @@ describe('kit-prop generator', () => {
       }
     }
     // (Edges and the widest in mm. A few squares of leaded glass and the foot of the framed pictures' cards, where more planes meet than a corner can follow.)
-    expect(open).toEqual({ 'kit.window.stained': [6, 16], 'kit.school.pictures': [12, 11] });
+    expect(open).toEqual({ 'kit.window.stained': [6, 16], 'kit.school.pictures': [6, 11] });
   }, 120000);
 
   // 28 December 2026: from 165 m the bakery stands' green and red headers were pale grey: a few looks at the white line painted along them.
