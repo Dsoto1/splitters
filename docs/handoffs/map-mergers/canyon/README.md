@@ -79,15 +79,16 @@ Each in limestone (pale grey-tan with warm patches) and sandstone (darker, dulle
 | Valley, Low | 104, 338,491 | 106, 344,511 |
 | Close, Low | 42, 87,645 | 44, 102,411 (+17 %; the first round had +21 %) |
 
-**Does a boulder help anyone up?** A player ran and jumped at it from 24 sides, two ways each, in the match engine:
+**Does a boulder help anyone up?** A player ran and jumped at it from 24 sides, two ways each, in the match engine, with jump held for the pull-up:
 
 | Boulder's scale | Highest standing place | On top of a 4 m wall |
 |---|---|---|
 | 1 | 1.57 m | 0 of 48 |
-| 1.35 | 2.09 m | 0 of 48 |
-| 1.8 | 4.92 m | 45 of 48 |
+| 1.35 | 4.92 m | 48 of 48 |
+| 1.8 | 4.92 m | 48 of 48 |
 
-So beside a 4 m wall keep the boulder at 1.35 or smaller, or make it a way up on purpose. At 1.8 nobody got up an 8 m wall. The bare 4 m wall and the rubble corner gave no way up either.
+So beside a 4 m wall keep the boulder at **1 or smaller**, or make it a way up on purpose. At 1.8 nobody got up an 8 m wall. The bare 4 m wall and the rubble corner gave no way up either.
+(The first try let go of jump in the air, so it missed the pull-up and called 1.35 safe. That was wrong.)
 
 **Checks:** the kit's own 38 tests pass on main 8ac7b1ab5e with these pieces. The full check has not run.
 
