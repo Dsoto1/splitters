@@ -194,6 +194,7 @@ export * from './editor/lookTrim.ts';
 export * from './editor/blockFinish.ts';
 export * from './editor/wallHang.ts';
 export * from './editor/patternFit.ts';
+export * from './editor/replaceBlocks.ts';
 export * from './editor/levelGuides.ts';
 export * from './editor/levelView.ts';
 export * from './editor/bayNames.ts';
