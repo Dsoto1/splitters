@@ -75,6 +75,20 @@ describe('characters\' wordless reactions (docs/AUDIO.md)', () => {
     expect(said[0]!.o.at).toBeUndefined();
   });
 
+  it('lets your own hurt be heard over the most a crowd may start, and counts it for the others', () => {
+    const { said, r } = make();
+    for (let s = 0; s < 8; s++) r.hurt(s, at(5), null, 0);
+    r.hurt(20, undefined, true, 0);
+    r.settle(0);
+    expect(said).toHaveLength(HURTS + 1);
+    said.length = 0;
+    // First in the message, it takes one of the places.
+    r.hurt(20, undefined, true, 9000);
+    for (let s = 30; s < 38; s++) r.hurt(s, at(5), null, 9000);
+    r.settle(9000);
+    expect(said).toHaveLength(HURTS);
+  });
+
   it('makes an effort of a heavy landing or a long run of jumps, seldom', () => {
     const { said, r } = make();
     r.landed(0, HARD_LANDING - 1, true, 0);

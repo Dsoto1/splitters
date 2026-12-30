@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { initPhysics, loadMap, type MapDocument, type Vec3 } from '../src/index.ts';
-import { LIFT_FLAG, OPENING_BITS } from '../src/sim/constants.ts';
+import { initPhysics, loadMap, newMapDocument, type MapDocument, type Vec3 } from '../src/index.ts';
+import { LIFT_FLAG, OPENING_BITS, TICK_RATE } from '../src/sim/constants.ts';
 import { Match, initNavigation } from '../src/match.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -101,5 +101,50 @@ describe('the navmesh flag bits', () => {
     match.nav.setGone(sc.surfaces().map(() => true));
     expect(match.nav.goneVersion).toBe(0);
     expect(Array.from(g.flags as ArrayLike<number>)).toEqual(before);
+  });
+
+  // GLASS-BOT-STICK: two rooms, a sliding bookcase between them and a way round. Its first point is open; shut, the sill that
+  // slides with it is gone from the doorway, which is all that keeps routes out of it.
+  const bookcase = (panes: number): MapDocument => {
+    const d = newMapDocument('case', new Date(0));
+    let left = panes;
+    const tiles = [0, 1, 2, 3].flatMap((y) => [0, 1].map((x) => {
+      const inner = y === 0 || y === 3 ? 'door' : 'wall';
+      const edges: Record<string, string> = { [`0,0,0:${x ? 'W' : 'E'}`]: inner, ...(y < 3 ? { '0,0,0:N': 'door' } : {}), ...(y > 0 ? { '0,0,0:S': 'door' } : {}) };
+      const glass: Record<string, string> = {};
+      for (const side of [x ? 'E' : 'W', ...(y === 0 ? ['S'] : y === 3 ? ['N'] : [])]) {
+        edges[`0,0,0:${side}`] = 'windows';
+        // (Two panes a side.)
+        if (left > 0) glass[`0,0,0:${side}`] = 'reinforced';
+        left -= 2;
+      }
+      return { id: `room_${x}${y}`, tile: 'core.room', x, y, z: 0, rotation: 0, edges, glass };
+    }));
+    const block = (id: string, position: number[], size: number[]) => ({ id, kind: 'block', position, size, yaw: 0, material: null, tint: null, behaviour: 'solid' });
+    const r = loadMap({
+      ...d, terrain: null, classicStructure: { ...d.classicStructure, tiles },
+      entities: [
+        { id: 'spawn_1', kind: 'spawn', position: [-2, 0, 0], yaw: 0, faction: null },
+        block('case1', [4, 0, 0], [0.5, 3, 3]), block('sill1', [4, -0.04, 3.7], [1.2, 0.1, 3]),
+        { id: 'mover1', kind: 'mover', position: [4, 0, 0], yaw: 0, blocks: ['case1', 'sill1'], points: [[0, 0, -3.7], [0, 0, 0]], mode: 'trigger', speed: 2, wait: 0 },
+      ],
+      logic: { ...d.logic, rules: [{ id: 'shut1', name: '', when: { event: 'match_start' }, do: [{ type: 'mover_to', target: 'mover1', value: 2, text: '', state: '' }] }] },
+    } as never);
+    if (!r.ok) throw new Error(r.issues[0]!.message);
+    return r.map;
+  };
+
+  it.each([0, 12, 14, 18])('a sliding bookcase that has shut is kept off with %s panes in the windows', (panes) => {
+    const match = new Match(bookcase(panes), undefined, 1, {});
+    const sc = (match as Any).scenario;
+    expect([...sc.destructibles.values()].filter((d: Any) => d.b.glass).length).toBe(panes);
+    const [west, east] = [{ x: 0, y: 0, z: 0 }, { x: 8, y: 0, z: 0 }];
+    const throughIt = () => match.nav.findPath(west, east)!.every((p) => p.z < 4);
+    // Open, as the navmesh has it: straight through.
+    expect(throughIt()).toBe(true);
+    for (let i = 0; i < 4 * TICK_RATE; i++) match.step();
+    expect(throughIt()).toBe(false);
+    // The windows' flags and that of ground that has gone are never the same bit.
+    expect(sc.openingsShut(null) & match.nav.goneFlag).toBe(0);
   });
 });

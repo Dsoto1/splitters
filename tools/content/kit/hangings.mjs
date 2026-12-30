@@ -79,8 +79,14 @@ export const leafEdgeMesh = piece((m, seed, size, g, look, level) => {
 
 /**
  * A plain dyed cloth hung by its top hem, in soft upright folds that open towards its foot. `g.folds`: how many; `g.rows`: where its lines of points lie at
- * each level, from the foot (0) to the top (1). Both sides lie in one sheet. `look`: `cloth`, `hem`, `cord`.
+ * each level, from the foot (0) to the top (1). Both sides lie in one sheet. `look`: `cloth`, `hem`, `cord`; with a `band` (a colour), a border of that
+ * colour a hand's breadth over the foot with a row of teeth on it, as if the dye had been kept off it (BAND).
  */
+/**
+ * A banded cloth: its rows and the points of a fold at each level (fewer than a plain one's, so that it stays within the same budget), which gap between
+ * two rows is the border and which its teeth (middle: border alone), and how pale the foot is far off, where there is no room for a band.
+ */
+const BAND = { rows: [[0, 0.055, 0.095, 0.165, 1], [0, 0.055, 0.13, 1], [0, 1]], per: [4, 2, 1], border: 1, teeth: [2, -1, -1], far: 0.15 };
 export const dyeClothMesh = piece((m, seed, size, g, look, level) => {
   const [w, h, d] = size;
   const [X, Z] = [w / 2, d / 2];
@@ -92,7 +98,8 @@ export const dyeClothMesh = piece((m, seed, size, g, look, level) => {
   const deep = Array.from({ length: g.folds + 1 }, () => r(0.72, 1));
   const total = widths.reduce((a, b) => a + b, 0);
   const cols = [];
-  const per = level === 0 ? 6 : 2;
+  const banded = look.band ? hex(look.band) : null;
+  const per = banded ? BAND.per[level] : level === 0 ? 6 : 2;
   let at = 0;
   widths.forEach((f, i) => {
     for (let q = 0; q < per; q++) cols.push([(at + (f * q) / per) / total, Math.cos((q / per) * 2 * Math.PI) * deep[i]]);
@@ -100,7 +107,7 @@ export const dyeClothMesh = piece((m, seed, size, g, look, level) => {
   });
   cols.push([1, deep[g.folds]]);
   const plan = level === 2 ? [[0, 0], [1, 0]] : cols;
-  const rows = g.rows[level];
+  const rows = banded ? BAND.rows[level] : g.rows[level];
   // Gathered at the hem, open at the foot; between the points it hangs from, the hem sinks a little.
   const point = ([u, f], t) => {
     const open = level === 2 ? 0 : 0.42 + 0.58 * clamp01((1 - t) * 1.6);
@@ -109,23 +116,40 @@ export const dyeClothMesh = piece((m, seed, size, g, look, level) => {
     return [lerp(-X, X, u) + 0.012 * (1 - t) * n1(u * 5, 0, 7) * Math.min(1, u * 8, (1 - u) * 8), h * t - sag + foot, 0.008 + f * open * (Z - 0.022)];
   };
   const P = rows.map((t) => plan.map((c) => point(c, t)));
+  // (A banded one at the middle level: up to the band it hangs straight from crest to crest, two gaps for the triangles of one.)
+  const straight = banded && level === 1 ? 2 : -1;
+  for (let j = 0; j <= straight; j++) for (let i = 1; i < plan.length; i += 2) P[j][i] = P[j][i - 1].map((v, x) => (v + P[j][i + 1][x]) / 2);
   // Rounded: each corner takes the mean of the faces round it.
   const N = P.map((row, j) => row.map((_, i) => {
     const [a, b, c, e] = [row[Math.max(0, i - 1)], row[Math.min(row.length - 1, i + 1)], P[Math.max(0, j - 1)][i], P[Math.min(P.length - 1, j + 1)][i]];
     return norm(cross(sub(b, a), sub(e, c)));
   }));
-  const colour = (i, j, k) => {
+  const colour = (i, j, k, dye = null) => {
     const [, f] = plan[i];
     const t = rows[j];
     const hollow = level === 2 ? 0.94 : 0.8 + 0.24 * clamp01((f * k + 1) / 2); // (darker in its hollows, paler where the dye wore on the crests)
     const worn = 1 + 0.07 * n1(P[j][i][0] * 1.7, P[j][i][1] * 1.3, 3);
     const sewn = level < 2 && j === 0;
-    return scale3(sewn ? hem : cloth, hollow * worn * (0.93 + 0.1 * t));
+    return scale3(dye ?? (sewn ? hem : cloth), hollow * worn * (0.93 + 0.1 * t));
   };
+  // What a point of a banded cloth is dyed: far off the border is a paler foot.
+  const plain = (j) => (!banded || (level < 2 && j === 0) ? null : level === 2 && j === 0 ? mix3(cloth, banded, BAND.far) : cloth);
   for (const k of [1, -1]) {
-    const id = P.map((row, j) => row.map((p, i) => m.vertex(p, scale3(N[j][i], k), [0, 0], colour(i, j, k))));
+    const id = P.map((row, j) => row.map((p, i) => m.vertex(p, scale3(N[j][i], k), [0, 0], colour(i, j, k, plain(j)))));
     for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i + 1 < plan.length; i++) {
-      const q = [id[j][i], id[j][i + 1], id[j + 1][i + 1], id[j + 1][i]];
+      const step = j < straight ? 2 : 1;
+      if (i % step) continue;
+      if (banded && level < 2 && (j === BAND.border || j === BAND.teeth[level])) {
+        // The border, and the teeth on it: each cell cut from corner to corner, turn about, one half pale. (Points of their own: the colours meet in an edge.)
+        const e = i + step;
+        const [low, high] = i % 2 ? [[[i, j], [e, j], [i, j + 1]], [[e, j], [e, j + 1], [i, j + 1]]] : [[[i, j], [e, j], [e, j + 1]], [[i, j], [e, j + 1], [i, j + 1]]];
+        for (const [half, dye] of [[low, banded], [high, j === BAND.border ? banded : cloth]]) {
+          const t = half.map(([a, b]) => m.vertex(P[b][a], scale3(N[b][a], k), [0, 0], colour(a, b, k, dye)));
+          m.tri(...(k > 0 ? t : [t[0], t[2], t[1]]));
+        }
+        continue;
+      }
+      const q = [id[j][i], id[j][i + step], id[j + 1][i + step], id[j + 1][i]];
       if (k > 0) m.quad(...q); else m.quad(q[0], q[3], q[2], q[1]); // (cut along the same diagonal as the front, or the back shows through at a fold's edge)
     }
   }

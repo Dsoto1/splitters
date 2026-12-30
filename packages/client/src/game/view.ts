@@ -4438,8 +4438,8 @@ export class GameView {
 
   /** The hold the first-person hands take on `def`'s viewmodel: a long melee weapon's two-handed one (meleeView.ts), else its own. */
   private heldHold(def: WeaponDefinition): WeaponHold {
-    // (A foregrip takes the support hand: game/attachments.ts holdWith.)
-    if (!isLongMelee(def)) return holdWith(def, def.view.hold);
+    // (A foregrip takes the support hand: game/attachments.ts holdWith; this seat's own pick, as its gun is drawn.)
+    if (!isLongMelee(def)) return holdWith(def, def.view.hold, this.pickSlot);
     const v = this.viewmodels.get(def.id);
     const key = `${def.id} ${v?.tipZ ?? ''} ${v?.rearZ ?? ''} ${v?.edgeY ?? ''}`;
     let hold = this.fpHolds.get(key);

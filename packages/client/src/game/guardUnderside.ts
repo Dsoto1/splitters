@@ -96,6 +96,36 @@ function throughSolids(hits: { h: number; f: number }[], up: number, y: number):
   return outAbove !== null && outAbove <= y + GUARD_UP ? outAbove : null;
 }
 
+/** A magazine's front this far (model m) under a guard's underside is in a cupped hand's way: past a skin, within the hand's depth. */
+const HANG_FROM = 0.03;
+const HANG_DEEP = 0.06;
+/** Half a cupped hand's width along the gun (model m): it stops this far ahead of a magazine (Guard.clear). */
+const HAND_HALF = 0.045;
+
+/**
+ * Whether something hangs in a cupped hand's way under a guard's underside `under` at (`x`, `z`): a magazine that leans
+ * forward under a receiver whose shell runs on at the guard's height (the Assault Rifle's, 2026-12-30).
+ */
+function hangs(positions: ArrayLike<number>, tris: ArrayLike<number>, x: number, under: number, z: number): boolean {
+  for (let t = 0; t + 2 < tris.length; t += 3) {
+    const h = heightOver(positions, tris[t]! * 3, tris[t + 1]! * 3, tris[t + 2]! * 3, x, z);
+    if (h !== null && h < under - HANG_FROM && h > under - HANG_DEEP) return true;
+  }
+  return false;
+}
+
+/** The height of a triangle's plane at (`x`, `z`) where it lies over that point; null elsewhere, or edge-on. */
+function heightOver(positions: ArrayLike<number>, a: number, b: number, c: number, x: number, z: number): number | null {
+  const [ax, az, bx, bz, cx, cz] = [positions[a]!, positions[a + 2]!, positions[b]!, positions[b + 2]!, positions[c]!, positions[c + 2]!];
+  const d = (bx - ax) * (cz - az) - (cx - ax) * (bz - az);
+  if (Math.abs(d) < 1e-12) return null;
+  const u = ((x - ax) * (cz - az) - (cx - ax) * (z - az)) / d;
+  const v = ((bx - ax) * (z - az) - (x - ax) * (bz - az)) / d;
+  if (u < 0 || v < 0 || u + v > 1) return null;
+  const ay = positions[a + 1]!;
+  return ay + u * (positions[b + 1]! - ay) + v * (positions[c + 1]! - ay);
+}
+
 /** A long gun's handguard under its support point, measured off its model (guardOf). */
 export interface Guard {
   /** How far (model m) back from the support point the guard starts (0; behind a vertical grip, where it ends). */
@@ -104,6 +134,8 @@ export interface Guard {
   under: number;
   /** How far (model m) back from the support point the handguard runs on at about that height (where a hand may slide). */
   back: number;
+  /** ...and how far back the whole hand stays clear of the magazine behind it (`from` to `back`): it slides on only when the arm can't reach otherwise. */
+  clear: number;
   /** The underside's height (model y) `slid` metres back from the support point (`from` to `back`). */
   at(slid: number): number;
 }
@@ -191,10 +223,21 @@ export function guardFrom(positions: ArrayLike<number>, indices: ArrayLike<numbe
   }
   if (!best.length) return null;
   const list = best;
+  const first = Math.round(from / GUARD_STEP);
+  // Where the magazine starts: at the guard's end when the gun drops there, or under the guard before it.
+  let stop = first + list.length;
+  let blocked = (unders[stop] ?? Infinity) < list[list.length - 1]! - GUARD_EVEN;
+  for (let n = first; n < stop && !blocked; n++) {
+    if (!hangs(positions, over[n]!, support[0], list[n - first]!, support[2] - n * GUARD_STEP)) continue;
+    stop = n;
+    blocked = true;
+  }
+  const back = from + (list.length - 1) * GUARD_STEP;
   return {
     from,
     under: list[0]!,
-    back: from + (list.length - 1) * GUARD_STEP,
+    back,
+    clear: blocked ? Math.min(back, Math.max(from, stop * GUARD_STEP - HAND_HALF)) : back,
     at: (slid: number) => {
       const k = Math.max(0, Math.min(list.length - 1, (slid - from) / GUARD_STEP));
       const i = Math.floor(k);
