@@ -4,7 +4,13 @@
 
 ![Today, the swap, the branch](fires.jpg)
 
-*A test yard, one camera, "today" and "the swap" of a row always from one page load. The branch's column: on High, camp fires, barrel and wreck are the page built from the branch; the hearth and the two players are the branch's colours tried on today's page, in the same load; Medium the same in a load of its own. The graphics level was read back from the game before each run. Software renderer, 1280 by 720.*
+*A test yard. "Today" and "the swap" of a row are always from one page load; the branch's column is the page built from the branch at 3253dfb2a7, in loads of its own (the flames flicker, so their shapes differ a little). The graphics level was read back from the game before each run. Software renderer, 1280 by 720.*
+
+**Second round: the bright heart.** The first colours (`#ff801a`, `#d93d08`, brightness 2.4) were orange but dull all over. Now `#ff4006`, `#4d1401`, brightness 12: the light's roll-off turns that into a golden yellow heart, the brightest part, orange round it and darker orange tips, on High and Medium, noon and night. Still two colours and one brightness, no more code.
+
+**The flare** (`fire.flare`, the pack's `vfx_basic_fire_01`) had the pack's same colours, cream with a salmon top. Same cure, same commit. Left today, right the branch, noon and night on High:
+
+![The flare in front of the camp fires](flare.jpg)
 
 **The cause.** `flame.campfire` plays the pack's bonfire: yellow and crimson at brightness 6. High rolls that off to cream and pink, and Medium shows it pink too. Low draws no pack flame.
 The line serves camp fires, wood fires, burn barrels, the burning landing craft, and the hearth in the Gothic Manor draft (`kit.hall.wood_fire`; rebuilt here with the same fireplace, fire and light, as that draft needs pieces this branch lacks).
@@ -23,17 +29,17 @@ The line serves camp fires, wood fires, burn barrels, the burning landing craft,
 | Burning wreck | 90 ms | 29 ms | 95 ms |
 | Draws, five fires | 10 | 15 | 10 |
 
-The branch's flame is today's with other numbers in it, so its differences from today (13 dearer, 8 cheaper, 5 dearer) are the measure's own spread. The swap is cheaper to fill: it covers less than half the picture. A real graphics card was not measured.
+These costs are the first round's; the second changed only the three numbers. The branch's flame is today's with other numbers in it, so its differences from today (13 dearer, 8 cheaper, 5 dearer) are the measure's own spread. The swap is cheaper to fill: it covers less than half the picture. A real graphics card was not measured.
 
-**Flicker**, Reduce flashing on, High, from 1.6 m (the wreck from about 4 m), 3 s at 30 frames a second, noon and night:
+**Flicker**, Reduce flashing on, High, one player, from 1.6 m (the wreck from about 4 m), 3 s at 30 frames a second, noon and night, worst of six views. Today and the branch measured again in this round; the swap's column is the first round's:
 
 | | Today | The swap | The branch |
 | --- | --- | --- | --- |
 | Flashes in a second (limit 3) | 0 | 0 | 0 |
-| Changes a second in the worst 10° field (reported, no limit) | 4 | 1 | 2 |
-| Most of the screen saturated red (a flash if a quarter turns so within 0.25 s) | 3.7 % | 4.9 % | 8.6 % |
+| Changes a second in the worst 10° field (reported, no limit) | 4 | 1 | 3 |
+| Most of the screen saturated red (a flash if a quarter turns so within 0.25 s) | 2.6 % (first round 3.7 %) | 4.9 % | 10.2 % (first colours 8.6 %) |
 
-A first, redder orange reached 23 % here and 27 % in a still, so it was dropped, and a unit test keeps the colour from going back.
-No moment was added to the flicker flows: it is no new kind of light, and duller than today's.
+A redder orange reached 23 % in the first round and was dropped; a unit test holds the heart, the body and the tips to these colours as drawn. The flare was not in this measure (it is 0.3 of the size), nor were two players.
+No moment was added to the flicker flows: it is no new kind of light.
 
 **Also seen, not changed:** on Low the burn barrel and the "burning" wreck show no fire at all; their models have no flame of their own.
