@@ -1,28 +1,28 @@
-# Gothic manor, step 5: weak lamps, warm pools
+# Gothic manor, step 6: storm dusk, oak floor, deep red
 
-30 December 2026. A private preview for MERGER-FIVE. Nothing in `maps/` is touched, no format number. The map is made from a blank one with 1,671 of MapMaker's own steps (`steps.json`), plus the things and rules a map maker sets by hand (`setup.json`). It uses five new kit pieces that aren't on main yet ([PIECES.md](PIECES.md)).
+30 December 2026. A private preview for MERGER-FIVE. Nothing in `maps/` is touched, no format number. The map is made from a blank one with 1,654 of MapMaker's own steps (`steps.json`), plus the things and rules a map maker sets by hand (`setup.json`). It uses five new kit pieces that aren't on main yet ([PIECES.md](PIECES.md)).
 
-![The board, step 4 on High, now on High, now on Low: library both ways, study, front from the gate](beside-board.jpg)
+![The board, step 5 on High, now on High, now on Low: library both ways, study, front from the gate](beside-board.jpg)
 
-From the left: the board, step 4 on High, now on High, now on Low. Software renderer. Two soldiers in dark clothes stand in each view.
+From the left: the board, step 5 on High, now on High, now on Low. Software renderer. Two soldiers in dark clothes stand in each view.
 
-![Wine cellar, study, upper southeast room, upper west room, upper north room, the hole](other-rooms.jpg)
+![Wine cellar, study, upper southeast room, upper north room, front, the hole](other-rooms.jpg)
 
-Now, on High: wine cellar, study, the upper southeast room; below them two more upper rooms and the hole in the study's floor.
+Now, on High: wine cellar, study, the upper southeast room; below them the upper north room, the front, and the hole in the study's floor. Rain inside a room is a fault of the still camera; it isn't there in the pictures with soldiers.
 
-## What changed since step 4
-
-Step 4's lamps stood at up to 5. The shader adds all lamp light and cuts each colour at 1 before the texture, so strong warm lamps ended as flat white. Now no lamp is above 2.4.
+## What changed since step 5
 
 | Asked for | Now |
 |---|---|
-| Study first | Torch 1.3, ceiling lamp 0.9. The wall has a warm pool with a falling edge, and the red is brick, no longer pink. The damask is the ivory one, tinted `#7c3430` |
-| Paler floor and panelling | Cedar in `#ffe0d0`, panels in `#ffe0c8` |
-| Library | Torches 1.3, table lamps 1.2, fire 1.4, aisles 0.9. The wide lamp in the middle is gone. The chandeliers stand at 1.5, not 0.5 to 0.8: at 0.7 the middle of the floor was nearly black. The stair got a lamp at its foot and cedar treads |
-| Fighters at 17 m | Clear on Low before the fire and the books; before the tall windows weaker, but still readable |
-| Study's hole | A warm lamp right under it. The joists show, hardly any glow comes up |
-| From the gate | 12 pale blinds with a lit board behind them. The windows glow, more cream than amber |
-| Posts by the entrance | The two in the way are 0.30 m thick, before 0.42 m. The nearest fills about an eighth of the view, before about a sixth |
+| Hour of day | 19:48 with heavy cloud (0.9). 18:18, 18:48 and 19:18 were tried in one page load. The sky is violet-blue instead of black. **Dusk does nothing for the rooms:** the sky's light is 0.52 at every hour tried |
+| Floor | Oak planks in `#dc9480`. This is what made the library readable. Red-brown at the edges; where the lamps overlap it is honey yellow, because full light washes the tint out |
+| Red walls | Damask in `#5c2624`. Floor and books come first now; only the wall over the fireplace is still bright |
+| Entrance | The two posts between the door and the room are gone; the gallery stands on the other nine. All 24 places still reach each other |
+| Amber blinds | Yellow, not amber. The engine adds a tint to a glowing material, so it can't darken the pale yellow. **Amber glass in front was tried and taken out:** with 12 more panes, bots got stuck behind the shut bookcase, 25 to 39 times a match |
+| Darker, less green grass | Ground theme "Woodland" |
+| Chandeliers | 1.2, before 1.5, because the new floor is brighter |
+
+No lamp is above 2.4 since step 5. The shader adds all lamp light and cuts each colour at 1 before the texture, so stronger lamps only turn white.
 
 ## The plan
 
@@ -37,22 +37,25 @@ Step 4's lamps stood at up to 5. The shader adds all lamp light and cuts each co
 | Check | Result |
 |---|---|
 | Ways between 24 places: at the start, bookcase shut, floor gone, floor back | every place reaches every other, each time |
-| Draws, two soldiers in view | High: library 139 and 155, study 138, front 144. Low: 62, 79, 64, 80 |
-| Bot matches of 12, one per mode, 5 minutes, same seed (step 4) | Team Deathmatch 65 to 56 (66 to 62), King of the Hill 154 to 87 (144 to 92) |
-| First hit (step 4) | Team Deathmatch 5.7 s (5.7), King of the Hill 2.9 s (3.1) |
-| Bots held up for a moment (step 4) | 26 and 14 times (28 and 11); no bot without a way |
+| Draws, two soldiers in view | High: library 131 and 146, study 127, front 138. Low: 57, 74, 59, 77 |
+| Fighters at 17 m on Low | Clear before the fire, the books and the tall windows |
+| Team Deathmatch, 12 bots, 5 minutes, two seeds | 62 to 59 and 73 to 78 |
+| Deathmatch | 120 and 137 kills |
+| King of the Hill | 162 to 79 and 139 to 115 |
+| First hit | Team Deathmatch 5.7 and 8 s, Deathmatch 2 and 1.5 s, King of the Hill 2.6 and 2.9 s |
+| Bots held up for a moment | 26 and 32, 38 and 48, 9 and 5 times; in one Deathmatch bots found no way three times |
 
-Deathmatch was not run again. After the matches only lamps changed.
+The draws and pictures of library and study are from the build with the amber panes; nothing else changed after them. The front and the bot matches are from the final map.
 
 ## Weak points, seen
 
-- **The floor is still much darker than the board.** The pools read on the red walls, hardly on floor and shelves. Lamps can't lift a surface above its own texture, so more needs a paler floor. Oak planks were tried: bright enough, but yellow.
-- The study's long wall is now a strong, even red; the board's is darker with small pools.
+- The library's floor is yellower than the board's dark red-brown.
 - The library's ceiling and the cellar's corners are nearly black.
-- The blinds look greenish yellow from inside the southeast room.
+- The blinds stop short, so red wall shows under them from the gate.
+- The hole in the study shows lit joists, but no glow.
 - A strip of the cellar's ceiling is orange: the underside of the study's boards, which must match the study's floor.
 - The study's lever still glows white; it is the game's own button.
-- King of the Hill leans west (154 to 87). Left for that mode's pass, with Deathmatch's first hit.
+- King of the Hill leans west (162 to 79 and 139 to 115). Left for that mode's pass, with Deathmatch's first hit.
 
 Not tested: a real player, frame time on a real machine, import into MapMaker, two views on one screen, a full match's draws.
 
