@@ -627,7 +627,7 @@ Owner, 2026-12-30: wordless reactions from the sound library we ship; spoken lin
 - **Hurt:** a hit in the flesh, said once the message is read, so a hit that kills is only the cry. One person's hurts keep 2.2 s apart; heard to 22 m.
 - **Down:** over the fall's own sound; heard to 35 m.
 - **Effort:** a landing at 9 m/s or more, or the fourth jump in 6 s; your own and your couch partners' only, at most every 8 s.
-- **A crowd stays few voices:** on the whole screen at most 2 hurts and 3 cries start within 0.3 s, and one person's next clip takes over from their last (`chain`). What gives way makes no audio node. Each clip is cut to a second or less (`PlayOptions.most`).
+- **A crowd stays few voices:** on the whole screen at most 2 hurts and 3 cries start within 0.3 s, and one person's next clip takes over from their last (`chain`). **That limit is for others:** the hurt and the cry of a local player (you, and a couch partner on the same screen) always sound, however many have started; they do count, so one of yours can leave less room for the others. Only the 2.2 s between one person's hurts holds for you too. What gives way makes no audio node. Each clip is cut to a second or less (`PlayOptions.most`).
 - No clip with words in it and no child's voice.
 - To change one: edit the table; a new character needs a line only where its theme and body say the wrong kind.
 
