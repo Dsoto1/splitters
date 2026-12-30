@@ -4534,7 +4534,7 @@ export class FrontEnd {
     // (So does the Bots window, no <dialog>: a key that reaches the page while it stands gives it the focus back, and nothing starts behind it.)
     const bots = document.getElementById('bot-manager');
     if (bots) {
-      e.preventDefault();
+      if (['Enter', ' ', 'Escape', 'Tab'].includes(e.key)) e.preventDefault();
       return bots.focus({ preventScroll: true });
     }
     if (this.collection?.key(e)) return;
