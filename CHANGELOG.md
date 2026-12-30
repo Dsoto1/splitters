@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: birches, spruces and pines stand among the oaks and maples, the parade field is short open grass, and ferns and taller grass grow under trees and along walls.
+- St. Jasper's Military Academy: the three stone tiers by the fountain curve round it, and the gym's roof ends cleanly at the corner tower.
 - St. Jasper's Military Academy: a brick path, a stone landing, a second handrail and a street lantern join the Lantern Hall's gabled door to the brick walk.
 - St. Jasper's Military Academy: Harlan Pryce's entrance is framed by low stepped walls and two piers with lanterns; the pier that hung in the air stands on the ground.
 - St. Jasper's Military Academy: the memorials stand together on the central green, the bronze eagle has a stone pad by the library's walk, and low stone seats with ways between them edge the parade field where thick walls stood.

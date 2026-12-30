@@ -77,3 +77,24 @@ The plan: [PLAN.md](PLAN.md). Pictures at 15:00 where nothing else is said.
 
 - The end pier hung 74 cm above the ground and its cap cut through the middle of it. A new one stands in the ground with the cap on top, 1 m further north, where the old curved wall ends.
 - From it a capped wall steps down in three stretches to a stone pier with a lantern beside the walk; the same stands on the other side. 4 m stay open between the two piers. The crest over the arch is as it was, and the two lamp posts with banners stand clear in front of the walls.
+
+## 7. The eagle's pad and the hall's path, mended (step 162)
+
+![The pad, the path, and both entrances at night](7-pad-and-path.jpg)
+
+- The pad's long side (2.3 m) lies along the walk's edge and nothing lies on the bricks. The lawn there was levelled over about 5 m; the pad stands 3 cm over the grass at its south end and 9 cm at its north end.
+- The brick path meets the landing's front edge squarely.
+
+## 8. Round seating by the fountain, the gym's roof end (step 163)
+
+![The seating by day and night, the gym's corner](8-round-seating.jpg)
+
+- The Fountain Corner became "Fountain Corner, round tiers", same place and turn, and the old one is gone from the map. The Gym Front has its roof end cut to the tower. That makes 120 kinds of 120.
+
+## 9. Trees and ground (step 164)
+
+![Before and now](9-trees-and-ground.jpg)
+
+- 246 trees as before, each in its old place. 60-odd oaks and maples became birches in small groups, and spruces and tall pines at the edges; 17 oaks and maples with room round them grew wide. Trunk and crown can't be set apart from each other in MapMaker, only the size of the whole tree, so the variety comes from kinds and sizes.
+- The parade field is short grass without tufts. The other lawns have thinner and bare patches in uneven shapes, fuller ones under trees, 60 ferns under 20 trees, and taller grass at the foot of walls.
+- Plants placed: 1,492 of 4,000; plant looks 14 of 24.
