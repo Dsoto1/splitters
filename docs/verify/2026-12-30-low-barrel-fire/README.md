@@ -1,0 +1,55 @@
+# LOW-BARREL-FIRE: a still flame for the burn barrel and the burning wreck
+
+On Low neither piece showed any fire. Each now carries a still flame of its own, a few folded tongues in the model:
+golden heart, orange, darker tips. It is one mesh in its own unlit material, so it takes no light and has nothing that moves.
+
+- `low.jpg`: both pieces on Low at 3, 10 and 30 m, noon and night, today beside the draft (30 m: the middle, enlarged twice).
+- `high.jpg`: the same on High, and at 78 m (enlarged five times).
+- `maps.jpg`: Low on Iron Compound and Iron Coast, from places a player stands or wades in (written over each picture).
+
+"Today" is the same page with the still flame hidden, a moment apart. The moving flames in `high.jpg` wear main's colours; the camp
+fire's new colours (`wip/campfire-flame`) are not in this branch.
+
+## Medium and High
+
+- **Within reach of the moving flame nothing changes.** In all twelve near views on High the moving flame is drawn and the still one is off.
+  At 3 m the pictures with and without it differ only in the swaying trees.
+- **Past about 70 m**, where no moving flame is drawn, the still one shows (High and Medium, both looked up at 78 m).
+
+## Cost, four of each piece in view
+
+| | Draw calls today | with the flame | Triangles today | with the flame |
+|---|---|---|---|---|
+| Low | 32 | 34 | 76,530 | 77,322 |
+| High | 78 | 78 | 217,208 | 217,208 |
+
+A barrel's flame is 90 triangles, the wreck's 108.
+
+## Nothing pulses
+
+Over 90 drawn frames no pixel of either still flame changes at all (barrel 1,594 pixels, wreck 30,588; Low, night). With Reduce
+flashing off it is the same.
+
+That was measured with the scene's colour setting held still, because an **older fault, not from this branch**, does move it. On Low at
+night, with the day running, the whole picture (hands, walls, flame) loses colour for about 1.5 s of every 5 s and then gets it back in
+one step. Two places write the same setting, the curves' `globalSaturation`:
+
+- the sky's grade (`skyGradeView.ts`: -37 at night), written only while the day's light eases to its next step;
+- the low-health grey (`GameView.setGradeSaturation`, asked for every frame), which writes the plain -12 and forgets the sky's part.
+
+In 600 frames at night: -12, -37 for 90 frames, -12 for 209, -37 for 90, -12 (4 jumps). At noon none, as the noon sky asks for no
+change. The flame pixels moved by up to 25 of 255 with each jump. It follows that between steps a night or storm sky's own
+loss of colour doesn't show in a match. Nothing is mended here.
+
+## Shots, size and bots
+
+- Size, collision box, contacts and surface of both pieces are the same as main's: in the three generated tables only the two flame
+  entries differ (the still material's name). Bots plan on those tables, so their paths can't change; no bots were walked for it.
+- Wreck: 300,000 rays, old model against new: none ends elsewhere.
+- Barrel: its box always reached above the rim, so a shot low through the flame can now stop on it. 100,000 rays each:
+  0.062 % of level shots, 0.475 % of shots aimed right at the flame, 0.137 % from above flew past before and stop now.
+
+## Checks
+
+- 186 tests in 8 files (props, shot shapes, atlas, surfaces, wedges) and the type check pass. One new test in `propFlames.test.ts`.
+- `pnpm content:check` fails on one thing: the palette pictures of these two pieces are out of date. They are not made here.
