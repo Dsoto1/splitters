@@ -6,53 +6,253 @@
       "id": "kit.washroom.toilet",
       "displayName": "Toilet",
       "category": "Home",
-      "assetVersion": 1,
-      "notes": { "1": "First version (27 December 2026): a toilet with its cistern, the lid down, a chrome lever; in white, in ivory with an oak-coloured seat, and in plain steel for a cell block. The size and the three boxes of the old Toilet (`prop.hm_toilet`); it stops a round as that one does (class concrete)." },
+      "assetVersion": 2,
+      "notes": {"1": "First version (27 December 2026): a toilet with its cistern, the lid down, a chrome lever; in white, in ivory with an oak-coloured seat, and in plain steel for a cell block. The size and the three boxes of the old Toilet (`prop.hm_toilet`); it stops a round as that one does (class concrete).", "2": "Kit refresh, wave 6. Drawn again: an egg-shaped bowl on its own foot with the trap behind, a seat and a lid with a line between them, a round-cornered cistern; white: lever, ivory: button, steel: button, no lid. Boxes as before."},
       "size": [0.504, 0.8, 0.712],
       "surface": "concrete",
       "detail": "glazed",
       "generator": {
         "kind": "toilet",
-        "bowl": [[0, 0.128, 0.226, 0.03, 3], [0.03, 0.122, 0.22, 0.03, 2.8], [0.13, 0.106, 0.196, 0.034, 2.4], [0.22, 0.142, 0.222, 0.058, 2.2], [0.31, 0.194, 0.262, 0.08, 2.1], [0.385, 0.222, 0.282, 0.07, 2.1], [0.4, 0.222, 0.282, 0.07, 2.1]],
-        "deck": [0.172, 0.33, 0.41, -0.345, -0.1],
-        "trap": [0.092, 0.11],
-        "tank": [0.212, 0.234, 0.405, 0.742, -0.352, -0.146],
-        "cover": [0.252, 0.8, -0.356, -0.134],
-        "seat": [0.4, 0.446, 0.228, 0.264, 0.092],
-        "boxes": [[-0.2, 0, -0.3, 0.2, 0.5, 0.356], [-0.234, 0.3, -0.347, 0.234, 0.5, 0.356], [-0.252, 0.5, -0.356, 0.252, 0.8, -0.134]]
+        "bowl": [
+          [
+            0,
+            0.128,
+            0.226,
+            0.03,
+            3
+          ],
+          [
+            0.03,
+            0.122,
+            0.22,
+            0.03,
+            2.8
+          ],
+          [
+            0.13,
+            0.106,
+            0.196,
+            0.034,
+            2.4
+          ],
+          [
+            0.22,
+            0.142,
+            0.222,
+            0.058,
+            2.2
+          ],
+          [
+            0.31,
+            0.194,
+            0.262,
+            0.08,
+            2.1
+          ],
+          [
+            0.385,
+            0.222,
+            0.282,
+            0.07,
+            2.1
+          ],
+          [
+            0.4,
+            0.222,
+            0.282,
+            0.07,
+            2.1
+          ]
+        ],
+        "deck": [
+          0.172,
+          0.33,
+          0.41,
+          -0.345,
+          -0.1
+        ],
+        "trap": [
+          0.092,
+          0.11
+        ],
+        "tank": [
+          0.212,
+          0.234,
+          0.405,
+          0.742,
+          -0.352,
+          -0.146
+        ],
+        "cover": [
+          0.252,
+          0.8,
+          -0.356,
+          -0.134
+        ],
+        "seat": [
+          0.4,
+          0.446,
+          0.228,
+          0.264,
+          0.092
+        ],
+        "boxes": [
+          [
+            -0.2,
+            0,
+            -0.3,
+            0.2,
+            0.5,
+            0.356
+          ],
+          [
+            -0.234,
+            0.3,
+            -0.347,
+            0.234,
+            0.5,
+            0.356
+          ],
+          [
+            -0.252,
+            0.5,
+            -0.356,
+            0.252,
+            0.8,
+            -0.134
+          ]
+        ],
+        "flush": "lever",
+        "lid": "down"
       },
       "lods": [{ "distance": 0 }, { "distance": 14 }, { "distance": 38 }],
       "variants": [
         { "index": 0, "name": "white", "seed": 64101, "look": { "china": "#e9e7e0", "seat": "#efede7", "metal": "#b9bec3" } },
-        { "index": 1, "name": "ivory", "seed": 64102, "look": { "china": "#e2d8bd", "seat": "#6f4526", "metal": "#b39a5c" } },
-        { "index": 2, "name": "steel", "seed": 64103, "look": { "china": "#abadac", "seat": "#929493", "metal": "#c3c8cc" } }
+        { "index": 1, "name": "ivory", "seed": 64102, "set": {"flush": "button"}, "look": { "china": "#e2d8bd", "seat": "#6f4526", "metal": "#b39a5c" } },
+        { "index": 2, "name": "steel", "seed": 64103, "set": {"lid": "none", "flush": "button"}, "look": { "china": "#abadac", "seat": "#929493", "metal": "#c3c8cc" } }
       ]
     },
     {
       "id": "kit.washroom.toilet_long",
       "displayName": "Toilet, Long Bowl",
       "category": "Home",
-      "assetVersion": 1,
-      "notes": { "1": "First version (27 December 2026): the same toilet with a longer bowl on a broad stepped foot and a slim cistern, white with a black seat, ivory, steel. The size, the two boxes and the health of the old Toilet of the furniture pack (`prop.toilet`)." },
+      "assetVersion": 2,
+      "notes": {"1": "First version (27 December 2026): the same toilet with a longer bowl on a broad stepped foot and a slim cistern, white with a black seat, ivory, steel. The size, the two boxes and the health of the old Toilet of the furniture pack (`prop.toilet`).", "2": "Kit refresh, wave 6. Drawn again: an egg-shaped bowl on its own foot with the trap behind, a seat and a lid with a line between them, a round-cornered cistern; white: lever, ivory: no lid, steel: button. Boxes as before."},
       "size": [0.554, 0.8, 0.846],
       "surface": "concrete",
       "detail": "glazed",
       "breakable": { "health": 40, "debris": "#c8c8d0" },
       "generator": {
         "kind": "toilet",
-        "bowl": [[0, 0.206, 0.318, 0.082, 3.4], [0.06, 0.206, 0.318, 0.082, 3.4], [0.085, 0.162, 0.266, 0.086, 2.8], [0.19, 0.156, 0.254, 0.09, 2.5], [0.28, 0.2, 0.29, 0.094, 2.3], [0.36, 0.262, 0.326, 0.094, 2.2], [0.385, 0.265, 0.328, 0.094, 2.2]],
-        "deck": [0.18, 0.31, 0.39, -0.4, -0.14],
-        "trap": [0.11, 0.09],
-        "tank": [0.222, 0.25, 0.385, 0.744, -0.412, -0.284],
-        "cover": [0.277, 0.8, -0.423, -0.268],
-        "seat": [0.385, 0.436, 0.268, 0.316, 0.107],
-        "boxes": [[-0.277, 0, -0.25, 0.277, 0.439, 0.423], [-0.269, 0.341, -0.423, 0.269, 0.8, -0.25]]
+        "bowl": [
+          [
+            0,
+            0.206,
+            0.318,
+            0.082,
+            3.4
+          ],
+          [
+            0.06,
+            0.206,
+            0.318,
+            0.082,
+            3.4
+          ],
+          [
+            0.085,
+            0.162,
+            0.266,
+            0.086,
+            2.8
+          ],
+          [
+            0.19,
+            0.156,
+            0.254,
+            0.09,
+            2.5
+          ],
+          [
+            0.28,
+            0.2,
+            0.29,
+            0.094,
+            2.3
+          ],
+          [
+            0.36,
+            0.262,
+            0.326,
+            0.094,
+            2.2
+          ],
+          [
+            0.385,
+            0.265,
+            0.328,
+            0.094,
+            2.2
+          ]
+        ],
+        "deck": [
+          0.18,
+          0.31,
+          0.39,
+          -0.4,
+          -0.14
+        ],
+        "trap": [
+          0.11,
+          0.09
+        ],
+        "tank": [
+          0.222,
+          0.25,
+          0.385,
+          0.744,
+          -0.412,
+          -0.284
+        ],
+        "cover": [
+          0.277,
+          0.8,
+          -0.423,
+          -0.268
+        ],
+        "seat": [
+          0.385,
+          0.436,
+          0.268,
+          0.316,
+          0.107
+        ],
+        "boxes": [
+          [
+            -0.277,
+            0,
+            -0.25,
+            0.277,
+            0.439,
+            0.423
+          ],
+          [
+            -0.269,
+            0.341,
+            -0.423,
+            0.269,
+            0.8,
+            -0.25
+          ]
+        ],
+        "flush": "lever",
+        "lid": "down"
       },
       "lods": [{ "distance": 0 }, { "distance": 14 }, { "distance": 38 }],
       "variants": [
         { "index": 0, "name": "white", "seed": 64111, "look": { "china": "#e9e7e0", "seat": "#2b2c2e", "metal": "#b9bec3" } },
-        { "index": 1, "name": "ivory", "seed": 64112, "look": { "china": "#e2d8bd", "seat": "#e6ddc4", "metal": "#b39a5c" } },
-        { "index": 2, "name": "steel", "seed": 64113, "look": { "china": "#abadac", "seat": "#929493", "metal": "#c3c8cc" } }
+        { "index": 1, "name": "ivory", "seed": 64112, "set": {"lid": "none"}, "look": { "china": "#e2d8bd", "seat": "#e6ddc4", "metal": "#b39a5c" } },
+        { "index": 2, "name": "steel", "seed": 64113, "set": {"flush": "button"}, "look": { "china": "#abadac", "seat": "#929493", "metal": "#c3c8cc" } }
       ]
     },
     {

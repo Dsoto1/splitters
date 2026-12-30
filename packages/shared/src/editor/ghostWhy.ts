@@ -114,19 +114,19 @@ const OUTSIDE_TEXT: Partial<Record<GhostEntityKind, string>> = {
  * - spawns, pickups, vehicles and NPCs outside the playable boundary (the map's Boundary, or the terrain's edge when it
  *   has none) or past the build limit;
  * - spawns, pickups, vehicles, NPCs and props with nothing under them, "No floor under it": nothing within reach (the
- *   ground within 1.5 m; a floor, block, wall or prop top within 1 m; a liquid). Hung props (chandeliers) are left out;
+ *   ground within 1.5 m; a floor, block, wall or prop top within 1 m; a liquid). Hung props (chandeliers, and what hangs on a wall: `hung`) are left out;
  * - props past the build limit.
  * Notes: a prop outside the boundary is in the scenery zone (amber with a Boundary set, blue at the terrain's edge).
  * Objects (doors, zones, lights, logic pieces) only get the zone notes, never a refusal: many are meant to hang or float.
  * Only placing a new thing is refused; moving, pasting or editing what is on the map isn't (the validator warns as before,
  * but not for props and lights there: scenery).
  */
-export function entityGhostNote(doc: Pick<MapDocument, 'bounds' | 'terrain' | 'classicStructure'>, kind: GhostEntityKind, at: readonly [number, number, number], ground: GhostGround, model = ''): GhostNote | null {
+export function entityGhostNote(doc: Pick<MapDocument, 'bounds' | 'terrain' | 'classicStructure'>, kind: GhostEntityKind, at: readonly [number, number, number], ground: GhostGround, model = '', hung = false): GhostNote | null {
   const [x, y, z] = at;
   const zone = buildZone(doc, x, z);
   const outside = OUTSIDE_TEXT[kind];
   if (outside && zone !== 'play') return { tone: 'bad', text: `Outside the ${doc.bounds ? 'map boundary' : 'playable area'}: ${outside}` };
-  const needsFloor = kind !== 'object' && !(kind === 'prop' && HANGING_PROPS.has(model));
+  const needsFloor = kind !== 'object' && !hung && !(kind === 'prop' && HANGING_PROPS.has(model));
   if (needsFloor && !standsOnSomething(ground, x, y, z)) return { tone: 'bad', text: 'No floor under it' };
   if (zone === 'beyond') return { tone: kind === 'object' ? 'warn' : 'bad', text: 'Past the build limit: outside the build area' };
   if (zone === 'scenery') return doc.bounds ? { tone: 'warn', text: 'Outside the map boundary (scenery zone)' } : { tone: 'note', text: SCENERY_NOTE };
