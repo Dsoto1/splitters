@@ -1,0 +1,107 @@
+{
+  "$comment": "The wordless reactions characters make in a match (docs/AUDIO.md, 'Characters' reactions'): for each kind of voice, the clips (ids in content/sounds.json, all from the sound library) for being hurt, going down and a hard effort (a heavy landing, a long run of jumps). A clip is { id, s: seconds of it played (faded out), rate, gain }. A kind with an empty list says nothing there. `byLook` names the characters whose kind isn't what their theme and body say (audio/reactions.ts, reactionKind).",
+  "kinds": {
+    "man": {
+      "hurt": [{ "id": "voice.24", "s": 0.4 }, { "id": "voice.38", "s": 0.35, "gain": 0.8 }, { "id": "voice.1", "s": 0.55, "gain": 0.8 }],
+      "down": [{ "id": "voice.5", "s": 0.9 }, { "id": "voice.1", "s": 0.9, "rate": 0.92 }],
+      "effort": [{ "id": "voice.13", "s": 0.36 }, { "id": "voice.24", "s": 0.35, "rate": 1.06 }]
+    },
+    "woman": {
+      "hurt": [{ "id": "voice.21", "s": 0.5 }, { "id": "voice.40", "s": 0.35 }, { "id": "voice.26", "s": 0.45, "gain": 0.8 }],
+      "down": [{ "id": "voice.21", "s": 0.75, "rate": 0.92 }, { "id": "voice.14", "s": 0.7, "rate": 0.95 }],
+      "effort": [{ "id": "voice.40", "s": 0.3 }, { "id": "voice.39", "s": 0.25 }]
+    },
+    "robot": {
+      "hurt": [{ "id": "voice.18", "s": 0.35, "rate": 1.1 }, { "id": "fx.9", "s": 0.35 }],
+      "down": [{ "id": "voice.18", "s": 0.95, "rate": 0.78 }],
+      "effort": []
+    },
+    "undead": {
+      "hurt": [{ "id": "creature.8", "s": 0.6 }, { "id": "creature.7", "s": 0.5 }],
+      "down": [{ "id": "creature.10", "s": 0.8 }, { "id": "creature.7", "s": 0.9, "rate": 0.9 }],
+      "effort": []
+    },
+    "monster": {
+      "hurt": [{ "id": "creature.22", "s": 0.5 }, { "id": "creature.23", "s": 0.7 }],
+      "down": [{ "id": "creature.19", "s": 0.95 }],
+      "effort": [{ "id": "creature.22", "s": 0.4, "rate": 0.94, "gain": 0.8 }]
+    },
+    "spirit": {
+      "hurt": [{ "id": "creature.20", "s": 0.6, "gain": 0.8 }],
+      "down": [{ "id": "creature.20", "s": 0.9, "rate": 0.85 }],
+      "effort": []
+    },
+    "alien": {
+      "hurt": [{ "id": "creature.21", "s": 0.6 }, { "id": "creature.16", "s": 0.7 }],
+      "down": [{ "id": "creature.16", "s": 1, "rate": 0.88 }],
+      "effort": []
+    },
+    "small": {
+      "hurt": [{ "id": "creature.1", "s": 0.6, "rate": 1.15 }, { "id": "creature.24", "s": 0.6 }],
+      "down": [{ "id": "creature.1", "s": 0.65, "rate": 0.9 }],
+      "effort": []
+    },
+    "beast": {
+      "hurt": [{ "id": "creature.12", "s": 0.55 }, { "id": "creature.15", "s": 0.75 }],
+      "down": [{ "id": "creature.12", "s": 0.95, "rate": 0.88 }],
+      "effort": []
+    },
+    "dog": {
+      "hurt": [{ "id": "creature.30", "s": 0.3 }],
+      "down": [{ "id": "creature.30", "s": 0.6, "rate": 0.85 }],
+      "effort": []
+    },
+    "pig": {
+      "hurt": [{ "id": "creature.3", "s": 0.4 }],
+      "down": [{ "id": "creature.3", "s": 0.9 }],
+      "effort": []
+    },
+    "silent": { "hurt": [], "down": [], "effort": [] }
+  },
+  "themes": {
+    "robot": "robot",
+    "undead": "undead",
+    "goblin": "monster",
+    "frog": "monster",
+    "alien": "alien",
+    "critter": "small",
+    "raccoon": "small",
+    "monkey": "small",
+    "cat": "beast",
+    "wolf": "beast",
+    "bear": "beast",
+    "dog": "dog"
+  },
+  "byLook": {
+    "core.sheetghost": "spirit",
+    "core.facelessspirit": "spirit",
+    "core.stranger": "spirit",
+    "core.bonesworth": "undead",
+    "core.larry": "monster",
+    "core.punkin": "monster",
+    "core.gargoyle": "monster",
+    "core.anubis": "beast",
+    "core.basaltguardian": "monster",
+    "core.magmajuggernaut": "monster",
+    "core.abyssalhunter": "monster",
+    "core.zombiesoldier1": "undead",
+    "core.zombiesoldier2": "undead",
+    "core.undeadsoldier": "undead",
+    "core.inspector": "robot",
+    "core.mummybot": "robot",
+    "core.trex": "beast",
+    "core.elephantwarrior": "beast",
+    "core.warthog": "pig",
+    "core.sumopig": "pig",
+    "core.koala": "small",
+    "core.gorillag": "beast",
+    "core.lionsuit": "woman",
+    "core.jackinthebox": "small",
+    "core.rustydoll": "small",
+    "core.tatterdoll": "small",
+    "core.ragdoll": "small",
+    "core.teddy": "small",
+    "core.snowman": "silent",
+    "core.brickman": "silent"
+  }
+}

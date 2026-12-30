@@ -620,6 +620,17 @@ Seven are synthesised by the game (`audio/synth.ts`), one is recorded. **Made by
 
 A stopped vehicle's engine loop fades out and starts again with its power (`EngineSounds`). A thing already off when you come, or destroyed while off, makes no sound (`MountState.takePower`). The two loops are the first synthesised ones: whole turns over one second, so the end runs on into the start (`SYNTH_LOOPS`; client/test/audio.test.ts measures the join). On a shared screen each player has their own whine and chime. Tests: client/test/empSounds.test.ts.
 
+## Characters' reactions (2026-12-30)
+
+Owner, 2026-12-30: wordless reactions from the sound library we ship; spoken lines stay for later. `content/character-reactions.json` holds the clips per kind of voice (man, woman, robot, undead, monster, spirit, alien, small, beast, dog, pig, silent) for three moments: **hurt**, **down** and **effort**. `audio/reactions.ts` picks the kind (`byLook`, else the look's name theme, else its body) and the clip (in turn), and `game/sessionAudio.ts` tells it what happened. Nothing is sent and the match knows nothing of it.
+
+- **Hurt:** a hit in the flesh, said once the message is read, so a hit that kills is only the cry. One person's hurts keep 2.2 s apart; heard to 22 m.
+- **Down:** over the fall's own sound; heard to 35 m.
+- **Effort:** a landing at 9 m/s or more, or the fourth jump in 6 s; your own and your couch partners' only, at most every 8 s.
+- **A crowd stays few voices:** on the whole screen at most 2 hurts and 3 cries start within 0.3 s, and one person's next clip takes over from their last (`chain`). What gives way makes no audio node. Each clip is cut to a second or less (`PlayOptions.most`).
+- No clip with words in it and no child's voice.
+- To change one: edit the table; a new character needs a line only where its theme and body say the wrong kind.
+
 ## A reload, stage by stage (2026-12-29)
 
 Your own guns only (`game/reloadSounds.ts`, read off `LocalPlayer.reloadNow`; others' reloads make no sound). All are
