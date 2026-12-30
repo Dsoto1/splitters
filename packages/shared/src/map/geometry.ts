@@ -54,6 +54,12 @@ export interface WorldBox {
    * (map/faces.ts flatOf). Drawn trim only; a client without it draws the band with the world's texture origin.
    */
   texOrigin?: [number, number, number];
+  /**
+   * (DAMP-FOOT-DOTS) The way out of the wall this thin trim box lies on (damp, salt): its top and underside take the
+   * light as if they faced that way too. A ledge 12 mm deep is thinner than a pixel from a few metres, so lit as a floor
+   * it came out as a row of dots, bright at noon and dark at evening. Drawn trim only; a client without it draws the dots.
+   */
+  lit?: [number, number, number];
   /** Material for every face (free blocks), instead of the theme's. */
   surface?: { material: string; tint: string | null };
   /** A room's roof slab (room option Ceiling): its top is painted as the tile's `roof` surface. */

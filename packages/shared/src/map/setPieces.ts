@@ -728,7 +728,7 @@ export function setPieceTrim(p: SetPiecePlacement, def: SetPieceDefinition, them
   return out;
 }
 
-type TrimBlock = Pick<TrimPiece, 'block' | 'shade' | 'texFoot'>;
+type TrimBlock = Pick<TrimPiece, 'block' | 'shade' | 'texFoot' | 'stain'>;
 /** One trim piece as the played map has it: a drawn-only box in its look's material (null: a material this build hasn't got, which a style of a player's own may name; validate.ts says so). */
 function trimBox(p: SetPiecePlacement, def: SetPieceDefinition, t: TrimBlock, id: string, material: ReturnType<typeof placementLooks>['material']): WorldBox | null {
   if (typeof t.block.material === 'string' && !coreMaterials.get(t.block.material)) return null;
@@ -739,6 +739,12 @@ function trimBox(p: SetPiecePlacement, def: SetPieceDefinition, t: TrimBlock, id
   const box: WorldBox = { ...blockBox(e), kind: 'trim' };
   // (ART02-G2) A band's texture from its own foot and start (its box before any turn; the copy's lift moves both).
   if (t.texFoot !== undefined) box.texOrigin = [box.min[0], round6(box.min[1] + t.texFoot - t.block.position[1]), box.min[2]];
+  // (DAMP-FOOT-DOTS) A stain's edges take the wall's light: which way that is, as the copy stands.
+  if (t.stain) {
+    const [x, y, z] = t.block.position;
+    const [a, b] = [placePoint(p, def, [x, y, z]), placePoint(p, def, [x + t.stain[0], y, z + t.stain[1]])];
+    box.lit = [round6(b[0] - a[0]), 0, round6(b[2] - a[2])];
+  }
   return box;
 }
 
