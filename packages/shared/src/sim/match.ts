@@ -2260,6 +2260,12 @@ export class Match {
     return look ?? pick;
   }
 
+  /** Says to a person who plays another character than they picked why that is: as they join, or once their client has loaded (ready). */
+  private tellStandIn(c: Combatant): void {
+    if (c.kind !== 'human' || this.dealsLooks || c.ownLook === undefined || c.look === c.ownLook) return;
+    this.pendingEvents.push({ e: 'msg', text: `Somebody plays ${getLook(c.ownLook).name}: you are ${getLook(c.look).name} until a spawn finds them free`, secs: 5, s: c.slot });
+  }
+
   /** A host handoff: `c` wears what it wore under the old host, unless somebody has that character here. */
   restoreLook(c: Combatant, look: string): void {
     if (!this.charactersTaken(c.slot).has(lookBase(look))) c.look = look;
@@ -2583,7 +2589,7 @@ export class Match {
     if (!free) {
       c.ownLook = look;
       c.look = this.standIn(c, look);
-      if (c.kind === 'human' && c.look !== look) this.pendingEvents.push({ e: 'msg', text: `Somebody plays ${getLook(look).name}: you are ${getLook(c.look).name} until a spawn finds them free`, secs: 5, s: c.slot });
+      if (this.readySlots.has(c.slot)) this.tellStandIn(c);
     } else c.look = look;
     this.applyBodySize(c);
     for (const o of again) {
@@ -10511,6 +10517,8 @@ export class Match {
 
   /** A client finished loading. Late joiners just play; the first ones start the countdown. */
   ready(slot: number): void {
+    const c = this.slots[slot];
+    if (c && !this.readySlots.has(slot)) this.tellStandIn(c);
     this.readySlots.add(slot);
   }
 
@@ -11420,7 +11428,7 @@ export class BotFiller {
     this.dealer = new ProfileDealer(match.seed);
     this.chosen = botSetInUse(opts.botSet);
     this.set = this.chosen ? opts.botSet! : mapBotSet(match.map);
-    match.nameBot = (look, self) => this.nameFor(look, self);
+    match.nameBot = (look, self) => (this.namesByLook ? this.nameFor(look, self) : self.name);
   }
 
   /** The set the host chose (null: theirs is none, so the next map's own bots play), for a map change to carry on. */
@@ -11443,6 +11451,11 @@ export class BotFiller {
     return this.dealer.deal(side);
   }
 
+  /** Whether a random bot is named after its character. */
+  private get namesByLook(): boolean {
+    return !this.match.dealsLooks && this.match.rules.themedNames !== false;
+  }
+
   /**
    * A random bot's name for what it wears (content/botNames.ts): the look's own name, else its theme's next free
    * name, else a general one. Never a name in use in the match (players, bots, spectators) or the host's set's;
@@ -11455,8 +11468,8 @@ export class BotFiller {
     if (this.set) for (const e of this.set.entries) used.add(e.name.toLowerCase());
     // Roulette: every life wears another look, so a name after one ("Biscuit", the cat) soon names the wrong
     // character (the owner aimed at the old man and read "Biscuit"): a general name, kept for the match.
-    // Themed names off (rules.themedNames): a general name for every random bot.
-    const from = this.match.roulette || this.match.rules.themedNames === false ? undefined : look;
+    // So too with random characters in any other mode. Themed names off (rules.themedNames): a general name for every random bot.
+    const from = this.namesByLook ? look : undefined;
     // Matches differ in which names come up (the seed); seed 1 (tests, default) takes each list in order.
     return botNameFor(from, (n) => used.has(n.toLowerCase()), (this.match.seed - 1) * 37);
   }

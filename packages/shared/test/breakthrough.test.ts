@@ -941,9 +941,8 @@ describe('Breakthrough: nobody on one side', () => {
     const g = duel(0);
     const left = g.left();
     g.drop(g.att);
-    g.run(30);
     // (A bot plays their place meanwhile: out of the zones and out of harm's way.)
-    g.run(30, () => {
+    g.run(60, () => {
       const c = g.match.slots[g.att.slot];
       if (c) g.put(c, 4, 2);
     });

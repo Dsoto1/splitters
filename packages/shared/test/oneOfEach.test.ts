@@ -48,8 +48,12 @@ const everyoneIn = (m: Match): void => {
   for (let i = 0; i < 1200 && m.combatants().some((c) => !c.alive); i++) m.step();
 };
 const kill = (m: Match, victim: Combatant, killer: Combatant | null): void => (m as unknown as { kill(v: Combatant, k: Combatant | null, w: string): void }).kill(victim, killer, 'core.pistol');
-/** What a player was told about their character. */
-const told = (m: Match, c: Combatant): string[] => (m as unknown as { pendingEvents: GameEvent[] }).pendingEvents.flatMap((e) => (e.e === 'msg' && e.s === c.slot && e.text.startsWith('Somebody plays') ? [e.text] : []));
+/** What a player was told about their character, their client loaded. */
+const told = (m: Match, c: Combatant): string[] => {
+  m.ready(c.slot);
+  m.ready(c.slot);
+  return (m as unknown as { pendingEvents: GameEvent[] }).pendingEvents.flatMap((e) => (e.e === 'msg' && e.s === c.slot && e.text.startsWith('Somebody plays') ? [e.text] : []));
+};
 const spawn = (m: Match, c: Combatant): void => (m as unknown as { spawn(c: Combatant): void }).spawn(c);
 /** A new round for everyone, as the round modes bring them back (modes/roundStart.ts). */
 const newRound = (m: Match): void => {
@@ -80,6 +84,15 @@ describe('one of each character at a time', () => {
       seen.push(pairs(m));
     }
     expect(seen.flat()).toEqual([]);
+  });
+
+  it('bots who play another character every life have general names, kept for the match', () => {
+    const m = filled(lunarElim(), 32, 5);
+    const characters = new Set(CORE_LOOKS.map((l) => l.name));
+    const names = m.combatants().map((c) => c.name);
+    expect(names.filter((n) => characters.has(n))).toEqual([]);
+    newRound(m);
+    expect(m.combatants().map((c) => c.name)).toEqual(names);
   });
 
   it('Roulette, everyone for themselves and in teams', () => {
@@ -198,6 +211,7 @@ describe('one of each character at a time', () => {
     // One that plays the same.
     expect(b.stats).toEqual(a.stats);
     expect(told(m, a)).toEqual([]);
+    expect(told(m, b)).toHaveLength(1);
     expect(told(m, b)[0]).toContain(getLook('core.knight').name);
     // Whoever is down first, the character stays with the first.
     kill(m, a, null);

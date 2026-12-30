@@ -31,7 +31,7 @@ import {
   type PlayerInput,
 } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
-import { makeMap } from './helpers.ts';
+import { makeMap, wearPick } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
@@ -70,6 +70,7 @@ function roundDamage(id: string, dist: number, ballistics: MatchRules['ballistic
     const match = new Match(deck(), { ...rules, ballistics }, 11 + attempt);
     const a = match.addHuman('a')!;
     const b = match.addHuman('b')!;
+    wearPick(match, b);
     a.move = { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: true };
     b.move = { pos: { x: dist, y: 0, z: 0 }, velY: 0, grounded: true };
     b.health = 10_000;

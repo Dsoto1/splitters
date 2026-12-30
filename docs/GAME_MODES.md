@@ -187,6 +187,8 @@ soldiers and creatures a map places, don't count.
   match, still change a body at once.)
 - **Casts:** the bots written into a map stay as they are written, twice in it or not, and also beside a player with the
   same pick. In the host's own bot set the first of two alike keeps the character, and a player's pick beats both.
+- **Names:** where every life brings another character (Roulette, Random characters) bots have general names, kept for
+  the match, since a name after the first character would soon be on another one.
 - **Too few characters** (a narrow Bot characters setting with many bots): some come twice, and a line says so once.
 - **A new host** carries on with everyone's own picks (the checkpoint's `look`).
 
