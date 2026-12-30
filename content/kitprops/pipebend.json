@@ -1,0 +1,372 @@
+{
+  "$comment": "A quarter bend of large pipe in the three ways it can lie (tools/content/kit/pipebend.mjs).",
+  "type": "pipebend",
+  "props": [
+    {
+      "id": "kit.pipebend.floor",
+      "displayName": "Pipe Bend, from the Floor",
+      "category": "Industrial",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a smooth quarter bend of large pipe with a bolted flange at each end, a flange on the floor, up and out level towards +x (its upper mouth's middle 1.2 m up). Pipe, bore and flange are the big pipe valve's (kit.pipe.valve), so the two stand end to end. Solid; never explodes. The plain look is pale, so the piece's tint shows as picked."
+      },
+      "size": [
+        2.0,
+        2.0,
+        1.6
+      ],
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "pipebend",
+        "way": "floor",
+        "pipe": 0.64,
+        "bore": 0.5,
+        "flange": 0.16,
+        "reach": 0.8,
+        "bend": 0.95,
+        "bolts": 8,
+        "seams": 1
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 22
+        },
+        {
+          "distance": 60
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "red",
+          "seed": 8801,
+          "look": {
+            "pipe": "#8c2a21",
+            "flange": "#7d251d",
+            "bolt": "#6d6a66",
+            "grime": 0.3
+          }
+        },
+        {
+          "index": 1,
+          "name": "plain",
+          "seed": 8802,
+          "look": {
+            "pipe": "#dcdcda",
+            "flange": "#d0d0ce",
+            "bolt": "#b4b4b2",
+            "grime": 0.25
+          }
+        },
+        {
+          "index": 2,
+          "name": "grey",
+          "seed": 8803,
+          "look": {
+            "pipe": "#7a8088",
+            "flange": "#6a7078",
+            "grime": 0.25
+          }
+        },
+        {
+          "index": 3,
+          "name": "green",
+          "seed": 8804,
+          "set": {
+            "bolts": 12
+          },
+          "look": {
+            "pipe": "#4f6b52",
+            "flange": "#44604a",
+            "grime": 0.3
+          }
+        },
+        {
+          "index": 4,
+          "name": "rust",
+          "seed": 8805,
+          "set": {
+            "seams": 2
+          },
+          "look": {
+            "pipe": "#7a4a32",
+            "flange": "#6b3a22",
+            "bolt": "#5a4a40",
+            "grime": 0.5
+          }
+        },
+        {
+          "index": 5,
+          "name": "blue",
+          "seed": 8806,
+          "set": {
+            "bolts": 6
+          },
+          "look": {
+            "pipe": "#3c5f7e",
+            "flange": "#8b9094",
+            "grime": 0.25
+          }
+        },
+        {
+          "index": 6,
+          "name": "yellow",
+          "seed": 8807,
+          "look": {
+            "pipe": "#bd9a34",
+            "flange": "#a38438",
+            "grime": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.pipebend.rise",
+      "displayName": "Pipe Bend, Upwards",
+      "category": "Industrial",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a smooth quarter bend of large pipe with a bolted flange at each end, in level from −x at the big pipe valve's height (0.8 m), out upwards. Pipe, bore and flange are the big pipe valve's (kit.pipe.valve), so the two stand end to end. Solid; never explodes. The plain look is pale, so the piece's tint shows as picked."
+      },
+      "size": [
+        2.0,
+        2.0,
+        1.6
+      ],
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "pipebend",
+        "way": "rise",
+        "pipe": 0.64,
+        "bore": 0.5,
+        "flange": 0.16,
+        "reach": 0.8,
+        "bend": 0.95,
+        "bolts": 8,
+        "seams": 1
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 22
+        },
+        {
+          "distance": 60
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "red",
+          "seed": 8808,
+          "look": {
+            "pipe": "#8c2a21",
+            "flange": "#7d251d",
+            "bolt": "#6d6a66",
+            "grime": 0.3
+          }
+        },
+        {
+          "index": 1,
+          "name": "plain",
+          "seed": 8809,
+          "look": {
+            "pipe": "#dcdcda",
+            "flange": "#d0d0ce",
+            "bolt": "#b4b4b2",
+            "grime": 0.25
+          }
+        },
+        {
+          "index": 2,
+          "name": "grey",
+          "seed": 8810,
+          "look": {
+            "pipe": "#7a8088",
+            "flange": "#6a7078",
+            "grime": 0.25
+          }
+        },
+        {
+          "index": 3,
+          "name": "green",
+          "seed": 8811,
+          "set": {
+            "bolts": 12
+          },
+          "look": {
+            "pipe": "#4f6b52",
+            "flange": "#44604a",
+            "grime": 0.3
+          }
+        },
+        {
+          "index": 4,
+          "name": "rust",
+          "seed": 8812,
+          "set": {
+            "seams": 2
+          },
+          "look": {
+            "pipe": "#7a4a32",
+            "flange": "#6b3a22",
+            "bolt": "#5a4a40",
+            "grime": 0.5
+          }
+        },
+        {
+          "index": 5,
+          "name": "blue",
+          "seed": 8813,
+          "set": {
+            "bolts": 6
+          },
+          "look": {
+            "pipe": "#3c5f7e",
+            "flange": "#8b9094",
+            "grime": 0.25
+          }
+        },
+        {
+          "index": 6,
+          "name": "yellow",
+          "seed": 8814,
+          "look": {
+            "pipe": "#bd9a34",
+            "flange": "#a38438",
+            "grime": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.pipebend.level",
+      "displayName": "Pipe Bend, Level",
+      "category": "Industrial",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a smooth quarter bend of large pipe with a bolted flange at each end, lying at the big pipe valve's height (0.8 m), from −x round to +z. Pipe, bore and flange are the big pipe valve's (kit.pipe.valve), so the two stand end to end. Solid; never explodes. The plain look is pale, so the piece's tint shows as picked."
+      },
+      "size": [
+        2.0,
+        1.6,
+        2.0
+      ],
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "pipebend",
+        "way": "level",
+        "pipe": 0.64,
+        "bore": 0.5,
+        "flange": 0.16,
+        "reach": 0.8,
+        "bend": 0.95,
+        "bolts": 8,
+        "seams": 1
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 22
+        },
+        {
+          "distance": 60
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "red",
+          "seed": 8815,
+          "look": {
+            "pipe": "#8c2a21",
+            "flange": "#7d251d",
+            "bolt": "#6d6a66",
+            "grime": 0.3
+          }
+        },
+        {
+          "index": 1,
+          "name": "plain",
+          "seed": 8816,
+          "look": {
+            "pipe": "#dcdcda",
+            "flange": "#d0d0ce",
+            "bolt": "#b4b4b2",
+            "grime": 0.25
+          }
+        },
+        {
+          "index": 2,
+          "name": "grey",
+          "seed": 8817,
+          "look": {
+            "pipe": "#7a8088",
+            "flange": "#6a7078",
+            "grime": 0.25
+          }
+        },
+        {
+          "index": 3,
+          "name": "green",
+          "seed": 8818,
+          "set": {
+            "bolts": 12
+          },
+          "look": {
+            "pipe": "#4f6b52",
+            "flange": "#44604a",
+            "grime": 0.3
+          }
+        },
+        {
+          "index": 4,
+          "name": "rust",
+          "seed": 8819,
+          "set": {
+            "seams": 2
+          },
+          "look": {
+            "pipe": "#7a4a32",
+            "flange": "#6b3a22",
+            "bolt": "#5a4a40",
+            "grime": 0.5
+          }
+        },
+        {
+          "index": 5,
+          "name": "blue",
+          "seed": 8820,
+          "set": {
+            "bolts": 6
+          },
+          "look": {
+            "pipe": "#3c5f7e",
+            "flange": "#8b9094",
+            "grime": 0.25
+          }
+        },
+        {
+          "index": 6,
+          "name": "yellow",
+          "seed": 8821,
+          "look": {
+            "pipe": "#bd9a34",
+            "flange": "#a38438",
+            "grime": 0.3
+          }
+        }
+      ]
+    }
+  ]
+}
