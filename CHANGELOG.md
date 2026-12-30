@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: stone seating in curved sections that join round one centre, a Fountain Corner whose three tiers bend round its fountain, and a town fountain with round seating placed as one.
 - MapMaker: Dyed Cloth also comes with a pale toothed band near its foot, in indigo, madder red and weld yellow.
 - MapMaker: new hanging pieces, 1 m and 2 m wide: a leaf edge for roofs (green palm, dry palm, thatch) that joins without a seam, dyed cloth in soft folds that takes a tint, and vine strands without a net.
 - Bots no longer walk up to a secret bookcase or sliding wall that has shut, on maps with 14 or more glass panes.

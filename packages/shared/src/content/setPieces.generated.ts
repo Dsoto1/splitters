@@ -6315,6 +6315,21 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
     ],
   },
   {
+    id: 'setpiece.group_fountain_seating',
+    displayName: 'Fountain with round seating',
+    family: 'groups',
+    category: 'Grounds',
+    blurb: 'A town fountain and three sections of stone tiers bent round it, a walk of 2 m between.',
+    footprint: { cells: [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1]], levels: [0, 0] },
+    mirror: 'none',
+    parts: [
+      { kind: 'prop', model: 'kit.monument.fountain', position: [0, 0, 2.1], yaw: 0 },
+      { kind: 'prop', model: 'kit.seat.tiers_round', position: [3.806, 0, -4.493], yaw: -0.5236 },
+      { kind: 'prop', model: 'kit.seat.tiers_round', position: [-0, 0, -5.512], yaw: 0 },
+      { kind: 'prop', model: 'kit.seat.tiers_round', position: [-3.806, 0, -4.493], yaw: 0.5236 },
+    ],
+  },
+  {
     id: 'setpiece.tunnel_straight',
     displayName: 'Hypogeum Tunnel',
     family: 'hypogeum',

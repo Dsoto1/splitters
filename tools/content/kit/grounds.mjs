@@ -17,6 +17,7 @@ import { Mesh, bar, bare, box, cyl, groundShade, hex, lathe, mix3, ovalDisc, ova
 import { turned } from './train.mjs';
 import { fill, tube } from './vessel.mjs';
 import { bronzePlate } from './plaques.mjs';
+import { roundTierBoxes, roundTiers } from './tiers.mjs';
 
 const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const mul3 = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
@@ -556,7 +557,7 @@ export function parkingRowMesh(seed, size, g, look, level) {
  * straight stone tiers to sit on opposite it (toward −z), all in one piece; the paving between is the map's own.
  * `g.at` is the fountain's z; `g.wall` {radius, turn (degrees of the bend), parts, leg, thick, high}; `g.tiers`
  * {from (their front edge's distance from the fountain), deep, high, count, wide, slabs}. Three plain steps of 40 cm:
- * whoever walks up to them walks up them.
+ * whoever walks up to them walks up them. With `turn` (degrees) and `sections` they bend round the fountain instead (tiers.mjs).
  */
 export function fountainCornerMesh(seed, size, g, look, level) {
   const r = rng(seed);
@@ -582,21 +583,24 @@ export function fountainCornerMesh(seed, size, g, look, level) {
   // The tiers: slabs side by side, each its own tone, the risers a shade darker.
   const stone = hex(look.stone ?? '#b9b3a5');
   const T = g.tiers;
-  const X = T.wide / 2;
-  const n = level === 0 ? T.slabs : level === 1 ? 2 : 1;
-  const tone = Array.from({ length: n * (T.count + 1) }, () => 1 + r.range(-1, 1) * (level === 2 ? 0 : 0.055));
-  const back = F - T.from - T.deep * T.count;
-  for (let k = 0; k < T.count; k++) {
-    const [z1, y0, y1] = [F - T.from - T.deep * k, T.high * k, T.high * (k + 1)];
-    for (let i = 0; i < n; i++) {
-      const [x0, x1] = [-X + (T.wide * i) / n, -X + (T.wide * (i + 1)) / n];
-      const c = scale3(stone, tone[k * n + i]);
-      quadN(m, [x0, y1, z1 - T.deep], [x1, y1, z1 - T.deep], [x1, y1, z1], [x0, y1, z1], [0, 1, 0], scale3(c, 1.05));
-      quadN(m, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], (p) => scale3(c, p[1] > y0 + 0.2 ? 0.92 : 0.72));
+  if (T.turn) roundTiers(m, seed, T, { F, n: T.sections, stone, level });
+  else {
+    const X = T.wide / 2;
+    const n = level === 0 ? T.slabs : level === 1 ? 2 : 1;
+    const tone = Array.from({ length: n * (T.count + 1) }, () => 1 + r.range(-1, 1) * (level === 2 ? 0 : 0.055));
+    const back = F - T.from - T.deep * T.count;
+    for (let k = 0; k < T.count; k++) {
+      const [z1, y0, y1] = [F - T.from - T.deep * k, T.high * k, T.high * (k + 1)];
+      for (let i = 0; i < n; i++) {
+        const [x0, x1] = [-X + (T.wide * i) / n, -X + (T.wide * (i + 1)) / n];
+        const c = scale3(stone, tone[k * n + i]);
+        quadN(m, [x0, y1, z1 - T.deep], [x1, y1, z1 - T.deep], [x1, y1, z1], [x0, y1, z1], [0, 1, 0], scale3(c, 1.05));
+        quadN(m, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], (p) => scale3(c, p[1] > y0 + 0.2 ? 0.92 : 0.72));
+      }
+      for (const s of [-1, 1]) quadN(m, [s * X, 0, z1 - T.deep], [s * X, 0, z1], [s * X, y1, z1], [s * X, y1, z1 - T.deep], [s, 0, 0], (p) => scale3(stone, 0.88 * groundShade(p[1], 0.4, 0.75)));
     }
-    for (const s of [-1, 1]) quadN(m, [s * X, 0, z1 - T.deep], [s * X, 0, z1], [s * X, y1, z1], [s * X, y1, z1 - T.deep], [s, 0, 0], (p) => scale3(stone, 0.88 * groundShade(p[1], 0.4, 0.75)));
+    for (let i = 0; i < n; i++) quadN(m, [-X + (T.wide * i) / n, 0, back], [-X + (T.wide * (i + 1)) / n, 0, back], [-X + (T.wide * (i + 1)) / n, T.high * T.count, back], [-X + (T.wide * i) / n, T.high * T.count, back], [0, 0, -1], (p) => scale3(stone, 0.9 * tone[T.count * n + i] * groundShade(p[1], 0.4, 0.75)));
   }
-  for (let i = 0; i < n; i++) quadN(m, [-X + (T.wide * i) / n, 0, back], [-X + (T.wide * (i + 1)) / n, 0, back], [-X + (T.wide * (i + 1)) / n, T.high * T.count, back], [-X + (T.wide * i) / n, T.high * T.count, back], [0, 0, -1], (p) => scale3(stone, 0.9 * tone[T.count * n + i] * groundShade(p[1], 0.4, 0.75)));
   // The fountain: a round basin with a rounded rim, a small bowl on a turned foot, still water in both.
   const fountain = new Mesh();
   const old = (k) => (p) => scale3(stone, k * groundShade(p[1], 0.3, 0.72));
@@ -642,7 +646,8 @@ function cornerBoxes(g) {
     for (const s of x === 0 ? [0] : [-1, 1]) boxes.push([cm(s === 0 ? -x1 : s < 0 ? -x1 : x), 0, cm(F + z0), cm(s === 0 ? x1 : s < 0 ? -x : x1), W.high, cm(F + z1)]);
     x = x1;
   }
-  for (let k = 0; k < T.count; k++) boxes.push([-T.wide / 2, 0, cm(F - T.from - T.deep * (k + 1)), T.wide / 2, cm(T.high * (k + 1)), cm(F - T.from - T.deep * k)]);
+  if (T.turn) boxes.push(...roundTierBoxes(T, F, T.sections, 0.15));
+  else for (let k = 0; k < T.count; k++) boxes.push([-T.wide / 2, 0, cm(F - T.from - T.deep * (k + 1)), T.wide / 2, cm(T.high * (k + 1)), cm(F - T.from - T.deep * k)]);
   for (const [x, z] of [[1.42, 0.55], [1.12, 0.94], [0.55, 1.42]]) boxes.push([-x, 0, cm(F - z), x, 0.58, cm(F + z)]);
   boxes.push([-0.13, 0.58, cm(F - 0.13), 0.13, 0.96, cm(F + 0.13)], [-0.45, 0.96, cm(F - 0.45), 0.45, 1.16, cm(F + 0.45)], [-0.08, 1.16, cm(F - 0.08), 0.08, 1.33, cm(F + 0.08)]);
   return boxes;
