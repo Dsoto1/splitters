@@ -4920,7 +4920,7 @@ async function editorbuildFlow(browser) {
     const door = await page.evaluate(() => {
       const ed = window.__editor;
       const p = (ed.doc.setPieces ?? []).find((s) => s.x >= 5);
-      return Object.values(ed.pieceDef(p.piece)?.building?.storeys[0]?.edges ?? {}).filter((v) => v === 'door').length;
+      return Object.values(ed.pieceDef(p.piece)?.building?.storeys[0]?.edges ?? {}).filter((v) => (v.style ?? v) === 'door').length;
     });
     check(door === 1 && /builds the wall/.test(card), `the door is stored once, its wall built with it (${door}, ${card})`);
     if (shots) await shot('joined');
@@ -8837,7 +8837,21 @@ async function editorwallsFlow(browser) {
   await settle();
   let doors = await played();
   const oak = doors.find((d) => d.style === 'oak');
-  check(!!oak && /_d1$/.test(oak.id) && oak.auto, `Kind: the derived door is an oak door, its id from its ref (${JSON.stringify(doors)})`);
+  check(!!oak && /_d1$/.test(oak.id) && !oak.auto, `Kind: the derived door is an oak door, opened by hand as every new one, its id from its ref (${JSON.stringify(doors)})`);
+  // The sensor door: a kind that opens by itself; another kind in its place is opened by hand again.
+  await page.selectOption('#ed-wall-door-kind', 'sensor');
+  await settle();
+  doors = await played();
+  check(doors.some((d) => d.id === oak.id && d.auto && d.style === 'sliding') && (await page.inputValue('#ed-wall-door-kind')) === 'sensor' && (await page.inputValue('#ed-wall-door-opens')) === 'near', `Sensor door: a sliding door that opens by itself (${JSON.stringify(doors)})`);
+  await shot('after-sensor-door');
+  await page.selectOption('#ed-wall-door-kind', 'oak');
+  await settle();
+  doors = await played();
+  check(doors.some((d) => d.id === oak.id && !d.auto && d.style === 'oak') && (await page.inputValue('#ed-wall-door-opens')) === 'press', `an oak door in its place is opened by hand (${JSON.stringify(doors)})`);
+  await page.selectOption('#ed-wall-door-opens', 'near');
+  await settle();
+  doors = await played();
+  check(doors.some((d) => d.id === oak.id && d.auto && d.style === 'oak'), `Opened by walking up: it opens by itself (${JSON.stringify(doors)})`);
   await page.selectOption('#ed-wall-door-opens', 'press');
   await settle();
   doors = await played();

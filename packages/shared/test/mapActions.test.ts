@@ -296,7 +296,7 @@ describe('MapActions', () => {
     m.step({ op: 'stair', bay: [22, 22] });
     const b = m.doc.setPieceDefs!.find((d) => d.building)!.building!;
     expect(b.storeys[0]!.bays.length).toBe(4);
-    expect(Object.values(b.storeys[0]!.edges ?? {})).toContain('door');
+    expect(Object.values(b.storeys[0]!.edges ?? {})).toContainEqual({ style: 'door', door: { press: true } });
     expect(b.storeys[0]!.stairs?.length).toBe(1);
     // (MapMaker 2c) the door's options, as the wall's card sets them: its id in play comes back.
     expect(m.step({ op: 'door', edge: [21, 21, 'S'], kind: 'oak', opens: 'press' })).toMatch(/^door sp_.+_d1$/);

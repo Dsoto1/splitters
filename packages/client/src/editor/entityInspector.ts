@@ -111,7 +111,7 @@ import { offeredProps } from './paletteCatalog.ts';
 import { pathLabel } from './pathTool.ts';
 import { ruleStarter } from './ruleStarter.ts';
 import { finishRows } from './finishRows.ts';
-import { doorKinds, doorPartsRows, doorPictures, partsKept } from './doorCard.ts';
+import { doorKinds, kindChosen, kindShown, doorPartsRows, doorPictures, partsKept } from './doorCard.ts';
 import { botsMiss, sizeRow } from './wallCardPanel.ts';
 
 /** The inspector for one entity: spawns, pickups, props, doors, lights, movers, triggers, traps, NPC squads, vehicles, objectives and the rest (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
@@ -278,9 +278,13 @@ export class EntityInspector {
           const sel = document.createElement('select');
           sel.id = 'ed-door-look';
           doorKinds(sel);
-          sel.value = e.style ?? 'sliding';
-          const look = (s: DoorStyle) => refit('Set look', { ...e, style: s === 'sliding' ? undefined : s, size: oneSize(s) ? undefined : e.size, parts: partsKept(e.parts, s) });
-          sel.addEventListener('change', () => look(sel.value as DoorStyle));
+          const was = kindShown(e.style ?? 'sliding', e.auto)!;
+          sel.value = was;
+          const look = (value: string) => {
+            const { kind: s = 'sliding', opener } = kindChosen(value, was, e.auto);
+            refit('Set look', { ...e, ...(opener ? { auto: opener.kind === 'near' } : {}), style: s === 'sliding' ? undefined : s, size: oneSize(s) ? undefined : e.size, parts: partsKept(e.parts, s) });
+          };
+          sel.addEventListener('change', () => look(sel.value));
           el.append(doorPictures(this.app, e.style, doorwayOf(e.style, e.size, e.parts), look));
           el.append(row('Look', sel), sizeRow(e, 'ed-door-size', (size) => refit('Door size', { ...e, size })));
           const parts = doorPartsRows(e, e.yaw, (next) => refit('Door parts', { ...e, parts: next }));

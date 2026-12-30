@@ -15,6 +15,7 @@
         { "side": "S", "cell": [0,0], "level": 0, "kind": "door" },
         { "side": "N", "cell": [0,1], "level": 0, "kind": "door" }
       ],
+      "options": [{ "name": "doorsOpen", "label": "Doors", "choices": [{ "value": "near", "label": "Open by themselves", "blurb": "As one walks up to them." }, { "value": "hand", "label": "By hand", "blurb": "Use opens them and shuts them again." }] }],
       "parts": [
         { "kind": "tile", "tile": "core.room", "x": 0, "y": 0, "z": 0, "rotation": 0, "edges": { "0,0,0:E": "windows", "0,0,0:W": "windows", "0,0,0:S": "door", "0,0,0:N": "open" }, "glass": { "0,0,0:E": { "role": "glass" }, "0,0,0:W": { "role": "glass" } }, "surfaces": { "floor": { "role": "floor" }, "walls": { "role": "stone" }, "solids": { "role": "wood" }, "underside": { "role": "stone" }, "trim": { "role": "trim" }, "roof": { "role": "roof" } }, "options": { "ceiling": "roof", "facade": { "role": "facade" } } },
         { "kind": "tile", "tile": "core.room", "x": 0, "y": 1, "z": 0, "rotation": 0, "edges": { "0,0,0:E": "windows", "0,0,0:W": "windows", "0,0,0:S": "open", "0,0,0:N": "door" }, "glass": { "0,0,0:E": { "role": "glass" }, "0,0,0:W": { "role": "glass" } }, "surfaces": { "floor": { "role": "floor" }, "walls": { "role": "stone" }, "solids": { "role": "wood" }, "underside": { "role": "stone" }, "trim": { "role": "trim" }, "roof": { "role": "roof" } }, "options": { "ceiling": "roof", "facade": { "role": "facade" } } },
@@ -38,6 +39,7 @@
         { "side": "S", "cell": [0,0], "level": 0, "kind": "door" },
         { "side": "N", "cell": [0,2], "level": 0, "kind": "door" }
       ],
+      "options": [{ "name": "doorsOpen", "label": "Doors", "choices": [{ "value": "near", "label": "Open by themselves", "blurb": "As one walks up to them." }, { "value": "hand", "label": "By hand", "blurb": "Use opens them and shuts them again." }] }],
       "parts": [
         { "kind": "tile", "tile": "core.room", "x": 0, "y": 0, "z": 0, "rotation": 0, "edges": { "0,0,0:E": "windows", "0,0,0:W": "windows", "0,0,0:S": "door", "0,0,0:N": "open" }, "glass": { "0,0,0:E": { "role": "glass" }, "0,0,0:W": { "role": "glass" } }, "surfaces": { "floor": { "role": "floor" }, "walls": { "role": "stone" }, "solids": { "role": "wood" }, "underside": { "role": "stone" }, "trim": { "role": "trim" }, "roof": { "role": "roof" } }, "options": { "ceiling": "roof", "facade": { "role": "facade" } } },
         { "kind": "tile", "tile": "core.room", "x": 0, "y": 1, "z": 0, "rotation": 0, "edges": { "0,0,0:E": "windows", "0,0,0:W": "windows", "0,0,0:S": "open", "0,0,0:N": "open" }, "glass": { "0,0,0:E": { "role": "glass" }, "0,0,0:W": { "role": "glass" } }, "surfaces": { "floor": { "role": "floor" }, "walls": { "role": "stone" }, "solids": { "role": "wood" }, "underside": { "role": "stone" }, "trim": { "role": "trim" }, "roof": { "role": "roof" } }, "options": { "ceiling": "roof", "facade": { "role": "facade" } } },
@@ -63,6 +65,7 @@
         { "side": "S", "cell": [0,0], "level": 0, "kind": "door" },
         { "side": "N", "cell": [0,3], "level": 0, "kind": "door" }
       ],
+      "options": [{ "name": "doorsOpen", "label": "Doors", "choices": [{ "value": "near", "label": "Open by themselves", "blurb": "As one walks up to them." }, { "value": "hand", "label": "By hand", "blurb": "Use opens them and shuts them again." }] }],
       "parts": [
         { "kind": "tile", "tile": "core.room", "x": 0, "y": 0, "z": 0, "rotation": 0, "edges": { "0,0,0:E": "windows", "0,0,0:W": "windows", "0,0,0:S": "door", "0,0,0:N": "open" }, "glass": { "0,0,0:E": { "role": "glass" }, "0,0,0:W": { "role": "glass" } }, "surfaces": { "floor": { "role": "floor" }, "walls": { "role": "stone" }, "solids": { "role": "wood" }, "underside": { "role": "stone" }, "trim": { "role": "trim" }, "roof": { "role": "roof" } }, "options": { "ceiling": "roof", "facade": { "role": "facade" } } },
         { "kind": "tile", "tile": "core.room", "x": 0, "y": 1, "z": 0, "rotation": 0, "edges": { "0,0,0:E": "windows", "0,0,0:W": "windows", "0,0,0:S": "open", "0,0,0:N": "open" }, "glass": { "0,0,0:E": { "role": "glass" }, "0,0,0:W": { "role": "glass" } }, "surfaces": { "floor": { "role": "floor" }, "walls": { "role": "stone" }, "solids": { "role": "wood" }, "underside": { "role": "stone" }, "trim": { "role": "trim" }, "roof": { "role": "roof" } }, "options": { "ceiling": "roof", "facade": { "role": "facade" } } },

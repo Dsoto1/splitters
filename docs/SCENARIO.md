@@ -8,7 +8,7 @@ Try it: main menu → **Play The Vault**, or MapMaker → Open… → **The Vaul
 
 | Object | What it does | Settings |
 |---|---|---|
-| **Door** | Sliding double door sized for a doorway (3 m × 3 m). Snaps into the nearest doorway when placed. | Opens by itself (auto) or with E; locked; starts open |
+| **Door** | Sliding double door sized for a doorway (3 m × 3 m). Snaps into the nearest doorway when placed. | Opened and shut with Use (a new door's way), or opens by itself (the kind **Sensor door**, or the choice on its card); locked; starts open |
 | **Locked Door** | A door that starts locked. Something has to unlock or open it (validation warns if nothing does). | Same as Door |
 | **Button** | Wall button pressed with **E**. Fires "Button pressed". | Prompt text ("Unlock the vault door"), single use, cooldown, starts enabled |
 | **Crate** | Breakable cover (60 HP). | Health, explosives only |
