@@ -54,17 +54,42 @@ Made again through MapMaker's own commands:
 packages/server/node_modules/.bin/tsx docs/handoffs/map-mergers/canyon/canyon.mts the-canyon-1.json
 ```
 
-## Rock pieces (`kit.crag.*`): a trial, nothing on the map
+## Rock pieces (`kit.crag.*`), second round: a trial, nothing on the map
 
 `crag-trial.jpg` shows the same 40 m of cliff with the pieces, with the blocks, and the board. Both copies are the same map apart from the cladding.
 `crag-rockfall.jpg` shows the sandstone on a copy of Rockfall Canyon; the map itself is untouched.
 
-| View | Bare wall | Blocks (56) | Pieces (42) |
-|---|---|---|---|
-| Valley, High | 163 draws, 789,757 triangles | 163, 790,931 | 165, 793,857 |
-| Close, High | 90, 341,837 | 90, 343,011 | 92, 361,484 |
-| Valley, Low | 104, 337,317 | 104, 338,491 | 105, 341,560 |
-| Close, Low | 42, 86,471 | 42, 87,645 | 43, 106,261 |
+| Piece | Size |
+|---|---|
+| Cliff Face A, B | 8 m long, 4 m high |
+| Tall Cliff Face A, B | 8 m long, 8 m high |
+| Cliff Corner with Rubble, Cliff Corner | 4 m high |
+| Tall Cliff Corner | 8 m high |
+| Pale Boulder | 2.3 x 1.5 x 1.9 m |
 
-Sources: `tools/content/kit/crag.mjs`, `content/kitprops/crag.json`, and `crag-shared-files.patch` for the five shared files (made on c7813fe9e5).
+Each in limestone (pale grey-tan with warm patches) and sandstone (darker, duller). A face stands every 8 m, the next piece on its top; forms and heights join in any order.
+
+**How the wall is made now:** upright cracks run the whole height. Each column between two of them breaks across at heights of its own, half a metre or more from its neighbour's.
+**Low** draws no grain on any furniture, so each facet carries its own slight tilt and tone.
+
+| View | Blocks (56) | Pieces |
+|---|---|---|
+| Valley, High | 164 draws, 790,955 triangles | 165, 796,784 |
+| Close, High | 91, 343,035 | 92, 357,610 (+4 %) |
+| Valley, Low | 104, 338,491 | 106, 344,511 |
+| Close, Low | 42, 87,645 | 44, 102,411 (+17 %; the first round had +21 %) |
+
+**Does a boulder help anyone up?** A player ran and jumped at it from 24 sides, two ways each, in the match engine:
+
+| Boulder's scale | Highest standing place | On top of a 4 m wall |
+|---|---|---|
+| 1 | 1.57 m | 0 of 48 |
+| 1.35 | 2.09 m | 0 of 48 |
+| 1.8 | 4.92 m | 45 of 48 |
+
+So beside a 4 m wall keep the boulder at 1.35 or smaller, or make it a way up on purpose. At 1.8 nobody got up an 8 m wall. The bare 4 m wall and the rubble corner gave no way up either.
+
+**Checks:** the kit's own 38 tests pass on main 8ac7b1ab5e with these pieces. The full check has not run.
+
+Sources: `tools/content/kit/crag.mjs`, `content/kitprops/crag.json`, and `crag-shared-files.patch` for the five shared files (made on 8ac7b1ab5e).
 The generated tables and models are not in here: `node tools/content/kitprops.mjs` makes them.
