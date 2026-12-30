@@ -17,6 +17,7 @@ import { Matrix, Quaternion, Vector2, Vector3 } from '@babylonjs/core/Maths/math
 import { Plane } from '@babylonjs/core/Maths/math.plane';
 import { Frustum } from '@babylonjs/core/Maths/math.frustum';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
@@ -113,6 +114,10 @@ uniform vec2 flowDir;
 uniform float waveScale;
 uniform float foamWidth;
 uniform float alphaMax;
+#ifdef SOFT
+uniform float soft;
+uniform float bankShade;
+#endif
 uniform float glow;
 uniform vec4 fog;
 uniform vec3 fogColor;
@@ -207,12 +212,27 @@ void main(void) {
   float lat = acos(clamp(R.y, -1.0, 1.0));
   refl = texture2D(skySampler, vec2(lon / ${(2 * PI).toFixed(6)} + 0.5, lat / ${PI.toFixed(6)})).rgb * skyLevel;
 #endif
+#ifdef SOFT
+  // What a low ray meets across a river is its far bank, not the sky: the shade of its trees, in the water's own colour.
+  refl = mix(deepColor * ambient * 0.7, refl, mix(1.0, smoothstep(0.2, 0.85, R.y), bankShade));
+#endif
 #ifdef MIRROR
   // Where the mirror drew nothing (alpha 0) the sky picture shows.
   if (oneEye > 0.5) {
     vec4 m = texture2D(mirrorSampler, screen + n.xz * 0.035);
     refl = mix(refl * (1.0 - hidden), m.rgb, m.a * mirrorShown);
   }
+#endif
+#ifdef SOFT
+  // A river with a look of its own (its colour, its bank): the baked depth is the bed's under this point, so it is taken
+  // along the view ray, as the scene depth is: Medium and High darken alike. And the depth straight down, for its bank.
+  float slope = max(abs(V.y), 0.2);
+#ifdef SCENE_DEPTH
+  if (oneEye < 0.5 || !behind || sceneZ >= 3000.0) depthHere = vDepth / slope;
+#else
+  depthHere = vDepth / slope;
+#endif
+  float downHere = min(depthHere * slope, vDepth + 0.3);
 #endif
   // Colour and opacity by depth: clear in the shallows, dark and opaque in the deep.
   float deep = 1.0 - exp(-depthHere / clarity);
@@ -246,9 +266,21 @@ void main(void) {
   }
 #endif
   shore *= near;
+#ifdef SOFT
+  shore *= 1.0 - soft;
+#endif
   float foam = shore * smoothstep(0.55, 0.8, lace + shore * 0.45 + 0.1 * sin(time * 1.3 + vWorld.x * 0.7));
   col = mix(col, vec3(0.92, 0.95, 0.96) * ambient, foam);
   alpha = max(alpha, foam * 0.92);
+#ifdef SOFT
+  // A soft bank: the water thins to nothing over its last 20 cm of depth, its edge broken by the slow waves, with a
+  // faint thread of foam lapping there.
+  // (vShore: how far in from the ribbon's own side, where the ground beside it lies lower than the water.)
+  float edge = min(downHere, vShore * 0.22) + (lace - 0.5) * 0.07;
+  float lap = smoothstep(0.02, 0.06, edge) * (1.0 - smoothstep(0.06, 0.13, edge)) * smoothstep(0.45, 0.75, lace);
+  col = mix(col, vec3(0.85, 0.9, 0.9) * ambient, lap * 0.35 * soft);
+  alpha = mix(alpha, max(alpha * smoothstep(0.0, 0.22, edge), lap * 0.3), soft);
+#endif
 #ifdef FALLS
   // A waterfall (vFall.x: on its face) is white water, streaks of it running down; at its foot (vFall.y) the river
   // churns white and settles downstream. falls: streaks across the ribbon, how fast they run, how strong they show.
@@ -278,6 +310,14 @@ const SURFACE: Record<Liquid, { deep: number; clarity: number; reflect: number; 
 
 /** How fast a river's waves run downstream (the shader's `flow`): seen to move, calm enough for the flicker check. */
 const RIVER_FLOW: Record<Liquid, number> = { water: 0.11, swamp: 0.04, acid: 0.08, lava: 0.03 };
+
+/** The deep of a river with a colour of its own, of that colour: the maker's colour is what the deep shows (a liquid's own goes near black). */
+const OWN_DEEP = 0.38;
+const OWN_SHALLOW = 0.72;
+const OWN_CLARITY = 1.7;
+
+/** Where a river with a look of its own has corners across it (-1 to 1): finer toward its banks. */
+const OWN_ACROSS = [-1, -0.92, -0.84, -0.76, -0.66, -0.52, -0.3, 0, 0.3, 0.52, 0.66, 0.76, 0.84, 0.92, 1];
 
 /** Liquids drawn with the emissive (flowing) version of the shader. */
 const EMISSIVE = new Set<Liquid>(['lava', 'acid']);
@@ -391,6 +431,12 @@ export class WaterVisuals {
     const g = pathGeometry(r.path);
     const depth = riverDepth(r.path);
     const out = r.half + 0.8;
+    const own = r.path.river?.tint !== undefined || r.path.river?.bank !== undefined;
+    const soft = r.path.river?.bank === 'soft';
+    const shores: number[] = [];
+    const across = own ? OWN_ACROSS : [-1, -0.55, 0, 0.55, 1];
+    const n = across.length;
+    const bed = own ? this.riverBed(g.samples, out) : null;
     const positions: number[] = [];
     const depths: number[] = [];
     const indices: number[] = [];
@@ -408,22 +454,24 @@ export class WaterVisuals {
     g.samples.forEach((q, i) => {
       const y = r.surface[i]! - 0.03;
       const fall = fallAt(i);
-      // Across: left bank, left edge of the deep water, the middle, right edge, right bank.
-      for (const [k, d] of [[-1, 0], [-0.55, depth], [0, depth], [0.55, depth], [1, 0]] as const) {
-        positions.push(q.x + q.dz * out * k, y, q.z - q.dx * out * k);
-        depths.push(d);
+      // Across: left bank, left edge of the deep water, the middle, right edge, right bank (with a look of its own: finer, over the ground as it lies).
+      for (const k of across) {
+        const x = q.x + q.dz * out * k, z = q.z - q.dx * out * k;
+        positions.push(x, y, z);
+        depths.push(bed ? Math.max(0, y - bed(x, z, y)) : Math.abs(k) === 1 ? 0 : depth);
+        shores.push(out * (1 - Math.abs(k)));
         uvs.push((k + 1) / 2, q.s / 6);
         falls.push(fall[0], fall[1]);
       }
       if (i === 0) return;
-      for (let k = 0; k < 4; k++) {
-        const a = (i - 1) * 5 + k;
-        indices.push(a, a + 1, a + 5, a + 1, a + 6, a + 5);
+      for (let k = 0; k < n - 1; k++) {
+        const a = (i - 1) * n + k;
+        indices.push(a, a + 1, a + n, a + 1, a + n + 1, a + n);
       }
     });
     if (g.loop && g.samples.length > 2) {
-      for (let k = 0; k < 4; k++) {
-        const a = (g.samples.length - 1) * 5 + k;
+      for (let k = 0; k < n - 1; k++) {
+        const a = (g.samples.length - 1) * n + k;
         indices.push(a, a + 1, k, a + 1, k + 1, k);
       }
     }
@@ -440,17 +488,22 @@ export class WaterVisuals {
     mesh.receiveShadows = false;
     if (flat || !this.shaded(r.liquid)) {
       if (flat) mesh.material = flat;
+      if (soft) {
+        // (Low: the plain surface thins out toward its banks too, by its corners.)
+        mesh.setVerticesData(VertexBuffer.ColorKind, depths.flatMap((d, i) => [1, 1, 1, Math.min(1, d / 0.45, shores[i]! / 1.4)]), false, 4);
+        mesh.hasVertexAlpha = true;
+      }
       return mesh;
     }
     mesh.setVerticesData('depth', depths, false, 1);
     // (A river's banks are never far: its foam goes by its depth alone.)
-    mesh.setVerticesData('shore', depths.map(() => 0), false, 1);
+    mesh.setVerticesData('shore', soft ? shores : depths.map(() => 0), false, 1);
     if (r.falls.length) mesh.setVerticesData('fall', falls, false, 2);
     // Downstream: from its first point to its last.
     const a = g.samples[0]!, b = g.samples[g.samples.length - 1]!;
     const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
     const dir: [number, number] = g.loop ? [a.dx, a.dz] : [(b.x - a.x) / len, (b.z - a.z) / len];
-    const material = this.material(r.liquid, color, r.surface[0]!, g.length * r.half * 2, { dir, ...(r.falls.length ? { falls: out * 2 } : {}) });
+    const material = this.material(r.liquid, color, r.surface[0]!, g.length * r.half * 2, { dir, ...(r.falls.length ? { falls: out * 2 } : {}), tint: r.path.river?.tint !== undefined, soft });
     mesh.material = material;
     mesh.onDisposeObservable.addOnce(() => {
       material.dispose();
@@ -464,6 +517,25 @@ export class WaterVisuals {
       if (k >= 0) this.bodies.splice(k, 1);
     });
     return mesh;
+  }
+
+  /** The ground under a river's water at a point, no higher than `top`: the ground as shown, and the level's boxes standing in it (steps, piers). */
+  private riverBed(samples: readonly { x: number; z: number }[], out: number): ((x: number, z: number, top: number) => number) | null {
+    const t = this.lakeGround ?? this.map?.terrain ?? null;
+    if (!t) return null;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const s of samples) {
+      x0 = Math.min(x0, s.x - out);
+      x1 = Math.max(x1, s.x + out);
+      z0 = Math.min(z0, s.z - out);
+      z1 = Math.max(z1, s.z + out);
+    }
+    const boxes = (this.levelBoxes ?? []).filter((b) => b.max[0] > x0 && b.min[0] < x1 && b.max[2] > z0 && b.min[2] < z1 && b.kind !== 'trim');
+    return (x, z, top) => {
+      let g = terrainHeightAt(t, x, z) ?? top;
+      for (const b of boxes) if (b.min[1] < top && x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2]) g = Math.max(g, b.max[1]);
+      return Math.min(g, top);
+    };
   }
 
   /** A lake's surface as plain geometry (for the low-quality material): one quad a flooded cell, flat at its level. */
@@ -579,7 +651,7 @@ export class WaterVisuals {
     };
   }
 
-  private material(liquid: Liquid, color: string, top: number, area: number, river?: { dir: [number, number]; falls?: number }): ShaderMaterial {
+  private material(liquid: Liquid, color: string, top: number, area: number, river?: { dir: [number, number]; falls?: number; tint?: boolean; soft?: boolean }): ShaderMaterial {
     const look = SURFACE[liquid];
     const emissive = EMISSIVE.has(liquid);
     const sky = emissive ? null : this.skyTexture();
@@ -589,11 +661,12 @@ export class WaterVisuals {
     // own surface: no depth anywhere, the bank-seam glow over the whole pool, and tone mapping turned it near-white on
     // High; fix batch 2026-12-08, docs/LOOK.md "Lava and acid on High".)
     const sceneDepth = !emissive && !this.editor && this.quality === 'high' ? this.sceneDepth() : null;
-    const defines = [...(emissive ? ['#define EMISSIVE'] : []), ...(sky ? ['#define SKY'] : []), ...(mirror ? ['#define MIRROR'] : []), ...(sceneDepth ? ['#define SCENE_DEPTH'] : []), ...(river?.falls ? ['#define FALLS'] : [])];
+    const own = !emissive && !!river && (!!river.tint || !!river.soft);
+    const defines = [...(emissive ? ['#define EMISSIVE'] : []), ...(sky ? ['#define SKY'] : []), ...(mirror ? ['#define MIRROR'] : []), ...(sceneDepth ? ['#define SCENE_DEPTH'] : []), ...(river?.falls ? ['#define FALLS'] : []), ...(own ? ['#define SOFT'] : [])];
     const samplers = ['waveSampler', ...(sky ? ['skySampler'] : []), ...(mirror ? ['mirrorSampler'] : []), ...(sceneDepth ? ['depthSampler'] : [])];
     const m = new ShaderMaterial(`liquid_${liquid}_${this.materials.length}`, this.scene, { vertex: 'ttLiquid', fragment: 'ttLiquid' }, {
       attributes: ['position', 'depth', 'shore', ...(river?.falls ? ['uv', 'fall'] : [])],
-      uniforms: ['world', 'view', 'viewProjection', 'eye', 'time', 'shallowColor', 'deepColor', 'sunDir', 'sunColor', 'ambient', 'horizon', 'clarity', 'reflectivity', 'flow', 'flowDir', 'waveScale', 'foamWidth', 'alphaMax', 'glow', 'fog', 'fogColor', 'toneMap', 'skyLevel', 'falls', ...(mirror || sceneDepth ? ['oneEye'] : []), ...(mirror ? ['mirrorShown', 'hidden'] : [])],
+      uniforms: ['world', 'view', 'viewProjection', 'eye', 'time', 'shallowColor', 'deepColor', 'sunDir', 'sunColor', 'ambient', 'horizon', 'clarity', 'reflectivity', 'flow', 'flowDir', 'waveScale', 'foamWidth', 'alphaMax', ...(own ? ['soft', 'bankShade'] : []), 'glow', 'fog', 'fogColor', 'toneMap', 'skyLevel', 'falls', ...(mirror || sceneDepth ? ['oneEye'] : []), ...(mirror ? ['mirrorShown', 'hidden'] : [])],
       samplers,
       defines,
       needAlphaBlending: look.alpha < 1 || !emissive,
@@ -602,11 +675,15 @@ export class WaterVisuals {
     m.backFaceCulling = false;
     const base = Color3.FromHexString(color);
     // Shallow: the liquid's own colour, lifted; deep: much darker and a little bluer (water) or browner (swamp).
-    const shallow = emissive ? base : Color3.Lerp(base, new Color3(0.75, 0.9, 0.92), 0.25);
-    const deep = emissive ? base.scale(look.deep) : base.scale(look.deep).add(new Color3(0, 0.02, 0.05));
+    const shallow = emissive ? base : river?.tint ? base.scale(OWN_SHALLOW) : Color3.Lerp(base, new Color3(0.75, 0.9, 0.92), 0.25);
+    const deep = emissive ? base.scale(look.deep) : river?.tint ? base.scale(OWN_DEEP) : base.scale(look.deep).add(new Color3(0, 0.02, 0.05));
     m.setColor3('shallowColor', shallow);
     m.setColor3('deepColor', deep);
-    m.setFloat('clarity', look.clarity);
+    m.setFloat('clarity', river?.tint ? OWN_CLARITY : look.clarity);
+    if (own) {
+      m.setFloat('soft', river.soft ? 1 : 0);
+      m.setFloat('bankShade', river.tint ? 0.92 : 0);
+    }
     m.setFloat('reflectivity', look.reflect);
     // The waves drift (1, 0.7) as they always did; a river's run downstream, faster (the pattern moves against its offset).
     m.setFloat('flow', river ? RIVER_FLOW[liquid] : look.flow * 1.5);

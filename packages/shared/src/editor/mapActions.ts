@@ -704,7 +704,7 @@ export class MapActions {
    * terrain. Returns its id, its length, how many metres of it are drawn uphill (its water stays level there) and the
    * drop of each waterfall on its way (m).
    */
-  river(points: [number, number][], opts: { width?: number; depth?: number; liquid?: Liquid; current?: number; style?: MapPath['style'] } = {}): { id: string; length: number; uphill: number; falls: number[] } {
+  river(points: [number, number][], opts: { width?: number; depth?: number; liquid?: Liquid; current?: number; tint?: string; bank?: 'soft'; style?: MapPath['style'] } = {}): { id: string; length: number; uphill: number; falls: number[] } {
     const t = this.doc.terrain;
     if (!t) throw new Error('the map has no terrain');
     if (points.length < 2) throw new Error('a river needs 2 points or more');
@@ -719,7 +719,7 @@ export class MapActions {
       width: opts.width ?? 6,
       style: opts.style ?? 'gravel',
       lay: true,
-      ...(opts.depth !== undefined || opts.liquid || opts.current ? { river: { ...(opts.depth !== undefined ? { depth: opts.depth } : {}), ...(opts.liquid ? { liquid: opts.liquid } : {}), ...(opts.current ? { current: opts.current } : {}) } } : {}),
+      ...(opts.depth !== undefined || opts.liquid || opts.current || opts.tint || opts.bank ? { river: { ...(opts.depth !== undefined ? { depth: opts.depth } : {}), ...(opts.liquid ? { liquid: opts.liquid } : {}), ...(opts.current ? { current: opts.current } : {}), ...(opts.tint ? { tint: opts.tint } : {}), ...(opts.bank ? { bank: opts.bank } : {}) } } : {}),
     } as MapPath;
     this.run('River', { kind: 'setPaths', before: this.doc.paths ?? null, after: [...paths, river] });
     return { id: river.id, length: Math.round(pathGeometry(river).length), uphill: Math.round(riverUphill(t, river).reduce((a, u) => a + u.to - u.from, 0)), falls: (riverLine(t, river)?.falls ?? []).map((f) => Math.round(f.drop * 10) / 10) };
@@ -1110,7 +1110,7 @@ export class MapActions {
         return `lake ${l.id}: ${l.cells} cells, ${l.depth} m deep${l.spills ? ' (reaches the edge of the terrain)' : ''}`;
       }
       case 'river': {
-        const r = this.river(need(s.points, 'points') as [number, number][], { width: s.width as number | undefined, depth: s.depth as number | undefined, liquid: s.liquid as Liquid | undefined, current: s.current as number | undefined });
+        const r = this.river(need(s.points, 'points') as [number, number][], { width: s.width as number | undefined, depth: s.depth as number | undefined, liquid: s.liquid as Liquid | undefined, current: s.current as number | undefined, tint: s.tint as string | undefined, bank: s.bank as 'soft' | undefined });
         return `river ${r.id}: ${r.length} m${r.uphill ? `, ${r.uphill} m of it uphill (its water stays level there)` : ''}${r.falls.length ? `, ${r.falls.length === 1 ? 'a waterfall' : `${r.falls.length} waterfalls`} (${r.falls.map((d) => `${d} m`).join(', ')})` : ''}`;
       }
       // The Terrain tab's other brushes, pressed, held and let go at each point (one undo step a point).

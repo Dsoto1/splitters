@@ -752,6 +752,8 @@ export const BlockEntity = EntityBase.extend({
 });
 
 /** A body of liquid (position: centre of its floor). Water is swum in; lava and acid hurt; swamp slows you down. */
+/** How a river meets its banks, other than in a line of foam. */
+export const RIVER_BANKS = ['soft'] as const;
 export const LIQUIDS = ['water', 'lava', 'acid', 'swamp'] as const;
 export const WaterEntity = EntityBase.extend({
   kind: z.literal('water'),
@@ -1232,9 +1234,11 @@ export const MapPath = z.object({
   curve: z.enum(PATH_CURVES).optional(),
   /**
    * A river's water (v72; the `river` use): how deep it stands over its bed (absent: 0.6 m, wading), its liquid (absent:
-   * water) and its current (v79; m/s downstream, absent: none; twice that down a waterfall).
+   * water) and its current (v79; m/s downstream, absent: none; twice that down a waterfall). `tint` is its water's own
+   * colour whatever its bed (absent: the liquid's), `bank` how it meets the ground: `soft` thins out over the shallows
+   * (absent: a line of foam). Both are its look only.
    */
-  river: z.object({ depth: z.number().min(0.2).max(6).optional(), liquid: z.enum(LIQUIDS).optional(), current: z.number().min(0).max(4).optional() }).optional(),
+  river: z.object({ depth: z.number().min(0.2).max(6).optional(), liquid: z.enum(LIQUIDS).optional(), current: z.number().min(0).max(4).optional(), tint: z.string().regex(/^#[0-9a-f]{6}$/).optional(), bank: z.enum(RIVER_BANKS).optional() }).optional(),
 });
 export type MapPath = z.infer<typeof MapPath>;
 

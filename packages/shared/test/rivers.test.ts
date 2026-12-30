@@ -159,6 +159,22 @@ describe('a river over a cliff', () => {
     expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(79);
   });
 
+  it("keeps its water's colour and its bank with the map, and the build step takes them", () => {
+    const look = { tint: '#2a8f86', bank: 'soft' as const };
+    const m = on(slope(), [river([[-36, 0, 0], [36, 0, 0]], { lay: true, river: { depth: 1, ...look } })]);
+    const r = loadMap(JSON.parse(serializeMap(m)), undefined, { forEditing: true });
+    expect(r.ok && r.map.paths![0]!.river).toEqual({ depth: 1, ...look });
+    // Its look only: the same bed and the same water to stand in.
+    const plain = on(slope(), [river([[-36, 0, 0], [36, 0, 0]], { lay: true, river: { depth: 1 } })]);
+    expect(withPathsLaid(m).terrain!.heights).toEqual(withPathsLaid(plain).terrain!.heights);
+    const made = new MapActions(on(slope(), []));
+    made.runSteps([{ op: 'river', points: [[-36, 0], [36, 0]], ...look }]);
+    expect(made.doc.paths![0]!.river).toEqual(look);
+    // (A colour is #rrggbb, a bank one of ours.)
+    expect(MapPath.safeParse({ ...m.paths![0], river: { tint: 'teal' } }).success).toBe(false);
+    expect(MapPath.safeParse({ ...m.paths![0], river: { bank: 'steep' } }).success).toBe(false);
+  });
+
   it('carries a player standing in it, who can still wade against it', () => {
     const physics = new PhysicsWorld(buildMapGeometry({ ...newMapDocument('Flat', new Date(0)), terrain: newTerrain(96, 2) }));
     const collider = physics.createPlayerCollider();

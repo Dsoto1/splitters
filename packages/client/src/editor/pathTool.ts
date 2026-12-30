@@ -8,6 +8,7 @@ import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { CreateDashedLines, CreateLineSystem, CreateLines } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import type { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { LIQUID_LOOKS } from '../game/scenarioVisuals.ts';
 import {
   DEFAULT_RACE,
   GROUND_FIT_BLEND,
@@ -894,6 +895,15 @@ export class PathTool {
       heading('River');
       row('Water depth (m)', num('ed-path-river-depth', riverDepth(path), 0.2, 6, 0.1, (v) => v !== undefined && set('River depth', { river: { ...path.river, depth: v } }))).title = 'How deep the water stands over the bed. Up to 1 m players wade (slowed a little); deeper they swim';
       row('Current (m/s)', num('ed-path-river-current', riverCurrent(path), 0, 4, 0.5, (v) => v !== undefined && set('River current', { river: { ...path.river, current: v || undefined } }))).title = 'How hard the water pushes whoever wades or swims in it downstream. 0: none. Players wade at about 4 m/s, so 2 is a river you can still cross and 4 sweeps you along; down a waterfall it pushes twice as hard';
+      const own = path.river?.tint ?? LIQUID_LOOKS[path.river?.liquid ?? 'water'].color;
+      const tint = document.createElement('input');
+      tint.type = 'color';
+      tint.id = 'ed-path-river-tint';
+      tint.value = own;
+      tint.addEventListener('change', () => set('River colour', { river: { ...path.river, tint: tint.value.toLowerCase() } }));
+      row('Water colour', tint).title = 'The colour of its deep water, whatever its bed; the shallows are a lighter, clearer shade of it. Its look only';
+      if (path.river?.tint) buttons([['ed-path-river-tint-default', 'Default colour', 'The liquid\'s own colour again', () => set('River colour', { river: { ...path.river, tint: undefined } })]]);
+      check('ed-path-river-bank', 'Soft bank', 'The water thins out over the shallows until the ground shows through. Off: it ends in a line of foam', path.river?.bank === 'soft', (v) => set(v ? 'Soft river bank' : 'Foam river bank', { river: { ...path.river, bank: v ? 'soft' : undefined } }));
       row('Bed', select('ed-path-style', styles, path.style, (v) => ((this.style = v as PathStyle), set('River bed', { style: v as PathStyle })))).title = 'The ground the bed is painted (its style\'s ground: gravel, sand, dirt, stone)';
       const t = this.host.doc().terrain ?? null;
       const up = t ? riverUphill(t, path) : [];

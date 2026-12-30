@@ -1751,7 +1751,7 @@ export class ScenarioVisuals {
     for (const m of this.riverMeshes) m.dispose();
     this.riverMeshes = riverLines(ground, doc.paths).map((r) => {
       const look = LIQUID_LOOKS[r.liquid];
-      return this.liquids.river(`${name}_${r.path.id}`, r, look.color, this.liquids.shaded(r.liquid) ? undefined : this.liquidMat(r.liquid, r.path.width + 1.6, 6));
+      return this.liquids.river(`${name}_${r.path.id}`, r, r.path.river?.tint ?? look.color, this.liquids.shaded(r.liquid) ? undefined : this.liquidMat(r.liquid, r.path.width + 1.6, 6, r.path.river?.tint));
     });
   }
 
