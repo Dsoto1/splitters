@@ -3,8 +3,9 @@
 St. Jasper's on `main` 0e76a781f7 (before the batch) against 6161c9ee03 (the batch; the landed 3b20afefd2 is the same code, only docs differ).
 The batch holds more than the campus: also the menu's characters and the seams.
 
-**In short: no place got more than 5 % dearer.** Draws are the same (mean 166 and 166 on High, 146 and 146 on Low), triangles 2 to 3 % up everywhere. In the 32 v 32 Chaos CTF
-match the two are level within what one match differs from the next. **Not measured: a real graphics card.** All times are this machine's, without one.
+**In short: no place got more than 5 % dearer, and nothing needs mending.** Draws are the same (mean 166 and 166 on High, 146 and 146 on Low), triangles 1 to 5 % up. In the 32 v 32
+Chaos CTF match a picture costs the page the same: on High 21.1 before and 20.6 ms after, on Low 19.3 and 19.4 ms (eight matches each). **Not measured: a real graphics card.** All
+times are this machine's, without one.
 
 ## 1. Still pictures: exact
 
@@ -35,19 +36,31 @@ match the two are level within what one match differs from the next. **Not measu
 - Most draws up: Heritage Court on High, 163 → 167 (+2.5 %): the honors wall, its guns and the memorials. Then the brick walk (+1.7 %).
 - Time of a picture drawn in software, mean: High 670 → 684 ms, Low 370 → 378 ms, +2 %. The batch was always measured second.
 - Five places first read more than 5 % slower. Measured again the other way round (batch first): place 5 +0.3 %, place 9 +1.5 %, place 11 -1.8 %, on Low Aldergrove's front +0.1 %
-  and the mess hall kitchen +3.5 %. So the first readings were the order, not the batch. The kitchen has the most new triangles there (+3.7 %): freezers, hood, boxes.
+  and the mess hall kitchen +3.5 %. So the first readings were mostly the order, not the batch. The kitchen's +3.5 % goes with its triangles
+  there (+3.7 %): freezers, hood, boxes.
 
 ## 2. The match: 32 v 32, Chaos, CTF
 
 Seed 1, the player set down at the same 18 places in turn, 9 s each, turning once round; two matches a build, in the order main, batch, batch, main. Draw calls are
 counted, not made; "ms" is the page's own work from the beginning to the end of a picture. Middle picture per place, the two matches side by side.
 
-| Mean of the 18 places | main, two matches | batch, two matches |
-|---|--:|--:|
-| High: draws | 249.6 / 260.8 | 246.9 / 260.9 |
-| High: the page's work per picture, ms | 20.8 / 21.5 | 20.3 / 20.9 |
-| Low: draws | 185.7 / 186.7 | 187.7 / 187.3 |
-| Low: the page's work per picture, ms | 15.6 / 15.8 | 16.4 / 16.7 |
+The page's work per picture in ms, middle / slowest twentieth (p95), mean of the 18 places, a match per entry:
+
+| | main 0e76a781f7 | the batch's code with main's old map | the batch |
+|---|---|---|---|
+| High, two matches each | 20.8 / 41.8, 21.5 / 39.8 | | 20.3 / 40.2, 20.9 / 38.3 |
+| Low, first series | 15.6 / 31.0, 15.8 / 31.6 | | 16.4 / 30.6, 16.7 / 32.0 |
+| Low, second series | 20.1 / 38.9, 19.1 / 37.8 | | 22.0 / 42.3, 21.4 / 42.4 |
+| Low, third series, four each, evenly mixed, nothing else running | 22.1 / 42.0, 21.3 / 40.9, 20.1 / 36.9, 20.3 / 38.7 | 22.2 / 40.9, 20.7 / 38.1, 19.4 / 37.0, 19.5 / 36.5 | 20.1 / 36.2, 20.3 / 37.6, 18.2 / 36.1, 20.0 / 38.4 |
+| **Low, third series, mean** | **21.0 / 39.6** | **20.4 / 38.1** | **19.7 / 37.1** |
+
+**The rise on Low that wasn't one.** In the first two series the batch read 5 and 10 % dearer on Low, in every match. The third series was made to find out whether the map or the code
+does it: neither. There the batch is the cheapest of the three, and all eight matches a build give 19.3 and 19.4 ms. This machine itself drifts more (the same build and settings: 15.6 to 22.1 ms
+within three hours; other work ran beside the second series). So a difference under about 10 % can't be told from four matches here.
+
+Draws in the match: High 249.6, 260.8 (main) and 246.9, 260.9 (batch); Low, third series, 190.6, 192.9 and 193.8.
+
+The first two matches a build, place by place, middle picture:
 
 | Place | High: draws, main | batch | ms, main | batch | Low: draws, main | batch | ms, main | batch |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|
@@ -73,4 +86,4 @@ counted, not made; "ms" is the page's own work from the beginning to the end of 
 The same seed doesn't give the same fight: one place differs by up to 80 % between two matches of the same build (place 8 on main: 265 and 486 draws). So single
 places can't be judged from the match, only the mean; for places use the first table.
 
-Scripts: `cost.mjs.txt` (the match), `spots.json`. Both builds were served from their checkouts, not minified.
+Scripts: `cost.mjs.txt` (the match), `split.sh.txt` (the third series), `spots.json`. Both builds were served from their checkouts, not minified.
