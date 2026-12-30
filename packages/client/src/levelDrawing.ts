@@ -47,7 +47,8 @@ export function faceArrays(faces: readonly RenderFace[], uvScale: number, wrap =
   const indices = new Uint32Array((n - 2 * faces.length) * 3);
   let v = 0;
   let o = 0;
-  for (const { corners, normal, flat, flatNormal: fn } of faces) {
+  for (const { corners, normal: own, flat, flatNormal: fn, lit } of faces) {
+    const normal = lit ?? own;
     const base = v;
     for (let i = 0; i < corners.length; i++, v++) {
       const c = corners[i]!;
@@ -139,6 +140,7 @@ export function levelPrint(doc: MapDocument, boxes: readonly WorldBox[]): number
     say(b.sourceId), say(b.kind), say(b.paint), say(b.surface?.material), say(b.surface?.tint), mix(b.roof ? 1 : 0);
     b.min.forEach(at), b.max.forEach(at), at(b.yaw), at(b.pitch), at(b.roll), at(b.tex);
     b.texOrigin?.forEach(at);
+    b.lit?.forEach(at);
   }
   say(doc.classicStructure.theme);
   for (const { id, surfaces } of doc.classicStructure.tiles) {
