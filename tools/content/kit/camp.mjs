@@ -84,65 +84,6 @@ export function stone(m, r, at, size, yaw, colour, { cols = 7 } = {}) {
 
 // ---------------------------------------------------------------- the fire
 
-/**
- * A camp fire that has gone out: field stones in a ring, a bed of ash and coals, split wood leant together over it, black
- * where it burned, and two brands fallen in. No flame and no glow: it lights nothing, as the old one didn't. Settings `g`:
- * `stones`, `logs`. `look`: `stone` (a list), `bark`, `split`, `ash`.
- */
-export function campfireMesh(seed, size, g, look, level) {
-  const [w, h, d] = size;
-  const r = rng(seed);
-  const m = new Mesh();
-  const n1 = noise3(seed + 3);
-  const tones = look.stone.map(hex);
-  const [bark, split, ash] = [look.bark, look.split, look.ash].map(hex);
-  const coal = hex('#17130f');
-  const R = Math.min(w, d) / 2;
-  const count = level === 2 ? 0 : g.stones;
-  // The bed: ash, blacker in the middle.
-  const seg = [14, 8, 8][level];
-  const bed = Array.from({ length: seg }, (_, i) => { const a = (i / seg) * Math.PI * 2; return [Math.cos(a) * R * 0.74, 0.012, Math.sin(a) * R * 0.74]; });
-  fan(m, bed, [0, 1, 0], (p, n, mid) => (mid ? coal : scale3(ash, 0.8 + 0.3 * n1(p[0] * 9, 1, p[2] * 9))), [0, 0.05, 0]);
-  for (let i = 0; i < count; i++) {
-    const a = ((i + r.jitter(0.12)) / count) * Math.PI * 2;
-    const tone = scale3(tones[i % tones.length], r.range(0.88, 1.1));
-    const wide = ((Math.PI * 2 * R * 0.8) / count) * r.range(0.98, 1.12);
-    const tall = r.range(0.13, 0.19);
-    const deep = r.range(0.17, 0.22);
-    const k = R - deep / 2 - 0.004;
-    // Soot on the side that looks at the fire.
-    const colour = (p, n) => { const inward = clamp01(-(n[0] * Math.cos(a) + n[2] * Math.sin(a))); return scale3(mix3(tone, coal, 0.62 * inward), (1 + 0.16 * n1(p[0] * 13, p[1] * 13, p[2] * 13)) * groundShade(p[1], 0.1, 0.7)); };
-    if (level === 0) stone(m, r, [Math.cos(a) * k, 0, Math.sin(a) * k], [wide, tall, deep], Math.PI / 2 - a, colour);
-    else {
-      const [c, s] = [Math.cos(a), Math.sin(a)];
-      const q = (u, v, y) => [c * (k + v) - s * u, y, s * (k + v) + c * u];
-      const [x, z] = [wide / 2, deep / 2];
-      const lo = [q(-x, -z, 0), q(x, -z, 0), q(x, z, 0), q(-x, z, 0)];
-      const hi = [q(-x * 0.7, -z * 0.7, tall), q(x * 0.7, -z * 0.7, tall), q(x * 0.7, z * 0.7, tall), q(-x * 0.7, z * 0.7, tall)];
-      quadN(m, hi[0], hi[1], hi[2], hi[3], [0, 1, 0], (p) => colour(p, [0, 1, 0]));
-      for (let e = 0; e < 4; e++) { const f = (e + 1) % 4; const o = norm(cross(sub(lo[f], lo[e]), [0, 1, 0])); const mid = lerp3(lo[e], lo[f], 0.5); const want = (mid[0] - c * k) * o[0] + (mid[2] - s * k) * o[2] < 0 ? scale3(o, -1) : o; quadN(m, lo[e], lo[f], hi[f], hi[e], want, (p) => colour(p, want)); }
-    }
-  }
-  if (level === 2) {
-    // From afar: a low ring and a dark heap.
-    const ring = (k, y) => Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return [Math.cos(a) * R * k, y, Math.sin(a) * R * k]; });
-    skin(m, [ring(1, 0), ring(0.86, 0.15), ring(0.66, 0.05)], (p, n, b) => scale3(tones[0], b ? 0.4 : 0.85), { wrap: true, hard: [1] });
-  }
-  // Split wood leant together, each piece three-sided or round, charred towards the top where it met the fire.
-  const lean = level === 2 ? 3 : g.logs;
-  for (let i = 0; i < lean; i++) {
-    const a = ((i + r.jitter(0.15)) / lean) * Math.PI * 2 + 0.4;
-    const foot = [Math.cos(a) * R * r.range(0.52, 0.6), 0.035, Math.sin(a) * R * r.range(0.52, 0.6)];
-    const head = [-Math.cos(a) * r.range(0.02, 0.07), i === 0 ? h - 0.006 : h * r.range(0.78, 0.95), -Math.sin(a) * r.range(0.02, 0.07)];
-    const [r0, r1] = [r.range(0.034, 0.046), r.range(0.024, 0.032)];
-    const isSplit = i % 3 === 1;
-    const c = (p) => { const burn = clamp01((p[1] / h - 0.12) * 1.7 + 0.25 * n1(p[0] * 11, p[1] * 11, p[2] * 11)); return mix3(isSplit ? split : bark, coal, burn); };
-    pole(m, foot, head, r0, r1, level === 0 ? (isSplit ? 4 : 6) : 3, c, r, { steps: level === 0 ? 3 : 1, bend: 0.03, cut: (p) => mix3(split, coal, clamp01(p[1] / h + 0.1)), ends: level === 0 });
-  }
-  if (level === 0) for (const s of [0.9, 3.6]) pole(m, [Math.cos(s) * R * 0.55, 0.05, Math.sin(s) * R * 0.55], [Math.cos(s + 2.2) * R * 0.3, 0.055, Math.sin(s + 2.2) * R * 0.3], 0.03, 0.026, 5, (p) => mix3(coal, ash, clamp01(0.25 + 0.5 * n1(p[0] * 15, 3, p[2] * 15))), r, { steps: 2, cut: scale3(coal, 1.4) });
-  return fill(m, size);
-}
-
 // ---------------------------------------------------------------- the shelter
 
 /**

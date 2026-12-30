@@ -75,9 +75,10 @@
    "id": "kit.home.candles",
    "displayName": "Burning Candles",
    "category": "Gothic",
-   "assetVersion": 1,
+   "assetVersion": 2,
    "notes": {
-    "1": "First version (28 December 2026): three thick candles in one pool of wax, a still flame on each: painted, it gives no light and never flickers. The size of the old Candles (`prop.candles`). Seven burned-down ones with their wicks out are `kit.tomb.candles`."
+     "1": "First version (28 December 2026): three thick candles in one pool of wax, a still flame on each: painted, it gives no light and never flickers. The size of the old Candles (`prop.candles`). Seven burned-down ones with their wicks out are `kit.tomb.candles`.",
+     "2": "Kit refresh, wave 6. Drawn again: runs of wax down the sides, uneven rims, a pool in tongues; tallow: dished, beeswax: slumped, red: many runs. Flames where they were."
    },
    "size": [
     0.382,
@@ -88,28 +89,31 @@
    "surface": "plastic",
    "detail": "plastic",
    "generator": {
-    "kind": "candles",
-    "flame": 0.046,
-    "candles": [
-     [
-      0.03,
-      -0.055,
-      0.068,
-      0.256
+     "kind": "candles",
+     "flame": 0.046,
+     "candles": [
+       [
+         0.03,
+         -0.055,
+         0.068,
+         0.256
+       ],
+       [
+         -0.09,
+         0.055,
+         0.06,
+         0.182
+       ],
+       [
+         0.075,
+         0.1,
+         0.052,
+         0.118
+       ]
      ],
-     [
-      -0.09,
-      0.055,
-      0.06,
-      0.182
-     ],
-     [
-      0.075,
-      0.1,
-      0.052,
-      0.118
-     ]
-    ]
+     "sides": 11,
+     "runs": 4,
+     "rim": "dished"
    },
    "lods": [
     {
@@ -136,6 +140,10 @@
      "index": 1,
      "name": "beeswax",
      "seed": 66202,
+     "set": {
+       "runs": 2,
+       "rim": "slumped"
+     },
      "look": {
       "wax": "#d9a94a",
       "old": "#8a5f22"
@@ -145,6 +153,9 @@
      "index": 2,
      "name": "red",
      "seed": 66203,
+     "set": {
+       "runs": 5
+     },
      "look": {
       "wax": "#a83428",
       "old": "#5e1e18",

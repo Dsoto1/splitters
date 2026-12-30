@@ -1,12 +1,13 @@
-// Fences, walls and barriers (kit-prop families `fence`, `wall`, `barrier`; docs/PROCEDURAL_ENVIRONMENT.md §11 Phase 6
+// Fences (kit-prop family `fence`; docs/PROCEDURAL_ENVIRONMENT.md §11 Phase 6
 // part 2): wooden fences (post and rail, planks, pickets, a palisade of pointed stakes), iron railings on a stone
-// kerb and concrete road barriers (the stone walls are in kit/laidstone.mjs). Each stays inside its bounds, [-w/2, w/2] × [0, h] × [-d/2, d/2]:
+// kerb and chain-link (the stone walls are in kit/laidstone.mjs, the concrete barriers in kit/cargo.mjs). Each stays inside its bounds, [-w/2, w/2] × [0, h] × [-d/2, d/2]:
 // collision is the box, as the pieces they replace had it (a fence stops you and a round like a thin wall).
 //
 // A piece runs along its longer ground axis (x, or z when it is deeper than wide: the Town Fence). Structure comes
 // from the variant's seed and settings, the look from its `look`. Level 1 drops the small parts (tips, seams, caps);
 // level 2 is a few boxes with the same outline, so a fence far off is still a fence and not a slab.
 
+import { castHead, postCap } from './fittings.mjs';
 import { rng } from '../env/rng.mjs';
 import { noise3 } from '../env/noise.mjs';
 import { Mesh, bar, box, clamp01, cyl, groundShade, hex, mix3, quadN, ribbon, scale3, triN, wirePanel } from './geom.mjs';
@@ -209,8 +210,8 @@ export function railingMesh(seed, size, g, look, level) {
   for (const s of [-1, 1]) {
     const u = s * (L / 2 - pw / 2);
     // (Under a handrail a post's top is never seen: left out at every level.)
-    f.bx(m, u - pw / 2, kerb, -pw / 2, u + pw / 2, postTop, pw / 2, metal, level === 0 || HAND ? ['ny', 'py'] : ['ny']);
-    if (level === 0 && !HAND) point(m, f, u, postTop, 0, pw / 2, pw * 1.1, metal);
+    f.bx(m, u - pw / 2, kerb, -pw / 2, u + pw / 2, postTop, pw / 2, metal, HAND ? ['ny', 'py'] : ['ny']);
+    if (level === 0 && !HAND) postCap(m, u, postTop, h, pw / 2, metal);
   }
   const railT = g.bar * 1.3;
   const yLow = kerb + (h - kerb) * 0.1;
@@ -269,80 +270,12 @@ export function railingMesh(seed, size, g, look, level) {
       continue;
     }
     const top = HAND ? h - HAND : h - tip - (i % 2 ? g.bar * 1.5 : 0);
+    // (The bar stays square and as thick as it was: a round one let a third more rounds by. A collar on every other, a cast head on all.)
     f.bx(m, u - a, yLow, -a, u + a, top, a, metal, tip ? ['ny', 'py'] : ['ny']);
-    if (tip) point(m, f, u, top, 0, a * 1.7, tip, metal);
+    if (tip) castHead(m, u, top, a, tip, i % 2 || broken ? null : yLow + (yHigh - yLow) * 0.62, metal);
   }
   return m;
 }
-
-// ---------------------------------------------------------------- concrete road barriers
-
-/**
- * A concrete road barrier (the "Jersey" profile): a wide foot, a sloped toe and a tall narrow stem, cut along its run
- * into bays so stripes can be painted on. Settings `g`: `foot` (the foot's height, m), `toe` (where the stem starts,
- * m), `stem` (the top's width, m), `waist` (the width where the stem starts), `bays` (stripes along the run), `slots`
- * (two lifting slots under it). `look`: `concrete`, `stripeA`, `stripeB` (hex: alternate bays painted on the upper
- * faces), `stripeFrom` (0–1 of the height the paint starts at), `grime`, `chips` (0–1: darker chipped patches).
- */
-export function barrierMesh(seed, size, g, look, level) {
-  const f = frame(size);
-  const { L, T, h } = f;
-  const m = new Mesh();
-  const n = noise3(seed);
-  const concrete = hex(look.concrete);
-  const grime = look.grime ?? 0.3;
-  const chips = look.chips ?? 0.2;
-  const base = (c) => (p) => {
-    const worn = 1 - chips * 0.4 * clamp01(n(p[0] * 2.3, p[1] * 2.3, p[2] * 2.3) - 0.25) * 2;
-    return scale3(c, groundShade(p[1], 0.28, 1 - grime * 0.6) * worn * (1 - 0.08 * clamp01(n(p[0] * 11, p[1] * 11, p[2] * 11))));
-  };
-  const a = look.stripeA ? hex(look.stripeA) : null;
-  const b = look.stripeB ? hex(look.stripeB) : null;
-  // Half the profile, bottom to top: [half-width, height].
-  const prof = level >= 1 ? [[T / 2, 0], [g.waist / 2, g.toe], [g.stem / 2, h]] : [[T / 2, 0], [T / 2, g.foot], [g.waist / 2, g.toe], [g.stem / 2, h]];
-  // (The farthest level is bare concrete: the stripes are a metre wide and gone by then.)
-  const bays = level === 0 && a ? Math.max(2, g.bays ?? 6) : 1;
-  const from = h * (look.stripeFrom ?? 0.45);
-  for (let i = 0; i < bays; i++) {
-    const u0 = -L / 2 + (L * i) / bays;
-    const u1 = u0 + L / bays;
-    const paint = a && level < 2 ? (i % 2 ? (b ?? concrete) : a) : null;
-    for (let k = 0; k + 1 < prof.length; k++) {
-      const [w0, y0] = prof[k];
-      const [w1, y1] = prof[k + 1];
-      for (const s of [-1, 1]) {
-        // The paint covers the stem above `from`: the face is cut there when it crosses it.
-        const cut = paint && y0 < from && y1 > from ? [[y0, lerp(w0, w1, (from - y0) / (y1 - y0)), from]] : null;
-        const parts = cut ? [[w0, y0, cut[0][1], from, false], [cut[0][1], from, w1, y1, true]] : [[w0, y0, w1, y1, !!paint && y0 >= from]];
-        for (const [wa, ya, wb, yb, painted] of parts) {
-          quadN(m, f.P(u0, ya, s * wa), f.P(u1, ya, s * wa), f.P(u1, yb, s * wb), f.P(u0, yb, s * wb), f.D(0, 0.3, s), base(painted ? paint : concrete));
-        }
-      }
-    }
-    // The top.
-    quadN(m, f.P(u0, h, -g.stem / 2), f.P(u1, h, -g.stem / 2), f.P(u1, h, g.stem / 2), f.P(u0, h, g.stem / 2), f.D(0, 1, 0), base(paint ?? scale3(concrete, 1.05)));
-  }
-  // The ends: the profile as a fan of quads, mirrored.
-  for (const s of [-1, 1]) {
-    const u = (s * L) / 2;
-    for (let k = 0; k + 1 < prof.length; k++) {
-      const [w0, y0] = prof[k];
-      const [w1, y1] = prof[k + 1];
-      quadN(m, f.P(u, y0, -w0), f.P(u, y0, w0), f.P(u, y1, w1), f.P(u, y1, -w1), f.D(s, 0, 0), base(scale3(concrete, 0.94)));
-    }
-  }
-  if (level === 0 && g.slots) {
-    // Lifting slots: two dark recesses under the foot on each side (drawn as dark panels just proud of the face).
-    const dark = scale3(concrete, 0.18);
-    for (const s of [-1, 1])
-      for (const uc of [-L * 0.27, L * 0.27]) {
-        quadN(m, f.P(uc - 0.11, 0, s * (T / 2 + 0.001)), f.P(uc + 0.11, 0, s * (T / 2 + 0.001)), f.P(uc + 0.11, g.foot * 0.75, s * (T / 2 + 0.001)), f.P(uc - 0.11, g.foot * 0.75, s * (T / 2 + 0.001)), f.D(0, 0, s), dark);
-      }
-  }
-  return m;
-}
-
-const lerp = (p, q, t) => p + (q - p) * t;
 
 // ---------------------------------------------------------------- chain-link (Tileset 11, Urban & Civilian: plan step C7)
 

@@ -1018,7 +1018,8 @@ barrels and boxes first; fences and walls, then containers, come next.
   press, the chamber machine with a port in each end, the round and the tall hopper, the piston, the scanner gate,
   the lever panel, the giant cog), `yard.mjs` (the glass pipe, the capped pipe riser, the workbench, the traffic
   cone, the anvil on its timber block; all but the cone collide as finer boxes written in their generators),
-  `pipes.mjs` (the station's coolant pipe and its pipe junction: pipes along z, the bore open from end to end),
+  `outpost.mjs` (the station's coolant pipe along z, the bore open from end to end; its column, truss and frame module; the
+  camp fire that is out; stacked coins),
   `pipebend.mjs` (the smooth quarter bend with a flange at each end, in the big valve's bore and flange, `kit.pipebend.*`: a prop
   turns about the upright only, so one bend stands here three times, from the floor, upwards and level;
   with it the straight pipe, 4 m and 2 m, and the hand-wheel valve stand),

@@ -124,6 +124,7 @@ import { PathTool } from './pathTool.ts';
 import { Placing } from './placing.ts';
 import { PlanView } from './planView.ts';
 import { PropPlaceOptions } from './propPlaceOptions.ts';
+import { WallHangs } from './wallHangs.ts';
 import { type BoxHit } from './raycast.ts';
 import { RotateRing } from './rotateRing.ts';
 import { RouteTool } from './routeTool.ts';
@@ -208,6 +209,7 @@ export class EditorApp {
   /** Set pieces: placing, the palette, the player's own, the inspector (setPieceTools.ts). */
   readonly pieces: SetPieceTools;
   readonly propGroups: PropGroupTools;
+  readonly wallHangs: WallHangs;
   /** Dress room: its card, and the tool that picks or draws a room (dressTool.ts). */
   readonly dress: DressTool;
   readonly breakWalls: BreakWallTool;
@@ -419,6 +421,7 @@ export class EditorApp {
     this.terrain = new TerrainTools(this);
     this.pieces = new SetPieceTools(this);
     this.propGroups = new PropGroupTools(this);
+    this.wallHangs = new WallHangs(this);
     this.dress = new DressTool(this);
     this.breakWalls = new BreakWallTool(this);
     this.styles = new StyleTools(this);

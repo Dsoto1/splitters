@@ -1,6 +1,5 @@
 // Crates (kit-prop family `crate`): a closed board crate (sheathing planks inside a batten frame on every face, an
-// optional diagonal or X brace, optional skids), a steel-framed crate (a square-tube frame on the twelve edges round
-// board panels) and an open cargo bin (plank walls between tall corner posts, a floor, iron bands). Each fills its
+// optional diagonal or X brace, optional skids); the smaller crates, the steel-framed one and the open bin are in kit/packing.mjs. It fills its
 // bounds exactly: collision is the box (docs/PROCEDURAL_ENVIRONMENT.md §6: a crate is solid cover, its box is its shape).
 //
 // Every structural choice comes from the variant's seed (env/rng.mjs) and its settings; the look (colours, wear) from
@@ -8,7 +7,7 @@
 
 import { rng } from '../env/rng.mjs';
 import { noise3 } from '../env/noise.mjs';
-import { Mesh, board, box, clamp01, groundShade, hex, mix3, quad, quadN, scale3, standIn } from './geom.mjs';
+import { Mesh, board, box, clamp01, groundShade, hex, quadN, scale3, standIn } from './geom.mjs';
 
 /** A colour function for wood: per-board tone, grime in the lower part and near edges, a little noise. */
 export function woodTone(base, r, look, seed) {
@@ -228,176 +227,6 @@ function crateFlat(seed, size, g, look) {
     quadN(m, P(u0, v0 + bw), P(u0 + bw, v0 + bw), P(u0 + bw, v1 - bw), P(u0, v1 - bw), want, fr);
     quadN(m, P(u1 - bw, v0 + bw), P(u1, v0 + bw), P(u1, v1 - bw), P(u1 - bw, v1 - bw), want, fr);
     quadN(m, P(u0 + bw, v0 + bw), P(u1 - bw, v0 + bw), P(u1 - bw, v1 - bw), P(u0 + bw, v1 - bw), want, pn);
-  }
-  return m;
-}
-
-// ---------------------------------------------------------------- the steel-framed crate
-
-/**
- * A crate in a steel frame: square tube along the twelve edges (`tube` across), board panels set in (`inset` from the
- * frame's face), a diagonal brace board across each side panel. `look`: `frame` (paint), `wood`, `jitter`, `grime`,
- * `rust` (how much of the frame shows rust, 0-1).
- */
-export function framedCrateMesh(seed, size, g, look, level) {
-  const [w, h, d] = size;
-  // The farthest level: the bounds in the faces' average colour (more board than frame).
-  if (level >= 2) return standIn(size, mix3(hex(look.frame), hex(look.wood), 0.6), mix3(hex(look.frame), hex(look.wood), 0.55));
-  const r = rng(seed);
-  const m = new Mesh();
-  const tb = g.tube;
-  const ins = g.inset;
-  const frame = hex(look.frame);
-  const rustC = hex(look.rustColour ?? '#6b3a22');
-  const rn = noise3(seed + 9);
-  const steel = (p) => {
-    const rust = clamp01((rn(p[0] * 6, p[1] * 6, p[2] * 6) * 0.5 + 0.5 - (1 - (look.rust ?? 0.2))) * 3);
-    return scale3(mix3(frame, rustC, rust), groundShade(p[1], 0.25, 0.8));
-  };
-  const X = w / 2;
-  const Z = d / 2;
-  // Vertical posts at the corners, full height; rails along x and z between them, top and bottom.
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(m, [sx > 0 ? X - tb : -X, 0, sz > 0 ? Z - tb : -Z], [sx > 0 ? X : -X + tb, h, sz > 0 ? Z : -Z + tb], steel, ['ny']);
-  for (const y of [0, h - tb]) {
-    for (const sz of [-1, 1]) box(m, [-X + tb, y, sz > 0 ? Z - tb : -Z], [X - tb, y + tb, sz > 0 ? Z : -Z + tb], steel, ['nx', 'px', ...(y === 0 ? ['ny'] : [])]);
-    for (const sx of [-1, 1]) box(m, [sx > 0 ? X - tb : -X, y, -Z + tb], [sx > 0 ? X : -X + tb, y + tb, Z - tb], steel, ['nz', 'pz', ...(y === 0 ? ['ny'] : [])]);
-  }
-  // Panels: boards set `ins` in from the frame's outer face, filling between the tubes; the tube's inner sides show.
-  const wood = hex(look.wood);
-  const panel = (k, s) => {
-    const [ua, va] = k === 0 ? [2, 1] : k === 1 ? [0, 2] : [0, 1];
-    const lo = [-X + tb, tb, -Z + tb];
-    const hi = [X - tb, h - tb, Z - tb];
-    const plane = (s > 0 ? [X, h, Z][k] : [-X, 0, -Z][k]) - s * ins;
-    const P = (u, v) => {
-      const p = [0, 0, 0];
-      p[ua] = u;
-      p[va] = v;
-      p[k] = plane;
-      return p;
-    };
-    const want = [0, 0, 0];
-    want[k] = s;
-    const q = (a, b, c, dd, col) => quadN(m, a, b, c, dd, want, col);
-    // The tubes' inner sides, from the frame face down to the panel (a recess round each panel), facing the panel's middle.
-    const rim = scale3(frame, 0.7);
-    const mid = P((lo[ua] + hi[ua]) / 2, (lo[va] + hi[va]) / 2);
-    const edges = [
-      [P(lo[ua], lo[va]), P(hi[ua], lo[va])],
-      [P(hi[ua], lo[va]), P(hi[ua], hi[va])],
-      [P(hi[ua], hi[va]), P(lo[ua], hi[va])],
-      [P(lo[ua], hi[va]), P(lo[ua], lo[va])],
-    ];
-    for (const [a, b] of edges) {
-      const ao = [...a];
-      const bo = [...b];
-      ao[k] += s * ins;
-      bo[k] += s * ins;
-      const em = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
-      const into = [mid[0] - em[0], mid[1] - em[1], mid[2] - em[2]];
-      const l = Math.hypot(...into) / 0.004; // (4 mm in front of the tube's own side.)
-      const off = (p) => p.map((x, i) => x + into[i] / l);
-      quadN(m, off(a), off(b), off(bo), off(ao), into, rim);
-    }
-    const n = level >= 1 ? 1 : Math.max(2, Math.round((hi[va] - lo[va]) / (g.plank ?? 0.16)));
-    for (let i = 0; i < n; i++) {
-      const v0 = lo[va] + ((hi[va] - lo[va]) * i) / n;
-      const v1 = lo[va] + ((hi[va] - lo[va]) * (i + 1)) / n - (level === 0 && i < n - 1 ? 0.006 : 0);
-      q(P(lo[ua], v0), P(hi[ua], v0), P(hi[ua], v1), P(lo[ua], v1), woodTone(wood, r, look, seed + 17 * i + 5 * k + s));
-      if (level === 0 && i < n - 1) q(P(lo[ua], v1), P(hi[ua], v1), P(hi[ua], v1 + 0.006), P(lo[ua], v1 + 0.006), scale3(wood, 0.3));
-    }
-    if (level === 0 && k !== 1) {
-      const dir = (seed + k + (s > 0 ? 1 : 0)) % 2 ? 1 : -1;
-      const a = P(lo[ua], dir > 0 ? lo[va] : hi[va]);
-      const c = P(hi[ua], dir > 0 ? hi[va] : lo[va]);
-      const L = Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]);
-      const side = [0, 0, 0];
-      side[ua] = -(c[va] - a[va]) / L;
-      side[va] = (c[ua] - a[ua]) / L;
-      const out = [0, 0, 0];
-      out[k] = s;
-      board(m, a, c, side, out, tb * 0.9, ins * 0.8, woodTone(scale3(wood, 0.85), r, look, seed + 77 + k), { ends: false });
-    }
-  };
-  for (const [k, s] of [[0, 1], [0, -1], [2, 1], [2, -1], [1, 1]]) panel(k, s);
-  return m;
-}
-
-// ---------------------------------------------------------------- the open cargo bin
-
-/**
- * An open-topped cargo bin: four corner posts (`post` across) full height, plank walls between them `wall` of the
- * height (`wallThick` thick, both faces drawn), a floor at `floor`, two iron bands round the outside. `look`: `wood`,
- * `post`, `band`, `jitter`, `grime`.
- */
-export function binMesh(seed, size, g, look, level) {
-  const [w, h, d] = size;
-  if (level >= 2) {
-    const m = new Mesh();
-    const post = hex(look.post ?? look.wood);
-    const wood = hex(look.wood);
-    const wh = h * g.wall;
-    box(m, [-w / 2, 0, -d / 2], [w / 2, wh, d / 2], (p, n) => (n[1] > 0.5 ? scale3(wood, 0.5) : scale3(wood, groundShade(p[1]))), ['ny']);
-    const pc = g.post;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(m, [sx > 0 ? w / 2 - pc : -w / 2, wh, sz > 0 ? d / 2 - pc : -d / 2], [sx > 0 ? w / 2 : -w / 2 + pc, h, sz > 0 ? d / 2 : -d / 2 + pc], post, ['ny']);
-    return m;
-  }
-  const r = rng(seed);
-  const m = new Mesh();
-  const pc = g.post;
-  const wt = g.wallThick;
-  const wh = h * g.wall;
-  const fy = g.floor;
-  const wood = hex(look.wood);
-  const post = hex(look.post ?? look.wood);
-  const X = w / 2;
-  const Z = d / 2;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(m, [sx > 0 ? X - pc : -X, 0, sz > 0 ? Z - pc : -Z], [sx > 0 ? X : -X + pc, h, sz > 0 ? Z : -Z + pc], woodTone(post, r, look, seed + sx * 3 + sz), ['ny']);
-  // Walls: planks between the posts, outer face flush with the bounds, a top edge, an inner face.
-  const n = level >= 1 ? 1 : Math.max(2, Math.round((wh - fy * 0.5) / (g.plank ?? 0.2)));
-  const inner = (p) => scale3(wood, 0.55 + 0.35 * clamp01((p[1] - fy) / (wh - fy)));
-  const wallBox = (lo, hi, skip) => {
-    for (let i = 0; i < n; i++) {
-      const y0 = (wh * i) / n;
-      const y1 = (wh * (i + 1)) / n - (level === 0 && i < n - 1 ? 0.01 : 0);
-      const l = [...lo];
-      const hh = [...hi];
-      l[1] = y0;
-      hh[1] = y1;
-      const tone = woodTone(wood, r, look, seed + 19 * i + m.vertexCount);
-      box(m, l, hh, (p, nn) => (Math.abs(nn[1]) > 0.5 ? scale3(tone(p), 0.8) : tone(p)), skip(i));
-      if (level === 0 && i < n - 1) {
-        // The gap between planks: a dark strip set back in it (nothing to see through).
-        const gl = [...lo];
-        const gh = [...hi];
-        gl[1] = y1;
-        gh[1] = y1 + 0.01;
-        box(m, gl, gh, scale3(wood, 0.2), ['py', 'ny', ...skip(i)]);
-      }
-    }
-  };
-  // Along x (front and back walls), between the posts; along z (side walls). Set back by the bands' thickness, so the
-  // bands stay inside the bounds.
-  const bt = level === 0 && (g.bands ?? []).length ? 0.01 : 0;
-  const Zo = Z - bt;
-  const Xo = X - bt;
-  wallBox([-X + pc, 0, Zo - wt], [X - pc, wh, Zo], () => ['nx', 'px', 'ny']);
-  wallBox([-X + pc, 0, -Zo], [X - pc, wh, -Zo + wt], () => ['nx', 'px', 'ny']);
-  wallBox([Xo - wt, 0, -Z + pc], [Xo, wh, Z - pc], () => ['nz', 'pz', 'ny']);
-  wallBox([-Xo, 0, -Z + pc], [-Xo + wt, wh, Z - pc], () => ['nz', 'pz', 'ny']);
-  // Inner faces of the posts below the wall top are hidden by the walls; the floor inside.
-  quad(m, [-X + wt, fy, Z - wt], [X - wt, fy, Z - wt], [X - wt, fy, -Z + wt], [-X + wt, fy, -Z + wt], (p) => scale3(inner(p), 0.75));
-  // Iron bands round the outside, a little proud of the planks (inside the posts' outer faces).
-  if (level === 0) {
-    const band = hex(look.band ?? '#3a3a38');
-    for (const y of g.bands ?? []) {
-      const by0 = y * wh - 0.025;
-      const by1 = y * wh + 0.025;
-      box(m, [-X + pc, by0, Zo], [X - pc, by1, Z], band, ['nz', 'nx', 'px']);
-      box(m, [-X + pc, by0, -Z], [X - pc, by1, -Zo], band, ['pz', 'nx', 'px']);
-      box(m, [Xo, by0, -Z + pc], [X, by1, Z - pc], band, ['nx', 'nz', 'pz']);
-      box(m, [-X, by0, -Z + pc], [-Xo, by1, Z - pc], band, ['px', 'nz', 'pz']);
-    }
   }
   return m;
 }
