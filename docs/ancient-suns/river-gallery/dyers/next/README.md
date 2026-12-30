@@ -9,20 +9,23 @@ All pictures and times come from a software renderer.
 
 | | Temple Panel | Buttressed Root |
 |---|---|---|
-| What | Serpent in a square coil, or a sun with stepped rays; each painted or plain stone. Cut in real depth, 16 cm, whole in its frame | Eight high roots, every other one forked. Round any tree, or alone as a stump |
-| Size | 1.9 by 1.5 m | 8 by 8 m, 2.3 m high |
-| Triangles near, middle, far | 502, 402, 116 at most | 1,276, 522, 170 |
-| Files | 4, 258 KB together | 2, 113 KB together |
+| What | Serpent in a square coil, or a sun with stepped rays; each painted or plain stone. Cut in real depth, 16 cm, whole in its frame | Eight high roots, every other one forked. Round any tree, or alone as a hollow stump |
+| Size | 1.9 by 1.5 m | 8 by 8 m, up to 2 m high |
+| Triangles near, middle, far | 502, 402, 116 at most | 1,380, 536, 170 |
+| Files | 4, 258 KB together | 2, 120 KB together |
 | Collision | One flat box | The trunk and a row of boxes along each root |
 | Second map, a proposal | Step Temple | Jungle Steps |
 
 Own drawings, made by the kit tools, nothing from outside. Both take a tint.
 The panel's back is flat. Its origin is at the foot in the middle, 8 cm in front of the back, as all pieces of the kit have it: a hanging tool finds the back from the piece's size.
 
-Sources: [rainforest.mjs](rainforest.mjs) belongs into `tools/content/kit/`, [rainforest.json](rainforest.json) into `content/kitprops/`.
-`KINDS` in `tools/content/kitprops.mjs` needs `buttressroot` and `serpentpanel`; the triangle budgets are 1500, 640, 220 and 900, 420, 140.
+**For the pack:** [rainforest.patch](rainforest.patch) goes onto bfe1c6d889 (`wip/pieces-20261230`): sources, budgets, the id list of the test, one line each for the changelog and the content page. No generated tables, no pictures.
+To read: [rainforest.mjs](rainforest.mjs) and [rainforest.json](rainforest.json).
 
-**Weak:** where a tree stands in the root, a seam shows between the two barks. The sun's face looks friendlier than a temple's should.
+**Mended after the first look:** the root ended in a hard level ring round the trunk. Now its bark runs out in uneven tongues against the tree, with darker furrows.
+The pictures of the maps below still show the first root.
+
+**Weak:** the bark of the root is smoother than the tree's. Alone, the root is hollow and shows its inside from above. The sun's face looks friendlier than a temple's should.
 
 ## The maps
 

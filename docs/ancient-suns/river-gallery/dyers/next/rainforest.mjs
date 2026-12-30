@@ -1,5 +1,5 @@
 // The rainforest kit (kit-prop family `rainforest`): the buttressed foot of a great tree (high thin roots that run out
-// over the ground, round the trunk of any tree set in its middle) and a carved wall panel with a coiled serpent.
+// over the ground, round the trunk of any tree set in its middle) and a carved wall panel, a serpent or a sun.
 
 import { rng } from '../env/rng.mjs';
 import { noise3 } from '../env/noise.mjs';
@@ -56,14 +56,14 @@ export function buttressRootMesh(seed, size, g, look, level) {
   const N = [9, 5, 3][level];
   // Moss lies on the crests and creeps down in patches; streaks run up and down the bark.
   const shade = (p, up) => {
-    const streak = 0.82 + 0.3 * clamp01(n(p[0] * 5, p[1] * 0.8, p[2] * 5) * 0.5 + 0.5);
+    const streak = (0.55 + 0.6 * clamp01(n(p[0] * 6, p[1] * 0.8, p[2] * 6) * 0.9 + 0.5)) * (up === 0 ? 0.6 : 1);
     const c = scale3(mix3(foot, bark, clamp01(p[1] / 0.55)), streak);
     const patch = clamp01(n(p[0] * 1.3 + 9, p[1] * 1.3, p[2] * 1.3) * 1.4 + 0.45);
     return mix3(c, scale3(moss, 0.8 + 0.35 * streak * patch), clamp01(up * look.cover * (0.35 + patch)));
   };
   const put = (p, up) => m.vertex([Math.max(-X, Math.min(X, p[0])), Math.max(0, Math.min(size[1], p[1])), Math.max(-Z, Math.min(Z, p[2]))], [0, 1, 0], [0, 0], shade(p, up));
   // Across a root: foot, waist, shoulder, crest and back, as [part of the half width, part of the height, how much it faces up].
-  const ring = level === 0 ? [[-2.1, 0, 0.25], [-0.95, 0.3, 0.1], [-0.72, 0.8, 0.45], [0, 1, 1], [0.72, 0.8, 0.45], [0.95, 0.3, 0.1], [2.1, 0, 0.25]] : level === 1 ? [[-1.9, 0, 0.2], [-0.8, 0.72, 0.4], [0, 1, 1], [0.8, 0.72, 0.4], [1.9, 0, 0.2]] : [[-1.7, 0, 0.2], [0, 1, 1], [1.7, 0, 0.2]];
+  const ring = level === 0 ? [[-2.1, 0, 0.25], [-0.95, 0.3, 0], [-0.72, 0.8, 0.45], [0, 1, 1], [0.72, 0.8, 0.45], [0.95, 0.3, 0], [2.1, 0, 0.25]] : level === 1 ? [[-1.9, 0, 0.2], [-0.8, 0.72, 0.4], [0, 1, 1], [0.8, 0.72, 0.4], [1.9, 0, 0.2]] : [[-1.7, 0, 0.2], [0, 1, 1], [1.7, 0, 0.2]];
   const lines = plan(size, g, N);
   for (const line of lines) {
     const rows = line.map((q, k) => {
@@ -83,23 +83,32 @@ export function buttressRootMesh(seed, size, g, look, level) {
     const last = rows[rows.length - 1];
     for (let i = 1; i + 1 < last.length; i++) m.tri(last[0], last[i], last[i + 1]);
   }
-  // The trunk between the roots, wide at the ground and drawn in to the tree that stands in it.
-  const S = [16, 10, 6][level];
-  const H = [[0, 1.7], [0.5, 1.3], [1.2, 1.0], [size[1], 0.82]].filter((_, i) => level < 2 || i !== 1);
-  const cols = H.map(([y, k]) => Array.from({ length: S }, (_, i) => {
+  // The trunk between the roots, wide at the ground. Its upper edge runs out in tongues of uneven height that thin
+  // against the tree standing in it; without a tree it is a stump broken off long ago.
+  const S = [24, 12, 6][level];
+  const tip = (i) => (level === 2 ? 1.5 : lerp(1.0, size[1] - 0.05, clamp01(0.5 + 0.55 * n(Math.cos((i / S) * 6.283) * 1.6, 5, Math.sin((i / S) * 6.283) * 1.6) + (i % 2 ? -0.24 : 0.2))));
+  const H = [[0, 1.75], [0.28, 1.3], [0.62, 0.93], [1, 0.6]].filter((_, k) => level < 2 || k !== 1);
+  const cols = H.map(([part, k]) => Array.from({ length: S }, (_, i) => {
     const a = (i / S) * Math.PI * 2;
-    const rad = g.trunk * k * (1 + (level < 2 ? 0.1 * n(Math.cos(a) * 2, y * 0.6, Math.sin(a) * 2) : 0));
-    return put([Math.cos(a) * rad, y, Math.sin(a) * rad], 0.12);
+    // Every other column lies in a furrow.
+    const furrow = level < 2 && i % 2 ? 1 : 0;
+    const rad = g.trunk * k * (1 + (level < 2 ? 0.12 * n(Math.cos(a) * 2, part * 1.4, Math.sin(a) * 2) - 0.09 * furrow : 0));
+    const p = [Math.cos(a) * rad, part * tip(i), Math.sin(a) * rad];
+    return m.vertex([p[0], Math.min(size[1], p[1]), p[2]], [0, 1, 0], [0, 0], scale3(shade(p, 0.12), furrow ? 0.5 : 1));
   }));
   for (let k = 0; k + 1 < cols.length; k++) for (let i = 0; i < S; i++) m.quad(cols[k][(i + 1) % S], cols[k][i], cols[k + 1][i], cols[k + 1][(i + 1) % S]);
-  // A lid a little under the rim, for a foot that stands without its tree: broken, dark wood.
-  const rim = cols[cols.length - 1];
-  const c = m.vertex([0, size[1] - 0.3, 0], [0, 1, 0], [0, 0], scale3(foot, 0.45));
-  for (let i = 0; i < S; i++) m.tri(rim[(i + 1) % S], rim[i], c);
+  // The rotten heart of a stump, below the lowest tongue.
+  const heart = cols[cols.length - 2];
+  const c = m.vertex([0, 0.5, 0], [0, 1, 0], [0, 0], scale3(foot, 0.4));
+  const dark = heart.map((_, i) => { const a = (i / S) * Math.PI * 2; return m.vertex([Math.cos(a) * g.trunk * 0.5, 0.75, Math.sin(a) * g.trunk * 0.5], [0, 1, 0], [0, 0], scale3(foot, 0.5)); });
+  for (let i = 0; i < S; i++) {
+    m.tri(dark[(i + 1) % S], dark[i], c);
+    if (level === 0) m.quad(dark[i], dark[(i + 1) % S], cols[cols.length - 1][(i + 1) % S], cols[cols.length - 1][i]);
+  }
   m.smoothNormals();
   // Collision: the trunk, and a row of turned boxes along each root, as high as the root is there.
   const t = g.trunk * 0.9;
-  m.boxes = [[-t, 0, -t * 0.62, t, size[1], t * 0.62], [-t * 0.62, 0, -t, t * 0.62, size[1], t]];
+  m.boxes = [[-t, 0, -t * 0.62, t, 1.4, t * 0.62], [-t * 0.62, 0, -t, t * 0.62, 1.4, t]];
   for (const line of plan(size, g, 4)) {
     for (let k = 0; k + 1 < line.length; k++) {
       const [p, q] = [line[k], line[k + 1]];
@@ -126,7 +135,7 @@ const JAWS = [
  * or a sun with stepped rays (`look.motif: 'sun'`). Its back (-Z) goes against a wall. Settings `g`: `frame` (its width, m) and `body` (half the serpent's width, m). `look`:
  * `stone` (the frame), `field`, `serpent`, `band` (its rings, crest and marks), `eye` and `wear` (0-1).
  */
-export function serpentPanelMesh(seed, size, g, look, level) {
+export function templePanelMesh(seed, size, g, look, level) {
   const m = new Mesh();
   const n = noise3(seed);
   const [X, Y, Z] = [size[0] / 2, size[1], size[2] / 2];
