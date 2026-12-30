@@ -14,6 +14,7 @@
  *   (TRIM.damp.height over the ground, fixed: ART03-Q5), stopping at doorways, in its look darkened by a shade (by
  *   default TRIM.damp.shade: about a fifth darker, a little cool), fading out over its top 18 cm in thin steps back to
  *   the wall's own colour, so it has no top line;
+ *   With a plinth it lies on that, in the plinth's own stone, and fades out up the wall over it (DYERS-TOOLS A);
  * - (ART03-G1) `salt`: a faint, broken line of salt just above the tide line (the style gives the pale look): short
  *   pieces of different heights with gaps between, laid out from where they stand (the same building, the same line);
  * - (ART02-G2) `frieze`: a band from the door head to the ceiling (TRIM.frieze.from to .to over each storey's floor),
@@ -101,6 +102,37 @@ export function brokenLine(u0: number, u1: number, line: number, o: 'h' | 'v'): 
 export function lighten(shade: string, f: number): string {
   return `#${[0, 1, 2].map((i) => { const c = parseInt(shade.slice(1 + 2 * i, 3 + 2 * i), 16); return Math.round(c + (255 - c) * f).toString(16).padStart(2, '0'); }).join('')}`;
 }
+
+/** One strip of damp: from and to over the ground, how far it has faded (0 to 1), and whether it lies on the plinth or on the wall. */
+export interface DampStrip {
+  y0: number;
+  y1: number;
+  fade: number;
+  on: 'plinth' | 'wall';
+}
+/**
+ * The strips of a damp foot, up from the ground: full to TRIM.damp.fade, then lighter in steps to the tide line. With a
+ * plinth (`top`: its top over the ground; DYERS-TOOLS A) the plinth stands in the wet too: it is damp to its top, in its own
+ * stone, and the fade runs up the wall over it; one as high as the tide line takes it all. Without, all on the wall, as it
+ * was; the same number of strips either way.
+ */
+export function dampStrips(top: number | null): DampStrip[] {
+  const D = TRIM.damp;
+  const all = top !== null && top >= D.height + 0.002;
+  const wet = top !== null && !all && top > 0.05 ? top : null;
+  const from = wet ?? D.fade;
+  const step = (D.height - from) / D.steps;
+  const on = all ? 'plinth' : 'wall';
+  // (On the plinth it ends 2 mm under its top, so the two never share a top face.)
+  return [
+    { y0: -D.sink, y1: wet === null ? from : from - 0.002, fade: 0, on: wet === null ? on : 'plinth' },
+    ...Array.from({ length: D.steps }, (_, i): DampStrip => ({ y0: from + i * step, y1: from + (i + 1) * step, fade: (i + 1) / (D.steps + 1), on })),
+  ];
+}
+/** What a strip of damp on the plinth is made of: the plinth's look, wet. */
+export const wetLook = (plinth: TrimLook, shade: string): string => shadeTint(plinth.shade ?? null, shade);
+/** How far damp on a plinth goes round the plinth's own ends, so that they are wet too: less than the 2.5 mm two walls' trims stand apart. */
+export const DAMP_WRAP = 0.002;
 
 /**
  * Sizes (m). `proud`: how far it stands out from the wall's face. Each band is let 1 cm into the wall (EMBED), so no
@@ -374,13 +406,14 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
       const ground = y0 - (b.plinth ?? 0);
       const D = TRIM.damp;
       if (spec.damp) {
-        const shade = spec.damp.shade ?? D.shade;
-        band('damp', spec.damp, D.proud, y0 - BUILD_SLAB - (b.plinth ?? 0) - D.sink, ground + D.fade, () => true, footCut, shade);
-        // The fade: thin bands, each a step back toward the wall's own colour (the last a quarter of the shade left).
-        const step = (D.height - D.fade) / D.steps;
-        for (let i = 0; i < D.steps; i++) {
-          band('damp', spec.damp, D.proud, ground + D.fade + i * step, ground + D.fade + (i + 1) * step, () => true, footCut, lighten(shade, (i + 1) / (D.steps + 1)));
-        }
+        // Thin bands, each after the first a step back toward the wall's own colour (the last a quarter of the shade left).
+        const wet = spec.damp.shade ?? D.shade;
+        dampStrips(spec.plinth ? y0 + TRIM.plinth.height - ground : null).forEach((q, i) => {
+          const shade = q.fade ? lighten(wet, q.fade) : wet;
+          const from = i ? ground + q.y0 : y0 - BUILD_SLAB - (b.plinth ?? 0) - D.sink;
+          if (q.on === 'wall') band('damp', spec.damp!, D.proud, from, ground + q.y1, () => true, footCut, shade);
+          else band('damp', spec.plinth!, TRIM.plinth.proud + D.proud, from, ground + q.y1, () => true, (o) => footCut(o).map(([p, q2]) => [p - DAMP_WRAP, q2 + DAMP_WRAP]), wetLook(spec.plinth!, shade));
+        });
       }
       if (spec.salt) band('salt', spec.salt, TRIM.salt.proud, ground + D.height, ground + D.height + TRIM.salt.height, () => true, footCut, undefined, true);
     }
