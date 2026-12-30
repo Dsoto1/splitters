@@ -61,6 +61,8 @@
       "planet": 200000,
       "container": 320000,
       "fountaincorner": 170000,
+      "vaultround": 160000,
+      "fountainround": 216000,
       "set": 400000,
       "stainedglass": 280000,
       "tenniscourt": 320000,
@@ -362,6 +364,16 @@
         2400,
         790,
         200
+      ],
+      "fountainround": [
+        2900,
+        830,
+        260
+      ],
+      "roundtiers": [
+        260,
+        60,
+        42
       ],
       "parkingrow": [
         2700,
@@ -668,6 +680,11 @@
         1400,
         500,
         108
+      ],
+      "vaultround": [
+        2000,
+        820,
+        270
       ],
       "bleacher": [
         400,
