@@ -1023,6 +1023,9 @@ barrels and boxes first; fences and walls, then containers, come next.
   `pipebend.mjs` (the smooth quarter bend with a flange at each end, in the big valve's bore and flange, `kit.pipebend.*`: a prop
   turns about the upright only, so one bend stands here three times, from the floor, upwards and level;
   with it the straight pipe, 4 m and 2 m, and the hand-wheel valve stand),
+  `crag.mjs` (a rock wall in pieces, `kit.crag.*`, 4 m or 8 m high: upright cracks first, each column broken across at heights of its own; a face stands every 8 m
+  along and the next one on its top, forms and heights join in any order; a corner's middle is where the two walls' middle lines cross, 6.6 m from the next face
+  either way; every wall box is the full height, so no ledge can be climbed),
   `messhall.mjs` (the mess hall's pieces, St. Jasper's step 7d: "The mess hall's kit" below),
   `dome.mjs` (the Desert City dome kit: "The dome kit" below), `academy.mjs` (the dormitory pieces: the Oak Door
   in its frame, shut, ajar and open as three families, since a family has one collision; the desk with a hutch; the
