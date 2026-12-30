@@ -29,6 +29,8 @@ The second picture is from just before the hatch's rim and the final floor shade
 
 The first shot was inside 8 to 12 s in 10 of the 12. The west lean went when each team was split over both sides.
 
+The matches ran just before the hatch's rim (2 cm) and the final floor shade; the other checks were run again after them.
+
 Two Deathmatch matches: 186 downs. Two King of the Hill matches: 263 downs, 132 to 131.
 
 **Tried and dropped,** none of which brought the first shot under about 13 to 15 s: front doors for the pump room, a gap in control's parapet, a second hatch from 12 to 8 m, an open view across the shaft at 8 m, and nearer rooms with the high start still at control.
