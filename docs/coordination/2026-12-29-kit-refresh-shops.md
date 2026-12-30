@@ -64,3 +64,10 @@ and [shelves](2026-12-29-kit-refresh/shop-first-high-shelves.jpg); [Low](2026-12
 
 After the pictures in maps were taken, three small things changed: the paper on the fridge is blue instead of white, the checkout's belt lies 1.5 cm deeper
 in its rim, and a panel on the bakery stand's back is gone.
+
+## Wave 3: lamps, coat rack, station, fireplace (30 December): nothing drawn again
+
+Looked at as they are, in the team's prop lineup, every look but two of the computer bank's: `kit.lamp.post`, `kit.lamp.lantern_post`, `kit.house.desk_lamp`,
+`kit.house.floor_lamp`, `kit.home.coat_rack`, `kit.station.terminal`, `kit.station.computer_bank`, `kit.home.fireplace`. All eight were made on 27 to
+29 December and already have turned posts, bent necks, framed screens, laid brick and mouldings; none looks like the old packs. They stay.
+[One sheet](2026-12-29-kit-refresh/wave3-lamps-station.jpg). Not looked at in a map or at night.
