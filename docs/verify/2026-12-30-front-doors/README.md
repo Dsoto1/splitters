@@ -1,4 +1,4 @@
-# St. Jasper's: front doors that work (step 167), and what working room doors would cost
+# St. Jasper's: front doors and room doors that work (steps 167 to 170)
 
 30 December 2026. Owner: replace old leaves at usable openings.
 
@@ -14,7 +14,7 @@
 - Saved and opened again: the same byte for byte. Props 1,469 of 1,500, kinds 119 of 120, solid blocks 2,846 of 3,000. Map format as before.
 - The wedge of lawn over the paving at the house by (58, 124) is gone (step 168): laying the brick walk into the ground had raised it, and the walk lies on top of the ground now.
 
-## 2. Not built: the halls' room doors
+## 2. The halls' room doors: counted and tried first
 
 | Still leaves | How many | Can one go in? |
 |---|---|---|
@@ -40,4 +40,41 @@ Four bots from each side at each of the 54: all eight through at every one. They
 
 **The 116 of 1.5 m** can't work today. A working door is 2 m or 3 m wide; bots pass a 1.5 m doorway only on a link that belongs to the still open leaf. It takes a third door size, a link that closes with the door, and work on the one-piece dorm rooms, whose walls are part of the floor tile. For 30 of them the leaf would first have to come out of the furniture piece again, which was made to save one prop a room: 30 props more, with 1,469 of 1,500 used. A new size probably needs a new map format number.
 
-**Recommendation:** the 54 first, as a choice of the pieces, open at the start: the halls look and play as now, and a player can shut a door. The 116 only once the 1.5 m size exists. The 28 at sealed rooms stay shut; what lies behind the 4 office doors I have not looked at.
+**Recommendation:** the 54 first, as a choice of the pieces, open at the start: the halls look and play as now, and a player can shut a door. The 116 only once the 1.5 m size exists. The 28 at sealed rooms stay shut; behind the 4 office doors in DeVarne lie bare rooms (the Admin Bay's choice "North one shut": nobody goes in, to save furniture), so they stay shut too.
+
+## 3. Built: the 54 doors of 2 m (step 170)
+
+![One room of each kind, from the hall and from the room, open and shut, High](room-doors-high.jpg)
+
+[The same on Low](room-doors-low.jpg), from the room.
+
+- **A choice of the pieces:** *Room doors: Standing open / Opened by hand* on the Classroom Bay (2 doors), Classroom Entry Bay (1), Stair End Bay of three floors (3), Admin Entry Bay (2) and Barracks Centre (17 in all its forms). The Admin Bay has eight choices already, the most a piece may have in the map format, so there it is two more values of *Offices*. Standing open stays the first choice: other maps and saves are as they were (`packages/shared/test/roomDoors.test.ts`).
+- **On St. Jasper's:** classrooms 23, offices 14, Harlan Pryce's centre 14, stair ends 3. Each has the Dorm door's look; the four kinds of old leaf (plain, half-glazed, diamond panels, dark) are one kind of oak door now, dark ones walnut. Props 1,415 of 1,500 (54 fewer), kinds 118 of 120. Map format as before.
+- **In the wall:** each hangs in the middle of its wall. (Hung where the old frame stood, those in Harlan Pryce left a gap of 30 cm on the room side.) In walls 30 cm thick the oak lining stands out 10 cm on both sides, as at the working doors DeVarne had already.
+- **The swing** is clear at all 54: nothing one can bump into stands within 6 cm of the quarter circle a leaf sweeps.
+- **Shut on somebody:** 324 tries, a player standing in six places in the doorway or the swing of each door. Nobody was moved or ended up in a leaf; the door waits (it ended shut in 108, where nobody was in its way).
+- **Four bots from each side** at every door: 91 of 92; the third freezer 7 of 8, as before.
+- Saved, opened and saved again: the same byte for byte.
+
+| Six minutes, 32 against 32 (capture the flag) | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|
+| Walks through a door, before / now | 315 / 351 | 365 / 296 | 295 / 307 |
+| Times a door was opened | 11 / 13 | 11 / 11 | 10 / 8 |
+| Standing 5 s at a door | 3 / 2 | 0 / 0 | 0 / 0 |
+| Pressed twice, or for nothing | 0 / 0 | 0 / 0 | 0 / 0 |
+| Mean time per tick, ms | 5.42 / 5.53 | 5.64 / 5.63 | 5.23 / 5.29 |
+
+("Before" counts only the 38 working doors of then. No bot shut a door, so all 54 stayed open.)
+
+**State sent** (the part of an update with doors, flags and the like, as text before packing): 157 bytes on average before, 169 now; the full one now and then 9,395 and 10,097.
+
+**Draw calls,** 9 places at the doors, 4 ways each, the least of five frames:
+
+| | Still leaves | Doors open | Doors shut |
+|---|---|---|---|
+| High, median / most | 209 / 294 | 212 / 295 | 210 / 297 |
+| Low, median / most | 186 / 258 | 188 / 259 | 188 / 259 |
+
+On average 2 more a view. Triangles the same within 1 %. A shut door hides nothing from the drawing: the room behind is drawn all the same.
+
+Not tried: players among the bots, other modes, a real graphics card.
