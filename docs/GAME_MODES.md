@@ -176,7 +176,8 @@ soldiers and creatures a map places, don't count.
   characters, Roulette) those of the living are taken. Elsewhere everybody's are, down or not, and those of people who
   watch, are away or left and may be back.
 - **Roulette:** a card on a player's hand (the next one, or on an offer not chosen from yet) that somebody else becomes
-  is dealt again from the free ones. A chosen card is kept for whoever chose it.
+  is dealt again from the free ones, and its files load as soon as the player's private state names it. A chosen card is
+  kept for whoever chose it.
 - **A player's pick beats a bot's.** A bot with the character of a player who joins comes back as another at its next
   spawn (before play begins, at once), with a name for it. Until then the player has a free character that plays the
   same (size, health, speed), and a line says so. When a bot makes room for them it is that bot, among bots alike.
