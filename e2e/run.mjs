@@ -12759,7 +12759,7 @@ async function offlineFlow(browser) {
   }));
   await page.click('#char-eras');
   const chips = await page.$$eval('#char-sections .d-chip', (cs) => cs.map((c) => c.dataset.section ?? 'all'));
-  check(layout.secs.join() === 'chrono,soldiers,folk,animals,toys,holiday,machines,historical,legends,space,horror' && chips.join() === `all,${layout.secs.join()}` && layout.heads && layout.line === 'All eras', `Character Select is one grid in sections, and the line under it opens their list (${layout.secs.join(', ')}; ${layout.line}: ${chips.join(', ')})`);
+  check(layout.secs.join() === 'chrono,soldiers,folk,animals,toys,holiday,machines,icons,warriors,legends,space,horror' && chips.join() === `all,recent,${layout.secs.join()}` && layout.heads && layout.line === 'All eras', `Character Select is one grid in sections, and the line under it opens their list (${layout.secs.join(', ')}; ${layout.line}: ${chips.join(', ')})`);
   /** The section the line under the list names, and how far down the list is. */
   const section = () => page.evaluate(() => ({ on: [...document.querySelectorAll('.char-sec')].find((s) => s.getAttribute('aria-label') === document.getElementById('char-eras').textContent)?.dataset.section, top: Math.round(document.querySelector('.char-grid').scrollTop) }));
   const settled = async (want) => {
@@ -13034,6 +13034,7 @@ async function offlineFlow(browser) {
     return {
       mode: window.__front.setup.mode,
       row: seen('change-mode') && document.querySelector('#change-mode b')?.textContent,
+      form: document.querySelector('#setup-form .on')?.dataset.mode,
       win: seen('arcade-score') && seen('arcade-minutes'),
       variants: !!document.querySelector('#match-setup .pane-match #setup-variants'),
       party: !document.querySelector('#match-setup .pane-match #setup-party') && !!document.querySelector('#match-setup .pane-presets #setup-party'),
@@ -13042,10 +13043,10 @@ async function offlineFlow(browser) {
       foot: ['arcade-where', 'arcade-spectate', 'arcade-start'].every((id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return !!r && r.height > 0 && r.bottom <= innerHeight; }) && !document.querySelector('.d-foot #setup-saved-items') && document.getElementById('arcade-offline')?.textContent === 'Offline' && document.getElementById('arcade-host')?.textContent === 'Host online',
     };
   });
-  check(top.mode === `core.${nextMode}` && top.row === (nextMode === 'tdm' ? 'Team Deathmatch' : 'Deathmatch') && top.win && top.variants && top.party && top.sizes >= 2 && top.tabs.join() === 'match,bots,rules,presets' && top.foot, `taking a mode keeps the mode and what wins in view, with the sizes in one press; the variants in the same tab, Party presets only in the Presets tab; four tabs (no Players: the couch screen took it) and the foot: Offline / Host online beside Spectate, and Start match, no saved setups there (${JSON.stringify(top)})`);
+  check(top.mode === `core.${nextMode}` && top.row === 'Deathmatch' && top.form === `core.${nextMode}` && top.win && top.variants && top.party && top.sizes >= 2 && top.tabs.join() === 'match,bots,rules,presets' && top.foot, `taking a mode keeps the mode and what wins in view, with the sizes in one press; the variants in the same tab, Party presets only in the Presets tab; four tabs (no Players: the couch screen took it) and the foot: Offline / Host online beside Spectate, and Start match, no saved setups there (${JSON.stringify(top)})`);
   // The modes the map plays, one press each under the one picked: the one pressed is picked and lit, and keeps the focus; the
   // Start button says at once what it starts.
-  const modesNow = () => page.evaluate(() => ({ mode: window.__front.setup.mode, plays: window.__front.currentMap().modes.length, row: [...document.querySelectorAll('#setup-modes button')].map((b) => `${b.dataset.mode}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`), focus: document.activeElement?.id ?? '', lines: new Set([...document.querySelectorAll('#setup-modes button')].map((b) => Math.round(b.getBoundingClientRect().top))).size, start: document.querySelector('#arcade-start .d-sum')?.textContent ?? '' }));
+  const modesNow = () => page.evaluate(() => ({ mode: window.__front.setup.mode, plays: new Set(window.__front.currentMap().modes.map((m) => (m === 'core.tdm' ? 'core.deathmatch' : m === 'core.elim' ? 'core.lastman' : m))).size, row: [...document.querySelectorAll('#setup-modes button')].map((b) => `${b.dataset.mode}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`), focus: document.activeElement?.id ?? '', lines: new Set([...document.querySelectorAll('#setup-modes button')].map((b) => Math.round(b.getBoundingClientRect().top))).size, start: document.querySelector('#arcade-start .d-sum')?.textContent ?? '' }));
   const modes0 = await modesNow();
   await page.click(`#setup-mode-${nextMode === 'tdm' ? 'deathmatch' : 'tdm'}`);
   const modes1 = await modesNow();
@@ -17588,6 +17589,17 @@ async function teamsFlow(browser) {
   await setupTab(page, 'bots');
   await page.click('#arcade-botset');
   await page.waitForSelector('#bot-manager', { timeout: T(5000) });
+  // (Tab goes round in it, and a key that finds the focus on the page starts nothing behind it: Tab off its end, then Enter, started the match under the window.)
+  const wentTo = [];
+  for (const k of ['Tab', 'Shift+Tab']) {
+    await page.evaluate((back) => { const all = [...document.querySelectorAll('#bot-manager button, #bot-manager input, #bot-manager select')].filter((x) => !x.disabled && x.getClientRects().length); all.at(back ? 0 : -1).focus(); }, k !== 'Tab');
+    await page.keyboard.press(k);
+    wentTo.push(await page.evaluate(() => !!document.activeElement?.closest('#bot-manager')));
+  }
+  await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.press('Enter');
+  const behind = await page.evaluate(() => ({ window: !!document.getElementById('bot-manager'), setup: !!document.getElementById('arcade-start'), focus: document.activeElement?.id }));
+  check(wentTo.every(Boolean) && behind.window && behind.setup && behind.focus === 'bot-manager', `Tab stays in the Bots window and Enter starts nothing behind it (${wentTo}, ${JSON.stringify(behind)})`);
   await page.selectOption('#bm-from', 'p:knights_vs_space');
   const teamCol = await page.evaluate(() => ({ rows: document.querySelectorAll('#bm-table .bm-row:not(.bm-th)').length, team: document.getElementById('bm-team-0')?.selectedOptions[0]?.textContent, team6: document.getElementById('bm-team-6')?.selectedOptions[0]?.textContent }));
   await page.click('#bm-apply');
