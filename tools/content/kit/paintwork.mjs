@@ -64,9 +64,9 @@ const FACE = [0, 0.585, 0.104, 0.138];
 
 /**
  * An officer of long ago in oils, on the canvas x ±(X − f), y f to H − f at `zc` (drawn for X 0.4, H 1, f 0.075, and brought to other sizes by the
- * caller). `who`: 0 a young one with parted hair, 1 one in a cap, 2 an older one with a beard. `look`: `coat`, `skin`, `hair`, `ground`.
+ * caller). `far`: the same picture in a tenth of the triangles, for level 1. `who`: 0 a young one with parted hair, 1 one in a cap, 2 an older one with a beard. `look`: `coat`, `skin`, `hair`, `ground`.
  */
-export function officerInOils(m, X, H, f, zc, who, look) {
+export function officerInOils(m, X, H, f, zc, who, look, far = false) {
   const ground = hex(look.ground ?? '#3b3a2c');
   const coat = hex(look.coat ?? '#2c3350');
   const skin = hex(look.skin ?? '#c99a78');
@@ -80,10 +80,10 @@ export function officerInOils(m, X, H, f, zc, who, look) {
     return scale3(mix3(ground, hex('#8d7f58'), 0.12 + 0.42 * glow), (0.72 + 0.55 * glow) * (1 + 0.09 * uneven(x, y)));
   };
   // (`small`: one of three in a row, seen from farther: a coarser ground, no brush marks on it.)
-  const cells = look.small ? 5 : 7;
+  const cells = far ? 3 : look.small ? 5 : 7;
   const cols = Array.from({ length: cells + 1 }, (_, i) => -W + (2 * W * i) / cells);
   strip(m, cols.map((_, k) => cols.map((x) => [x, f + ((H - 2 * f) * k) / cells])), zc, cols.map(() => back));
-  for (let k = 0; k < (look.small ? 0 : 9); k++) {
+  for (let k = 0; k < (far || look.small ? 0 : 9); k++) {
     const [x, y] = [-0.27 + 0.066 * k + 0.02 * uneven(k, 3), k % 2 ? 0.8 + 0.05 * uneven(k, 1) : 0.52 + 0.12 * uneven(k, 2)];
     if (Math.abs(x) < 0.15 && y < 0.8) continue;
     stroke(m, [[x - 0.05, y - 0.035], [x, y], [x + 0.045, y + 0.05]], 0.026, zc + 0.001, (u, v) => scale3(back(u, v), k % 3 ? 1.13 : 0.88));
@@ -96,27 +96,28 @@ export function officerInOils(m, X, H, f, zc, who, look) {
     return scale3(mix3(coat, hex('#8a90a0'), 0.1 * clamp01(k - 0.9)), Math.max(0.35, k) * (1 + 0.05 * uneven(x, y)));
   };
   const shoulder = [[W, f], [W, 0.2], [0.302, 0.265], [0.25, 0.318], [0.17, 0.352], [0.09, 0.386]];
-  const rowsOf = [0, 0.25, 0.5, 0.75, 1];
+  const rowsOf = far ? [0, 0.6, 1] : [0, 0.25, 0.5, 0.75, 1];
   strip(m, rowsOf.map((t) => {
-    const line = [...shoulder, ...shoulder.slice().reverse().map(([x, y]) => [-x, y])].slice(1, -1);
+    const half = far ? [shoulder[0], shoulder[1], shoulder[3], shoulder[5]] : shoulder;
+    const line = [...half, ...half.slice().reverse().map(([x, y]) => [-x, y])].slice(1, -1);
     return line.map(([x, y]) => [x, f + (y - f) * t]);
   }), zc + 0.003, rowsOf.map(() => cloth));
-  stroke(m, [[0.004, 0.33], [0.012, 0.2], [0.008, f + 0.004]], 0.009, zc + 0.0042, scale3(coat, 0.32), true);
-  stroke(m, [[0.013, 0.33], [0.021, 0.2], [0.017, f + 0.004]], 0.005, zc + 0.0042, (x, y) => scale3(cloth(x, y), 1.5), true);
+  if (!far) stroke(m, [[0.004, 0.33], [0.012, 0.2], [0.008, f + 0.004]], 0.009, zc + 0.0042, scale3(coat, 0.32), true);
+  if (!far) stroke(m, [[0.013, 0.33], [0.021, 0.2], [0.017, f + 0.004]], 0.005, zc + 0.0042, (x, y) => scale3(cloth(x, y), 1.5), true);
   for (const s of [-1, 1]) {
     // Buttons with a glint, the shoulder's board with its fringe.
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < (far ? 0 : 4); k++) {
       const [x, y] = [s * (0.066 + 0.012 * k) + 0.01, 0.118 + k * 0.058];
       patch(m, oval(x, y, 0.0125, 0.0125, 7), [x + 0.004, y + 0.004], zc + 0.0054, (u, v) => (u === x + 0.004 && v === y + 0.004 ? goldLit : scale3(gold, 0.42 + 26 * Math.max(0, u - x + v - y))));
     }
     const lit = s > 0 ? 1.08 : 0.66;
     patch(m, [[s * 0.15, 0.352], [s * 0.2, 0.352], [s * 0.283, 0.304], [s * 0.283, 0.276], [s * 0.235, 0.283], [s * 0.15, 0.33]], [s * 0.225, 0.318], zc + 0.0054, (x, y) => scale3(gold, lit * (x === s * 0.225 ? 1.3 : 0.75)));
-    for (let k = 0; k < (look.small ? 0 : 6); k++) {
+    for (let k = 0; k < (far || look.small ? 0 : 6); k++) {
       const x = s * (0.236 + k * 0.0105);
       stroke(m, [[x, 0.282 + k * 0.0008], [x + s * 0.002, 0.263], [x + s * 0.003, 0.242]], 0.0085, zc + 0.0062, scale3(gold, lit * (k % 2 ? 0.95 : 0.62)), true);
     }
   }
-  if (who === 2) for (let k = 0; k < 3; k++) {
+  if (who === 2 && !far) for (let k = 0; k < 3; k++) {
     // His ribbons.
     const x = -0.155 + k * 0.029;
     strip(m, [[[x, 0.262], [x + 0.022, 0.262]], [[x, 0.232], [x + 0.022, 0.232]]], zc + 0.0054, [scale3([hex('#8d2f2a'), hex('#d6cfb4'), hex('#3f5f86')][k], 0.8), scale3([hex('#8d2f2a'), hex('#d6cfb4'), hex('#3f5f86')][k], 0.55)]);
@@ -127,7 +128,7 @@ export function officerInOils(m, X, H, f, zc, who, look) {
   const stand = (x, y) => scale3(coat, (0.5 + 5.5 * Math.max(0, x + 0.03)) * (y > 0.4 ? 1.35 : 0.8));
   for (const s of [-1, 1]) {
     strip(m, [[[s * 0.004, 0.352], [s * 0.05, 0.348], [s * 0.094, 0.366]], [[s * 0.012, 0.418], [s * 0.045, 0.424], [s * 0.078, 0.446]]], zc + 0.0066, [stand, stand]);
-    stroke(m, [[s * 0.012, 0.416], [s * 0.045, 0.422], [s * 0.078, 0.444]], 0.008, zc + 0.0076, scale3(gold, s > 0 ? 1.1 : 0.62), true);
+    if (!far) stroke(m, [[s * 0.012, 0.416], [s * 0.045, 0.422], [s * 0.078, 0.444]], 0.008, zc + 0.0076, scale3(gold, s > 0 ? 1.1 : 0.62), true);
   }
   // The face: turned to the light on the reader's left, warm in the cheeks, its shadows red-brown.
   const [cx, cy, a, b] = FACE;
@@ -139,34 +140,40 @@ export function officerInOils(m, X, H, f, zc, who, look) {
     const warm = Math.exp(-((Math.abs(x) - 0.054) ** 2 + (y - 0.55) ** 2) / 0.0011);
     return mix3(mix3(tint(skin, 0.36, 0.24, 0.2), tint(skin, 1.16, 1.1, 1.02), k), tint(skin, 1.05 * k + 0.1, 0.62 * k + 0.05, 0.5 * k + 0.05), 0.34 * warm);
   };
-  for (const s of [-1, 1]) patch(m, oval(s * 0.104, 0.588, 0.017, 0.032, 8), [s * 0.106, 0.588], zc + 0.0072, (x) => tint(skin, ...(x === s * 0.106 ? [0.42, 0.27, 0.22] : s > 0 ? [0.98, 0.8, 0.7] : [0.5, 0.36, 0.3])));
-  const jaw = Array.from({ length: 22 }, (_, k) => {
-    const t = (k / 22) * TAU;
+  if (!far) for (const s of [-1, 1]) patch(m, oval(s * 0.104, 0.588, 0.017, 0.032, 8), [s * 0.106, 0.588], zc + 0.0072, (x) => tint(skin, ...(x === s * 0.106 ? [0.42, 0.27, 0.22] : s > 0 ? [0.98, 0.8, 0.7] : [0.5, 0.36, 0.3])));
+  const round = far ? 9 : 22;
+  const jaw = Array.from({ length: round }, (_, k) => {
+    const t = (k / round) * TAU;
     const down = Math.max(0, -Math.sin(t));
     return [cx + a * Math.cos(t) * (1 - 0.2 * down ** 2.2) , cy + b * Math.sin(t) * (down ? 1.04 : 1)];
   });
-  patch(m, jaw, [cx, cy], zc + 0.0088, face, [0.36, 0.7, 1]);
+  patch(m, jaw, [cx, cy], zc + 0.0088, face, far ? [1] : [0.36, 0.7, 1]);
   const dark = (k) => (x, y) => tint(face(x, y), k, k * 0.86, k * 0.8);
   const F = zc + 0.0096;
-  for (const s of [-1, 1]) touch(m, s * 0.042, 0.602, 0.034, 0.024, 10, F, dark(0.52)(s * 0.042, 0.602), face);
-  touch(m, 0, 0.488, 0.034, 0.014, 8, F, dark(0.6)(0, 0.488), face);
-  touch(m, -0.075, 0.545, 0.024, 0.05, 8, F, dark(0.66)(-0.075, 0.545), face);
-  // Nose: its shaded side, the light along its back, the shade under it.
-  const G = zc + 0.0104;
-  patch(m, [[-0.003, 0.612], [-0.011, 0.6], [-0.021, 0.553], [-0.013, 0.545], [0, 0.547]], [-0.006, 0.565], G, (x, y) => dark(y > 0.6 ? 0.8 : 0.58)(x, y));
-  stroke(m, [[0.003, 0.607], [0.0055, 0.58], [0.006, 0.556]], 0.009, G, (x, y) => tint(face(x, y), 1.22, 1.2, 1.16));
-  stroke(m, [[-0.02, 0.549], [-0.007, 0.5425], [0.006, 0.5435], [0.017, 0.55]], 0.006, zc + 0.0112, tint(skin, 0.24, 0.13, 0.1));
-  for (const s of [-1, 1]) {
-    const x = s * 0.042;
-    const eye = [[-0.0185, -0.001], [-0.008, 0.0055], [0.004, 0.0065], [0.0185, 0.0005], [0.006, -0.0055], [-0.008, -0.005]].map(([u, v]) => [x + u, 0.598 + v]);
-    patch(m, eye, [x, 0.5985], G, scale3(hex('#cfc6b4'), s > 0 ? 0.8 : 0.52));
-    patch(m, oval(x + 0.0015, 0.599, 0.0066, 0.0064, 7), [x + 0.0035, 0.601], zc + 0.0112, (u) => (u === x + 0.0035 ? hex('#8d8a80') : hex('#221710')));
-    stroke(m, [[x - 0.021, 0.5975], [x - 0.009, 0.605], [x + 0.005, 0.6062], [x + 0.021, 0.599]], 0.0052, zc + 0.012, tint(skin, 0.13, 0.075, 0.055));
-    stroke(m, [[x - 0.016, 0.5905], [x, 0.5885], [x + 0.016, 0.592]], 0.0028, zc + 0.0112, dark(0.5)(x, 0.59));
-    stroke(m, [[x - s * 0.024, 0.6215], [x - s * 0.006, 0.6295], [x + s * 0.012, 0.6285], [x + s * 0.029, 0.618]], who === 2 ? 0.0125 : 0.0098, G, scale3(hair, s > 0 ? 0.85 : 0.5));
+  if (far) {
+    // (The eyes' shade and the brows, all one makes out from there.)
+    for (const s of [-1, 1]) stroke(m, [[s * 0.018, 0.607], [s * 0.066, 0.607]], 0.026, F, dark(0.42)(s * 0.042, 0.6), true);
+  } else {
+    for (const s of [-1, 1]) touch(m, s * 0.042, 0.602, 0.034, 0.024, 10, F, dark(0.52)(s * 0.042, 0.602), face);
+    touch(m, 0, 0.488, 0.034, 0.014, 8, F, dark(0.6)(0, 0.488), face);
+    touch(m, -0.075, 0.545, 0.024, 0.05, 8, F, dark(0.66)(-0.075, 0.545), face);
+    // Nose: its shaded side, the light along its back, the shade under it.
+    const G = zc + 0.0104;
+    patch(m, [[-0.003, 0.612], [-0.011, 0.6], [-0.021, 0.553], [-0.013, 0.545], [0, 0.547]], [-0.006, 0.565], G, (x, y) => dark(y > 0.6 ? 0.8 : 0.58)(x, y));
+    stroke(m, [[0.003, 0.607], [0.0055, 0.58], [0.006, 0.556]], 0.009, G, (x, y) => tint(face(x, y), 1.22, 1.2, 1.16));
+    stroke(m, [[-0.02, 0.549], [-0.007, 0.5425], [0.006, 0.5435], [0.017, 0.55]], 0.006, zc + 0.0112, tint(skin, 0.24, 0.13, 0.1));
+    for (const s of [-1, 1]) {
+      const x = s * 0.042;
+      const eye = [[-0.0185, -0.001], [-0.008, 0.0055], [0.004, 0.0065], [0.0185, 0.0005], [0.006, -0.0055], [-0.008, -0.005]].map(([u, v]) => [x + u, 0.598 + v]);
+      patch(m, eye, [x, 0.5985], G, scale3(hex('#cfc6b4'), s > 0 ? 0.8 : 0.52));
+      patch(m, oval(x + 0.0015, 0.599, 0.0066, 0.0064, 7), [x + 0.0035, 0.601], zc + 0.0112, (u) => (u === x + 0.0035 ? hex('#8d8a80') : hex('#221710')));
+      stroke(m, [[x - 0.021, 0.5975], [x - 0.009, 0.605], [x + 0.005, 0.6062], [x + 0.021, 0.599]], 0.0052, zc + 0.012, tint(skin, 0.13, 0.075, 0.055));
+      stroke(m, [[x - 0.016, 0.5905], [x, 0.5885], [x + 0.016, 0.592]], 0.0028, zc + 0.0112, dark(0.5)(x, 0.59));
+      stroke(m, [[x - s * 0.024, 0.6215], [x - s * 0.006, 0.6295], [x + s * 0.012, 0.6285], [x + s * 0.029, 0.618]], who === 2 ? 0.0125 : 0.0098, G, scale3(hair, s > 0 ? 0.85 : 0.5));
+    }
+    // Mouth: the parting, the lip under it.
+    strip(m, [[[-0.027, 0.5135], [-0.009, 0.52], [0, 0.518], [0.009, 0.52], [0.029, 0.5135]], [[-0.027, 0.5125], [-0.009, 0.5115], [0, 0.51], [0.009, 0.5115], [0.029, 0.5125]], [[-0.02, 0.508], [-0.009, 0.501], [0, 0.4995], [0.009, 0.501], [0.021, 0.508]]], G, [tint(skin, 0.62, 0.3, 0.25), tint(skin, 0.2, 0.08, 0.07), (x) => tint(skin, 0.86 + 5 * x, 0.46 + 2 * x, 0.38)]);
   }
-  // Mouth: the parting, the lip under it.
-  strip(m, [[[-0.027, 0.5135], [-0.009, 0.52], [0, 0.518], [0.009, 0.52], [0.029, 0.5135]], [[-0.027, 0.5125], [-0.009, 0.5115], [0, 0.51], [0.009, 0.5115], [0.029, 0.5125]], [[-0.02, 0.508], [-0.009, 0.501], [0, 0.4995], [0.009, 0.501], [0.021, 0.508]]], G, [tint(skin, 0.62, 0.3, 0.25), tint(skin, 0.2, 0.08, 0.07), (x) => tint(skin, 0.86 + 5 * x, 0.46 + 2 * x, 0.38)]);
   // Hair, cap, beard: from a dark edge to a sheen and strands.
   const arc = (rx, ry, y0, n, bend = () => 0, from = Math.PI, to = 0) => Array.from({ length: n }, (_, i) => {
     const t = from + ((to - from) * i) / (n - 1);
@@ -177,23 +184,23 @@ export function officerInOils(m, X, H, f, zc, who, look) {
   if (who === 1) {
     for (const s of [-1, 1]) strip(m, [[[s * 0.112, 0.57], [s * 0.118, 0.66]], [[s * 0.095, 0.585], [s * 0.095, 0.66]]], K, [sheen(0.7), sheen(1)]);
     const crown = (k) => (x) => scale3(coat, k * (0.55 + 2.9 * clamp01(x + 0.16)));
-    const line = (w, y, dome) => [-1, -0.6, -0.2, 0.2, 0.6, 1].map((t) => [w * t, y + dome * (1 - t * t)]);
+    const line = (w, y, dome) => (far ? [-1, 0, 1] : [-1, -0.6, -0.2, 0.2, 0.6, 1]).map((t) => [w * t, y + dome * (1 - t * t)]);
     strip(m, [line(0.126, 0.668, 0.012), line(0.13, 0.7, 0.012), line(0.166, 0.752, 0.012), line(0.156, 0.776, 0.016), line(0.1, 0.79, 0.018)], K, [crown(0.42), crown(0.7), crown(1.05), crown(1.55), crown(0.95)]);
-    stroke(m, line(0.13, 0.697, 0.012), 0.009, zc + 0.012, (x) => scale3(gold, 0.55 + 2.6 * clamp01(x + 0.14)), true);
-    const peak = (w, y, dome) => [-1, -0.7, -0.35, 0, 0.35, 0.7, 1].map((t) => [w * t, y - dome * (1 - t * t)]);
+    if (!far) stroke(m, line(0.13, 0.697, 0.012), 0.009, zc + 0.012, (x) => scale3(gold, 0.55 + 2.6 * clamp01(x + 0.14)), true);
+    const peak = (w, y, dome) => (far ? [-1, 0, 1] : [-1, -0.7, -0.35, 0, 0.35, 0.7, 1]).map((t) => [w * t, y - dome * (1 - t * t)]);
     strip(m, [peak(0.128, 0.68, -0.002), peak(0.126, 0.664, 0.016), peak(0.108, 0.652, 0.022)], zc + 0.0128, [hex('#14120f'), (x) => scale3(hex('#6d6a64'), 0.25 + 3.4 * clamp01(x + 0.02)), hex('#0c0a08')]);
-    patch(m, [[0, 0.755], [0.021, 0.742], [0.017, 0.722], [0, 0.71], [-0.017, 0.722], [-0.021, 0.742]], [0.004, 0.736], zc + 0.0136, (x) => (x === 0.004 ? goldLit : scale3(gold, 0.6 + 14 * Math.max(0, x))));
+    if (!far) patch(m, [[0, 0.755], [0.021, 0.742], [0.017, 0.722], [0, 0.71], [-0.017, 0.722], [-0.021, 0.742]], [0.004, 0.736], zc + 0.0136, (x) => (x === 0.004 ? goldLit : scale3(gold, 0.6 + 14 * Math.max(0, x))));
     return;
   }
-  const n = 13;
+  const n = far ? 7 : 13;
   const part = who === 0 ? (t) => 0.016 * Math.exp(-(((t - 0.68) / 0.07) ** 2)) - 0.012 * Math.sin(t * Math.PI * 3) : (t) => 0.03 * Math.sin(t * Math.PI) ** 6;
   const rows = [arc(0.103, who === 0 ? 0.078 : 0.088, 0.592, n, part), arc(0.114, who === 0 ? 0.13 : 0.124, 0.59, n, (t) => part(t) * 0.5), arc(0.12, who === 0 ? 0.168 : 0.15, 0.585, n)];
   strip(m, rows, K, [sheen(0.62), sheen(1.35), sheen(0.55)]);
-  for (let i = 1; i < n - 1; i++) stroke(m, [rows[0][i], [(rows[1][i][0] * 2 + rows[1][i + 1][0]) / 3, rows[1][i][1]], rows[2][i + (i < n / 2 ? 1 : 0)]].map(([x, y]) => [x * 0.985, y * 0.998]), 0.0062, zc + 0.012, (x, y) => scale3(sheen(1)(x, y), i % 2 ? 1.65 : 0.5));
+  if (!far) for (let i = 1; i < n - 1; i++) stroke(m, [rows[0][i], [(rows[1][i][0] * 2 + rows[1][i + 1][0]) / 3, rows[1][i][1]], rows[2][i + (i < n / 2 ? 1 : 0)]].map(([x, y]) => [x * 0.985, y * 0.998]), 0.0062, zc + 0.012, (x, y) => scale3(sheen(1)(x, y), i % 2 ? 1.65 : 0.5));
   if (who !== 2) return;
   const beard = [arc(0.1, 0.045, 0.545, n, undefined, Math.PI, TAU), arc(0.108, 0.1, 0.54, n, undefined, Math.PI, TAU), arc(0.098, 0.15, 0.545, n, (t) => 0.006 * Math.sin(t * 37), Math.PI, TAU)];
   strip(m, beard, K, [sheen(0.8), sheen(1.4), sheen(0.62)]);
-  for (let i = 1; i < n - 1; i++) stroke(m, [beard[0][i], beard[1][i], [beard[2][i][0] * 0.93, beard[2][i][1] + 0.006]], 0.0075, zc + 0.012, (x, y) => scale3(sheen(1)(x, y), i % 2 ? 1.6 : 0.6));
+  if (!far) for (let i = 1; i < n - 1; i++) stroke(m, [beard[0][i], beard[1][i], [beard[2][i][0] * 0.93, beard[2][i][1] + 0.006]], 0.0075, zc + 0.012, (x, y) => scale3(sheen(1)(x, y), i % 2 ? 1.6 : 0.6));
   for (const s of [-1, 1]) strip(m, [[[0, 0.541], [s * 0.022, 0.541], [s * 0.044, 0.528], [s * 0.066, 0.508]], [[0, 0.522], [s * 0.02, 0.518], [s * 0.042, 0.511], [s * 0.066, 0.506]]], zc + 0.0128, [sheen(1.7), sheen(0.75)]);
 }
 
@@ -272,7 +279,7 @@ export function islandMap(m, X, y0, y1, z, look, level) {
     plate(-sx, s0, sx, s1, z + 0.004, water(0.5, 0.8));
     ISLES.slice(0, level >= 2 ? 3 : 5).forEach((isle, k) => {
       const pts = coastOf(isle, level >= 2 ? 6 : k < 2 ? 14 : 7);
-      patch(m, pts, isle.slice(0, 2), z + 0.008 + k * 0.0012, (x, y) => (x === isle[0] && y === isle[1] ? mix3(high, ridge, 0.4) : mix3(low, sand, 0.35)));
+      patch(m, pts, isle.slice(0, 2), z + 0.008 + k * 0.0012, (x, y) => (Math.hypot(x - isle[0], y - isle[1]) < 1e-6 ? mix3(high, ridge, 0.6) : mix3(low, sand, 0.2)), level === 1 && k < 2 ? [0.55, 1] : [1]);
     });
     return;
   }

@@ -1482,7 +1482,8 @@ function framedOfficer(m, [pw, ph, f], py, back, front, gilt, look, level) {
     box(m, [-pw / 2 + f, s > 0 ? py + ph - f : py, z], [pw / 2 - f, s > 0 ? py + ph : py + f, front], gilt, ['nz', 'px', 'nx']);
   }
   const c = new Mesh();
-  (level === 0 ? officerInOils : paintOfficer)(c, 0.4, 1, 0.075, z + 0.002, look.sitter, look, level);
+  officerInOils(c, 0.4, 1, 0.075, z + 0.002, look.sitter, look, level > 0);
+  if (level === 1) m.painted = true;
   for (let k = 0; k < c.P.length; k += 3) {
     c.P[k] *= (pw - 2 * f) / 0.65;
     c.P[k + 1] = py + f + ((c.P[k + 1] - 0.075) * (ph - 2 * f)) / 0.85;
@@ -3157,6 +3158,7 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
     for (const y of [0.03, H - 0.03]) cyl(m, 0, y, z, -X - 0.06, X + 0.06, 0.024, level < 2 ? 8 : 4, wood, { caps: '01' });
     hangingCord(m, 0.8, H - 0.02, z - 0.01, 0.2, hex('#8a7a5c'));
     islandMap(m, X, 0.04, H - 0.04, z, look, level);
+    if (level === 1) m.painted = true;
     return done();
   }
   if (item === 'key_board') {
@@ -3191,7 +3193,10 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
     box(m, [-X, 0, z0], [X, f, z0 + 0.05], gilt, ['nz']);
     box(m, [-X, H - f, z0], [X, H, z0 + 0.05], gilt, ['nz']);
     for (const s of [-1, 1]) box(m, [s > 0 ? X - f : -X, f, z0], [s > 0 ? X : -X + f, H - f, z0 + 0.05], scale3(gilt, 0.94), ['nz', 'ny', 'py']);
-    paintOfficer(m, X, H, f, z0 + 0.02, g.who, look, level);
+    if (level === 1) {
+      officerInOils(m, X, H, f, z0 + 0.02, g.who, look, true);
+      m.painted = true;
+    } else paintOfficer(m, X, H, f, z0 + 0.02, g.who, look, level);
     return done();
   }
   if (item === 'picture_row') {

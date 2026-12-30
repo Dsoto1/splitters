@@ -580,7 +580,7 @@ function bookRow(m, { x0, x1, y, gap, zf, dir, colour, r, near }) {
   const gilt = hex('#b8943f');
   for (let x = x0; x < x1 - 0.05; ) {
     const what = r.next();
-    if (what < 0.045 && x1 - x > 0.42) {
+    if (what < 0.035 && x1 - x > 0.42) {
       // Three or four lying on one another.
       const w = r.range(0.24, 0.3);
       let v = y;
@@ -595,9 +595,9 @@ function bookRow(m, { x0, x1, y, gap, zf, dir, colour, r, near }) {
       continue;
     }
     const w = Math.min(x1 - x, r.range(0.096, 0.176));
-    const h = gap * r.range(0.6, 0.88) - 0.03;
+    const h = gap * r.range(0.64, 0.9) - 0.03;
     const c = pick();
-    if (what > 0.94 && x1 - x > 0.34) {
+    if (what > 0.96 && x1 - x > 0.34) {
       // One leaning over the gap beside it.
       spine(x + 0.012, w * 0.75, h * 0.94, zf - dir * 0.012, c, 0.075);
       x += w * 0.75 + 0.11;
@@ -833,8 +833,9 @@ export function globeMesh(seed, size, g, look, level) {
     m.boxes = [[-rr * 0.8, 0, -rr * 0.8, rr * 0.8, h, rr * 0.8]];
     return m;
   }
-  const seg = level === 1 ? 10 : 6;
-  const rows = level === 1 ? 5 : 3;
+  if (level === 1) m.painted = true;
+  const seg = level === 1 ? 12 : 6;
+  const rows = level === 1 ? 6 : 3;
   const prof = Array.from({ length: rows + 1 }, (_, i) => {
     const a = -Math.PI / 2 + (i / rows) * Math.PI;
     return [Math.max(0.005, R * Math.cos(a)), cy + R * Math.sin(a)];

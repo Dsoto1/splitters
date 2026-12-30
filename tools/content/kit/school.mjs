@@ -17,11 +17,11 @@
 // blocks); level 2 is a few boxes.
 
 import { rng } from '../env/rng.mjs';
-import { Mesh, annulus, bare, box, cyl, hex, quad, quadN, scale3, tri } from './geom.mjs';
+import { Mesh, annulus, bare, box, cyl, hex, mix3, quad, quadN, scale3, tri } from './geom.mjs';
 import { woodTone } from './crate.mjs';
 import { seatMesh } from './furniture.mjs';
 import { chalkAndDuster, chalkWork } from './fittings.mjs';
-import { mouldedFrame, pinnedSheet } from './paintwork.mjs';
+import { mouldedFrame, pinnedSheet, stroke } from './paintwork.mjs';
 
 /** `sub` appended to `m` turned `turn` quarter turns about +Y (local +x to −z, as a prop's yaw) and moved by `at`. */
 function placeMesh(m, sub, turn, at) {
@@ -68,7 +68,17 @@ export function chalkboardMesh(seed, size, g, look, level) {
   // The slate, set back in its frame (near by with a lesson on it).
   const zs = front - 0.012;
   if (level === 0) bare(m, () => chalkWork(m, X - fw, ly + fw, h - fw, zs, slate, scale3(hex(look.chalk ?? '#e8e6dc'), 1), g.strokes ?? 0, r));
-  else quad(m, [-X + fw, ly + fw, front - 0.012], [X - fw, ly + fw, front - 0.012], [X - fw, h - fw, front - 0.012], [-X + fw, h - fw, front - 0.012], (p) => scale3(slate, 1 + 0.08 * Math.sin(p[0] * 3.1 + p[1] * 1.7)));
+  else if (g.strokes) {
+    // (From afar the lesson is a few pale lines and its triangle.)
+    m.painted = true;
+    bare(m, () => {
+      quad(m, [-X + fw, ly + fw, zs], [X - fw, ly + fw, zs], [X - fw, h - fw, zs], [-X + fw, h - fw, zs], (p) => scale3(mix3(slate, hex(look.chalk ?? '#e8e6dc'), 0.06), 1 + 0.08 * Math.sin(p[0] * 3.1 + p[1] * 1.7)));
+      const pale = mix3(slate, hex(look.chalk ?? '#e8e6dc'), 0.4);
+      const [cx, cy, R] = [-(X - fw) * 0.46, (ly + h) / 2 - 0.02, (h - ly - 2 * fw) * 0.29];
+      const tip = [cx + R * 0.5, cy + R * 0.87];
+      for (const [a, b] of [[[X - 0.2, h - fw - 0.17], [X - 0.7, h - fw - 0.17]], [[X - 0.2, h - fw - 0.34], [X - 0.75, h - fw - 0.34]], ...Array.from({ length: Math.min(3, g.strokes - 1) }, (_, k) => [[X - 0.22, h - fw - 0.5 - k * 0.13], [X - 1.05 + 0.12 * k, h - fw - 0.5 - k * 0.13]]), [[cx - R, cy], [cx + R, cy]], [[cx - R, cy], tip], [tip, [cx + R, cy]]]) stroke(m, [a, b], 0.02, zs + 0.004, pale, true);
+    });
+  } else quad(m, [-X + fw, ly + fw, front - 0.012], [X - fw, ly + fw, front - 0.012], [X - fw, h - fw, front - 0.012], [-X + fw, h - fw, front - 0.012], (p) => scale3(slate, 1 + 0.08 * Math.sin(p[0] * 3.1 + p[1] * 1.7)));
   // The frame: rails top and bottom, stiles each side.
   const fc = tone(frameC, 1);
   if (level === 0) mouldedFrame(m, -X, ly, X, h, [[0, front - 0.012], [0.008, front - 0.002], [0.02, front], [0.034, front], [0.04, front - 0.007], [fw, zs]], frameC, back);
@@ -168,6 +178,7 @@ export function noticeBoardMesh(seed, size, g, look, level) {
     quad(m, [X, eave, -Z], [-X, eave, -Z], [-X, h, 0], [X, h, 0], roofC);
     return m;
   }
+  if (level === 1) m.painted = true;
   // Two posts into the ground, the board between them in a frame, a cap rail.
   for (const s of [-1, 1]) box(m, [s * px - pw / 2, 0, -pw / 2], [s * px + pw / 2, eave, pw / 2], tone(scale3(wood, 0.85), 1 + s), ['ny']);
   const ix = px - pw / 2;

@@ -11,18 +11,43 @@ filing cabinets became archive boxes. Ids, looks, sizes, boxes and the number of
 
 High: [walls](2026-12-30-campus-refresh/high-walls.jpg), [rooms](2026-12-30-campus-refresh/high-rooms.jpg), [library, classroom, fence](2026-12-30-campus-refresh/high-more.jpg). Low:
 [walls](2026-12-30-campus-refresh/low-walls.jpg), [rooms and fence](2026-12-30-campus-refresh/low-rooms.jpg). Before on the left, from the same spot.
+The far copies, forced near for the picture: [level 1](2026-12-30-campus-refresh/far-copies.jpg).
 
-@@TABLE@@
+| Piece | Triangles near (before → now) | Level 1 | Level 2 |
+|---|---|---|---|
+| `kit.school.wall` map | 152 → 1926 | 100 → 189 | 47 → 70 |
+| `kit.school.wall` portraits | 120–124 → 733–741 | 58–62 → 135–139 | 34 → 74–78 |
+| `kit.sign.honours` | 114–1758 → 1071–1994 | 72–125 → 116–233 | 30–32 → 32 |
+| `kit.sign.crest_wall` shield | 77 → 207 | 61 → 61 | 28 → 28 |
+| `kit.library.globe` | 456 → 1792–1844 | 192–270 → 248 | 44 → 44 |
+| `kit.board.notice` | 112 → 480 | 80 → 100 | 36 → 36 |
+| `kit.cabinet.sink_mirror` | 144 → 738 | 42 → 48 | 36 → 36 |
+| `kit.lamp.chandelier_bowl` | 318 → 1668 | 206 → 246 | 48 → 48 |
+| `kit.bookcase.double_tall` | 730–742 → 1678–1692 | 326–406 → 250–256 | 138 → 138 |
+| `kit.bookcase.press_tall` | 754–772 → 1632–1640 | 356–366 → 298–306 | 192 → 192 |
+| `kit.board.chalk` | 86–90 → 646–802 | 44 → 56–60 | 30–40 → 20–38 |
+| `kit.fence.iron` | 214 → 862 | 184 → 184–192 | 50 → 50 |
+| `kit.school.cabinet` filing | 448 → 484 | 256 → 280 | 46 → 46 |
 
 What shots strike (`compare-pieces.mts`, old model against new; the map, portraits, honours, crest, chalkboard and chandelier collide with nothing):
 
-@@COVER@@
+| pieces | lost, % | gained, % | worst side, % | what stops a rifle's round, m² |
+|---|---|---|---|---|
+| globe | 4.3 | 2.2 | 7.8 | 0.03 → 0.02 |
+| notice board, filing cabinets | 0 | 0 | 0 | the same |
+| washstand | 0.1 | 0.6 | 0.9 | 0.48 → 0.46 |
+| library cases, the two tall and the two lower ones | 0.4 to 0.7 | 0 | 1.4 | 0.63 to 0.99, each within 0.02 |
+| iron fence, whole and broken | 0.1 to 0.2 | 0.4 | 1.1 | 0.18 → 0.18, 0.19 → 0.2 |
+
+A submachine gun's round is stopped within 7 % of before on all of them.
 
 - People's and bots' ground and bots' sight are the same for all of them.
 - The iron fence's bars stay square and as thick as they were. Round ones of the same width let 14 % of the shots by that had struck before, 34 % from the worst side, so the new shape is in
   the collars, heads and post caps.
 - Changed along, since they are built from these: `kit.room.sink_pair`, `kit.room.office`, `kit.school.pictures` (its officers), `kit.bookcase.double` and `press`, `kit.fence.iron_broken`.
 - The honours board's first look was a dark shape without a face; it has a painted officer now. Its test said it should stay as it was and says otherwise now.
+- Level 1 of the portraits, map, honours, globe, notice board and chalkboard is painted by the generator (`painted`, `kit/farLook.mjs`): recoloured from the near model, as the other pieces' are,
+  the faces went dark and wood grain came back on plates and paper.
 - Names on the map and boards are the invented ones the boards had; nothing on the notice board or in the running hand can be read. The chalkboard says GEOMETRY and a² + b² = c².
 - Files: 1.3 MB more in all, before compression.
 - Not touched, by the lead's word: closet fronts, toilet, trophy case, fireplace, serving line, drinks, the cadets' desk, the oak doors.
