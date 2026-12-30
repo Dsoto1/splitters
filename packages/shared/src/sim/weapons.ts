@@ -488,6 +488,8 @@ export interface WeaponHold {
    * knuckles lean down it, its foot back of its top (degrees from upright; less than a steep handle's own, for the wrist), `half`: half its thickness across and along the gun (m).
    */
   foregrip?: Foregrip;
+  /** A melee weapon swung in both hands (an axe): each a fist round its haft, the right at `grip`, the left ahead at `support`. */
+  haft?: boolean;
   /**
    * A one-handed melee hold's handle (first person): along the model's length (unset: a blade's or a haft's) or
    * upright along its y (`'y'`: a shield's grip bar behind its face; the view sets it, not the weapon files).

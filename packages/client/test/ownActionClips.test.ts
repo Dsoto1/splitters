@@ -170,8 +170,8 @@ describe('a swing, punch, kick, throw and shield plant play on the body of whoev
     // (The builder's click is the mode's in Fort Wars: where it does swing, the match's word plays it.)
     expect(isSwing(CORE_WEAPONS['core.builder']!)).toBe(false);
     for (const blade of ['core.knife', 'core.katana', 'core.riot_shield', 'core.battle_axe']) expect(isSwing(CORE_WEAPONS[blade]!), blade).toBe(true);
-    // (The axe's second trigger is its barrel; a gun never swings.)
-    expect([isSwing(CORE_WEAPONS['core.battle_axe']!, true), isSwing(CORE_WEAPONS['core.rifle']!)]).toEqual([false, false]);
+    // (A second trigger is no swing: the spear's throws it; a gun never swings.)
+    expect([isSwing(CORE_WEAPONS['core.spear']!, true), isSwing(CORE_WEAPONS['core.rifle']!)]).toEqual([false, false]);
   });
 
   it("a swing the match didn't take leaves the next ones their motion", () => {

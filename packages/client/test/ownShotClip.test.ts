@@ -67,12 +67,10 @@ describe("your own shots' clip on your character in third person", () => {
     }
   });
 
-  it("a melee weapon's swing plays the swing alone, its barrel the shot alone", () => {
+  it("a melee weapon's swing plays the swing alone", () => {
     const r = rig();
     r.shoot('core.battle_axe');
     expect(r.clips).toEqual(['melee']);
-    r.shoot('core.battle_axe', true);
-    expect(r.clips).toEqual(['melee', 'shoot']);
   });
 
   it("a thrown spear plays the shot alone, as it does on everyone else's body", () => {
@@ -142,7 +140,8 @@ describe("your own shots' clip on your character in third person", () => {
     const r = rig();
     r.seat.index = 1;
     r.shoot('core.rifle');
-    r.shoot('core.battle_axe', true);
+    r.shoot('core.battle_axe');
+    r.shoot('core.spear', true);
     expect(r.clips).toEqual([]);
   });
 
@@ -211,6 +210,6 @@ describe("every weapon: your own clips are as many as the match's word plays for
       if (akimboOf(def)) rows[`${def.id} pair`] = fire(def.id, BUTTON_FIRE | BUTTON_ALT, true);
     }
     for (const [id, r] of Object.entries(rows)) expect(r.own, id).toBe(r.others);
-    for (const id of [...WEAPONS_BY_SLOT.filter((w) => w.kind === 'projectile').map((w) => w.id), 'core.rifle', 'core.shotgun', 'core.railgun', 'core.lumen', 'core.repulsion', 'core.rifle alt', 'core.battle_axe alt', 'core.pistol pair']) expect(rows[id]!.own, id).toBeGreaterThan(0);
+    for (const id of [...WEAPONS_BY_SLOT.filter((w) => w.kind === 'projectile').map((w) => w.id), 'core.rifle', 'core.shotgun', 'core.railgun', 'core.lumen', 'core.repulsion', 'core.rifle alt', 'core.pistol pair']) expect(rows[id]!.own, id).toBeGreaterThan(0);
   }, 60_000);
 });

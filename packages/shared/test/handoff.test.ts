@@ -292,14 +292,18 @@ describe('host handoff checkpoints', () => {
       c.current = weaponCode(def);
     };
 
-    it('underbarrel grenades and the axe\'s blunderbuss: none, some, all', () => {
-      for (const [id, max] of [['core.rifle', 4], ['core.battle_axe', 2]] as const) {
-        expect(getWeapon(id).alt).toMatchObject({ ammo: 'own', max });
-        for (const n of [0, 1, max]) {
-          const { after, twice } = over((c) => hold(c, id, { alt: n }));
-          for (const c of [after.me, after.bo, twice.me, twice.bo]) expect(holds(c, id)!.alt, `${id} ${n} of ${max}`).toBe(n);
-        }
+    it('underbarrel grenades: none, some, all', () => {
+      const [id, max] = ['core.rifle', 4];
+      expect(getWeapon(id).alt).toMatchObject({ ammo: 'own', max });
+      for (const n of [0, 1, max]) {
+        const { after, twice } = over((c) => hold(c, id, { alt: n }));
+        for (const c of [after.me, after.bo, twice.me, twice.bo]) expect(holds(c, id)!.alt, `${n} of ${max}`).toBe(n);
       }
+    });
+
+    it("an axe that comes with the shells and loads it had before it was melee only (owner, 2026-12-30) keeps none", () => {
+      const { after, twice } = over((c) => hold(c, 'core.battle_axe', { reserve: 9, alt: 2 }));
+      for (const c of [after.me, after.bo, twice.me, twice.bo]) expect(holds(c, 'core.battle_axe')).toMatchObject({ mag: 0, reserve: 0, alt: 0 });
     });
 
     it('grenades in hand: none stays none, more than a new life has stays more, of their kind', () => {
