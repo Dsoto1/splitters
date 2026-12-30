@@ -14,7 +14,7 @@ import { rememberTerrainCuts, type GroundCut } from './terrainCuts.ts';
 import { pathRiver, withPathsLaid } from './paths.ts';
 import { riverUphill } from './rivers.ts';
 import { groupTree } from './groupTree.ts';
-import { EDGE_STYLE_LABELS, FACADE_LABELS, MODEL_FACADES, SIDE_DIRS } from './tileOptions.ts';
+import { EDGE_STYLE_LABELS, FACADE_LABELS, FACADE_STONES, MODEL_FACADES, SIDE_DIRS, type FacadeStone } from './tileOptions.ts';
 import { PLAYER } from '../sim/constants.ts';
 import { DEFAULT_GROUND_THEME, isGroundMaterial, terrainHeightAt } from './terrain.ts';
 import { lakeFlood, lakeLevel } from './lakes.ts';
@@ -35,7 +35,7 @@ import { airplaneIssues } from '../sim/airplane.ts';
 import { arcSentryIssues } from '../sim/mounts.ts';
 import { ziplineShapeIssues } from '../sim/zipline.ts';
 import { GLASS_EDGES } from '../sim/glass.ts';
-import { MAX_PLAYED_TRIM, expandSetPieces, piecesFor, setPieceOverlapIssues, withMapLooks, type SetPieceExpansion, type SetPieceLibrary } from './setPieces.ts';
+import { SET_PIECE_PLAYED_MAX, MAX_PLAYED_TRIM, expandSetPieces, piecesFor, setPieceOverlapIssues, withMapLooks, type SetPieceExpansion, type SetPieceLibrary } from './setPieces.ts';
 import { buildingStyles } from '../editor/mapLooks.ts';
 import { doorSillIssues, doorSills } from './doorSills.ts';
 import { withTileAliases } from './setPieceAliases.ts';
@@ -207,6 +207,14 @@ function playedTrim(raw: unknown): WorldBox[] | null {
   return out;
 }
 
+/** The facade stones a map as played carries (geometry.ts PlayedStones), read from untrusted JSON: known stones by part ids, anything else left out. */
+function playedStones(raw: unknown): Record<string, FacadeStone> | null {
+  const list = (raw as { facadeStones?: unknown } | null)?.facadeStones;
+  if (!list || typeof list !== 'object' || Array.isArray(list)) return null;
+  const out = Object.entries(list).filter((e): e is [string, FacadeStone] => /^sp_[A-Za-z0-9_-]{1,80}$/.test(e[0]) && (FACADE_STONES as readonly unknown[]).includes(e[1])).slice(0, SET_PIECE_PLAYED_MAX.tiles);
+  return out.length ? Object.fromEntries(out) : null;
+}
+
 /**
  * A map as played (loadMap without `forEditing`) from the map as made: retired tiles as their set pieces, set pieces
  * expanded, retired props and vehicles as their replacements, on the ground as played. MapMaker's navigation check
@@ -230,7 +238,8 @@ export function mapAsPlayed(doc: MapDocument, library: SetPieceLibrary = builtIn
 function mapAsSent(doc: MapDocument, raw: unknown): MapDocument {
   const cuts = playedGroundCuts(raw);
   const trim = playedTrim(raw);
-  const map = withMountAliases({ ...doc, ...(cuts ? { basementCuts: cuts } : {}), ...(trim ? { setPieceTrim: trim } : {}) });
+  const stones = playedStones(raw);
+  const map = withMountAliases({ ...doc, ...(cuts ? { basementCuts: cuts } : {}), ...(trim ? { setPieceTrim: trim } : {}), ...(stones ? { facadeStones: stones } : {}) });
   if (map.terrain) rememberTerrainCuts(map.terrain, mapGroundBores(map).cuts);
   return map;
 }

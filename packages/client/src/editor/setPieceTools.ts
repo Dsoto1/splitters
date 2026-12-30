@@ -385,7 +385,7 @@ export class SetPieceTools {
     if ('error' in r) return this.app.toast(`Can't explode: ${r.error}`, true);
     if (!this.app.run(`Explode ${name}`, r.command)) return;
     this.app.setSelection(r.selection);
-    this.app.toast(`${name} exploded into ${r.selection.tiles.length + r.selection.entities.length} ordinary parts · Ctrl+Z puts it back`);
+    this.app.toast(`${name} exploded into ${r.selection.tiles.length + r.selection.entities.length} ordinary parts${r.note ? ` · ${r.note}` : ''} · Ctrl+Z puts it back`);
   }
 
   /**

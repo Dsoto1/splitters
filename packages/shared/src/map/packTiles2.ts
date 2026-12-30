@@ -979,19 +979,39 @@ function hallTowerFront(): TileDefinition {
   const wall = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => out.push(b(x0, y0, z0, x1, y1, z1, 'wall'));
   const pale = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => out.push(trim(x0, y0, z0, x1, y1, z1));
   const dark = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => out.push(trim(x0, y0, z0, x1, y1, z1, 'pbr_marble_black'));
+  // The inner 10 cm of the walls a room behind sees, in the `solids` paint: its stone can stay when the front's changes (`walls`).
+  const inner = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => out.push(b(x0, y0, z0, x1, y1, z1, 'solid'));
+  const LINING = 0.1;
   const I = -3.5;
+  const J = I - LINING;
   // The tower's front to its coping: whole either side, a slit at the stair's foot, the window at the first floor.
   const [E, N] = [-4.16, 4];
-  wall(F, -0.3, E, I, c0, -0.65);
-  wall(F, -0.3, 0.65, I, c0, N);
-  wall(F, -0.3, -0.65, I, 1, 0.65);
-  for (const s of [1, -1] as const) wall(F, 1, Math.min(s * 0.13, s * 0.65), I, 2.7, Math.max(s * 0.13, s * 0.65));
-  wall(F, 2.7, -0.65, I, 4.9, 0.65);
-  wall(F, 6.5, -0.65, I, c0, 0.65);
+  wall(F, -0.3, E, J, c0, -0.65);
+  wall(F, -0.3, 0.65, J, c0, N);
+  wall(F, -0.3, -0.65, J, 1, 0.65);
+  for (const s of [1, -1] as const) wall(F, 1, Math.min(s * 0.13, s * 0.65), J, 2.7, Math.max(s * 0.13, s * 0.65));
+  wall(F, 2.7, -0.65, J, 4.9, 0.65);
+  wall(F, 6.5, -0.65, J, c0, 0.65);
+  // (Its lining as far as the rooms go: not at the corners and over the roof, where the outside sees it.)
+  wall(J, -0.3, E, I, c0, I);
+  wall(J, 8, I, I, c0, N);
+  wall(J, 4, 3.5, I, 8, N);
+  inner(J, -0.3, I, I, 8, -0.65);
+  inner(J, -0.3, 0.65, I, 4, N);
+  inner(J, 4, 0.65, I, 8, 3.5);
+  inner(J, -0.3, -0.65, I, 1, 0.65);
+  for (const s of [1, -1] as const) inner(J, 1, Math.min(s * 0.13, s * 0.65), I, 2.7, Math.max(s * 0.13, s * 0.65));
+  inner(J, 2.7, -0.65, I, 4.9, 0.65);
+  inner(J, 6.5, -0.65, I, 8, 0.65);
   // Its other sides over the roofs beside them.
   wall(I, 8, E, 4, c0, -3.5);
   wall(3.5, 8, -3.5, 4, c0, 3.5);
-  wall(I, 4, 3.5, -1.2, c0, N);
+  wall(I, 4, 3.5 + LINING, -1.22, c0, N);
+  wall(-1.22, 8, 3.5 + LINING, -1.2, c0, N);
+  wall(-1.22, 4, N - 0.02, -1.2, 8, N);
+  wall(I, 8, 3.5, -1.2, c0, 3.5 + LINING);
+  inner(I, 4, 3.5, -1.2, 8, 3.5 + LINING);
+  inner(-1.22, 4, 3.5 + LINING, -1.2, 8, N - 0.02);
   wall(-1.2, 8, 3.5, 4, c0, N);
   // Base course, string courses, the dressings of the openings (6 cm proud), the high slit.
   const G = F - 0.06;
@@ -1055,7 +1075,10 @@ function hallTowerFront(): TileDefinition {
   // The porch: a deep wall between tower and turret, its round arch in courses.
   const [A, B1] = [N, U.z - U.r];
   const band = 3.82;
-  wall(P, -0.3, A, K, band, D.z - D.w);
+  // (Its end by the stair in the rooms' stone behind the tower's line.)
+  wall(P, -0.3, A + 0.02, K, band, D.z - D.w);
+  wall(P, -0.3, A, I, band, A + 0.02);
+  inner(I, -0.3, A, K, band, A + 0.02);
   wall(P, -0.3, D.z + D.w, K, band, B1 + 0.5);
   const crown = D.y + D.w;
   wall(P, crown, D.z - D.w, K, band, D.z + D.w);
@@ -1114,11 +1137,15 @@ function hallTowerFront(): TileDefinition {
   // The upper front behind the porch's roof, with its battlement.
   // A round recess in it for a Rose Window at 0.7 of its size (the set piece brings one): ring and bricks sit in the wall.
   const [oy, h] = [6.1, 1.3];
-  wall(-1.2, 4, A, -0.7, 8, D.z - h);
-  wall(-1.2, 4, D.z + h, -0.7, 8, 12);
-  wall(-1.2, 4, D.z - h, -0.7, oy - h, D.z + h);
-  wall(-1.2, oy + h, D.z - h, -0.7, 8, D.z + h);
-  wall(-0.9, oy - h, D.z - h, -0.7, oy + h, D.z + h);
+  const V = -0.7 - LINING;
+  wall(-1.2, 4, A + 0.02, V, 8, D.z - h);
+  wall(-1.2, 4, D.z + h, V, 8, 12);
+  wall(-1.2, 4, D.z - h, V, oy - h, D.z + h);
+  wall(-1.2, oy + h, D.z - h, V, 8, D.z + h);
+  wall(-0.9, oy - h, D.z - h, V, oy + h, D.z + h);
+  wall(-1.2, 4, A, -1.18, 8, A + 0.02);
+  inner(-1.18, 4, A, V, 8, A + 0.02);
+  inner(V, 4, A, -0.7, 8, 12);
   for (let i = 0; i < 8; i++) {
     const [y0, y1] = [oy - h + (i * h) / 4, oy - h + ((i + 1) * h) / 4];
     const w = Math.sqrt(1.44 - ((y0 + y1) / 2 - oy) ** 2);

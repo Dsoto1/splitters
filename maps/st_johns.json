@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_aytlrchzpo4fqiyh",
-      "revision": 217,
-      "contentHash": "sha256:ad136787358e844bb66ec164fc57c393911b97eccbe66e99c9f4c9e55ef0b0d0",
+      "versionId": "v_33z5nwqzypnizhht",
+      "revision": 218,
+      "contentHash": "sha256:96e3320a9b72368c5519a249d48bdc1a7589cecd9e915e61aaf7e1ea0fbc1b92",
       "schemaVersion": 82,
-      "releasedAt": "2026-12-30T11:18:24.635Z"
+      "releasedAt": "2026-12-30T13:16:53.508Z"
     },
     "category": "modern"
   },
@@ -40001,7 +40001,8 @@
           "roomDoors": "slim",
           "furniture": "set_door",
           "washstands": "paired",
-          "corner": "washroom"
+          "corner": "washroom",
+          "stone": "buff"
         }
       }
     },
@@ -40018,7 +40019,8 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set_door",
-          "washstands": "paired"
+          "washstands": "paired",
+          "stone": "buff"
         }
       }
     },
@@ -40041,7 +40043,8 @@
           "roomDoors": "slim_room",
           "furniture": "set_door",
           "washstands": "paired",
-          "wayIn": "round"
+          "wayIn": "round",
+          "stone": "buff"
         }
       }
     },
@@ -40058,7 +40061,8 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set_door",
-          "washstands": "paired"
+          "washstands": "paired",
+          "stone": "buff"
         }
       }
     },
@@ -40075,7 +40079,8 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set_door",
-          "south": "cadets_four"
+          "south": "cadets_four",
+          "stone": "buff"
         }
       }
     },
@@ -40099,7 +40104,8 @@
           "roomDoors": "slim_room",
           "furniture": "set_door",
           "south": "officers",
-          "washstands": "paired"
+          "washstands": "paired",
+          "stone": "buff"
         }
       }
     },
@@ -40129,7 +40135,8 @@
           "roomDoors": "slim",
           "furniture": "set_door",
           "washstands": "paired",
-          "corner": "washroom"
+          "corner": "washroom",
+          "stone": "buff"
         }
       }
     },
@@ -40147,7 +40154,8 @@
           "roomDoors": "slim_room",
           "furniture": "set_door",
           "south": "common",
-          "washstands": "paired"
+          "washstands": "paired",
+          "stone": "buff"
         }
       }
     },
@@ -41728,7 +41736,8 @@
       "overrides": {
         "options": {
           "rails": "metal",
-          "front": "framed"
+          "front": "framed",
+          "stone": "buff"
         }
       }
     },

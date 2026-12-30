@@ -698,7 +698,10 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
     ground, and its foot had to be flattened by hand. No need now.
 - **Explode to tiles** (inspector button, or the right-click menu): the placement becomes its parts, ordinary tiles,
   blocks, props, doors and lights you can edit one by one (they keep their ids, `sp_<placement>_<n>`, and are
-  selected); one undo puts the set piece back.
+  selected); one undo puts the set piece back. A hall front in another stone (**Stone outside**: Buff limestone, on the
+  dorm bays and the Stair End Bay with the tower) goes back to rubble, and the message says so: only the set piece can
+  have it, as a map file has no word for a room's own facade stone (`packages/shared/test/facadeStone.test.ts`). Saved as
+  a set piece it does the same.
 - **Save as set piece:** select what it is made of (drag a box on empty ground with Select: everything whose middle is
   in the box on the level you're editing; Shift adds), then **Save as set piece…** (inspector, the tab, or the
   right-click menu). Name it; the dialog says what it holds (tiles, blocks, props, doors, ladders and lights; set
