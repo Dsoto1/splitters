@@ -36318,7 +36318,7 @@ async function dodgerollFlow(browser) {
       }
       await letGo();
     }
-    await place(bot, { x: 14, y: 0, z: 14 }, 0);
+    await place(bot, { x: 12.5, y: 0, z: -6 }, 0);
     // Your own: third person from behind (a step right, a roll ahead), then first person.
     await place(me, { x: 0, y: 0, z: -12 }, 0);
     await look(0, -0.1);
@@ -36461,8 +36461,9 @@ async function slidepeekOffline(browser, errors, pic, { SPRINT, CROUCH, LEAN_L, 
       window.__tipWatch = v.scene.onAfterRenderObservable.add(() => (window.__tip = Math.min(window.__tip, v.avatars.get(s)?.anim?.slideTip ?? 0)));
     }, slot);
   const look = (yaw, pitch = 0) => page.evaluate(([y, p]) => Object.assign(window.__cs.input, { yaw: y, pitch: p }), [yaw, pitch]);
-  // An open run down the yard, facing +z (the bot out of the way).
-  await place(bot, { x: 14, y: 0, z: 14 }, 0);
+  // An open run down the yard, facing +z (the bot out of the way, on the floor: at z 14 it stood over empty space, fell and
+  // came back in mid-air while the flow went on; as in dodgerollFlow).
+  await place(bot, { x: 12.5, y: 0, z: -6 }, 0);
   // (On the yard's floor, in front of the low cover at z -14: placed on that block, you ran off its edge and were still in
   // the air at the crouch, so no slide. Sprinting 0.4 s from here, the slide ends well short of the yard's far edge.)
   await place(me, { x: 0, y: 0, z: -12 }, 0);
