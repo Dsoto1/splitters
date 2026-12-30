@@ -344,6 +344,17 @@ export function botManager(o: BotManagerOptions): HTMLElement {
       }
       return close();
     }
+    // Tab goes round in the window (in the look picker while that is open): off its end it reached Start Match behind it.
+    if (e.key === 'Tab') {
+      const all = [...(picker ?? panel).querySelectorAll<HTMLElement>('button, input, select, [tabindex="0"]')].filter((x) => !(x as HTMLButtonElement).disabled && x.tabIndex >= 0 && x.getClientRects().length > 0);
+      const on = all.indexOf(e.target as HTMLElement);
+      const end = e.shiftKey ? 0 : all.length - 1;
+      if (all.length && (on === end || on < 0)) {
+        e.preventDefault();
+        all[e.shiftKey ? all.length - 1 : 0]!.focus();
+      }
+      return;
+    }
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       if (!applyBtn.disabled) apply();

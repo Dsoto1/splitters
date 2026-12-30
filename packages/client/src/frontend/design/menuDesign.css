@@ -475,6 +475,19 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 /* (How many are listed is on the list that is lit; the line that says it is read out all the same.) */
 #menu .tt-design .s-maps > small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* The modes this map plays, under the one picked. */
+/* Deathmatch and Elimination: how they are played, at the right end of the mode's own line (beside it, not over it: a controller's ring goes across). */
+#menu .tt-design .d-moded { display: flex; align-items: center; gap: calc(var(--u) * 10); }
+#menu .tt-design .d-moded .d-mode { flex: 1 1 0; width: auto; min-width: 0; }
+#menu .tt-design .d-moded .d-form { flex: none; display: flex; gap: 0; margin: 0; }
+#menu .tt-design .d-form .d-chip { flex: none; min-width: 0; height: max(var(--d-hit), calc(var(--u) * 46)); padding: 0 calc(var(--u) * 14); white-space: nowrap; }
+#menu .tt-design .d-moded .d-form .d-chip:not(.locked) svg { display: none; }
+/* (A phone held upright has no room for them there: a line of their own under it, half each.) */
+@media (max-width: 679.98px) {
+  #menu .tt-design .d-moded { display: block; }
+  #menu .tt-design .d-moded .d-mode { width: 100%; }
+  #menu .tt-design .d-moded .d-form { gap: 5px; margin-top: 6px; }
+  #menu .tt-design .d-moded .d-form .d-chip { flex: 1 1 0; }
+}
 #menu .tt-design .d-plays { gap: calc(var(--u) * 6.8); margin-top: calc(var(--u) * 9); }
 #menu .tt-design .d-plays .d-chip { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 6); min-width: 0; padding: 0 calc(var(--u) * 4); letter-spacing: 0.03em; }
 #menu .tt-design .d-plays.few .d-chip { max-width: calc(var(--u) * 150); }

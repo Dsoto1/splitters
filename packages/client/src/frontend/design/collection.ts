@@ -7,6 +7,7 @@ import { CHARACTER_ART } from './characterArt.generated.ts';
 import { characterList, tileOf, type CharacterSection } from './characterList.ts';
 import { collectionFrame } from './collectionFrame.ts';
 import type { HeaderOptions } from './parts.ts';
+import type { PickKept } from './pickList.ts';
 import { Stage, artUrl } from './stage.ts';
 import type { MatchNow } from './startKit.ts';
 
@@ -27,7 +28,9 @@ export interface CollectionOptions extends Pick<HeaderOptions, 'home' | 'back' |
   /** Who was shown on this page before (its own redraw), else null: yours. */
   shown: string | null;
   /** The search and Favourites only: the page writes them, the front end keeps them. */
-  kept: { query: string; favsOnly: boolean };
+  kept: PickKept;
+  /** Whom a match unlocked lately, newest first (recentUnlocks.ts). */
+  recent: readonly string[];
   name(look: string): string;
   /** Null: they can be played. */
   lock(look: string): Lock | null;
@@ -94,6 +97,7 @@ export function collection(o: CollectionOptions): CollectionPage {
     yours: o.yours,
     lock: o.lock,
     kept: o.kept,
+    recent: o.recent,
     press(look, again) {
       frame.finding(false);
       if (again && picked === look) o.equip(look);
@@ -113,6 +117,10 @@ export function collection(o: CollectionOptions): CollectionPage {
     open: o.open,
     match: o.match,
     look: show,
+    meet(look) {
+      show(look);
+      list.bring();
+    },
     soon,
     equip: o.equip,
     armory: o.armory,

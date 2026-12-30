@@ -41,6 +41,7 @@ import { isTouchDevice, markTouchDevice } from './touchDevice.ts';
 import { forgetLiveMatch, liveMatchOnLoad, rememberLiveMatch, type LiveMatch } from './liveMatch.ts';
 import { CALLBACK_PATH, handleAuthCallback } from './account.ts';
 import { addFind, startMatch, myCareer, myEmblem, myFavClass, myFinds, myRankPoints, myTitle, myUnlockProgress, recordMatch, unlocksActive } from './careerStats.ts';
+import { keepRecentUnlocks } from './recentUnlocks.ts';
 import { recordStoryWin } from './campaign/storyProgress.ts';
 import { loadSignaling, type HostLink, type Transport } from './game/transport.ts';
 import type { Handoff } from './game/peerLink.ts';
@@ -1294,7 +1295,9 @@ class App {
                     // (And the nearest goals: the next level's rewards and the XP to it, the challenges nearest done: the screen's "Next".)
                     if (!unlocksActive()) return matchProgress(before.career, m, waves, []);
                     const now = myUnlockProgress();
-                    return { ...matchProgress(before.career, m, waves, newUnlocks(before, now)), next: nextGoals(now) };
+                    const got = newUnlocks(before, now);
+                    keepRecentUnlocks(got, owner);
+                    return { ...matchProgress(before.career, m, waves, got), next: nextGoals(now) };
                   },
               finds: myFinds,
               find: (key: string) => addFind(key, owner),

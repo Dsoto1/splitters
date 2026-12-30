@@ -2,6 +2,7 @@ import { BOT_TYPES, MODE_LABELS, peopleAndBots } from '@tiletrigger/shared';
 import type { FootParts, SetupParts, SetupTab } from '../frontEnd.ts';
 import { MODE_SHORT } from '../modeIcons.ts';
 import { el, inert } from '../setupControls.ts';
+import { familyOf, modeName, modeWords, type ModeFamily } from './modeFamilies.ts';
 import { modeOrder, modeSign } from './modeSigns.ts';
 import { asChecks, asChips, asLink, asNote, asRow, asStep, box, chips, counted, fold, heading, link, mainButton, note, onOff, row, sign } from './parts.ts';
 import { roster, rosterEditor, type OpenCard } from './teams.ts';
@@ -112,15 +113,16 @@ const upright = (): boolean => typeof matchMedia === 'function' && matchMedia(UP
 
 /** Match setup: the mode, what wins, who plays on which side (`drawn`); then, by name, the teams' cards, the mode's own numbers, its variants, who shares this screen (`rest`). */
 function matchPane(p: SetupParts, { modes, couch, sides }: Besides, state: TabsState): { drawn: HTMLElement[]; rest: [string, HTMLElement[]][] } {
-  const mode = MODE_LABELS[p.s.mode];
+  const mode = modeWords(p.s.mode).name;
   const change = el('button', { type: 'button', class: 'd-mode', id: 'change-mode' }, modeSign(p.s.mode), el('b', { textContent: mode }), el('span', {}, 'All modes', sign('on')));
-  change.setAttribute('aria-label', `Game mode: ${mode}. All modes`);
+  change.setAttribute('aria-label', `Game mode: ${modeName(p.s.mode)}. All modes`);
   change.setAttribute('aria-haspopup', 'dialog');
   for (const e of ['pointerenter', 'focus'] as const) change.addEventListener(e, modes.near);
   change.addEventListener('click', modes.open);
   const rows = (list: readonly { label: string; tip: string; control: HTMLElement }[]) => list.map((w) => row(w.label, w.control, { tip: w.tip }));
   const wins = rows(p.win.filter((w) => !w.own));
-  const out = [change, ...modesRow(p), ...(wins.length ? pairs(wins) : [note(`${mode} ends through the mission, not a score or a clock.`)])];
+  const form = formPick(p);
+  const out = [form ? el('div', { class: 'd-moded' }, change, form) : change, ...modesRow(p), ...(wins.length ? pairs(wins) : [note(`${mode} ends through the mission, not a score or a clock.`)])];
   // Set by hand: the way back to what suits the match's size.
   if (p.suggested) out.push(el('div', { class: 'd-links s-back' }, link(`Back to ${p.suggested.words}`, p.suggested.back, { id: 'setup-limits-reset', sign: 'back', tip: `What suits ${p.suggested.size}: score and time follow the match's size again` })));
   if (p.timeRowOff && !p.coop) out.push(note(p.timeRowOff));
@@ -173,26 +175,66 @@ function matchPane(p: SetupParts, { modes, couch, sides }: Besides, state: TabsS
   return { drawn: out, rest };
 }
 
+type SetupMode = SetupParts['modes'][number];
+
+/** One mode to press. A locked one has a padlock for its sign, and says to a finger too why. */
+function modeChip(m: SetupMode, o: { id: string; text: string; name: string; on: boolean; tip?: string }): HTMLButtonElement {
+  const b = el('button', { type: 'button', class: `d-chip${o.on ? ' on' : ''}${m.lock ? ' locked' : ''}`, id: o.id }, m.lock ? sign('lock') : modeSign(m.mode), o.text);
+  b.dataset.mode = m.mode;
+  b.dataset.tip = m.lock ? m.tip : (o.tip ?? m.tip);
+  if (!m.lock) b.dataset.tipTouch = 'none';
+  b.setAttribute('aria-pressed', String(o.on));
+  b.setAttribute('aria-label', `${o.name}${m.lock ? `, locked: ${m.lock}` : ''}`);
+  b.addEventListener('click', m.pick);
+  return b;
+}
+
+/** Deathmatch and Elimination, Free-for-All or in Teams: both ways on the mode's own line; one this map can't be played in says so. */
+function formPick(p: SetupParts): HTMLElement | null {
+  const family = familyOf(p.s.mode);
+  if (!family) return null;
+  const box = el('div', { class: 'd-chips d-form', id: 'setup-form', role: 'group' }, ...(['ffa', 'teams'] as const).map((side) => {
+    const mode = family[side];
+    const form = modeWords(mode).form!;
+    const id = `setup-mode-${mode.replace('core.', '')}`;
+    const m = p.modes.find((x) => x.mode === mode);
+    if (m) return modeChip(m, { id, text: form, name: modeName(mode), on: m.on });
+    const off = el('button', { type: 'button', class: 'd-chip', id, textContent: form });
+    off.dataset.mode = mode;
+    off.setAttribute('aria-pressed', 'false');
+    off.setAttribute('aria-label', modeName(mode));
+    inert(off, `${p.current.metadata.name} doesn’t play ${family.label} ${side === 'ffa' ? 'as a Free-for-All' : 'in Teams'}.`);
+    return off;
+  }));
+  box.setAttribute('aria-label', `${family.label}: how it is played`);
+  return box;
+}
+
+/** Which of a family's two a press on its name picks: the one played now, else teams from a team mode and Free-for-All from the others, as far as the map has it and it is open. */
+function ofFamily(family: ModeFamily, p: SetupParts): SetupMode {
+  const both = p.modes.filter((m) => m.mode === family.ffa || m.mode === family.teams);
+  const side = family[p.team || p.coop ? 'teams' : 'ffa'];
+  return both.find((m) => m.on) ?? both.find((m) => m.mode === side && !m.lock) ?? both.find((m) => !m.lock) ?? both[0]!;
+}
+
 /**
- * The modes this map plays, in one press each and in the same order on every map (Change Mode's, which has all of the game's). One
- * still to unlock has a padlock for its sign and says how when it is pressed. With one mode there is nothing to pick here.
+ * The modes this map plays, in one press each and in the same order on every map (Change Mode's, which has all of the game's);
+ * Deathmatch and Elimination once each, how they are played stands on the line over them (formPick). One still to unlock has a
+ * padlock for its sign and says how when it is pressed. With one mode there is nothing to pick here.
  */
 function modesRow(p: SetupParts): HTMLElement[] {
-  const plays = [...p.modes].sort((a, b) => modeOrder(a.mode) - modeOrder(b.mode));
+  const modes = [...p.modes].sort((a, b) => modeOrder(a.mode) - modeOrder(b.mode));
+  const plays = [...new Set(modes.map((m) => familyOf(m.mode) ?? m))];
   if (plays.length < 2) return [];
   // (`few`: they needn't fill the line; `names`: too many for their signs beside them on one line.)
-  const row = el('div', { class: `d-chips d-plays${plays.length <= 6 ? ' few' : plays.length > 8 ? ' names' : ''}`, id: 'setup-modes', role: 'group' }, ...plays.map((m) => {
-    const short = MODE_SHORT[m.mode];
-    const name = MODE_LABELS[m.mode];
-    const b = el('button', { type: 'button', class: `d-chip${m.on ? ' on' : ''}${m.lock ? ' locked' : ''}`, id: `setup-mode-${m.mode.replace('core.', '')}` }, m.lock ? sign('lock') : modeSign(m.mode), short);
-    b.dataset.mode = m.mode;
-    b.dataset.tip = m.tip;
-    // (What each is about stands under All modes; a locked one says to a finger too why.)
-    if (!m.lock) b.dataset.tipTouch = 'none';
-    b.setAttribute('aria-pressed', String(m.on));
-    b.setAttribute('aria-label', `${short === name ? name : `${short}: ${name}`}${m.lock ? `, locked: ${m.lock}` : ''}`);
-    b.addEventListener('click', m.pick);
-    return b;
+  const row = el('div', { class: `d-chips d-plays${plays.length <= 6 ? ' few' : plays.length > 8 ? ' names' : ''}`, id: 'setup-modes', role: 'group' }, ...plays.map((x) => {
+    if ('ffa' in x) {
+      const m = ofFamily(x, p);
+      return modeChip(m, { id: `setup-family-${x.id}`, text: x.short, name: `${x.short}: ${x.label}`, on: m.on, tip: x.tip });
+    }
+    const short = MODE_SHORT[x.mode];
+    const name = MODE_LABELS[x.mode];
+    return modeChip(x, { id: `setup-mode-${x.mode.replace('core.', '')}`, text: short, name: short === name ? name : `${short}: ${name}`, on: x.on });
   }));
   row.setAttribute('aria-label', 'Modes this map plays');
   // (On a narrow panel they stand in columns: menuDesign.css.)

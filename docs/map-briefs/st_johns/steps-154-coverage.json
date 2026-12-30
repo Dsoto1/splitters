@@ -1,0 +1,6 @@
+{
+  "$comment": "The coverage map gets the Side Stair that turns left (St. Jasper's step 154), on free ground beside the gothic doorway. SEED=264.",
+  "steps": [
+    { "op": "tile", "tile": "core.stairs_side_left", "x": 6, "y": -34, "rot": 0 }
+  ]
+}

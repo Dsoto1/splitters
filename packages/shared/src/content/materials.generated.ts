@@ -207,6 +207,8 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
   { id: 'core.damask_red', displayName: 'Figured Damask, Red', category: 'Fabric', pattern: 'damask', base: '#5b1721', accent: '#892d3c', scale: 0.8, shine: 0.15, surface: 'plaster' },
   // design: Figured Damask on a pale ground, to be tinted: the tint is the colour of the wall.
   { id: 'core.damask_ivory', displayName: 'Figured Damask, Ivory', category: 'Fabric', pattern: 'damask', base: '#cbc3b2', accent: '#f0ebde', scale: 0.8, shine: 0.15, surface: 'plaster' },
+  // design: Dressed Limestone for walls out of doors (St. Jasper's, Aldergrove Hall; owner, 2026-12-30: "warm buff limestone across the visible front and long wing"): the same picture, colour and size, lifted in shade, so that a hall's shaded side reads as the same warm stone as its sunlit one. Dressed Limestone itself stays as it is: Step Temple and Sandfall are built of it.
+  { id: 'core.pbr_limestone_buff', displayName: 'Buff Limestone', category: 'Stone', pattern: 'plain', base: '#c9b8a2', accent: '#c9b8a2', scale: 3, shine: 0.08, texture: 'Tiles139', surface: 'stone', shadeLift: 0.14 },
 ];
 
 /** Themes: each surface slot's default material and tint, and the sky colour. */
