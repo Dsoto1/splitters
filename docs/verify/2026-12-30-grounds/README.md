@@ -115,3 +115,27 @@ Five team matches of 5 minutes on each map, 32 against 32, the same five seeds (
 | by the fountain | 2 | 2 |
 
 The two starts are no worse with these numbers of lives; a difference of one or two deaths says nothing. Over all, lives were somewhat shorter and there were more of them; stuck moments per life fell from 0.54 to 0.53.
+
+## 10. A stone seat beside each of the two starts (step 165)
+
+![The two seats](10-start-seats.jpg)
+
+Measured again as the game's bullets fly (trees, hedges and props with their real shapes, places within 75 m on open ground, a standing shooter, a crouched head at the start). A hedge does stop a bullet: it is over half a metre of growth, and counts as a trunk.
+
+| Start | Old walls | Seats and hedges (steps 159 to 164) | With the seat beside it |
+|---|---|---|---|
+| 2895 | 67 % | 90 % | 72 % |
+| 2896 | 73 % | 92 % | 72 % |
+
+Each is 3.4 m long with a back 1.15 m high, 2.6 m from the start, on the side the thick walls used to cover (north for 2895, south for 2896), of the same stone as the seats at the field's edge. A standing player is seen from 93 and 94 % (old: 93 and 86 %). Higher backs on the seats along the edge did less (83 to 88 %, and 79 to 83 % at 1.3 m).
+
+## 11. Doors by hand (step 166)
+
+- 24 doors opened as one walked up; now all 31 are opened with Use and shut with Use: 9 loose ones, 14 in buildings and the round tower's door in Aldergrove's entry. Kinds, parts and places are the same.
+- A squad of four bots from each side at once, at each door: at 30 of 31 all eight were through, the door opened once and never shut. At the third freezer seven of eight, as on the map before (the room is that small).
+- No still leaf stands in or beside a working door. The halls' room doors, the six houses' front doors and the Lantern Hall's red door are still leaves standing open, as they were built; they are no working doors and stay as they are.
+- Saved, opened and saved again: the same byte for byte.
+
+## Draw calls
+
+11 starts, 4 ways each, the approved campus against steps 156 to 164, the least of five frames: High median 189 to 193, highest 376 to 389; Low 146 to 147, highest 310 to 319. Triangles: High 1.42 to 1.43 million, Low 0.75 to 0.73 million.
