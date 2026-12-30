@@ -1,0 +1,436 @@
+{
+  "$comment": "A mess hall's kitchen (tools/content/kit/kitchen.mjs; docs/verify/2026-12-29-mess-hall). Each stands with its back to -z.",
+  "type": "kitchen",
+  "props": [
+    {
+      "id": "kit.kitchen.range_hood",
+      "displayName": "Range Hood with Tiled Wall",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's mess hall, 2026-12-29: \"one hood and tiled wall over the three ranges\"): a steel canopy 2 m up over three ranges side by side, its duct to a ceiling 3.98 m high, grease filters, a tiled wall from the ranges' tops to it, ladles on a rail. No lamp in it."
+      },
+      "size": [
+        3.1,
+        3.98,
+        1.12
+      ],
+      "bounds": "within",
+      "surface": "sheet_metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "rangehood",
+        "tiles": 0.95,
+        "rim": 2.02,
+        "boxes": [
+          [
+            -1.55,
+            0,
+            -0.56,
+            1.55,
+            2.02,
+            -0.54
+          ],
+          [
+            -1.24,
+            2.3,
+            -0.56,
+            1.24,
+            2.45,
+            0.39
+          ],
+          [
+            -0.86,
+            2.45,
+            -0.56,
+            0.86,
+            2.61,
+            0.17
+          ],
+          [
+            -1.55,
+            2.02,
+            -0.56,
+            1.55,
+            2.3,
+            0.56
+          ],
+          [
+            -0.45,
+            2.3,
+            -0.56,
+            0.45,
+            3.98,
+            -0.06
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 14
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "steel",
+          "seed": 68001,
+          "look": {
+            "steel": "#a9aeb2",
+            "tile": "#e6e4da",
+            "joint": "#9b978c"
+          }
+        },
+        {
+          "index": 1,
+          "name": "green",
+          "seed": 68002,
+          "look": {
+            "steel": "#a9aeb2",
+            "tile": "#a9c3ae",
+            "joint": "#7f8b7e"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.kitchen.wash_station",
+      "displayName": "Wash Sink with Draining Rack",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's mess hall, 2026-12-29): two bowls in a steel top, a tap over them, plates on edge in a rack, pots on the shelf under it."
+      },
+      "size": [
+        1.9,
+        1.32,
+        0.7
+      ],
+      "bounds": "within",
+      "surface": "sheet_metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "washstation",
+        "top": 0.92,
+        "boxes": [
+          [
+            0.33,
+            0.92,
+            -0.18,
+            0.87,
+            1.18,
+            0.16
+          ],
+          [
+            -0.95,
+            0,
+            -0.35,
+            0.95,
+            0.92,
+            0.35
+          ],
+          [
+            -0.95,
+            0.92,
+            -0.35,
+            0.95,
+            1.24,
+            -0.32
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 14
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "steel",
+          "seed": 68011,
+          "look": {
+            "steel": "#a9aeb2",
+            "china": "#e6e3da"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.kitchen.prep_things",
+      "displayName": "Things on a Prep Table",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's mess hall, 2026-12-29: \"a cutting board, mixing bowl and a half-filled sheet pan\"): a board with a knife and carrots, a steel bowl of dough, a pan with its left half full of rolls. To lay on a worktop; collides as nothing."
+      },
+      "size": [
+        2.3,
+        0.16,
+        0.5
+      ],
+      "bounds": "within",
+      "collide": "none",
+      "surface": "sheet_metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "prepthings"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 14
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "baking",
+          "seed": 68021,
+          "look": {
+            "steel": "#b9bec1",
+            "board": "#b98d56"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.kitchen.cold_room",
+      "displayName": "Walk-in Freezer",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's mess hall, 2026-12-29: \"a real walk-in freezer\"): insulated pale panels 10 cm thick round a room one steps into, an opening 2 m wide and 2.6 m high in a steel frame for a door of the map's own (the Room size), a fan housing under the ceiling, a wire rack of frozen goods along the back. Its fans stand still and it makes no light and no mist. The casing is 0.51 m deep: a Room-size door set 0.256 m behind the front hangs in it with no wood to be seen."
+      },
+      "size": [
+        2.4,
+        2.95,
+        2.4
+      ],
+      "bounds": "within",
+      "surface": "sheet_metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "coldroom",
+        "wall": 0.1,
+        "opening": [
+          2,
+          2.6
+        ],
+        "rack": [
+          2.1,
+          1.95,
+          0.5
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 14
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "pale",
+          "seed": 68031,
+          "look": {
+            "panel": "#dde2e3",
+            "seam": "#9aa3a6",
+            "steel": "#a9aeb2",
+            "floor": "#8d9497"
+          }
+        },
+        {
+          "index": 1,
+          "name": "steel",
+          "seed": 68032,
+          "look": {
+            "panel": "#b6bcbf",
+            "seam": "#7e868a",
+            "steel": "#8f9498",
+            "floor": "#7f868a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.kitchen.delivery",
+      "displayName": "Delivery Corner",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's mess hall, 2026-12-29: \"a wall docket, a low cart and stacked cartons\"): dockets on a board on the wall, a low cart with three cartons under it, a stack of three beside it."
+      },
+      "size": [
+        1.75,
+        1.95,
+        0.72
+      ],
+      "bounds": "within",
+      "surface": "sheet_metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "deliverycorner"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 14
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "kraft",
+          "seed": 68041,
+          "look": {
+            "carton": "#b48e60",
+            "tape": "#cdb184",
+            "steel": "#8f9498",
+            "handle": "#7c2f2b",
+            "board": "#5b4532"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.kitchen.cook_line",
+      "displayName": "Mess Hall Kitchen (ranges, hood, fridges, prep things, wash sink)",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's mess hall, 2026-12-29): what stands in a mess hall's kitchen as one prop: three ranges under their hood, two fridges beside them, the things on the prep island 3.2 m before them, and across the room, its back to the other wall, the wash sink. The island's cabinets stay props of their own. Each piece is its own family's, every level of detail and every box as it is there; in the set the ranges and fridges can't be shot to pieces."
+      },
+      "size": [
+        5.4,
+        3.98,
+        7.4
+      ],
+      "bounds": "within",
+      "unbreakable": true,
+      "surface": "sheet_metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "set"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 16
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "steel",
+          "seed": 68051,
+          "look": {},
+          "set": {
+            "of": [
+              {
+                "prop": "kit.appliance.stove",
+                "variant": 1,
+                "at": [
+                  0.15,
+                  0,
+                  -3.08
+                ]
+              },
+              {
+                "prop": "kit.appliance.stove",
+                "variant": 1,
+                "at": [
+                  1.1,
+                  0,
+                  -3.08
+                ]
+              },
+              {
+                "prop": "kit.appliance.stove",
+                "variant": 1,
+                "at": [
+                  2.05,
+                  0,
+                  -3.08
+                ]
+              },
+              {
+                "prop": "kit.appliance.fridge",
+                "variant": 1,
+                "at": [
+                  -2.05,
+                  0,
+                  -3.16
+                ]
+              },
+              {
+                "prop": "kit.appliance.fridge",
+                "variant": 1,
+                "at": [
+                  -1.0,
+                  0,
+                  -3.16
+                ]
+              },
+              {
+                "prop": "kit.kitchen.range_hood",
+                "variant": 0,
+                "at": [
+                  1.1,
+                  0,
+                  -2.995
+                ]
+              },
+              {
+                "prop": "kit.kitchen.prep_things",
+                "variant": 0,
+                "at": [
+                  -0.64,
+                  0.95,
+                  0.14
+                ]
+              },
+              {
+                "prop": "kit.kitchen.wash_station",
+                "variant": 0,
+                "at": [
+                  0.6,
+                  0,
+                  3.285
+                ],
+                "turn": 2
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

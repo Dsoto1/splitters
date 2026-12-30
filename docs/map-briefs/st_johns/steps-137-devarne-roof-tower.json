@@ -1,0 +1,8 @@
+{"steps": [
+  {"op": "note", "text": "SEED=1137. DeVarne's roof (owner, 29 December): the gate tower's front becomes a whole tower. The three-arch lookout of step 97 and its three filling blocks go; the Roof Tower Room stands in their place, against the tower's back, its broad doorway to the roof and its second one toward the stair. The roof, its parapet, the stair head, the rifle, its rounds and the hill stay as they are"},
+  {"op": "delete", "what": "the three-arch lookout", "id": "setpiece_6n9q0hm3l2"},
+  {"op": "delete", "what": "the lookout's filling blocks", "id": "block_gu5leceo76"},
+  {"op": "delete", "what": "the lookout's filling blocks", "id": "block_97t1fh7hwo"},
+  {"op": "delete", "what": "the lookout's filling blocks", "id": "block_svzzzdnn5t"},
+  {"op": "piece", "what": "the tower's room on the roof", "piece": "setpiece.roof_tower", "x": 5, "y": -6, "z": 3, "rot": 3}
+]}

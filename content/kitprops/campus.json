@@ -1,0 +1,291 @@
+{
+ "$comment": "A school's memorial (tools/content/kit/memorial.mjs; the owner's wish for St. Jasper's Heritage Court, 2026-12-29): a field gun that stands still, and the low stone pad with posts and chains round it. Our own shapes; no school mark, no letters.",
+ "type": "campus",
+ "props": [
+  {
+   "id": "kit.campus.field_gun",
+   "displayName": "Ceremonial Field Gun",
+   "category": "Town & Market",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version: a weathered bronze barrel on a timber carriage with a long trail, two tall iron-tyred wheels, a flat chest on either side of the barrel; its muzzle towards +z. It is scenery: nobody fires it. A shot at it splinters and knocks like wood and is stopped as by the old cannon (surface planks_as_concrete)."
+   },
+   "size": [
+    1.5,
+    1.1,
+    2.6
+   ],
+   "surface": "planks_as_concrete",
+   "detail": "wood",
+   "generator": {
+    "kind": "fieldgun",
+    "wheel": [
+     0.55,
+     0.25,
+     0.68,
+     0.036
+    ],
+    "spokes": 12,
+    "barrel": [
+     0.85,
+     0.2,
+     0.065
+    ],
+    "boxes": [
+     [
+      -0.75,
+      0,
+      -0.08,
+      -0.6,
+      0.1,
+      0.58
+     ],
+     [
+      -0.75,
+      0.1,
+      -0.25,
+      -0.6,
+      0.28,
+      0.75
+     ],
+     [
+      -0.75,
+      0.28,
+      -0.302,
+      -0.6,
+      0.82,
+      0.802
+     ],
+     [
+      -0.75,
+      0.82,
+      -0.25,
+      -0.6,
+      1.0,
+      0.75
+     ],
+     [
+      -0.75,
+      1.0,
+      -0.08,
+      -0.6,
+      1.1,
+      0.58
+     ],
+     [
+      0.6,
+      0,
+      -0.08,
+      0.75,
+      0.1,
+      0.58
+     ],
+     [
+      0.6,
+      0.1,
+      -0.25,
+      0.75,
+      0.28,
+      0.75
+     ],
+     [
+      0.6,
+      0.28,
+      -0.302,
+      0.75,
+      0.82,
+      0.802
+     ],
+     [
+      0.6,
+      0.82,
+      -0.25,
+      0.75,
+      1.0,
+      0.75
+     ],
+     [
+      0.6,
+      1.0,
+      -0.08,
+      0.75,
+      1.1,
+      0.58
+     ],
+     [
+      -0.6,
+      0.395,
+      -0.105,
+      0.6,
+      0.88,
+      0.605
+     ],
+     [
+      -0.235,
+      0.42,
+      -0.4,
+      0.235,
+      0.94,
+      0.56
+     ],
+     [
+      -0.14,
+      0.7,
+      0.5,
+      0.14,
+      1.0,
+      0.95
+     ],
+     [
+      -0.14,
+      0.76,
+      0.9,
+      0.14,
+      1.06,
+      1.3
+     ],
+     [
+      -0.14,
+      0.66,
+      -0.6,
+      0.14,
+      0.98,
+      -0.3
+     ],
+     [
+      -0.155,
+      0.26,
+      -0.65,
+      0.155,
+      0.6,
+      -0.35
+     ],
+     [
+      -0.155,
+      0.12,
+      -1,
+      0.155,
+      0.47,
+      -0.6
+     ],
+     [
+      -0.155,
+      0,
+      -1.3,
+      0.155,
+      0.32,
+      -0.95
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 20
+    },
+    {
+     "distance": 60
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "weathered",
+     "seed": 82401,
+     "look": {
+      "bronze": "#7d5f38",
+      "patina": "#6f8f7c",
+      "green": 0.75,
+      "wood": "#7d6a50",
+      "dark": "#453828",
+      "iron": "#3a3a3a",
+      "rust": 0.45
+     }
+    },
+    {
+     "index": 1,
+     "name": "kept",
+     "seed": 82402,
+     "look": {
+      "bronze": "#94703a",
+      "patina": "#6b7f64",
+      "green": 0.3,
+      "wood": "#80552f",
+      "dark": "#46301d",
+      "iron": "#2c2d2f",
+      "rust": 0.12
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.campus.chain_pad",
+   "displayName": "Stone Pad with Posts and Chains",
+   "category": "Town & Market",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version: a kerb of dressed stones round six flags, four knee-high iron posts with ball caps, one sagging black chain a side. Only the slab collides (a step of 14 cm): posts and chains stop nobody and no shot, as the walk's edging (kit.monument.chain_posts)."
+   },
+   "size": [
+    2.5,
+    0.66,
+    3.5
+   ],
+   "surface": "stone",
+   "detail": "stone",
+   "generator": {
+    "kind": "chainpad",
+    "slab": 0.14,
+    "kerb": 0.3,
+    "post": 0.04,
+    "inset": 0.15,
+    "sag": 0.13,
+    "boxes": [
+     [
+      -1.25,
+      0,
+      -1.75,
+      1.25,
+      0.142,
+      1.75
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 20
+    },
+    {
+     "distance": 60
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "limestone",
+     "seed": 82403,
+     "look": {
+      "stone": "#a8a294",
+      "iron": "#232425",
+      "jitter": 0.06
+     }
+    },
+    {
+     "index": 1,
+     "name": "granite",
+     "seed": 82404,
+     "look": {
+      "stone": "#7f8183",
+      "iron": "#1f2021",
+      "jitter": 0.08
+     }
+    }
+   ]
+  }
+ ]
+}
