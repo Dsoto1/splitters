@@ -47,6 +47,7 @@ import { following, type MuzzleAnchor } from './muzzleAnchor.ts';
 import { muzzlePoint } from './muzzlePoint.ts';
 import { bodyCapsule } from './bodyCapsule.ts';
 import { SpentShots } from './spentShots.ts';
+import { SWARM_TUBES, SwarmFx } from './swarmFx.ts';
 import { streamPoint, streamStart, type StreamStart } from './streamBlend.ts';
 import type { ProjectileSample } from './interpolation.ts';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
@@ -489,6 +490,10 @@ interface GunFx {
 const MOUNT_LIGHT_BACK = new Vector3(0, 0, -0.15);
 
 /** The muzzle a character's shots leave: the mounted gun's they are at, else the gun's in their hand. */
+const SWARM_LAUNCHER = 'core.swarm';
+const AHEAD = new Vector3(0, 0, 1);
+const SWARM_WAY = new Vector3();
+
 const firingMuzzle = (g: GunFx | undefined) => g?.mounted ?? g?.muzzle;
 
 /** The second gun of a pair as a character holds it (Avatar.pair). */
@@ -1753,6 +1758,7 @@ export class GameView {
     this.impacts = new ImpactVisuals(this.scene, () => this.physics);
     this.rewinds = new RewindFx(this.scene);
     this.empFx = new EmpFx(this.scene);
+    if (perfOn('swarmlook')) this.swarmFx = new SwarmFx(this.scene);
     // A lost WebGL context (a GPU reset, or out of video memory) and its return (contextRestored).
     // (The KTX2 maps alive at the loss are the ones its restore brings back: content/characterTextures.ts.)
     const lost = engine.onContextLostObservable.add(() => {
@@ -2838,7 +2844,7 @@ export class GameView {
     // warm hooks built other variants or none, and the first shots of a match built these (docs/perf/2026-12-18-r03-
     // shaders-after-gate.md; e2e warmvariants). Each draws nothing to see (zero-size instances, near-zero visibility,
     // under the loading screen) until `ready` below has built them.
-    const warmDraws = [this.cockpitInterior.warmDraw(this.mountsHere, stage), this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), this.rewinds.warmDraw(stage), this.empFx.warmDraw(stage), warmOpticGlass(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw(), this.scenario.glass.warmDraw(), this.scenario.liquids.warmDraw()];
+    const warmDraws = [this.cockpitInterior.warmDraw(this.mountsHere, stage), this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), this.rewinds.warmDraw(stage), this.empFx.warmDraw(stage), ...(this.swarmFx ? [this.swarmFx.warmDraw()] : []), warmOpticGlass(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw(), this.scenario.glass.warmDraw(), this.scenario.liquids.warmDraw()];
     const warmOn = perfOn('charwarm');
     const chosen = Promise.resolve(warmOn ? warmupList(specs, (s) => this.characters.surfaceKind(s), WARMUP_BODIES, (s) => !!o.own && s.look === o.own) : specs.slice(0, WARMUP_BODIES));
     const making = chosen.then((chosenList) => {
@@ -3126,6 +3132,8 @@ export class GameView {
 
   /** The Rewind Mine's moments (rewindMine.ts), and what hears its hand step (the session's sounds). */
   readonly rewinds: RewindFx;
+  /** The Swarm Launcher's flames and trails (swarmFx.ts; `?perfoff=swarmlook`: none, its rockets as they were). */
+  readonly swarmFx: SwarmFx | null = null;
   /** What an EMP draws: its burst, the ring at its muzzle, the halos over what it has switched off (empFx.ts). */
   readonly empFx: EmpFx;
   onRewindTick: ((at: Vec3, first: boolean) => void) | null = null;
@@ -4026,6 +4034,8 @@ export class GameView {
     // (A mounted gun's from a little inside its barrel: right at its wide mouth the light burnt the metal white.)
     const lamp = set.mounted ? { node: set.mounted.node, local: set.mounted.local.add(MOUNT_LIGHT_BACK) } : from;
     if (lamp) this.flashLights.muzzle(`p${slot}${set === a ? '' : 'b'}`, this.muzzleAt(lamp), Math.min(1, mult));
+    // (The Swarm Launcher: a flame at each tube, no flash of its own.)
+    if (this.swarmFx && !barrel && def?.id === SWARM_LAUNCHER && from) return this.swarmLeaves(from.node, from.local);
     const fx = barrel ? { id: barrel.flash.effect, scale: barrel.flash.scale ?? 0.2 } : def ? muzzleEffectFor(def) : null;
     if (barrel?.smoke && set.muzzle) {
       // The cloud hangs where they fired, rolling out along the barrel.
@@ -4970,6 +4980,11 @@ export class GameView {
       else if (!thirdPerson) {
         const at = this.localMuzzle(left);
         if (at) this.flashLights.muzzle(`${left ? 'me2' : 'me'}${this.seat.index || ''}`, at, Math.min(1, size));
+      }
+      // (The Swarm Launcher: a flame at each tube, no flash of its own.)
+      if (this.swarmFx && def.id === SWARM_LAUNCHER) {
+        if (!others && !thirdPerson) this.swarmLeaves(this.viewRoot, new Vector3(this.muzzleX, this.muzzleY, this.muzzleZ), true);
+        return;
       }
       const fx = muzzleEffectFor(def);
       const scale = (def.pellets > 1 || def.damage >= 60 ? 1.5 : def.damage < 15 ? 0.7 : 1) * size;
@@ -7250,7 +7265,9 @@ export class GameView {
       let p = this.projectiles.get(id);
       if (!p) {
         const visual = PROJECTILE_VISUALS[pos[3]] ?? 'grenade';
-        p = { node: noMarks(this.spentShots.take(visual, id) ?? this.createProjectile(id, visual)), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
+        // (Whose a swarm rocket is comes first: the launcher's and the Bamboo Rockets' are two bodies.)
+        const launched = visual === 'swarm' && !!this.swarmFx && this.swarmLaunched(pos);
+        p = { node: noMarks(this.spentShots.take(visual, id, launched) ?? this.createProjectile(id, visual, launched)), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
         // Its shadow, near you alone, as a gun's (its model comes later, under the node).
         if (perfOn('shotshadows')) castAsShot(p.node, visual);
         // A stream's own shot (the snapshot names its shooter) leaves the shooter's muzzle as drawn this frame.
@@ -7326,6 +7343,7 @@ export class GameView {
         if (p.dial) this.rewinds.gone({ x: p.at.x, y: p.at.y, z: p.at.z });
         if (!this.spentShots.keep(PROJECTILE_VISUALS[p.look] ?? 'grenade', p.node)) p.node.dispose();
         this.projectiles.delete(id);
+        this.swarmFx?.gone(id);
         this.empFx.times.drop(`p${id}`);
       }
     }
@@ -7363,10 +7381,10 @@ export class GameView {
 
   private readonly projMats = new Map<string, StandardMaterial>();
 
-  private createProjectile(id: number, look: (typeof PROJECTILE_VISUALS)[number]): TransformNode {
+  private createProjectile(id: number, look: (typeof PROJECTILE_VISUALS)[number], launched = false): TransformNode {
     if (look === 'spear') return this.spearProjectile(id);
     if (look === 'slime') return this.slimeProjectile(id);
-    if (look === 'swarm') return this.swarmProjectile(id);
+    if (look === 'swarm') return this.swarmProjectile(id, launched);
     const kind = THROWN_KINDS.get(look);
     const thrown = kind ? throwableModel(kind, this.setLook) : null;
     if (thrown) return this.thrownProjectile(id, look, thrown);
@@ -7544,15 +7562,51 @@ export class GameView {
    * A Swarm Launcher rocket in flight: the owner's Micro Swarm Rocket model (instanced: a volley is several), its
    * exhaust kept from the shapes drawn in code (steady, no flicker), the coded body until it loads.
    */
-  private swarmProjectile(id: number): TransformNode {
-    const node = createArsenalProjectile(this.scene, id, 'swarm');
+  private swarmProjectile(id: number, launched = false): TransformNode {
+    const node = createArsenalProjectile(this.scene, id, 'swarm', launched);
     const body = node.getChildMeshes().filter((m) => !m.name.startsWith('swarmFlame_'));
+    // (The launcher's own flame and trail are drawn with all the others': swarmFx.ts.)
+    if (launched) (node.metadata ??= {} as { launched?: boolean }).launched = true;
     void this.models.instantiateWhole(MICRO_ROCKET_MODEL, `swarmModel_${id}`).then((model) => {
       if (node.isDisposed()) return model.dispose();
       model.parent = node;
       for (const m of body) m.setEnabled(false);
     }, () => undefined);
     return node;
+  }
+
+  /**
+   * Is a rocket that starts at `from` the Swarm Launcher's? The Bamboo Rockets look the same to the match, and keep the
+   * flame they have: the gun in its shooter's hands says (the snapshot names them), or, not one of the two any more,
+   * whoever stands nearest with either.
+   */
+  private swarmLaunched(from: readonly number[]): boolean {
+    const by = this.avatars.get(from[4] ?? -1);
+    const held = by && by.weaponSlot > 0 ? weaponByCode(by.weaponSlot) : undefined;
+    if (held?.projectile?.visual === 'swarm') return held.id === SWARM_LAUNCHER;
+    let best = Infinity;
+    let launcher = false;
+    for (const a of this.avatars.values()) {
+      const id = a.weaponSlot > 0 ? weaponByCode(a.weaponSlot)?.id : undefined;
+      if (!id || weaponByCode(a.weaponSlot)?.projectile?.visual !== 'swarm') continue;
+      const { x, y, z } = a.root.position;
+      const d = (x - from[0]!) ** 2 + (y - from[1]!) ** 2 + (z - from[2]!) ** 2;
+      if (d < best) (best = d), (launcher = id === SWARM_LAUNCHER);
+    }
+    for (const seat of this.seats) {
+      const def = seat.viewWeapon ? getWeapon(seat.viewWeapon) : undefined;
+      if (def?.projectile?.visual !== 'swarm') continue;
+      const { x, y, z } = seat.camera.globalPosition;
+      const d = (x - from[0]!) ** 2 + (y - from[1]!) ** 2 + (z - from[2]!) ** 2;
+      if (d < best) (best = d), (launcher = def.id === SWARM_LAUNCHER);
+    }
+    return launcher;
+  }
+
+  /** A volley leaves the Swarm Launcher whose muzzle is at `at` in `node`'s space: a flame at each of its four tubes. */
+  private swarmLeaves(node: TransformNode, at: Vector3, own = false): void {
+    const tubes = SWARM_TUBES.map(([x, y]) => [at.x + x, at.y + y, at.z] as const);
+    this.swarmFx!.leave(() => (node.isDisposed() || !node.isEnabled() ? null : node.computeWorldMatrix(true)), tubes, performance.now(), reduceFlashing(), own);
   }
 
   /** How many thrown spears are drawn with their model (tests). */
@@ -7623,6 +7677,8 @@ export class GameView {
     const airborne = !this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: -1, z: 0 }, 2.2);
     this.blastMarks.blast(at, radius, { incendiary: this.incendiary(weapon), airborne });
     this.flashLights.blast(at, radius, reduceFlashing() ? this.blastStrength(at, radius) : 1);
+    // A Swarm rocket's adds a few small sparks, near you alone (Reduce flashing: two; Low: none, it keeps to the flames).
+    if (this.swarmFx && weapon === SWARM_LAUNCHER && this.atmosphere.quality !== 'low' && Vector3.DistanceSquared(this.nearEye(at), new Vector3(at.x, at.y, at.z)) < 40 * 40) this.impacts.sparkBurst(at, reduceFlashing() ? 2 : 3, 2.4);
     // Binbun's explosion for this blast (godotVfx.ts), sized to it; the plain fireball until its pack is in.
     if (this.blastFx(at, radius, weapon, null, 0.5)) return;
     // The plain fireball: also what a big fight gets once the one-shot effects are at their cap (GodotVfx.play), so it
@@ -8967,11 +9023,18 @@ export class GameView {
     for (const lay of this.onMuzzle) lay();
     this.impacts.settleStarts(this.scene.getFrameId());
     // Stream pieces in their first moments: off the muzzle, blending into the host's path.
-    for (const p of this.projectiles.values()) {
-      if (!p.stream) continue;
-      const at = streamPoint(p.stream, p.at, now, this.streamAt);
-      p.node.position.set(at.x, at.y, at.z);
-      if (now - p.stream.born > 1000) p.stream = undefined;
+    for (const [id, p] of this.projectiles) {
+      if (p.stream) {
+        const at = streamPoint(p.stream, p.at, now, this.streamAt);
+        p.node.position.set(at.x, at.y, at.z);
+        if (now - p.stream.born > 1000) p.stream = undefined;
+      }
+      // A Swarm rocket's flame is behind it where it is drawn, not where the host has it.
+      if (this.swarmFx && (p.node.metadata as { launched?: boolean } | null)?.launched) {
+        if (p.movedAt === undefined) SWARM_WAY.setAll(0);
+        else p.node.getDirectionToRef(AHEAD, SWARM_WAY);
+        this.swarmFx.fly(id, p.node.position, SWARM_WAY, now);
+      }
     }
     this.steadyArcs.update(now);
     for (const a of this.avatars.values()) {
@@ -9031,6 +9094,7 @@ export class GameView {
     this.skyEnvironment?.update(now);
     this.rewinds.update(now);
     this.empFx.update(now);
+    this.swarmFx?.update(now, this.atmosphere.quality !== 'low');
     // (Closed up in place: a new list for every picture was 1.7 % of what a fight throws away.)
     let live = 0;
     for (let i = 0; i < this.effects.length; i++) {
