@@ -1,5 +1,5 @@
 {
-  "$comment": "Market stalls (tools/content/kit/shopfit.mjs) and counters (tools/content/kit/shop.mjs), each the size of the piece it once replaced. A stall collides as its table, legs, poles and canopy; a counter as its box.",
+  "$comment": "Market stalls (tools/content/kit/shopfit.mjs) and counters (tools/content/kit/shopstands.mjs), each the size of the piece it once replaced. A stall collides as its table, legs, poles and canopy; a counter as its box.",
   "type": "stall",
   "props": [
     {
@@ -142,9 +142,10 @@
       "id": "kit.stall.counter",
       "displayName": "Stall Bench",
       "category": "Town & Market",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a long plank counter, panelled or draped, the size of the Kenney stall bench (0.922 × 0.8 × 3.335 m)."
+        "1": "First version: a long plank counter, panelled or draped, the size of the Kenney stall bench (0.922 × 0.8 × 3.335 m).",
+        "2": "Drawn again (look only): an eased top of boards on fielded panels, on upright boards or under cloth that hangs in folds, by look. Size, solid and looks as before."
       },
       "size": [
         0.922,
@@ -157,7 +158,7 @@
         "kind": "counter",
         "top": 0.05,
         "over": 0.04,
-        "posts": 5
+        "panels": 4
       },
       "lods": [
         {
@@ -189,6 +190,9 @@
             "wood": "#6b4a30",
             "jitter": 0.1,
             "grime": 0.3
+          },
+          "set": {
+            "panels": 3
           }
         },
         {
@@ -221,6 +225,9 @@
             "wood": "#8d8474",
             "jitter": 0.14,
             "grime": 0.5
+          },
+          "set": {
+            "front": "boards"
           }
         }
       ]

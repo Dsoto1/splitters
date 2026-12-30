@@ -1,5 +1,5 @@
 {
-  "$comment": "Cabinets (tools/content/kit/cabinet.mjs): a kitchen unit under its worktop and a low media unit, each the size of the Kenney piece it replaces, colliding as its box; a dorm sink with its mirror cabinet over it, colliding as the vanity and the cabinet.",
+  "$comment": "Cabinets (tools/content/kit/roomcases.mjs): a kitchen unit under its worktop and a low media unit, each the size of the Kenney piece it replaces, colliding as its box; a dorm sink with its mirror cabinet over it, colliding as the vanity and the cabinet.",
   "type": "cabinet",
   "props": [
     {

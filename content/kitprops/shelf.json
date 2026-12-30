@@ -266,7 +266,8 @@
             "header": "#b23a2f"
           },
           "set": {
-            "head": "arched"
+            "head": "arched",
+            "word": "GROCERIES"
           }
         },
         {
@@ -274,7 +275,8 @@
           "name": "bottles",
           "seed": 8422,
           "set": {
-            "goods": "bottles"
+            "goods": "bottles",
+            "word": "BOTTLES"
           },
           "look": {
             "frame": "#8d8f92",
@@ -288,7 +290,8 @@
           "name": "boxes",
           "seed": 8423,
           "set": {
-            "goods": "boxes"
+            "goods": "boxes",
+            "word": "CEREAL"
           },
           "look": {
             "frame": "#c9c5bb",
@@ -302,7 +305,8 @@
           "name": "picked_over",
           "seed": 8424,
           "set": {
-            "fill": 0.35
+            "fill": 0.35,
+            "word": "OFFERS"
           },
           "look": {
             "frame": "#a8a49a",

@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- Shop shelves, market stalls and upright freezers are drawn again: rows of cartons, tins, jugs, bottles and bags with plain labels, crates of fruit under striped canvas, and a sign over the freezer doors. Cover and size are as before.
+- Shops and kitchens are drawn again: shelves, market stalls, counters, checkouts, bakery and produce stands, freezers, fridges, stoves and washing machines, with goods, bread and fruit one can tell apart. Cover and size are as before.
 - Collection and Character Select: characters stand at ease, feet a little apart with one ahead and the knees soft, instead of at attention.
 - Story: every sector is a row of mission cards with the briefing beside it, and each character stands on the card of the mission that earns it. The arrow keys walk all the cards.
 - Vex Scrapjaw now stands with the Machines in Character Select and the Collection.

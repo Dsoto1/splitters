@@ -15,11 +15,12 @@ import { slab } from './roomseats.mjs';
 import { along, fill, sheet } from './vessel.mjs';
 
 const lerp = (p, q, t) => p + (q - p) * t;
+const PALE = hex('#e6e2d6');
 /** Enamel or painted steel: lighter above, darker below, at its sides and towards the floor. */
-const steel = (c, grime = 0.2, k = 1) => (p, n) => scale3(c, k * groundShade(p[1], 0.25, 1 - grime * 0.5) * (n[1] > 0.5 ? 1.06 : n[1] < -0.5 ? 0.6 : Math.abs(n[0]) > 0.5 ? 0.84 : 1));
+export const steel = (c, grime = 0.2, k = 1) => (p, n) => scale3(c, k * groundShade(p[1], 0.25, 1 - grime * 0.5) * (n[1] > 0.5 ? 1.06 : n[1] < -0.5 ? 0.6 : Math.abs(n[0]) > 0.5 ? 0.84 : 1));
 /** A plate at `z` facing `s` (±z), a flat one facing up at `y`. */
-const face = (m, x0, y0, x1, y1, z, s, c) => quadN(m, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [0, 0, s], c);
-const flat = (m, x0, x1, z0, z1, y, c, up = 1) => quadN(m, [x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [0, up, 0], c);
+export const face = (m, x0, y0, x1, y1, z, s, c) => quadN(m, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [0, 0, s], c);
+export const flat = (m, x0, x1, z0, z1, y, c, up = 1) => quadN(m, [x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [0, up, 0], c);
 
 // ---------------------------------------------------------------- shelving
 
@@ -27,7 +28,7 @@ const flat = (m, x0, x1, z0, z1, y, c, up = 1) => quadN(m, [x0, y, z0], [x1, y, 
  * Shop shelving on a base; it collides as its spine, its base and each tier of goods (`boxes`). Settings `g`: `sides` (2: stocked both ways from a spine
  * down the middle; 1: a back panel at −z), `spine` (its thickness, m), `base` (height), `tiers` (shelves a side above the base), `reach` [bottom, top] (how
  * far a shelf reaches, as a part of the half depth), `stock` (how tall the goods may stand, as a part of the gap between tiers), `goods` (kit/goods.mjs),
- * `fill` (0–1), `head`: `board` (a sign the length of the shelf) or `arched` (its middle stands up). `look`: `frame`, `panel`, `shelf`, `header`, `rail`
+ * `fill` (0–1), `head`: `board` (a sign the length of the shelf) or `arched` (its middle stands up), `word` (on it). `look`: `frame`, `panel`, `shelf`, `header`, `rail`
  * (the strip for prices along each shelf), `grime`.
  */
 export function shelfMesh(seed, size, g, look, level) {
@@ -77,11 +78,11 @@ export function shelfMesh(seed, size, g, look, level) {
         for (const s of [-1, 1]) sheet(m, line.map(([x, y]) => [x, y, zMid + s * (sp / 2)]), [0, 0, s], c);
         for (let i = 1; i < line.length; i++) { const [a, b] = [line[i], line[(i + 1) % line.length]]; if (b[1] > h - headH || i === 1) quadN(m, [a[0], a[1], zMid - sp / 2], [b[0], b[1], zMid - sp / 2], [b[0], b[1], zMid + sp / 2], [a[0], a[1], zMid + sp / 2], [a[1] - b[1] ? Math.sign(a[0] + b[0]) : 0, 1, 0], scale3(header, 0.8)); }
       } else box(m, [-X, h - headH, zMid - sp / 2], [X, h, zMid + sp / 2], c);
-      // A plain pale plate on it, with one line for its words.
+      // A clean pale line along its foot; a plain word where the look has one.
       if (fine) for (const s of sidesZ) {
-        const [a, b] = [Math.min(0.5, X * 0.55), h - headH + 0.035];
-        face(m, -a, b, a, b + 0.085, zMid + s * (sp / 2 + 0.004), s, scale3(hex('#e4decd'), 0.95));
-        face(m, -a * 0.72, b + 0.032, a * 0.72, b + 0.054, zMid + s * (sp / 2 + 0.008), s, scale3(header, 0.75));
+        const z = zMid + s * (sp / 2 + 0.004);
+        face(m, -X + 0.03, h - headH + 0.018, X - 0.03, h - headH + 0.034, z, s, scale3(PALE, 0.95));
+        if (g.word) engrave(g.word, [0, h - headH + 0.052, z], [-s, 0, 0], 0.07, (...q) => quadN(m, ...q, [0, 0, s], PALE));
       }
     }
   });
@@ -128,22 +129,45 @@ export function shelfMesh(seed, size, g, look, level) {
 
 const PRODUCE = [['#a8302a', '#b8402c'], ['#d08a26', '#d9a02e'], ['#5f8a3a', '#6f9a44'], ['#c8662a', '#d4772f'], ['#5f3f66', '#6f4a72'], ['#c9b25a', '#d6c06a'], ['#8a9a4a', '#9aa858'], ['#8a5a34', '#9a6a40']];
 
-/** Fruit lying in a crate: rows of round tops, every other row set over by half a place, five faces each that meet smoothly. */
-function fruit(m, [x0, z0, x1, z1], y, R, rows, tones, r) {
+/**
+ * Round things lying in a crate (fruit, rolls): `rows` of tops of radius `R`, every other row set over by half a place, standing on `y(x)`; `tones`: two
+ * colours they vary between. Six faces each, whose corners lean the way a ball's do, so each shades round. `fill` (0–1), `high` (a top's height, in R).
+ */
+export function fruit(m, [x0, z0, x1, z1], y, R, rows, tones, r, { fill: full = 1, high = 0.62 } = {}) {
   const n = Math.max(2, Math.round((z1 - z0) / (R * 2.05)));
   const dz = (z1 - z0 - 2 * R) / (n - 0.5);
   for (let i = 0; i < rows; i++) for (let j = 0; j < n; j++) {
     const [cx, cz] = [lerp(x0 + R, x1 - R, rows > 1 ? i / (rows - 1) : 0.5), z0 + R + (j + (i % 2) * 0.5) * dz + r.jitter(0.006)];
-    const c = scale3(hex(tones[r.int(0, 1)]), r.range(0.88, 1.06));
+    const c = scale3(tones[r.int(0, 1)], r.range(0.9, 1.06));
+    const [k0, turn, there] = [r.range(0.9, 1), r.next() * 6.28, r.next()];
+    if (there > full) continue;
     const base = y(cx);
-    const peak = m.vertex([cx, base + R * r.range(0.44, 0.54), cz], [0, 1, 0], [0, 0], scale3(c, 1.15));
-    const turn = r.next() * 6.28;
-    const ids = Array.from({ length: 5 }, (_, k) => {
-      const [u, v] = [Math.cos(turn + (k / 5) * 6.2832), Math.sin(turn + (k / 5) * 6.2832)];
-      return m.vertex([cx + u * R * 1.08, base - 0.012, cz + v * R * 1.08], norm([u, 0.35, v]), [0, 0], scale3(c, 0.55));
-    });
-    for (let k = 0; k < 5; k++) m.tri(peak, ids[(k + 1) % 5], ids[k]);
+    const at = (a, q, up, n, k) => m.vertex([cx + Math.cos(turn + a) * q, base + up, cz + Math.sin(turn + a) * q], n, [0, 0], scale3(c, k));
+    // Four corners at its foot, a short ridge on top: from no side does it come to a point.
+    const foot = [0.72, 2.42, 3.86, 5.56].map((a) => at(a, R * 1.12, -0.012, norm([Math.cos(turn + a), -0.2, Math.sin(turn + a)]), 0.8));
+    const [e, f] = [0, Math.PI].map((a) => at(a, R * 0.42, R * high * k0, norm([Math.cos(turn + a) * 0.45, 1, Math.sin(turn + a) * 0.45]), 1));
+    m.tri(e, foot[1], foot[0]);
+    m.tri(e, f, foot[1]);
+    m.tri(f, foot[2], foot[1]);
+    m.tri(f, foot[3], foot[2]);
+    m.tri(f, e, foot[3]);
+    m.tri(e, foot[0], foot[3]);
   }
+}
+
+/** A box with its upright edges and its upper ones cut by `e`, flat shaded; `under`: its lower ones too, and a floor. */
+export function eased(m, lo, hi, e, colour, { under = false } = {}) {
+  const ring = (y, i) => [[lo[0] + e + i, lo[2] + i], [hi[0] - e - i, lo[2] + i], [hi[0] - i, lo[2] + e + i], [hi[0] - i, hi[2] - e - i], [hi[0] - e - i, hi[2] - i], [lo[0] + e + i, hi[2] - i], [lo[0] + i, hi[2] - e - i], [lo[0] + i, lo[2] + e + i]].map(([x, z]) => [x, y, z]);
+  const k = e * 0.7;
+  const rows = [...(under ? [ring(lo[1], k), ring(lo[1] + k, 0)] : [ring(lo[1], 0)]), ring(hi[1] - k, 0), ring(hi[1], k)];
+  const away = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
+  for (let q = 0; q + 1 < rows.length; q++) for (let i = 0; i < 8; i++) {
+    const j = (i + 1) % 8;
+    const up = q === rows.length - 2 ? 0.8 : under && q === 0 ? -0.8 : 0;
+    quadN(m, rows[q][i], rows[q][j], rows[q + 1][j], rows[q + 1][i], [away[i][0], up, away[i][1]], colour);
+  }
+  sheet(m, rows[rows.length - 1], [0, 1, 0], colour);
+  if (under) sheet(m, rows[0], [0, -1, 0], colour);
 }
 
 /**
@@ -183,6 +207,7 @@ export function stallMesh(seed, size, g, look, level) {
         box(m, [a, ty - tt / 2, -Z], [b, ty, Z], tone(wood, 1 + k), ['ny', ...(k ? ['nx'] : []), ...(k < n - 1 ? ['px'] : [])]);
       }
       flat(m, -tw, tw, -Z, Z, ty - tt / 2, scale3(wood, 0.4), -1);
+      flat(m, -tw + 0.01, tw - 0.01, -Z + 0.01, Z - 0.01, ty - 0.012, scale3(wood, 0.3));
       for (const s of [-1, 1]) { const [a, b] = span(s, lx - 0.015, lx - 0.04); box(m, [a, ty - tt, -lz], [b, ty - tt / 2, lz], tone(scale3(wood, 0.86), 9), ['py', 'nz', 'pz', s > 0 ? 'nx' : 'px']); }
     });
     along(m, [1, 0, 0], () => { for (const s of [-1, 1]) { const [a, b] = span(s, lz - 0.015, lz - 0.04); box(m, [-lx, ty - tt, a], [lx, ty - tt / 2, b], tone(scale3(wood, 0.86), 10), ['py', 'nx', 'px', s > 0 ? 'nz' : 'pz']); } });
@@ -196,9 +221,9 @@ export function stallMesh(seed, size, g, look, level) {
     for (const s of [-1, 1]) { const [z0, z1] = span(s, Z - 0.012, Z - pole); box(m, [-pole / 2, ty, z0], [pole / 2, h - 0.03, z1], tone(scale3(wood, 0.85), 13), ['ny', 'py']); }
   });
   // The canopy: canvas over a ridge, hanging a little between ridge and eaves, its panels in two colours; a hem all round.
-  const panels = fine ? Math.max(2, g.stripes ?? 6) : 1;
+  const panels = fine || stripe ? Math.max(2, g.stripes ?? 6) : 1;
   const sag = fine && level === 0 ? 0.035 : 0;
-  const colourOf = (k) => (stripe && k % 2 ? stripe : fine || !stripe ? canvas : mix3(canvas, stripe, 0.5));
+  const colourOf = (k) => (stripe && k % 2 ? stripe : canvas);
   const lines = sag ? [[0, h], [X * 0.52, lerp(h, edge, 0.52) - sag], [X, edge]] : [[0, h], [X, edge]];
   const hem = g.hem ?? 'scallops';
   /** One hanging piece from `a` to `b` (points on the eaves), facing `n`: its lower edge as `hem` has it. */
@@ -245,6 +270,15 @@ export function stallMesh(seed, size, g, look, level) {
   });
   // On the table: crates of fruit in two rows, each tipped towards its buyer, a price on a card in some.
   const n = Math.round((look.goods ?? 0.7) > 0 ? (g.crates ?? 2) : 0);
+  if (n && level === 1) {
+    // From afar: a block in the colour of what lies in each crate.
+    const at = rng(seed * 7 + 1).int(0, PRODUCE.length - 1);
+    for (const s of [-1, 1]) for (let k = 0; k < n; k++) {
+      const kind = PRODUCE[(at + k * 3 + (s > 0 ? 1 : 0) * (n + 1)) % PRODUCE.length];
+      const [x0, x1] = span(s, 0.08, tw - 0.07);
+      box(m, [x0, ty, lerp(-Z + 0.16, Z - 0.16, k / n) + 0.02], [x1, ty + 0.16, lerp(-Z + 0.16, Z - 0.16, (k + 1) / n) - 0.02], (p, q) => (q[1] > 0.5 ? scale3(hex(kind[0]), 0.8) : scale3(wood, 0.95)), ['ny']);
+    }
+  }
   if (n && fine) {
     const q = rng(seed * 7 + 1);
     const [z0, z1] = [-Z + 0.16, Z - 0.16];
@@ -265,7 +299,7 @@ export function stallMesh(seed, size, g, look, level) {
         quadN(m, [xi, yi - 0.02, a], [xo, yo - 0.02, a], [xo, yo - 0.02, b], [xi, yi - 0.02, b], [0, 1, 0], scale3(hex(kind[0]), 0.3));
         const big = (at + k + (s > 0 ? 1 : 0)) % 3 === 0;
         const [x0, x1] = [Math.min(xi, xo) + 0.01, Math.max(xi, xo) - 0.01];
-        fruit(m, [x0, a + 0.01, x1, b - 0.01], (x) => up(x) - 0.03, big ? 0.155 : 0.135, big ? 2 : 3, kind, q);
+        fruit(m, [x0, a + 0.01, x1, b - 0.01], (x) => up(x) - 0.03, big ? 0.155 : 0.135, big ? 2 : 3, kind.map(hex), q);
       });
     }
   }
