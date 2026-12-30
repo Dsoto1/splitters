@@ -1,0 +1,74 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1154. Harlan Pryce's centre stair turns left (owner, 30 December): from the corridor the lower flight starts on the right, climbs away to a square landing of 2.2 m, turns left and rises over the seats; the same on both climbs. The arch is free, the lounge stays open on all three floors. The seats and plants of the two upper floors stand clear of the new way out, the small wall that closed the place behind the straight stair goes with it"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_stvv4tctvq",
+   "name": "stair",
+   "value": "left"
+  },
+  {
+   "op": "delete",
+   "id": "block_m8lflw6nkn",
+   "what": "the small wall that closed the place behind the straight stair"
+  },
+  {
+   "op": "move",
+   "id": "prop_p7pxou4cr0",
+   "to": [
+    -102.9,
+    4,
+    -71.95
+   ],
+   "facing": -90,
+   "what": "the sofa, first floor"
+  },
+  {
+   "op": "move",
+   "id": "prop_56fjjw63m6",
+   "to": [
+    -102.25,
+    8,
+    -73.85
+   ],
+   "facing": 180,
+   "what": "an armchair, top floor"
+  },
+  {
+   "op": "move",
+   "id": "prop_hf5w3gwy8x",
+   "to": [
+    -101.15,
+    8,
+    -73.85
+   ],
+   "facing": 180,
+   "what": "an armchair, top floor"
+  },
+  {
+   "op": "move",
+   "id": "prop_ova5168p95",
+   "to": [
+    -103.05,
+    4,
+    -73.25
+   ],
+   "facing": 0,
+   "what": "the plant, first floor"
+  },
+  {
+   "op": "move",
+   "id": "prop_6f4ezwzgnv",
+   "to": [
+    -100.45,
+    8,
+    -73.75
+   ],
+   "facing": 0,
+   "what": "the plant, top floor"
+  }
+ ]
+}
