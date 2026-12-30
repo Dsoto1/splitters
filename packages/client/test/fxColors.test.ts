@@ -12,7 +12,7 @@ import { lastingFx } from '../src/game/fxMap.ts';
 
 /**
  * An effect's own colours (content/vfx.json `colors`). The camp fire's flame is the pack's bonfire, whose yellow and
- * crimson at brightness 6 rolled off to cream and pink on High: it keeps its shape and motion and burns orange.
+ * crimson at brightness 6 rolled off to cream and pink on High: it keeps its shape and motion and burns golden and orange. The flare's fire (vfx_basic_fire_01) had the same colours, and the same cure.
  */
 const realFetch = globalThis.fetch;
 const engine = new NullEngine();
@@ -38,6 +38,27 @@ function drawn(vfx: GodotVfx) {
   });
 }
 
+type Part = ReturnType<typeof drawn>[number];
+/** What the shaders put on the screen: the light's roll-off (godotVfx.ts, u_bright 0.55) of a flame `age` of the way from its heart (0) to its tips (1). */
+const shown = (p: Part, age: number): [number, number, number] =>
+  (['r', 'g', 'b'] as const).map((k) => 1 - Math.exp(-(p.primary[k] + (p.secondary[k] - p.primary[k]) * age) * p.emission * (1 - age) * 0.55)) as [number, number, number];
+
+/** A golden yellow heart, the brightest part, orange round it, darker orange tips: no cream, no pink, no plain red. */
+function burns(p: Part): void {
+  const [heart, body, tips] = [shown(p, 0), shown(p, 0.4), shown(p, 0.75)];
+  expect(heart[0]).toBeGreaterThan(0.95);
+  expect(heart[1]).toBeGreaterThan(0.7);
+  expect(heart[1]).toBeLessThan(0.9);
+  expect(heart[2]).toBeLessThan(0.25);
+  expect(body[1]).toBeLessThan(heart[1] - 0.15);
+  expect(tips[0]).toBeLessThan(body[0] - 0.15);
+  for (const c of [body, tips]) {
+    // More blue than half the green goes pink; green under a quarter of the red is plain red, which filled 27 % of the screen close to a wreck.
+    expect(c[2]).toBeLessThan(c[1] / 2);
+    expect(c[1] / c[0]).toBeGreaterThan(0.25);
+  }
+}
+
 function world(): GodotVfx {
   const scene = new Scene(engine);
   scene.activeCamera = new FreeCamera('cam', new Vector3(0, 2, -4), scene);
@@ -53,15 +74,18 @@ describe('an effect in colours of its own', () => {
     expect(lasting.drawn('prop:fire')).toBe(true);
     const parts = drawn(vfx);
     expect(parts.length).toBe(2);
-    for (const p of parts) {
-      // Orange, not yellow: past the screen's white the green would catch the red up, and the flame go cream.
-      expect(p.primary.g / p.primary.r).toBeLessThan(0.6);
-      // Red-orange, not crimson: no more blue than green, or it goes pink.
-      expect(p.secondary.b).toBeLessThan(p.secondary.g);
-      // Nor plain red: close to a wreck a red-orange (green a tenth of the red) filled 27 % of the screen with saturated red.
-      expect(p.secondary.g / p.secondary.r).toBeGreaterThan(0.25);
-      expect(p.emission).toBeLessThan(3);
-    }
+    for (const p of parts) burns(p);
+  });
+
+  it('draws the flare’s fire in the same colours', () => {
+    const vfx = world();
+    const lasting = new LastingFx(vfx);
+    lasting.want('proj:1', 'fire.flare', { x: 0, y: 0, z: 0 });
+    lasting.update({ x: 0, y: 1.6, z: -3 });
+    expect(lasting.drawn('proj:1')).toBe(true);
+    const parts = drawn(vfx);
+    expect(parts.length).toBe(2);
+    for (const p of parts) burns(p);
   });
 
   it('leaves the same effect without colours as the pack has it', () => {
