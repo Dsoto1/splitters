@@ -112,6 +112,19 @@ Pictures, before on the left: [pipes and machines](2026-12-29-kit-refresh/plant-
 [signs, crates, walls](2026-12-29-kit-refresh/plant-crates-walls.jpg), [far, and real places](2026-12-29-kit-refresh/plant-far-places.jpg),
 [Low, and the rooms' last pieces](2026-12-29-kit-refresh/plant-low-small.jpg) (now only).
 
+## What shots strike
+
+The boxes are the same (feet, bots, sight: no difference), but a shot strikes the drawn triangles inside them, so a new shape is also new cover against bullets.
+Measured old model against new with `tools/content/compare-pieces.mts` (16 sides, level and 12° down; share of the shots that struck before and now fly past / share gained):
+
+- 5 % or less: machines but scanner and lever, pipes, hoppers, console panel, factory crates (0.1 to 0.4 %), stone wall, signs, workbench, kitchen cabinet, bunks, wide bookcase, corner sofa. The hoppers and the cog have openings of 0.04 to 0.07 m² at their edges.
+- 5 to 10 %: scanner, lever, double bed, tall bookcase, armchair, two-seater, round table (painted: 10.7).
+- Over 10 %: broken stone wall 8 to 14 (gap 0.04 to 0.13 m²), bins 13 to 16, media cabinet walnut 17 and black 12, office chair 18 to 20 / 6 to 9, desk oak, pine, office, green 15 to 18 (gap 0.15 to 0.2 m²: open under one side),
+  console table 8 to 17 / 7, dining table oak and painted 14, **pine and weathered 48 / 45, walnut 57 / 25** (another kind of legs).
+- Chairs and benches 18 to 29 / 19 to 28: thin rails and legs that stand a few centimetres elsewhere.
+
+The rows of docs/coordination/2026-12-23-replaced-pieces.md for these pieces were measured on the earlier models; only the bench's is measured again.
+
 ## The first three, as first shown (replaced by the above)
 
 | Piece | Triangles near (before → now) | Farther (same) | File size (before → now) | Budget now |

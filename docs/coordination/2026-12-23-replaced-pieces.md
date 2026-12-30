@@ -128,7 +128,7 @@ collides with them: cone, hm wall shelf, nc cone.
 | barrel | `kit.drum.steel` | 1 → 1 | 1.96 | same | same | same | −6 +0 | 13.1 | 0 | thin metal | 0.61 → 0.58 | 0.54 → 0.56 | 0.04 → 0.01 | – |
 | barrel open | `kit.drum.steel_open` | 1 → 1 | 1.96 | same | same | same | −6 +0 | 13.1 | 0 | thin metal | 0.59 → 0.56 | 0.53 → 0.56 | 0.04 → 0.01 | – |
 | bed | `kit.bed.double` | 2 → 2 | 6.62 | −0.1 +0 | same | −0.2 +0.1 | −2.4 +2.7 | 5.3 | 0 | concrete → **wood** | 1.2 → 0.95 | 1.13 → 0.6 | 0.91 → 0.59 | rifle, material |
-| bench | `kit.seat.bench` | 2 → 2 | 1.73 | −0.04 +0 | same | −0 +0.2 | −38.2 +15.5 | 52.1 | 0 | concrete → **wood** | 0.3 → 0.04 | 0.14 → 0.02 | 0.09 → 0.02 | shots, worst side, rifle, material |
+| bench | `kit.seat.bench` | 2 → 2 | 1.73 | −0.04 +0 | same | −0 +0.2 | −33.7 +7.3 | 50 | under 0.01 | concrete → **wood** | 0.3 → 0.04 | 0.14 → 0.01 | 0.09 → 0.01 | shots, worst side, gap, rifle, material |
 | big pipe | `kit.pipe.riser` | 22 → 6 | 7.33 | −0.41 +0.05 | −0.08 +0.36 | −5.6 +0.1 | −16.3 +2.6 | 38.8 | 0.49 | metal | 2.34 → 2.01 | 2.34 → 2.01 | 2.3 → 2 | ground, bots' ground, shots, worst side, gap |
 | bookcase | `kit.bookcase.tall` | 1 → 1 | 2.17 | same | same | same | −0 +74.3 | 0.1 | 0 | concrete → **wood** | 0.9 → 1.25 | 0.41 → 0.03 | 0.26 → 0.03 | rifle, material |
 | bookcase wide | `kit.bookcase.wide` | 1 → 1 | 3.82 | same | same | same | −0 +3.1 | 0 | 0 | concrete → **wood** | 1.9 → 2.68 | 1.4 → 0.44 | 1.05 → 0.43 | rifle, material |
