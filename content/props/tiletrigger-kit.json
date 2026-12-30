@@ -118,7 +118,7 @@
       "category": "Military",
       "height": 0.95,
       "collide": "box",
-      "flame": {"fx": "campfire", "at": [0, 0.8, 0], "size": 0.35}
+      "flame": {"fx": "campfire", "at": [0, 0.8, 0], "size": 0.35, "hide": ["still_fire"], "unmeasured": true}
     },
     {
       "id": "razor_wire",
@@ -160,13 +160,13 @@
     },
     {
       "id": "landing_craft_wreck_burning",
-      "src": "landing_craft_wreck.glb",
+      "src": "landing_craft_wreck_burning.glb",
       "name": "Burning Landing Craft Wreck",
       "category": "Military",
       "scale": 1,
       "collide": "model",
       "surface": "metal",
-      "flame": {"fx": "campfire", "at": [0, 0.9, -1.2], "size": 1.4, "smoke": 2}
+      "flame": {"fx": "campfire", "at": [0, 0.9, -1.2], "size": 1.4, "smoke": 2, "hide": ["still_fire"]}
     },
     {
       "id": "hedgehog_beach",
