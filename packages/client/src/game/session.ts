@@ -132,6 +132,7 @@ import {
   loadMap,
   pickUsable,
   type MapDocument,
+  type ModeSnapshot,
   type MatchPhase,
   type PlayerInput,
   type ScoreEntry,
@@ -965,16 +966,22 @@ export class GameSession {
 
   /** Elimination and Bomb: the round now (its `elim` start event). */
   private elimRound = 0;
+  /** The leader's score at the last snapshot (the winner's, at the end), for a comeback's line. */
+  private leadScore = 0;
 
   /**
    * The announcer's snapshot lines (docs/AUDIO_MUSIC_ANNOUNCER_PLAN.md): the clock's last minute, the leader 10 from
    * the score limit (kill modes), you or your team taking the lead, and being the last one standing on your team in
    * Elimination and Bomb.
    */
-  private announceSnapshot(timeLeft: number, players: readonly { s: number; alive: 0 | 1 }[]): void {
+  private announceSnapshot(timeLeft: number, players: readonly { s: number; alive: 0 | 1 }[], md?: ModeSnapshot): void {
     const a = this.sfx.announcer;
     const now = performance.now() / 1000;
     const mode = this.rules?.mode;
+    // Waves, overtime, and the round that decides it (every side a round short).
+    const short = (this.rules?.scoreLimit ?? 0) - 1;
+    const rounds = mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage';
+    a.mode({ overtime: !!md?.ft, wave: md?.zb ? md.zb[2] <= 0 : null, deciding: rounds && short > 0 && !!md && md.ts.length > 1 && md.ts.every((n) => n === short) }, now);
     if (!mode || mode === 'core.coop' || mode === 'core.zombies' || mode === 'core.horde') return;
     a.clock(timeLeft, now);
     // (Rounds win it: the most kills are no lead.)
@@ -983,19 +990,23 @@ export class GameSession {
     const team = this.hud.team(this.slot)?.id;
     let leader: number;
     let iLead: boolean;
+    let own: number;
     if (totals.size && team) {
       const mine = totals.get(team) ?? 0;
       const rivals = [...totals].filter(([id]) => id !== team).map(([, n]) => n);
       leader = Math.max(mine, ...rivals);
       iLead = rivals.every((n) => mine > n);
+      own = mine;
     } else {
       const mine = this.scores.find((x) => x.s === this.slot)?.k ?? 0;
       const others = this.scores.filter((x) => x.s !== this.slot).map((x) => x.k);
       leader = Math.max(mine, ...others);
       iLead = others.every((n) => mine > n);
+      own = mine;
     }
     const killScored = mode === 'core.deathmatch' || mode === 'core.tdm' || mode === 'core.roulette';
-    a.scores(leader, killScored ? (this.rules?.scoreLimit ?? 0) : 0, iLead, now);
+    a.scores(leader, killScored ? (this.rules?.scoreLimit ?? 0) : 0, iLead, now, own);
+    this.leadScore = leader;
     if ((mode === 'core.elim' || mode === 'core.bomb') && team) {
       const mates = players.filter((p) => this.hud.team(p.s)?.id === team);
       const meAlive = mates.some((p) => p.s === this.slot && p.alive === 1);
@@ -3373,6 +3384,9 @@ export class GameSession {
         this.sfx.myPos = () => this.local?.state.pos;
         this.sfx.myHead = () => (this.local?.alive ? this.local.eye : undefined);
         this.sfx.topScorer = () => topScorer(this.scores, this.slot);
+        this.leadScore = 0;
+        this.sfx.wonWith = () => this.leadScore;
+        this.sfx.healthOf = (slot) => this.hp.get(slot) ?? null;
         // (The attacking team this round, by the snapshot: the sides swap at half, and in Breakthrough's second round.)
         this.sfx.attackers = () => (msg.rules.mode === 'core.bomb' || msg.rules.mode === 'core.breakthrough' ? (this.modeHud?.attackTeam ?? this.teamIds?.[0] ?? null) : null);
         this.hud.minimap.setMap(loaded.map);
@@ -3452,7 +3466,10 @@ export class GameSession {
         }
         if (msg.rules.mode === 'core.lastman') this.modeHud = new ModeHud(this.hud, this.view, loaded.map, [], msg.rules.mode, () => this.slot, null, () => this.rules?.scoreLimit ?? 0);
         else if (teams && (msg.rules.mode === 'core.ctf' || msg.rules.mode === 'core.forts' || msg.rules.mode === 'core.koth' || msg.rules.mode === 'core.elim' || msg.rules.mode === 'core.bomb' || msg.rules.mode === 'core.hostage' || msg.rules.mode === 'core.breakthrough')) this.modeHud = new ModeHud(this.hud, this.view, loaded.map, teams, msg.rules.mode, () => this.slot);
-        if (this.modeHud) this.modeHud.onHillHeld = (ours) => this.sfx.hillHeld(ours);
+        if (this.modeHud) {
+          this.modeHud.onHillHeld = (ours) => this.sfx.hillHeld(ours);
+          this.modeHud.onHillContested = () => this.sfx.hillContested();
+        }
         for (const o of this.others) o.setModeHud(this.modeHud?.forSeat(o.seat.hud, () => o.slot) ?? null);
         // The end-of-match awards and the revenge and nemesis callouts (every mode: awardsHud.ts).
         this.awardsHud?.dispose();
@@ -3641,7 +3658,7 @@ export class GameSession {
         }
         // Ranks & badges (rankBook.ts): everyone's rank from the new lines; a rank-up glows in the feed and over the head.
         this.hud.updateRanks(msg.score, this.slot);
-        if (msg.phase === 'playing' && !this.spectator && !document.hidden) this.announceSnapshot(msg.timeLeft, msg.players);
+        if (msg.phase === 'playing' && !this.spectator && !document.hidden) this.announceSnapshot(msg.timeLeft, msg.players, msg.md);
         for (const p of msg.players) this.hp.set(p.s, p.hp / PLAYER.maxHealth);
         for (const n of msg.np) this.hp.set(n[0], n[6] / 100);
         for (const n of msg.np) this.npcInfo.set(n[0], { role: n[7], faction: n[8], size: n[11] ?? 1 });
