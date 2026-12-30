@@ -206,7 +206,7 @@
 /* Whom they belong with: the toyline, crew or quarrel, and the others of it, each a press away. */
 #menu .tt-design .c-kin:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 calc(var(--u) * 14); margin: calc(var(--u) * 6) 0 0 calc(var(--u) * 1.3); font: 700 max(var(--d-min), calc(var(--u) * 17.5)) / 1 var(--d-cond); letter-spacing: 0.046em; text-transform: uppercase; text-shadow: var(--c-halo); }
 #menu .tt-design .c-kin span { color: var(--d-amber); }
-#menu .tt-design .c-kin button { min-height: max(26px, var(--d-hit)); padding: 0 2px; font: inherit; letter-spacing: inherit; text-transform: inherit; text-shadow: inherit; text-decoration: underline; text-underline-offset: 0.25em; color: var(--d-cyan); }
+#menu .tt-design .c-kin button { min-width: var(--d-hit); min-height: max(26px, var(--d-hit)); padding: 0 2px; font: inherit; letter-spacing: inherit; text-transform: inherit; text-shadow: inherit; text-decoration: underline; text-underline-offset: 0.25em; color: var(--d-cyan); }
 #menu .tt-design .c-kin button:hover { color: var(--d-text); }
 #menu .tt-design .c-variants:not([hidden]) { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 6); margin-top: calc(var(--u) * 14); }
 #menu .tt-design .char-variant { display: flex; align-items: center; gap: calc(var(--u) * 7); height: max(26px, var(--d-hit), calc(var(--u) * 35)); padding: 0 calc(var(--u) * 12); font: 700 max(var(--d-min), calc(var(--u) * 17.5)) / 1 var(--d-cond); letter-spacing: 0.046em; text-transform: uppercase; color: #bcc9dd; background: rgb(16 30 47 / 0.94); box-shadow: inset 0 0 0 1px #2c3a4f; }

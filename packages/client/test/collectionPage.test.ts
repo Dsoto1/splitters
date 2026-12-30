@@ -786,6 +786,15 @@ describe('the list', () => {
     press(one('#char-section-animals'));
     expect(all('.char-tile').map((t) => t.dataset.look)).toEqual(before);
     expect(says('#char-eras')).toBe('Animals');
+    // Searched, it is still that list: its name stands, and somebody not on it isn't said to be missing from the game.
+    press(one('#char-eras'));
+    press(one('#char-section-recent'));
+    Object.assign(one('#char-search'), { value: 'flamingo' });
+    one('#char-search').dispatch('input', {});
+    expect([says('#char-eras'), says('.char-empty')]).toEqual(['Recently unlocked', 'No characters match "flamingo" among the recently unlocked.']);
+    press(one('#char-favs-only'));
+    expect(says('#char-eras')).toBe('Recently unlocked');
+    press(one('#char-favs-only'));
     // Nobody known: it says so.
     open();
     press(one('#char-eras'));
@@ -878,6 +887,16 @@ describe('the list', () => {
 describe('a controller', () => {
   const at = () => page.activeElement?.dataset.look ?? page.activeElement?.id;
   const go = (...buttons: number[]) => buttons.map((b) => (ui!.pad(b), at()));
+
+  it('goes row by row in the card: from EQUIP up to the "i" beside the name, and back', () => {
+    press(tile(JUNO));
+    layOut();
+    Object.assign(one('#char-more'), { spot: { left: 1300, top: 400, width: 44, height: 44 } });
+    // (A tab stands straight over EQUIP, further up: the ring went there, past it.)
+    Object.assign(one('#char-tab-armory'), { spot: { left: 820, top: 40, width: 100, height: 40 } });
+    tile(JUNO).focus();
+    expect(go(PAD.right, PAD.up, PAD.down)).toEqual(['char-choose', 'char-more', 'char-choose']);
+  });
 
   it("walks the portraits, off a row's right end onto EQUIP and back, and over the list to the tabs", () => {
     press(tile(JUNO));

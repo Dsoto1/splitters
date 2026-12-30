@@ -334,7 +334,7 @@ export function pickList(o: PickListOptions): PickList {
     const t = from[Math.floor(Math.random() * from.length)];
     if (!t) {
       const why = [...tiles.values()].some((x) => favs.has(x.id)) ? 'Your favourites are all still locked.' : `No favourites yet: the star on a ${words.tile} keeps one here.`;
-      openWindow({ id: `${o.id}-no-favourite`, cls: 'd-filters-window', label: 'Random favourite', host: o.host() }, el('h3', { class: 'd-name', textContent: 'Random favourite' }), note(why));
+      openWindow({ id: `${o.id}-no-favourite`, cls: 'd-filters-window', label: 'Random favourite', host: o.host() }, el('h3', { class: 'd-name', textContent: 'Random favourite' }), el('div', { class: 'd-scroll' }, note(why)));
       return;
     }
     o.press(t.id, false);
@@ -345,6 +345,11 @@ export function pickList(o: PickListOptions): PickList {
     o.kept.query = search.value;
     fromTop();
   });
+  /** What the list is narrowed to, as the end of a sentence. */
+  const among = (): string => {
+    const only = [o.kept.recent && 'the recently unlocked', o.kept.favsOnly && 'your favourites', o.kept.openOnly && 'the unlocked ones'].filter(Boolean);
+    return only.length ? ` among ${only.join(' and ')}` : '';
+  };
   /** What doesn't match hides, and so does a section left empty. */
   const filter = () => {
     const q = o.kept.query.trim().toLowerCase();
@@ -366,7 +371,7 @@ export function pickList(o: PickListOptions): PickList {
     lightStar(openOnly, !!o.kept.openOnly);
     count.textContent = `${n} shown`;
     empty.hidden = n > 0;
-    empty.textContent = o.kept.recent && !lately.tiles.length ? `Nobody yet: ${words.many} a match unlocks in this browser are listed here.` : o.kept.favsOnly && !favs.size ? `No favourites yet: the star on a ${words.tile} keeps one here.` : `No ${words.many} match${q ? ` "${o.kept.query.trim()}"` : ''}${o.kept.favsOnly ? ' among your favourites' : ''}${o.kept.openOnly ? ' among the unlocked ones' : ''}.`;
+    empty.textContent = o.kept.recent && !lately.tiles.length ? `Nobody yet: ${words.many} a match unlocks in this browser are listed here.` : o.kept.favsOnly && !favs.size ? `No favourites yet: the star on a ${words.tile} keeps one here.` : `No ${words.many} match${q ? ` "${o.kept.query.trim()}"` : ''}${among()}.`;
     reach();
     say();
     requestAnimationFrame(keep);
@@ -374,7 +379,7 @@ export function pickList(o: PickListOptions): PickList {
   const fromTop = () => {
     stop();
     box.scrollTop = put = 0;
-    at = undefined;
+    at = o.kept.recent ? lately : undefined;
     filter();
   };
 
