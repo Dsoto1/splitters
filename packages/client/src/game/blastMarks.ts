@@ -179,7 +179,7 @@ export class BlastMarks {
     // Indoors (a roof within 8 m): the plume spreads under it.
     const up = h.raycast({ x: at.x, y: at.y + 0.3, z: at.z }, { x: 0, y: 1, z: 0 }, 8);
     const ceiling = up ? at.y + 0.3 + up.dist : null;
-    // (`plume` false: the blast's own pictures carry its smoke, rocketBlast.ts.)
+    // (`plume` false: the blast's own pictures carry its smoke and dust, rocketBlast.ts.)
     if (o.plume !== false) h.drift(`${key}s`, { kind: 'plume', at: base, radius: Math.max(1, radius * 0.8), seconds: sm.seconds, heat: sm.heat, count: sm.puffs, size: [sm.size[0] * Math.max(0.7, radius / 3), sm.size[1] * Math.max(0.7, radius / 3)], life: sm.life, alpha: sm.alpha, color: sm.color, ceiling });
     const surf = ground ? h.surface(ground) : null;
     const dust = surf?.dust ?? null;
@@ -194,7 +194,7 @@ export class BlastMarks {
       const db = BLAST.debris;
       debris = Math.round(db.count * Math.min(1.6, Math.max(0.6, radius / 3)));
       h.debris({ x: ground.x, y: ground.y + 0.15, z: ground.z }, surf.chip, db.size * Math.min(1.4, Math.max(0.6, radius / 3)), debris, db.speed);
-      if (dust) {
+      if (dust && o.plume !== false) {
         const rnd = seeded(seed + 3);
         for (let i = 0; i < db.dust; i++) {
           const a = rnd() * Math.PI * 2;

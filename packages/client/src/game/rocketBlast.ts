@@ -23,8 +23,8 @@ export const ROCKET_BLAST = {
   most: 4,
   far: 70,
   /** Pictures a blast has, and when others still burn. */
-  cards: 9,
-  fewer: 6,
+  cards: 7,
+  fewer: 4,
   seconds: 2.7,
 } as const;
 
@@ -87,10 +87,11 @@ vec2 cell(float g) {
   return (vec2(mod(f, 8.0), floor(f / 8.0)) + clamp(vPic, 0.004, 0.996)) * vec2(0.0625, 0.125) + vec2(vFrame.w * 0.5, 0.0);
 }
 void main(void) {
-  vec4 p = mix(texture2D(book, cell(vFrame.x)), texture2D(book, cell(vFrame.y)), vFrame.z);
-  float cover = p.a * vFade.x;
   // Seen from inside, the room shows through; and it melts into the ground instead of being cut by it.
-  cover *= smoothstep(0.6, 2.8, length(vWorld - eye)) * smoothstep(-0.05, 0.12 * vFade.w, vWorld.y - vFade.z);
+  float shown = vFade.x * smoothstep(0.6, 2.8, length(vWorld - eye)) * smoothstep(-0.05, 0.12 * vFade.w, vWorld.y - vFade.z);
+  if (shown < 0.004) discard;
+  vec4 p = mix(texture2D(book, cell(vFrame.x)), texture2D(book, cell(vFrame.y)), vFrame.z);
+  float cover = p.a * shown;
   if (cover < 0.004) discard;
   float heat = p.r * p.r * 2.6;
   float side = vSide > 0.0 ? p.b : 1.0 - p.b;
@@ -100,7 +101,9 @@ void main(void) {
   vec3 smoke = vec3(0.23, 0.225, 0.22) * (u_ambient * (0.45 + 0.75 * p.g) + u_sunColor * sun * 0.9);
   smoke += vec3(1.0, 0.40, 0.08) * within * within * 0.45;
   // Deep red, orange, yellow, and white only where it is hottest.
-  vec3 fire = vec3(1.0 - exp(-heat * 2.4), 1.0 - exp(-pow(heat, 1.45) * 0.72), 1.0 - exp(-heat * heat * heat * 0.10));
+  vec3 fire = vec3(1.0 - exp(-heat * 2.4), 1.0 - exp(-pow(heat, 1.4) * 0.8), 1.0 - exp(-heat * heat * heat * 0.10));
+  // (Burning gas hides the grey: both at once came out pink.)
+  smoke *= 1.0 - 0.75 * fire.r;
   vec3 toned = 1.0 - (1.0 - clamp(smoke, 0.0, 1.0)) * (1.0 - fire * vec3(1.0, 0.93, 0.82));
   float peak = max(max(toned.r, toned.g), toned.b);
   float cap = 0.3 + 0.7 * vFade.y;
@@ -180,8 +183,10 @@ export class RocketBlast {
     m.setTexture('book', book);
     const mesh = new Mesh(SHADER, this.scene);
     const v = new VertexData();
-    v.positions = [-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0];
-    v.indices = [0, 1, 2, 0, 2, 3];
+    // (Eight-cornered: a picture's corners are empty, and every layer's empty pixels cost as much as its full ones.)
+    const c = 0.24;
+    v.positions = [-c, -0.47, 0, c, -0.47, 0, 0.47, -c, 0, 0.47, c, 0, c, 0.47, 0, -c, 0.47, 0, -0.47, c, 0, -0.47, -c, 0];
+    v.indices = [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6, 0, 6, 7];
     v.applyToMesh(mesh);
     mesh.material = m;
     mesh.isPickable = false;
@@ -207,8 +212,8 @@ export class RocketBlast {
     const from = Math.random() * Math.PI * 2;
     for (let i = 0; i < n; i++) {
       // The big ball in the middle; a skirt of smaller ones round its foot; the last two on top, a little later.
-      const top = i > 0 && i >= n - 2;
-      const a = from + (i / Math.max(1, n - 3)) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
+      const top = i > 0 && i >= n - (n > 5 ? 2 : 1);
+      const a = from + (i / Math.max(1, n - (n > 5 ? 3 : 2))) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
       const out = i === 0 ? 0 : top ? 0.12 + Math.random() * 0.1 : 0.3 + Math.random() * 0.12;
       cards.push({
         x: Math.cos(a) * out,
