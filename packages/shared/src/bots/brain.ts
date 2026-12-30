@@ -9823,7 +9823,10 @@ export function pickupNeed(e: ItemEffect, me: CombatantView, inventory: readonly
   }
   if (e.kind === 'ammo') {
     const low = inventory.filter((w) => w.def.magazine > 0 && (!e.ammo || w.def.ammo === e.ammo) && w.reserve < w.def.reserveMax / 3);
-    return low.length ? (low.some((w) => w.mag + w.reserve === 0) ? 0.9 : 0.6) : 0;
+    // (A gun gone dry; or nothing left to load for any gun it carries. At 0.6 a bot of middling greed walked past a box
+    // 7 m off with its last magazine in, and wandered until chance took it nearer: SMALL-BODY-AMMO.)
+    const last = low.length > 0 && inventory.every((w) => w.def.magazine <= 0 || w.reserve === 0);
+    return low.length ? (last || low.some((w) => w.mag + w.reserve === 0) ? 0.9 : 0.6) : 0;
   }
   if (e.kind === 'throwable') return throwables === 0 ? 0.5 : throwable === e.throwable && throwables < 2 ? 0.3 : 0;
   // Power discs (Disc Arena), for disc throwers.

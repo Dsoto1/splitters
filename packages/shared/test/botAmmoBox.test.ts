@@ -19,11 +19,11 @@ const yard = (yaw: number | null): MapDocument => {
 };
 
 /** A match with one bot in it, set down at `from` with nobody to fight; `each` runs before every tick. */
-const alone = (map: MapDocument, seed: number, from: Vec3) => {
+const alone = (map: MapDocument, seed: number, from: Vec3, look = 'core.vietnamsoldier') => {
   const m = new Match(map, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0, teamSizes: [1, 1] }, seed);
   m.addHuman('me');
-  // (One look, whatever the roster deals: a middling body.)
-  m.addBot('bot', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal, true, { look: 'core.vietnamsoldier' });
+  // (One look, whatever the roster deals: a middling body, unless a test names another.)
+  m.addBot('bot', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal, true, { look });
   const step = () => {
     for (const c of m.combatants()) if (!c.bot) c.alive = false;
     return m.step();
@@ -68,14 +68,19 @@ describe('bots and the Ammo Box', () => {
     }
   });
 
-  it('still go up to one and refill when they are short', () => {
-    for (const from of [{ x: 7, y: 0.02, z: 12 }, { x: 16, y: 0.02, z: 21 }, { x: 23, y: 0.02, z: 5 }]) {
-      const { m, c, step } = alone(yard(0.785), 2, from);
-      for (const w of c.weapons.values()) w.reserve = 0;
-      let refilled = false;
-      for (let k = 0; k < 1500 && !refilled; k++) refilled = step().some((e) => e.e === 'resupply');
-      expect(refilled, `from ${from.x}, ${from.z}`).toBe(true);
-      m.destroy();
+  it('still go up to one and refill when they are short, whatever their size', () => {
+    // (Small, middling and large. All of middling greed: a box a few steps off was worth less to them than walking on.)
+    for (const look of ['core.graffitiraccoon', 'core.vietnamsoldier', 'core.knight']) {
+      for (const seed of [2, 3]) {
+        for (const from of [{ x: 7, y: 0.02, z: 12 }, { x: 16, y: 0.02, z: 21 }, { x: 23, y: 0.02, z: 5 }]) {
+          const { m, c, step } = alone(yard(0.785), seed, from, look);
+          for (const w of c.weapons.values()) w.reserve = 0;
+          let refilled = false;
+          for (let k = 0; k < 1500 && !refilled; k++) refilled = step().some((e) => e.e === 'resupply');
+          expect(refilled, `${look}, seed ${seed}, from ${from.x}, ${from.z}`).toBe(true);
+          m.destroy();
+        }
+      }
     }
-  });
+  }, 60_000);
 });
