@@ -112,17 +112,23 @@ export function pointedWindowMesh(seed, size, g, look, level) {
       }
     }
   }
-  // Collision: sill, jambs, the arch in five steps to a side, the head, the post.
-  const S = [[-X, 0, -Z, X, sill, Z], [-X, top, -Z, X, h, Z], [-t / 2, sill, -t / 2, t / 2, spring + a * 0.62, t / 2]];
-  const steps = 5;
+  // Collision: wall under the sill, the sill, the head, the post, the tracery (a round passes where no stone is drawn, a body never),
+  // jambs, and the arch in steps to a side that hold its curve, each with the moulding that stands proud of it.
+  const S = [
+    [-X, 0, -Z, X, sill, Z], [-a - 0.3, sill - 0.16, -d / 2, a + 0.3, sill, d / 2], [-X, top, -Z, X, h, Z],
+    [-t / 2, sill, -t / 2, t / 2, spring, t / 2], [-a, spring, -t / 2, a, top, t / 2],
+  ];
+  const steps = 7;
   for (const s of [-1, 1]) {
     const add = (x, y0, y1) => S.push([Math.min(s * x, s * X), y0, -Z, Math.max(s * x, s * X), y1, Z]);
     add(a, sill, spring);
     for (let i = 0; i < steps; i++) {
       const y0 = spring + ((top - spring) * i) / steps;
       const y1 = spring + ((top - spring) * (i + 1)) / steps;
-      const at = (y0 + y1) / 2 - spring;
-      add(Math.max(0, Math.sqrt(Math.max(0, 4 * a * a - at * at)) - a), y0, y1);
+      const x = (y) => Math.max(0, Math.sqrt(Math.max(0, 4 * a * a - (y - spring) ** 2)) - a);
+      add(x(y1), y0, y1);
+      const [near, far] = [x(y1) + step, x(y0) + step + 0.13 * 1.6];
+      S.push([Math.min(s * near, s * far), y0, -d / 2, Math.max(s * near, s * far), y1, d / 2]);
     }
   }
   m.boxes = S;
@@ -177,7 +183,7 @@ export function balustradeMesh(seed, size, g, look, level) {
     for (let v = from * 3; v < m.P.length; v += 3) m.P[v] += x;
   }
   // Collision: posts, rails and each baluster (rounds pass between, players don't).
-  m.boxes = [[-X, 0, -D * 0.8, -inX, h, D * 0.8], [inX, 0, -D * 0.8, X, h, D * 0.8], [-inX, 0, -D * 0.6, inX, foot, D * 0.6], [-inX, under, -D * 0.8, inX, h, D * 0.8]];
+  m.boxes = [[-X, 0, -D, 0.02 - inX, h, D], [inX - 0.02, 0, -D, X, h, D], [-inX, 0, -D * 0.6, inX, foot, D * 0.6], [-inX, under, -D * 0.92, inX, h, D * 0.92]];
   for (let i = 0; i < count; i++) {
     const x = -inX + (span * (i + 0.5)) / count;
     m.boxes.push([x - T * 0.8, foot, -T * 0.8, x + T * 0.8, under, T * 0.8]);

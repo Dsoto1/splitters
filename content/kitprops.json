@@ -70,6 +70,8 @@
       "storagetank": 200000, "watertower": 200000, "armytruck": 200000
     },
     "triangles": {
+      "buttressroot": [1700, 660, 220],
+      "templepanel": [900, 420, 140],
       "planet": [9000],
       "rangehood": [1400, 60], "washstation": [900, 420, 200], "prepthings": [900, 300], "coldroom": [1500, 800, 200], "deliverycorner": [480, 250, 120],
       "pointedwindow": [1700, 900, 420], "balustrade": [2600, 1300, 220],
