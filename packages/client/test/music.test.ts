@@ -4,9 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { MUSIC_TRACKS, ShuffleDeck } from '../src/audio/music.ts';
 
 describe('music', () => {
-  it('has five Map Maker tracks, the menu shuffling them in with its own five, each shipped', () => {
+  it('has five Map Maker tracks, the menu shuffling them in with its own six, each shipped', () => {
     expect(MUSIC_TRACKS.mapmaker.length).toBe(5);
-    expect(MUSIC_TRACKS.menu.length).toBe(10);
+    expect(MUSIC_TRACKS.menu.length).toBe(11);
     for (const id of MUSIC_TRACKS.mapmaker) expect(MUSIC_TRACKS.menu).toContain(id);
     for (const scene of ['menu', 'mapmaker'] as const) {
       for (const id of MUSIC_TRACKS[scene]) {

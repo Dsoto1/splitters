@@ -6,7 +6,7 @@ import type { SoundId, VoiceLine } from '../src/audio/audio.ts';
 
 const ME = 1;
 /** The spree's own lines (STREAK_LINES), left out where a test is about something else. */
-const STREAK_LINES_SAID: string[] = ['give_me_more', 'killing_spree', 'this_is_wild', 'eviscerator', 'can_you_believe_it', 'never_stop'];
+const STREAK_LINES_SAID: string[] = [...STREAK_LINES.values(), 'a_dozen_you_buying_in_bulk'];
 
 /** An announcer whose lines all last `secs` (null: none loaded) and whose dice roll `roll`. */
 function make(secs: number | null = 1, roll = 0.99) {
@@ -32,10 +32,10 @@ function run(a: Announcer, from: number, to: number): void {
 describe('announcer', () => {
   it('ships a file for every line', () => {
     const lock = JSON.parse(readFileSync(fileURLToPath(new URL('../../../content/owner-audio.lock.json', import.meta.url)), 'utf8')) as { files: { file: string }[] };
-    expect(VOICE_LINES.length).toBe(40);
+    expect(VOICE_LINES.length).toBe(72);
     // Shipped but switched off (owner, 2026-11-23): never said, never loaded.
     expect([...DISABLED_LINES].sort()).toEqual(['blew_up_a_dog', 'botta_boi']);
-    expect(ACTIVE_LINES.length).toBe(38);
+    expect(ACTIVE_LINES.length).toBe(70);
     for (const id of DISABLED_LINES) expect([...HYPE_LINES, ...STREAK_LINES.values()]).not.toContain(id);
     for (const id of VOICE_LINES) {
       expect(lock.files.some((f) => f.file === `voice/${id}.ogg`)).toBe(true);
@@ -82,27 +82,27 @@ describe('announcer', () => {
     run(a, 2, 5);
     a.kill(kill({ victim: 4, explosive: true, blast: 'b3' }), 5);
     run(a, 5, 12);
-    expect(heard).toEqual(['mr_boombastic', 'triple_kill', 'give_me_more']);
+    expect(heard).toEqual(['mr_boombastic', 'triple_kill', 'youre_heating_up']);
   });
 
   it('one spree a life: streak lines at 3, 5, 7, 10, 12, 15, 20 and 25 kills, each once; a death starts it again', () => {
     expect([...STREAK_LINES.keys()]).toEqual([3, 5, 7, 10, 12, 15, 20, 25]);
-    expect(STREAK_LINES.get(20)).toBe('server_overload');
-    expect(STREAK_LINES.get(25)).toBe('mega_kill');
+    // Lines of their own: none is a hype line or a chain's.
+    for (const l of STREAK_LINES.values()) expect([...HYPE_LINES, 'server_overload', 'mega_kill']).not.toContain(l);
     // Kills 10 s apart (no chains), the dice never hype.
     const { a, heard } = make(0.5);
     for (let i = 1; i <= 26; i++) {
       a.kill(kill({ victim: 100 + i }), i * 10);
       run(a, i * 10, i * 10 + 3);
     }
-    expect(heard).toEqual(['give_me_more', 'killing_spree', 'this_is_wild', 'eviscerator', 'can_you_believe_it', 'never_stop', 'server_overload', 'mega_kill']);
+    expect(heard).toEqual(['youre_heating_up', 'killing_spree', 'absolutely_ruthless', 'eviscerator', 'somebody_stop_this_guy', 'never_stop', 'this_is_getting_ridiculous', 'you_are_the_final_boss']);
     // Dead: the next life's spree starts from the beginning.
     a.kill({ killer: 7, victim: ME }, 300);
     for (let i = 1; i <= 5; i++) {
       a.kill(kill({ victim: 300 + i }), 300 + i * 10);
       run(a, 300 + i * 10, 300 + i * 10 + 3);
     }
-    expect(heard.slice(8)).toEqual(['give_me_more', 'killing_spree']);
+    expect(heard.slice(8)).toEqual(['youre_heating_up', 'killing_spree']);
   });
 
   it('Double and Triple at most once a life; after that a chain is called only when it beats the life\'s best', () => {
@@ -207,7 +207,7 @@ describe('announcer', () => {
     expect(hype.length).toBeGreaterThanOrEqual(3);
     expect(lucky.heard).toContain('killing_spree');
     // The spree's own lines are never used as filler, and a filler never follows itself.
-    expect(lucky.heard.filter((l) => l === 'give_me_more' || l === 'this_is_wild')).toEqual(['give_me_more', 'this_is_wild']);
+    expect(lucky.heard.filter((l) => l === 'youre_heating_up' || l === 'absolutely_ruthless')).toEqual(['youre_heating_up', 'absolutely_ruthless']);
     const fills = lucky.heard.filter((l) => HYPE_LINES.includes(l as VoiceLine) && !STREAK_LINES_SAID.includes(l));
     expect(fills.filter((l, i) => i > 0 && l === fills[i - 1])).toEqual([]);
     // The first kill of a life is never hyped; unlucky dice, none.
@@ -216,7 +216,7 @@ describe('announcer', () => {
       unlucky.a.kill(kill({ victim: 10 + i }), i * 10);
       run(unlucky.a, i * 10, i * 10 + 3);
     }
-    expect(unlucky.heard).toEqual(['give_me_more']);
+    expect(unlucky.heard).toEqual(['youre_heating_up']);
     const first = make(0.5, 0);
     first.a.kill(kill(), 0);
     run(first.a, 0, 3);
@@ -262,6 +262,122 @@ describe('announcer', () => {
     run(a, 51, 54);
     expect(heard.filter((l) => l === 'hail_to_the_cheet').length).toBe(1);
     expect(heard.filter((l) => l === 'ten_kills_left').length).toBe(1);
+  });
+
+  it('the dozen has two lines, life by life; a chain past Server overload says one more; melee and dry spells take turns', () => {
+    const { a, heard } = make(0.5);
+    for (let life = 0; life < 2; life++) {
+      for (let i = 1; i <= 12; i++) a.kill(kill({ victim: 100 + i }), life * 200 + i * 10);
+      run(a, life * 200 + 120, life * 200 + 123);
+      a.kill({ killer: 7, victim: ME }, life * 200 + 150);
+    }
+    expect(heard.filter((l) => /guy|dozen/.test(l))).toEqual(['somebody_stop_this_guy', 'a_dozen_you_buying_in_bulk']);
+    const b = make(0.5);
+    for (let i = 0; i < 11; i++) {
+      b.a.kill(kill({ victim: 10 + i }), i * 3);
+      run(b.a, i * 3, i * 3 + 2.9);
+    }
+    expect(b.heard.filter((l) => l === 'server_overload' || l === 'brother_i_cant_count_that_high')).toEqual(['server_overload', 'brother_i_cant_count_that_high']);
+    const c = make(0.5);
+    for (let i = 0; i < 3; i++) {
+      c.a.kill({ killer: 7, victim: ME }, i * 20 + 1);
+      c.a.kill(kill({ victim: 10 + i, melee: true }), i * 20 + 10);
+      run(c.a, i * 20 + 10, i * 20 + 13);
+    }
+    expect(c.heard).toEqual(['twist_his_eggplant', 'you_brought_a_what_to_a_gunfight', 'oh_thats_just_disrespectful']);
+    const d = make(0.5);
+    for (let i = 0; i < 6; i++) {
+      d.a.kill({ killer: 7, victim: ME }, i * 10);
+      run(d.a, i * 10, i * 10 + 3);
+    }
+    expect(d.heard).toEqual(['irate_now', 'medic_actually_never_mind']);
+  });
+
+  it('a joke in place of hype where a quiet kill has one, each once a match, and never for the dead', () => {
+    const { a, heard } = make(0.5, 0);
+    const two = (t: number, k: Partial<KillInfo>) => {
+      // (Never two hype lines back to back: another between.)
+      a.flag('take', t - 30);
+      run(a, t - 30, t - 27);
+      a.kill({ killer: 7, victim: ME }, t - 25);
+      a.kill(kill({ victim: 20 }), t - 10);
+      a.kill(kill({ victim: 21, ...k }), t);
+      run(a, t, t + 4);
+      return heard.at(-1);
+    };
+    expect(two(100, { health: 0.1 })).toBe('how_are_you_still_alive');
+    expect(HYPE_LINES).toContain(two(200, { health: 0.1 }));
+    expect(two(300, { distance: 60 })).toBe('thats_going_in_the_highlight_reel');
+    expect(two(400, { explosive: true, blast: 'a' })).toBe('physics_has_left_the_building');
+    expect(two(500, { explosive: true, blast: 'b' })).toBe('somebody_check_on_that_man');
+    a.reset();
+    expect(HYPE_LINES).toContain(two(600, { health: 0 }));
+    expect(two(700, { health: 0.1 })).toBe('how_are_you_still_alive');
+  });
+
+  it('the clock: thirty and ten seconds, once each, never late', () => {
+    const { a, heard } = make(0.5);
+    for (const [left, t] of [[31, 0], [30, 1], [11, 20], [10, 21]] as const) {
+      a.clock(left, t);
+      run(a, t, t + 1);
+    }
+    expect(heard).toEqual(['thirty_seconds_remaining', 'ten_seconds_remaining']);
+    const late = make(0.5);
+    late.a.voice.freeAt = 4;
+    late.a.clock(11, 0);
+    late.a.clock(10, 1);
+    run(late.a, 1, 8);
+    expect(late.heard).toEqual([]);
+  });
+
+  it('the mode: overtime and waves as they change (not for someone joining in them), the deciding round once', () => {
+    const { a, heard } = make(0.5);
+    const at = (t: number, s: Parameters<Announcer['mode']>[0]) => {
+      a.mode(s, t);
+      run(a, t, t + 4);
+    };
+    at(0, { overtime: true });
+    expect(heard).toEqual([]);
+    a.reset();
+    at(10, {});
+    at(20, { overtime: true });
+    at(30, { overtime: true });
+    expect(heard).toEqual(['overtime_next_capture_wins']);
+    a.reset();
+    at(40, { wave: false });
+    at(50, { wave: true });
+    at(60, { wave: false });
+    at(70, { deciding: true });
+    at(80, { deciding: true });
+    expect(heard.slice(1)).toEqual(['wave_incoming', 'wave_survived', 'sudden_death']);
+  });
+
+  it('objectives go before a streak, and a callout takes the place of its kill\'s own line', () => {
+    const { a, heard } = make(0.5);
+    a.kill(kill({ headshot: true, distance: 5 }), 0);
+    a.callout('revenge', 0);
+    a.sector(0);
+    run(a, 0, 6);
+    expect(heard).toEqual(['sector_secured', 'revenge']);
+  });
+
+  it('a win from far behind is the comeback of the century; a win, or a loss, without one is not', () => {
+    const end = (behind: number, won: number | null) => {
+      const { a, heard } = make(0.5);
+      a.scores(behind, 0, false, 0, 0);
+      a.matchOver(true, false, 10, won);
+      run(a, 10, 14);
+      return heard;
+    };
+    expect(end(10, 30)).toEqual(['comeback_of_the_century']);
+    expect(end(9, 30)).toEqual(['this_is_my_rifle']);
+    expect(end(1, 3)).toEqual(['this_is_my_rifle']);
+    expect(end(20, null)).toEqual(['this_is_my_rifle']);
+  });
+
+  it('says every line it loads somewhere', () => {
+    const code = readFileSync(fileURLToPath(new URL('../src/audio/announcer.ts', import.meta.url)), 'utf8');
+    expect(ACTIVE_LINES.filter((l) => !code.includes(`'${l}'`))).toEqual([]);
   });
 
   it('falls back to the Kenney line where an owner line is not loaded, else says nothing', () => {
