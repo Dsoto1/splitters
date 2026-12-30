@@ -1,5 +1,6 @@
 import { PAD } from '../../inputMode.ts';
 import { nextInDirection, type Dir } from '../padNav.ts';
+import { nextRow } from './padRows.ts';
 import { el } from '../setupControls.ts';
 import { footer, header, kicker, lowBar, setFootKeys, title, type FootKey, type HeaderOptions } from './parts.ts';
 import type { PickList } from './pickList.ts';
@@ -92,6 +93,12 @@ export function collectionFrame(o: FrameOptions): CollectionFrame {
       if (dir === 'right' && list.atRowEnd() && ring(o.card.querySelector<HTMLElement>('.c-acts button') ?? undefined)) return;
       if (!list.move(dx, dy)) ring(nearest(others()));
       return;
+    }
+    // Up and down in the card go row by row: the sheet's "i" beside the name stands over nothing else and was passed over.
+    if (o.card.contains(at) && (dir === 'up' || dir === 'down')) {
+      const card = others().filter((e) => o.card.contains(e));
+      const i = nextRow(from!, card.map((e) => e.getBoundingClientRect()), dir);
+      if (i !== null && ring(card[i])) return;
     }
     // (Back to the tiles: over their foot line, under their tabs, left of the one shown.)
     const box = list.box.getBoundingClientRect();

@@ -13,6 +13,7 @@ import { GLASS, destructibleBox, glassBlocks, glassCracks, rayOBox, windowPanes,
 import { cloudReady } from './cloudShadows.ts';
 import { perfOn } from './perfSwitches.ts';
 import { skyReflection } from './reflections.ts';
+import { hidesShading } from './shadingVeil.ts';
 
 /**
  * How glass is drawn. Every pane in a map (glass in windows, glass blocks and
@@ -42,12 +43,24 @@ export const GLASS_CHUNK = CHUNK;
 const BAR_SHADOW_SQUARE = 64;
 /** Crack decals kept (oldest reused first). */
 const MAX_CRACKS = 192;
-/** The glass material's opacity, and the share of it a pane has in its middle and at its rim (the edge texture): about 5 % and 30 %. */
-const GLASS_ALPHA = 0.32;
-export const GLASS_MIDDLE = 0.17;
+/** The glass material's opacity, and the share of it a pane has at its rim (the edge texture): about 30 %. */
+export const GLASS_ALPHA = 0.32;
 const GLASS_RIM = 0.92;
-/** How much more opaque bulletproof glass gets until it is cracked all over: about a third in its middle then. */
-const FROST = 5;
+/**
+ * What a pane adds to what is behind it: the share of GLASS_ALPHA in its middle, and seen along it, at a flat slant, how
+ * opaque it gets and how much of the sky it mirrors. High mixes the pane in before the picture is toned (`linear`), Low
+ * and Medium after (`toned`: the middle covers about 5 %, owner, 2026-12-28): there the same little share of sunlit glass
+ * or bright sky all but hides dark leaves. So High's are smaller (FROSTED-LEAVES, docs/LOOK.md).
+ */
+export const GLASS_LOOK = {
+  toned: { middle: 0.17, opaque: 0.42, mirror: 0.55 },
+  linear: { middle: 0.05, opaque: 0.05, mirror: 0.2 },
+} as const;
+/** The share of GLASS_ALPHA bulletproof glass has in its middle once it is cracked all over: about a third then. */
+const CRACKED = 1.02;
+
+/** GLASS_LOOK's for a scene (High tones its picture as a pass of its own). */
+export const glassLook = (scene: Scene): (typeof GLASS_LOOK)['toned' | 'linear'] => GLASS_LOOK[scene.imageProcessingConfiguration.applyByPostProcess ? 'linear' : 'toned'];
 
 /** The shared glass material for a tint (one per tint per scene). */
 export function glassMaterial(scene: Scene, tint: string = GLASS.tint): StandardMaterial {
@@ -74,20 +87,24 @@ export function glassMaterial(scene: Scene, tint: string = GLASS.tint): Standard
   // order (one tint: the same result), and what is behind glass still shows through it.
   m.disableDepthWrite = true;
   // Babylon adds the Fresnel opacity on top: about nothing face on ("right"), most of the way to opaque edge on ("left").
-  m.opacityFresnelParameters = new FresnelParameters({ leftColor: new Color3(0.42, 0.42, 0.42), rightColor: new Color3(0.0, 0.0, 0.0), bias: 0, power: 3 });
+  const look = glassLook(scene);
+  m.opacityFresnelParameters = new FresnelParameters({ leftColor: new Color3(look.opaque, look.opaque, look.opaque), rightColor: new Color3(0.0, 0.0, 0.0), bias: 0, power: 3 });
   const sky = skyReflection(scene);
   if (sky) {
     m.reflectionTexture = sky;
-    // About 3 % face on (real glass is ~4 %), half a mirror at grazing angles: the sky shows in a window without hiding the room.
-    m.reflectionFresnelParameters = new FresnelParameters({ leftColor: new Color3(0.55, 0.55, 0.55), rightColor: new Color3(0.03, 0.03, 0.03), bias: 0, power: 3.6 });
+    // About 3 % face on (real glass is ~4 %), up to half a mirror at grazing angles (GLASS_LOOK): the sky shows in a window without hiding the room.
+    m.reflectionFresnelParameters = new FresnelParameters({ leftColor: new Color3(look.mirror, look.mirror, look.mirror), rightColor: new Color3(0.03, 0.03, 0.03), bias: 0, power: 3.6 });
   }
-  return m;
+  // High's corner shading is worked out from what stands behind the pane: laid over the pane's own light too, it drew
+  // the gaps between leaves into the mirrored sky, and trees looked snowed on. What a pane covers takes none.
+  return hidesShading(m);
 }
 
 /** A pane's rim: a soft frame of more opaque, darker glass (64 px, made in code once per scene). */
 function edgeTexture(scene: Scene): Texture {
   const have = scene.getTextureByName('glassEdgeTex') as Texture | null;
   if (have) return have;
+  const { middle } = glassLook(scene);
   const n = 64;
   const px = new Uint8Array(n * n * 4);
   for (let y = 0; y < n; y++) {
@@ -102,7 +119,7 @@ function edgeTexture(scene: Scene): Texture {
       px[i] = Math.round(255 * (1 - rim * 0.45));
       px[i + 1] = Math.round(255 * (1 - rim * 0.3));
       px[i + 2] = Math.round(255 * (1 - rim * 0.38));
-      px[i + 3] = Math.round(255 * (GLASS_MIDDLE + rim * (GLASS_RIM - GLASS_MIDDLE)));
+      px[i + 3] = Math.round(255 * (middle + rim * (GLASS_RIM - middle)));
     }
   }
   const tex = RawTexture.CreateRGBATexture(px, n, n, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
@@ -406,7 +423,7 @@ export class GlassVisuals {
     tmp.copyToArray(p.chunk.matrices, p.slot * 16);
     // Bulletproof glass frosts as it cracks: whiter and more opaque.
     const c = gone || p.kind !== 'reinforced' ? 0 : glassCracks(health);
-    p.chunk.colors.set([1 + c * 0.5, 1 + c * 0.5, 1 + c * 0.5, 1 + c * FROST], p.slot * 4);
+    p.chunk.colors.set([1 + c * 0.5, 1 + c * 0.5, 1 + c * 0.5, 1 + c * (CRACKED / glassLook(this.scene).middle - 1)], p.slot * 4);
     // Its sash bars go with the glass and come back with it.
     p.bars?.forEach((bar, i) => {
       const [set, k] = p.barSlots[i]!;

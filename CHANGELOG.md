@@ -15,20 +15,27 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: the memorials stand together on the central green, the bronze eagle has a stone pad by the library's walk, and low stone seats with ways between them edge the parade field where thick walls stood.
 - St. Jasper's Military Academy: the dormitories' shut rooms have solid stone walls outside, where bulletproof windows showed rooms nobody can enter. MapMaker: the Dorm Bay with two rooms shut has that as a choice, Solid wall beside Window.
 - St. Jasper's Military Academy: the officer's flat in Aldergrove Hall has its own front door upstairs, dark oak with a brass knob and a name plate. It is shut at the start; open it by hand.
+- Characters: Historical is now Icons of History (the 20 real people, oldest first) and Warriors of Time (24); every section says how many you have unlocked, with Unlocked only, Recently unlocked and Random favourite, and Billy and Suzy FunFun lead to each other.
+- Match Setup: Deathmatch and Elimination each offer Free-for-All and Teams on one line, and changing the layout keeps you in the same game. Last Man Standing is now listed as Elimination, Free-for-All.
 - St. Jasper's Military Academy: at Aldergrove Hall's north arch the deep slot beside the stair is closed by a wall, and the pale stones of the arch sit without gaps.
 - St. Jasper's Military Academy: Aldergrove Hall's front and long wing are in warm buff limestone, under the same pale bands and red brick; inside it is as before. MapMaker: the dorm bays and the Stair End Bay with the tower have that as a choice, Stone outside.
 - St. Jasper's Military Academy: the glass of the ten banner lamps and of the globes on the gate piers glows from dusk to dawn, as the street lamps' does. By day it is as before.
 - St. Jasper's Military Academy: the refectory's four academy banners, purple and white, hang beside the bay windows; the old red ones were hidden inside the wall. MapMaker's Refectory Bay has them too.
 - St. Jasper's Military Academy: Harlan Pryce's centre stair turns left at a landing on both climbs, so the entrance's arch is free and the seats stand under the upper flight. MapMaker: the Barracks Centre has that as a choice, and the Side Stair comes turning left too.
+- The Battle Axe is an axe only: its trigger swings it, as hard as before (85 damage and a shove). The gun in its haft, its shells and its reload are gone, for bots too. The Blunderbuss stays a weapon of its own.
+- The Battle Axe is held and swung in both hands, fists closed round the haft, in your own view and on other players: back over the shoulder, then chopped down ahead.
 - MapMaker: five pieces for a manor. A wall bookcase as high as a storey, a ladder to lean on it, a great chandelier whose candles glow at night, a longcase clock, and long curtains tied back.
 - MapMaker: the Gym Front's roof can end at its round corner tower, with a dark metal flashing, where its corner stuck out past the stone. The roof end is also a piece by itself, for either side.
 - MapMaker: a new door is opened and shut by hand, with Use; one that opens by itself is the Sensor door in a doorway's Kind list. Pieces with doors have a choice for it. Doors on maps you have made stay as they are.
 - MapMaker: stone seating in curved sections that join round one centre, a Fountain Corner whose three tiers bend round its fountain, and a town fountain with round seating placed as one.
 - MapMaker: Dyed Cloth also comes with a pale toothed band near its foot, in indigo, madder red and weld yellow.
+- The support hand closes round a Foregrip, Titan Grip or Angled Grip, and round the front grip that the Submachine Gun, Rocket Launcher, Swarm Launcher and Flak Cannon have of their own, instead of cupping the gun behind them. On a bare Assault Rifle it holds the handguard clear of the magazine.
 - MapMaker: new hanging pieces, 1 m and 2 m wide: a leaf edge for roofs (green palm, dry palm, thatch) that joins without a seam, dyed cloth in soft folds that takes a tint, and vine strands without a net.
 - Bots no longer walk up to a secret bookcase or sliding wall that has shut, on maps with 14 or more glass panes.
 - MapMaker: five pieces for a manor. A wall bookcase as high as a storey, a ladder to lean on it, a great chandelier whose candles glow at night, a longcase clock, and long curtains tied back.
 - MapMaker: a River Canoe, 5.6 m long, empty or loaded with dyed cloth. You can jump into it.
+- MapMaker: Dyed Cloth also comes with a pale toothed band near its foot, in indigo, madder red and weld yellow.
+- Bots no longer walk up to a secret bookcase or sliding wall that has shut, on maps with 14 or more glass panes.
 - MapMaker: two pieces for jungle maps. The Buttressed Root stands round any tree, or alone as a hollow stump. The Temple Panel is a carved wall panel with a serpent or a sun, painted or in plain stone.
 - MapMaker: the Far Planet, a blue planet to stand past the edge of a map in space, with clouds, a dark side and a bright rim.
 - Bots on their last magazine head for an ammo box within reach instead of wandering past it, and no longer stop at every box for a pistol, a gun still a third full, or with an enemy just out of sight.
@@ -68,6 +75,7 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: sixteen of its ways in have doors that really open and shut, by themselves or by hand: oak at the halls' ends, red under the chapel's porch, a round one at Aldergrove, glazed ones with push bars at the pool's locker room, the health center and the post office.
 - MapMaker: the Dorm Entry Bay can have a round oak door that opens by itself (Way in, Round door).
 - After an update that changes a gun, your next visit downloads that gun alone, not every gun of your match again (about 4 MB on St. Jasper's instead of 32).
+- High: trees seen through a window are green instead of whitish, and windows are clearer, most of all at a slant.
 - The room furniture (armchairs, sofas, chairs, desks, tables, bookcases, cabinets, wall shelves, bins, beds) is drawn again: rounded cushions, turned and tapered legs, panelled drawers and doors; their looks differ in form too. Size and cover are as before.
 - Burned-out camp fires, coolant pipes, support trusses, station columns, frame modules and stacked coins are drawn again: field stones and charred logs, bolted flanges, rolled steel beams, thin coins. Size and cover are as before.
 - Street lamps and lantern posts, toilets, candles and the stone cross are drawn again: turned cast iron, round porcelain, wax that ran, carved stone. Size, light and cover are as before.
