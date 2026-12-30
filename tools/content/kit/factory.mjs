@@ -4,6 +4,8 @@
 
 import { rng } from '../env/rng.mjs';
 import { noise3 } from '../env/noise.mjs';
+import { spun } from './house.mjs';
+import { sheet, tube } from './vessel.mjs';
 import { Mesh, box, clamp01, groundShade, hex, mix3, quadN, scale3, standIn } from './geom.mjs';
 
 const lerp = (p, q, t) => p + (q - p) * t;
@@ -86,11 +88,28 @@ export function conveyorMesh(seed, size, g, look, level) {
       for (let i = 0; i < panels; i++) {
         const xa = lerp(-xe, xe, i / panels) + 0.05;
         const xb2 = lerp(-xe, xe, (i + 1) / panels) - 0.05;
-        box(m, [xa, 0.1, s > 0 ? zs : -zs - 0.008], [xb2, yb - 0.08, s > 0 ? zs + 0.008 : -zs], painted(skirtC, 1 + r.jitter(0.05)), [s > 0 ? 'nz' : 'pz']);
+        const [c, dark] = [painted(skirtC, 1.12 + r.jitter(0.06)), scale3(skirtC, 0.3)];
+        // A pressed cover: its edges turned back to the base, air slots in every other one, a screw in each corner.
+        const [ya, yc, z0, z1] = [0.1, yb - 0.08, s * zs, s * (zs + 0.012)];
+        const [O, I] = [[[xa, ya], [xb2, ya], [xb2, yc], [xa, yc]], [[xa + 0.016, ya + 0.016], [xb2 - 0.016, ya + 0.016], [xb2 - 0.016, yc - 0.016], [xa + 0.016, yc - 0.016]]];
+        quadN(m, ...I.map(([x, y]) => [x, y, z1]), [0, 0, s], c);
+        for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; quadN(m, [...O[k], z0], [...O[j], z0], [...I[j], z1], [...I[k], z1], [k === 1 ? 1 : k === 3 ? -1 : 0, k === 2 ? 1 : k === 0 ? -1 : 0, s * 0.6], c); }
+        if (i % 2) for (let k = 0; k < 4; k++) { const y = lerp(ya, yc, 0.52) + k * 0.034; quadN(m, [xa + 0.2, y, z1 + s * 0.0015], [xb2 - 0.2, y, z1 + s * 0.0015], [xb2 - 0.2, y + 0.013, z1 + s * 0.0015], [xa + 0.2, y + 0.013, z1 + s * 0.0015], [0, 0, s], dark); }
       }
   }
   // The side frames, the full length.
-  for (const s of [-1, 1]) box(m, [-w / 2, y0, s > 0 ? zi : -zf], [w / 2, y1, s > 0 ? zf : -zi], painted(paint), ['ny']);
+  for (const s of [-1, 1]) {
+    if (!fine) { box(m, [-w / 2, y0, s > 0 ? zi : -zf], [w / 2, y1, s > 0 ? zf : -zi], painted(paint), ['ny']); continue; }
+    // Rolled steel: a flange along its head and its foot, the web between set in; from the side one sees both.
+    const [c, web] = [painted(paint), painted(paint, 0.86)];
+    const [a, b, cut] = [y0 + 0.035, y1 - 0.045, 0.02];
+    const at = (y, i) => [[-w / 2, y, s * (zf - i)], [w / 2, y, s * (zf - i)]];
+    const rows = [[y0, 0], [a, 0], [a + 0.008, cut], [b - 0.008, cut], [b, 0], [y1 - 0.01, 0], [y1, 0.01]];
+    rows.slice(1).forEach(([y, i], k) => { const [y2, i2] = rows[k]; const [p, q] = [at(y2, i2), at(y, i)]; quadN(m, p[0], p[1], q[1], q[0], [0, i > i2 ? 1 : i < i2 ? -1 : 0, s], k === 2 ? web : c); });
+    quadN(m, [-w / 2, y1, s * (zf - 0.01)], [w / 2, y1, s * (zf - 0.01)], [w / 2, y1, s * zi], [-w / 2, y1, s * zi], [0, 1, 0], c);
+    quadN(m, [-w / 2, by - 0.04, s * zi], [w / 2, by - 0.04, s * zi], [w / 2, y1, s * zi], [-w / 2, y1, s * zi], [0, 0, -s], web);
+    for (const e of [-1, 1]) quadN(m, [e * w / 2, y0, s * zi], [e * w / 2, y0, s * zf], [e * w / 2, y1, s * zf], [e * w / 2, y1, s * zi], [e, 0, 0], web);
+  }
   // The belt: its top in three strips (the middle one scuffed), round the end drums.
   const scuff = look.scuff ?? 0;
   const beltAt = (k) => {
@@ -125,7 +144,11 @@ export function conveyorMesh(seed, size, g, look, level) {
   const gt = 0.02;
   for (const s of sides) {
     const gc = painted(guideC);
-    box(m, [-w / 2 + 0.08, h - 0.04, s * gz - gt], [w / 2 - 0.08, h, s * gz + gt], gc, fine ? [] : ['ny', 'px', 'nx']);
+    if (!fine) box(m, [-w / 2 + 0.08, h - 0.04, s * gz - gt], [w / 2 - 0.08, h, s * gz + gt], gc, ['ny', 'px', 'nx']);
+    else { // A tube, bent down into the frame at both ends.
+      const [xr, z] = [w / 2 - 0.08, s * gz];
+      tube(m, [[-xr, y1 - 0.01, z], [-xr, h - 0.075, z], [-xr + 0.055, h - gt, z], [xr - 0.055, h - gt, z], [xr, h - 0.075, z], [xr, y1 - 0.01, z]], gt, 6, gc, { up: [0, 0, 1], phase: Math.PI / 2 });
+    }
     const posts = Math.max(2, Math.round((w - 0.4) / (g.posts ?? 0.8)) + 1);
     for (let i = 0; i < posts; i++) {
       const x = lerp(-w / 2 + 0.2, w / 2 - 0.2, i / (posts - 1));
@@ -136,16 +159,27 @@ export function conveyorMesh(seed, size, g, look, level) {
   // The control box on the front, by the drive end; a stop button on it (paint, not a lamp).
   const boxC = hex(look.box ?? '#c9a227');
   const xc = xe - 0.75;
-  box(m, [xc, 0.2, zs], [xc + 0.4, yb - 0.06, d / 2 - 0.008], painted(boxC), ['nz', ...(fine ? [] : ['ny'])]);
+  if (!fine) box(m, [xc, 0.2, zs], [xc + 0.4, yb - 0.06, d / 2 - 0.008], painted(boxC), ['nz', 'ny']);
   if (fine) {
-    box(m, [xc + 0.15, 0.34, d / 2 - 0.008], [xc + 0.25, 0.44, d / 2], scale3(hex('#8f2a22'), 1), ['nz']);
+    // Its door with the edges cut, a dark panel with two switches, a round stop.
+    const [z0, z1] = [zs, d / 2 - 0.012];
+    const [ya, yc, e] = [0.2, yb - 0.06, 0.016];
+    const bc = painted(boxC);
+    const [O, I] = [[[xc, ya], [xc + 0.4, ya], [xc + 0.4, yc], [xc, yc]], [[xc + e, ya + e], [xc + 0.4 - e, ya + e], [xc + 0.4 - e, yc - e], [xc + e, yc - e]]];
+    quadN(m, ...I.map(([x, y]) => [x, y, z1]), [0, 0, 1], bc);
+    for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; const n = [k === 1 ? 1 : k === 3 ? -1 : 0, k === 2 ? 1 : k === 0 ? -1 : 0, 0]; quadN(m, [...O[k], z0], [...O[j], z0], [...O[j], z1 - e], [...O[k], z1 - e], n, bc); quadN(m, [...O[k], z1 - e], [...O[j], z1 - e], [...I[j], z1], [...I[k], z1], [n[0], n[1], 1], bc); }
+    const flat = (x0, y0b, x1, y1b, z, c) => quadN(m, [x0, y0b, z], [x1, y0b, z], [x1, y1b, z], [x0, y1b, z], [0, 0, 1], c);
+    flat(xc + 0.06, yc - 0.13, xc + 0.34, yc - 0.05, z1 + 0.0015, scale3(hex('#25272a'), 1));
+    for (const x of [0.1, 0.17]) flat(xc + x, yc - 0.105, xc + x + 0.03, yc - 0.075, z1 + 0.003, hex('#7d8083'));
+    spun(m, [xc + 0.27, yc - 0.21, z1], [0, 0, 1], [[0.022, 0], [0.034, 0.005], [0.034, 0.0095], [0, 0.012]], 8, () => hex('#8f2a22'));
     // Roller bearings along the frames, and the drums' bearing housings at the ends, which reach the edge.
     const n = Math.max(2, Math.round((xe * 2 - 0.5) / (g.idlers ?? 0.42)));
     const steel = painted(hex('#8b8d8f'), 0.8);
     for (const s of [-1, 1]) {
       for (let i = 0; i < n; i++) {
         const x = lerp(-xe + 0.25, xe - 0.25, i / (n - 1));
-        box(m, [x - 0.028, by - 0.085, s > 0 ? zf : -zf - 0.014], [x + 0.028, by - 0.03, s > 0 ? zf + 0.014 : -zf], steel, [s > 0 ? 'nz' : 'pz']);
+        const [cy, z] = [by - 0.075, s * (zf - 0.0185)];
+        sheet(m, Array.from({ length: 6 }, (_, k) => [x + 0.024 * Math.cos((k * Math.PI) / 3), cy + 0.024 * Math.sin((k * Math.PI) / 3), z]), [0, 0, s], steel);
       }
       for (const e of [-1, 1]) box(m, [e * xe - 0.07, by - rd - 0.07, s > 0 ? zf : -d / 2], [e * xe + 0.07, by - rd + 0.07, s > 0 ? d / 2 : -zf], painted(legC, 0.75), [s > 0 ? 'nz' : 'pz']);
     }

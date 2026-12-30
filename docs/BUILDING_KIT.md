@@ -2215,6 +2215,12 @@ template automatically.
   where. Against a wall, the prop stands at its foot. Ctrl (or Shift) places it off the grid.
 - **Stand against walls** (above the props; off until ticked): a prop held at a wall turns its back to it and stands flat
   against it, in a corner against both walls. R turns it from there by quarters, Ctrl frees it.
+- **Hang on walls** (above the props; off until ticked; 2026-12-30, DYERS-TOOLS E, `editor/wallHang.ts`): a wall piece goes
+  on the wall where you point, its flat back on it and its middle at the pointer, over floor, water or nothing. A click
+  hangs one; a drag along the wall hangs a row, side by side, one undo step on letting go. The row ends where the wall
+  does, at 40, or when the map is full, and says so. A wall piece is upright and flat (banners, boards, shutters, fences),
+  or slender with nothing to bump into (awnings, vine curtains); everything else is placed as ever. They are saved as
+  ordinary props. Every piece hangs by the catalogue's own rule: its flat back at -z, its foot at 0, its box filled.
 - **Randomise** (above the props in Dress → Props, Ground → Cover and Game → Vehicles; off by default): each prop you
   place gets a random turn, size and variant within the ranges you pick, the preview showing the next one.
 - **Turning by mouse.** With Select, drag the yellow ring round the selection's gizmo: it turns by the selected

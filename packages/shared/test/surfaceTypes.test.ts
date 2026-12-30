@@ -250,7 +250,9 @@ describe('surface types: the cast-iron lamp posts under fire', () => {
     return { to, struck: to[0] < 6, passed: shot.pn, grazing: n ? Math.asin(Math.min(1, Math.abs(dir.x * n.x + dir.y * n.y + dir.z * n.z))) : Math.PI / 2 };
   }
 
-  it.each([['prop.lightpost', 'kit.lamp.post', 0.3], ['prop.lightpost_double', 'kit.lamp.post_double', 0]] as const)('%s and %s: straight and grazing rounds end at the same place, none goes through, none glances off', (old, ours, z) => {
+  // The single post is fluted (kit refresh, wave 6): in its grooves a round ends up to 3.5 cm off, and every face of a flute stands steep to
+  // the round, so none grazes it. The double one's shaft is round and plain: that one has the grazing hits.
+  it.each([['prop.lightpost', 'kit.lamp.post', 0.3, 0.035, 0], ['prop.lightpost_double', 'kit.lamp.post_double', 0, 0.03, 11]] as const)('%s and %s: straight and grazing rounds end at the same place, none goes through, none glances off', (old, ours, z, apart, grazes) => {
     expect(propClass(ours)).toBe(propClass(old));
     expect(MATERIAL_BALLISTICS[propClass(ours)].ricochet).toBe(0);
     let both = 0;
@@ -263,11 +265,11 @@ describe('surface types: the cast-iron lamp posts under fire', () => {
       if (b.struck && b.grazing < RICOCHET_MAX_ANGLE) grazed++;
       if (!a.struck || !b.struck) continue;
       both++;
-      expect(Math.hypot(a.to[0] - b.to[0], a.to[1] - b.to[1], a.to[2] - b.to[2]), where).toBeLessThan(0.03);
+      expect(Math.hypot(a.to[0] - b.to[0], a.to[1] - b.to[1], a.to[2] - b.to[2]), where).toBeLessThan(apart);
     }
     // (As armour plate, one in five of the grazing ones glanced off.)
     expect(both).toBeGreaterThan(120);
-    expect(grazed).toBeGreaterThan(10);
+    expect(grazed).toBeGreaterThanOrEqual(grazes);
   });
 
   it('a hit on one leaves the mark, the sparks and the sound of plate, where the old one was drawn as concrete', () => {

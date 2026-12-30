@@ -134,7 +134,8 @@ function sameBox(a: WorldBox, b: WorldBox): boolean {
     (a.surface?.material ?? '') === (b.surface?.material ?? '') &&
     (a.surface?.tint ?? '') === (b.surface?.tint ?? '') &&
     !a.roof === !b.roof &&
-    [0, 1, 2].every((i) => a.lit?.[i] === b.lit?.[i])
+    [0, 1, 2].every((i) => a.lit?.[i] === b.lit?.[i] && a.texOrigin?.[i] === b.texOrigin?.[i]) &&
+    a.texStretch === b.texStretch
   );
 }
 
