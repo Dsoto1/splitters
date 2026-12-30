@@ -70,10 +70,13 @@
       "locomotive": 320000, "passenger": 255000, "hopperwagon": 187000, "containercar": 231000, "tankcar": 218000, "diesel": 256000, "metrocar": 207000, "lightwagon": 164000,
       "storagetank": 200000, "watertower": 200000, "armytruck": 200000
     },
-    "triangles": { "toplantern": [720, 200, 72], "streetlamp": [800, 220, 90], "steelframe": [1600, 200, 150], "shaftcolumn": [800, 280, 50], "pipesection": [1300, 264, 80], "hearth": [900, 150, 60], "coinpile": [1500, 240, 60], "railpanel": [190, 44, 38], "framestand": [240, 90, 56], "transitcase": [480, 112, 20], "cargobox": [616, 74, 12], "hoopvessel": [1220, 334, 92], "muckskip": [612, 120, 58], "portalframe": [684, 180, 112],
+    "triangles": {
+      "boxtruck": [1800, 560, 330],
+      "bookwall": [1200, 400, 180], "curtains": [1000, 260, 90], "longcaseclock": [300, 200, 100], "libraryladder": [160, 140, 60], "manorchandelier": [900, 450, 380],
+      "toplantern": [720, 200, 72], "streetlamp": [800, 220, 90], "steelframe": [1600, 200, 150], "shaftcolumn": [800, 280, 50], "pipesection": [1300, 264, 80], "hearth": [900, 150, 60], "coinpile": [1500, 240, 60], "railpanel": [190, 44, 38], "framestand": [240, 90, 56], "transitcase": [480, 112, 20], "cargobox": [616, 74, 12], "hoopvessel": [1220, 334, 92], "muckskip": [612, 120, 58], "portalframe": [684, 180, 112],
       "rangehood": [1400, 60], "washstation": [900, 420, 200], "prepthings": [900, 300], "coldroom": [1500, 800, 200], "deliverycorner": [480, 250, 120],
       "leafedge": [390, 255, 66], "dyecloth": [475, 130, 4], "vinestrands": [650, 255, 140],
-      "buttressroot": [1700, 660, 220], "templepanel": [900, 420, 140], "planet": [9000],
+      "buttressroot": [1700, 660, 220], "canoe": [1500, 420, 190], "templepanel": [900, 420, 140], "planet": [9000],
       "pointedwindow": [1700, 900, 420], "balustrade": [2600, 1300, 220],
       "rubble": [340, 170, 80], "brickrubble": [420, 88, 80], "castblock": [220, 12], "brokenbarrier": [440, 40, 32], "stonealtar": [800, 166, 90], "stoutcolumn": [600, 104], "hangingmoss": [820, 52, 14],
       "television": [700, 200, 90], "widerug": [700, 200, 60], "pail": [700, 260, 80], "cornerdesk": [500, 200, 160], "taverntable": [900, 320, 160],
