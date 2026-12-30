@@ -388,7 +388,7 @@ describe('the prop groups we ship (content/setpieces/groups.json)', () => {
     expect(Math.max(...at.map((b) => b.z1))).toBeGreaterThan(INNER - 0.01);
     expect(Math.min(...at.map((b) => b.y0))).toBeGreaterThanOrEqual(0);
     at.forEach((a, i) => at.slice(i + 1).forEach((b, k) => {
-      const [p, q] = [things[i]!, things[i + 1 + k]!];
+      const [p, q] = [things[i]!, things[i + 1 + k]!].map((e) => e as Extract<MapEntity, { kind: 'prop' }>) as [Extract<MapEntity, { kind: 'prop' }>, Extract<MapEntity, { kind: 'prop' }>];
       if (p.model === ROUND || q.model === ROUND) {
         // Slices of one ring: their rectangles cross, the slices meet face to face (tools/content/test/roundTiers.test.mjs), and what they stand round
         // keeps inside the first tier's front, 6.6 m from the centre.
