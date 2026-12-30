@@ -202,6 +202,18 @@ export function hiddenStep(step: AnimStep): AnimStep {
   return LADDER.get(step.detail)![Math.max(HIDDEN_RUNG, rungOf(step))]!;
 }
 
+/**
+ * The step of a character just out from behind a wall and neither near nor aimed at: posed at once, the fingers as they last
+ * closed. Never `coarse`, however far off: that keeps the arms of the last full grip, which may be a second old, and the gun
+ * would point where it aimed then (up to 30 cm out at 40 m, a hand off it).
+ */
+const OUT_FAR: AnimStep = { ms: 0, frames: 1, detail: 'cached', smooth: false };
+
+/** The step of a character just out from behind a wall: near or aimed at (`close`), in full. */
+export function outStep(close: boolean): AnimStep {
+  return close ? EVERY_FRAME : OUT_FAR;
+}
+
 /** Ascending numbers (a sort's compare, made once). */
 export const byNumber = (a: number, b: number): number => a - b;
 
