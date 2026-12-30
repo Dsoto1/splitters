@@ -12965,6 +12965,7 @@ async function offlineFlow(browser) {
     return {
       mode: window.__front.setup.mode,
       row: seen('change-mode') && document.querySelector('#change-mode b')?.textContent,
+      form: document.querySelector('#setup-form .on')?.dataset.mode,
       win: seen('arcade-score') && seen('arcade-minutes'),
       variants: !!document.querySelector('#match-setup .pane-match #setup-variants'),
       party: !document.querySelector('#match-setup .pane-match #setup-party') && !!document.querySelector('#match-setup .pane-presets #setup-party'),
@@ -12973,10 +12974,10 @@ async function offlineFlow(browser) {
       foot: ['arcade-where', 'arcade-spectate', 'arcade-start'].every((id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return !!r && r.height > 0 && r.bottom <= innerHeight; }) && !document.querySelector('.d-foot #setup-saved-items') && document.getElementById('arcade-offline')?.textContent === 'Offline' && document.getElementById('arcade-host')?.textContent === 'Host online',
     };
   });
-  check(top.mode === `core.${nextMode}` && top.row === (nextMode === 'tdm' ? 'Team Deathmatch' : 'Deathmatch') && top.win && top.variants && top.party && top.sizes >= 2 && top.tabs.join() === 'match,bots,rules,presets' && top.foot, `taking a mode keeps the mode and what wins in view, with the sizes in one press; the variants in the same tab, Party presets only in the Presets tab; four tabs (no Players: the couch screen took it) and the foot: Offline / Host online beside Spectate, and Start match, no saved setups there (${JSON.stringify(top)})`);
+  check(top.mode === `core.${nextMode}` && top.row === 'Deathmatch' && top.form === `core.${nextMode}` && top.win && top.variants && top.party && top.sizes >= 2 && top.tabs.join() === 'match,bots,rules,presets' && top.foot, `taking a mode keeps the mode and what wins in view, with the sizes in one press; the variants in the same tab, Party presets only in the Presets tab; four tabs (no Players: the couch screen took it) and the foot: Offline / Host online beside Spectate, and Start match, no saved setups there (${JSON.stringify(top)})`);
   // The modes the map plays, one press each under the one picked: the one pressed is picked and lit, and keeps the focus; the
   // Start button says at once what it starts.
-  const modesNow = () => page.evaluate(() => ({ mode: window.__front.setup.mode, plays: window.__front.currentMap().modes.length, row: [...document.querySelectorAll('#setup-modes button')].map((b) => `${b.dataset.mode}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`), focus: document.activeElement?.id ?? '', lines: new Set([...document.querySelectorAll('#setup-modes button')].map((b) => Math.round(b.getBoundingClientRect().top))).size, start: document.querySelector('#arcade-start .d-sum')?.textContent ?? '' }));
+  const modesNow = () => page.evaluate(() => ({ mode: window.__front.setup.mode, plays: new Set(window.__front.currentMap().modes.map((m) => (m === 'core.tdm' ? 'core.deathmatch' : m === 'core.elim' ? 'core.lastman' : m))).size, row: [...document.querySelectorAll('#setup-modes button')].map((b) => `${b.dataset.mode}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`), focus: document.activeElement?.id ?? '', lines: new Set([...document.querySelectorAll('#setup-modes button')].map((b) => Math.round(b.getBoundingClientRect().top))).size, start: document.querySelector('#arcade-start .d-sum')?.textContent ?? '' }));
   const modes0 = await modesNow();
   await page.click(`#setup-mode-${nextMode === 'tdm' ? 'deathmatch' : 'tdm'}`);
   const modes1 = await modesNow();

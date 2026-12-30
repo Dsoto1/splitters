@@ -275,6 +275,10 @@ nothing at 65 %, downwards from nothing at 12 % to all of it at the lower edge. 
 line of 3; its corner 41.6 × 34 with the tick 15.9 × 8.6; sign and name 1.5 further in; the picture at 0.88 with half the shade from the left.
 The card is `#1f2839`, its picture 419 high, whole down to 60 % of that and gone at its end; over it the group's word is 17.8, the maps 16.
 
+### Deathmatch and Elimination (owner, 30 Dec 2026)
+
+Two games, each played as a Free-for-All or in Teams: Deathmatch (`core.deathmatch`, `core.tdm`) and Elimination (`core.lastman`, `core.elim`). Only the lists say so (`design/modeFamilies.ts`): every mode keeps its id, rules, picture, stats and words in a match. The row of modes has each game once (`#setup-family-…`); how it is played stands at the end of the mode's own line (`#setup-form`, a line of its own on a phone held upright). A side the map can't play is off with the reason, a locked one says how it opens. A press on a game's name picks teams from a team mode, else the Free-for-All. A layout of the other kind stays in the game that is set up; other modes go to Deathmatch as before. Change Mode has all four tiles, the two of a game side by side.
+
 ### What Change Mode does
 
 A page of Match Setup, not a screen of its own (`design/modeBrowser.ts`, a file loaded as the pointer or the focus comes to ALL MODES, which said CHANGE MODE until 27 December):

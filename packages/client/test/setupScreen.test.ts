@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { ArcadeMap, FootParts, FrontEnd, SetupParts } from '../src/frontend/frontEnd.ts';
 import type { MatchSetupView } from '../src/frontend/design/matchSetup.ts';
 import { MODES } from '../src/frontend/design/modeBrowser.ts';
+import { otherSide } from '../src/frontend/design/modeFamilies.ts';
 import { setCouchSeats } from '../src/couchSeats.ts';
 import { mapDefaultSetup } from '../src/frontend/quickPlay.ts';
 import type { SetupKit } from '../src/frontend/setupControls.ts';
@@ -330,13 +331,13 @@ it('the modes the map plays are one press each under the one picked, in the same
   const row = (modes: GameMode[], mode: GameMode) => firstTab(worded(1, mode, {}, { modes, kit: parts.DESIGN_KIT, menu })).querySelector('#setup-modes');
   const all: GameMode[] = ['core.discs', 'core.roulette', 'core.zombies', 'core.coop', 'core.breakthrough', 'core.hostage', 'core.bomb', 'core.lastman', 'core.elim', 'core.forts', 'core.koth', 'core.ctf', 'core.tdm', 'core.deathmatch'];
   const whole = row(all, 'core.tdm')!;
-  expect(whole.children.map((b) => (b as El).textContent)).toEqual(['DM', 'TDM', 'CTF', 'King', 'Forts', 'Elim', 'Last', 'Bomb', 'Hostage', 'Break', 'Co-op', 'Zombies', 'Roulette', 'Discs']);
+  expect(whole.children.map((b) => (b as El).textContent)).toEqual(['DM', 'CTF', 'King', 'Forts', 'Elim', 'Bomb', 'Hostage', 'Break', 'Co-op', 'Zombies', 'Roulette', 'Discs']);
   // (The order of Change Mode's page, whatever order the map's file has them in.)
-  expect(whole.children.map((b) => (b as El).dataset.mode)).toEqual(MODES.map((m) => m.mode));
-  expect(whole.children.map((b) => (b as El).getAttribute('aria-pressed')).indexOf('true')).toBe(1);
+  expect(whole.children.map((b) => (b as El).dataset.mode)).toEqual(MODES.map((m) => m.mode).filter((m) => m !== 'core.deathmatch' && m !== 'core.lastman'));
+  expect(whole.children.map((b) => (b as El).getAttribute('aria-pressed')).indexOf('true')).toBe(0);
   const three = row(['core.forts', 'core.ctf', 'core.tdm'], 'core.ctf')!;
   const [tdm, ctf, forts] = three.children as El[];
-  expect([tdm!.getAttribute('aria-label'), ctf!.classList.contains('on'), forts!.getAttribute('aria-label')]).toEqual(['TDM: Team Deathmatch', true, 'Forts: Fort Wars, locked: Win 3 Capture the Flag matches']);
+  expect([tdm!.getAttribute('aria-label'), ctf!.classList.contains('on'), forts!.getAttribute('aria-label')]).toEqual(['DM: Deathmatch', true, 'Forts: Fort Wars, locked: Win 3 Capture the Flag matches']);
   // (A finger's tap picks: only what is locked says more to it.)
   expect([tdm!.dataset.tipTouch, forts!.dataset.tipTouch]).toEqual(['none', undefined]);
   ctf!.click();
@@ -345,6 +346,58 @@ it('the modes the map plays are one press each under the one picked, in the same
   tdm!.click();
   expect(setMode.mock.calls).toEqual([['core.tdm']]);
   expect(row(['core.tdm'], 'core.tdm')).toBeNull();
+});
+
+it('Deathmatch and Elimination are one press each, Free-for-All or Teams on the mode’s own line; what the map can’t play or is still locked says why', () => {
+  const setMode = vi.fn();
+  const setStatus = vi.fn();
+  const shut = (_: string, id: string) => (id === 'core.elim' ? 'Reach level 4' : null);
+  const tab = (modes: GameMode[], mode: GameMode, menu = {}) => firstTab(worded(1, mode, {}, { modes, kit: parts.DESIGN_KIT, menu: { setMode, setStatus, ...menu } }));
+  const all: GameMode[] = ['core.deathmatch', 'core.tdm', 'core.ctf', 'core.lastman', 'core.elim'];
+  const said = (b: El) => [b.dataset.mode, b.textContent, b.getAttribute('aria-pressed'), b.getAttribute('aria-disabled')];
+  const form = (pane: El) => pane.querySelector('#setup-form')?.children as El[] | undefined;
+  expect(form(tab(all, 'core.tdm'))!.map(said)).toEqual([['core.deathmatch', 'Free-for-All', 'false', null], ['core.tdm', 'Teams', 'true', null]]);
+  const last = tab(all, 'core.lastman');
+  expect([last.querySelector('#change-mode b')!.textContent, last.querySelector('#change-mode')!.getAttribute('aria-label')]).toEqual(['Elimination', 'Game mode: Elimination: Free-for-All. All modes']);
+  expect(form(last)!.map(said)).toEqual([['core.lastman', 'Free-for-All', 'true', null], ['core.elim', 'Teams', 'false', null]]);
+  form(last)![1]!.click();
+  expect(setMode.mock.lastCall).toEqual(['core.elim']);
+  // From a team mode a family is picked in teams, from a free-for-all as one.
+  const family = (mode: GameMode, id: string, menu = {}) => tab(all, mode, menu).querySelector(`#setup-family-${id}`)!.dataset.mode;
+  expect([family('core.ctf', 'elimination'), family('core.tdm', 'elimination'), family('core.deathmatch', 'elimination'), family('core.elim', 'deathmatch')]).toEqual(['core.elim', 'core.elim', 'core.lastman', 'core.tdm']);
+  // Teams still to unlock: the family opens as a Free-for-All, and Teams says how.
+  expect(family('core.tdm', 'elimination', { lockHint: shut, unlockLock: shut })).toBe('core.lastman');
+  setMode.mockClear();
+  const locked = form(tab(all, 'core.lastman', { lockHint: shut, unlockLock: shut }))![1]!;
+  locked.click();
+  expect([locked.getAttribute('aria-label'), setMode.mock.calls, setStatus.mock.lastCall]).toEqual(['Elimination: Teams, locked: Reach level 4', [], ['Reach level 4']]);
+  // A map with one of the two: the other stands there, off, with the reason. Other modes have no such line.
+  const off = form(tab(['core.ctf', 'core.elim'], 'core.elim'))![0]!;
+  expect([off.getAttribute('aria-disabled'), off.dataset.tip]).toEqual(['true', expect.stringContaining('doesn’t play Elimination as a Free-for-All')]);
+  expect(form(tab(all, 'core.ctf'))).toBeUndefined();
+});
+
+it('a layout keeps to the game that is set up: Elimination stays Elimination, other modes go to Deathmatch', () => {
+  const press = (modes: GameMode[], mode: GameMode, label: string, shut: string | null = null) => {
+    let next = mode;
+    const change = (f: (x: MatchSetup) => void) => {
+      const x = { ...p.s };
+      f(x);
+      next = x.mode;
+    };
+    const p = worded(1, mode, {}, { modes, kit: parts.DESIGN_KIT, menu: { change, unlockLock: (_: string, id: string) => (id === shut ? 'Reach level 4' : null) } });
+    const chip = p.sixSizes.find((c) => c.label === label);
+    chip?.press();
+    return [next, chip?.off ?? null];
+  };
+  const all: GameMode[] = ['core.deathmatch', 'core.tdm', 'core.ctf', 'core.lastman', 'core.elim', 'core.roulette'];
+  expect([press(all, 'core.lastman', '4v4'), press(all, 'core.deathmatch', '4v4'), press(all, 'core.roulette', '4v4')]).toEqual([['core.elim', null], ['core.tdm', null], ['core.tdm', null]]);
+  // (Deathmatch in teams is there, but it is another game.)
+  expect(press(['core.tdm', 'core.lastman'], 'core.lastman', '4v4')).toEqual(['core.lastman', 'This map doesn’t play Elimination in Teams.']);
+  expect(press(all, 'core.lastman', '4v4', 'core.elim')).toEqual(['core.lastman', 'Reach level 4']);
+  // The other way, from teams to everyone for themselves.
+  const side = (mode: GameMode, pool: GameMode[]) => otherSide(mode, 'ffa', pool);
+  expect([side('core.elim', all), side('core.tdm', all), side('core.ctf', all), side('core.elim', ['core.deathmatch']), side('core.ctf', ['core.roulette'])]).toEqual(['core.lastman', 'core.deathmatch', 'core.deathmatch', null, 'core.roulette']);
 });
 
 it('Q and E step the modes as they stand on the page, whatever order the map has them in', () => {

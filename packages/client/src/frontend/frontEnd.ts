@@ -161,6 +161,7 @@ import { HOME_ART } from './design/homeArt.generated.ts';
 import { home, type DirectMatch, type HomeArt, type HomeEntry, type HomeNote, type HomePage, type QuickChoice } from './design/home.ts';
 import { DESIGN_KIT, header, kicker, lightTile, loadDesignFonts, mapTile, openWindow, playerButton, sign, title, type HeaderOptions, type PlayerOptions } from './design/parts.ts';
 import type { ModeBrowser } from './design/modeBrowser.ts';
+import { familyOf, otherSide } from './design/modeFamilies.ts';
 import { modeOrder } from './design/modeSigns.ts';
 import { panelStep, shownOf } from './design/padRows.ts';
 import { sixTeamSizes, whereverYouLand, type CouchSideRow } from './design/setupTabs.ts';
@@ -3079,7 +3080,7 @@ export class FrontEnd {
   /**
    * The layout chips (owner, 2026-11-19, in place of the More layouts list): the map's pick when it's another shape,
    * 1v1, 2v2, 4v4, 8v8, 16v16, 32v32 (as far as this device and mode run) and FFA. A team layout moves a
-   * free-for-all to Team Deathmatch (FFA moves teams to Deathmatch) when the map has it; a chip that can't work here
+   * free-for-all to the same game in teams, FFA the other way (sideMode), when the map has it; a chip that can't work here
    * is greyed with the reason. `pick`: the map's own team layout (team modes); `sizes`: the teams now (null: FFA).
    */
   private layoutChips(current: ArcadeMap, pick: readonly number[] | undefined, sizes: readonly number[] | null, cap: number): HTMLElement {
@@ -3104,7 +3105,7 @@ export class FrontEnd {
       box.append(b);
       return b;
     };
-    const teamOff = isTeamMode(s.mode) ? null : teamModes.length ? null : 'No team mode on this map.';
+    const teamOff = this.sideOff('teams', teamModes);
     const fixed = [1, 2, 4, 8, 16, 32].filter((n) => n * 2 <= most);
     const pickKey = pick?.join(',');
     const pickFixed = pick && pick.length === 2 && pick[0] === pick[1] && fixed.includes(pick[0]!);
@@ -3118,21 +3119,21 @@ export class FrontEnd {
       }
     }
     const players = sizes ? sizes.reduce((a, b) => a + b, 0) : 0;
-    chip('ffa', 'FFA', 'ffa', sizes ? `Free-for-all: everyone for themselves, ${Math.min(players, deviceMaxPlayers())} players.` : 'Free-for-all: everyone for themselves. How many: Bots, below.', isTeamMode(s.mode) && !ffaModes.length ? 'No free-for-all on this map.' : null);
+    chip('ffa', 'FFA', 'ffa', sizes ? `Free-for-all: everyone for themselves, ${Math.min(players, deviceMaxPlayers())} players.` : 'Free-for-all: everyone for themselves. How many: Bots, below.', this.sideOff('ffa', ffaModes));
     return box;
   }
 
   /**
    * Six team sizes in one press (Match Setup's design): the six largest of 1v1 to 32v32 that the map takes in this mode
    * and the device runs, with the map's own among them, marked; every other size is on the steppers. In a mode without
-   * teams none is lit and a press goes to Team Deathmatch where the map has it (pickLayout). `own`: the map's own team
+   * teams none is lit and a press goes to the same game in teams (sideMode). `own`: the map's own team
    * layout (team modes); `sizes`: the teams now (null: no teams).
    */
   private sixSizes(current: ArcadeMap, map: MapDocument, own: readonly number[] | undefined, sizes: readonly number[] | null) {
     const teamModes = current.modes.filter((m) => isTeamMode(m));
     const ffaModes = current.modes.filter((m) => !isTeamMode(m) && !isCoopMode(m));
-    const mode = sizes ? this.setup.mode : teamModes.includes('core.tdm') ? 'core.tdm' : (teamModes[0] ?? 'core.tdm');
-    const off = teamModes.length ? null : 'No team mode on this map.';
+    const mode = sizes ? this.setup.mode : (this.sideMode('teams', teamModes) ?? 'core.tdm');
+    const off = this.sideOff('teams', teamModes);
     return sixTeamSizes(Math.min(this.device().max, mapPlayerCaps(map, mode).max), own).map((teams) => {
       const label = teams.length <= 4 ? teams.join('v') : `${teams.length} teams`;
       const value = teams.join(',');
@@ -3151,13 +3152,26 @@ export class FrontEnd {
     });
   }
 
+  /** The mode a layout of the other kind goes to from the one set up (design/modeFamilies.ts): Elimination stays Elimination; any other goes to Deathmatch where the map has it. */
+  private sideMode(to: 'ffa' | 'teams', pool: readonly GameMode[]): GameMode | null {
+    return otherSide(this.setup.mode, to, pool);
+  }
+
+  /** Why such a layout can't be picked: the map doesn't have it, or it is still to unlock. */
+  private sideOff(to: 'ffa' | 'teams', pool: readonly GameMode[]): string | null {
+    if (isTeamMode(this.setup.mode) === (to === 'teams')) return null;
+    const mode = this.sideMode(to, pool);
+    if (mode) return this.unlockLock('mode', mode);
+    return pool.length ? `This map doesn’t play ${familyOf(this.setup.mode)!.label} ${to === 'ffa' ? 'as a Free-for-All' : 'in Teams'}.` : to === 'ffa' ? 'No free-for-all on this map.' : 'No team mode on this map.';
+  }
+
   /** A layout chip picked: `value` team sizes ("4,4") or "ffa"; the mode moves between teams and free-for-all where it must. */
   private pickLayout(value: string, teamModes: readonly GameMode[], ffaModes: readonly GameMode[]): void {
     if (value === 'ffa') {
       const players = isTeamMode(this.setup.mode) ? setupTeams(this.setup, this.currentMap().map!, deviceMaxPlayers()).reduce((a, b) => a + b, 0) : null;
       return this.change((x) => {
         if (!isTeamMode(x.mode)) return;
-        x.mode = ffaModes.includes('core.deathmatch') ? 'core.deathmatch' : ffaModes[0]!;
+        x.mode = this.sideMode('ffa', ffaModes) ?? x.mode;
         x.scoreLimit = BASE_RULES[x.mode].scoreLimit;
         x.scoreAuto = true;
         if (players) x.bots = Math.max(1, Math.min(deviceMaxPlayers(), players) - 1);
@@ -3168,7 +3182,7 @@ export class FrontEnd {
     this.change((x) => {
       if (!isTeamMode(x.mode)) {
         const pool = sizes.length > 2 ? teamModes.filter((m) => !isTwoTeamMode(m)) : teamModes;
-        x.mode = pool.includes('core.tdm') ? 'core.tdm' : pool[0]!;
+        x.mode = this.sideMode('teams', pool) ?? x.mode;
         x.scoreLimit = BASE_RULES[x.mode].scoreLimit;
         x.scoreAuto = true;
       }
