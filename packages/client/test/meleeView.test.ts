@@ -130,14 +130,6 @@ describe('long melee weapons in first person', () => {
     }
   });
 
-  it('come level to the aim when the barrel goes off (the Battle Axe)', () => {
-    const axe = CORE_WEAPONS['core.battle_axe']!;
-    const p = meleePlacement(axe, { tipZ: 0.4, level: 1 });
-    expect(p.pitch).toBeCloseTo(0, 9);
-    expect(p.yaw).toBeCloseTo(0, 9);
-    expect(p.roll).toBeCloseTo(0, 9);
-  });
-
   it('hold the Battle Axe two-handed (owner, 2026-12-03: by its end alone it read as a stick), the head shown above the hands; the swing comes back there', () => {
     const axe = CORE_WEAPONS['core.battle_axe']!;
     expect(gunFirst(axe)).toBe(true);

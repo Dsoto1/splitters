@@ -5049,8 +5049,8 @@
     "fireIntervalTicks": 48,
     "range": 2.7,
     "magazine": 0,
-    "reserveMax": 12,
-    "pickupAmmo": 4,
+    "reserveMax": 0,
+    "pickupAmmo": 0,
     "reloadTicks": 0,
     "raiseTicks": 18,
     "botDesirability": 0.45,
@@ -5059,47 +5059,6 @@
      2.5
     ],
     "knockback": 6,
-    "ammo": "shells",
-    "alt": {
-     "label": "Blunderbuss",
-     "first": "Axe",
-     "ammo": "own",
-     "cost": 1,
-     "max": 2,
-     "pickup": 2,
-     "fireIntervalTicks": 36,
-     "kind": "hitscan",
-     "damage": 11,
-     "pellets": 9,
-     "spread": 0.12,
-     "range": 24,
-     "headshot": 1.25,
-     "falloff": {
-      "start": 4,
-      "end": 16,
-      "min": 0.2,
-      "curve": "steep"
-     },
-     "reload": {
-      "start": 16,
-      "each": 66,
-      "end": 14
-     },
-     "kick": {
-      "pitch": [
-       0.1
-      ],
-      "yaw": [
-       0.016,
-       -0.012
-      ],
-      "variance": 0.006,
-      "delay": 10,
-      "settle": 4,
-      "rate": 0.12,
-      "visual": 1.4
-     }
-    },
     "pellets": 1,
     "spread": 0,
     "view": {
@@ -5123,42 +5082,14 @@
        -0.28
       ]
      },
-     "reloadSound": "reload.end.b",
-     "impactSound": "impact.flesh.13",
-     "muzzleAt": [
-      0,
-      0.09,
-      0.39
-     ],
-     "altShot": {
-      "sound": "fire.shotgun.b",
-      "rate": 0.78,
-      "flash": {
-       "effect": "wide_flash_02",
-       "scale": 0.32
-      },
-      "smoke": 1.2
-     }
+     "impactSound": "impact.flesh.13"
     }
    },
    "gunplay": {
     "family": null,
     "ballistic": null,
     "accuracy": null,
-    "kick": {
-     "pitch": [
-      0.1
-     ],
-     "yaw": [
-      0.016,
-      -0.012
-     ],
-     "variance": 0.006,
-     "delay": 10,
-     "settle": 4,
-     "rate": 0.12,
-     "visual": 1.4
-    },
+    "kick": null,
     "reload": {
      "type": "magazine",
      "tactical": 0,
