@@ -30,31 +30,31 @@
    "op": "move",
    "id": "prop_56fjjw63m6",
    "to": [
-    -102.9,
+    -102.25,
     8,
-    -71.4
+    -73.85
    ],
-   "facing": -90,
+   "facing": 180,
    "what": "an armchair, top floor"
   },
   {
    "op": "move",
    "id": "prop_hf5w3gwy8x",
    "to": [
-    -102.9,
+    -101.15,
     8,
-    -72.55
+    -73.85
    ],
-   "facing": -90,
+   "facing": 180,
    "what": "an armchair, top floor"
   },
   {
    "op": "move",
    "id": "prop_ova5168p95",
    "to": [
-    -102.75,
+    -103.05,
     4,
-    -73.55
+    -73.25
    ],
    "facing": 0,
    "what": "the plant, first floor"
@@ -63,7 +63,7 @@
    "op": "move",
    "id": "prop_6f4ezwzgnv",
    "to": [
-    -100.65,
+    -100.45,
     8,
     -73.75
    ],

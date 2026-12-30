@@ -4,7 +4,9 @@
 
 ![Straight and turning, from the corridor and from the entrance](compare.jpg)
 
-![Seats, foot, first floor, top landing, top floor](more.jpg)
+![After the mends: corridor on High and Low, foot, under the upper flight, first and top floor](mended.jpg)
+
+more.jpg shows both stairs from five more places **before the mends** below.
 
 **The shape**, from the corridor with the outside arch and the crest on the left: the lower flight starts on the right by the lounge's side wall, faces you and climbs away;
 a square landing of 2.2 m; a left turn; the upper flight rises over the seats. Width 2.2 m, treads 42 cm, risers 25 cm, the same strings, rails, treads and walls as now.
@@ -23,13 +25,16 @@ Ten risers to the landing, six from there; both storeys alike.
 - Players of every size (small, standard, large) walk up and down both storeys without a stop: 2.2 to 2.8 s. Bots find the way both ways on every floor, large ones too.
 - **Seats**: sofa under the upper flight, the two armchairs face each other on the rug. The right armchair stands about 0.3 m past the arch's edge, 1.7 m inside; 4.7 m stay
   free there. Doors: the rooms' doors across the corridor are 6 m from the seats.
-- **Upstairs** the sofa and the armchairs stand with their backs to the railing by the upper flight, the plants beside it. The hole in the floor is smaller and lies in the corner.
+- **Upstairs**: on the first floor the sofa stands with its back to the railing, the plant beside it, clear of the steps. On the top floor the two armchairs stand with their
+  backs to the railing's hall side and face the hall, 3.2 m from the stair's exit, the plant beside them.
 
-**What doesn't fit yet**
+**Mended after the first look**
 
-- The straight stair closed the place behind it with a small wall (`block_m8lflw6nkn`); it goes. The wall behind the stair then shows as plain plaster.
-- On the side wall a thin line shows where one storey's panel meets the next: the stair hid it. One strip of plaster mends it.
-- The three pictures on the first floor's side wall hang beside the lower flight now, at the height of the steps' upper half.
+- The side wall is one plain face from floor to floor: no thin line between the storeys.
+- The slot in the corner behind the landing is closed on all three floors, flush with the front wall.
+- The portrait and its two boards on the first floor hang on the free front wall between the stair and the home's door (only with the turning stair).
+- The upper flight's underside has a dark wooden edge on both sides and across its upper end.
+- The small wall behind the straight stair (`block_m8lflw6nkn`) goes with the steps.
 
 **If the owner takes it**: one new tile beside the Side Stair, written like it (no new code, no new prop kind, map format 82), and a choice of the Barracks Centre. The Side
 Stair itself stays as it is for everyone else. This branch has both, off by default; the steps are docs/map-briefs/st_johns/trial-pryce-left-stair.json.
