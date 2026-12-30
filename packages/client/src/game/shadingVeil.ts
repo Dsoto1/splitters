@@ -14,7 +14,7 @@ import { ShaderStore } from '@babylonjs/core/Engines/shaderStore';
  * its own cover back, so a fire in front of smoke is shaded as it always was. Colours are mixed exactly as before.
  *
  * Marked one by one, never by default: fires and blasts are not (they would get brighter, BLAST-DARK is the owner's to
- * choose), nor water and glass.
+ * choose), nor water. A map's window glass is (FROSTED-LEAVES, glassVisuals.ts): its mirrored sky is not behind it.
  */
 
 /** The camera whose picture is shaded now, per scene (null or none: nothing is, and smoke writes alpha as ever). */
