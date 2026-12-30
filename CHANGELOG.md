@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- The support hand closes round a Foregrip, Titan Grip or Angled Grip, and round the Submachine Gun's own front grip, instead of cupping the gun behind them. On a bare Assault Rifle it holds the handguard clear of the magazine.
 - MapMaker: two pieces for jungle maps. The Buttressed Root stands round any tree, or alone as a hollow stump. The Temple Panel is a carved wall panel with a serpent or a sun, painted or in plain stone.
 - MapMaker: the Far Planet, a blue planet to stand past the edge of a map in space, with clouds, a dark side and a bright rim.
 - MapMaker: a new wall finish, Figured Damask, with real woven leaves and fruit: deep red, or ivory to tint any colour. The striped Damask Wallpaper is as before.

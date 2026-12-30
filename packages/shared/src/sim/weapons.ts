@@ -457,6 +457,12 @@ export type ModelPoint = [number, number, number];
  * shoulder pocket. In both cases the right palm goes to `grip` and the left
  * palm to `support`. `melee`: the weapon stays in the right hand.
  */
+/** A long gun's front handle (WeaponHold.foregrip). */
+export interface Foregrip {
+  lean: number;
+  half: readonly [number, number];
+}
+
 export interface WeaponHold {
   style: 'pistol' | 'long' | 'melee';
   grip: ModelPoint;
@@ -476,6 +482,12 @@ export interface WeaponHold {
   trigger?: ModelPoint;
   strap?: ModelPoint;
   web?: ModelPoint;
+  /**
+   * A long gun's front handle (a foregrip fitted under the handguard, or the gun's own: the Submachine Gun's), its
+   * middle at `support`: the support hand is a fist round it instead of a cup under the handguard. `lean`: how far its
+   * foot stands back of its top (degrees from upright), `half`: half its thickness across and along the gun (m).
+   */
+  foregrip?: Foregrip;
   /**
    * A one-handed melee hold's handle (first person): along the model's length (unset: a blade's or a haft's) or
    * upright along its y (`'y'`: a shield's grip bar behind its face; the view sets it, not the weapon files).
