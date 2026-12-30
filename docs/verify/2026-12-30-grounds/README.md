@@ -147,3 +147,9 @@ Each is 3.4 m long with a back 1.15 m high, 2.6 m from the start, on the side th
 ## Doors, in a match
 
 One match of six minutes, 32 against 32 (capture the flag), the same seed: doors opened 103 times before and 14 now, walks through a door 212 and 250. Nobody pressed twice or for nothing. One bot stood three times for 8 to 14 s beside the red barn's open door; the same bot did so three times on the map with automatic doors.
+
+## The gym's southwest corner, close
+
+![From below, above, along the brick wall and inside; High, Medium, Low](12-gym-corner.jpg)
+
+Eight views on High, Medium and Low. The roof stops at the tower's stone all round, with the dark flashing over the joint; no daylight shows through from below or from inside, and nothing stands out past the stone. For flicker each view on High was taken twice, the camera moved by 2 mm: under 0.4 % of the picture changed clearly, in scattered points along edges and leaves, no patch at the joint. Not filmed in motion.
