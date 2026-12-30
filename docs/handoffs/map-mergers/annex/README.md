@@ -2,6 +2,24 @@
 
 Work on [the-annex.json](../the-annex.json) (Concrete Annex and Pump Tower). Only files in this folder change; nothing in `maps/`.
 
+**To play it:** [play/README.md](play/README.md), with the exact clicks.
+
+## As it is now (30 December)
+
+![Board left, High in the middle, Low right](6-five-places.jpg)
+
+Drawn in software, with two fighters (light and dark clothes) put in for the pictures only. Control's three lamps were set brighter just after.
+
+- **Look:** one smooth concrete everywhere, darker on the thick piers; red only at the pump floor, blue only at control, a green base in hangars and tunnel. Dark neutral floor with thin joints. 9:15 in the morning: the roof bars' shadows lie on the west climb and the floors.
+- **Control:** one lit window, 16.2 m long (it was 11.6 m). It can't be longer: the room's two doors stand at its ends. 05 is wholly in view from the gallery.
+- **Pipes:** two pump bends with a hand-wheel valve each, and a 20 m pipe along the tunnel.
+- **Lamps:** 88 lights. The lamps on the climbs reach 12 m, the other wall lamps 8 m: the long reach everywhere cost about a quarter more frame time on Low. The climbs are as bright as in the accepted picture; both start rooms are brighter: all twelve team starts were looked at from a player's eyes.
+- **Team Deathmatch comes first** in the map's modes, so PLAY TEST starts with the low and the high team start. Deathmatch and King of the Hill are still there.
+
+Two files, one map. Today's game has no pipe pieces, so there the pipes are made of plain blocks, sixteen-sided, without the hand wheels:
+
+![Today's file: gallery, pump floor, tunnel](7-todays-file.jpg)
+
 ## Step 1: the draft against the boards
 
 The draft as given, on main 45c6055ef: MapMaker's "Import file…" takes it (120 tiles, 237 entities, no issues) and
@@ -21,7 +39,9 @@ What differs, most visible first:
 8. **Tunnel.** White panels, no red pipe, no green base, no warm lamps.
 9. **Size.** The draft's shaft is 16 m wide; the board's looks more than twice that. The boards are for the mood, so this is a choice for step 2, not a fault.
 
-## Step 2: the build against the boards
+## Step 2: the first build against the boards
+
+The layout below still holds; light, colours and pipes are now as above.
 
 ![Board left, build right](2-build-against-boards.jpg)
 
@@ -33,22 +53,15 @@ High, drawn in software. Camera 1 stands just over the south gallery's railing. 
 - **Colour tells the height:** orange-red only at the pump floor, blue only at control.
 - **Numbers** 01 and 05 are made of small blocks. The palette has no large number.
 
-Where the boards are still ahead, most visible first:
+## The pipe pieces
 
-1. Warmth: their lamps glow on the concrete, and light shafts fall from the roof. Here the lamps are small and the concrete is greyer.
-2. The pump pipes are about 2 m thick on their beds but have no valve with a hand wheel beside them.
-3. The tunnel's pipe is one valve and one bend in a corner. The board has a long straight run: the palette has no straight pipe of this bore.
-4. The hangar has no crane hook, and its walls are paler than the board's.
-
-## The pipe bend
-
-`kit.pipebend.floor`, `.rise` and `.level` (commit 3bc0b32d2f): one smooth quarter bend with a flange at each end, in the pipe valve's bore. A placed prop turns about the upright only, so the bend comes in the three ways it can lie.
+`kit.pipebend.floor`, `.rise` and `.level` (commit 3bc0b32d2f): one smooth quarter bend with a flange at each end, in the pipe valve's bore. A placed prop turns about the upright only, so the bend comes in the three ways it can lie. `kit.pipebend.straight` (4 m), `.short` (2 m) and `.stand` (a hand-wheel valve) follow in bc0be3a78d.
 
 ## Checks
 
-All on the file with the bend unless a line says otherwise.
+Validation, walks, floors, faces and warnings are from both files as they are now. The matches are from before the new look, the larger pump bends and the tunnel's long pipe; one Team Deathmatch match since then went normally (46 downs).
 
-- **MapMaker:** both files import with no issues and no face warnings, and PLAY TEST starts a match in each without page errors.
+- **MapMaker:** both files have no issues, no face warnings and no warning for low stairs. Today's file was imported and played without page errors, and so was the other before its last lamp changes.
 - **On foot:** 36 of 36 places reached; every pickup and start stands on the floor; at least 3.45 m of headroom on the eight flights. From the high start the bridge's west end is 76.0 m away and its east end 76.4 m.
 - **Lines of sight:** none from one team's starts to the other's. The one place that sees most of both climbs sees 32 % of them.
 
@@ -67,24 +80,19 @@ No down in the first 10 seconds in either team mode; 9 in Deathmatch, over four 
 - **First contact is late:** 8 to 12 s were wanted. From start to start is 135 to 152 m on foot. Starts 4 m nearer the doors changed nothing, so it would take a shorter way out of the start rooms.
 - **The west climb sees more fighting than the east.** The size of the lean changes between rounds of 12 matches (50 to 21, 41 to 34, 42 to 20), but it was always west. The ways are equally long, and moving the ammo boxes to the other side didn't turn it. The cause is not found. In Deathmatch the two climbs were 21 and 17 %.
 
+The two outermost low starts look at a wall 2 to 3 m ahead; starts were left as they are.
+
 Bots also stop again and again at the big ammo boxes on the south gallery; the stops follow the box when it is moved.
 
-**Cost beside the originals,** same build, drawn in software (compare the columns, not with a real graphics card):
+**Cost beside the originals,** same build and sitting, three wide views, drawn in software (compare the columns, not with a real graphics card):
 
-| | The Annex | Pump Tower | Concrete Annex |
-|---|---|---|---|
-| Draws, High: mean of the tool's four views (most) | 81 (84) | 132 (153) | 115 (134) |
-| Draws, Low: the same | 53 (62) | 74 (83) | 62 (67) |
-| Draws, High: most at three wide views | 113 | 157 | 165 |
-| Triangles, High: mean of the four views | 0.22 M | 0.40 M | 0.35 M |
-| Frame, High: middle of three wide views | 1.94 s | 1.85 s | 1.77 s |
-| Frame, Low: the same | 1.60 s | 1.40 s | 1.41 s |
-| Page memory, High / Low | 333 / 300 MB | 352 / 315 MB | 344 / 303 MB |
+| | The Annex, with the pieces | The Annex, today's file | Pump Tower | Concrete Annex |
+|---|---|---|---|---|
+| Draws, High | 92 to 112 | 93 to 113 | 150 to 157 | 160 to 165 |
+| Draws, Low | 54 to 75 | 55 to 76 | 69 to 71 | 82 to 88 |
+| Triangles, High, most | 0.27 M | 0.26 M | 0.43 M | 0.42 M |
+| Frame, High, middle | 2.16 s | 2.15 s | 1.93 s | 1.88 s |
+| Frame, Low, middle | 1.92 s | 2.31 s | 1.47 s | 1.46 s |
+| Page memory, High / Low | 343 / 308 MB | 339 / 305 MB | 351 / 314 MB | 343 / 302 MB |
 
-The limit is 650 draws on High. The Annex draws less than either original, but a software frame takes 5 to 10 % longer on High and about 14 % on Low. It has not been tried on a real phone or graphics card. The tool's four views were counted on the build before shared faces were cleared (up to a few centimetres, two hidden blocks fewer).
-
-Pictures are from just before that last tidying too; nothing visible moved.
-
-## New look, in work (30 December)
-
-`4-new-look.jpg`: the five cameras beside the boards (High). One concrete on walls, piers, parapets, stairs and ceilings (Bunker Concrete, warm tint); red, blue and green are the same concrete tinted dark; the hangars are pale grey smooth concrete over a green base; floors are plain dark concrete with joints. Lamps are caged strips built from three small blocks with a small warm light each (88 lights, as before). 9:15 in the morning: the sun comes through the roofs' glass, and the bars' shadows lie on the west climb and the floors. The pump bends are larger (scale 2.6) and stand beside the stair feet. Still to come: the straight pipe and valve stand, the tunnel's long pipe, Low, fighters, costs. The files under `play/` are still the ones from step 5.
+The limit is 650 draws on High. The Annex draws less than the originals on High, but its frame takes about 12 to 15 % longer there and 30 % (today's file nearly 60 %) longer on Low. Each number is one run, taken before control's three lamps were set brighter, and software drawing punishes lamps more than a graphics card should. **It has not been tried on a real phone or graphics card**; if Low is slow there, the lamps' reach is the first thing to shorten.

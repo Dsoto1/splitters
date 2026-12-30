@@ -1,4 +1,4 @@
-// packages/server/node_modules/.bin/tsx docs/handoffs/map-mergers/annex/play/annex.mts docs/handoffs/map-mergers/the-annex.json <out.json>  (BEND=0: without the pipe bend): the draft opened, its tiles and things taken out, the new parts put in as groups,
+// packages/server/node_modules/.bin/tsx docs/handoffs/map-mergers/annex/play/annex.mts docs/handoffs/map-mergers/the-annex.json <out.json>  (BEND=0: without the pipe pieces): the draft opened, its tiles and things taken out, the new parts put in as groups,
 // through MapMaker's own commands (MapActions.run). Heights: tunnel 0, pump floor 4, galleries 8 12 16, control 20.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { coplanarSpots } from '../../../../../packages/shared/src/map/zfight.ts';
@@ -11,16 +11,25 @@ const keep = new Map<string, any[]>(); for (const e of doc.entities) keep.set(e.
 doc = applyCommand(doc, { kind: 'removeEntities', entities: doc.entities } as any);
 const m: any = new MapActions(doc); const run = (l: string, c: any) => m.run(l, c);
 type S = [string, string | null];
-const CON: S = ['core.pbr_bunker_panels', '#fff6e8'], WALL: S = ['core.pbr_bunker_panels', '#e2d8ca'], EDGE: S = ['core.pbr_concrete', '#78787a'], FLOOR: S = ['core.pbr_concrete_dark', '#cfc9c0'],
-  ORANGE: S = ['core.pbr_concrete', '#c2562c'], BLUE: S = ['core.pbr_concrete', '#2c5688'], GREEN: S = ['core.pbr_concrete', '#55614a'], DOOR: S = ['core.pbr_steel', '#6b7350'], HAZ: S = ['core.hazard', null],
-  STEEL: S = ['core.pbr_steel', '#4a4b4e'], WHITE: S = ['core.paint_matte', '#d6d0c0'], RED: S = ['core.paint_gloss', '#9c2f22'], PALE: S = ['core.pbr_concrete', '#a8a091'], YEL: S = ['core.paint_gloss', '#c98a22'];
+const B = 'core.pbr_concrete', PIER: S = [B, '#645e56'], CON: S = [B, '#777068'], WALL: S = [B, '#6e6860'], EDGE: S = [B, '#857e74'], FLOOR: S = ['core.pbr_asphalt', '#8c8a85'],
+  ORANGE: S = [B, '#6a3a2a'], BLUE: S = [B, '#33485f'], GREEN: S = [B, '#3a4634'], DOOR: S = ['core.pbr_steel', '#5a6044'], HAZ: S = ['core.hazard', null],
+  STEEL: S = ['core.pbr_steel', '#4a4b4e'], WHITE: S = ['core.paint_matte', '#b8b0a0'], RED: S = ['core.paint_gloss', '#66291a'], PALE: S = [B, '#8f887d'], YEL: S = ['core.paint_gloss', '#a8741c'];
 let things: any[] = []; let n = 0; const groups: [string, any[]][] = [];
 const id = (k: string) => `${k}_a${(++n).toString(36).padStart(4, '0')}`; const r = (v: number) => Math.round(v * 1000) / 1000;
 const group = (name: string, f: () => void) => { const old = things; things = []; f(); groups.push([name, things]); things = old; };
 /** A block from its two corners. */
 const box = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, s: S, more: any = {}) => { const [a, b] = x0 < x1 ? [x0, x1] : [x1, x0], [c, d] = z0 < z1 ? [z0, z1] : [z1, z0];
   things.push({ id: id('block'), kind: 'block', position: [r((a + b) / 2), r(y0), r((c + d) / 2)], size: [r(Math.max(b - a, 0.05)), r(Math.max(y1 - y0, 0.1)), r(Math.max(d - c, 0.05))], yaw: 0, material: s[0], tint: s[1], behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120, ...more }); };
-const light = (x: number, y: number, z: number, o: any = {}) => things.push({ id: id('light'), kind: 'light', position: [r(x), r(y), r(z)], yaw: 0, color: '#ffbd80', intensity: 2.4, range: 11, fixture: 'wall', ...o });
+let ROOM = 0; const PIPE = '#7d2613'; const LAMP = '#ffd4ac', DAY = 0.7;
+// Lamps: a wall lamp is a caged bulkhead of three small blocks with its light 0.9 m out in the room; a ceiling lamp is a strip.
+const LI = 1.5, LR = Number(process.env.LR ?? 8); const light = (x: number, y: number, z: number, o: any = {}) => {
+  const put = (px: number, py: number, pz: number, q: any) => things.push({ id: id('light'), kind: 'light', position: [r(px), r(py), r(pz)], yaw: 0, color: LAMP, intensity: LI, range: 12, fixture: 'none', ...q });
+  if (o.fixture === 'none') return put(x, y, z, o); if (o.fixture === 'ceiling') return put(x, y, z, { ...o, color: ROOM ? '#ffe0b8' : LAMP, fixture: 'strip', range: ROOM > 1.5 ? 14 : LR + 2, intensity: ROOM || LI });
+  const yaw = o.yaw ?? 0, dx = Math.round(Math.sin(yaw)), dz = Math.round(Math.cos(yaw)), x0 = x - dx * 0.12, z0 = z - dz * 0.12;
+  const part = (w: number, d0: number, d1: number, y0: number, y1: number, m: S) => dz ? box(x0 - w / 2, x0 + w / 2, y0, y1, z0 + dz * d0, z0 + dz * d1, m) : box(x0 + dx * d0, x0 + dx * d1, y0, y1, z0 - w / 2, z0 + w / 2, m);
+  part(0.86, 0, 0.16, y - 0.12, y + 0.12, ['core.lamp_glow', '#ffd9a0']); part(0.98, 0, 0.26, y + 0.12, y + 0.23, STEEL); part(0.98, 0.16, 0.22, y - 0.05, y + 0.05, STEEL);
+  put(x0 + dx * 1.15, y - 0.35, z0 + dz * 1.15, { range: o.reach ?? LR });
+};
 const prop = (model: string, x: number, y: number, z: number, yaw = 0, o: any = {}) => things.push({ id: id('prop'), kind: 'prop', position: [r(x), r(y), r(z)], model, yaw: r(yaw * Math.PI / 180), scale: 1, solid: true, tint: null, ...o });
 /** A wall along x (at z..z+t) or z with openings [from, to, sill, head] cut out of it. */
 const wallZ = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, s: S, holes: number[][] = []) => { let at = x0; for (const [a, b, lo, hi] of [...holes].sort((p, q) => p[0]! - q[0]!) as any) { if (a > at) box(at, a, y0, y1, z0, z1, s); if (lo > y0) box(a, b, y0, lo, z0, z1, s); if (hi < y1) box(a, b, hi, y1, z0, z1, s); at = b; } if (at < x1) box(at, x1, y0, y1, z0, z1, s); };
@@ -52,8 +61,8 @@ group('Shaft', () => {
   // South wall and the corners behind the galleries.
   box(-26.4, 26.4, G, TOP, 16, 16.4, WALL);
   // Full-height piers on the shaft's edge.
-  for (const x of [-16.2, 16.2]) for (const z of [-12.2, -5.2, 5.2, 12.2]) box(x - 0.6, x + 0.6, G, TOP, z - 0.6, z + 0.6, CON);
-  for (const x of [-5.4, 5.4]) { box(x - 0.6, x + 0.6, G, TOP, 11.6, 12.8, CON); }
+  for (const x of [-16.2, 16.2]) for (const z of [-12.2, -5.2, 5.2, 12.2]) box(x - 0.6, x + 0.6, G, TOP, z - 0.6, z + 0.6, PIER);
+  for (const x of [-5.4, 5.4]) { box(x - 0.6, x + 0.6, G, TOP, 11.6, 12.8, PIER); }
   // South galleries, two of them (8 and 16).
   for (const y of [L1, L3]) { box(-16, 16, y - 0.35, y, 12, 16, FLOOR); box(-16, 16, y - 0.75, y - 0.35, 12, 12.4, EDGE); parapet('x', -15.6, 15.6, 12, 12.4, y, [[-15.6, -13], [-9.5, -7], [-1.5, 1.5], [7, 9.5], [13, 15.6]]); for (const x of [-10.5, 0, 10.5]) fake(x, y, 16, -1, 'x'); }
   for (const x of [-10.5, 10.5]) fake(x, G, 16, -1, 'x', 3.2, 3); light(0, G + 3.3, 15.88, { yaw: Math.PI });
@@ -68,14 +77,14 @@ group('Pump room (Embers)', () => {
   // Canopy over the door, on two corbels, with a hazard edge.
   box(-16, 16, 9.4, 9.9, -12.6, -9.6, CON); for (const x of [-14.6, -5.9, 5.9, 14.6]) { box(x - 0.35, x + 0.35, 7.6, 9.4, -12, -11, EDGE); box(x - 0.35, x + 0.35, 8.5, 9.4, -11, -10.1, EDGE); }
   for (const x of [-3.2, 3.2]) box(x - 0.45, x + 0.45, G, G + 1.25, -11.9, -9.3, EDGE); // wing walls at the door
-  light(0, G + 3.7, -11.88); light(-9.8, 8.4, -11.88, { range: 14 }); light(9.8, 8.4, -11.88, { range: 14 });
+  light(0, G + 3.7, -11.88); light(-7.2, 8.6, -11.88); light(7.2, 8.6, -11.88);
   // Back and side walls of the room; side doors to the two lobbies.
   box(-16.4, 16.4, G, 9.4, -26.4, -26, WALL);
   for (const s of [-1, 1]) wallX(-26, -12.4, G, 9.4, s * 16, s * 16.4, ORANGE, [[-23, -20, G, G + 3]]);
   // A screen inside the 01 door and stub walls, so nobody shoots into the room from the shaft.
   box(-3, 3, G, 7.2, -16.4, -16, ORANGE); box(-3, 3, G + 3.2, G + 3.3, -16.5, -15.9, HAZ);
-  for (const s of [-1, 1]) { box(s * 13.2, s * 13.6, G, 7.2, -23.6, -19.4, ORANGE); prop('kit.machine.heavy', s * 9, G, -24.4, 0); prop('kit.machine.piston', s * 5.2, G, -24.6, 0); prop('kit.crate.factory_long', s * 7.5, G, -14, 0); light(s * 8, 8.7, -19.5, { fixture: 'ceiling', range: 14 }); }
-  light(0, 8.7, -21, { fixture: 'ceiling', range: 14 });
+  for (const s of [-1, 1]) { box(s * 13.2, s * 13.6, G, 7.2, -23.6, -19.4, ORANGE); prop('kit.machine.heavy', s * 9, G, -24.4, 0); prop('kit.machine.piston', s * 5.2, G, -24.6, 0); prop('kit.crate.factory_long', s * 7.5, G, -14, 0); ROOM = 2.4; light(s * 8, 8.7, -19.5, { fixture: 'ceiling', range: 14 }); ROOM = 0; }
+  ROOM = 2.4; light(0, 8.7, -21, { fixture: 'ceiling', range: 14 }); ROOM = 0;
 });
 const wing = (s: -1 | 1) => { const X = (v: number) => s * v; const name = s < 0 ? 'West' : 'East';
   group(`${name} climb`, () => {
@@ -83,7 +92,7 @@ const wing = (s: -1 | 1) => { const X = (v: number) => s * v; const name = s < 0
     const w = (y0: number, y1: number, holes: number[][]) => wallX(-26, 16, y0, y1, X(26), X(26.4), WALL, holes); w(G, L1, [[3, 7, G, G + 3], [-15.7, -12.7, G, G + 3]]); w(L1, L2, [[-1.5, 1.5, L1, L1 + 2.8]]); w(L2, TOP, []);
     // Lobby behind the pump room's side door.
     wallZ(Math.min(X(16.4), X(26)), Math.max(X(16.4), X(26)), G, 9.4, -26.4, -26, WALL); box(X(16.4), X(26), 9, 9.4, -26, -16, CON);
-    wallZ(Math.min(X(16.4), X(26)), Math.max(X(16.4), X(26)), 9.4, C, -16.4, -16, WALL); light(X(21), 8.7, -21, { fixture: 'ceiling', range: 14 });
+    wallZ(Math.min(X(16.4), X(26)), Math.max(X(16.4), X(26)), 9.4, C, -16.4, -16, WALL); ROOM = 2.4; light(X(21), 8.7, -21, { fixture: 'ceiling', range: 14 }); ROOM = 0;
     box(X(19.4), X(22.6), G, G + 1.3, -18.4, -18, EDGE);
     // Floors at 8, 12, 16: gallery along the shaft, lane behind it with the flights' holes.
     const slab = (y: number, x0: number, x1: number, z0: number, z1: number) => box(X(x0), X(x1), y - 0.35, y, z0, z1, FLOOR);
@@ -109,7 +118,7 @@ const wing = (s: -1 | 1) => { const X = (v: number) => s * v; const name = s < 0
     box(X(16), X(16.4), L3 + 1.1, C + 3, -11.6, -3.2, CON);
     box(X(16), X(16.4), L1 + 1.1, L2 - 0.75, -4.6, -1, CON);
     // Lamps up the climb.
-    for (const [y, z] of [[G, -7], [L1, 7], [L2, 7], [L3, -7], [G, 10], [L2, -7], [L1, -7], [L3, 14]] as const) light(X(25.88), y + (y === L1 && z === 7 || y === L2 && z === 7 || y === L3 && z === -7 || y === G && z === -7 ? 3.4 : 2.7), z, { yaw: s < 0 ? Math.PI / 2 : -Math.PI / 2 });
+    for (const [y, z] of [[G, -7], [L1, 7], [L2, 7], [L3, -7], [G, 10], [L2, -7], [L1, -7], [L3, 14]] as const) light(X(25.88), y + (y === L1 && z === 7 || y === L2 && z === 7 || y === L3 && z === -7 || y === G && z === -7 ? 3.4 : 2.7), z, { reach: 12, yaw: s < 0 ? Math.PI / 2 : -Math.PI / 2 });
   });
   group(`${name} hangar`, () => { const F = (z: number) => s < 0 ? z : -2 - z; const bx = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, st: S, mo: any = {}) => box(X(x0), X(x1), y0, y1, F(z0), F(z1), st, mo); const wl = (z: number) => F(z);
     // Floor with the tunnel stair's hole (x 35..45, z -12..-8 in the west; turned over in the east).
@@ -126,7 +135,7 @@ const wing = (s: -1 | 1) => { const X = (v: number) => s * v; const name = s < 0
     // Gallery at 8 along the inner wall on two broad piers.
     bx(26.4, 30.6, L1 - 0.5, L1, -18, 16, CON); bx(30.6, 30.9, L1 - 0.8, L1 + 0.35, -18, 12.4, EDGE);
     { const za = F(-18), zb = F(12.4), z0 = Math.min(za, zb), z1 = Math.max(za, zb); rail('z', z0, z1, X(30.75), L1 + 0.02, 2.6); }
-    for (const z of [-7, 4.6]) { bx(28.4, 31.2, G, G + 1.4, z - 1.3, z + 1.3, CON); bx(28.6, 31, G + 1.4, G + 2.6, z - 1.15, z + 1.15, CON); bx(28.8, 30.8, G + 2.6, L1 - 0.5, z - 1, z + 1, CON); for (const q of [-1.32, 1.32]) bx(31.05, 31.23, G, G + 1.4, z + q - 0.12, z + q + 0.12, HAZ); bx(31.18, 31.24, G, G + 1.4, z - 1.25, z - 0.95, HAZ); bx(31.18, 31.24, G, G + 1.4, z + 0.95, z + 1.25, HAZ); }
+    for (const z of [-7, 4.6]) { bx(28.6, 31, G, L1 - 0.5, z - 1.2, z + 1.2, CON); for (const f of [-1, 1]) { const cz = z + f * 1.42; things.push({ id: id('block'), kind: 'block', position: [X(29.8), r(G + 0.02), r(F(cz))], size: [2.4, 3.46, 0.9], yaw: 0, material: CON[0], tint: CON[1], behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120, pitch: r((s < 0 ? f : -f) * 0.24) }); } for (const q of [-1.05, 1.05]) bx(31, 31.06, G, G + 1.8, z + q - 0.15, z + q + 0.15, HAZ); }
     for (const z of [-15, -9.6, 9]) bx(28.8, 30.2, L1, L1 + 1.2, z - 0.2, z + 0.2, EDGE); 
     // The hall stair up to the gallery against the far wall, solid sides, green foot, striped post.
     { const a = X(41), b = X(31), zz = [F(12.8), F(15.9)].sort((p, q) => p - q); flight('x', a, b, zz[0]!, zz[1]!, G, true, [s < 0 ? 0 : 1], PALE); bx(41, 41.5, G, G + 1.3, 12.4, 12.85, HAZ); bx(33, 41, G, G + 0.9, 12.38, 12.5, GREEN); bx(30.6, 31, L1 - 0.5, L1, 12.4, 16, CON); }
@@ -139,9 +148,9 @@ const wing = (s: -1 | 1) => { const X = (v: number) => s * v; const name = s < 0
     fake(F(-2), G, X(50), s < 0 ? 1 : -1, 'z', 4.4, 3.6); for (const q of [-2.6, 2.6]) bx(49.8, 50, G, G + 3.6, -2 + q - 0.18, -2 + q + 0.18, HAZ);
     prop('kit.crate.factory_long', X(45.5), G, F(3.5), 90); prop('kit.crate.factory', X(37.4), G, F(2.4), 0); prop('kit.crate.factory', X(37.4), G, F(-3.4), 90); prop('kit.crate.cargo_stack', X(47.6), G, F(10.6), 0); prop('kit.drum.steel', X(48.8), G, F(-16.6), 0); prop('kit.drum.steel', X(48), G, F(-17), 0); prop('kit.crate.framed', X(33), G, F(9), 0);
     bx(41.6, 44.6, G, G + 1.2, 6.8, 7.2, EDGE); 
-    light(X(37), 10.8, wl(-1), { fixture: 'none', color: '#c4d6f0', intensity: 1.5, range: 20 });
+    light(X(37), 10.8, wl(-1), { fixture: 'none', color: '#e4e6ea', intensity: 1.25, range: 24 });
     // Lamps.
-    for (const z of [-14, -4, 9]) light(X(26.55), G + 3.35, wl(z), { yaw: s < 0 ? -Math.PI / 2 : Math.PI / 2 }); for (const z of [-10, 0, 10]) light(X(28.6), L1 - 0.6, wl(z), { fixture: 'ceiling', range: 11, intensity: 1.7 }); for (const x of [32, 44]) { light(X(x), 9.6, F(-17.88), { yaw: s < 0 ? 0 : Math.PI, range: 14 }); light(X(x), 10.4, F(15.88), { yaw: s < 0 ? Math.PI : 0, range: 14 }); } for (const z of [-11, 8]) light(X(49.88), 8.6, wl(z), { yaw: s < 0 ? Math.PI / 2 : -Math.PI / 2, range: 14 }); light(X(26.55), L1 + 3.1, wl(-1), { yaw: s < 0 ? -Math.PI / 2 : Math.PI / 2 });
+    for (const z of [-14, -4, 9]) light(X(26.55), G + 3.35, wl(z), { yaw: s < 0 ? -Math.PI / 2 : Math.PI / 2 }); for (const z of [-10, 10]) light(X(28.6), L1 - 0.6, wl(z), { fixture: 'ceiling', range: 11, intensity: 1.7 }); for (const x of [32, 44]) { light(X(x), 9.6, F(-17.88), { yaw: s < 0 ? 0 : Math.PI, range: 14 }); light(X(x), 10.4, F(15.88), { yaw: s < 0 ? Math.PI : 0, range: 14 }); } for (const z of [-11, 8]) light(X(49.88), 8.6, wl(z), { yaw: s < 0 ? Math.PI / 2 : -Math.PI / 2, range: 14 }); light(X(26.55), L1 + 3.1, wl(-1), { yaw: s < 0 ? -Math.PI / 2 : Math.PI / 2 });
   }); };
 wing(-1); wing(1);
 group('Bridge', () => { box(-16, 16, L2 - 0.18, L2, -1.4, 1.4, ['core.pbr_tread_plate', null]); for (const z of [-1.4, 1.4]) { box(-16, 16, L2 - 0.6, L2 - 0.1, z - 0.08, z + 0.08, STEEL); rail('x', -16, 16, z, L2, 2.7); } for (let x = -13.5; x < 16; x += 4.5) box(x - 0.08, x + 0.08, L2 - 0.5, L2 - 0.18, -1.3, 1.3, STEEL); });
@@ -151,22 +160,25 @@ group('Control (Tide)', () => {
   // Facade under it: bands, ribs and shut doors.
   box(-16, 16, 9.4, C - 0.4, -12.9, -12.4, WALL); for (const y of [12.6, 16.4]) box(-15.6, 15.6, y, y + 0.7, -12.4, -11.9, EDGE); for (const x of [-10.4, 0, 10.4]) box(x - 0.5, x + 0.5, 9.9, C - 0.9, -12.4, -11.8, CON); for (const x of [-5.2, 5.2]) { fake(x, 13.3, -12.4, 1, 'x'); fake(x, 9.95, -12.4, 1, 'x', 2.2, 2); }
   // Control room: front with a slanted window, two doors, the 05.
-  wallZ(-26, 26, C, TOP, -16.4, -16, BLUE, [[-13.6, -10.8, C, C + 2.9], [10.8, 13.6, C, C + 2.9], [-8.6, 3, C + 1, C + 3.6]]);
-  const a = 0.26; for (let i = 0; i < 4; i++) things.push({ id: id('block'), kind: 'block', position: [r(-8.6 + 1.45 + i * 2.9), C + 1.02, -15.82], size: [2.8, 2.66, 0.08], yaw: 0, material: 'core.pbr_steel', tint: '#2e3f42', behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120, glass: 'reinforced', pitch: a });
-  for (let i = 0; i <= 4; i++) things.push({ id: id('block'), kind: 'block', position: [r(-8.6 + i * 2.9), C + 1, -15.78], size: [0.14, 2.7, 0.16], yaw: 0, material: STEEL[0], tint: STEEL[1], behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120, pitch: a });
-  box(-8.8, 3.2, C + 0.8, C + 1.02, -16.1, -15.4, BLUE); box(-8.8, 3.2, C + 3.6, C + 3.8, -16.1, -15.1, BLUE); number('05', 10.7, C + 4.7, -16, 2.2);
-  box(-14.4, 14.4, C - 0.4, C, -26, -16, FLOOR); box(-14.4, 14.4, C + 4.4, C + 4.8, -26, -16.4, CON); box(-14.8, 14.8, C, C + 4.8, -26.4, -26, BLUE); for (const s of [-1, 1]) { box(s * 14.4, s * 14.8, C, C + 4.8, -26, -16.4, BLUE); box(s * 9.6, s * 10, C, C + 3, -19.6, -16.4, BLUE); box(s * 10, s * 12, C, C + 3, -20, -19.6, BLUE); light(s * 12.2, C + 3.4, -15.88); light(s * 7.5, C + 4, -21.5, { fixture: 'ceiling', range: 13, color: '#ffd79a' }); }
-  light(0, C + 4, -21.5, { fixture: 'ceiling', range: 13, color: '#ffd79a' });
+  wallZ(-26, 26, C, TOP, -16.4, -16, BLUE, [[-13.6, -10.8, C, C + 2.9], [10.8, 13.6, C, C + 2.9], [-10.2, 6, C + 1, C + 4.1]]);
+  const a = 0.26; for (let i = 0; i < 6; i++) things.push({ id: id('block'), kind: 'block', position: [r(-10.2 + 1.35 + i * 2.7), C + 1.02, -15.82], size: [2.6, 3.16, 0.08], yaw: 0, material: 'core.pbr_steel', tint: '#6e5430', behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120, glass: 'reinforced', pitch: a });
+  for (let i = 0; i <= 6; i++) things.push({ id: id('block'), kind: 'block', position: [r(-10.2 + i * 2.7), C + 1, -15.78], size: [0.14, 3.2, 0.16], yaw: 0, material: STEEL[0], tint: STEEL[1], behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120, pitch: a });
+  box(-10.4, 6.2, C + 0.8, C + 1.02, -16.1, -15.4, BLUE); box(-10.4, 6.2, C + 4.1, C + 4.3, -16.1, -15, BLUE); number('05', 10, C + 2.85, -16, 2.1); box(-10, 5.8, C + 2.3, C + 3.8, -25.95, -25.8, ['core.lamp_glow', '#d9a868']);
+  box(-14.4, 14.4, C - 0.4, C, -26, -16, FLOOR); box(-14.4, 14.4, C + 4.4, C + 4.8, -26, -16.4, CON); box(-14.8, 14.8, C, C + 4.8, -26.4, -26, BLUE); for (const s of [-1, 1]) { box(s * 14.4, s * 14.8, C, C + 4.8, -26, -16.4, BLUE); box(s * 9.6, s * 10, C, C + 3, -19.6, -16.4, BLUE); box(s * 10, s * 12, C, C + 3, -20, -19.6, BLUE); light(s * 12.2, C + 3.4, -15.88); ROOM = 2.4; light(s * 8.5, C + 4, -21.4, { fixture: 'ceiling', range: 13, color: '#ffd79a' }); }
+  light(0, C + 4, -21, { fixture: 'ceiling', range: 13, color: '#ffd79a' }); ROOM = 0;
   for (const x of [-7, -4.4, -1.8, 0.8]) prop('kit.console.panel', x, C, -17.4, 180); for (const x of [-8, -5.4, -2.8, -0.2, 2.4, 5, 7.6]) prop('kit.console.panel', x, C, -25.3, 0); prop('kit.table.desk', 2.6, C, -21.6, 0); prop('kit.seat.office', 2.6, C, -20.4, 180);
   box(-22.3, -22, C, C + 1.1, -12, -11.6, EDGE);
 });
 group('Roof', () => {
   // Daylight under the skylights: cool lamps without a fixture.
-  for (const [x, z] of [[-9, -5], [9, -5], [-9, 6], [9, 6]] as const) light(x, 22.5, z, { fixture: 'none', color: '#c4d6f0', intensity: 1.5, range: 24 }); for (const s of [-1, 1]) light(s * 20.5, 23.5, 0, { fixture: 'none', color: '#c4d6f0', intensity: 1.2, range: 16 });
+  for (const [x, z] of [[-9, -5], [9, -5], [-9, 6], [9, 6]] as const) light(x, 22.5, z, { fixture: 'none', color: '#d6e2f4', intensity: DAY, range: 28 }); for (const x of [-7, 7]) light(x, 10, 2, { fixture: 'none', color: '#e6e8ea', intensity: 0.55, range: 22 }); for (const s of [-1, 1]) light(s * 20.5, 23.5, 0, { fixture: 'none', color: '#d6e2f4', intensity: DAY, range: 16 });
   // Six long skylights between deep beams, and walls round the top.
   const Z0 = -26.4, Z1 = 16.4; box(-26.4, 26.4, TOP, TOP + 0.4, Z0, -11, CON); box(-26.4, 26.4, TOP, TOP + 0.4, 11, Z1, CON); let at = -26.4; const a0 = [-22, -14.4, -6.8, 0.8, 8.4, 16]; for (const a of a0) { box(at, a, TOP, TOP + 0.4, -11, 11, CON); box(a, a + 6 - 0.4, TOP + 0.2, TOP + 0.3, -11, 11, ['core.pbr_steel', '#9fb4c4'], { glass: 'reinforced' }); at = a + 5.6; for (const z of [-7.4, -3.7, 0, 3.7, 7.4]) box(a, at, TOP + 0.08, TOP + 0.2, z - 0.06, z + 0.06, STEEL); for (const f of [1.87, 3.73]) box(a + f - 0.05, a + f + 0.05, TOP + 0.08, TOP + 0.2, -11, 11, STEEL); } box(at, 26.4, TOP, TOP + 0.4, -11, 11, CON);
+  /* tunnel fills */ for (const [x, z] of [[-22, -10], [22, 8]] as const) light(x, 1, z, { fixture: 'none', color: '#ffe6cc', intensity: 0.8, range: 18 });
   for (const x of [-23.2, -15.4, -7.8, -0.2, 7.4, 15, 22.8]) box(x - 0.5, x + 0.5, TOP - 1.7, TOP, -16, 16, CON);
 });
+group('Floor joints', () => { const J: S = ['core.pbr_steel', '#5c5a56']; for (const x of [-10.4, -5.2, 0, 5.2, 10.4]) box(x - 0.025, x + 0.025, G - 0.08, G + 0.012, x ? -5.9 : -11.4, 15.9, J); for (const z of [-4, 1.5, 7, 12]) box(-15.4, 15.4, G - 0.08, G + 0.016, z - 0.025, z + 0.025, J);
+  for (const s of [-1, 1]) { for (const x of [31.4, 37.6, 43.8]) box(s * x - 0.03, s * x + 0.03, G - 0.08, G + 0.012, s < 0 ? -7.5 : -17.9, s < 0 ? 15.9 : 5.5, J); for (const z of [-3, 3, 9]) box(s * 31.3, s * 49.9, G - 0.08, G + 0.016, (s < 0 ? z : -2 - z) - 0.03, (s < 0 ? z : -2 - z) + 0.03, J); } });
 group('Tunnel', () => {
   box(-46, 0, -0.4, 0, -13, 11, FLOOR); box(0, 46, -0.4, 0, -13, 11, FLOOR); const H = G - 0.4;
   // West run (z -12..-8), middle room, east run (z 6..10); green to 1.4 m.
@@ -176,12 +188,30 @@ group('Tunnel', () => {
   // Cover: two piers in the middle room, a buttress each way along the runs.
   for (const s of [-1, 1]) { box(s * 3.4 - 0.9, s * 3.4 + 0.9, 0, H, s * -3.2 - 1 - 1, s * -3.2 + 1 - 1, CON); }
   for (const x of [-28, -18]) box(x - 0.6, x + 0.6, 0, H, x === -28 ? -12.3 : -9, x === -28 ? -11 : -7.7, CON); for (const x of [28, 18]) box(x - 0.6, x + 0.6, 0, H, x === 28 ? 9 : 5.7, x === 28 ? 10.3 : 7, CON);
-  for (const x of [-32, -23, -13]) light(x, 2.7, -12.18, { range: 11, intensity: 1.7 }); for (const x of [32, 23, 13]) light(x, 2.7, 10.18, { yaw: Math.PI, range: 11, intensity: 1.7 }); for (const z of [-9, -1, 7]) light(0, 3.4, z, { fixture: 'ceiling', range: 12 }); 
+  for (const x of [-32, -18]) light(x, 2.7, -12.18, { range: 11, intensity: 1.7 }); for (const x of [32, 18]) light(x, 2.7, 10.18, { yaw: Math.PI, range: 11, intensity: 1.7 }); light(0, 3.4, 7, { fixture: 'ceiling', range: 12 }); light(0, 0.9, -5, { fixture: 'none', color: '#ffe6cc', intensity: 0.8, range: 18 }); 
 });
 const BEND = process.env.BEND !== '0';
 if (BEND) group('Hangar pipes', () => { for (const s of [-1, 1]) { const z = (v: number) => (s < 0 ? v : -2 - v); prop('kit.pipe.valve', s * 49.2, G, s < 0 ? -16.8125 : 14.8125, s < 0 ? 0 : 180, { variant: 2, unbreakable: true }); prop('kit.pipebend.level', s * 47.4, G, z(-17), s < 0 ? -90 : 90, { variant: 4 }); } });
-if (BEND) group('Tunnel pipe', () => { prop('kit.pipe.valve', 7.81, 0, -11.45, -90, { variant: 2, unbreakable: true }); prop('kit.pipebend.level', 8, 0, -9.65, 180, { variant: 0 }); light(8.7, 3.1, -10.6, { yaw: -Math.PI / 2, range: 9, intensity: 1.7 }); });
-group('Pump pipes', () => { for (const s of [-1, 1]) { if (BEND) prop('kit.pipebend.floor', s * 10.2, G + 0.1, -10.1, 90, { scale: 1.9, variant: 0 }); else { const x = s * 10.2; box(x - 1.45, x + 1.45, G + 0.1, G + 0.4, -11.2, -8.3, RED); box(x - 1.15, x + 1.15, G + 0.4, G + 3.45, -10.9, -8.6, RED); box(x - 1.15, x + 1.15, G + 1.35, G + 3.45, -11.7, -10.9, RED); box(x - 1.45, x + 1.45, G + 1, G + 3.85, -12, -11.7, RED); } box(s * 8.3, s * 12.1, G, G + 0.1, -12, -6.6, STEEL); for (const [a, b, c, d] of [[8.1, 12.3, -6.6, -6.4], [8.1, 8.3, -12, -6.6], [12.1, 12.3, -12, -6.6]] as const) box(s * a, s * b, G, G + 0.1, c, d, HAZ); } });
+/** A round pipe from eight plain blocks through one another (sixteen sides), for a game without the pipe pieces: along y from its foot, or level along x or z. */
+const round = (axis: 'x' | 'y' | 'z', x: number, y: number, z: number, a: number, b: number, rad: number, st: S = RED) => { const w = rad * Math.tan(Math.PI / 16), L = b - a; for (let k = 0; k < 8; k++) { const q = (k * Math.PI) / 8;
+  const put = (px: number, cy: number, pz: number, size: number[], turn: any) => things.push({ id: id('block'), kind: 'block', position: [r(px), r(cy - size[1]! / 2), r(pz)], size: size.map((v) => r(v)), yaw: 0, material: st[0], tint: st[1], behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120, ...turn });
+  if (axis === 'y') { put(x, (a + b) / 2, z, [2 * rad, L, 2 * w], { yaw: r(q) }); continue; }
+  // A block tilts 45 degrees at most: the steeper ones are the upright block tilted the rest of the way.
+  const up = q > Math.PI / 4 + 0.01 && q < (3 * Math.PI) / 4 + 0.01, t = up ? q - Math.PI / 2 : q > Math.PI / 2 ? q - Math.PI : q, [h, d] = up ? [2 * rad, 2 * w] : [2 * w, 2 * rad];
+  // Lying at 22.5 degrees and wide enough to walk on, MapMaker reads a slab as a ramp: only its two outer edges show, so it is two strips under 0.8 m.
+  const lying = Math.abs(t) > 0.01 && Math.abs(t) < 0.7 && !up, n = lying ? Math.min(0.78, rad) : d, offs = lying ? [rad - n / 2, n / 2 - rad] : [0];
+  for (const o of offs) { const dy = o * Math.sin(t), dh = o * Math.cos(t);
+    if (axis === 'x') put((a + b) / 2, y + dy, z + dh, [L, h, n], { pitch: r(t) }); else put(x + dh, y + dy, (a + b) / 2, [n, h, L], { roll: r(t) }); } } };
+// The tunnel's long pipe: down to the floor at its east end, on saddles along the wall, into a buttress in the west run.
+group('Tunnel pipe', () => { const z = -11.45, lens = [4, 0, -4, -8, -12];
+  if (BEND) { prop('kit.pipebend.floor', 7, 0, z, 180, { variant: 1, tint: PIPE }); for (const x of lens) prop('kit.pipebend.straight', x, 0.4, z, 0, { variant: 1, tint: PIPE }); prop('kit.pipebend.stand', 3.1, 0, -10.2, 0, { variant: 1, tint: PIPE }); }
+  else { round('x', 0, 1.2, z, -14, 7.2, 0.64); round('y', 7.2, 0, z, 0.16, 1.84, 0.64); round('y', 7.2, 0, z, 0, 0.16, 0.8); for (const x of [6, 2, -2, -6, -10]) round('x', 0, 1.2, z, x - 0.16, x + 0.16, 0.8); }
+  for (const x of [4, 0, -4, -8, -12]) box(x - 0.3, x + 0.3, 0, 0.55, z - 0.55, z + 0.55, PALE);
+  box(-15.4, -14, 0, G - 0.4, -12.3, -10.45, CON); box(-15.45, -15.4, 0, 1.4, -10.65, -10.45, HAZ); box(-14, -13.95, 0, 1.4, -10.65, -10.45, HAZ);
+  for (const x of [-5.5, 1.5]) light(x, 2.85, -12.18); });
+group('Pump pipes', () => { for (const s of [-1, 1]) { if (BEND) { prop('kit.pipebend.floor', s * 11.5, G + 0.1, -9.4, 90, { scale: 2.6, variant: 1, tint: PIPE }); prop('kit.pipebend.stand', s * 8.2, G, -8.4, 0, { scale: 1.6, variant: 1, tint: PIPE }); }
+  else { const x = s * 11.5, cy = G + 3.22; round('y', x, 0, -8.88, G + 0.52, cy + 1.66, 1.66); round('y', x, 0, -8.88, G + 0.1, G + 0.52, 2.08); round('y', x, 0, -8.88, cy + 1.66, cy + 1.86, 1.2); round('z', x, cy, 0, -11.6, -8.88, 1.66); round('z', x, cy, 0, -12, -11.58, 2); }
+  box(s * 9.2, s * 13.8, G, G + 0.1, -12, -6.3, STEEL); for (const [a, b, c, d] of [[8.9, 14.1, -6.3, -6], [8.9, 9.2, -12, -6.3], [13.8, 14.1, -12, -6.3]] as const) box(s * a, s * b, G, G + 0.1, c, d, HAZ); } });
 // ---- Starts, pickups, hill
 const spawns: any[] = []; const sp = (x: number, y: number, z: number, deg: number, faction: string | null = null) => spawns.push({ id: id('spawn'), position: [x, y, z], kind: 'spawn', yaw: r(deg * Math.PI / 180), faction });
 for (const x of [-11, -6.5, -2, 2, 6.5, 11]) { sp(x, G, -21.6, x < 0 ? -90 : 90, 'embers'); sp(x < 0 ? x + 2.6 : x - 2.6, C, -23.6, x < 0 ? -90 : 90, 'tide'); }
@@ -202,7 +232,8 @@ for (let round = 0; round < 12; round++) {
 }
 for (const [name, list] of groups) { run(name, { kind: 'addEntities', entities: list }); const g = groupCommand(m.doc, { tiles: [], setPieces: [], entities: list.map((e: any) => e.id) } as any, name); if ('error' in g) console.log('group', name, g.error); else run('Group', g.command); }
 run('Starts', { kind: 'addEntities', entities: spawns }); run('Pickups', { kind: 'addEntities', entities: [...pick, ...hills] });
-run('Bounds', { kind: 'setBounds', before: m.doc.bounds, after: { ...m.doc.bounds, min: [-54, -30], max: [54, 20] } }); m.setTimeOfDay(Number(process.env.HOUR ?? 13.5)); m.setDayCycle(0);
+run('Bounds', { kind: 'setBounds', before: m.doc.bounds, after: { ...m.doc.bounds, min: [-54, -30], max: [54, 20] } }); m.setTimeOfDay(Number(process.env.HOUR ?? 9.25)); m.setDayCycle(0);
+run('Change mode', { kind: 'setMetadata', before: { supportedModes: m.doc.metadata.supportedModes }, after: { supportedModes: ['core.tdm', 'core.deathmatch', 'core.koth'] } });
 run('Backdrop', { kind: 'setBackdrop', before: m.doc.backdrop, after: { ...m.doc.backdrop, sky: process.env.SKY ?? 'clear' } });
 const text = m.exportJson(); writeFileSync(out!, text); const l: any = loadMap(text); const c: any = {}; for (const e of m.doc.entities) c[e.kind] = (c[e.kind] ?? 0) + 1;
 console.log(l.ok ? 'opens' : 'REFUSED', JSON.stringify(c), text.length, 'bytes'); for (const i of (l.issues ?? []).slice(0, 25)) console.log(i.severity, i.code, i.message.slice(0, 200));
