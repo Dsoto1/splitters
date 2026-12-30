@@ -53,6 +53,7 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: sixteen of its ways in have doors that really open and shut, by themselves or by hand: oak at the halls' ends, red under the chapel's porch, a round one at Aldergrove, glazed ones with push bars at the pool's locker room, the health center and the post office.
 - MapMaker: the Dorm Entry Bay can have a round oak door that opens by itself (Way in, Round door).
 - After an update that changes a gun, your next visit downloads that gun alone, not every gun of your match again (about 4 MB on St. Jasper's instead of 32).
+- High: trees seen through a window are green instead of whitish, and windows are clearer, most of all at a slant.
 - The room furniture (armchairs, sofas, chairs, desks, tables, bookcases, cabinets, wall shelves, bins, beds) is drawn again: rounded cushions, turned and tapered legs, panelled drawers and doors; their looks differ in form too. Size and cover are as before.
 - Burned-out camp fires, coolant pipes, support trusses, station columns, frame modules and stacked coins are drawn again: field stones and charred logs, bolted flanges, rolled steel beams, thin coins. Size and cover are as before.
 - Street lamps and lantern posts, toilets, candles and the stone cross are drawn again: turned cast iron, round porcelain, wax that ran, carved stone. Size, light and cover are as before.
