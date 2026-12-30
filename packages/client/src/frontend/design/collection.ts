@@ -117,6 +117,10 @@ export function collection(o: CollectionOptions): CollectionPage {
     open: o.open,
     match: o.match,
     look: show,
+    meet(look) {
+      show(look);
+      list.bring();
+    },
     soon,
     equip: o.equip,
     armory: o.armory,

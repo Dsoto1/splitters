@@ -41,6 +41,8 @@ export interface CharacterCardOptions {
   match: MatchNow;
   /** Another variant is to be shown. */
   look(look: string): void;
+  /** Somebody they belong with is to be shown, and found in the list. */
+  meet(look: string): void;
   /** Another variant may be next (the pointer or the focus rests on it): its files ahead. */
   soon(look: string): void;
   /** Play as them (or say why not). */
@@ -116,7 +118,7 @@ export function characterCard(o: CharacterCardOptions): CharacterCard {
   /** Somebody they belong with: shows them. */
   const relative = (id: string): HTMLElement => {
     const b = el('button', { type: 'button', id: `char-kin-${id.replace(/\W/g, '-')}`, title: `See ${o.name(id)}` }, shortName(id, o.name(id)));
-    b.addEventListener('click', () => o.look(id));
+    b.addEventListener('click', () => o.meet(id));
     return b;
   };
 

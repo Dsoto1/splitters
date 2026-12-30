@@ -92,6 +92,8 @@ export interface PickList {
   foot: HTMLElement;
   /** Light the one shown. */
   show(id: string): void;
+  /** The list to the one shown. */
+  bring(): void;
   /** Move the focus by one tile, or from anywhere else onto the one shown (out of view: onto the first in view). False: there is none further that way. */
   move(dx: number, dy: number): boolean;
   /** The tile in focus is the last one in its row. */
@@ -336,12 +338,7 @@ export function pickList(o: PickListOptions): PickList {
       return;
     }
     o.press(t.id, false);
-    if (listed().includes(t)) {
-      reveal(t);
-      put = box.scrollTop;
-      at = standing().find((s) => s.tiles.includes(t));
-      say();
-    }
+    bring();
   }, `${o.id}-random-fav`);
   const count = el('span', { class: 'c-count', id: `${o.id}-count`, role: 'status' });
   search.addEventListener('input', () => {
@@ -508,6 +505,16 @@ export function pickList(o: PickListOptions): PickList {
     t.box.focus({ preventScroll: true });
     reveal(t);
   };
+  /** The list to the one shown, where they are listed now. */
+  const bring = () => {
+    const t = tiles.get(tileOf(shown));
+    if (!t || !listed().includes(t)) return;
+    stop();
+    reveal(t);
+    put = box.scrollTop;
+    at = standing().find((s) => s.tiles.includes(t));
+    say();
+  };
   const inside = (t: Tile) => t.box.offsetTop >= box.scrollTop - 2 && t.box.offsetTop + t.box.offsetHeight <= box.scrollTop + box.clientHeight + 2;
   /** The one shown, if it is in view, else the first that is. */
   const inSight = (): Tile | undefined => {
@@ -625,6 +632,7 @@ export function pickList(o: PickListOptions): PickList {
       if (!box.contains(document.activeElement)) reach(t.box);
       requestAnimationFrame(keep);
     },
+    bring,
     move,
     atRowEnd() {
       const all = listed();
