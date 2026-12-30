@@ -27,7 +27,7 @@ St. Jasper's, 64 in Capture the Flag, Chaos; six launchers 5 to 8 m ahead fire t
 
 Meshes, materials and shadow redraws are the same in both looks. On Low the render part alone was 0.40 [0.05, 0.59] up, and the sparks were the one difference in the scene (10 to 20 more meshes in the picture); they have gone from Low since, not measured again. The effect's own code takes 0.06 to 0.1 ms a picture. No shader is built in play.
 
-A first run of 8 rounds had shown the new look about 2 ms (script) and 1.7 ms (render) dearer on High. It did not come back in three later runs (-0.9, +0.1, -0.1 at the median), where single rounds differ by up to 10 ms for the same look; it was the fights, not the look. Single stalls of 0.3 to 1.9 s, about every two seconds late in the High runs, come with every look, today's included.
+A first run of 8 rounds had shown the new look about 2 ms (script) and 1.7 ms (render) dearer on High. It did not come back in three later runs (-0.9, +0.1, -0.1 at the median), where one round of the same look against itself differs by up to 7 ms, once by 42; I take the first figure for such noise. Single stalls of 0.3 to 1.9 s, about every two seconds late in the High runs, come with every look, today's included.
 
 A real graphics card has not been measured.
 
