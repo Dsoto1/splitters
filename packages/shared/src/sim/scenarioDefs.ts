@@ -167,6 +167,8 @@ export const DOOR = {
   width: 3,
   height: 3,
   thickness: 0.2,
+  /** A Blast door's leaves, as they are drawn (game/scenarioVisuals.ts door). */
+  blastThickness: 0.4,
   /** Seconds to fully open or close. */
   travelSeconds: 0.6,
   /** Auto doors open when a player is this close to the doorway centre. */
@@ -257,7 +259,7 @@ export function doorMotion(e: DoorShape): readonly LeafMotion[] {
   }
   const older = olderLeaves(e);
   if (older) return older;
-  const leaf = (way: 1 | -1): LeafMotion => ({ kind: 'slide', at: -way * half, way, width: half, height: doorHeight(e), thick: DOOR.thickness, travel: half, seconds: DOOR.travelSeconds });
+  const leaf = (way: 1 | -1): LeafMotion => ({ kind: 'slide', at: -way * half, way, width: half, height: doorHeight(e), thick: e.style === 'blast' ? DOOR.blastThickness : DOOR.thickness, travel: half, seconds: DOOR.travelSeconds });
   return [leaf(1), leaf(-1)];
 }
 

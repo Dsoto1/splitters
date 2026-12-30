@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ANIM_SHARE_TINY, EVERY_FRAME, FIRST_GRIP_TURNS, POSES_A_PICTURE, POSE_WAIT_MAX, PoseTurns, StepClock, animStepByShare, onAimLine } from '../src/game/animLod.ts';
+import { ANIM_SHARE_TINY, EVERY_FRAME, FIRST_GRIP_TURNS, POSES_A_PICTURE, POSE_WAIT_MAX, PoseTurns, StepClock, animStepByShare, onAimLine, outStep } from '../src/game/animLod.ts';
 
 const FAR_STEP = animStepByShare(ANIM_SHARE_TINY / 2);
 interface Who {
@@ -123,5 +123,10 @@ describe('at most so many characters posed in one picture (a new life in a crowd
     expect(onAimLine([eye], 4, 1, 60)).toBe(false);
     expect(onAimLine([eye], 0, 1, -60)).toBe(false);
     expect(onAimLine([{ ...eye, fz: -1 }, eye], 0, 1, 60)).toBe(true);
+  });
+
+  it('out from behind a wall: at once, with the arms and the gun worked out; the fingers afresh only near or aimed at', () => {
+    expect(outStep(false)).toMatchObject({ ms: 0, frames: 1, detail: 'cached', smooth: false });
+    expect(outStep(true)).toBe(EVERY_FRAME);
   });
 });
