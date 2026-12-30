@@ -1018,6 +1018,8 @@ barrels and boxes first; fences and walls, then containers, come next.
   the lever panel, the giant cog), `yard.mjs` (the glass pipe, the capped pipe riser, the workbench, the traffic
   cone, the anvil on its timber block; all but the cone collide as finer boxes written in their generators),
   `pipes.mjs` (the station's coolant pipe and its pipe junction: pipes along z, the bore open from end to end),
+  `pipebend.mjs` (the smooth quarter bend with a flange at each end, in the big valve's bore and flange, `kit.pipebend.*`: a prop
+  turns about the upright only, so one bend stands here three times, from the floor, upwards and level),
   `messhall.mjs` (the mess hall's pieces, St. Jasper's step 7d: "The mess hall's kit" below),
   `dome.mjs` (the Desert City dome kit: "The dome kit" below), `academy.mjs` (the dormitory pieces: the Oak Door
   in its frame, shut, ajar and open as three families, since a family has one collision; the desk with a hutch; the
