@@ -9567,6 +9567,17 @@ async function editorPaintChecks(browser) {
   await settle();
   const thin = (await doc()).entities.find((e) => e.id === 'paint_thin');
   check(thin.material === 'core.red_brick', `a thin wall (10 cm) paints, at its very edge (${thin.material})`);
+  // A colour alone (no material picked by hand): the wall stays brick, a second block stays what it is.
+  await page.fill('#ed-tint-custom', '#3355aa');
+  await page.mouse.move(p.x + 60, p.y + 60);
+  await hover(-6.52, 1.5, 5.95);
+  const colourLabel = await status();
+  await page.mouse.click(p.x, p.y);
+  await settle();
+  const coloured = (await doc()).entities.find((e) => e.id === 'paint_thin');
+  const colourOnly = await page.evaluate(() => document.getElementById('ed-tint-only').checked);
+  check(colourOnly && coloured.material === thin.material && coloured.tint === '#3355aa' && /its material stays/.test(colourLabel), `choosing only a colour colours it and never changes its material (${JSON.stringify({ colourOnly, material: coloured.material, tint: coloured.tint })})`);
+  await page.uncheck('#ed-tint-only');
   // The bars: their own Metal surface (never the walls').
   await page.evaluate(() => (window.__editor.paint.paintStyle = { material: 'core.brass', tint: null }));
   p = await hover(8, 0.06, 3.99);
@@ -9590,7 +9601,7 @@ async function editorPaintChecks(browser) {
   await settle();
   check((await doc()).classicStructure.tiles.find((t) => t.id === 'paint_bars').surfaces?.floor?.material === 'core.pbr_gravel', 'a ground material paints a floor');
   // Undo takes each back, one at a time.
-  for (let i = 0; i < 4; i++) await page.keyboard.press('Control+KeyZ');
+  for (let i = 0; i < 5; i++) await page.keyboard.press('Control+KeyZ');
   await settle();
   const undone = await doc();
   check(!undone.classicStructure.tiles.find((t) => t.id === 'paint_bars').surfaces && undone.entities.find((e) => e.id === 'paint_blk').material === null, 'undo takes every paint back');

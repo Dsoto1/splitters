@@ -737,7 +737,7 @@ export class PaletteBuilder {
       b.dataset.material = def.id;
       b.innerHTML = `<img alt="" src="${materialThumbnail(def)}"><span class="lbl">${escapeHtml(def.displayName)}</span>`;
       b.addEventListener('click', () => {
-        this.app.paint.paintStyle = { ...this.app.paint.paintStyle, material: def.id };
+        this.app.paint.pickMaterial(def.id);
         this.app.setTool({ kind: 'paint' });
         this.syncPaintUi();
       });
@@ -769,12 +769,17 @@ export class PaletteBuilder {
     tints.addEventListener('click', (e) => {
       const t = (e.target as HTMLElement).dataset.tint;
       if (t === undefined) return;
-      this.app.paint.paintStyle = { ...this.app.paint.paintStyle, tint: t || null };
+      this.app.paint.pickTint(t || null);
       this.app.setTool({ kind: 'paint' });
       this.syncPaintUi();
     });
     $<HTMLInputElement>('ed-tint-custom').addEventListener('input', (e) => {
-      this.app.paint.paintStyle = { ...this.app.paint.paintStyle, tint: (e.target as HTMLInputElement).value.toLowerCase() };
+      this.app.paint.pickTint((e.target as HTMLInputElement).value.toLowerCase());
+      this.app.setTool({ kind: 'paint' });
+      this.syncPaintUi();
+    });
+    $<HTMLInputElement>('ed-tint-only').addEventListener('change', (e) => {
+      this.app.paint.colourOnly = (e.target as HTMLInputElement).checked;
       this.app.setTool({ kind: 'paint' });
       this.syncPaintUi();
     });
@@ -788,12 +793,17 @@ export class PaletteBuilder {
 
   /** Reflect the current brush in the palette. */
   syncPaintUi(): void {
-    for (const b of document.querySelectorAll<HTMLElement>('.mat-btn')) b.classList.toggle('active', b.dataset.material === this.app.paint.paintStyle.material);
+    const alone = this.app.paint.colourOnly;
+    $<HTMLInputElement>('ed-tint-only').checked = alone;
+    for (const b of document.querySelectorAll<HTMLElement>('.mat-btn')) b.classList.toggle('active', !alone && b.dataset.material === this.app.paint.paintStyle.material);
     for (const b of document.querySelectorAll<HTMLElement>('#ed-tints .swatch')) b.classList.toggle('active', (b.dataset.tint || null) === (this.app.paint.paintStyle.tint ?? null));
     const def = coreMaterials.get(this.app.paint.paintStyle.material);
     const brush = $<HTMLImageElement>('ed-brush');
     if (def) brush.src = materialThumbnail(def, this.app.paint.paintStyle.tint ?? null, 40);
-    $('ed-brush-label').textContent = `${def?.displayName ?? this.app.paint.paintStyle.material}${this.app.paint.paintStyle.tint ? ` · ${this.app.paint.paintStyle.tint}` : ''}`;
+    const tint = this.app.paint.paintStyle.tint;
+    brush.hidden = alone;
+    if (alone) $('ed-brush-label').textContent = `Colour only: ${tint ?? 'none'}, on the material that is there`;
+    else $('ed-brush-label').textContent = `${def?.displayName ?? this.app.paint.paintStyle.material}${this.app.paint.paintStyle.tint ? ` · ${this.app.paint.paintStyle.tint}` : ''}`;
     if (this.app.paint.paintStyle.tint) $<HTMLInputElement>('ed-tint-custom').value = this.app.paint.paintStyle.tint;
   }
 

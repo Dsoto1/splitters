@@ -6,6 +6,7 @@ import { emptyLogic } from '../map/logic.ts';
 import { DESTRUCTIBLE_SPECS, TRAP_SPECS } from '../sim/scenarioDefs.ts';
 import { ELECTRIC_FENCE } from '../map/border.ts';
 import { BREAKTHROUGH_MAX_SECTORS, MAP_FORMAT, MAP_FORMAT_VERSION, type BreakthroughObjective, type MapDocument, type MapEntity, type PropEntity, type Rotation, type SurfaceStyle, type TilePlacement, type TrapKind, type BlockBehaviour, type Liquid, type LightFixture, type EncounterEntrance, type GlassKind } from '../map/schema.ts';
+import { resolveSurface } from '../map/surfaces.ts';
 import { newId, type EditCommand } from './commands.ts';
 import { mapLooksCommand } from './mapLooks.ts';
 import { moveCarriers, putDown, seatedThere } from './moveThings.ts';
@@ -666,7 +667,7 @@ export type PaintScope = 'surface' | 'sameType' | 'level' | 'all' | 'finish';
  * Tiles already carrying the exact style are left out, so the command only
  * records real changes.
  */
-export function paintCommand(doc: MapDocument, tileId: string, slot: SurfaceSlot, style: SurfaceStyle | null, scope: PaintScope = 'surface'): EditCommand {
+export function paintCommand(doc: MapDocument, tileId: string, slot: SurfaceSlot, brush: SurfaceStyle | null, scope: PaintScope = 'surface', colour = false): EditCommand {
   const origin = doc.classicStructure.tiles.find((t) => t.id === tileId);
   if (!origin) return { kind: 'updateTiles', before: [], after: [] };
   const inScope = (t: TilePlacement) =>
@@ -676,7 +677,9 @@ export function paintCommand(doc: MapDocument, tileId: string, slot: SurfaceSlot
   for (const t of doc.classicStructure.tiles) {
     if (!inScope(t)) continue;
     const current = t.surfaces?.[slot];
-    const same = style === null ? current === undefined : current?.material === style.material && (current.tint ?? null) === (style.tint ?? null);
+    // (Colour alone: on the material each one shows.)
+    const style = colour && brush ? { material: resolveSurface(doc, t, slot).material.id, tint: brush.tint } : brush;
+    const same = style === null ? current === undefined : current?.material === style.material && (current?.tint ?? null) === (style.tint ?? null);
     if (same) continue;
     const surfaces = { ...t.surfaces };
     if (style === null) delete surfaces[slot];

@@ -6,6 +6,8 @@
  *   it does nothing and says so (Ground paint, Shift+B, is the Terrain tool's Paint brush). Props have their own
  *   models; glass is glass; a kit tile's carved stone, a facade's cladding or a window's sash keeps its own finish.
  * - Ground materials go on floors and roofs only (2a): never on walls, trim, pillars, metal or a block.
+ * - Colour alone (DYERS-TOOLS D, `colour`): a brush with no material in hand puts its tint on what is there. Every surface,
+ *   block and part keeps the material it has, however wide the scope.
  * - On a set piece (5a), a click paints that material across the piece (its role in this placement: all its Stone),
  *   and "This surface only" paints the one part (`overrides.paint`, format v41). No Explode needed.
  */
@@ -22,6 +24,7 @@ import { buildingPartDress } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { buildingStuck, dressBuildingCommand, PLINTH_ON_BASEMENT, structureCopies, type BuildingDress } from './buildTool.ts';
 import { dressCopyCommand } from './ownCopy.ts';
+import { selectionFinishCommand } from './blockFinish.ts';
 
 type Block = Extract<MapEntity, { kind: 'block' }>;
 type MaterialRole = Extract<NonNullable<NonNullable<Extract<SetPiecePart, { kind: 'tile' }>['surfaces']>['walls']>, { role: string }>['role'];
@@ -202,10 +205,26 @@ function withOverrides(p: SetPiecePlacement, change: Partial<NonNullable<SetPiec
   return next;
 }
 
+/** The paint one part's slot has by hand on this placement, or null. */
+function partPaint(p: SetPiecePlacement, index: number, slot: SurfaceSlot | null): SurfaceStyle | null {
+  const paint = p.overrides?.paint?.[String(index)];
+  if (!paint) return null;
+  if ('material' in paint) return slot === null ? (paint as SurfaceStyle) : null;
+  return (slot && (paint as TileSurfaces)[slot]) || null;
+}
+
 /** One placement painted: across the piece (its role, or every part given the same way) or this part only. */
-export function piecePaintPlacement(p: SetPiecePlacement, def: SetPieceDefinition, index: number, slot: SurfaceSlot | null, style: SurfaceStyle | null, scope: PieceScope): SetPiecePlacement {
+export function piecePaintPlacement(p: SetPiecePlacement, def: SetPieceDefinition, index: number, slot: SurfaceSlot | null, style: SurfaceStyle | null, scope: PieceScope, colour = false): SetPiecePlacement {
   if (scope === 'part') return withPartPaint(p, [{ index, slot }], style);
   const siblings = pieceSiblings(def, index, slot);
+  if (colour && style) {
+    // (Colour alone: a part painted by hand keeps its own material, and is tinted with those painted like it.)
+    const own = partPaint(p, index, slot);
+    if (own) return withPartPaint(p, siblings.filter((s) => partPaint(p, s.index, s.slot)?.material === own.material), style);
+    const painted = siblings.filter((s) => partPaint(p, s.index, s.slot));
+    const rest = piecePaintPlacement(painted.reduce((q, s) => withPartPaint(q, [s], null), p), def, index, slot, style, scope);
+    return painted.reduce((q, s) => withPartPaint(q, [s], { material: partPaint(p, s.index, s.slot)!.material, tint: style.tint }), rest);
+  }
   const role = partRole(def, index, slot);
   if (!role) return withPartPaint(p, siblings, style);
   // The role in this placement, and the paint of the parts it reaches cleared, so the whole piece shows it.
@@ -215,6 +234,9 @@ export function piecePaintPlacement(p: SetPiecePlacement, def: SetPieceDefinitio
   else delete roles[role];
   return withOverrides(cleared, { roles: Object.keys(roles).length ? roles : undefined });
 }
+
+/** A part's own paint in the brush's colour (null: it has none). */
+const tinted = (own: SurfaceStyle | null, brush: SurfaceStyle): SurfaceStyle | null => (own ? { material: own.material, tint: brush.tint ?? null } : null);
 
 /** Free blocks a scope reaches from `origin` (this block, the same material, the same level, or all of them; glass never). */
 function blocksInScope(doc: MapDocument, origin: Block, scope: PaintScope): Block[] {
@@ -232,9 +254,10 @@ function blocksInScope(doc: MapDocument, origin: Block, scope: PaintScope): Bloc
  * The command a Structure paint click makes (style null: reset to the layer below: the theme's, or the look's).
  * Tiles take today's scopes; free blocks the same (same type: the same material); a set piece its piece scope.
  */
-export function structurePaintCommand(doc: MapDocument, target: StructureTarget, style: SurfaceStyle | null, scope: PaintScope, pieceScope: PieceScope): EditCommand {
-  if (target.kind === 'tile') return paintCommand(doc, target.tile.id, target.slot, style, scope);
+export function structurePaintCommand(doc: MapDocument, target: StructureTarget, style: SurfaceStyle | null, scope: PaintScope, pieceScope: PieceScope, colour = false): EditCommand {
+  if (target.kind === 'tile') return paintCommand(doc, target.tile.id, target.slot, style, scope, colour);
   if (target.kind === 'block') {
+    if (colour && style) return selectionFinishCommand(doc, blocksInScope(doc, target.block, scope).map((b) => b.id), { tint: style.tint ?? null }) ?? { kind: 'updateEntities', before: [], after: [] };
     const before = blocksInScope(doc, target.block, scope).filter((b) => (style ? b.material !== style.material || (b.tint ?? null) !== (style.tint ?? null) : b.material !== null || b.tint !== null));
     const after = before.map((b) => ({ ...b, material: style?.material ?? null, tint: style?.tint ?? null }));
     return { kind: 'updateEntities', before, after };
@@ -255,12 +278,13 @@ export function structurePaintCommand(doc: MapDocument, target: StructureTarget,
       const reach = all.filter((d): d is NonNullable<typeof d> => !!d && (dress.role ? d.role === dress.role : !d.role && JSON.stringify(d.paint) === JSON.stringify(dress.paint)));
       // (Paint a copy holds by part number moves to the building before the change, on any of these: cleared as well.)
       const byNumber = copies.some((p) => p.overrides?.paint);
-      change = dress.role ? { roles: { [dress.role]: style }, paint: reach.filter((d) => d.paint || byNumber).map((d) => ({ at: d.addresses, style: null })) } : { paint: reach.map((d) => ({ at: d.addresses, style })) };
+      if (colour && style && dress.paint) change = { paint: reach.filter((d) => d.paint?.material === dress.paint!.material).map((d) => ({ at: d.addresses, style })) };
+      else change = dress.role ? { roles: { [dress.role]: style }, paint: reach.filter((d) => d.paint || byNumber).map((d) => ({ at: d.addresses, style: colour && style ? tinted(d.paint, style) : null })) } : { paint: reach.map((d) => ({ at: d.addresses, style })) };
     }
     const r = dressBuildingCommand(doc, target.placement.id, change);
     return 'error' in r ? { kind: 'updateSetPieces', before: [], after: [] } : r.command;
   }
-  const after = piecePaintPlacement(target.placement, target.def, target.index, target.slot, style, pieceScope);
+  const after = piecePaintPlacement(target.placement, target.def, target.index, target.slot, style, pieceScope, colour);
   if (JSON.stringify(after) === JSON.stringify(target.placement)) return { kind: 'updateSetPieces', before: [], after: [] };
   return { kind: 'updateSetPieces', before: [target.placement], after: [after] };
 }
@@ -270,7 +294,7 @@ export function structurePaintCommand(doc: MapDocument, target: StructureTarget,
  * role across this copy, over what the structure has there. Reset (`style` null) takes this copy's own off, and across the
  * piece shows its style again; paint all copies have on one part stays (the words say so).
  */
-export function copyPaintCommand(doc: MapDocument, target: Extract<StructureTarget, { kind: 'part' }>, style: SurfaceStyle | null, pieceScope: PieceScope, library: SetPieceLibrary = builtInSetPieces()): { command: EditCommand } | { error: string } {
+export function copyPaintCommand(doc: MapDocument, target: Extract<StructureTarget, { kind: 'part' }>, style: SurfaceStyle | null, pieceScope: PieceScope, library: SetPieceLibrary = builtInSetPieces(), colour = false): { command: EditCommand } | { error: string } {
   const dress = buildingPartDress(target.def, target.index);
   const theirs = piecesFor(doc, library).get(target.placement.piece)?.building;
   if (!dress || !theirs) return { error: 'Not a part of a building' };
@@ -280,7 +304,8 @@ export function copyPaintCommand(doc: MapDocument, target: Extract<StructureTarg
   else {
     const reach = target.def.parts.flatMap((_, i) => buildingPartDress(target.def, i) ?? []).filter((d) => (dress.role ? d.role === dress.role : !d.role && JSON.stringify(d.paint) === JSON.stringify(dress.paint)));
     // (Paint of the structure's on a part would hide the copy's Material there: the copy's goes on that part as well.)
-    change = dress.role ? { roles: { [dress.role]: style }, paint: reach.map((d) => ({ at: d.addresses, style: covered(d.addresses) ? style : null })) } : { paint: reach.map((d) => ({ at: d.addresses, style })) };
+    if (colour && style && dress.paint) change = { paint: reach.filter((d) => d.paint?.material === dress.paint!.material).map((d) => ({ at: d.addresses, style })) };
+    else change = dress.role ? { roles: { [dress.role]: style }, paint: reach.map((d) => ({ at: d.addresses, style: colour && style && d.paint ? tinted(d.paint, style) : covered(d.addresses) ? style : null })) } : { paint: reach.map((d) => ({ at: d.addresses, style })) };
   }
   const r = dressCopyCommand(doc, target.placement.id, change, library);
   return 'error' in r && !style && covered(dress.addresses) ? { error: 'The paint here is on all the copies: reset it for all of them, or Make unique' } : r;

@@ -1,6 +1,6 @@
 # DYERS-TOOLS: what MapMaker still can't do for the two Dyers' Landing maps (30 December 2026)
 
-Tried on private copies of the walk and the arena (map format 82, `docs/ancient-suns/river-gallery/dyers/` on `wip/stj-architecture`), in MapMaker on main `a7d183d9c`, in a software browser. The two maps are unchanged and the copies aren't kept. Nothing is built yet: this is the list.
+Tried on private copies of the walk and the arena (map format 82, `docs/ancient-suns/river-gallery/dyers/` on `wip/stj-architecture`), in MapMaker on main `a7d183d9c`, in a software browser. The two maps are unchanged and the copies aren't kept. This is the list; section 8 says what is built.
 
 ## In short
 
@@ -79,3 +79,7 @@ In-house kit pieces, each a decision of its own: a carved panel with real depth 
 D, E, C, B, A, F. Each is one commit with a test that fails on the old code. None adds a draw per wall. MapMaker's speed gate runs before I call it ready.
 
 **Not tried:** a real mouse and hand, a real graphics card, damp under a rising slope, marking walls on these two maps by the long way round, two players.
+
+## 8. Built
+
+**D, 30 December.** Choosing only a colour in Paint colours what is there and keeps its material, on blocks, tiles and set pieces, however wide it paints; a tick, "Colour only, keep the material", says so and switches it. A material picked by hand goes with the colour, as before. A block's card has Tint; several things selected have Material (blocks) and Tint (blocks and props), "mixed" where they differ. A block in the theme's own paint takes no colour and says so. [The arena's steps and landing](D-tint.jpg): before and after one tint on 21 things, High above, Low below; each keeps its own stone.

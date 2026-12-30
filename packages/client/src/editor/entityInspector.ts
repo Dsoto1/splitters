@@ -107,6 +107,7 @@ import { button, fillWhenOpened, h2, idLine, numberInput, row, small, type Choic
 import { offeredProps } from './paletteCatalog.ts';
 import { pathLabel } from './pathTool.ts';
 import { ruleStarter } from './ruleStarter.ts';
+import { finishRows } from './finishRows.ts';
 import { doorKinds, doorPartsRows, doorPictures, partsKept } from './doorCard.ts';
 import { botsMiss, sizeRow } from './wallCardPanel.ts';
 
@@ -348,6 +349,9 @@ export class EntityInspector {
         for (const m of coreMaterials.all()) mats.append(new Option(m.displayName, m.id, false, m.id === e.material));
         mats.addEventListener('change', () => update('Block material', mats.value === '@solids' ? { material: null, paint: 'solids' } : { material: mats.value || null, paint: undefined }));
         el.append(row('Material', mats));
+        // (DYERS-TOOLS D) Its tint, over the material it has.
+        const finish = finishRows(this.app, [e.id], true);
+        if (finish) el.append(finish);
         if (e.doorways?.length && blockTakesDoorways(e) && !dressingOf(e.material)) {
           // What frames its openings: the theme's trim, or a material of their own ("Keep current look" gives them the old theme's).
           const frames = document.createElement('select');
