@@ -122,6 +122,8 @@ const NO_COLLISION = new Set([
   'kit.oddments.grave_mound', 'kit.oddments.pumpkin', 'kit.oddments.round_shield',
   // What hangs on a door's leaf (2026-12-28): the leaf collides, not its straps and handles.
   'kit.hardware.straps', 'kit.hardware.straps_chapel', 'kit.hardware.straps_gothic', 'kit.hardware.knob', 'kit.hardware.lever', 'kit.hardware.ring', 'kit.hardware.pull', 'kit.hardware.push_bar',
+  // Scenery past a map's boundary (2026-12-30): nobody reaches it.
+  'kit.planet.far',
 ]);
 
 describe('kit families', () => {

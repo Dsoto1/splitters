@@ -11,6 +11,7 @@
     {"id":"menu_3","kind":"music","set":"menu","file":"music/menu_3.ogg","source":"Arena_Music_3","sha256":"17912f2f2b32330b","bytes":1322872,"duration":155.64,"inputLufs":-12.8},
     {"id":"menu_4","kind":"music","set":"menu","file":"music/menu_4.ogg","source":"Arena_Music_4","sha256":"d1d06e94d40411eb","bytes":1474766,"duration":177.87,"inputLufs":-12.5},
     {"id":"menu_5","kind":"music","set":"menu","file":"music/menu_5.ogg","source":"Arena_Music_5","sha256":"f9517aa9ebef3922","bytes":1519774,"duration":177.09,"inputLufs":-13.6},
+    {"id":"menu_6","kind":"music","set":"menu","file":"music/menu_6.ogg","source":"Temporal_Rift_Warriors_c4f84716_Lyria_3_Pro","sha256":"b8264d183fd8c42b","bytes":727958,"duration":89.11,"inputLufs":-13.7},
     {"id":"a_dozen_you_buying_in_bulk","kind":"voice","set":"announcer","file":"voice/a_dozen_you_buying_in_bulk.ogg","source":"A_DOZEN_You_buying_in_bulk_Showtime","sha256":"94964420d1c38def","bytes":18181,"duration":2.99,"inputLufs":-16.9},
     {"id":"absolutely_ruthless","kind":"voice","set":"announcer","file":"voice/absolutely_ruthless.ogg","source":"Absolutely_ruthless_Showtime","sha256":"929d77542d47dd39","bytes":12712,"duration":1.88,"inputLufs":-16.6},
     {"id":"attackers_win","kind":"voice","set":"announcer","file":"voice/attackers_win.ogg","source":"Attackers_Win","sha256":"66b45b702957169c","bytes":8290,"duration":1.26,"inputLufs":-17.9},
