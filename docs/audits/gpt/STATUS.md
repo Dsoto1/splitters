@@ -2,7 +2,7 @@
 
 **Next major milestone · Owner approved 26 Dec 2026, 04:10 UTC.** Make the refreshed St. Jasper’s, redesigned menus and first campaign trilogy playable together in the public build. Deliver each checked improvement as it clears its existing approvals. No need to wait for all three tracks.
 
-**30 Dec 2026 · 00:11 UTC · [Five new character models](MASTER.md#toys-animalia-intake).** Two Toys and three Animalia are in the T-pose folder. Intake only.
+**30 Dec 2026 · 00:31 UTC · [Toys and Animalia](MASTER.md#toys-animalia-intake).** All five approved portraits are [available to Lane A](https://github.com/Dsoto1/splitters/tree/ef74d1611f8454d140d7ce6af7b43383d8f1f3bc/docs/handoffs/toys-animalia). The models are on A’s branch. The display names and portrait import are pending.
 
 **29 Dec 2026 · 23:25 UTC · [Menus and doors on main](https://github.com/Dsoto1/splitters/blob/45c6055ef59f99750532a60ff348067a1c825ac2/CHANGELOG.md#L10-L17).** Story rows, relaxed stances, the T-350 fix, Vex in Machines and 16 campus entrances passed the [menu and door check](https://github.com/Dsoto1/splitters/actions/runs/52626486065) and landed at [45c6055ef](https://github.com/Dsoto1/splitters/commit/45c6055ef59f99750532a60ff348067a1c825ac2). The public client serves [Round F](https://github.com/Dsoto1/splitters/commit/59781be18561f9635dfa9acd92ac793d1a2423d9). The new menus and doors await delivery. [Round G](https://github.com/Dsoto1/splitters/actions/runs/52633415001) is checking the second pose change and Blast collision.
 

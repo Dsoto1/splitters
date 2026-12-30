@@ -2,7 +2,7 @@
 
 **Next major milestone · Owner approved 26 Dec 2026, 04:10 UTC.** Make the refreshed St. Jasper’s, redesigned menus and first campaign trilogy playable together in the public build. Deliver each checked improvement as it clears its existing approvals. No need to wait for all three tracks.
 
-**30 Dec 2026 · 00:11 UTC · [Five new character models](#toys-animalia-intake).** Two Toys and three Animalia are in the T-pose folder. Intake only.
+**30 Dec 2026 · 00:31 UTC · [Toys and Animalia](#toys-animalia-intake).** All five approved portraits are [available to Lane A](https://github.com/Dsoto1/splitters/tree/ef74d1611f8454d140d7ce6af7b43383d8f1f3bc/docs/handoffs/toys-animalia). The models are on A’s branch. The display names and portrait import are pending.
 
 **29 Dec 2026 · 23:25 UTC · [Menus and doors on main](https://github.com/Dsoto1/splitters/blob/45c6055ef59f99750532a60ff348067a1c825ac2/CHANGELOG.md#L10-L17).** Story rows, relaxed stances, the T-350 fix, Vex in Machines and 16 campus entrances passed the [menu and door check](https://github.com/Dsoto1/splitters/actions/runs/52626486065) and landed at [45c6055ef](https://github.com/Dsoto1/splitters/commit/45c6055ef59f99750532a60ff348067a1c825ac2). The public client serves [Round F](https://github.com/Dsoto1/splitters/commit/59781be18561f9635dfa9acd92ac793d1a2423d9). The new menus and doors await delivery. [Round G](https://github.com/Dsoto1/splitters/actions/runs/52633415001) is checking the second pose change and Blast collision.
 
@@ -956,12 +956,19 @@ B’s HUD layout landed with approval. [B’s handoff](https://github.com/Dsoto1
 
 <a id="toys-animalia-intake"></a>
 
-**NEW-CHARACTERS · Toys and Animalia · 30 Dec 2026 · 00:11 UTC.** The owner reported two Toys and three Animalia. The shared T-pose folder lists five matching GLBs dated `20261230`. These are filename labels grouped by [roster category](https://github.com/Dsoto1/splitters/blob/0e76a781f7e1119f9c1d78d8d6fb116ae1336523/docs/CHARACTERS.md#L224-L225). Final names, imports and portraits remain open.
+**NEW-CHARACTERS / TOYS-ANIMALIA-ART · Owner decision · 30 Dec 2026 · 00:31 UTC.** The owner approved all five portraits and chose Billy and Suzy for the FunFun Dolls line, plus the three Animalia names below. This answers [Lane A’s naming and painting request](https://github.com/Dsoto1/splitters/blob/296b88dfac80dffd4bd529bea7c1904df9129ecf/docs/QUEUE.md#L62). Use the shared FunFun name on both dolls and keep [A’s playable IDs](https://github.com/Dsoto1/splitters/blob/6760ff2e4c1147e0d070f999678b6ba1744b9c47/docs/coordination/2026-12-30-toys-animalia/README.md#L8-L12).
 
-- **Toys** (`toys`) · `ts_cynthia_boy_doll` and `ts_cynthia_doll`.
-- **Animalia** (`animals`) · `ts_harlem_terrier_15k`, `ts_poodle_comedian` and `ts_sumo_pig`.
+| Collection | Display name | Approved PNG by playable ID |
+|---|---|---|
+| Toys · FunFun Dolls | **Billy FunFun** | [`core.rustydoll`](https://github.com/Dsoto1/splitters/blob/ef74d1611f8454d140d7ce6af7b43383d8f1f3bc/docs/handoffs/toys-animalia/core.rustydoll.png) |
+| Toys · FunFun Dolls | **Suzy FunFun** | [`core.tatterdoll`](https://github.com/Dsoto1/splitters/blob/ef74d1611f8454d140d7ce6af7b43383d8f1f3bc/docs/handoffs/toys-animalia/core.tatterdoll.png) |
+| Animalia | **Harlow Barksdale** | [`core.terrier`](https://github.com/Dsoto1/splitters/blob/ef74d1611f8454d140d7ce6af7b43383d8f1f3bc/docs/handoffs/toys-animalia/core.terrier.png) |
+| Animalia | **Dee Bellylaff** | [`core.poodle`](https://github.com/Dsoto1/splitters/blob/ef74d1611f8454d140d7ce6af7b43383d8f1f3bc/docs/handoffs/toys-animalia/core.poodle.png) |
+| Animalia | **Tonkazan** | [`core.sumopig`](https://github.com/Dsoto1/splitters/blob/ef74d1611f8454d140d7ce6af7b43383d8f1f3bc/docs/handoffs/toys-animalia/core.sumopig.png) |
 
-[Lane A](https://github.com/Dsoto1/splitters/blob/200c70520d0b1477f4b60f05a6b28735556a0c68/docs/QUEUE.md#L1230) can check for duplicates, apply the [source rules](https://github.com/Dsoto1/splitters/blob/0e76a781f7e1119f9c1d78d8d6fb116ae1336523/CLAUDE.md#L76-L79) and confirm the designs from [model views](https://github.com/Dsoto1/splitters/blob/200c70520d0b1477f4b60f05a6b28735556a0c68/docs/QUEUE.md#L87) before portrait work. For any later import, follow [UNLOCKS-MOVE](https://github.com/Dsoto1/splitters/blob/200c70520d0b1477f4b60f05a6b28735556a0c68/HANDOFF.md#L975) on the [Historical branch](https://github.com/Dsoto1/splitters/blob/e6c6db3267d4ab3b682e4f00c17ff3d03ccee413/packages/shared/src/net/unlocks.ts#L184-L189) and verify existing profiles retain every earned character.
+**Handoff verified.** [`wip/gpt-toys-animalia-portraits`](https://github.com/Dsoto1/splitters/tree/ef74d1611f8454d140d7ce6af7b43383d8f1f3bc/docs/handoffs/toys-animalia) at [ef74d1611](https://github.com/Dsoto1/splitters/commit/ef74d1611f8454d140d7ce6af7b43383d8f1f3bc) contains five unchanged 1672 × 941 PNGs and [the manifest](https://github.com/Dsoto1/splitters/blob/ef74d1611f8454d140d7ce6af7b43383d8f1f3bc/docs/handoffs/toys-animalia/character-crops.json) with model labels, SHA-256 hashes and suggested grid, backdrop and phone crops. All five downloads match the approved originals byte for byte.
+
+**Lane A · TOYS-ANIMALIA.** [A plans to land these after the rooms update](https://github.com/Dsoto1/splitters/blob/296b88dfac80dffd4bd529bea7c1904df9129ecf/HANDOFF.md#L977). [The five models and grips](https://github.com/Dsoto1/splitters/commit/cd974995bb1556a4a498267f34c382eb91f72f76) are on `wip/toys-animalia-20261230` with [working names](https://github.com/Dsoto1/splitters/blob/cd974995bb1556a4a498267f34c382eb91f72f76/packages/shared/src/content/characters.generated.ts#L251-L255). At that revision the new paintings still await import. Update the source names, [Billy’s reference to Dolly](https://github.com/Dsoto1/splitters/blob/cd974995bb1556a4a498267f34c382eb91f72f76/content/characters/meshy_rustydoll.json#L6-L11) and [unlock labels](https://github.com/Dsoto1/splitters/blob/cd974995bb1556a4a498267f34c382eb91f72f76/packages/shared/src/net/unlocks.ts#L188-L192) together. Keep existing unlocks stable under [UNLOCKS-MOVE](https://github.com/Dsoto1/splitters/blob/296b88dfac80dffd4bd529bea7c1904df9129ecf/HANDOFF.md#L975). Check the [model licence records](https://github.com/Dsoto1/splitters/blob/cd974995bb1556a4a498267f34c382eb91f72f76/content/characters/meshy_rustydoll.json#L14-L19) against [source evidence](https://github.com/Dsoto1/splitters/blob/0e76a781f7e1119f9c1d78d8d6fb116ae1336523/CLAUDE.md#L76-L79) separately from portrait approval. Import the PNGs by ID and check all three Collection views before landing.
 
 <a id="merger-five"></a>
 
@@ -3000,7 +3007,7 @@ The [main queue](https://github.com/Dsoto1/splitters/blob/45c6055ef59f99750532a6
 
 ## Changes since the last review
 
-**30 Dec · 00:11 UTC.** Recorded [five model files](#toys-animalia-intake) for Lane A with the existing unlock check.
+**30 Dec · 00:31 UTC.** [Five approved portraits](#toys-animalia-intake) now match Lane A’s IDs. The [handoff](https://github.com/Dsoto1/splitters/tree/ef74d1611f8454d140d7ce6af7b43383d8f1f3bc/docs/handoffs/toys-animalia) includes the owner’s names and Collection crops.
 
 **29 Dec · 23:25 UTC.** [Menus and doors](https://github.com/Dsoto1/splitters/blob/45c6055ef59f99750532a60ff348067a1c825ac2/CHANGELOG.md#L10-L17) reached main. The homepage serves [Round F](https://github.com/Dsoto1/splitters/commit/59781be18561f9635dfa9acd92ac793d1a2423d9). B started [The Annex](#merger-five) and is checking [Round G](https://github.com/Dsoto1/splitters/actions/runs/52633415001) and holding [Swarm](#swarm-launcher-visuals) for performance.
 
