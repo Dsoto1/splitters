@@ -63,7 +63,9 @@ tint darkens a little, so "brightness back" (the curves' global exposure, 50 abo
 neutral (the world grade was tuned under them; a cool tint by day turned beige walls grey). With a time of day or the day
 cycle the grade blends between the keys' skies as the light does (`gradeAt`: tints as vectors, so a blend never sweeps
 through other hues; a grey day's sunrise and sunset half the preset's, half its own). Night sight keeps the curves'
-global hue and density, the sky grade never touches them. MapMaker shows it live in the view and says it under the Sky
+global hue and density, the sky grade never touches them. The saturation has two parts on the world
+grade's, the sky's and the player's own (the low-health grey, `GameView.setGradeSaturation`): each writes its part and
+`skyGradeView.ts` shows the sum; nothing else may write `globalSaturation` in a match. MapMaker shows it live in the view and says it under the Sky
 choice (Map properties → Backdrop, `ed-bd-grade`). Retunes are data: a sky's row in `SKY_GRADES`.
 
 Pictures: `docs/pictures/look-eye-skies.jpg` (Bunker Cross out of a doorway, clear, sunset, dusk, night and storm; left
