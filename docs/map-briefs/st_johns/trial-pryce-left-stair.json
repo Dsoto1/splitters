@@ -1,0 +1,74 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "TRIAL, not for the campus map: Harlan Pryce's centre stair turning left. SEED=1154"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_stvv4tctvq",
+   "name": "stair",
+   "value": "left"
+  },
+  {
+   "op": "delete",
+   "id": "block_m8lflw6nkn",
+   "what": "the small wall that closed the place behind the straight stair"
+  },
+  {
+   "op": "move",
+   "id": "prop_p7pxou4cr0",
+   "to": [
+    -102.9,
+    4,
+    -71.95
+   ],
+   "facing": -90,
+   "what": "the sofa, first floor"
+  },
+  {
+   "op": "move",
+   "id": "prop_56fjjw63m6",
+   "to": [
+    -102.9,
+    8,
+    -71.4
+   ],
+   "facing": -90,
+   "what": "an armchair, top floor"
+  },
+  {
+   "op": "move",
+   "id": "prop_hf5w3gwy8x",
+   "to": [
+    -102.9,
+    8,
+    -72.55
+   ],
+   "facing": -90,
+   "what": "an armchair, top floor"
+  },
+  {
+   "op": "move",
+   "id": "prop_ova5168p95",
+   "to": [
+    -102.75,
+    4,
+    -73.55
+   ],
+   "facing": 0,
+   "what": "the plant, first floor"
+  },
+  {
+   "op": "move",
+   "id": "prop_6f4ezwzgnv",
+   "to": [
+    -100.65,
+    8,
+    -73.75
+   ],
+   "facing": 0,
+   "what": "the plant, top floor"
+  }
+ ]
+}
