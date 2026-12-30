@@ -509,6 +509,11 @@ function putRot(joint: TransformNode, q: Quaternion): void {
   else joint.rotationQuaternion = q.clone();
 }
 
+/** CharacterAnimator.closeKept: a finger on its way. */
+const WAY_TURN = new Quaternion();
+/** Each hand's fingers on a two-handed handgun held fully, by the character's hand (its skin's geometry) and the gun's hold (heldFingers). */
+const HELD_FINGERS = { l: new WeakMap<object, WeakMap<WeaponHold, readonly Quaternion[]>>(), r: new WeakMap<object, WeakMap<WeaponHold, readonly Quaternion[]>>() };
+
 /** A rotation that is numbers throughout (absent counts as fine). */
 function finiteQuat(q: Quaternion | null | undefined): boolean {
   return !q || (Number.isFinite(q.x) && Number.isFinite(q.y) && Number.isFinite(q.z) && Number.isFinite(q.w));
@@ -1091,6 +1096,16 @@ export class CharacterAnimator {
   }
 
   private freeArmStowed = false;
+
+  /**
+   * The off hand away from its place on a gun placed elsewhere (a reload, reloadView.ts): `away` of the way to `hand`
+   * (right, up, ahead of the gun's grip, model m). Null: on the gun.
+   */
+  offHand(to: { away: number; hand: readonly [number, number, number] } | null): void {
+    this.offHandTo = to;
+  }
+
+  private offHandTo: { away: number; hand: readonly [number, number, number] } | null = null;
 
   private external: { node: TransformNode; grip: WeaponHold; from: WeaponHold; solo: boolean } | null = null;
   private fp: FirstPersonBody | null = null;
@@ -3717,9 +3732,14 @@ export class CharacterAnimator {
    * A hand's fingers and thumb posed by `pose`, or, with `keep` or away from the full detail (animation LOD's `cached`
    * and `coarse`), put back as the last full pose of the same grip and weight left them (as `curl` keeps a closed
    * hand's fingers). Returns whether they were posed afresh.
+   *
+   * On the hands' way to the gun or off it the weight differs at every evaluation, and each closed both hands' fingers
+   * afresh, 1.4 ms a hand, at every detail (lane B, docs/coordination/2026-12-29-slow-hands). A body in a match goes from
+   * the clip's fingers to the held gun's by the weight instead: the held pose is found once. A body that has not held this
+   * gun yet takes what the first of its character found (heldFingers). `?perfoff=handway`: as before.
    */
   private closeKept(arm: Arm, weight: number, keep: boolean, pose: () => void): boolean {
-    const kept = this.fingerPose.get(arm);
+    let kept = this.fingerPose.get(arm);
     let n = arm.thumbs.length;
     for (const chain of arm.fingers) n += chain.length;
     // (Each joint in turn, the fingers then the thumb: the order keepFingers reads them in.)
@@ -3728,8 +3748,22 @@ export class CharacterAnimator {
       for (const chain of arm.fingers) for (const j of chain) f(j, i++);
       for (const j of arm.thumbs) f(j, i++);
     };
-    if ((keep || this.detail !== 'full') && kept && kept.grip === this.grip && Math.abs(kept.weight - weight) < 1e-3 && kept.rots.length === n) {
-      each((j, i) => putRot(j, kept.rots[i]!));
+    const held = weight >= 0.999;
+    const share = !this.closeUp && perfOn('handway');
+    if (share && (kept?.grip !== this.grip || kept.weight < 0.999)) {
+      const found = this.heldFingers(arm);
+      if (found?.length === n) this.fingerPose.set(arm, (kept = { grip: this.grip, weight: 1, rots: found.map((q) => q.clone()) }));
+    }
+    const own = kept && kept.grip === this.grip && kept.rots.length === n ? kept : null;
+    if (own && (keep || this.detail !== 'full') && Math.abs(own.weight - weight) < 1e-3) {
+      each((j, i) => putRot(j, own.rots[i]!));
+      return false;
+    }
+    if (own && share && !held && own.weight >= 0.999) {
+      each((j, i) => {
+        Quaternion.SlerpToRef(j.rotationQuaternion ?? NO_TURN, own.rots[i]!, weight, WAY_TURN);
+        putRot(j, WAY_TURN);
+      });
       return false;
     }
     pose();
@@ -3737,7 +3771,25 @@ export class CharacterAnimator {
     rots.length = n;
     each((j, i) => (rots[i] ??= new Quaternion()).copyFrom(j.rotationQuaternion ?? Quaternion.Identity()));
     this.fingerPose.set(arm, { grip: this.grip, weight, rots });
+    if (share && held) this.heldFingers(arm, rots);
     return true;
+  }
+
+  /**
+   * The fingers the first body of this character found on this gun, held fully (or, with `rots`, these kept if there are
+   * none yet): the hand is turned onto the gun the same way on every body of a character, so they fit the next one too.
+   * Null where the body has no skinned hand to know its character by.
+   */
+  private heldFingers(arm: Arm, rots?: readonly Quaternion[]): readonly Quaternion[] | null {
+    const side = arm === this.arms?.l ? 'l' : 'r';
+    const geometry = (handMesh(this.ch.meshes, side) as (AbstractMesh & { geometry?: object | null }) | null)?.geometry;
+    if (!geometry || !this.grip) return null;
+    let guns = HELD_FINGERS[side].get(geometry);
+    if (!guns) HELD_FINGERS[side].set(geometry, (guns = new WeakMap()));
+    const found = guns.get(this.grip);
+    if (found || !rots) return found ?? null;
+    guns.set(this.grip, rots.map((q) => q.clone()));
+    return null;
   }
 
   /**
@@ -3966,6 +4018,9 @@ export class CharacterAnimator {
     const cups = pistol && !!grip.support;
     let supportAt = grip.support ? palmOnGrip(arms.l, cups ? off(grip.support, PISTOL.supportShift) : point(grip.support), scale, grip.style === 'long') : null;
     if (cups && supportAt && grip.support) supportAt = seated(arms.l, supportAt, off(grip.support, PISTOL.supportKnuckles));
+    const off2 = this.offHandTo;
+    /** The off hand's point, on its way off the gun (offHand). */
+    const working = (on: Vector3): Vector3 => (off2 ? Vector3.Lerp(on, off(grip.grip, off2.hand), off2.away) : on);
     const view = this.ch.root.parent as TransformNode | null;
     if (this.fp) {
       // Full body: each shoulder starts from its own place on the body and comes forward toward the gun only as
@@ -3979,7 +4034,7 @@ export class CharacterAnimator {
       if (grip.support && supportAt) {
         const s = pos(arms.l.upper);
         const reachL = armReach(arms.l.upper, arms.l.lower, arms.l.hand, arms.l.palm) * FP_BEND + FP_SHOULDER_EASY;
-        supportAt = slideSupport(arms.l, grip, grip.support, supportAt, s, reachL, point, scale);
+        supportAt = working(slideSupport(arms.l, grip, grip.support, supportAt, s, reachL, point, scale));
       }
       // Shoulders come forward by rolling the collarbone first (a shrug toward the gun bends the skin as a body
       // does); only what is still out of reach moves the shoulder joint, which stretches the skin round it, and
@@ -4021,7 +4076,7 @@ export class CharacterAnimator {
         // shoulder only comes forward a little, so the upper arm stays out of view), then the shoulder comes further.
         const s = anchor(-1);
         const reachL = armReach(arms.l.upper, arms.l.lower, arms.l.hand, arms.l.palm) * FP_BEND + FP_SHOULDER_EASY * view.absoluteScaling.x;
-        supportAt = slideSupport(arms.l, grip, grip.support, supportAt, s, reachL, point, scale);
+        supportAt = working(slideSupport(arms.l, grip, grip.support, supportAt, s, reachL, point, scale));
       }
       placeShoulder(arms.r, anchor(1), gripAt, shift);
       placeShoulder(arms.l, anchor(-1), supportAt, shift);
@@ -4047,10 +4102,10 @@ export class CharacterAnimator {
       solveArm(space, arms.l, supportAt, elbowL, w);
       // The support palm's skin on the shooting fingers' tips, wherever that hand's size closed them round the grip:
       // left short of them, they poked out between the palm and the grip as jagged shards (owner, 2026-12-06).
-      if (cups) {
+      if (cups && (off2?.away ?? 0) < 1) {
         const by = this.palmOnTips(gun.right, point(grip.grip), PISTOL.supportOnTips * unit);
         if (by) {
-          supportAt = supportAt.add(gun.right.scale(by));
+          supportAt = supportAt.add(gun.right.scale(by * (1 - (off2?.away ?? 0))));
           solveArm(space, arms.l, supportAt, elbowL, w);
         }
       }

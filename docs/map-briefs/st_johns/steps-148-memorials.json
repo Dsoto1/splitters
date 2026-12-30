@@ -1,0 +1,755 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1148. Memorials (owner, 29 December): the ten class stones keep their places, years and names, each in a setting of its own with its own seats and planting; two lawn memorials under trees and one by the parade field, on open grass away from the paths, and one in the churchyard by the path, where one of its two obelisks stood; the other obelisk goes, the old headstones stay by themselves. The library's bird and the cairn's plate are refreshed in the piece itself. No new path; no start, flag or hill moves"
+  },
+  {
+   "op": "move",
+   "what": "the stone of 1921: its new, thinner base on the lawn",
+   "id": "prop_kz6gx697xj",
+   "to": [
+    -22.133,
+    0.013,
+    2.259
+   ]
+  },
+  {
+   "op": "delete",
+   "what": "1921: a bush behind it",
+   "id": "prop_64s70i29if"
+  },
+  {
+   "op": "delete",
+   "what": "1921: a bush behind it",
+   "id": "prop_sz0edmr5fx"
+  },
+  {
+   "op": "place",
+   "what": "1921: grasses",
+   "pick": "prop:env.grass.clump",
+   "x": -20.445,
+   "z": 2.799,
+   "pos": [
+    -20.445,
+    0.014,
+    2.799
+   ],
+   "facing": 178.6,
+   "fields": {
+    "Scale": 0.8
+   }
+  },
+  {
+   "op": "place",
+   "what": "1921: grasses",
+   "pick": "prop:env.grass.clump",
+   "x": -20.966,
+   "z": 3.687,
+   "pos": [
+    -20.966,
+    0.057,
+    3.687
+   ],
+   "facing": 238.6
+  },
+  {
+   "op": "place",
+   "what": "1921: grasses",
+   "pick": "prop:env.grass.clump",
+   "x": -22.371,
+   "z": 3.854,
+   "pos": [
+    -22.371,
+    0.07,
+    3.854
+   ],
+   "facing": 18.6,
+   "fields": {
+    "Scale": 0.9
+   }
+  },
+  {
+   "op": "place",
+   "what": "1921: grasses",
+   "pick": "prop:env.grass.clump",
+   "x": -23.659,
+   "z": 3.323,
+   "pos": [
+    -23.659,
+    0.043,
+    3.323
+   ],
+   "facing": 298.6,
+   "fields": {
+    "Scale": 1.1
+   }
+  },
+  {
+   "op": "place",
+   "what": "1921: grasses",
+   "pick": "prop:env.grass.clump",
+   "x": -23.93,
+   "z": 2.117,
+   "pos": [
+    -23.93,
+    0.002,
+    2.117
+   ],
+   "facing": 118.6,
+   "fields": {
+    "Scale": 0.75
+   }
+  },
+  {
+   "op": "move",
+   "what": "the stone of 1926: its new, thinner base on the lawn",
+   "id": "prop_t0xiwu62nv",
+   "to": [
+    -26.846,
+    0.1,
+    -9.956
+   ]
+  },
+  {
+   "op": "place",
+   "what": "1926: a stone bench",
+   "pick": "prop:kit.seat.bench_stone",
+   "x": -24.61,
+   "z": -9.352,
+   "pos": [
+    -24.61,
+    0.11,
+    -9.352
+   ],
+   "facing": 308.6
+  },
+  {
+   "op": "move",
+   "what": "the stone of 1931: its new, thinner base on the lawn",
+   "id": "prop_37urip40sw",
+   "to": [
+    -6.637,
+    0.044,
+    2.632
+   ]
+  },
+  {
+   "op": "delete",
+   "what": "1931: a bush behind it",
+   "id": "prop_ndqk70ngd1"
+  },
+  {
+   "op": "delete",
+   "what": "1931: a bush behind it",
+   "id": "prop_0g6nhxxf9m"
+  },
+  {
+   "op": "place",
+   "what": "1931: a stone bench",
+   "pick": "prop:kit.seat.bench_stone",
+   "x": -4.267,
+   "z": 2.24,
+   "pos": [
+    -4.267,
+    0.059,
+    2.24
+   ],
+   "facing": 178.6
+  },
+  {
+   "op": "place",
+   "what": "1931: a stone bench",
+   "pick": "prop:kit.seat.bench_stone",
+   "x": -8.983,
+   "z": 2.024,
+   "pos": [
+    -8.983,
+    0.052,
+    2.024
+   ],
+   "facing": 178.6
+  },
+  {
+   "op": "place",
+   "what": "1931: a low hedge behind it",
+   "pick": "prop:env.hedge.privet",
+   "x": -6.68,
+   "z": 4.381,
+   "pos": [
+    -6.68,
+    0.075,
+    4.381
+   ],
+   "facing": 268.6,
+   "fields": {
+    "Scale": 0.5
+   }
+  },
+  {
+   "op": "move",
+   "what": "the stone of 1935: its new, thinner base on the lawn",
+   "id": "prop_oxvxqg9030",
+   "to": [
+    -6.341,
+    -0.076,
+    -9.465
+   ]
+  },
+  {
+   "op": "delete",
+   "what": "1935: a bush behind it",
+   "id": "prop_damz8di70w"
+  },
+  {
+   "op": "delete",
+   "what": "1935: a bush behind it",
+   "id": "prop_1l4obctntr"
+  },
+  {
+   "op": "delete",
+   "what": "1935: a bush behind it",
+   "id": "prop_5131quxifw"
+  },
+  {
+   "op": "place",
+   "what": "1935: a stone bench",
+   "pick": "prop:kit.seat.bench_stone",
+   "x": -8.712,
+   "z": -9.022,
+   "pos": [
+    -8.712,
+    -0.06,
+    -9.022
+   ],
+   "facing": 18.6
+  },
+  {
+   "op": "place",
+   "what": "1935: grasses",
+   "pick": "prop:env.grass.clump",
+   "x": -4.625,
+   "z": -10.124,
+   "pos": [
+    -4.625,
+    -0.08,
+    -10.124
+   ],
+   "facing": 8.6,
+   "fields": {
+    "Scale": 0.9
+   }
+  },
+  {
+   "op": "place",
+   "what": "1935: grasses",
+   "pick": "prop:env.grass.clump",
+   "x": -4.908,
+   "z": -10.831,
+   "pos": [
+    -4.908,
+    -0.08,
+    -10.831
+   ],
+   "facing": 98.6
+  },
+  {
+   "op": "place",
+   "what": "1935: flowers",
+   "pick": "prop:env.flower.meadow",
+   "x": -4.494,
+   "z": -9.321,
+   "pos": [
+    -4.494,
+    -0.068,
+    -9.321
+   ],
+   "facing": 358.6,
+   "fields": {
+    "Scale": 0.9
+   }
+  },
+  {
+   "op": "place",
+   "what": "1935: flowers",
+   "pick": "prop:env.flower.meadow",
+   "x": -4.333,
+   "z": -9.767,
+   "pos": [
+    -4.333,
+    -0.076,
+    -9.767
+   ],
+   "facing": 88.6,
+   "fields": {
+    "Scale": 1.1
+   }
+  },
+  {
+   "op": "move",
+   "what": "the stone of 1940: its new, thinner base on the lawn",
+   "id": "prop_mrmfcmijka",
+   "to": [
+    10.879,
+    -0.112,
+    2.55
+   ]
+  },
+  {
+   "op": "delete",
+   "what": "1940: a bush behind it",
+   "id": "prop_eycphs1v64"
+  },
+  {
+   "op": "delete",
+   "what": "1940: a bush behind it",
+   "id": "prop_g2m2ouhrj5"
+  },
+  {
+   "op": "place",
+   "what": "1940: a stone bench",
+   "pick": "prop:kit.seat.bench_stone",
+   "x": 13.249,
+   "z": 2.156,
+   "pos": [
+    13.249,
+    -0.103,
+    2.156
+   ],
+   "facing": 178.6
+  },
+  {
+   "op": "place",
+   "what": "1940: a stone bench",
+   "pick": "prop:kit.seat.bench_stone",
+   "x": 8.533,
+   "z": 1.944,
+   "pos": [
+    8.533,
+    -0.094,
+    1.944
+   ],
+   "facing": 178.6
+  },
+  {
+   "op": "place",
+   "what": "1940: flowers",
+   "pick": "prop:env.flower.meadow",
+   "x": 11.741,
+   "z": 4.171,
+   "pos": [
+    11.741,
+    -0.177,
+    4.171
+   ],
+   "facing": 178.6
+  },
+  {
+   "op": "place",
+   "what": "1940: flowers",
+   "pick": "prop:env.flower.meadow",
+   "x": 11.138,
+   "z": 4.307,
+   "pos": [
+    11.138,
+    -0.163,
+    4.307
+   ],
+   "facing": 248.6,
+   "fields": {
+    "Scale": 1.1
+   }
+  },
+  {
+   "op": "place",
+   "what": "1940: flowers",
+   "pick": "prop:env.flower.meadow",
+   "x": 10.489,
+   "z": 4.241,
+   "pos": [
+    10.489,
+    -0.145,
+    4.241
+   ],
+   "facing": 318.6
+  },
+  {
+   "op": "place",
+   "what": "1940: flowers",
+   "pick": "prop:env.flower.meadow",
+   "x": 9.893,
+   "z": 4.077,
+   "pos": [
+    9.893,
+    -0.129,
+    4.077
+   ],
+   "facing": 38.6,
+   "fields": {
+    "Scale": 0.9
+   }
+  },
+  {
+   "op": "move",
+   "what": "the stone of 1944: its new, thinner base on the lawn",
+   "id": "prop_za1rxogkev",
+   "to": [
+    9.954,
+    -0.184,
+    -9.076
+   ]
+  },
+  {
+   "op": "delete",
+   "what": "1944: a bush behind it",
+   "id": "prop_d1dlktrq8c"
+  },
+  {
+   "op": "delete",
+   "what": "1944: a bush behind it",
+   "id": "prop_ob68rwu9zf"
+  },
+  {
+   "op": "delete",
+   "what": "1944: a bush behind it",
+   "id": "prop_yt2hxmxk8j"
+  },
+  {
+   "op": "delete",
+   "what": "1944: a bush behind it",
+   "id": "prop_yix4or2xv2"
+  },
+  {
+   "op": "place",
+   "what": "1944: a low hedge behind it",
+   "pick": "prop:env.hedge.privet",
+   "x": 8.646,
+   "z": -10.858,
+   "pos": [
+    8.646,
+    -0.19,
+    -10.858
+   ],
+   "facing": 88.6,
+   "fields": {
+    "Scale": 0.5
+   }
+  },
+  {
+   "op": "place",
+   "what": "1944: a low hedge behind it",
+   "pick": "prop:env.hedge.privet",
+   "x": 11.346,
+   "z": -10.793,
+   "pos": [
+    11.346,
+    -0.19,
+    -10.793
+   ],
+   "facing": 88.6,
+   "fields": {
+    "Scale": 0.5
+   }
+  },
+  {
+   "op": "move",
+   "what": "the stone of 1949: its new, thinner base on the lawn",
+   "id": "prop_mcvbsmj8z2",
+   "to": [
+    27.24,
+    -0.035,
+    2.606
+   ]
+  },
+  {
+   "op": "delete",
+   "what": "1949: a bush behind it",
+   "id": "prop_opx3pjirse"
+  },
+  {
+   "op": "delete",
+   "what": "1949: a bush behind it",
+   "id": "prop_ehf4tx9d83"
+  },
+  {
+   "op": "place",
+   "what": "1949: a stone bench",
+   "pick": "prop:kit.seat.bench_stone",
+   "x": 24.808,
+   "z": 2.646,
+   "pos": [
+    24.808,
+    -0.05,
+    2.646
+   ],
+   "facing": 172.8
+  },
+  {
+   "op": "place",
+   "what": "1949: a low laurel",
+   "pick": "prop:env.shrub.laurel",
+   "x": 29.292,
+   "z": 3.062,
+   "pos": [
+    29.292,
+    -0.03,
+    3.062
+   ],
+   "facing": 232.8,
+   "fields": {
+    "Scale": 0.33
+   }
+  },
+  {
+   "op": "place",
+   "what": "1949: grasses",
+   "pick": "prop:env.grass.clump",
+   "x": 28.876,
+   "z": 2.132,
+   "pos": [
+    28.876,
+    -0.054,
+    2.132
+   ],
+   "facing": 192.8,
+   "fields": {
+    "Scale": 0.8
+   }
+  },
+  {
+   "op": "place",
+   "what": "1949: grasses",
+   "pick": "prop:env.grass.clump",
+   "x": 25.946,
+   "z": 4.131,
+   "pos": [
+    25.946,
+    -0.013,
+    4.131
+   ],
+   "facing": 282.8
+  },
+  {
+   "op": "move",
+   "what": "the stone of 1953: its new, thinner base on the lawn",
+   "id": "prop_ez4gj6yot5",
+   "to": [
+    24.921,
+    -0.105,
+    -9.289
+   ]
+  },
+  {
+   "op": "place",
+   "what": "1953: a stone bench",
+   "pick": "prop:kit.seat.bench_stone",
+   "x": 22.872,
+   "z": -8.004,
+   "pos": [
+    22.872,
+    -0.101,
+    -8.004
+   ],
+   "facing": 49.0
+  },
+  {
+   "op": "place",
+   "what": "1953: a stone bench",
+   "pick": "prop:kit.seat.bench_stone",
+   "x": 27.334,
+   "z": -9.119,
+   "pos": [
+    27.334,
+    -0.089,
+    -9.119
+   ],
+   "facing": 339.0
+  },
+  {
+   "op": "move",
+   "what": "the stone of 1958: its new, thinner base on the lawn",
+   "id": "prop_q88hxwpu3h",
+   "to": [
+    -14,
+    0.025,
+    30.7
+   ]
+  },
+  {
+   "op": "place",
+   "what": "1958: a stone bench",
+   "pick": "prop:kit.seat.bench_stone",
+   "x": -12.416,
+   "z": 28.881,
+   "pos": [
+    -12.416,
+    0.046,
+    28.881
+   ],
+   "facing": 217.0
+  },
+  {
+   "op": "place",
+   "what": "1958: a stone bench",
+   "pick": "prop:kit.seat.bench_stone",
+   "x": -16.186,
+   "z": 31.721,
+   "pos": [
+    -16.186,
+    0.02,
+    31.721
+   ],
+   "facing": 217.0
+  },
+  {
+   "op": "move",
+   "what": "the stone of 1962: its new, thinner base on the lawn",
+   "id": "prop_6ijda9c9sr",
+   "to": [
+    -33.45,
+    -0.126,
+    -31.1
+   ]
+  },
+  {
+   "op": "delete",
+   "what": "1962: a bush behind it",
+   "id": "prop_7wve8wpn54"
+  },
+  {
+   "op": "delete",
+   "what": "1962: a bush behind it",
+   "id": "prop_dlbc1jbydz"
+  },
+  {
+   "op": "place",
+   "what": "1962: a stone bench",
+   "pick": "prop:kit.seat.bench_stone",
+   "x": -31.949,
+   "z": -28.503,
+   "pos": [
+    -31.949,
+    -0.1,
+    -28.503
+   ],
+   "facing": 210.0
+  },
+  {
+   "op": "place",
+   "what": "1962: grasses",
+   "pick": "prop:env.grass.clump",
+   "x": -35.209,
+   "z": -30.546,
+   "pos": [
+    -35.209,
+    -0.12,
+    -30.546
+   ],
+   "facing": 30.0,
+   "fields": {
+    "Scale": 0.9
+   }
+  },
+  {
+   "op": "place",
+   "what": "1962: grasses",
+   "pick": "prop:env.grass.clump",
+   "x": -32.328,
+   "z": -32.557,
+   "pos": [
+    -32.328,
+    -0.125,
+    -32.557
+   ],
+   "facing": 110.0
+  },
+  {
+   "op": "delete",
+   "what": "one of the churchyard's two obelisks",
+   "find": {
+    "model": "kit.monument.obelisk",
+    "near": [
+     140.09,
+     -54.43
+    ],
+    "r": 1
+   }
+  },
+  {
+   "op": "delete",
+   "what": "one of the churchyard's two obelisks",
+   "find": {
+    "model": "kit.monument.obelisk",
+    "near": [
+     187.74,
+     -37.52
+    ],
+    "r": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "the open book under the maple on the south lawn",
+   "pick": "prop:kit.monument.lawn_monument",
+   "x": -86.4,
+   "z": -41.8,
+   "pos": [
+    -86.4,
+    -0.114,
+    -41.8
+   ],
+   "facing": 20,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "the wreath on the far lawn by the parade field",
+   "pick": "prop:kit.monument.lawn_monument",
+   "x": -108,
+   "z": 30,
+   "pos": [
+    -108,
+    -0.638,
+    30
+   ],
+   "facing": 250,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "the open book under the maple on the east lawn",
+   "pick": "prop:kit.monument.lawn_monument",
+   "x": 116,
+   "z": 38.6,
+   "pos": [
+    116,
+    0.168,
+    38.6
+   ],
+   "facing": 200,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "the wreath in the churchyard, in the obelisk's place",
+   "pick": "prop:kit.monument.lawn_monument",
+   "x": 140.09,
+   "z": -54.43,
+   "pos": [
+    140.09,
+    1.68,
+    -54.43
+   ],
+   "facing": 90,
+   "rowSelects": {
+    "Variant": 1
+   }
+  }
+ ]
+}

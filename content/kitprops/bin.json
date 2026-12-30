@@ -1,5 +1,5 @@
 {
-  "$comment": "Waste bins (tools/content/kit/shop.mjs): the size of the Kenney bin, colliding as its box.",
+  "$comment": "Waste bins (tools/content/kit/roomcases.mjs): the size of the Kenney bin, colliding as its box.",
   "type": "bin",
   "props": [
     {

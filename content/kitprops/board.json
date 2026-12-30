@@ -6,10 +6,11 @@
       "id": "kit.board.chalk",
       "displayName": "Chalkboard",
       "category": "Furniture",
-      "assetVersion": 2,
+      "assetVersion": 3,
       "notes": {
         "1": "First version (St. Jasper's step 5): a 3 x 1.2 m wall chalkboard in a wooden frame with a chalk ledge, chalk and a duster; its back on -z, hung 0.85 m up in the classroom bays. Collides as nothing (thinner than the wall it hangs on). Variants: green slate, black slate, a white board in a metal frame.",
-        "2": "The campus refresh (2026-12-30): a smooth slate with a lesson on it (a heading, a formula everybody has seen, running hand that spells nothing, a figure), a moulded frame, chalk and a duster behind the ledge's lip. Same size, nothing solid."
+        "2": "A fourth look, a mess hall's menu in chalk between two shields (St. Jasper's, 2026-12-29); the other three are as they were.",
+        "3": "The campus refresh (2026-12-30): a smooth slate with a lesson on it (a heading, a formula everybody has seen, running hand that spells nothing, a figure), a moulded frame, chalk and a duster behind the ledge's lip. Same size, nothing solid."
       },
       "size": [
         3.0,
@@ -77,6 +78,31 @@
             "faint": 1.0,
             "jitter": 0.02,
             "grime": 0.1
+          }
+        },
+        {
+          "index": 3,
+          "name": "menu",
+          "seed": 21004,
+          "set": {
+            "strokes": 0,
+            "menu": [
+              "TODAY",
+              "ROAST BEEF",
+              "POTATOES AND GRAVY",
+              "GREEN BEANS AND CARROTS",
+              "FRESH BREAD AND FRUIT"
+            ]
+          },
+          "look": {
+            "slate": "#1f2122",
+            "frame": "#6b4a30",
+            "chalk": "#e8e6dc",
+            "faint": 0.4,
+            "jitter": 0.06,
+            "grime": 0.2,
+            "crest": "#d9cf9a",
+            "field": "#2c3a6a"
           }
         }
       ]

@@ -14,6 +14,33 @@
       "parts": [
         {"kind":"tile","tile":"gothic.roof_lookout","x":0,"y":0,"z":1,"rotation":0,"surfaces":{"floor":{"role":"paving"},"walls":{"role":"stone"},"solids":{"material":"core.collegiate_trim","tint":"#b5b1a6"},"underside":{"role":"paving"},"trim":{"role":"trim"},"metal":{"material":"core.stone_trim","tint":"#7a58c4"}}}
       ]
-    }
+    },
+    {
+      "id": "setpiece.roof_tower",
+      "displayName": "Roof Tower Room (arched doorways)",
+      "category": "Towers",
+      "blurb": "The rest of a tower whose front stands before a hall: on the hall's flat roof a stone room behind that front, with a broad pointed doorway onto the roof, a second one through its side, and the front's band and battlements carried round it.",
+      "packs": ["collegiate","gothic"],
+      "footprint": {"cells":[[0,0]],"levels":[0,1]},
+      "mirror": "none",
+      "ports": [],
+      "parts": [
+        {"kind":"tile","tile":"gothic.roof_tower","x":0,"y":0,"z":1,"rotation":0,"surfaces":{"floor":{"role":"paving"},"walls":{"role":"stone"},"solids":{"material":"core.collegiate_trim","tint":"#b5b1a6"},"underside":{"role":"paving"},"trim":{"role":"trim"},"metal":{"material":"core.stone_trim","tint":"#7a58c4"}}}
+      ]
+    },
+    {
+      "id": "setpiece.honors_wall",
+      "displayName": "Honors Wall (crest and two plaques)",
+      "category": "Monuments",
+      "blurb": "A memorial wall for a lawn: two shallow steps up to three pointed arches between stepped buttresses, a crest over the middle one, a bronze plaque in either side one, a weathered coping.",
+      "packs": ["collegiate","gothic"],
+      "footprint": {"cells":[[0,0]],"levels":[0,1]},
+      "mirror": "free",
+      "ports": [],
+      "parts": [
+        {"kind":"tile","tile":"gothic.honors_wall","x":0,"y":0,"z":1,"rotation":0,"surfaces":{"floor":{"role":"paving"},"walls":{"role":"stone"},"solids":{"material":"core.collegiate_trim","tint":"#b5b1a6"},"underside":{"role":"paving"},"trim":{"role":"trim"},"metal":{"material":"core.stone_trim","tint":"#7a58c4"}}}
+      ]
+    },
+    {"id":"setpiece.window_heads","displayName":"Arched Window Heads (for a Dorm Bay)","category":"Towers","blurb":"Low brick arches over the paired sash windows of a two-floor hall. Place it on the roof over a Dorm Bay, turned like the bay: it dresses both floors under it.","packs":["collegiate","gothic"],"footprint":{"cells":[[0,0],[0,1]],"levels":[0,1]},"mirror":"none","options":[{"name":"sides","label":"Sides","choices":[{"value":"both","label":"Both sides, both floors","blurb":"Over all four pairs of windows under it."},{"value":"lower_south","label":"North both, south the lower floor","blurb":"The upper floor's south side left out: for a bay with a wide arched window there."},{"value":"north","label":"North only","blurb":"Both floors on the north side: for a bay with a way in on its south side."}]}],"ports":[],"parts":[{"kind":"tile","tile":"gothic.window_heads","x":0,"y":0,"z":1,"rotation":0,"surfaces":{"floor":{"role":"trim"},"walls":{"role":"trim"},"solids":{"role":"trim"},"underside":{"role":"trim"},"trim":{"role":"trim"}},"when":{"sides":"both"}},{"kind":"tile","tile":"gothic.window_heads_below","x":0,"y":0,"z":1,"rotation":0,"surfaces":{"floor":{"role":"trim"},"walls":{"role":"trim"},"solids":{"role":"trim"},"underside":{"role":"trim"},"trim":{"role":"trim"}},"when":{"sides":"lower_south"}},{"kind":"tile","tile":"gothic.window_heads","x":0,"y":1,"z":1,"rotation":2,"surfaces":{"floor":{"role":"trim"},"walls":{"role":"trim"},"solids":{"role":"trim"},"underside":{"role":"trim"},"trim":{"role":"trim"}},"when":{"sides":["both","lower_south","north"]}}]}
   ]
 }

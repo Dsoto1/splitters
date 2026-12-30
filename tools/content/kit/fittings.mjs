@@ -65,7 +65,10 @@ export function fineWashstand(m, { X, Z, vh, mirror: [mw, my0, my1, md], basin: 
   const ct = 0.04;
   const zd = Z - 0.035;
   box(m, [-X + 0.01, 0, -Z], [X - 0.01, 0.08, Z - 0.06], scale3(wood, 0.5), ['ny', 'nz']);
-  box(m, [-X, 0.08, -Z], [X, vh - ct, zd], (p, n) => scale3(wood, n[2] > 0.5 ? 0.62 : 0.94 + 0.06 * (p[1] / vh)), ['ny', 'nz']);
+  box(m, [-X, 0.08, -Z], [X, vh - ct, zd], (p, n) => scale3(wood, n[2] > 0.5 ? 0.62 : 0.94 + 0.06 * (p[1] / vh)), ['ny', 'nz', 'py']);
+  // (Its lid leaves the basin's hole open: whole, it stood in the bowl as a second floor.)
+  const [hx, h0, h1, yl] = [bw / 2, -Z + 0.12, -Z + 0.12 + bd, vh - ct];
+  for (const [x0, z0, x1, z1] of [[-X, -Z, X, h0], [-X, h1, X, zd], [-X, h0, -hx, h1], [hx, h0, X, h1]]) quadN(m, [x0, yl, z0], [x1, yl, z0], [x1, yl, z1], [x0, yl, z1], [0, 1, 0], scale3(wood, 0.7));
   // Under the counter a drawer's front, below it two doors.
   const yd = vh - ct - 0.155;
   fielded(m, -X + 0.02, yd, X - 0.02, vh - ct - 0.018, zd, 0.017, 0.022, wood);

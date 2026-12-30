@@ -26,7 +26,8 @@ import { blockBox, boxCorners, cellKey, edgeKey, rotateSide, rotateXZ, type Play
 import { doorwaysReversed } from './blockDoorways.ts';
 import { deriveStored, thingParts } from '../editor/building.ts';
 import { boardEnds } from '../editor/buildingShapes.ts';
-import { MAX_TRIM_PIECES, buildingTrim, shadeTint, type BuildingTrimStyle } from '../editor/buildingTrim.ts';
+import { MAX_TRIM_PIECES, buildingTrim, shadeTint, type BuildingTrimStyle, type TrimPiece } from '../editor/buildingTrim.ts';
+import { wallTrim } from '../editor/wallTrim.ts';
 import {
   MAX_TILE_CELL,
   MAX_TILE_LEVEL,
@@ -48,7 +49,7 @@ import {
 } from './schema.ts';
 import { doorMake, doorwayOf, partsMirrored } from './doorMakes.ts';
 import { RESOURCE_BUDGETS } from './budgets.ts';
-import { DEFAULT_METAL, coreThemes } from './materials.ts';
+import { DEFAULT_METAL, coreMaterials, coreThemes } from './materials.ts';
 import type { ValidationIssue } from './validate.ts';
 import { shapesGround, structureIssues, withStructureGround } from './structureGround.ts';
 import type { StructureGroundCuts } from './terrainCuts.ts';
@@ -82,7 +83,7 @@ export interface SetPieceLibrary {
 }
 
 /** A look of the player's own (a map's `lookDefs`, or their browser library) as a role pack: the default for no theme. */
-export const lookAsPack = (look: SetPieceLookDef): SetPieceRolePack => ({ id: look.id, displayName: look.displayName, themes: [], roles: look.roles });
+export const lookAsPack = (look: SetPieceLookDef): SetPieceRolePack => ({ id: look.id, displayName: look.displayName, themes: [], roles: look.roles, ...(look.building ? { building: look.building } : {}) });
 
 const lookCache = new WeakMap<readonly SetPieceLookDef[], { library: SetPieceLibrary; out: SetPieceLibrary }>();
 
@@ -646,7 +647,9 @@ function placeEntityPart(
   const position = placePoint(p, def, part.position);
   const yaw = placeYaw(p, 'yaw' in part ? part.yaw : 0);
   if (part.kind === 'block') {
-    const { material: m, glass: g, tint, size, pitch, roll, ...rest } = part;
+    // (A wall's mark says what its style draws on it: markedWallTrim; the block in play is the same block.)
+    const { material: m, glass: g, tint, size, pitch, roll, wall: _wall, ...rest } = part;
+    void _wall;
     const surface = m === null ? undefined : typeof m === 'string' ? { material: m, tint: null } : material(m);
     const tilted = !!(pitch || roll);
     const r = p.rotation % 2 === 1;
@@ -704,7 +707,7 @@ export const MAX_PLAYED_TRIM = 16384;
  */
 export function setPieceTrim(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: Pick<SetPieceLibrary, 'packs'>, left?: ReadonlyMap<number, ReadonlySet<string>>, shared?: ReadonlyMap<number, ReadonlySet<string>>): WorldBox[] {
   const b = def.building;
-  if (!b) return [];
+  if (!b) return markedWallTrim(p, def, theme, library);
   const { pack, material } = placementLooks(p, def, theme, library);
   const trimOf = (z: number): BuildingTrimStyle | undefined => {
     const own = p.pack ? undefined : b.storeys.find((s) => s.z === z)?.style;
@@ -719,17 +722,42 @@ export function setPieceTrim(p: SetPiecePlacement, def: SetPieceDefinition, them
   const out: WorldBox[] = [];
   for (const t of buildingTrim(b, d, trimOf, shared).slice(0, MAX_TRIM_PIECES)) {
     if (same && hidden.has(t.part)) continue;
-    const id = setPiecePartId(p.id, same ? t.part : 0);
-    const e = placeEntityPart(p, def, t.block, id, material, () => undefined, () => undefined);
-    if (e.kind !== 'block') continue;
-    // (ART03-G1) A look's shade darkens the tint its material came with (damp: the wall itself, wet).
-    if (t.shade) e.tint = shadeTint(e.tint, t.shade);
-    const box: WorldBox = { ...blockBox(e), kind: 'trim' };
-    // (ART02-G2) A band's texture from its own foot and start (its box before any turn; the copy's lift moves both).
-    if (t.texFoot !== undefined) box.texOrigin = [box.min[0], round6(box.min[1] + t.texFoot - t.block.position[1]), box.min[2]];
-    out.push(box);
+    const box = trimBox(p, def, t, setPiecePartId(p.id, same ? t.part : 0), material);
+    if (box) out.push(box);
   }
   return out;
+}
+
+type TrimBlock = Pick<TrimPiece, 'block' | 'shade' | 'texFoot' | 'stain'>;
+/** One trim piece as the played map has it: a drawn-only box in its look's material (null: a material this build hasn't got, which a style of a player's own may name; validate.ts says so). */
+function trimBox(p: SetPiecePlacement, def: SetPieceDefinition, t: TrimBlock, id: string, material: ReturnType<typeof placementLooks>['material']): WorldBox | null {
+  if (typeof t.block.material === 'string' && !coreMaterials.get(t.block.material)) return null;
+  const e = placeEntityPart(p, def, t.block, id, material, () => undefined, () => undefined);
+  if (e.kind !== 'block') return null;
+  // (ART03-G1) A look's shade darkens the tint its material came with (damp: the wall itself, wet).
+  if (t.shade) e.tint = shadeTint(e.tint, t.shade);
+  const box: WorldBox = { ...blockBox(e), kind: 'trim' };
+  // (ART02-G2) A band's texture from its own foot and start (its box before any turn; the copy's lift moves both).
+  if (t.texFoot !== undefined) box.texOrigin = [box.min[0], round6(box.min[1] + t.texFoot - t.block.position[1]), box.min[2]];
+  // (DAMP-FOOT-DOTS) A stain's edges take the wall's light: which way that is, as the copy stands.
+  if (t.stain) {
+    const [x, y, z] = t.block.position;
+    const [a, b] = [placePoint(p, def, [x, y, z]), placePoint(p, def, [x + t.stain[0], y, z + t.stain[1]])];
+    box.lit = [round6(b[0] - a[0]), 0, round6(b[2] - a[2])];
+  }
+  return box;
+}
+
+const hasMarkedWall = (def: SetPieceDefinition): boolean => def.parts.some((q) => q.kind === 'block' && q.wall);
+/** (STYLE-TRIM F1) The trim on the blocks of a piece of one's own that are marked as walls, as this copy's style gives it (editor/wallTrim.ts). */
+function markedWallTrim(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: Pick<SetPieceLibrary, 'packs'>): WorldBox[] {
+  if (!hasMarkedWall(def)) return [];
+  const { pack, material } = placementLooks(p, def, theme, library);
+  const trim = pack?.building?.trim;
+  if (!trim) return [];
+  const hidden = new Set(p.overrides?.hide ?? []);
+  const options = placementOptions(p, def);
+  return wallTrim(def.parts, trim, MAX_TRIM_PIECES, (i) => !hidden.has(i) && partInPlay(def.parts[i]!, options)).flatMap((t) => trimBox(p, def, t, setPiecePartId(p.id, t.part), material) ?? []);
 }
 
 /**
@@ -882,7 +910,7 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
     }
     const parts = cachedParts(p, def, doc.classicStructure.theme, library, catalog);
     // (MapMaker 3b) A building's trim, drawn only: carried on the map as played (`setPieceTrim`), never stored.
-    if (def.building && trim.length < MAX_PLAYED_TRIM) trim.push(...cachedTrim(p, def, doc.classicStructure.theme, library, parts.entities, left.get(p.id), shared.get(p.id)).slice(0, MAX_PLAYED_TRIM - trim.length));
+    if ((def.building || hasMarkedWall(def)) && trim.length < MAX_PLAYED_TRIM) trim.push(...cachedTrim(p, def, doc.classicStructure.theme, library, parts.entities, left.get(p.id), shared.get(p.id)).slice(0, MAX_PLAYED_TRIM - trim.length));
     for (const t of parts.tiles) partOf.set(t.id, p.id);
     for (const e of parts.entities) partOf.set(e.id, p.id);
     tiles.push(...parts.tiles);

@@ -47,6 +47,7 @@ import { following, type MuzzleAnchor } from './muzzleAnchor.ts';
 import { muzzlePoint } from './muzzlePoint.ts';
 import { bodyCapsule } from './bodyCapsule.ts';
 import { SpentShots } from './spentShots.ts';
+import { SWARM_TUBES, SwarmFx } from './swarmFx.ts';
 import { streamPoint, streamStart, type StreamStart } from './streamBlend.ts';
 import type { ProjectileSample } from './interpolation.ts';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
@@ -250,13 +251,17 @@ import { uploadSpread, WARM_FAR_ROW, WARMUP_BODIES, warmupList, warmupPlaces } f
 import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
 import { nameNewShaders, type ShaderBuilt } from './shaderNames.ts';
 import { decodeBeside, lateImages, spreadImageUploads } from './lateUploads.ts';
+import { SwarmHeld } from './swarmHeld.ts';
+import { carry, cutMagazineAhead, freeMagazine, freeMagazineSoon, magazineOf } from './magazinePart.ts';
+import type { ReloadRun } from '@tiletrigger/shared';
+import { ReloadMotion, reloadShape, type ReloadPose } from './reloadView.ts';
 import { handMarksAhead } from './handProbe.ts';
 import { torsoSkinAhead } from './torsoSurface.ts';
 import { CharacterAnimator, useClimbPose, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { CLIMB_PARTS } from './ladderPose.ts';
 import { onLadder, type ClimbPlace } from './ladderClips.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
-import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, EVERY_FRAME, animStep, animStepByShare, byNumber, crowdStep, hiddenStep, rankIn, seatsShare, splitAnimOn, type SeatEye } from './animLod.ts';
+import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, hiddenStep, onAimLine, outStep, poseTurns, FIRST_GRIP_TURNS, rankIn, seatsShare, splitAnimOn, ANIM_SHARE_FULL, type AimEye, type SeatEye } from './animLod.ts';
 import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal, bodyToDrop } from './bodyPool.ts';
 import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type PoseSample } from './poseCheck.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -489,6 +494,10 @@ interface GunFx {
 const MOUNT_LIGHT_BACK = new Vector3(0, 0, -0.15);
 
 /** The muzzle a character's shots leave: the mounted gun's they are at, else the gun's in their hand. */
+const SWARM_LAUNCHER = 'core.swarm';
+const AHEAD = new Vector3(0, 0, 1);
+const SWARM_WAY = new Vector3();
+
 const firingMuzzle = (g: GunFx | undefined) => g?.mounted ?? g?.muzzle;
 
 /** The second gun of a pair as a character holds it (Avatar.pair). */
@@ -915,7 +924,12 @@ class SeatView {
   kickAmount = 0;
   /** The last kick was a melee weapon's barrel going off (a gun's recoil, heavier), not a swing. */
   kickShot = false;
+  /** The Swarm Launcher's shove and lights (swarmHeld.ts). */
+  readonly swarmHeld = new SwarmHeld();
   bobPhase = 0;
+  /** This player's one gun through its reload as drawn (reloadView.ts), and the gun it is drawn on. */
+  readonly reloadMotion = new ReloadMotion();
+  reloadOn: TransformNode | undefined;
   /** Weapon bob strength (0..1), eased so starting or stopping doesn't pop the gun. */
   bobAmount = 0;
   readonly ownStar = new OwnStar();
@@ -995,6 +1009,9 @@ class SeatView {
 
 /** The EMP's code: whoever holds one has its ring before its muzzle (empFx.ts). */
 const EMP_CODE = weaponCode(getWeapon('core.emp'));
+
+/** Every view's eye and line of sight (animLod.ts onAimLine), written over in every picture (GameView.lookAlong). */
+const aimEyes: AimEye[] = [];
 
 /** First-person match scene: map, viewmodel, remote avatars, pickups, projectiles and effects. */
 export class GameView {
@@ -1750,6 +1767,7 @@ export class GameView {
     this.impacts = new ImpactVisuals(this.scene, () => this.physics);
     this.rewinds = new RewindFx(this.scene);
     this.empFx = new EmpFx(this.scene);
+    if (perfOn('swarmlook')) this.swarmFx = new SwarmFx(this.scene);
     // A lost WebGL context (a GPU reset, or out of video memory) and its return (contextRestored).
     // (The KTX2 maps alive at the loss are the ones its restore brings back: content/characterTextures.ts.)
     const lost = engine.onContextLostObservable.add(() => {
@@ -2346,6 +2364,7 @@ export class GameView {
       seat.cockpitInteriorRef?.update(null, null, null);
       seat.flashRig.dispose();
       seat.flashRig2?.dispose();
+      seat.swarmHeld.dispose();
       // (The star flashes' own materials: a mesh leaves its material behind. Their picture is everybody's and stays.)
       for (const flash of [seat.flash, seat.flash2]) flash?.material?.dispose(false, false);
       // (Its gun, arms, shield and flashes hang from its camera and go with it.)
@@ -2656,7 +2675,7 @@ export class GameView {
   }
 
   /** Each gun the match can hold, copied onto the warm-up's stage in every way play draws it (prewarm). */
-  private warmGuns(guns: readonly string[], stage: TransformNode, spot: (n: TransformNode, i: number, row: number) => void): Promise<TransformNode | undefined>[] {
+  private warmGuns(guns: readonly string[], stage: TransformNode, spot: (n: TransformNode, i: number, row: number) => void, yours?: ReadonlySet<string>): Promise<TransformNode | undefined>[] {
     return guns.flatMap((path, i) => [
       ...[true, false].map((instanced, k) =>
         // As a crowd's hands and the pickups hold them (merged instances), and as a copy of its own.
@@ -2679,6 +2698,8 @@ export class GameView {
           node.parent = this.viewRoot;
           node.position.set(0, -10000, 0);
           for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
+          // The guns you start with: their magazines cut now, not when each is first drawn (magazinePart.ts keeps the cut).
+          if (yours?.has(path)) for (const w of WEAPONS_BY_SLOT) if (w.view.model === path) freeMagazine(node, w.id);
           return node;
         },
         () => undefined,
@@ -2770,7 +2791,7 @@ export class GameView {
    * constructor) keeps those programs when the samples go, so the first sight of a model or an effect mid-match
    * doesn't stall on a shader build. Resolves with how many shader programs were built by then.
    */
-  async prewarm(specs: readonly AvatarSpec[], guns: readonly string[] = [], veiled: () => boolean = () => false, filesIn: () => void = () => {}, o: { gunsOnly?: boolean; own?: string } = {}): Promise<number> {
+  async prewarm(specs: readonly AvatarSpec[], guns: readonly string[] = [], veiled: () => boolean = () => false, filesIn: () => void = () => {}, o: { gunsOnly?: boolean; own?: string; yours?: ReadonlySet<string> } = {}): Promise<number> {
     const t0 = performance.now();
     // (`gunsOnly`: more guns after the start, out of sight: a lean range's racks, session.prepareMatch.)
     if (o.gunsOnly) return this.prewarmGuns(guns);
@@ -2811,7 +2832,7 @@ export class GameView {
       stage.rotation.y = Math.atan2(f.x, f.z) + Math.PI;
     });
     const spot = (n: TransformNode, i: number, row: number) => n.position.set(((i % 8) - 3.5) * 0.9, 0, row + Math.floor(i / 8) * 1.2);
-    const gunCopies = [...this.warmGuns(guns, stage, spot), ...this.warmPieces(guns, stage, spot)];
+    const gunCopies = [...this.warmGuns(guns, stage, spot, o.yours), ...this.warmPieces(guns, stage, spot)];
     const ownArms = this.warmArms(o.own, guns, stage);
     // The outline of a burning fighter and the ice round a frozen one (arsenalVisuals.ts).
     const endAuras = warmAuras(this.scene, stage);
@@ -2835,7 +2856,7 @@ export class GameView {
     // warm hooks built other variants or none, and the first shots of a match built these (docs/perf/2026-12-18-r03-
     // shaders-after-gate.md; e2e warmvariants). Each draws nothing to see (zero-size instances, near-zero visibility,
     // under the loading screen) until `ready` below has built them.
-    const warmDraws = [this.cockpitInterior.warmDraw(this.mountsHere, stage), this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), this.rewinds.warmDraw(stage), this.empFx.warmDraw(stage), warmOpticGlass(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw(), this.scenario.glass.warmDraw(), this.scenario.liquids.warmDraw()];
+    const warmDraws = [this.cockpitInterior.warmDraw(this.mountsHere, stage), this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), this.rewinds.warmDraw(stage), this.empFx.warmDraw(stage), ...(this.swarmFx ? [this.swarmFx.warmDraw()] : []), warmOpticGlass(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw(), this.scenario.glass.warmDraw(), this.scenario.liquids.warmDraw()];
     const warmOn = perfOn('charwarm');
     const chosen = Promise.resolve(warmOn ? warmupList(specs, (s) => this.characters.surfaceKind(s), WARMUP_BODIES, (s) => !!o.own && s.look === o.own) : specs.slice(0, WARMUP_BODIES));
     const making = chosen.then((chosenList) => {
@@ -3123,6 +3144,8 @@ export class GameView {
 
   /** The Rewind Mine's moments (rewindMine.ts), and what hears its hand step (the session's sounds). */
   readonly rewinds: RewindFx;
+  /** The Swarm Launcher's flames and trails (swarmFx.ts; `?perfoff=swarmlook`: none, its rockets as they were). */
+  readonly swarmFx: SwarmFx | null = null;
   /** What an EMP draws: its burst, the ring at its muzzle, the halos over what it has switched off (empFx.ts). */
   readonly empFx: EmpFx;
   onRewindTick: ((at: Vec3, first: boolean) => void) | null = null;
@@ -4023,6 +4046,8 @@ export class GameView {
     // (A mounted gun's from a little inside its barrel: right at its wide mouth the light burnt the metal white.)
     const lamp = set.mounted ? { node: set.mounted.node, local: set.mounted.local.add(MOUNT_LIGHT_BACK) } : from;
     if (lamp) this.flashLights.muzzle(`p${slot}${set === a ? '' : 'b'}`, this.muzzleAt(lamp), Math.min(1, mult));
+    // (The Swarm Launcher: a flame at each tube, no flash of its own.)
+    if (this.swarmFx && !barrel && def?.id === SWARM_LAUNCHER && from) return this.swarmLeaves(from.node, from.local);
     const fx = barrel ? { id: barrel.flash.effect, scale: barrel.flash.scale ?? 0.2 } : def ? muzzleEffectFor(def) : null;
     if (barrel?.smoke && set.muzzle) {
       // The cloud hangs where they fired, rolling out along the barrel.
@@ -4464,6 +4489,7 @@ export class GameView {
       attachOptic(this.scene, node, def, true, carried, this.opticModels, this.atmosphere.quality);
       // Its attachments on it; a muzzle attachment moves the muzzle (the flash) to its front end.
       attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
+      freeMagazineSoon(node, def.id, () => seat.gone || node.isDisposed() || this.scene.isDisposed);
       void attachPieces(node, def.id, true, piecesFor(def, this.pickSlot), this.opticModels);
       const v: KeptViewmodel = { node, ...size, optic: carried, att };
       // (A gun built for an optic you have since changed is not kept: the next setViewmodel builds it again.)
@@ -4743,7 +4769,17 @@ export class GameView {
    * gun drawn from a stand-in until now: its right model (`path`: that, or the sharper copy) is measured anew.
    */
   private sharpenViewmodel(def: WeaponDefinition, v: KeptViewmodel, path: string): void {
-    void this.models.instantiate(path, `view_${def.id}_held`).then(
+    // (Its magazine is cut before it is shown, a little each picture: magazinePart.ts.)
+    const { seat: mine } = this;
+    const ready = this.models.instantiate(path, `view_${def.id}_held`).then(async (node) => {
+      node.setEnabled(false);
+      // (Marked as in your hands before the wait: the shadows take what is new in the scene each picture for the world.)
+      for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
+      await cutMagazineAhead(node, def.id, () => mine.gone || node.isDisposed() || this.scene.isDisposed);
+      node.setEnabled(true);
+      return node;
+    });
+    void ready.then(
       this.forSeat((node) => {
         if (this.seat.gone || this.viewmodels.get(def.id) !== v || this.scene.isDisposed) return node.dispose();
         // The sharper file didn't come (what did is everyone's copy, or its stand-in): the gun in hand stays, and that
@@ -4759,6 +4795,7 @@ export class GameView {
         for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
         attachOptic(this.scene, node, def, true, v.optic, this.opticModels, this.atmosphere.quality);
         attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
+        freeMagazine(node, def.id);
         void attachPieces(node, def.id, true, piecesFor(def, this.pickSlot), this.opticModels);
         const old = v.node;
         // On or off by the old copy's own switch (not its parents': scoped or in third person the view's root is off).
@@ -4967,6 +5004,11 @@ export class GameView {
       else if (!thirdPerson) {
         const at = this.localMuzzle(left);
         if (at) this.flashLights.muzzle(`${left ? 'me2' : 'me'}${this.seat.index || ''}`, at, Math.min(1, size));
+      }
+      // (The Swarm Launcher: a flame at each tube, no flash of its own.)
+      if (this.swarmFx && def.id === SWARM_LAUNCHER) {
+        if (!others && !thirdPerson) this.swarmLeaves(this.viewRoot, new Vector3(this.muzzleX, this.muzzleY, this.muzzleZ), true);
+        return;
       }
       const fx = muzzleEffectFor(def);
       const scale = (def.pellets > 1 || def.damage >= 60 ? 1.5 : def.damage < 15 ? 0.7 : 1) * size;
@@ -5283,12 +5325,43 @@ export class GameView {
   /** Spent cases thrown from your own guns so far, by the side they went (tests). */
   readonly ownCasings = { right: 0, left: 0, right3p: 0, left3p: 0 };
 
+  /** Work the gun in hand through its reload: its magazine and the off hand (null: nothing to draw). The gun's own place is the caller's. */
+  private workReload(dt: number, def: WeaponDefinition, now: { run: ReloadRun; def: WeaponDefinition } | null): ReloadPose | null {
+    const { seat } = this;
+    const motion = seat.reloadMotion;
+    if (seat.reloadOn !== this.viewmodel) {
+      // Another gun in hand (or its sharper copy): the one put away is whole again.
+      if (motion.active) {
+        magazineOf(seat.reloadOn)?.move(0);
+        carry(seat.reloadOn, null, [0, 0, 0]);
+      }
+      if (now === null) motion.clear();
+      seat.reloadOn = this.viewmodel;
+    }
+    const was = motion.active;
+    if (!was && !now) return null;
+    const shape = reloadShape(now?.def ?? def);
+    motion.step(dt, shape, now?.run ?? null);
+    const p = motion.active ? motion.pose : null;
+    const magazine = magazineOf(this.viewmodel);
+    // (It goes where the hand goes.)
+    if (p?.magOut && shape) magazine?.move(p.mag, p.hand[0] - shape.magazine[0], p.hand[2] - shape.magazine[2]);
+    else magazine?.move(0);
+    const grip = def.view.hold?.grip;
+    carry(this.viewmodel, grip && p ? p.carry : null, grip && p ? [grip[0] + p.hand[0] + 0.012, grip[1] + p.hand[1] + 0.035, grip[2] + p.hand[2]] : [0, 0, 0]);
+    const hand = p && p.away > 0 ? p : null;
+    this.fpArms?.anim?.offHand(hand);
+    if (this.fpBody?.a.anim instanceof CharacterAnimator) this.fpBody.a.anim.offHand(hand);
+    return p;
+  }
+
   /**
    * Position the viewmodel: offset, bob while moving, recoil, and dips for raising/reloading. `pair`: a pair is in
    * hand (dual wielding): the second gun's raise time (s) and how far into its own reload dip it is (0..1; `reload`
    * is then the first gun's own, each gun dipping out of view by itself).
+   * `rounds` in the gun, and how far through a reload it is (`refill` 0..1, null: none): the Swarm Launcher's lights.
    */
-  updateViewmodel(dt: number, o: { moving: boolean; raise: number; reload: number; hidden: boolean; ads?: number; speed?: number; pair?: { raise: number; reload: number } | null; braced?: boolean; shield?: string | null; shieldUp?: boolean; shieldLeft?: number }): void {
+  updateViewmodel(dt: number, o: { moving: boolean; raise: number; reload: number; hidden: boolean; ads?: number; speed?: number; pair?: { raise: number; reload: number } | null; braced?: boolean; shield?: string | null; shieldUp?: boolean; shieldLeft?: number; rounds?: number; refill?: number | null; reloadRun?: { run: ReloadRun; def: WeaponDefinition } | null }): void {
     // A bipod's legs down crouched or prone (game/attachments.ts).
     if (this.viewmodel) setBraced(this.viewmodel.getChildTransformNodes(true).find((n) => n.name.startsWith('attachments_')), !!o.braced);
     const def = this.viewWeapon ? getWeapon(this.viewWeapon) : undefined;
@@ -5349,10 +5422,13 @@ export class GameView {
     // view) and goes out to the right with its size, so it reads larger and less upright (gunLens.ts).
     const y = y0 / gunLens(def, ads);
     // One hand reloads a pair's gun: it dips out of view and comes back (pairView.ts), by itself.
+    // One gun's reload is worked through its stages (reloadView.ts); a weapon without a grip to work it by dips as ever.
     const dip = pairReloadDip(o.reload);
-    const drop = o.reload * 0.08 * (1 - up) + dip.drop * up;
-    const tip = o.reload * 0.6 * (1 - up) + dip.pitch * up;
-    const roll = o.reload * 0.4 * (1 - up) + dip.roll * up;
+    const worked = this.workReload(dt, def, up > 0 ? null : (o.reloadRun ?? null));
+    const plain = worked || (o.reloadRun !== undefined && reloadShape(o.reloadRun?.def ?? def)) ? 0 : o.reload * (1 - up);
+    const drop = plain * 0.08 + dip.drop * up + (worked?.drop ?? 0);
+    const tip = plain * 0.6 + dip.pitch * up + (worked?.pitch ?? 0);
+    const roll = plain * 0.4 + dip.roll * up + (worked?.roll ?? 0);
     // The sight picture: a gun with a glass, and a long gun's iron sights, are drawn larger about the view axis as the gun
     // comes up (optics.ts), and its bob
     // and kick are drawn that much smaller, so they move the window on screen as far as they did.
@@ -5367,11 +5443,13 @@ export class GameView {
     const heavy = this.kickShot ? 2.6 : 1;
     const kick = (this.kickAmount * still) / picture;
     this.viewRoot.position.set(
-      x + Math.sin(this.bobPhase) * 0.012 * bob,
+      x + Math.sin(this.bobPhase) * 0.012 * bob - (worked?.inward ?? 0),
       y + Math.abs(Math.cos(this.bobPhase)) * 0.01 * bob - o.raise * 0.25 - drop,
-      z - kick * (melee ? -0.25 : 0.06 * heavy) * (1 - ads * 0.5),
+      z - kick * (melee ? -0.25 : 0.06 * heavy) * (1 - ads * 0.5) - (worked?.back ?? 0),
     );
-    this.viewRoot.rotation.set(aim.pitch - kick * (melee ? -0.6 : 0.12 * heavy) + tip, aim.yaw + (melee ? kick * 0.5 : 0), roll);
+    this.viewRoot.rotation.set(aim.pitch - kick * (melee ? -0.6 : 0.12 * heavy) + tip, aim.yaw + (melee ? kick * 0.5 : 0) + (worked?.yaw ?? 0), roll);
+    // The Swarm Launcher's own shove and its four lights (swarmHeld.ts: a picture only).
+    if (def.id === 'core.swarm' && up === 0 && perfOn('swarmlook')) this.seat.swarmHeld.step(dt, this.viewRoot, this.viewmodel, { rounds: o.rounds ?? def.magazine, magazine: def.magazine, done: o.refill ?? null, kick: this.kickAmount, share: (still / picture) * (1 - ads * 0.5), calm: reduceFlashing(), seen: !o.hidden, at: performance.now() });
     if (isLongMelee(def) && up === 0) {
       // A long melee weapon (meleeView.ts): placed by its grip so both hands show, raised at rest, swung on a pose
       // curve, drawn up from the shoulder; its barrel going off (the Battle Axe) brings it level to the aim with a
@@ -5468,6 +5546,25 @@ export class GameView {
 
   // ---------------------------------------------------------------- avatars
 
+  /** Every view's eye and line of sight, for whom it aims at (`aimEyes`): once a picture. */
+  private lookAlong(split: boolean): void {
+    const active = this.scene.activeCamera;
+    aimEyes.length = split ? this.seats.length : active ? 1 : 0;
+    for (let i = 0; i < aimEyes.length; i++) {
+      const camera = split ? this.seats[i]!.camera : active!;
+      const e = (aimEyes[i] ??= { x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: 1 });
+      const at = camera.globalPosition;
+      const m = camera.getWorldMatrix().m;
+      const k = Math.hypot(m[8]!, m[9]!, m[10]!) || 1;
+      e.x = at.x;
+      e.y = at.y;
+      e.z = at.z;
+      e.fx = m[8]! / k;
+      e.fy = m[9]! / k;
+      e.fz = m[10]! / k;
+    }
+  }
+
   /**
    * Update remote player and NPC avatars from interpolated poses. Each one is
    * a capsule until its character model has loaded, then an animated character.
@@ -5504,6 +5601,7 @@ export class GameView {
     // Distances are from the camera (split screen: from the nearest seat's).
     const eyes = split ? this.eyesNow() : null;
     const eye = eyes ? eyes[0] : this.scene.activeCamera?.globalPosition;
+    this.lookAlong(split);
     const flat2 = (x: number, z: number): number => (eyes ? nearestFlat2(eyes, x, z) : eye ? (x - eye.x) ** 2 + (z - eye.z) ** 2 : 0);
     let shadowCut = Infinity;
     // The living characters in view, nearest first (squared distances): the shadow cut and the animation crowd rule's
@@ -5788,11 +5886,21 @@ export class GameView {
           const banded = perfOn('animlod4') ? animStepByShare(share) : animStep(far, perfOn('animlod2'));
           // In a crowd, all but the nearest few a rung or two slower (crowdStep).
           const open = crowdRule ? crowdStep(banded, rankIn(near, d2), share, near.length) : banded;
-          // Behind a wall in every view a moment ago: 10 Hz; and out from behind it, posed at once.
+          // Behind a wall in every view a moment ago: 10 Hz; and out from behind it, posed at once
+          // (outStep: only near or aimed at do the fingers close afresh).
           const behind = !!this.bodyCull?.behind.has(a.root);
-          const step = behind ? hiddenStep(open) : a.behind ? EVERY_FRAME : open;
-          a.behind = behind;
+          const close = share >= ANIM_SHARE_FULL || onAimLine(aimEyes, p.x, p.y + 0.9, p.z);
+          const step = behind ? hiddenStep(open) : a.behind ? outStep(close) : open;
+          // At most so many a picture (poseTurns): near enough for every picture, aimed at or dying, at once; the rest by
+          // how late they are for their size. A gun not yet in the hands is switched off until they have closed on it
+          // (CharacterAnimator.hold): its first grip takes more turns, and soon, as a body never posed yet does.
+          const gunless = !!a.muzzle && !a.muzzle.node.isEnabled(false);
+          const must = !p.alive || (!behind && close);
+          poseTurns.ask(must, d2, !behind && (gunless || !a.anim.posed) ? Math.min(2, open.frames) : open.frames, gunless ? FIRST_GRIP_TURNS : 1);
           run = a.anim.stepAt(now, step, this.avatarFrame, (p.slot * 37) % 100);
+          poseTurns.done();
+          // Out from behind it and without a turn: still to be posed at once.
+          a.behind = behind || (!!a.behind && !run);
           stepped = step.frames > 1;
           if (run && perfProbe.on) perfProbe.n[COUNT.animated]!++;
           // A crowd come into view together is posed over a few frames (StepClock's spread); one never posed yet stays
@@ -5806,7 +5914,9 @@ export class GameView {
           // Creatures: their clips and bones step by distance as characters' do (round 2; they were evaluated every
           // frame and only the state machine stepped), and not at all out of view; the state machine runs with them.
           const step = animStep(far);
+          poseTurns.ask(!p.alive || screenShare(far, fov) >= ANIM_SHARE_FULL || onAimLine(aimEyes, p.x, p.y + 0.9, p.z), d2, step.frames);
           run = a.anim.stepAt(now, step, this.avatarFrame, (p.slot * 37) % 100, !!a.culled);
+          poseTurns.done();
           stepped = step.frames > 1 || !!a.culled;
           if (a.culled) {
             // Out of view: the state machine every 8th frame, as before; the clips wait until it is seen again.
@@ -7215,7 +7325,9 @@ export class GameView {
       let p = this.projectiles.get(id);
       if (!p) {
         const visual = PROJECTILE_VISUALS[pos[3]] ?? 'grenade';
-        p = { node: noMarks(this.spentShots.take(visual, id) ?? this.createProjectile(id, visual)), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
+        // (Whose a swarm rocket is comes first: the launcher's and the Bamboo Rockets' are two bodies.)
+        const launched = visual === 'swarm' && !!this.swarmFx && this.swarmLaunched(pos);
+        p = { node: noMarks(this.spentShots.take(visual, id, launched) ?? this.createProjectile(id, visual, launched)), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
         // Its shadow, near you alone, as a gun's (its model comes later, under the node).
         if (perfOn('shotshadows')) castAsShot(p.node, visual);
         // A stream's own shot (the snapshot names its shooter) leaves the shooter's muzzle as drawn this frame.
@@ -7291,6 +7403,7 @@ export class GameView {
         if (p.dial) this.rewinds.gone({ x: p.at.x, y: p.at.y, z: p.at.z });
         if (!this.spentShots.keep(PROJECTILE_VISUALS[p.look] ?? 'grenade', p.node)) p.node.dispose();
         this.projectiles.delete(id);
+        this.swarmFx?.gone(id);
         this.empFx.times.drop(`p${id}`);
       }
     }
@@ -7328,10 +7441,10 @@ export class GameView {
 
   private readonly projMats = new Map<string, StandardMaterial>();
 
-  private createProjectile(id: number, look: (typeof PROJECTILE_VISUALS)[number]): TransformNode {
+  private createProjectile(id: number, look: (typeof PROJECTILE_VISUALS)[number], launched = false): TransformNode {
     if (look === 'spear') return this.spearProjectile(id);
     if (look === 'slime') return this.slimeProjectile(id);
-    if (look === 'swarm') return this.swarmProjectile(id);
+    if (look === 'swarm') return this.swarmProjectile(id, launched);
     const kind = THROWN_KINDS.get(look);
     const thrown = kind ? throwableModel(kind, this.setLook) : null;
     if (thrown) return this.thrownProjectile(id, look, thrown);
@@ -7509,15 +7622,51 @@ export class GameView {
    * A Swarm Launcher rocket in flight: the owner's Micro Swarm Rocket model (instanced: a volley is several), its
    * exhaust kept from the shapes drawn in code (steady, no flicker), the coded body until it loads.
    */
-  private swarmProjectile(id: number): TransformNode {
-    const node = createArsenalProjectile(this.scene, id, 'swarm');
+  private swarmProjectile(id: number, launched = false): TransformNode {
+    const node = createArsenalProjectile(this.scene, id, 'swarm', launched);
     const body = node.getChildMeshes().filter((m) => !m.name.startsWith('swarmFlame_'));
+    // (The launcher's own flame and trail are drawn with all the others': swarmFx.ts.)
+    if (launched) (node.metadata ??= {} as { launched?: boolean }).launched = true;
     void this.models.instantiateWhole(MICRO_ROCKET_MODEL, `swarmModel_${id}`).then((model) => {
       if (node.isDisposed()) return model.dispose();
       model.parent = node;
       for (const m of body) m.setEnabled(false);
     }, () => undefined);
     return node;
+  }
+
+  /**
+   * Is a rocket that starts at `from` the Swarm Launcher's? The Bamboo Rockets look the same to the match, and keep the
+   * flame they have: the gun in its shooter's hands says (the snapshot names them), or, not one of the two any more,
+   * whoever stands nearest with either.
+   */
+  private swarmLaunched(from: readonly number[]): boolean {
+    const by = this.avatars.get(from[4] ?? -1);
+    const held = by && by.weaponSlot > 0 ? weaponByCode(by.weaponSlot) : undefined;
+    if (held?.projectile?.visual === 'swarm') return held.id === SWARM_LAUNCHER;
+    let best = Infinity;
+    let launcher = false;
+    for (const a of this.avatars.values()) {
+      const id = a.weaponSlot > 0 ? weaponByCode(a.weaponSlot)?.id : undefined;
+      if (!id || weaponByCode(a.weaponSlot)?.projectile?.visual !== 'swarm') continue;
+      const { x, y, z } = a.root.position;
+      const d = (x - from[0]!) ** 2 + (y - from[1]!) ** 2 + (z - from[2]!) ** 2;
+      if (d < best) (best = d), (launcher = id === SWARM_LAUNCHER);
+    }
+    for (const seat of this.seats) {
+      const def = seat.viewWeapon ? getWeapon(seat.viewWeapon) : undefined;
+      if (def?.projectile?.visual !== 'swarm') continue;
+      const { x, y, z } = seat.camera.globalPosition;
+      const d = (x - from[0]!) ** 2 + (y - from[1]!) ** 2 + (z - from[2]!) ** 2;
+      if (d < best) (best = d), (launcher = def.id === SWARM_LAUNCHER);
+    }
+    return launcher;
+  }
+
+  /** A volley leaves the Swarm Launcher whose muzzle is at `at` in `node`'s space: a flame at each of its four tubes. */
+  private swarmLeaves(node: TransformNode, at: Vector3, own = false): void {
+    const tubes = SWARM_TUBES.map(([x, y]) => [at.x + x, at.y + y, at.z] as const);
+    this.swarmFx!.leave(() => (node.isDisposed() || !node.isEnabled() ? null : node.computeWorldMatrix(true)), tubes, performance.now(), reduceFlashing(), own);
   }
 
   /** How many thrown spears are drawn with their model (tests). */
@@ -7588,6 +7737,8 @@ export class GameView {
     const airborne = !this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: -1, z: 0 }, 2.2);
     this.blastMarks.blast(at, radius, { incendiary: this.incendiary(weapon), airborne });
     this.flashLights.blast(at, radius, reduceFlashing() ? this.blastStrength(at, radius) : 1);
+    // A Swarm rocket's adds a few small sparks, near you alone (Reduce flashing: two; Low: none, it keeps to the flames).
+    if (this.swarmFx && weapon === SWARM_LAUNCHER && this.atmosphere.quality !== 'low' && Vector3.DistanceSquared(this.nearEye(at), new Vector3(at.x, at.y, at.z)) < 40 * 40) this.impacts.sparkBurst(at, reduceFlashing() ? 2 : 3, 2.4);
     // Binbun's explosion for this blast (godotVfx.ts), sized to it; the plain fireball until its pack is in.
     if (this.blastFx(at, radius, weapon, null, 0.5)) return;
     // The plain fireball: also what a big fight gets once the one-shot effects are at their cap (GodotVfx.play), so it
@@ -8932,11 +9083,18 @@ export class GameView {
     for (const lay of this.onMuzzle) lay();
     this.impacts.settleStarts(this.scene.getFrameId());
     // Stream pieces in their first moments: off the muzzle, blending into the host's path.
-    for (const p of this.projectiles.values()) {
-      if (!p.stream) continue;
-      const at = streamPoint(p.stream, p.at, now, this.streamAt);
-      p.node.position.set(at.x, at.y, at.z);
-      if (now - p.stream.born > 1000) p.stream = undefined;
+    for (const [id, p] of this.projectiles) {
+      if (p.stream) {
+        const at = streamPoint(p.stream, p.at, now, this.streamAt);
+        p.node.position.set(at.x, at.y, at.z);
+        if (now - p.stream.born > 1000) p.stream = undefined;
+      }
+      // A Swarm rocket's flame is behind it where it is drawn, not where the host has it.
+      if (this.swarmFx && (p.node.metadata as { launched?: boolean } | null)?.launched) {
+        if (p.movedAt === undefined) SWARM_WAY.setAll(0);
+        else p.node.getDirectionToRef(AHEAD, SWARM_WAY);
+        this.swarmFx.fly(id, p.node.position, SWARM_WAY, now);
+      }
     }
     this.steadyArcs.update(now);
     for (const a of this.avatars.values()) {
@@ -8996,6 +9154,7 @@ export class GameView {
     this.skyEnvironment?.update(now);
     this.rewinds.update(now);
     this.empFx.update(now);
+    this.swarmFx?.update(now, this.atmosphere.quality !== 'low');
     // (Closed up in place: a new list for every picture was 1.7 % of what a fight throws away.)
     let live = 0;
     for (let i = 0; i < this.effects.length; i++) {

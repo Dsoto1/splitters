@@ -1,0 +1,38 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a sound for each stage, when it happens > a weapon without stages of its own, and those with neither magazine nor bolt: as before, a start and a finish 1`] = `
+{
+  "magazine": [
+    "amarillo",
+    "anti_materiel",
+    "apc9",
+    "battle_rifle",
+    "compact_carbine",
+    "covert_pistol",
+    "desert_carbine",
+    "dragon_pistol",
+    "duty_pistol",
+    "hunting_rifle",
+    "jungle_carbine",
+    "m1_garand",
+    "p90",
+    "pistol",
+    "rifle",
+    "scorpion_evo",
+    "smg",
+    "sniper",
+    "squad_rifle",
+    "twin_rifle",
+    "vector_ssg",
+    "woodland_smg",
+  ],
+  "shells": [
+    "lever_action",
+    "net_scattergun",
+    "revolver",
+    "revolving_rifle",
+    "runebreaker",
+    "shotgun",
+  ],
+}
+`;

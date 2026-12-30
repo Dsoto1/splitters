@@ -76,7 +76,16 @@
     "core.cleopatra": "core.spear",
     "core.joanofarc": "core.spear",
     "core.houdini": "core.pistol",
-    "core.rasputin": "core.revolver"
+    "core.rasputin": "core.revolver",
+    "core.wallace": "core.battle_axe",
+    "core.nobunaga": "core.katana",
+    "core.mozart": "core.flintlock_pistol",
+    "core.terrier": "core.machine_pistol",
+    "core.poodle": "core.revolver",
+    "core.sumopig": "core.shotgun",
+    "core.tatterdoll": "core.sawed_off",
+    "core.rustydoll": "core.nailgun",
+    "core.apexscrapper": "core.plasma"
   },
   "groups": {
     "soldiers": "core.rifle",

@@ -1,14 +1,15 @@
 {
-  "$comment": "Shop shelving (tools/content/kit/shop.mjs): each the size of the Kenney piece it replaces; it collides as its spine, base and tiers.",
+  "$comment": "Shop shelving (tools/content/kit/shopfit.mjs, goods kit/goods.mjs): each the size of the Kenney piece it replaces; it collides as its spine, base and tiers.",
   "type": "shelf",
   "props": [
     {
       "id": "kit.shelf.gondola",
       "displayName": "Shop Shelf",
       "category": "Shop",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: double-sided shop shelving stocked with boxes, tins or bottles, the size of the Kenney shop shelf (1.882 \u00d7 2 \u00d7 1.647 m)."
+        "1": "First version: double-sided shop shelving stocked with boxes, tins or bottles, the size of the Kenney shop shelf (1.882 × 2 × 1.647 m).",
+        "2": "Drawn again (look only): painted steel with a strip for prices along each shelf and a sign on top, stocked in rows of cartons, tins, jars, jugs, bottles and bags with plain labels. Size, solid and looks as before."
       },
       "size": [
         1.882,
@@ -87,7 +88,8 @@
           "name": "mixed",
           "seed": 8404,
           "set": {
-            "goods": "mixed"
+            "goods": "mixed",
+            "head": "arched"
           },
           "look": {
             "frame": "#c9c5bb",
@@ -117,9 +119,10 @@
       "id": "kit.shelf.gondola_snack",
       "displayName": "Snack Shelf",
       "category": "Shop",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: double-sided shop shelving stocked with bags, the size of the Kenney snack shelf (1.853 \u00d7 2 \u00d7 1.622 m)."
+        "1": "First version: double-sided shop shelving stocked with bags, the size of the Kenney snack shelf (1.853 × 2 × 1.622 m).",
+        "2": "Drawn again (look only): painted steel with a strip for prices along each shelf and a sign on top, stocked in rows of cartons, tins, jars, jugs, bottles and bags with plain labels. Size, solid and looks as before."
       },
       "size": [
         1.853,
@@ -163,6 +166,9 @@
             "panel": "#dedad0",
             "grime": 0.2,
             "header": "#d87a2a"
+          },
+          "set": {
+            "head": "arched"
           }
         },
         {
@@ -170,7 +176,8 @@
           "name": "mixed",
           "seed": 8412,
           "set": {
-            "goods": "mixed"
+            "goods": "mixed",
+            "head": "arched"
           },
           "look": {
             "frame": "#c9c5bb",
@@ -195,7 +202,7 @@
           "name": "picked_over",
           "seed": 8414,
           "set": {
-            "fill": 0.35
+            "fill": 0.1
           },
           "look": {
             "frame": "#a8a49a",
@@ -210,9 +217,10 @@
       "id": "kit.shelf.end",
       "displayName": "Shelf End",
       "category": "Shop",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: single-sided shop shelving against a back panel, the size of the Kenney shelf end (1.524 \u00d7 2 \u00d7 0.762 m)."
+        "1": "First version: single-sided shop shelving against a back panel, the size of the Kenney shelf end (1.524 × 2 × 0.762 m).",
+        "2": "Drawn again (look only): painted steel with a strip for prices along each shelf and a sign on top, stocked in rows of cartons, tins, jars, jugs, bottles and bags with plain labels. Size, solid and looks as before."
       },
       "size": [
         1.524,
@@ -256,6 +264,10 @@
             "panel": "#dedad0",
             "grime": 0.2,
             "header": "#b23a2f"
+          },
+          "set": {
+            "head": "arched",
+            "word": "GROCERIES"
           }
         },
         {
@@ -263,7 +275,8 @@
           "name": "bottles",
           "seed": 8422,
           "set": {
-            "goods": "bottles"
+            "goods": "bottles",
+            "word": "BOTTLES"
           },
           "look": {
             "frame": "#8d8f92",
@@ -277,7 +290,8 @@
           "name": "boxes",
           "seed": 8423,
           "set": {
-            "goods": "boxes"
+            "goods": "boxes",
+            "word": "CEREAL"
           },
           "look": {
             "frame": "#c9c5bb",
@@ -291,7 +305,8 @@
           "name": "picked_over",
           "seed": 8424,
           "set": {
-            "fill": 0.35
+            "fill": 0.35,
+            "word": "OFFERS"
           },
           "look": {
             "frame": "#a8a49a",

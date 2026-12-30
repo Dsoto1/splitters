@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_o62wlpdbv765k3jt",
-      "revision": 95,
-      "contentHash": "sha256:dc54f3241ac1cff1b4cddccb0b462b9813d8f7f61d8aacb3b964fea4140b90f1",
+      "versionId": "v_7kauxnty7m5xecom",
+      "revision": 98,
+      "contentHash": "sha256:ad1af9424d2b5a8d6dd216158e60022605030c694ac8837e03576835b88c5824",
       "schemaVersion": 82,
-      "releasedAt": "2026-12-29T12:55:46.660Z"
+      "releasedAt": "2026-12-29T19:52:16.036Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -8561,6 +8561,33 @@
       "x": 14,
       "y": -61,
       "z": 0,
+      "rotation": 0,
+      "mirror": false
+    },
+    {
+      "id": "setpiece_gqlpha3abj",
+      "piece": "setpiece.roof_tower",
+      "x": -19,
+      "y": -1,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false
+    },
+    {
+      "id": "setpiece_uqzunbsfoe",
+      "piece": "setpiece.honors_wall",
+      "x": -19,
+      "y": 3,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false
+    },
+    {
+      "id": "setpiece_to3me8pmob",
+      "piece": "setpiece.window_heads",
+      "x": -19,
+      "y": 7,
+      "z": 2,
       "rotation": 0,
       "mirror": false
     }

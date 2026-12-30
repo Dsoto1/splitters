@@ -411,6 +411,8 @@ manifests. No character is special-cased in code.
 |---|---|
 | Abraham Lincoln (`core.abe`) | Heavy Revolver, Lever-Action |
 | Zorp Gleebix (`core.abnormalalien`) | Laser Blaster |
+| Wolfgang Amadeus Mozart (`core.mozart`) | Flintlock Pistol |
+| Oda Nobunaga (`core.nobunaga`) | Katana |
 | The Visitor (`core.visitor`) | Laser Blaster |
 | Amelia Earhart (`core.ameliaearhart`) | Flare Gun |
 | Annie Oakley (`core.annieoakley`) | Heavy Revolver, Lever-Action |
@@ -450,6 +452,7 @@ manifests. No character is special-cased in code.
 | Capt. Elias Harrowgate (`core.unionofficer`) | Heavy Revolver, Lever-Action |
 | Astrid Stormbrand (`core.vikingf`) | Battle Axe |
 | Ulf Ravenshield (`core.vikingm`) | Battle Axe |
+| William Wallace (`core.wallace`) | Battle Axe |
 | George Washington (`core.washington`) | Flintlock Pistol |
 | Themba Ironspear (`core.zuluwarrior`) | Zulu Shield, Spear |
 
@@ -2895,7 +2898,7 @@ name (the download's label in its manifest's notes).
 | Kix Vantharr (`core.insectoidhunter`) | Outer Space | 1m-XwWKiJoe5aFh0f0l4G9nANv6JGc8oJ | Insectoid Alien Hunter |
 | Cosmo Peelwright (`core.bananaman`; was Lenny Peelington, then George Michael, renamed 2026-12-10 to an original name) | Everyday Folk | 1P92OGiIwcKq-wM3wgsDCp1bQBQ3pGkcI | Banana Man: banana suit, top hat, mirror shades |
 | Sprocket Sully (`core.rustyhustler`) | Machines | 1AtcC4aVoiJnvoFXGdA_vcacDkDusellv | Rusty Hustler Bot |
-| Vex Scrapjaw (`core.apexscrapper`) | Outer Space | 1a1qVWOd5eStW9jAnud3Rj_MbqGOa-JFo | Apex Scrapper Bounty Hunter |
+| Vex Scrapjaw (`core.apexscrapper`) | Machines (since 2026-12-29) | 1a1qVWOd5eStW9jAnud3Rj_MbqGOa-JFo | Apex Scrapper Bounty Hunter |
 | Orbo Glimmerfin (`core.fishbowlalien`) | Outer Space | 1O6Wr51SeHdm3u1oRqL0Ci9LTJEQQrKBb | Fishbowl Alien Astronaut: three eyes in a glass helmet |
 | Crushinator 4000 (`core.crushinator`) | Machines | 1PYTlwCUneeFa3p7aEv4L3Xpn8jnZC9V_ | Crushinator 4000 (the name painted on him, kept) |
 | Quartzanox (`core.crystalalien`) | Outer Space | 1i6vBZlBaMAn_4jF5JSmK-XECU9FDxdhO | Crystalline Rock Alien |
@@ -2944,6 +2947,14 @@ the Drive has the same name, so each was saved by its manifest's id (`meshy_<wor
 | Rasputin (`core.rasputin`, large) | after Annie Oakley | Heavy Revolver | Heavy Revolver | `surface: rebake` |
 | Harry Houdini (`core.houdini`) | after Rasputin | Covert Pistol | Pistol | `surface: rebake`; white sleeves in first person |
 | Amelia Earhart (`core.ameliaearhart`) | after George S. Patton | Flare Gun | Flare Gun | `skin.rigid`: the scarf's end rides the chest, not the arm |
+| William Wallace (`core.wallace`, 29 Dec) | after Cleopatra | Battle Axe | Battle Axe | nothing |
+| Oda Nobunaga (`core.nobunaga`, 29 Dec) | after Leonardo da Vinci | Katana | Katana | nothing |
+| Wolfgang Amadeus Mozart (`core.mozart`, 29 Dec) | after Benjamin Franklin | Flintlock Pistol | Flintlock Pistol | nothing |
+| Suzy FunFun (`core.tatterdoll`, small, 30 Dec) | after the Ragdoll | the match's kit | Sawed-Off | nothing |
+| Billy FunFun (`core.rustydoll`, small, 30 Dec) | after Suzy FunFun | the match's kit | Nailgun | nothing |
+| Harlow Barksdale (`core.terrier`, 30 Dec) | after the Shiba | the match's kit | Machine Pistol | nothing |
+| Dee Bellylaff (`core.poodle`, 30 Dec) | after Harlow Barksdale | the match's kit | Revolver | nothing |
+| Tonkazan (`core.sumopig`, large, 30 Dec) | after the Warthog | the match's kit | Shotgun | nothing |
 
 - **Extra bones.** Five downloads carry more bones than a body (hair, scarf, wings, chain, beard). The importer gives each
   one's skin to its nearest ancestor among the body's joints. Two of those were wrong in play and are set by hand: Annie

@@ -17,7 +17,8 @@
 // blocks); level 2 is a few boxes.
 
 import { rng } from '../env/rng.mjs';
-import { Mesh, annulus, bare, box, cyl, hex, mix3, quad, quadN, scale3, tri } from './geom.mjs';
+import { Mesh, annulus, bare, box, cyl, hex, mix3, quad, quadN, scale3, tri, triN } from './geom.mjs';
+import { frontLetters } from './lettering.mjs';
 import { woodTone } from './crate.mjs';
 import { seatMesh } from './furniture.mjs';
 import { chalkAndDuster, chalkWork } from './fittings.mjs';
@@ -44,7 +45,7 @@ function placeMesh(m, sub, turn, at) {
 
 /**
  * A wall chalkboard. Settings `g`: `frame` (the frame's width, m), `ledge` (how far the chalk ledge stands out, m),
- * `strokes` (chalk strokes on the slate; 0 for a clean board). `look`: `slate` (the board), `frame` (wood or metal),
+ * `strokes` (chalk strokes on the slate; 0 for a clean board), `menu` (lines of capitals instead, a shield either side of the first; `look.crest`, `look.field`). `look`: `slate` (the board), `frame` (wood or metal),
  * `chalk` (the strokes' colour), `jitter`, `grime`. A white board is a pale slate with a metal frame.
  */
 export function chalkboardMesh(seed, size, g, look, level) {
@@ -68,12 +69,20 @@ export function chalkboardMesh(seed, size, g, look, level) {
   // The slate, set back in its frame (near by with a lesson on it).
   const zs = front - 0.012;
   if (level === 0) bare(m, () => chalkWork(m, X - fw, ly + fw, h - fw, zs, slate, scale3(hex(look.chalk ?? '#e8e6dc'), 1), g.strokes ?? 0, r));
-  else if (g.strokes) {
-    // (From afar the lesson is a few pale lines and its triangle.)
+  else if (g.strokes || g.menu) {
+    // (From afar the lesson is a few pale lines and its triangle, a menu its lines between two shields.)
     m.painted = true;
     bare(m, () => {
       quad(m, [-X + fw, ly + fw, zs], [X - fw, ly + fw, zs], [X - fw, h - fw, zs], [-X + fw, h - fw, zs], (p) => scale3(mix3(slate, hex(look.chalk ?? '#e8e6dc'), 0.06), 1 + 0.08 * Math.sin(p[0] * 3.1 + p[1] * 1.7)));
       const pale = mix3(slate, hex(look.chalk ?? '#e8e6dc'), 0.4);
+      if (g.menu) {
+        const y0 = h - fw - 0.26;
+        const row = (y, half, t, c) => stroke(m, [[half, y], [-half, y]], t, zs + 0.004, mix3(slate, hex(c), 0.42), true);
+        row(y0 + 0.08, 0.3, 0.1, '#e8e6dc');
+        [0.36, 0.66, 0.84, 0.72].slice(0, g.menu.length - 1).forEach((half, i) => row(y0 - 0.17 - i * 0.155, half, 0.05, ['#e8e6dc', '#e9d9a0', '#cfe0c4'][i % 3]));
+        for (const s of [-1, 1]) stroke(m, [[s * 1.1, y0 + 0.22], [s * 1.1, y0 - 0.08]], 0.28, zs + 0.004, hex(look.field ?? '#2c3a6a'), true);
+        return;
+      }
       const [cx, cy, R] = [-(X - fw) * 0.46, (ly + h) / 2 - 0.02, (h - ly - 2 * fw) * 0.29];
       const tip = [cx + R * 0.5, cy + R * 0.87];
       for (const [a, b] of [[[X - 0.2, h - fw - 0.17], [X - 0.7, h - fw - 0.17]], [[X - 0.2, h - fw - 0.34], [X - 0.75, h - fw - 0.34]], ...Array.from({ length: Math.min(3, g.strokes - 1) }, (_, k) => [[X - 0.22, h - fw - 0.5 - k * 0.13], [X - 1.05 + 0.12 * k, h - fw - 0.5 - k * 0.13]]), [[cx - R, cy], [cx + R, cy]], [[cx - R, cy], tip], [tip, [cx + R, cy]]]) stroke(m, [a, b], 0.02, zs + 0.004, pale, true);
@@ -94,6 +103,30 @@ export function chalkboardMesh(seed, size, g, look, level) {
     // A lip along the ledge's edge, chalk and a duster behind it.
     box(m, [-X, ly, front + ledge - 0.009], [X, ly + 0.005, front + ledge], scale3(frameC, 1.1), ['ny']);
     chalkAndDuster(m, X, ly, front, front + ledge - 0.009, hex(look.chalk ?? '#e8e6dc'), r);
+    if (g.menu) {
+      // A menu in capitals (a reader before the board has −x on the right): the first line larger and underlined, a small shield either side of it.
+      const zc = front - 0.008;
+      const chalk = hex(look.chalk ?? '#e8e6dc');
+      const put = (text, y, size, c) => frontLetters(m, text, 0, y, size, zc, c);
+      const [head, ...dishes] = g.menu;
+      const y0 = h - fw - 0.26;
+      bare(m, () => {
+        put(head, y0, 0.16, scale3(chalk, 0.85));
+        quad(m, [-0.62, y0 - 0.06, zc], [0.62, y0 - 0.06, zc], [0.62, y0 - 0.05, zc], [-0.62, y0 - 0.05, zc], scale3(chalk, 0.6));
+        for (const [i, dish] of dishes.entries()) put(dish, y0 - 0.22 - i * 0.155, 0.095, scale3(hex(['#e8e6dc', '#e9d9a0', '#cfe0c4'][i % 3]), 0.75));
+        for (const s of [-1, 1]) {
+          const sh = (k, z, c) => {
+            const [cx, cy] = [s * 1.1, y0 + 0.05];
+            const pts = [[-0.15, 0.17], [0.15, 0.17], [0.15, -0.02], [0, -0.2], [-0.15, -0.02]].map(([a, b]) => [cx + a * k, cy + b * k, z]);
+            quadN(m, pts[0], pts[1], pts[2], pts[4], [0, 0, 1], c);
+            triN(m, pts[4], pts[2], pts[3], [0, 0, 1], c);
+          };
+          sh(1, zc, hex(look.crest ?? '#d9cf9a'));
+          sh(0.84, zc + 0.002, hex(look.field ?? '#2c3a6a'));
+          for (const k of [-1, 1]) quadN(m, [s * 1.1, y0 + 0.08, zc + 0.004], [s * 1.1 + k * 0.1, y0 - 0.01, zc + 0.004], [s * 1.1 + k * 0.1, y0 - 0.05, zc + 0.004], [s * 1.1, y0 + 0.04, zc + 0.004], [0, 0, 1], hex(look.crest ?? '#d9cf9a'));
+        }
+      });
+    }
   }
   return m;
 }

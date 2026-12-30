@@ -1,0 +1,5 @@
+{"steps": [
+  {"op": "note", "text": "The 14 entrances, fifth group: Brennock's west end, in place of the pool's street door (there the landing inside lies 25 cm over the doorway's foot, so leaves would cut through it). The halls' oak door, opened by hand, for the still leaf"},
+  {"op": "hide", "find": {"piece": "setpiece.stair_end_bay_roof", "at": [-5, -10, 0]}, "parts": [18], "what": "the still leaf"},
+  {"op": "place", "pick": "scenario:door", "x": -43.75, "z": -72, "pos": [-43.75, 0, -72], "facing": 90, "door": {"kind": "dorm", "opens": "press"}, "what": "10. Brennock, west end"}
+]}

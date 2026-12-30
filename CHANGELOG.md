@@ -7,6 +7,32 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: a new wall finish, Figured Damask, with real woven leaves and fruit: deep red, or ivory to tint any colour. The striped Damask Wallpaper is as before.
+- Shops and kitchens are drawn again: shelves, market stalls, counters, checkouts, bakery and produce stands, freezers, fridges, stoves and washing machines, with goods, bread and fruit one can tell apart. Cover and size are as before.
+- A wall's damp base no longer has a row of bright or dark dots along its top edge.
+- Jump pads: their rising rings look the same with a seventh of the drawing work, which helps slower devices on maps with many pads.
+- MapMaker: a style of your own keeps its trim: "Save as my style…" takes a building's ledges, cornice and posts along, Trim… gives it a patterned band, a damp base and a cornice, and blocks of your own set piece you mark as walls wear them too. Maps saved from now on need this version of the game.
+- Swarm Launcher: its rockets show their fins behind a narrow white and orange flame and leave thin grey trails that follow their turns, and each volley leaves with four flames at the tubes. In your hands it kicks back a little harder, and its four lights show the volleys left: one goes out with each, and the reload fills them again. The Bamboo Rockets look as before.
+- St. Jasper's Military Academy: at Harlan Pryce's centre stair the hall and the lounge are one open room on all three floors. MapMaker: the Barracks Centre has that as a choice.
+- Oda Nobunaga: both hands close round pistols, revolvers and rifles instead of standing off them.
+- Swarm Launcher: its rockets show their fins behind a narrow white and orange flame and leave thin grey trails that follow their turns, and each volley leaves with four flames at the tubes. The Bamboo Rockets look as before.
+- St. Jasper's Military Academy: Aldergrove Hall has a new south front by the cairn: a porch with a round brick arch and oak doors between a round turret and the stair tower, a four-lobed window over it, and brick arches over the wing's windows.
+- St. Jasper's Military Academy: the three walk-in freezers in the mess hall's kitchen have steel doors that open as you walk up.
+- MapMaker: the Rose Window has a four-lobed look (quatrefoil) in a deep stone ring.
+- MapMaker: Arched Window Heads, brick arches over the paired windows of a two-floor dorm bay, on both sides or one.
+- MapMaker: the Stair End Bay with Tower has a second front, a low porch with a brick arch between a round turret and the square tower, whose top is closed with a metal cap.
+- Three new Historical characters: William Wallace, Oda Nobunaga and Wolfgang Amadeus Mozart.
+- Five new characters: Billy and Suzy FunFun (Toys), Harlow Barksdale, Dee Bellylaff and Tonkazan (Animals).
+- Big fights: a fighter raising or lowering a handgun no longer has every finger worked out anew in each picture.
+- Collection and Character Select: characters stand at ease, feet a little apart with one ahead and the knees soft, instead of at attention.
+- Story: every sector is a row of mission cards with the briefing beside it, and each character stands on the card of the mission that earns it. The arrow keys walk all the cards.
+- Vex Scrapjaw now stands with the Machines in Character Select and the Collection.
+- Collection and Character Select: the T-350's left foot, and the Disco T-350's left boot, lie flat on the floor instead of on their edge.
+- MapMaker: a door turned to a quarter stands exactly on it; it was a hair off and counted as a slanted door.
+- Doors stop shots where you see them: oak, vault, saloon, arched and painted doors swing and portcullises rise for bullets too, instead of two unseen halves sliding aside. You can shoot over and under a shut saloon door.
+- St. Jasper's Military Academy: sixteen of its ways in have doors that really open and shut, by themselves or by hand: oak at the halls' ends, red under the chapel's porch, a round one at Aldergrove, glazed ones with push bars at the pool's locker room, the health center and the post office.
+- MapMaker: the Dorm Entry Bay can have a round oak door that opens by itself (Way in, Round door).
+- After an update that changes a gun, your next visit downloads that gun alone, not every gun of your match again (about 4 MB on St. Jasper's instead of 32).
 - The room furniture (armchairs, sofas, chairs, desks, tables, bookcases, cabinets, wall shelves, bins, beds) is drawn again: rounded cushions, turned and tapered legs, panelled drawers and doors; their looks differ in form too. Size and cover are as before.
 - Wooden and framed crates, the open bin, cartons, narrow track, the conveyor and the concrete barrier are drawn again: separate boards, bolted steel, soft cardboard, slanting stripes. Size and cover are as before.
 - School and hall pieces are drawn again: painted portraits, the wall map, honours boards, the crest, the globe, notice boards, washstands, the candle chandelier, tall library cases, chalkboards and the iron fence; archive boxes stand on the filing cabinets. Size and cover are as before.
@@ -17,6 +43,10 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: 11 oddments of our own (a flag on a pole, a round shield, a pipe rack, a grave mound, two skips, an old bookcase, a generator, a canister rack, a station table and a carved pumpkin), each in three looks or more.
 - MapMaker: two sturdy chairs, a washing machine, a tall open carton, a dungeon crate, a small wood fire, a station railing and a stone urn with a lid are new pieces, and two shelves have a grey look.
 - Field Medic Automaton has a new body: the red crosses are gone, its crosses are blue and white.
+- MapMaker: the ten class stones each stand in a setting of their own (field stones, brick, gravel, slate, setts and more) and no longer bring two benches; the bronze bird has feathers and a plate, the fieldstone cairn a bronze plate; new Lawn Memorial with an open book or a wreath.
+- The browser's memory clean-up after loading a big map now starts behind the loading screen instead of in the first seconds of the fight (Chrome and Edge on a computer).
+- Big matches: a crowd that comes into view at once, as at a new life, is posed over a few pictures instead of all in one, so that picture is shorter; whoever is near or aimed at goes first.
+- Walks and roads go down to the grass at their edges: lying beside one you no longer look in under it, at a dark gap.
 - MapMaker: the ground beside a floor no longer comes out a little different because of a floor far away on the map.
 - MapMaker: five new doors made of parts: Dorm, Oak entrance, Chapel (round or pointed), Gym and Utility. Pick one by its picture on the wall's card; under Parts choose its finish, handle, hinges, threshold, the way it opens and a number for its brass plate.
 - MapMaker: Repeat sets houses of any width flush. One an odd number of 4 m bays wide used to leave a gap of 4 m.
@@ -28,6 +58,7 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: Aldergrove Hall's washrooms lie in the corner on both floors, with one more cadets' room beside each, and brick paving and a planted bed lead to its entrance.
 - St. Jasper's Military Academy: new toilets in every washroom.
 - MapMaker: the Officer's End Bay is a new set piece, the dorm corner bay can hold the washroom (The corner), and a dorm room can be one piece with its open door.
+- MapMaker: a ceremonial field gun and a low stone pad with posts and chains to stand it on, each in two looks (Town & Market).
 - MapMaker: two toilets, a basin, a shower, a kitchen sink and two bathtubs of our own, each in three looks.
 - St. Jasper's Military Academy: ten class stones stand in planted beds along the central brick walk and on its lawns, each with the year and names of a class, two benches and low bushes, and six more trees.
 - St. Jasper's Military Academy: the visitor road runs on past the brick entrance to Tamarack Street, and at the gate two rows of parking bays lie along low fieldstone walls.
@@ -38,6 +69,16 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: the bare landings under the roofs have a use: two cadets' rooms, a lounge, a table to plan at and a board of honours.
 - St. Jasper's Military Academy: DeVarne Hall's third-floor landing is a study lounge, with a sofa, class photographs and a desk by the window.
 - St. Jasper's Military Academy: the mounted machine gun on DeVarne Hall's roof is gone; the sniper rifle stays.
+- St. Jasper's Military Academy: DeVarne Hall's gate tower is a whole tower on the roof too, with a room you can walk through.
+- St. Jasper's Military Academy: Wexcombe Hall's mess hall serves a meal: trays, a roast with potatoes and vegetables, bread and fruit, a menu on the wall; its kitchen has a hood, a wash sink and three walk-in freezers side by side.
+- MapMaker: a mess hall's kitchen pieces (range hood, wash sink, prep things, walk-in freezer, delivery corner), a menu board, and serving lines with a beginning and an end.
+- St. Jasper's Military Academy: Brennock Hall's stair to the roof has a low stone cover with battlements, and the empty square corner beside it is gone.
+- St. Jasper's Military Academy: ten bare rooms and landings have a use, among them a small museum over Coldbrook Gate, a trunk room and a porter's room.
+- St. Jasper's Military Academy: on Harlan Pryce Hall's second and third floor the arch is the one way from the hall to the middle landing.
+- St. Jasper's Military Academy: Heritage Court, three stone arches with the crest and two bronze plaques in the chapel's side wall, a ceremonial field gun on either side of the path to it; the two old cannons are gone.
+- MapMaker: a new set piece, Roof Tower Room, makes a tower of a front that stands before a flat-roofed hall.
+- St. Jasper's Military Academy: every class stone has a setting, seats and planting of its own, and four lawn memorials stand on open grass and by the churchyard's path.
+- MapMaker: a new set piece, Honors Wall, and two more stair heads for the Stair End Bay with a roof stair: under battlements, plain or with blind slits.
 - MapMaker: a Dorm Bay's Furniture has One piece for two rooms, half as many props for the same rooms, and a Dorm Bay End's washroom can take sinks with a mirror cabinet.
 - St. Jasper's Military Academy: King of the Hill has five more hills: in the gym, the dining hall, the library and the chapel, and on DeVarne Hall's roof.
 - St. Jasper's Military Academy: in Capture the Flag, Tide's flag stands in the gym, in the middle of the court.
@@ -54,7 +95,6 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: bots watch the campus from six look-outs on its upper floors and on DeVarne Hall's roof.
 - St. Jasper's Military Academy: on the third floor a wide open passage leads from DeVarne Hall's stair landing to Wexcombe Hall, where a single door stood.
 - St. Jasper's Military Academy: a trodden way crosses the green from the avenue to DeVarne Hall.
-- St. Jasper's Military Academy: a stone lookout stands on DeVarne Hall's roof before the Gate Tower, with steps on three sides and low battlements for cover.
 - St. Jasper's Military Academy: the pool has a shallow north end with wide steps out and a deep end under the diving board, both marked in tiles on the deck.
 - MapMaker: the Pool Hall can have a shallow and a deep end (Depth), with wide steps out, a ladder at the deep end and the depths in tiles on the deck.
 - MapMaker: the three-floor Stair End Bay can have an open passage on its top floor (Top-floor door), 6 m wide and without a door.
@@ -77,11 +117,16 @@ made only on a commit that passed CI on a check branch.
 - MapMaker's orange mark for breakable walls now shows on the front of a building, not only on the wall hidden behind it.
 - Big fights on large maps run a little lighter: flying debris, spent cases and fallen bodies cost less, and a short hitch every ten seconds is gone.
 - Several fire bombs or explosions going off together no longer make the game stutter as much: their burning patches are laid over a few pictures, under the fireball, and an explosion uses the pieces of the one before it.
+- Reloading: with Auto-reload on, a reload cut short once the new magazine is in now finishes by itself even with no spare rounds left. The finish sound plays only when a reload really finishes. On touch, Reload also shows with an extended magazine that isn't full and when only chambering is left.
+- Ammo panel while reloading: your rounds and spare ammo stay on screen, shells count up as they go in, and a thin bar shows how far the reload is, with a notch and a brighter part for chambering. A reload cut short before chambering keeps its bar until it is finished.
+- Your own reloads sound stage by stage: the new magazine or each shell as it goes in, and the bolt or slide only when the gun was empty.
+- Reloading a pair, or any gun while you carry a pair, no longer blinks out just after the key press or repeats its sounds when the game's host is a moment away.
 - Large maps: a vehicle on the move or an opening door no longer costs every player's page extra time with each picture.
 - Capture the Flag and the other modes with signs on the map: the minimap costs far less with each picture.
 - Matches of about 64 players or bots on large maps run a little lighter for whoever hosts them.
 - Driving in an online match on a big map takes far less work from the browser each time the host answers.
 - Fire from a flare or fire bomb that goes off high in the air now falls to the floor below and burns there; it used to hang in the air. A flare stuck high on a wall still burns where it sticks.
+- Reloading in first person: rifles tilt in and change their magazine, an emptied gun is chambered, shotguns take their shells one by one, heavy guns move with weight. No reload is faster or slower for it.
 - **Seven famous people join Historical:** Annie Oakley, Amelia Earhart, Cleopatra, Leonardo da Vinci, Harry Houdini, Joan of Arc and Rasputin, each with their own painting in Collection and on Home.
 - Home on a computer shows more of your character's painting: it is a little smaller, and the footer no longer cuts off its foot. In Cyber Commando Ziggy's painting the stray mark under his right eye is gone, and Albert Einstein no longer squints in his.
 - Characters stand with both feet on the ring in Collection, whatever their size, and so do the ones that hover in a match. Before, their feet dangled.
@@ -135,6 +180,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: an explosion upstairs left dark streaks on the walls of the room below, and one downstairs on the walls above. Its marks end at the floor, the ceiling and the next room's wall now.
 - A scorch, a pool or blood lying across grass, a path and a road is evenly dark; before, a hard-edged black block could show where they met.
 - MapMaker: edits on big maps take about a quarter less time; the ground under floors is only worked out again round the change.
+- A Blast door stops shots, players and vehicles at the steel you see; they went 10 cm into it before.
 
 ## 0.13.0 (2026-12-28)
 **In short:**

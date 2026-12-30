@@ -5,6 +5,7 @@
 // Usage: pnpm build && node tools/perf/visit-bytes.mjs [dist dir]   (CHROMIUM=<path> for another browser)
 //   VISIT_PORT=4297, VISIT_SITE=<site.ts>, VISIT_STALE=1: the return visit as if more than an hour had passed (every un-hashed file
 //   past its max-age: revalidated with If-None-Match, or downloaded again without validators).
+//   VISIT_MAP=st_johns: the match on this map (else the one the menu has picked).
 //   VISIT_NEXT=<dist dir>: the site was updated between the two visits: the return visit gets this build.
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -65,6 +66,9 @@ async function visit(label, stale) {
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: 300000 });
   await page.click('#nav-play', { timeout: 300000 });
   await page.waitForSelector('#arcade-start', { timeout: 300000 });
+  if (process.env.VISIT_MAP) await page.evaluate((id) => window.__front.pickMap(id), process.env.VISIT_MAP);
+  if (process.env.VISIT_MAP) await page.waitForFunction((id) => window.__front.setup.map === id, process.env.VISIT_MAP);
+  await new Promise((r) => setTimeout(r, 500));
   const map = await page.evaluate(() => document.querySelector('#setup-map-name')?.textContent ?? '');
   await page.click('#arcade-start', { timeout: 300000 });
   await page.waitForFunction(() => window.__cs && document.getElementById('loading-screen').hidden && !document.getElementById('hud').hidden, null, { timeout: 600000 });
@@ -88,6 +92,9 @@ async function visit(label, stale) {
   const total = rows.reduce((a, r) => a + r.bytes, 0);
   console.log(`\n${label}${stale ? ' (more than an hour later)' : ''}${map ? `, map: ${map}` : ''}: ${(total / 1e6).toFixed(2)} MB over the wire, ${rows.length} requests`);
   for (const [k, v] of Object.entries(sum)) console.log(`  ${k.padEnd(7)} ${String(v.requests).padStart(4)} requests  ${(v.bytes / 1e6).toFixed(2).padStart(8)} MB  (from cache ${v.fromCache}, 304 ${v.notModified})`);
+  // The guns apart (the first few that came over the wire by name).
+  const guns = rows.filter((r) => /\/models\/guns\//.test(r.url));
+  console.log(`  guns    ${String(guns.length).padStart(4)} requests  ${(guns.reduce((a, r) => a + r.bytes, 0) / 1e6).toFixed(2).padStart(8)} MB  (over the wire ${guns.filter((r) => r.bytes > 1000).map((r) => r.url.split('/').pop()).slice(0, 6).join(', ') || 'none'})`);
   return total;
 }
 

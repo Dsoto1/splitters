@@ -289,7 +289,7 @@ export function stainedGlassMesh(seed, size, g, look, level) {
  * in a thick moulded stone ring, a stone cross through it): a window set proud of its wall's face, not drawn on both
  * faces. Its back (−z) stands against the wall; from there the glass sits a little forward, and the ring steps out in
  * three mouldings (a chamfer, a hollow, a broad roll) to its front (+z), the full depth in front of the glass. A cross of
- * stone bars through the glass and a small round boss where they meet (`tracery: "cross"`). The back is the glass's
+ * stone bars through the glass and a small round boss where they meet (`tracery: "cross"`), or a stone plate with four round lobes cut through it (`"quatrefoil"`). The back is the glass's
  * leading and a flat ring only (the wall hides it). Collides as nothing.
  */
 function deepRoseMesh(seed, size, g, look, level) {
@@ -307,10 +307,12 @@ function deepRoseMesh(seed, size, g, look, level) {
   const zf = d / 2 - 0.01;
   const zg = zb + d * 0.2;
   // The mouldings from the outside in: [inner radius, front z]. The broad roll first, then a hollow, then a chamfer.
+  // (Slimmer round a quatrefoil, so that its four lobes are read from the ground.)
+  const foil = g.tracery === 'quatrefoil';
   const steps = [
-    [R * 0.84, zf],
-    [R * 0.74, zg + (zf - zg) * 0.62],
-    [R * 0.66, zg + (zf - zg) * 0.3],
+    [R * (foil ? 0.88 : 0.84), zf],
+    [R * (foil ? 0.83 : 0.74), zg + (zf - zg) * 0.62],
+    [R * (foil ? 0.78 : 0.66), zg + (zf - zg) * 0.3],
   ];
   const Rg = steps[steps.length - 1][0];
   // The outer face of the ring, wall to front.
@@ -356,6 +358,30 @@ function deepRoseMesh(seed, size, g, look, level) {
     box(m, [-L, cy - t, zg], [-t, cy + t, zt], tone, ['nz']);
     box(m, [t, cy - t, zg], [L, cy + t, zt], tone, ['nz']);
     if (level < 2) cyl(m, 2, 0, cy, zg, zt + 0.04, R * 0.16, Math.max(8, seg / 2), tone, { caps: '1' });
+  }
+  // The quatrefoil: a stone plate with four round lobes cut through it, their cusps between them.
+  if (foil) {
+    const [c, q] = [Rg * 0.54, Rg * 0.42];
+    const zt = zg + (zf - zg) * 0.24;
+    const tone = scale3(stone, 0.95);
+    const n = level === 0 ? 14 : level === 1 ? 8 : 3;
+    const edge = [];
+    for (let i = 0; i < 4 * n; i++) {
+      const at = Math.PI / 4 + (i * Math.PI) / (2 * n);
+      const f = ((i % n) * Math.PI) / (2 * n) - Math.PI / 4;
+      const reach = c * Math.cos(f) + Math.sqrt(Math.max(0, q * q - (c * Math.sin(f)) ** 2));
+      edge.push([Math.cos(at), Math.sin(at), reach]);
+    }
+    const O = Rg - 0.004;
+    edge.forEach(([x0, y0, r0], i) => {
+      const [x1, y1, r1] = edge[(i + 1) % edge.length];
+      const [a, b] = [[x0 * r0, cy + y0 * r0], [x1 * r1, cy + y1 * r1]];
+      quadN(m, [...a, zt], [x0 * O, cy + y0 * O, zt], [x1 * O, cy + y1 * O, zt], [...b, zt], [0, 0, 1], tone);
+      // The cut's side, facing into the lobe.
+      const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+      const l = Math.hypot(dx, dy);
+      quadN(m, [...a, zg], [...a, zt], [...b, zt], [...b, zg], [-dy / l, dx / l, 0], scale3(tone, 0.8));
+    });
   }
   return m;
 }

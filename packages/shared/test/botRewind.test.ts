@@ -53,7 +53,8 @@ function walk(map: MapDocument, from: Vec3, goal: Vec3, seconds: number, more?: 
   const m: Any = new Match(map, { ...DEFAULT_RULES['core.tdm'], teamSizes: [3, 3], scoreLimit: 0, timeLimitSeconds: 0 } as Any, 2);
   const foe = m.addHuman('far')!;
   const team = m.teams.map((x: Any) => x.id).find((x: string) => x !== foe.faction);
-  const bot = m.addBot('bot', CORE_BOT_PROFILES[3]!, BOT_DIFFICULTIES.normal, true, { team });
+  // (One look, whatever the roster deals: a small body stands where a middling one has to crouch.)
+  const bot = m.addBot('bot', CORE_BOT_PROFILES[3]!, BOT_DIFFICULTIES.normal, true, { team, look: 'core.vietnamsoldier' });
   const mate = m.addHuman('mate', undefined, team)!;
   for (let i = 0; i < 3; i++) m.step();
   m.rewinds = true;

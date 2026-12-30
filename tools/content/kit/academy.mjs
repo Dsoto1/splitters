@@ -702,7 +702,7 @@ export function wallMirrorMesh(seed, size, g, look, level) {
  * above their sinks"; folded into the sink so a room gains no prop): a vanity unit, its back on −z, `vanity` m high
  * under a counter with a white basin let into it and a tap, two doors with pulls; on the wall over it, `mirror`
  * ([width, from, to, depth] m) a small cabinet with a mirror door in a thin frame. Settings `g`: `vanity`, `mirror`,
- * `basin` ([width, depth] m). `look`: `wood` (the carcass), `top` (the counter), `basin`, `metal` (tap and pulls),
+ * `basin` ([width, depth] m), `door` (`panel`: two plain cupboard doors where the mirror is, for a kitchen). `look`: `wood` (the carcass), `top` (the counter), `basin`, `metal` (tap and pulls),
  * `frame` (the cabinet), `glass` (the mirror: a pale silver, plain vertex colour with two soft highlights at full detail; it reflects nothing, nothing glows; the family's detail is `glazed`, smooth: no grain on it or the body),
  * `jitter`, `grime`. Collides as the vanity's box and the mirror cabinet's over it.
  */
@@ -736,13 +736,16 @@ export function sinkMirrorMesh(seed, size, g, look, level) {
   // The mirror cabinet: its box against the wall, a framed mirror door on its front.
   box(m, [-MX, my0, -Z], [MX, my1, -Z + md], tone(frame, 2), ['nz']);
   if (level >= 2) {
-    quadN(m, [-MX + 0.04, my0 + 0.04, -Z + md + 0.002], [MX - 0.04, my0 + 0.04, -Z + md + 0.002], [MX - 0.04, my1 - 0.04, -Z + md + 0.002], [-MX + 0.04, my1 - 0.04, -Z + md + 0.002], [0, 0, 1], glass);
+    quadN(m, [-MX + 0.04, my0 + 0.04, -Z + md + 0.002], [MX - 0.04, my0 + 0.04, -Z + md + 0.002], [MX - 0.04, my1 - 0.04, -Z + md + 0.002], [-MX + 0.04, my1 - 0.04, -Z + md + 0.002], [0, 0, 1], g.door === 'panel' ? scale3(frame, 0.92) : glass);
     return m;
   }
   const zf = -Z + md + 0.004;
   // (The doors and the drawer's front, as fields a shade off the body.)
   if (level === 1) for (const [x0, y0, x1, y1] of [[-X + 0.05, 0.15, -0.05, vh - 0.26], [0.05, 0.15, X - 0.05, vh - 0.26], [-X + 0.05, vh - 0.17, X - 0.05, vh - 0.08]]) quadN(m, [x0, y0, Z - 0.028], [x1, y0, Z - 0.028], [x1, y1, Z - 0.028], [x0, y1, Z - 0.028], [0, 0, 1], scale3(wood, 0.86));
-  mirrorGlass(m, -MX + 0.035, MX - 0.035, my0 + 0.035, my1 - 0.035, zf, glass, level);
+  if (g.door === 'panel') {
+    // A kitchen's: two plain doors in place of the mirror.
+    for (const sx of [-1, 1]) box(m, [sx < 0 ? -MX + 0.012 : 0.004, my0 + 0.015, -Z + md], [sx < 0 ? -0.004 : MX - 0.012, my1 - 0.015, zf + 0.01], scale3(frame, 1.05), ['nz']);
+  } else mirrorGlass(m, -MX + 0.035, MX - 0.035, my0 + 0.035, my1 - 0.035, zf, glass, level);
   // The basin let into the counter: its rim, its bowl (a darker inside), the drain; the tap behind it.
   const [bw, bd] = g.basin ?? [0.5, 0.36];
   const bz = -Z + 0.12 + bd / 2;
