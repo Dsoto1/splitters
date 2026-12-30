@@ -354,11 +354,11 @@
       "detail": "plastic",
       "generator": {
         "kind": "vinestrands",
-        "strands": 5,
+        "strands": 4,
         "leaves": [
-          21,
-          11,
-          6
+          30,
+          14,
+          8
         ]
       },
       "lods": [
@@ -415,11 +415,11 @@
       "detail": "plastic",
       "generator": {
         "kind": "vinestrands",
-        "strands": 10,
+        "strands": 8,
         "leaves": [
-          21,
-          11,
-          6
+          30,
+          14,
+          8
         ]
       },
       "lods": [

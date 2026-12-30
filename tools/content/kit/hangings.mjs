@@ -149,8 +149,8 @@ export const vineStrandsMesh = piece((m, seed, size, g, look, level) => {
     const r = rng(seed + 131 * i);
     const x0 = lerp(-X, X, (i + 0.5 + r(-0.22, 0.22)) / g.strands);
     const z0 = lerp(-Z * 0.6, Z * 0.6, ((i * 2) % 5) / 4);
-    const long = [1, 0.62, 0.84, 0.5, 0.93, 0.7, 0.78][i % 7] * r(0.94, 1.02);
-    const end = Math.max(0, h * (1 - long));
+    const long = [1, 0.58, 0.82, 0.42, 0.93, 0.5, 0.74, 0.34][i % 8] * r(0.96, 1.01); // (each ends at a height of its own)
+    const end = Math.max(0.07, h * (1 - long)); // (room for the last leaf)
     const [ph, sway, off] = [r(0, 6), r(0.015, 0.045), r(0, 0.9)];
     const on = (t) => [x0 + sway * Math.sin(ph + t * 5) * Math.min(1, t * 3), lerp(h, end, t), z0 * Math.min(1, 0.4 + t)];
     const shade = r(0.85, 1.12);
@@ -163,22 +163,28 @@ export const vineStrandsMesh = piece((m, seed, size, g, look, level) => {
     }
     const n = Math.max(2, Math.round(g.leaves[level] * long));
     for (let q = 0; q < n; q++) {
-      const t = clamp01((q + off + r(-0.35, 0.35)) / (n - 0.3) + 0.015);
+      const t = clamp01((q + off + r(-0.35, 0.35)) / (n - 0.3) + 0.01) ** (level === 0 ? 1.45 : 1.2); // (close together at the top, fewer downwards)
       const o = on(t);
       const s = r() < (q % 2 ? 0.8 : 0.2) ? 1 : -1;
       const face = q % 5 === 1 || q % 5 === 3 ? -1 : 1;
-      const size1 = [r(0.13, 0.2), r(0.18, 0.24), r(0.24, 0.3)][level] * (1 - 0.4 * t);
+      const size1 = [r(0.105, 0.15), r(0.15, 0.19), r(0.22, 0.27)][level] * (1 - 0.35 * t);
       const lean = r(0.25, 1.0); // (from straight down to out to the side)
       const [dx, dy] = [s * Math.sin(lean), -Math.cos(lean)];
       const [px, py] = [-dy, dx];
-      const spread = size1 * 0.34;
+      const spread = size1 * (level === 0 ? 0.35 : 0.34);
       const clampAll = (p) => [Math.min(X, Math.max(-X, p[0])), Math.min(h, Math.max(0, p[1])), Math.min(Z, Math.max(-Z, p[2]))];
       const lift = face * r(0.015, 0.04);
       const root = clampAll(o);
       const tipAt = clampAll([o[0] + dx * size1, o[1] + dy * size1, o[2] + lift * 0.3]);
-      const midAt = (k) => clampAll([o[0] + dx * size1 * 0.36 + k * px * spread, o[1] + dy * size1 * 0.36 + k * py * spread, o[2] + lift]);
+      // Half a leaf, from its root: round at the base, widest just under it, then drawn out to the tip; the halves fold up from the middle.
+      const side = (k, along, wide) => clampAll([o[0] + dx * size1 * along + k * px * spread * wide, o[1] + dy * size1 * along + k * py * spread * wide, o[2] + lift * wide]);
       const c = scale3(mix3(mix3(leaf, dark, r(0, 0.45)), young, clamp01(t * 1.5 - 0.75)), shade);
-      for (const k of [1, -1]) triN(m, root, midAt(k), tipAt, [0, 0, face], (p) => scale3(c, (k > 0 ? 1.12 : 0.84) * (p === root ? 0.7 : 1)));
+      const col = (k) => (p) => scale3(c, (k > 0 ? 1.12 : 0.84) * (p === root ? 0.7 : 1));
+      const round = level === 0 && t < 0.62; // (the small young leaves at the ends are plain)
+      for (const k of [1, -1]) {
+        if (round) triN(m, root, side(k, -0.07, 0.62), side(k, 0.17, 1), [0, 0, face], col(k));
+        triN(m, root, side(k, round ? 0.17 : 0.24, 1), tipAt, [0, 0, face], col(k));
+      }
     }
   }
 });
