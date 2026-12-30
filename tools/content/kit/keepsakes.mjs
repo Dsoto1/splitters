@@ -5,6 +5,7 @@
 
 import { rng } from '../env/rng.mjs';
 import { box, hex, mix3, quadN, scale3, triN } from './geom.mjs';
+import { engravedWidth, frontLetters } from './lettering.mjs';
 import { face, stencil, stencilWidth } from './wear.mjs';
 
 /** Names on the boards, in the order they are carved: year of the class, name. */
@@ -92,13 +93,15 @@ export function rollOfNames(m, x0, x1, y0, y1, z, look, level) {
     if (level === 1) for (let k = 0; k < 6; k++) plate(m, x0 + 0.06, y1 - H * (0.2 + k * 0.13), x1 - 0.06, y1 - H * (0.2 + k * 0.13) + 0.012, z + 0.002, mix3(ground, gilt, 0.45));
     return;
   }
-  letters(m, 'HONOR ROLL', cx, y1 - 0.105, z + 0.002, 0.05, gilt, { centre: true });
+  // (Cut letters, kit/lettering.mjs; `x` is where the reader's first letter begins.)
+  const cut = (text, x, y, h, c) => frontLetters(m, text, x - engravedWidth(text, h) / 2, y, h, z + 0.002, c);
+  cut('HONOR ROLL', cx + engravedWidth('HONOR ROLL', 0.05) / 2, y1 - 0.105, 0.05, gilt);
   plate(m, x0 + 0.06, y1 - 0.13, x1 - 0.06, y1 - 0.124, z + 0.002, gilt);
   const step = (H - 0.17) / ROLL.length;
   ROLL.forEach(([year, name], k) => {
     const y = y1 - 0.155 - step * (k + 0.75);
-    letters(m, year, x1 - 0.05, y, z + 0.002, 0.03, scale3(gilt, 0.8));
-    letters(m, name, x1 - 0.05 - stencilWidth('0000 ', 0.03), y, z + 0.002, 0.03, gilt);
+    cut(year, x1 - 0.05, y, 0.028, scale3(gilt, 0.8));
+    cut(name, x1 - 0.05 - engravedWidth('0000 ', 0.028) - 0.012, y, 0.028, gilt);
   });
 }
 

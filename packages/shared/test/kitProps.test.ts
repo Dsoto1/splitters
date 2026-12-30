@@ -111,6 +111,8 @@ const NO_COLLISION = new Set([
   'kit.house.rug_wide', 'kit.house.bar_stool_high', 'kit.house.pail',
   // Both heaps and the moss, as the old ones (docs/coordination/2026-12-29-ruins.md).
   'kit.garden.rubble', 'kit.garden.rubble_brick', 'kit.garden.moss_hanging',
+  // What hangs from eaves, beams and lines (docs/coordination/2026-12-30-hangings.md): leaves, cloth and vines, walked and shot through as the old Vine Curtain is.
+  'kit.hanging.leaf_edge', 'kit.hanging.leaf_edge_wide', 'kit.hanging.cloth', 'kit.hanging.cloth_wide', 'kit.hanging.vines', 'kit.hanging.vines_wide',
   // The railway's track (2026-12-28) is stepped over, as the old track was: a rail's head stands 0.26 m over the ballast.
   'kit.train.track', 'kit.train.track_narrow', 'kit.train.rails',
   // Supplies one walks through, as through the old ones.
@@ -122,6 +124,8 @@ const NO_COLLISION = new Set([
   'kit.oddments.grave_mound', 'kit.oddments.pumpkin', 'kit.oddments.round_shield',
   // What hangs on a door's leaf (2026-12-28): the leaf collides, not its straps and handles.
   'kit.hardware.straps', 'kit.hardware.straps_chapel', 'kit.hardware.straps_gothic', 'kit.hardware.knob', 'kit.hardware.lever', 'kit.hardware.ring', 'kit.hardware.pull', 'kit.hardware.push_bar',
+  // Scenery past a map's boundary (2026-12-30): nobody reaches it.
+  'kit.planet.far',
 ]);
 
 describe('kit families', () => {

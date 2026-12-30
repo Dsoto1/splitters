@@ -139,7 +139,7 @@ export function levelPrint(doc: MapDocument, boxes: readonly WorldBox[]): number
     if (!isDrawnBox(b)) continue;
     say(b.sourceId), say(b.kind), say(b.paint), say(b.surface?.material), say(b.surface?.tint), mix(b.roof ? 1 : 0);
     b.min.forEach(at), b.max.forEach(at), at(b.yaw), at(b.pitch), at(b.roll), at(b.tex);
-    b.texOrigin?.forEach(at);
+    b.texOrigin?.forEach(at), at(b.texStretch);
     b.lit?.forEach(at);
   }
   say(doc.classicStructure.theme);

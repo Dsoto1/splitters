@@ -59,7 +59,39 @@ export class PaintTools {
   /** Cell side under the pointer for the wall tool. */
   hoverEdge: EdgeTarget | null = null;
   paintStyle: SurfaceStyle = { material: 'core.red_brick', tint: null };
+  /**
+   * (DYERS-TOOLS D) The brush holds a colour and no material: what it paints keeps its own. So from the first colour picked
+   * until a material is picked (a swatch, Alt+click), and by the tick under the tints at any time.
+   */
+  colourOnly = false;
+  /** A material was picked by hand: a colour picked after it goes with it. */
+  private inHand = false;
   paintScope: PaintScope = 'surface';
+
+  /** A material for the brush, picked by hand; with it goes the colour it has, or `tint`. */
+  pickMaterial(material: string, tint = this.paintStyle.tint): void {
+    this.paintStyle = { material, tint };
+    this.inHand = true;
+    this.colourOnly = false;
+  }
+
+  /** A colour for the brush: on the material in hand, or alone where none was picked. */
+  pickTint(tint: string | null): void {
+    this.paintStyle = { ...this.paintStyle, tint: tint?.toLowerCase() === '#ffffff' ? null : tint };
+    if (!this.inHand) this.colourOnly = true;
+  }
+
+  /** What the brush puts on a target: its material and colour, or the target's own material in its colour. */
+  brushOn(t: StructureTarget): SurfaceStyle {
+    return this.colourOnly ? { material: this.currentLook(t).material.id, tint: this.paintStyle.tint } : this.paintStyle;
+  }
+
+  /** Why the brush can't go on a target, or null: a ground on a wall, a colour alone on a block in the theme's own paint. */
+  private brushRefusal(t: StructureTarget): string | null {
+    if (!this.colourOnly) return materialRefusal(t, this.paintStyle.material);
+    if (t.kind === 'block' && !t.block.material) return "This block is in the theme's own paint, which takes no colour: pick a material for it first";
+    return null;
+  }
 
   /** On a set piece: paint the material across the piece (the owner's answer 5a, the default) or this part only. */
   pieceScope: PieceScope = 'piece';
@@ -113,8 +145,10 @@ export class PaintTools {
     }
     const layers = this.layers(t);
     const name = targetName(t, (id) => coreCatalog.get(id)?.displayName ?? id);
-    const brush = coreMaterials.get(this.paintStyle.material)?.displayName ?? this.paintStyle.material;
-    const refusal = materialRefusal(t, this.paintStyle.material);
+    const own = this.brushOn(t);
+    const held = coreMaterials.get(own.material)?.displayName ?? own.material;
+    const brush = this.colourOnly ? (own.tint ? `the colour ${own.tint} (its material stays)` : 'no colour (its material stays)') : held;
+    const refusal = this.brushRefusal(t);
     if (refusal) return { name, layers, click: refusal, bad: true };
     if (this.paintScope === 'finish') return { name, layers, click: `Click paints ${brush} on every surface of the map with this finish: ${finishName(asStyle(this.currentLook(t)))}. Alt+click picks it up.`, bad: false };
     const where = t.kind === 'part' ? (this.pieceScope === 'part' ? 'on this surface only' : `across this ${t.def.displayName}`) : t.kind === 'block' ? (this.paintScope === 'surface' ? 'on this block' : 'on these blocks') : SCOPE_WORDS[this.paintScope];
@@ -169,19 +203,19 @@ export class PaintTools {
       return;
     }
     // (Whether the building can be changed at all is asked at the press; over the rest of a stroke it stays as it is.)
-    const refusal = (clear ? null : materialRefusal(target, this.paintStyle.material)) ?? (first ? changeRefusal(this.app.doc, target) : null);
+    const refusal = (clear ? null : this.brushRefusal(target)) ?? (first ? changeRefusal(this.app.doc, target) : null);
     if (refusal) {
       if (first) this.app.toast(refusal, true);
       return;
     }
     if (this.paintScope === 'finish') {
       // One press, one change: a stroke would change the finish of all it passes.
-      if (first) this.changeFinish(this.currentLook(target), clear ? null : this.paintStyle);
+      if (first) this.changeFinish(this.currentLook(target), clear ? null : this.brushOn(target));
       return;
     }
     // (A linked copy of a building: all its copies, or this one.)
     if (target.kind === 'part' && this.app.copyScope.copies(target.placement.id)) return this.paintCopy(target, clear, first);
-    const cmd = structurePaintCommand(this.app.doc, target, clear ? null : this.paintStyle, this.paintScope, this.pieceScope);
+    const cmd = structurePaintCommand(this.app.doc, target, clear ? null : this.brushOn(target), this.paintScope, this.pieceScope, this.colourOnly);
     if (emptyPaint(cmd)) {
       // A Reset that takes nothing off says why, once a stroke.
       const why = clear && first ? resetWords(target, this.layers(target), this.pieceScope).nothing : null;
@@ -198,7 +232,7 @@ export class PaintTools {
   private paintCopy(t: Extract<StructureTarget, { kind: 'part' }>, clear: boolean, first: boolean): void {
     const { doc, copyScope, placeLib: lib } = this.app;
     const id = t.placement.id;
-    const style = clear ? null : this.paintStyle;
+    const style = clear ? null : this.brushOn(t);
     const nothing = { error: (clear && resetWords(t, this.layers(t), this.pieceScope).nothing) || SAME_PAINT };
     /** What was pointed at, on this map: after Make unique its copy is another structure's, with the same parts. */
     const on = (d: MapDocument): typeof t => {
@@ -206,10 +240,10 @@ export class PaintTools {
       return d === doc ? t : { ...t, placement, def: pieceAsItStands(d, piecesFor(d, lib), placement) ?? t.def };
     };
     const all = (d: MapDocument) => {
-      const command = structurePaintCommand(d, on(d), style, this.paintScope, this.pieceScope);
+      const command = structurePaintCommand(d, on(d), style, this.paintScope, this.pieceScope, this.colourOnly);
       return emptyPaint(command) ? nothing : { command };
     };
-    const one = (d: MapDocument) => copyPaintCommand(d, t, style, this.pieceScope, lib);
+    const one = (d: MapDocument) => copyPaintCommand(d, t, style, this.pieceScope, lib, this.colourOnly);
     const to = copyScope.to(id);
     const o = to === 'all' ? null : one(doc);
     // (Reset of paint that is on all the copies, where the answer was this one: asked again, without that answer.)
@@ -272,7 +306,7 @@ export class PaintTools {
       if (!material) return this.app.toast(target.message, target.reason !== 'ground');
       s = { material, tint: own.tint };
     } else s = this.currentLook(target);
-    this.paintStyle = { material: s.material.id, tint: s.tint };
+    this.pickMaterial(s.material.id, s.tint);
     this.app.palettes.syncPaintUi();
     this.app.toast(`Picked ${s.material.displayName}${s.tint ? ` tinted ${s.tint}` : ''}`);
   }

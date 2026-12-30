@@ -101,4 +101,4 @@ Approved through GPT's list (OWNER-AUDIO-2). Encoded by lane B as the others (48
 - No line comes more often than before for kills: the new ones take a moment that already had a line, or a hype line's place. Match and objective lines go through the first player's announcer alone, so a shared screen says each once; revenge and nemesis go to whoever they are about. Objectives go before streaks and jokes (PRIORITY).
 - Someone joining in overtime or in a wave isn't told that it has begun.
 - Left for later, unrecorded: Bomb dropped, One kill remaining, The lead has changed, The score is tied, Reinforcements depleted, Flawless victory.
-- *Temporal Rift Warriors* isn't in: 89.1 s at our 64 kbps is 729,082 bytes, 207,537 more than is left of the 14,000,000 for music. The owner chooses.
+- *Temporal Rift Warriors* is in whole as `menu_6` (89.1 s, 727,958 bytes at our 64 kbps), shuffled with the Arena tracks on Home, in Match Setup and in lobbies. The owner raised the music's total from 14,000,000 to 14,250,000 bytes for it (30 December); the limits per track and per line stay.
