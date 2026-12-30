@@ -11,7 +11,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { GripTune, ModelPoint, Foregrip, WeaponHold } from '@tiletrigger/shared';
 import type { CharacterInstance, Clip } from '../content/characters.ts';
 import { gripReport, handMarks, markAt, MARK, skinHandFrame, type PalmCues } from './handProbe.ts';
-import { meleeFist } from './meleeFist.ts';
+import { haftFist, meleeFist } from './meleeFist.ts';
 import { pairHold3p } from './pairView.ts';
 import { EVERY_FRAME, StepClock, blendAt, skinOnceOn, torsoMeasures, type AnimStep } from './animLod.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -693,6 +693,8 @@ export class CharacterAnimator {
   /** 1 while the hands are on the weapon, 0 while an action has them elsewhere (blended). */
   private ik = 1;
   private handsOff = false;
+  /** When a two-handed haft's swing began (ms; null: none): both hands stay on it, swung along haftSwing3p. */
+  private haftSwingAt: number | null = null;
   private blade = 0;
   /** The weapon relative to the right hand, from the last frame it was gripped. */
   private readonly inHand = { pos: Vector3.Zero(), rot: Quaternion.Identity(), valid: false };
@@ -2130,6 +2132,11 @@ export class CharacterAnimator {
     // From your own eyes a hit keeps your hands on the gun (the view's gun doesn't flinch with your body: taken off
     // for the hit clip, the hands hung 20-50 cm off it for half a second each time you were shot).
     this.handsOff = HANDS_OFF.has(action) && !(this.fp && (action === 'hit' || action === 'hit_head'));
+    // (An axe is swung in both hands: the clip turns the body, the haft goes its own way with the fists on it.)
+    if (action === 'melee' && this.grip?.haft && !this.shield && !this.external && shieldArm3p) {
+      this.haftSwingAt = performance.now();
+      this.handsOff = false;
+    }
   }
 
   /**
@@ -3205,7 +3212,7 @@ export class CharacterAnimator {
       // Carried, not aimed: the body's facing with only a little of the aim's pitch.
       const facing = rootRot.multiply(Quaternion.RotationAxis(Vector3.Up(), this.aimYaw)).multiply(Quaternion.RotationAxis(Vector3.Right(), -this.pitch * 0.3));
       // (The hold itself in shieldArm3p, loaded with the holds: kept out of the menu's first JS, docs/LOADING.md.)
-      const held = shieldArm3p.melee(space, arms.r, arms.l, pos(arms.r.upper), pos(arms.l.upper), grip, facing, scale, this.ik, !!this.shield, this.weapon, this.ch.look);
+      const held = shieldArm3p.melee(space, arms.r, arms.l, pos(arms.r.upper), pos(arms.l.upper), grip, facing, scale, this.ik, !!this.shield, this.weapon, this.ch.look, this.haftSwing());
       ({ gripped, thumb } = held);
       if (!held.support) support = undefined;
       else if (held.slides) {
@@ -3219,6 +3226,8 @@ export class CharacterAnimator {
         const slid = shieldArm3p.slideBack(shoulderL, at, new Vector3(0, 0, 1).applyRotationQuaternion(gripped.rot), reachL, room, scale);
         support = [grip.support![0], grip.support![1], grip.support![2] - slid];
         this.supportHold = { slid, back: null, under: null, short: Math.max(0, Vector3.Distance(shoulderL, point(gripped.pos, gripped.rot, support)) - reachL) / scale };
+        // (Turned once the shoulder is where it stays.)
+        if (grip.haft) this.haftHand(space, arms.l, Matrix.FromQuaternionToRef(gripped.rot, new Matrix()), 'l', this.ik);
       }
     } else if (grip.style === 'long' && grip.shoulder) {
       const shoulder = pos(arms.r.upper);
@@ -3366,7 +3375,10 @@ export class CharacterAnimator {
         if (post) {
           this.curl(space, arms.l, w * (tune?.curlL ?? 1), () => point(gripped!.pos, gripped!.rot, at), () => fistWrap(post, by, offGun));
           pointThumb(space, arms.l, gunDir(by, FIST.thumb), w);
-        } else this.curl(space, arms.l, w * supportCurl(grip) * (tune?.curlL ?? 1), () => point(gripped!.pos, gripped!.rot, at));
+        } else {
+          this.curl(space, arms.l, w * supportCurl(grip) * (tune?.curlL ?? 1), () => point(gripped!.pos, gripped!.rot, at));
+          if (grip.haft) pointThumb(space, arms.l, haftFist(by, 'l').thumb, w);
+        }
       }
     }
 
@@ -4007,6 +4019,8 @@ export class CharacterAnimator {
       const f = meleeFist(gunAxes(world), grip);
       turnHand(space, arms.r, f.fingers, f.palm, w);
     }
+    // (A two-handed haft: a fist of each.)
+    if (grip.haft) for (const side of ['r', 'l'] as const) this.haftHand(space, arms[side], world, side, w);
     // ...and a pistol's support hand, whatever its rig: it wraps the shooting hand. (The pistol hold below is a
     // two-handed one, for a gun's pistol grip: a one-handed hold, the Spear's shaft or the Medkit's handle, keeps the
     // close it had before it; turned and closed as a raked grip, their fingers stood straight off the shaft and the
@@ -4138,6 +4152,7 @@ export class CharacterAnimator {
     // hand whose fingertips are one surface it goes only as far from the middle finger as their skin allows.
     if (pistol && grip.support && arms.r.fingers[0]) this.unTorn(true, arms.r, 'r', () => layChain(space, arms.r.fingers[0]!, gunDir(gun, PISTOL.triggerFinger), w), this.withMiddle(arms.r));
     if (fist) pointThumb(space, arms.r, meleeFist(gun, grip).thumb, w);
+    else if (grip.haft) pointThumb(space, arms.r, haftFist(gun, 'r').thumb, w);
     if (supportAt && grip.support) {
       const elbowL = pos(arms.l.upper).subtract(outward.scale(0.1 * scale)).add(down.scale(0.4 * scale));
       solveArm(space, arms.l, supportAt, elbowL, w);
@@ -4159,6 +4174,7 @@ export class CharacterAnimator {
         closeHand(space, arms.l, cupAt ? w : w * supportCurl(grip), palmAt.add(palmSideWorld(arms.l).scale(arms.l.gripOffset * scale)), cupAt);
         if (pistol) pointThumb(space, arms.l, gunDir(gun, PISTOL.thumbL), w);
         else if (post) pointThumb(space, arms.l, gunDir(gun, FIST.thumb), w);
+        else if (grip.haft) pointThumb(space, arms.l, haftFist(gun, 'l').thumb, w);
       });
     } else if (this.fp && solo) {
       // Full body, one gun of a pair: the other hand's gun and arm are the view's.
@@ -4172,6 +4188,20 @@ export class CharacterAnimator {
       solveArm(space, arms.l, hang, s.add(new Vector3(0, -reach * 0.5, 0)).subtract(fwd.scale(reach * 0.5)), w);
     }
     this.gripMiss ={ r: Vector3.Distance(palmWorld(arms.r), gripAt) / scale, l: supportAt ? Vector3.Distance(palmWorld(arms.l), supportAt) / scale : 0 };
+  }
+
+  /** How far (0..1) a two-handed haft's swing is; null: none. */
+  private haftSwing(): number | null {
+    if (this.haftSwingAt === null) return null;
+    const u = (performance.now() - this.haftSwingAt) / 1000 / HAFT_SWING_SECONDS;
+    if (u >= 1) this.haftSwingAt = null;
+    return u < 1 ? u : null;
+  }
+
+  /** One fist turned onto a two-handed haft (haftFist). `weapon`: its world matrix. */
+  private haftHand(space: SkeletonSpace, arm: Arm, weapon: Matrix, side: 'l' | 'r', weight: number): void {
+    const f = haftFist(gunAxes(weapon), side);
+    turnHand(space, arm, f.fingers, f.palm, weight);
   }
 
   /** How far (model m) each palm ended up from where it was sent on the last external grip (tests and the grip tool). */
@@ -4952,7 +4982,7 @@ export interface ShieldArm3p {
    * where the weapon goes: a one-handed `blade` (or axe), alone or beside a shield, or a `spear` (two-handed low; one
    * hand beside a shield).
    */
-  guard(space: SkeletonSpace, arm: Arm, shoulder: Vector3, grip: ModelPoint, facing: Quaternion, scale: number, ik: number, kind: MeleeGuardKind, edgeY?: boolean): { pos: Vector3; rot: Quaternion };
+  guard(space: SkeletonSpace, arm: Arm, shoulder: Vector3, grip: ModelPoint, facing: Quaternion, scale: number, ik: number, kind: MeleeGuardKind, edgeY?: boolean, swing?: number | null): { pos: Vector3; rot: Quaternion };
   /** The free left arm beside a one-handed blade with no shield: down by the side (from its `shoulder`). */
   rest(space: SkeletonSpace, arm: Arm, shoulder: Vector3, facing: Quaternion, scale: number, ik: number): void;
   /** A one-handed blade's fist round its handle (meleeFist) for the weapon's world matrix; `edgeY`: its edge along y. */
@@ -4967,12 +4997,12 @@ export interface ShieldArm3p {
    * spear's, with no shield), whether that hand slides back along the shaft to where its arm reaches (slideBack), and a
    * blade's thumb (meleeFist: over the front of the fingers).
    */
-  melee(space: SkeletonSpace, r: Arm, l: Arm, rAt: Vector3, lAt: Vector3, grip: WeaponHold, facing: Quaternion, scale: number, ik: number, shield: boolean, weapon: TransformNode | null, look: string | undefined): { gripped: { pos: Vector3; rot: Quaternion }; support: boolean; slides: boolean; thumb?: Vector3 };
+  melee(space: SkeletonSpace, r: Arm, l: Arm, rAt: Vector3, lAt: Vector3, grip: WeaponHold, facing: Quaternion, scale: number, ik: number, shield: boolean, weapon: TransformNode | null, look: string | undefined, swing?: number | null): { gripped: { pos: Vector3; rot: Quaternion }; support: boolean; slides: boolean; thumb?: Vector3 };
   /** How far (model m, at most `most`) a spear's front hand slides back along the shaft (`along`) from `at` for an arm held at `reach` from `shoulder`. */
   slideBack(shoulder: Vector3, at: Vector3, along: Vector3, reach: number, most: number, scale: number): number;
 }
 /** Which melee guard (ShieldArm3p.guard). */
-export type MeleeGuardKind = 'blade' | 'bladeShield' | 'spear' | 'spearKept' | 'spearShield';
+export type MeleeGuardKind = 'haft' | 'blade' | 'bladeShield' | 'spear' | 'spearKept' | 'spearShield';
 let shieldArm3p: ShieldArm3p | null = null;
 /** The hands and feet on a ladder's rungs (ladderPose.ts), installed by the match's view: out of the menu's first load. */
 let climbParts: ClimbParts | null = null;
@@ -5084,6 +5114,9 @@ function cupHand(space: SkeletonSpace, arm: Arm, weapon: Matrix, weight: number)
   space.setRot(arm.hand, turnBy.multiply(space.rot(arm.hand)), weight);
 }
 
+/** How long (s) an axe's swing takes in both hands, third person (first person's: meleeView SWING_SECONDS). */
+export const HAFT_SWING_SECONDS = 0.5;
+
 /** What a hand closes round (closeHand): until the middle fingertip is past the plane through `at` facing `out`, and no further ahead than `front`. */
 type HandWrap = { at: Vector3; out: Vector3; front?: { at: Vector3; dir: Vector3 } };
 
@@ -5174,7 +5207,7 @@ export function solveArm(space: SkeletonSpace, arm: Arm, palmTarget: Vector3, po
  */
 const LONG_SUPPORT_CURL = 0.6;
 function supportCurl(grip: WeaponHold): number {
-  return grip.style === 'long' ? LONG_SUPPORT_CURL : 0.7;
+  return grip.style === 'long' ? LONG_SUPPORT_CURL : grip.haft ? 1 : 0.7;
 }
 
 /** The standing pass's share (1; the limb audit's before/after sets 0: `__grips.standLegs`). */

@@ -94,7 +94,6 @@ describe('weapon drops', () => {
     expect(chooseDrop([w('core.spear', 1, 0)], w('core.spear', 1, 0), none)).toBeNull();
     expect(chooseDrop([w('core.knife', 0, 0)], w('core.knife', 0, 0), none)).toBeNull();
     expect(chooseDrop([w('core.laser_rifle', 0, 0)], w('core.laser_rifle', 0, 0), none)?.def.id).toBe('core.laser_rifle');
-    expect(chooseDrop([w('core.battle_axe', 0, 3)], undefined, none)?.def.id).toBe('core.battle_axe');
     expect(chooseDrop([w('core.battle_axe', 0, 0)], undefined, none)).toBeNull();
   });
 

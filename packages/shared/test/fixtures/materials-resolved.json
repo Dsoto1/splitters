@@ -4695,6 +4695,37 @@
    "found": true,
    "ballistic": "drywall",
    "terrain": "sand"
+  },
+  {
+   "material": {
+    "id": "core.pbr_limestone_buff",
+    "displayName": "Buff Limestone",
+    "category": "Stone",
+    "pattern": "plain",
+    "base": "#c9b8a2",
+    "accent": "#c9b8a2",
+    "scale": 3,
+    "shine": 0.08,
+    "texture": "Tiles139",
+    "surface": "stone",
+    "shadeLift": 0.14
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "texture",
+    "surface",
+    "shadeLift"
+   ],
+   "found": true,
+   "ballistic": "stone",
+   "terrain": "dirt"
   }
  ],
  "palette": [
@@ -4864,7 +4895,8 @@
   "core.mown_lawn",
   "core.worn_flagstones",
   "core.damask_red",
-  "core.damask_ivory"
+  "core.damask_ivory",
+  "core.pbr_limestone_buff"
  ],
  "themes": [
   {

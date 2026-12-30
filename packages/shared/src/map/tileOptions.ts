@@ -193,6 +193,13 @@ export type Corner = (typeof CORNERS)[number];
  */
 export const FACADES = ['none', 'brick', 'storefront', 'plaster', 'hull', 'glass', 'neon', 'concrete', 'corrugated', 'false_front', 'adobe', 'gothic_stone', 'collegiate_stone', 'collegiate_red', 'collegiate_fieldstone', 'manor_brick', 'temple', 'overgrown', 'clapboard', 'suburban_brick', 'roman', 'egyptian', 'timber_frame', 'village_plaster', 'prefab', 'snow_bunker', 'desert_ashlar', 'desert_plaster', 'harbour_render', 'tarred_timber'] as const;
 export type Facade = (typeof FACADES)[number];
+/**
+ * Another wall stone for a Collegiate facade, under the same dressing. A set piece's option gives it (`facadeStone` on the choice: "Stone outside"),
+ * and the map as played carries it (geometry.ts PlayedStones), never a map file: a facade of its own, or a field on a room, would be something older
+ * games refuse or drop without a word. They know an unknown option: they warn, take the first choice (the usual stone) and keep it when they save.
+ */
+export const FACADE_STONES = ['buff'] as const;
+export type FacadeStone = (typeof FACADE_STONES)[number];
 export const FACADE_LABELS: Record<Facade, string> = {
   none: 'None',
   brick: 'City brick',

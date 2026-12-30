@@ -3,6 +3,7 @@ import { SHIPPED_PORTRAITS } from '../portraitIndex.ts';
 import type { PortraitRenderer } from '../portraits.ts';
 import { el } from '../setupControls.ts';
 import { CHARACTER_ART } from './characterArt.generated.ts';
+import { ICONS_SECTION } from './historicalSplit.ts';
 import { pickList, type PickList, type PickListOptions } from './pickList.ts';
 import { shortName } from './shortNames.ts';
 import { artUrl } from './stage.ts';
@@ -16,7 +17,7 @@ export interface CharacterSection {
   unknown: number;
 }
 
-export interface CharacterListOptions extends Pick<PickListOptions, 'lock' | 'kept' | 'press' | 'soon' | 'finding' | 'host'> {
+export interface CharacterListOptions extends Pick<PickListOptions, 'lock' | 'kept' | 'press' | 'soon' | 'finding' | 'host' | 'recent'> {
   sections: readonly CharacterSection[];
   portraits: PortraitRenderer;
   /** Whose look you play in: their tile wears the tick. */
@@ -42,7 +43,8 @@ export function characterList(o: CharacterListOptions): PickList {
     data: 'look',
     favourites: 'tiletrigger.charFavs',
     words: { one: 'character', many: 'characters', all: 'All eras', tile: 'portrait', ticked: 'Chosen', mine: 'yours' },
-    sections: o.sections.map((s) => ({ id: s.id, label: s.label, items: s.looks.map((l) => ({ ...l, short: shortName(l.id, l.name) })), more: Array.from({ length: s.unknown }, unknown) })),
+    sections: o.sections.map((s) => ({ id: s.id, label: s.label, items: s.looks.map((l) => ({ ...l, short: shortName(l.id, l.name) })), ...(s.id === ICONS_SECTION ? { emblem: 'laurel' as const } : {}), more: Array.from({ length: s.unknown }, unknown) })),
+    progress: true,
     ticked: tileOf(o.yours),
     tileOf,
     // (A painted one has their own square of the painting; locked, everyone is a dark shape, cut from the portrait.)

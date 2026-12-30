@@ -5452,19 +5452,17 @@ export class GameView {
     if (def.id === 'core.swarm' && up === 0 && perfOn('swarmlook')) this.seat.swarmHeld.step(dt, this.viewRoot, this.viewmodel, { rounds: o.rounds ?? def.magazine, magazine: def.magazine, done: o.refill ?? null, kick: this.kickAmount, share: (still / picture) * (1 - ads * 0.5), calm: reduceFlashing(), seen: !o.hidden, at: performance.now() });
     if (isLongMelee(def) && up === 0) {
       // A long melee weapon (meleeView.ts): placed by its grip so both hands show, raised at rest, swung on a pose
-      // curve, drawn up from the shoulder; its barrel going off (the Battle Axe) brings it level to the aim with a
-      // gun's kick. The walk's bob as any weapon's.
+      // curve, drawn up from the shoulder. The walk's bob as any weapon's.
       const since = this.swingAt === null ? null : (performance.now() - this.swingAt) / 1000 / swingSeconds(def);
       if (since !== null && since >= 1) this.swingAt = null;
-      const shot = this.kickShot ? kick : 0;
       const vm = this.viewmodels.get(def.id);
-      const p = meleePlacement(def, { tipZ: vm?.tipZ, edgeY: vm?.edgeY, swing: since !== null && since < 1 ? since : null, raise: o.raise, level: Math.min(1, shot * 1.5) });
+      const p = meleePlacement(def, { tipZ: vm?.tipZ, edgeY: vm?.edgeY, swing: since !== null && since < 1 ? since : null, raise: o.raise });
       this.viewRoot.position.set(
         p.x + Math.sin(this.bobPhase) * 0.012 * bob,
         p.y + Math.abs(Math.cos(this.bobPhase)) * 0.01 * bob,
-        p.z - shot * 0.06 * heavy,
+        p.z,
       );
-      this.viewRoot.rotation.set(p.pitch - shot * 0.12 * heavy, p.yaw, p.roll);
+      this.viewRoot.rotation.set(p.pitch, p.yaw, p.roll);
     }
     // A punch or kick: the gun dips out of the way (aside for a punch) while the fist or boot comes in.
     const now = performance.now();

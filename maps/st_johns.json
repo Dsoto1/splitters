@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_z2tdbhbdvbizcu5r",
-      "revision": 216,
-      "contentHash": "sha256:341838521c4261d383af2afc32c9ee5a6c97e62dc28b240ee5c1f140f98a28b7",
+      "versionId": "v_33z5nwqzypnizhht",
+      "revision": 218,
+      "contentHash": "sha256:96e3320a9b72368c5519a249d48bdc1a7589cecd9e915e61aaf7e1ea0fbc1b92",
       "schemaVersion": 82,
-      "releasedAt": "2026-12-30T04:02:52.688Z"
+      "releasedAt": "2026-12-30T13:16:53.508Z"
     },
     "category": "modern"
   },
@@ -31358,28 +31358,6 @@
       "tint": null
     },
     {
-      "id": "block_m8lflw6nkn",
-      "position": [
-        -100.62,
-        0,
-        -70.6
-      ],
-      "kind": "block",
-      "size": [
-        1.12,
-        3.5,
-        0.2
-      ],
-      "yaw": 0,
-      "material": "core.pbr_terrazzo",
-      "tint": "#b0b3b2",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
       "id": "prop_vjtkxr0pnb",
       "position": [
         -16,
@@ -35407,13 +35385,13 @@
     {
       "id": "prop_p7pxou4cr0",
       "position": [
-        -104.7,
+        -102.9,
         4,
-        -71.3
+        -71.95
       ],
       "kind": "prop",
       "model": "kit.sofa.two_seat",
-      "yaw": 3.142,
+      "yaw": -1.571,
       "scale": 1,
       "solid": true,
       "variant": 3,
@@ -35422,9 +35400,9 @@
     {
       "id": "prop_ova5168p95",
       "position": [
-        -100.65,
+        -103.05,
         4,
-        -73.45
+        -73.25
       ],
       "kind": "prop",
       "model": "kit.plant.potted",
@@ -35436,9 +35414,9 @@
     {
       "id": "prop_56fjjw63m6",
       "position": [
-        -104,
+        -102.25,
         8,
-        -71.3
+        -73.85
       ],
       "kind": "prop",
       "model": "kit.sofa.armchair",
@@ -35451,9 +35429,9 @@
     {
       "id": "prop_hf5w3gwy8x",
       "position": [
-        -105.5,
+        -101.15,
         8,
-        -71.3
+        -73.85
       ],
       "kind": "prop",
       "model": "kit.sofa.armchair",
@@ -35466,9 +35444,9 @@
     {
       "id": "prop_6f4ezwzgnv",
       "position": [
-        -100.65,
+        -100.45,
         8,
-        -73.45
+        -73.75
       ],
       "kind": "prop",
       "model": "kit.plant.potted",
@@ -40023,7 +40001,8 @@
           "roomDoors": "slim",
           "furniture": "set_door",
           "washstands": "paired",
-          "corner": "washroom"
+          "corner": "washroom",
+          "stone": "buff"
         }
       }
     },
@@ -40040,7 +40019,8 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set_door",
-          "washstands": "paired"
+          "washstands": "paired",
+          "stone": "buff"
         }
       }
     },
@@ -40063,7 +40043,8 @@
           "roomDoors": "slim_room",
           "furniture": "set_door",
           "washstands": "paired",
-          "wayIn": "round"
+          "wayIn": "round",
+          "stone": "buff"
         }
       }
     },
@@ -40080,7 +40061,8 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set_door",
-          "washstands": "paired"
+          "washstands": "paired",
+          "stone": "buff"
         }
       }
     },
@@ -40097,7 +40079,8 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set_door",
-          "south": "cadets_four"
+          "south": "cadets_four",
+          "stone": "buff"
         }
       }
     },
@@ -40121,7 +40104,8 @@
           "roomDoors": "slim_room",
           "furniture": "set_door",
           "south": "officers",
-          "washstands": "paired"
+          "washstands": "paired",
+          "stone": "buff"
         }
       }
     },
@@ -40151,7 +40135,8 @@
           "roomDoors": "slim",
           "furniture": "set_door",
           "washstands": "paired",
-          "corner": "washroom"
+          "corner": "washroom",
+          "stone": "buff"
         }
       }
     },
@@ -40169,7 +40154,8 @@
           "roomDoors": "slim_room",
           "furniture": "set_door",
           "south": "common",
-          "washstands": "paired"
+          "washstands": "paired",
+          "stone": "buff"
         }
       }
     },
@@ -41750,7 +41736,8 @@
       "overrides": {
         "options": {
           "rails": "metal",
-          "front": "framed"
+          "front": "framed",
+          "stone": "buff"
         }
       }
     },
@@ -42381,7 +42368,8 @@
           "hall": "open",
           "landing": "lounge",
           "upper": "arch",
-          "stairhall": "open"
+          "stairhall": "open",
+          "stair": "left"
         }
       }
     },

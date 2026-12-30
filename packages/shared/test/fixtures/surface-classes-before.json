@@ -149,6 +149,7 @@
     "core.pbr_white_marble": {"ballistic":"stone","effect":"stone"},
     "core.pbr_opus_incertum": {"ballistic":"brick","effect":"stone"},
     "core.pbr_collegiate_rubble": {"ballistic":"stone","effect":"stone"},
+    "core.pbr_limestone_buff": {"ballistic":"stone","effect":"stone"},
     "core.pbr_sandstone_blocks": {"ballistic":"soil","effect":"dirt"},
     "core.pbr_rough_sandstone": {"ballistic":"soil","effect":"dirt"},
     "core.sandbags": {"ballistic":"soil","effect":"dirt"},

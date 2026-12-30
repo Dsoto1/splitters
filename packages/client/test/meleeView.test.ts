@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { CORE_WEAPONS, type WeaponDefinition } from '@tiletrigger/shared';
 import { DEFAULT_FOV } from '../src/game/view.ts';
-import { POLE_REACH, edgeAlongY, firstPersonHold, gunFirst, isLongMelee, isPolearm, meleePlacement, placedPoint, swingSeconds } from '../src/game/meleeView.ts';
+import { POLE_REACH, edgeAlongY, firstPersonHold, isLongMelee, isPolearm, meleePlacement, placedPoint, swingSeconds } from '../src/game/meleeView.ts';
 
 const all = Object.values(CORE_WEAPONS) as WeaponDefinition[];
 const long = all.filter((d) => isLongMelee(d));
@@ -24,16 +24,18 @@ describe('long melee weapons in first person', () => {
     for (const id of ['core.knife', 'core.builder', 'core.space_shield', 'core.medkit', 'core.rifle']) expect(ids).not.toContain(id);
   });
 
-  it('keep the third-person grip; blades, bats and axes one-handed in first person, a polearm and a gun-first weapon two-handed', () => {
+  it('keep the third-person grip; blades and bats one-handed in first person, a polearm and an axe two-handed', () => {
     for (const d of long) {
       const fp = firstPersonHold(d, 0.5);
       expect(fp.grip).toEqual(d.view.hold.grip);
-      // (Owner, 2026-11-30, "Melee weapons held like guns": one-handed blades and axes, not both hands on it.)
-      if (gunFirst(d)) {
-        expect(fp.style).toBe('long');
+      // (Owner, 2026-11-30, "Melee weapons held like guns": one-handed blades, not both hands on it; an axe in both fists.)
+      if (d.view.hold.haft) {
+        expect(fp.haft).toBe(true);
+        expect(fp.style).toBe('melee');
         expect(fp.support![2]).toBeGreaterThan(d.view.hold.grip[2]);
       } else expect(fp.support).toBeUndefined();
       // A polearm: the support hand ahead of the grip along the shaft.
+      if (d.view.hold.haft) continue;
       const pole = firstPersonHold(d, d.view.hold.grip[2] + POLE_REACH + 0.5);
       expect(pole.style).toBe('long');
       expect(pole.support![2]).toBeGreaterThan(d.view.hold.grip[2]);
@@ -68,7 +70,7 @@ describe('long melee weapons in first person', () => {
   });
 
   it('hold a one-handed blade upright in the right hand (owner, 2026-12-03: "upright", not pointed out like a poke)', () => {
-    for (const d of long.filter((x) => !gunFirst(x))) {
+    for (const d of long.filter((x) => !x.view.hold.haft)) {
       const tipZ = d.view.hold.grip[2] + 0.7;
       const p = meleePlacement(d, { tipZ });
       const grip = placedPoint(p, d.view.hold.grip);
@@ -130,22 +132,13 @@ describe('long melee weapons in first person', () => {
     }
   });
 
-  it('come level to the aim when the barrel goes off (the Battle Axe)', () => {
-    const axe = CORE_WEAPONS['core.battle_axe']!;
-    const p = meleePlacement(axe, { tipZ: 0.4, level: 1 });
-    expect(p.pitch).toBeCloseTo(0, 9);
-    expect(p.yaw).toBeCloseTo(0, 9);
-    expect(p.roll).toBeCloseTo(0, 9);
-  });
-
   it('hold the Battle Axe two-handed (owner, 2026-12-03: by its end alone it read as a stick), the head shown above the hands; the swing comes back there', () => {
     const axe = CORE_WEAPONS['core.battle_axe']!;
-    expect(gunFirst(axe)).toBe(true);
-    expect(long.filter((d) => gunFirst(d)).map((d) => d.id)).toEqual(['core.battle_axe']);
+    expect(long.filter((d) => d.view.hold.haft).map((d) => d.id)).toEqual(['core.battle_axe']);
     const tipZ = 0.4;
     const rest = meleePlacement(axe, { tipZ });
     const hold = firstPersonHold(axe, tipZ, -0.4);
-    expect(hold.style).toBe('long');
+    expect(hold.haft).toBe(true);
     expect(hold.support![2]).toBeGreaterThan(hold.grip[2]);
     const right = ndc(placedPoint(rest, hold.grip));
     const left = ndc(placedPoint(rest, hold.support!));

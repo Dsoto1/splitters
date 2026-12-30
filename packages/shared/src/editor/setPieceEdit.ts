@@ -10,7 +10,7 @@ import { SetPieceDefinition, type MapDocument, type MapEntity, type Rotation, ty
 import { checkSetPieceDefinition } from '../map/setPieceCheck.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { TILE_ALIASES, placementsForTiles } from '../map/setPieceAliases.ts';
-import { ROLE_THEME_SLOT, SET_PIECE_GRID, piecesFor, placementPack, setPieceMirrorProblem, setPieceParts, setPiecePorts, tileMirrorAxis, withMapLooks, type SetPieceLibrary, type SetPieceRolePack } from '../map/setPieces.ts';
+import { ROLE_THEME_SLOT, SET_PIECE_GRID, piecesFor, placementPack, setPieceMirrorProblem, setPieceParts, setPiecePorts, tileMirrorAxis, withMapLooks, withStorableFront, type SetPieceLibrary, type SetPieceRolePack } from '../map/setPieces.ts';
 import { parseGridEdgeKey } from './building.ts';
 import { edgesLeftToNeighbours, pieceAsItStands } from './buildingJoins.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
@@ -124,13 +124,14 @@ export function deleteSetPieceCommand(doc: MapDocument, ids: readonly string[]):
  * wall it leaves to the building beside it. A wall it drew for the building beside it as well stands on among its parts:
  * that building leaves the side open now (v80), or it would draw its own wall there too. One undo step puts it all back.
  */
-export function explodeSetPieceCommand(doc: MapDocument, id: string, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): { command: EditCommand; selection: Selection } | { error: string } {
+export function explodeSetPieceCommand(doc: MapDocument, id: string, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): { command: EditCommand; selection: Selection; note?: string } | { error: string } {
   const p = placementOf(doc, id);
   if (!p) return { error: `no set piece ${id}` };
   const pieces = piecesFor(doc, library);
   const def = pieceAsItStands(doc, pieces, p);
   if (!def) return { error: `unknown set piece ${p.piece}` };
-  const { tiles, entities } = setPieceParts(p, def, doc.classicStructure.theme, withMapLooks(doc, library), catalog);
+  const { placement, note } = withStorableFront(p, def);
+  const { tiles, entities } = setPieceParts(placement, def, doc.classicStructure.theme, withMapLooks(doc, library), catalog);
   const taken = new Set([...doc.classicStructure.tiles.map((t) => t.id), ...doc.entities.map((e) => e.id)]);
   const clash = [...tiles, ...entities].find((x) => taken.has(x.id));
   if (clash) return { error: `can't explode ${def.displayName}: the map already has a piece called ${clash.id}` };
@@ -140,7 +141,7 @@ export function explodeSetPieceCommand(doc: MapDocument, id: string, catalog: Ti
     const sides = [...with_!].flatMap(([neighbour, storeys]) => (neighbour === id ? [] : [...storeys].flatMap(([z, keys]) => [...keys].filter((k) => !without!.get(neighbour)?.get(z)?.has(k)).map((k) => ({ neighbour, z, edge: parseGridEdgeKey(k) })))));
     if (sides.length) commands.push(...leftStanding(doc, applyCommand(doc, { kind: 'batch', commands }), sides, library));
   }
-  return { command: { kind: 'batch', commands }, selection: { tiles: tiles.map((t) => t.id), entities: entities.map((e) => e.id) } };
+  return { command: { kind: 'batch', commands }, selection: { tiles: tiles.map((t) => t.id), entities: entities.map((e) => e.id) }, ...(note ? { note } : {}) };
 }
 
 /**
@@ -239,11 +240,14 @@ export function setPieceFromSelection(
   // Set pieces in the selection count as what they are made of (buildings side by side in it have one wall between them;
   // one whose neighbour stays behind has all its own).
   const pieces = piecesFor(doc, library);
+  const notes = new Set<string>();
   const among = { setPieces: (doc.setPieces ?? []).filter((p) => pieceIds.has(p.id)) };
   for (const p of among.setPieces) {
     const def = pieceAsItStands(among, pieces, p);
     if (!def) return { error: `unknown set piece ${p.piece}` };
-    const parts = setPieceParts(p, def, doc.classicStructure.theme, withMapLooks(doc, library), catalog);
+    const { placement, note } = withStorableFront(p, def);
+    if (note) notes.add(`${def.displayName}: ${note}`);
+    const parts = setPieceParts(placement, def, doc.classicStructure.theme, withMapLooks(doc, library), catalog);
     tiles.push(...parts.tiles);
     entities.push(...parts.entities);
   }
@@ -345,7 +349,7 @@ export function setPieceFromSelection(
   };
   const parsed = SetPieceDefinition.safeParse(raw);
   if (!parsed.success) return { error: `the selection doesn't make a set piece: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).slice(0, 3).join('; ')}` };
-  return { definition: parsed.data, pack: pack?.id ?? null, problems: checkSetPieceDefinition(parsed.data, { packs: library.packs, catalog }) };
+  return { definition: parsed.data, pack: pack?.id ?? null, problems: [...notes, ...checkSetPieceDefinition(parsed.data, { packs: library.packs, catalog })] };
 }
 
 // ---------------------------------------------------------------- mirror and ports, as MapMaker shows them
