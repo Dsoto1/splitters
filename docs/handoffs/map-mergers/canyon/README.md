@@ -1,3 +1,54 @@
+# The Canyon: play file 2 (private preview)
+
+**The file: [the-canyon-2.json](the-canyon-2.json).** It needs the rock pieces (`kit.crag.*`) in the game, so it opens only on a build that has them. It has its own name and id and replaces nothing. Play 1 is further down.
+
+![The board, play 1, play 2 on High, play 2 on Low, from the same places](play-2-beside-the-board.jpg)
+
+**What is new:** the cliffs are the rock pieces. The valley bends once each way. The hill in the middle has a cutting through it, one metre below the ground: the shortest way from flag to flag. The stream bed is 2 m deep. Large armour, a shotgun, a burst rifle, health and grenades lie in the cutting; rockets, a shotgun and small armour in the stream. One jeep, one buggy and one tank per base, no aircraft.
+
+![The cutting and the stream, High left, Low right](play-2-ways.jpg)
+
+To play: the steps of play 1 below, with `the-canyon-2.json` and the name "The Canyon — Valley Road 2". Clicked through with this exact file on 30 December, on a build with the rock pieces: import, save, 11 bots, play, pause and back, no errors. Not tried on the public site.
+
+## Checked on this exact file
+
+Bots: 12 per match, 4 minutes, 3 matches each way round (starts, flags and vehicles swapped), 12 matches in all.
+
+| | Team Deathmatch | Capture the Flag |
+|---|---|---|
+| Downs, west : east | 220 : 227 | 255 : 242 |
+| First shot | 7.8 to 10.8 s | 8.2 to 15.4 s |
+| First down | 11.2 to 17.7 s | 11.9 to 18.2 s |
+| Flags taken, brought home | | 29, 11 (west 6, east 5) |
+| Bots' time in cutting + stream + ruins | 42 % | 25 % |
+| Downs there | 51 % | 24 % (play 1: 5 %, stream and ruins) |
+
+- **Flag carriers** spend 41 % of their way in the cutting, none in the stream or the ruins.
+- **Nobody up on the cliff:** 1,536 tries, running and jumping with jump held from every place near the rock: 0 got up. No bot was above it in any match either.
+- **Longest open line:** 156 m (play 1: 174 m). Lines over 100 m: 1,307 (4,513). No line into a start.
+- **Vehicles:** all go once round both ways without damage. Jeep 10 to 11 s, tank 18 to 19 s, buggy 15 to 21 s (the west one backs out once each way).
+- **Bots getting stuck:** 428 times in 48 minutes, about 9 a minute (play 1: 19). No one place stands out.
+- **Pickups:** each can be reached. **Props:** none floats.
+- **MapMaker's warnings: 2**, the same as in play 1, one per team: all 8 starts are 8 to 11 m from their own flag, under the 20 m Capture the Flag wants, so it uses the farther half. Left as it is: the garage is both the start and the flag's home.
+- **Heaviest view:** High 163 draws, 658,000 triangles (play 1: 777,000). Low 110 draws, 394,000 triangles (play 1: 100 and 350,000). Seven views.
+
+![From above, north at the top](play-2-from-above.jpg)
+
+## Still weak
+
+- The cliffs are 4 to 12 m high and the board's far higher. Above them stands much plain, steep grass; from the garages that is what still looks least like the board.
+- Steep grass alone does not hold a player who keeps jumping ([slope-jump.mts](slope-jump.mts)), so every grass slope has a 4 m band of rock at its foot.
+- The ruins are greyer than play 1's, still darker than the board's.
+- The broken ruts north of the hill look like planks from near by.
+- On Low the gravel has straight, stepped edges.
+- The stream is used in Team Deathmatch, hardly by flag carriers.
+
+Made again through MapMaker's own commands, on a tree with the rock pieces:
+
+```bash
+packages/server/node_modules/.bin/tsx docs/handoffs/map-mergers/canyon/canyon-2.mts the-canyon-2.json
+```
+
 # The Canyon: first version to play (private preview)
 
 **The file: [the-canyon-1.json](the-canyon-1.json).** From [Rockfall Canyon](../../../../maps/canyon.json) and [Coldwater Gulch](../../../../maps/coldwater_gulch.json); both stay as they are. It plays in the game as it is today (map format 82), has its own name and id, and replaces nothing.
