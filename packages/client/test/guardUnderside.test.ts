@@ -54,6 +54,19 @@ describe('the handguard under a long gun\'s support point (guardUnderside.ts)', 
     expect(g.at(0.05)).toBeCloseTo(0.02, 5);
   });
 
+  it('says how far back the whole hand stays clear of a magazine that leans forward under the guard', () => {
+    // The Assault Rifle's: the shell runs on at the guard's height over a magazine whose front is 4 cm down at z 0.05.
+    const gun = boxes([[-0.025, 0.02, -0.1], [0.025, 0.07, 0.25]], [[-0.015, -0.15, -0.06], [0.015, -0.02, 0.05]]);
+    const g = guardFrom(gun.positions, gun.indices, [0, 0.045, 0.15], -0.1)!;
+    expect(g.back).toBeGreaterThan(0.2);
+    // (The hand is about 9 cm wide: its middle stops half of that ahead.)
+    expect(0.15 - g.clear).toBeGreaterThan(0.05 + 0.03);
+    expect(0.15 - g.clear).toBeLessThan(0.05 + 0.06);
+    // Nothing hanging there: clear all the way.
+    const bare = guardFrom(gun.positions, gun.indices.slice(0, 36), [0, 0.045, 0.15], -0.1)!;
+    expect(bare.clear).toBe(bare.back);
+  });
+
   it('a vertical grip under the point: the guard starts behind it, on the rail it hangs from', () => {
     const gun = boxes([[-0.02, 0.02, -0.1], [0.02, 0.06, 0.3]], [[-0.012, -0.06, 0.2], [0.012, 0.02, 0.24]]);
     const g = guardFrom(gun.positions, gun.indices, [0, -0.01, 0.22], -0.05)!;
@@ -97,7 +110,8 @@ const WEAPONS = fileURLToPath(new URL('../../../content/weapons/', import.meta.u
 const longGuns = readdirSync(WEAPONS)
   .filter((f) => f.endsWith('.json') && f !== 'families.json')
   .map((f) => JSON.parse(readFileSync(WEAPONS + f, 'utf8')) as { id?: string; view?: { model?: string; hold?: WeaponHold } })
-  .filter((w) => w.view?.hold?.style === 'long' && w.view.hold.support && w.view.model);
+  // (A gun with a front handle of its own is held by that: frontHandle.test.ts.)
+  .filter((w) => w.view?.hold?.style === 'long' && w.view.hold.support && !w.view.hold.foregrip && w.view.model);
 
 describe('every long gun has a handguard under its support point for the support hand (third person)', () => {
   it('lists the long guns', () => expect(longGuns.length).toBeGreaterThan(15));

@@ -1409,7 +1409,23 @@ export class Scenario {
     const out: Aabb[] = [];
     for (const d of this.shutters) out.push(this.doorPlane(d));
     for (const d of this.destructibles.values()) if (d.b.blocksPaths) out.push(oboxAabb(d.b.box));
+    out.length = Math.min(out.length, this.places());
     return out;
+  }
+
+  private placesOut: number | null = null;
+
+  /**
+   * How many openings may take a flag: all that come, but where they'd use up every one (OPENING_BITS) and the last is a
+   * window's, it gives its place to ground that goes (NavWorld.goneFlag). Nobody walks under a window, so its flag keeps no
+   * route out of anything; without the other, routes went through a secret bookcase that had slid shut, once a map had 14
+   * openings (GLASS-BOT-STICK).
+   */
+  private places(): number {
+    if (this.placesOut !== null) return this.placesOut;
+    const walls = [...this.destructibles.values()].filter((d) => d.b.blocksPaths);
+    const last = walls[OPENING_BITS - 1 - this.shutters.length];
+    return (this.placesOut = last?.b.glass && this.surfaceList().length ? OPENING_BITS - 1 : Infinity);
   }
 
   /**
@@ -1512,14 +1528,15 @@ export class Scenario {
   openingsShut(team: string | null): number {
     let mask = 0;
     let k = 0;
+    const places = Math.min(OPENING_BITS, this.places());
     for (const d of this.shutters) {
-      if (k >= OPENING_BITS) return mask;
+      if (k >= places) return mask;
       if (this.doorShut(d, team)) mask |= 1 << (k + 1);
       k++;
     }
     for (const d of this.destructibles.values()) {
       if (!d.b.blocksPaths) continue;
-      if (k >= OPENING_BITS) return mask;
+      if (k >= places) return mask;
       if (d.alive) mask |= 1 << (k + 1);
       k++;
     }

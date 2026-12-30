@@ -8,7 +8,7 @@ import type { Skeleton } from '@babylonjs/core/Bones/skeleton';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
-import type { GripTune, ModelPoint, WeaponHold } from '@tiletrigger/shared';
+import type { GripTune, ModelPoint, Foregrip, WeaponHold } from '@tiletrigger/shared';
 import type { CharacterInstance, Clip } from '../content/characters.ts';
 import { gripReport, handMarks, markAt, MARK, skinHandFrame, type PalmCues } from './handProbe.ts';
 import { meleeFist } from './meleeFist.ts';
@@ -348,10 +348,14 @@ const STOCK_SINK = 0.06;
  * (radians), and the share of the arm's full reach the hand is held at (a little bend left in the elbow).
  */
 const SUPPORT_SHOULDER_REACH = 0.1;
+/** ...and toward a front handle (WeaponHold.foregrip: the Swarm Launcher's stands nearly half a metre ahead of its grip). */
+const SUPPORT_HANDLE_REACH = 0.14;
 const SUPPORT_CLAVICLE_MAX = 0.6;
 const SUPPORT_BEND = 0.96;
 /** Third-person long gun: the furthest (model m) the stock comes back into the shoulder for a support hand still short of the handguard. */
 const STOCK_PULL_MOST = 0.08;
+/** ...and with a front handle to hold (WeaponHold.foregrip), which the hand can't slide back from. */
+const STOCK_PULL_HANDLE = 0.18;
 /**
  * First person: where each shoulder sits in the view's space (m: beside, below and a little behind the eye; x is
  * the right shoulder's, the left mirrors it), how far it may come forward toward a point on the gun the arm can't
@@ -363,7 +367,11 @@ const FP_SHOULDER_IDLE = -0.62;
 const FP_SHOULDER_REACH = 0.4;
 /** First person: how far (m) a shoulder comes forward before the support hand slides back along the handguard instead. */
 const FP_SHOULDER_EASY = 0.12;
+/** First person: how far (model m) that hand slides back on a gun with a magazine behind its handguard: seen from the eye, a hand close before the magazine looks to hold it. */
+const FP_SLIDE_MOST = 0.045;
 const FP_BEND = 0.9;
+/** ...and the share an arm may straighten to where the gun is still out of reach. */
+const FP_STRAIGHT = 0.96;
 /** Full-body first person: the share of the aim pitch the spine bends by (the rest is the view's own). */
 const FP_BODY_PITCH = 0.25;
 /** Full-body first person: furthest (radians) a collarbone rolls to bring its shoulder toward the gun. */
@@ -3011,7 +3019,8 @@ export class CharacterAnimator {
   /**
    * Third-person long gun: where the support hand went on the last full grip (model m): how far it slid back from the
    * support point, how far back the handguard runs (null: the gun's model wasn't measured), the handguard's underside
-   * there (model y) and how far it was still out of the arm's reach (the grip page's `__grips.support()`; e2e). A
+   * there (model y) and how far it was still out of the arm's reach (the grip page's `__grips.support()`; e2e). In first
+   * person `back` is how far it may slide clear of the magazine, the rest not told. A
    * spear's front hand on its shaft too (`back` and `under` null).
    */
   supportHold: { slid: number; back: number | null; under: number | null; short: number } | null = null;
@@ -3133,14 +3142,15 @@ export class CharacterAnimator {
       const aimM = Matrix.FromQuaternionToRef(kicked, new Matrix());
       gripHand(space, arms.r, aimM, 'grip', this.ik);
       if (grip.support && arms.l.frame) {
-        if (grip.style === 'long') cupHand(space, arms.l, aimM, this.ik);
-        else gripHand(space, arms.l, aimM, 'support', this.ik);
+        if (grip.style === 'long' && !grip.foregrip) cupHand(space, arms.l, aimM, this.ik);
+        else if (!grip.foregrip) gripHand(space, arms.l, aimM, 'support', this.ik);
       }
       // This look's own turn of each hand about its fingers (the look's `whole.grip`): a hand whose measured frame
       // leaves it standing on its edge on the gun.
       const tune = this.ch.grip;
       if (tune?.rollR) rollHand(space, arms.r, tune.rollR, this.ik);
-      if (tune?.rollL && grip.support) rollHand(space, arms.l, tune.rollL, this.ik);
+      if (tune?.rollL && grip.support && !grip.foregrip) rollHand(space, arms.l, tune.rollL, this.ik);
+      if (grip.foregrip) fistHand(space, arms.l, aimM, grip.foregrip, this.ik);
     }
     // Where the weapon goes when gripped (world space).
     let gripped: { pos: Vector3; rot: Quaternion } | null = null;
@@ -3284,9 +3294,11 @@ export class CharacterAnimator {
         // The slide stays on the handguard (as far back as its underside runs on at its height, measured off the gun);
         // a gun still out of reach there comes back into the shoulder, the stock deeper, by up to STOCK_PULL_MOST.
         const reachL = armReach(arms.l.upper, arms.l.lower, arms.l.hand, arms.l.palm) * SUPPORT_BEND;
-        this.reachShoulder(arms.l, on(grip.support), reachL, SUPPORT_SHOULDER_REACH * scale, this.ik);
-        const guard = guardOf(weapon, grip, grip.grip[2] + SUPPORT_MIN_AHEAD);
-        const most = guard ? Math.min(room, guard.back) : room;
+        const pull = grip.foregrip ? STOCK_PULL_HANDLE : STOCK_PULL_MOST;
+        this.reachShoulder(arms.l, on(grip.support), reachL, (grip.foregrip ? SUPPORT_HANDLE_REACH : SUPPORT_SHOULDER_REACH) * scale, this.ik);
+        // (A front handle is held where it is: the hand doesn't slide off it, the gun comes back into the shoulder.)
+        const guard = grip.foregrip ? null : guardOf(weapon, grip, grip.grip[2] + SUPPORT_MIN_AHEAD);
+        const most = grip.foregrip ? 0 : guard ? Math.min(room, guard.back) : room;
         const shoulderL = pos(arms.l.upper);
         let shift = Math.min(most, guard?.from ?? 0);
         // (Through a shot's kick the hand stays where it was on the handguard: the slide goes in centimetre steps, and
@@ -3294,15 +3306,20 @@ export class CharacterAnimator {
         const kept = this.slideKept;
         if (kickSize && kept.grip === grip) shift = Math.max(shift, Math.min(most, kept.shift));
         else {
-          while (shift < most && Vector3.Distance(shoulderL, on(slid(shift))) > reachL) shift = Math.min(most, shift + 0.01);
+          // (First only as far as the whole hand stays clear of the magazine; on toward it when the gun, pulled back
+          // into the shoulder as far as it goes, would still be out of reach.)
+          const clear = guard ? Math.min(most, Math.max(shift, guard.clear)) : most;
+          const away = () => Vector3.Distance(shoulderL, on(slid(shift)));
+          while (shift < clear && away() > reachL) shift = Math.min(clear, shift + 0.01);
+          while (shift < most && away() > reachL + pull * scale) shift = Math.min(most, shift + 0.01);
           kept.grip = grip;
           kept.shift = shift;
         }
         const short = Vector3.Distance(shoulderL, on(slid(shift))) - reachL;
-        if (short > 0) pocket.subtractInPlace(barrel.scale(Math.min(short, STOCK_PULL_MOST * scale)));
+        if (short > 0) pocket.subtractInPlace(barrel.scale(Math.min(short, pull * scale)));
         support = slid(shift);
         if (guard) guardY = guard.at(shift);
-        this.supportHold = { slid: shift, back: guard?.back ?? null, under: guardY, short: Math.max(0, short - STOCK_PULL_MOST * scale) / scale };
+        this.supportHold = { slid: shift, back: guard?.back ?? null, under: guardY, short: Math.max(0, short - pull * scale) / scale };
       }
       gripped = { rot: aim, pos: pocket.subtract(new Vector3(...grip.shoulder).scale(gs).applyRotationQuaternion(aim)) };
       // (A long gun's muzzle rises about the stock in the shoulder's pocket.)
@@ -3317,7 +3334,7 @@ export class CharacterAnimator {
       const tune = this.ch.grip;
       const shift = (p: ModelPoint, by: readonly [number, number, number] | undefined): ModelPoint => (by ? [p[0] + by[0], p[1] + by[1], p[2] + by[2]] : p);
       const gripAt = grip.style === 'long' ? shift(grip.grip, tune?.gripLong) : grip.grip;
-      if (support) support = shift(support, grip.style === 'long' ? tune?.supportLong : tune?.supportPistol);
+      if (support && !grip.foregrip) support = shift(support, grip.style === 'long' ? tune?.supportLong : tune?.supportPistol);
       if (grip.style === 'long') {
         const pole = pos(arms.r.upper)
           .add(outward.scale(ELBOW_POLE_OUT + (tune?.elbowOut ?? 0) * scale))
@@ -3334,14 +3351,22 @@ export class CharacterAnimator {
         // A long gun's support palm lies on the handguard's underside (measured off the gun below its support point),
         // the hand half its thickness below it, fingers up round the guard.
         // (This look's own `supportLong` still moves it: its height corrects how the hand's model was measured.)
-        const supportPalm =
-          guardY === null
+        const post = grip.foregrip;
+        const by = gunAxes(Matrix.FromQuaternionToRef(gripped.rot, new Matrix()));
+        const offGun = (d: readonly number[]) =>
+          point(gripped!.pos, gripped!.rot, support!).add(by.right.scale(d[0]! * gs)).add(by.up.scale(d[1]! * gs)).add(by.ahead.scale(d[2]! * gs));
+        const supportPalm = post
+          ? fistPalm(arms.l, post, offGun, scale)
+          : guardY === null
             ? palmOnGrip(arms.l, point(gripped.pos, gripped.rot, support), scale, grip.style === 'long')
             : palmUnder(arms.l, point(gripped.pos, gripped.rot, [support[0], guardY + (tune?.supportLong?.[1] ?? 0), support[2]]), scale);
         solveArm(space, arms.l, supportPalm, pos(arms.l.upper).subtract(outward.scale(0.1)).add(down.scale(0.4)), w);
         if (grip.style === 'long') shareTwist(arms.l, w);
         const at = support;
-        this.curl(space, arms.l, w * supportCurl(grip) * (tune?.curlL ?? 1), () => point(gripped!.pos, gripped!.rot, at));
+        if (post) {
+          this.curl(space, arms.l, w * (tune?.curlL ?? 1), () => point(gripped!.pos, gripped!.rot, at), () => fistWrap(post, by, offGun));
+          pointThumb(space, arms.l, gunDir(by, FIST.thumb), w);
+        } else this.curl(space, arms.l, w * supportCurl(grip) * (tune?.curlL ?? 1), () => point(gripped!.pos, gripped!.rot, at));
       }
     }
 
@@ -3892,7 +3917,7 @@ export class CharacterAnimator {
     }
   }
 
-  private curl(space: SkeletonSpace, arm: Arm, weight: number, onto?: () => Vector3): void {
+  private curl(space: SkeletonSpace, arm: Arm, weight: number, onto?: () => Vector3, wrap?: () => HandWrap): void {
     const kept = this.fingerPose.get(arm);
     if (this.detail !== 'full' && kept && kept.grip === this.grip && Math.abs(kept.weight - weight) < 1e-3) {
       let i = 0;
@@ -3905,7 +3930,7 @@ export class CharacterAnimator {
       }
       return;
     }
-    closeHand(space, arm, weight, onto?.());
+    closeHand(space, arm, weight, onto?.(), wrap?.());
     const rots = kept?.rots ?? [];
     let i = 0;
     for (const chain of arm.fingers) for (const joint of chain) (rots[i++] ??= new Quaternion()).copyFrom(joint.rotationQuaternion ?? Quaternion.Identity());
@@ -3968,7 +3993,10 @@ export class CharacterAnimator {
     };
     const w = this.ik;
     // A long gun's handguard rests in the support hand palm up, fingers round its far side (the clip's hand points at the sky).
-    if (grip.style === 'long' && grip.support) cupHand(space, arms.l, world, w);
+    // (Round a front handle, a foregrip's or the gun's own, it is a fist: fistHand.)
+    const post = grip.style === 'long' && grip.support ? grip.foregrip : undefined;
+    if (post) fistHand(space, arms.l, world, post, w);
+    else if (grip.style === 'long' && grip.support) cupHand(space, arms.l, world, w);
     // In first person the shooting hand is turned onto the grip whatever its rig: the clips' hold is made for a
     // body aiming level, and the view's gun points where you look (a rig's hand looking down lay across the grip).
     gripHand(space, arms.r, world, 'grip', w, true);
@@ -4018,10 +4046,23 @@ export class CharacterAnimator {
     const cups = pistol && !!grip.support;
     let supportAt = grip.support ? palmOnGrip(arms.l, cups ? off(grip.support, PISTOL.supportShift) : point(grip.support), scale, grip.style === 'long') : null;
     if (cups && supportAt && grip.support) supportAt = seated(arms.l, supportAt, off(grip.support, PISTOL.supportKnuckles));
+    const offPost = (d: readonly number[]) => off(grip.support!, d);
+    if (post) supportAt = fistPalm(arms.l, post, offPost, scale);
     const off2 = this.offHandTo;
     /** The off hand's point, on its way off the gun (offHand). */
     const working = (on: Vector3): Vector3 => (off2 ? Vector3.Lerp(on, off(grip.grip, off2.hand), off2.away) : on);
     const view = this.ch.root.parent as TransformNode | null;
+    /** The support palm slid back along the handguard for a short arm, never onto the magazine (owner, 2026-12-30: full body, it held the Assault Rifle's). */
+    const slide = (at: Vector3, shoulder: Vector3, reach: number): Vector3 => {
+      const guard = grip.style === 'long' ? guardOf(weapon, grip, grip.grip[2] + SUPPORT_MIN_AHEAD) : null;
+      const most = guard ? Math.max(0, guard.clear < guard.back ? Math.min(guard.clear, FP_SLIDE_MOST) : guard.clear) : Infinity;
+      let to = slideSupport(arms.l, grip, grip.support!, at, shoulder, reach, point, scale, most);
+      // (On toward the magazine only when the straight arm, its shoulder as far forward as it goes, still falls short.)
+      const furthest = armReach(arms.l.upper, arms.l.lower, arms.l.hand, arms.l.palm) * FP_STRAIGHT + FP_SHOULDER_REACH * (this.fp ? 1 : (view?.absoluteScaling.x ?? 1));
+      if (Vector3.Distance(shoulder, to) > furthest) to = slideSupport(arms.l, grip, grip.support!, at, shoulder, furthest, point, scale);
+      this.supportHold = { slid: Vector3.Dot(at.subtract(to), gun.ahead) / unit, back: guard ? most : null, under: null, short: 0 };
+      return to;
+    };
     if (this.fp) {
       // Full body: each shoulder starts from its own place on the body and comes forward toward the gun only as
       // far as the arm needs (the arms-only view sets them beside the eye instead, its body being out of view).
@@ -4034,7 +4075,7 @@ export class CharacterAnimator {
       if (grip.support && supportAt) {
         const s = pos(arms.l.upper);
         const reachL = armReach(arms.l.upper, arms.l.lower, arms.l.hand, arms.l.palm) * FP_BEND + FP_SHOULDER_EASY;
-        supportAt = working(slideSupport(arms.l, grip, grip.support, supportAt, s, reachL, point, scale));
+        supportAt = working(post ? supportAt : slide(supportAt, s, reachL));
       }
       // Shoulders come forward by rolling the collarbone first (a shrug toward the gun bends the skin as a body
       // does); only what is still out of reach moves the shoulder joint, which stretches the skin round it, and
@@ -4076,7 +4117,7 @@ export class CharacterAnimator {
         // shoulder only comes forward a little, so the upper arm stays out of view), then the shoulder comes further.
         const s = anchor(-1);
         const reachL = armReach(arms.l.upper, arms.l.lower, arms.l.hand, arms.l.palm) * FP_BEND + FP_SHOULDER_EASY * view.absoluteScaling.x;
-        supportAt = working(slideSupport(arms.l, grip, grip.support, supportAt, s, reachL, point, scale));
+        supportAt = working(post ? supportAt : slide(supportAt, s, reachL));
       }
       placeShoulder(arms.r, anchor(1), gripAt, shift);
       placeShoulder(arms.l, anchor(-1), supportAt, shift);
@@ -4112,11 +4153,12 @@ export class CharacterAnimator {
       if (grip.style === 'long') shareTwist(arms.l, w, this.ch.grip?.forearmL);
       // A pistol's support fingers close round the front of the shooting hand's, no further, its thumb forward along
       // the frame.
-      const cupAt = pistol ? { at: off(grip.support, PISTOL.supportWrap), out: gun.right, front: { at: off(grip.support, PISTOL.supportFront), dir: gun.ahead } } : undefined;
+      const cupAt = pistol ? { at: off(grip.support, PISTOL.supportWrap), out: gun.right, front: { at: off(grip.support, PISTOL.supportFront), dir: gun.ahead } } : post ? fistWrap(post, gun, offPost) : undefined;
       const palmAt = supportAt;
       this.unTorn(pistol, arms.l, 'l', () => {
         closeHand(space, arms.l, cupAt ? w : w * supportCurl(grip), palmAt.add(palmSideWorld(arms.l).scale(arms.l.gripOffset * scale)), cupAt);
         if (pistol) pointThumb(space, arms.l, gunDir(gun, PISTOL.thumbL), w);
+        else if (post) pointThumb(space, arms.l, gunDir(gun, FIST.thumb), w);
       });
     } else if (this.fp && solo) {
       // Full body, one gun of a pair: the other hand's gun and arm are the view's.
@@ -4812,11 +4854,12 @@ function palmOnGripBy(arm: Arm, scale: number, cup = false): (gripPoint: Vector3
 
 /**
  * First person: a support point out of the arm's reach (from the shoulder at `shoulder`) slides back along the handguard
- * toward the grip, a centimetre at a time, until the arm reaches it or it is SUPPORT_MIN_AHEAD ahead of the grip.
+ * toward the grip, a centimetre at a time, until the arm reaches it or it is SUPPORT_MIN_AHEAD ahead of the grip, or
+ * `most` (model m) back: the whole hand stays clear of the magazine (Guard.clear; the shoulder comes further instead).
  * `at`: the palm's place for the support point itself; `point`: model to world. Returns the palm's place.
  */
-export function slideSupport(arm: Arm, grip: WeaponHold, support: ModelPoint, at: Vector3, shoulder: Vector3, reach: number, point: (p: ModelPoint) => Vector3, scale: number): Vector3 {
-  const room = Math.max(0, support[2] - grip.grip[2] - SUPPORT_MIN_AHEAD);
+export function slideSupport(arm: Arm, grip: WeaponHold, support: ModelPoint, at: Vector3, shoulder: Vector3, reach: number, point: (p: ModelPoint) => Vector3, scale: number, most = Infinity): Vector3 {
+  const room = Math.min(most, Math.max(0, support[2] - grip.grip[2] - SUPPORT_MIN_AHEAD));
   const cup = grip.style === 'long';
   // (Nothing moves while it slides: the hand's offsets are read once, at its first step.)
   // (`?perfoff=gripfit`: read afresh at every step, as before 2026-11-23.)
@@ -5041,6 +5084,42 @@ function cupHand(space: SkeletonSpace, arm: Arm, weapon: Matrix, weight: number)
   space.setRot(arm.hand, turnBy.multiply(space.rot(arm.hand)), weight);
 }
 
+/** What a hand closes round (closeHand): until the middle fingertip is past the plane through `at` facing `out`, and no further ahead than `front`. */
+type HandWrap = { at: Vector3; out: Vector3; front?: { at: Vector3; dir: Vector3 } };
+
+/**
+ * A support hand round a long gun's front handle (WeaponHold.foregrip; owner, 2026-12-30: the hand cupped the handguard
+ * behind a fitted foregrip, by the magazine, and hung under the Submachine Gun's own): a fist from the gun's left, as
+ * the shooting hand holds its grip. Numbers in the gun's axes (right, up, ahead), m.
+ */
+const FIST = {
+  fingers: [0.1, 0.1, 0.95] as readonly number[],
+  palm: [1, 0, 0.1] as readonly number[],
+  /** The knuckles at the handle's front left corner: this share of its half thickness ahead of its middle. */
+  ahead: 0.6,
+  /** A finger's half thickness: how far off the handle's side the knuckles and the wrapped fingertips stand. */
+  finger: 0.009,
+  thumb: [0.6, 0.1, 0.8] as readonly number[],
+};
+
+/** Turn a support hand onto a front handle: palm in from the gun's left, the knuckle line down the handle's lean. */
+function fistHand(space: SkeletonSpace, arm: Arm, weapon: Matrix, post: Foregrip, weight: number): void {
+  const gun = gunAxes(weapon);
+  turnHand(space, arm, gunDir(gun, FIST.fingers), gunDir(gun, FIST.palm), weight);
+  alignKnuckles(space, arm, rakedLine(gun, post.lean), weight);
+}
+
+/** Where its palm goes: off the handle's middle by the hand's thickness, its knuckles at the front left corner. `off`: a point (right, up, ahead; m) from the handle's middle. */
+function fistPalm(arm: Arm, post: Foregrip, off: (by: readonly number[]) => Vector3, scale: number): Vector3 {
+  const knuckles = off([-post.half[0] - FIST.finger, 0, post.half[1] * FIST.ahead]);
+  return seated(arm, seated(arm, palmOnGrip(arm, off([0, 0, 0]), scale), knuckles), knuckles, true);
+}
+
+/** ...and what its fingers close round: the handle's front, to its right side. */
+function fistWrap(post: Foregrip, gun: { right: Vector3; ahead: Vector3 }, off: (by: readonly number[]) => Vector3): HandWrap {
+  return { at: off([post.half[0], 0, 0]), out: gun.right, front: { at: off([0, 0, post.half[1] + FIST.finger]), dir: gun.ahead } };
+}
+
 /** A proper (unmirrored) world frame for a hand, from its knuckles: +Z along the fingers. */
 function handFrame(arm: Arm): { pos: Vector3; rot: Quaternion } {
   for (const n of [arm.hand, arm.knuckle, arm.index, arm.pinky]) freshWorld(n);
@@ -5118,7 +5197,7 @@ export function setCurlShare(share: number): void {
  * shooting hands curled their fingers up off the grip: an open palm on the gun); closing onto the gun is right
  * either way.
  */
-function closeHand(space: SkeletonSpace, arm: Arm, weight: number, onto?: Vector3, wrap?: { at: Vector3; out: Vector3; front?: { at: Vector3; dir: Vector3 } }): void {
+function closeHand(space: SkeletonSpace, arm: Arm, weight: number, onto?: Vector3, wrap?: HandWrap): void {
   // A measured hand closes as far as it was found able to (not at all if it is rigid or already a fist).
   weight *= arm.curl * curlShare;
   if (weight <= 0) return;
@@ -5307,12 +5386,17 @@ export function holdWith(space: SkeletonSpace, arms: HoldingArms, weapon: Transf
   const gripPoint = grip.style === 'long' ? shift(grip.grip, tune?.gripLong) : grip.grip;
   const supportPoint = grip.support ? shift(grip.support, grip.style === 'long' ? tune?.supportLong : tune?.supportPistol) : undefined;
   gripHand(space, arms.r, world, 'grip', weight, true);
-  if (grip.support && grip.style === 'long') cupHand(space, arms.l, world, weight);
+  const post = grip.style === 'long' && supportPoint ? grip.foregrip : undefined;
+  if (post) fistHand(space, arms.l, world, post, weight);
+  else if (grip.support && grip.style === 'long') cupHand(space, arms.l, world, weight);
   else if (grip.support) gripHand(space, arms.l, world, 'support', weight, true);
   if (tune?.rollR) rollHand(space, arms.r, tune.rollR, weight);
-  if (tune?.rollL && grip.support) rollHand(space, arms.l, tune.rollL, weight);
+  if (tune?.rollL && grip.support && !post) rollHand(space, arms.l, tune.rollL, weight);
   const gripAt = palmOnGrip(arms.r, point(gripPoint), scale);
-  const supportAt = supportPoint ? palmOnGrip(arms.l, point(supportPoint), scale, grip.style === 'long') : null;
+  const gun = gunAxes(world);
+  const unit = Vector3.TransformNormal(new Vector3(0, 0, 1), world).length();
+  const offPost = (d: readonly number[]) => point(grip.support!).add(gun.right.scale(d[0]! * unit)).add(gun.up.scale(d[1]! * unit)).add(gun.ahead.scale(d[2]! * unit));
+  const supportAt = post ? fistPalm(arms.l, post, offPost, scale) : supportPoint ? palmOnGrip(arms.l, point(supportPoint), scale, grip.style === 'long') : null;
   refreshArm(arms.r);
   refreshArm(arms.l);
   const outward = arms.r.upper.getAbsolutePosition().subtract(arms.l.upper.getAbsolutePosition()).normalize();
@@ -5324,7 +5408,10 @@ export function holdWith(space: SkeletonSpace, arms: HoldingArms, weapon: Transf
   if (supportAt && supportPoint) {
     solveArm(space, arms.l, supportAt, arms.l.upper.getAbsolutePosition().subtract(outward.scale(0.1 * scale)).add(down.scale(0.4 * scale)), weight);
     if (grip.style === 'long') shareTwist(arms.l, weight);
-    closeHand(space, arms.l, weight * supportCurl(grip) * (tune?.curlL ?? 1), point(supportPoint));
+    if (post) {
+      closeHand(space, arms.l, weight * (tune?.curlL ?? 1), point(supportPoint), fistWrap(post, gun, offPost));
+      pointThumb(space, arms.l, gunDir(gun, FIST.thumb), weight);
+    } else closeHand(space, arms.l, weight * supportCurl(grip) * (tune?.curlL ?? 1), point(supportPoint));
   }
 }
 

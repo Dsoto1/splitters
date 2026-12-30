@@ -158,9 +158,10 @@
       "id": "kit.hanging.cloth",
       "displayName": "Dyed Cloth",
       "category": "Town & Market",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (30 December 2026): a plain dyed cloth, 1 m wide and 2 m long, hung in soft folds with a hem; the undyed one takes any tint. Its flat back is on −z, its foot at y 0. Nobody collides with it."
+        "1": "First version (30 December 2026): a plain dyed cloth, 1 m wide and 2 m long, hung in soft folds with a hem; the undyed one takes any tint. Its flat back is on −z, its foot at y 0. Nobody collides with it.",
+        "2": "Three more looks (30 December 2026): indigo, madder and weld with a pale band a hand's breadth over the foot, toothed along its upper edge. The four before are as they were."
       },
       "size": [
         1,
@@ -242,6 +243,39 @@
             "hem": "#d6cdb7",
             "cord": "#a08a62"
           }
+        },
+        {
+          "index": 4,
+          "name": "indigo_band",
+          "seed": 91025,
+          "look": {
+            "cloth": "#3d5b9b",
+            "hem": "#304a82",
+            "cord": "#a08a62",
+            "band": "#e6dcc4"
+          }
+        },
+        {
+          "index": 5,
+          "name": "madder_band",
+          "seed": 91026,
+          "look": {
+            "cloth": "#a8402f",
+            "hem": "#8a3225",
+            "cord": "#a08a62",
+            "band": "#e6dcc4"
+          }
+        },
+        {
+          "index": 6,
+          "name": "weld_band",
+          "seed": 91027,
+          "look": {
+            "cloth": "#d3a43a",
+            "hem": "#b3882c",
+            "cord": "#a08a62",
+            "band": "#e6dcc4"
+          }
         }
       ]
     },
@@ -249,9 +283,10 @@
       "id": "kit.hanging.cloth_wide",
       "displayName": "Dyed Cloth, 2 m wide",
       "category": "Town & Market",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (30 December 2026): a plain dyed cloth, 2 m wide and 2 m long, hung in soft folds with a hem; the undyed one takes any tint. Its flat back is on −z, its foot at y 0. Nobody collides with it."
+        "1": "First version (30 December 2026): a plain dyed cloth, 2 m wide and 2 m long, hung in soft folds with a hem; the undyed one takes any tint. Its flat back is on −z, its foot at y 0. Nobody collides with it.",
+        "2": "Three more looks (30 December 2026): indigo, madder and weld with a pale band a hand's breadth over the foot, toothed along its upper edge. The four before are as they were."
       },
       "size": [
         2,
@@ -332,6 +367,39 @@
             "cloth": "#e9e2d0",
             "hem": "#d6cdb7",
             "cord": "#a08a62"
+          }
+        },
+        {
+          "index": 4,
+          "name": "indigo_band",
+          "seed": 91125,
+          "look": {
+            "cloth": "#3d5b9b",
+            "hem": "#304a82",
+            "cord": "#a08a62",
+            "band": "#e6dcc4"
+          }
+        },
+        {
+          "index": 5,
+          "name": "madder_band",
+          "seed": 91126,
+          "look": {
+            "cloth": "#a8402f",
+            "hem": "#8a3225",
+            "cord": "#a08a62",
+            "band": "#e6dcc4"
+          }
+        },
+        {
+          "index": 6,
+          "name": "weld_band",
+          "seed": 91127,
+          "look": {
+            "cloth": "#d3a43a",
+            "hem": "#b3882c",
+            "cord": "#a08a62",
+            "band": "#e6dcc4"
           }
         }
       ]

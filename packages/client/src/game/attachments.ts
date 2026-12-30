@@ -52,7 +52,7 @@ export function muzzleReach(def: Pick<WeaponDefinition, 'id'>, slot?: number): n
 
 /**
  * The hold on `def` with its attachments: a foregrip takes the support hand (its `hand` point under the handguard's
- * anchor, at the gun's scale); anything else, its own.
+ * anchor, at the gun's scale), closed round its handle (`foregrip`); anything else, its own.
  */
 export function holdWith(def: WeaponDefinition, hold: WeaponHold, slot?: number, carried: ReturnType<typeof attachmentsFor> = attachmentsFor(def, slot)): WeaponHold {
   const u = carried.underbarrel;
@@ -63,9 +63,9 @@ export function holdWith(def: WeaponDefinition, hold: WeaponHold, slot?: number,
   const support: ModelPoint = [g.at[0] + h[0] * g.scale, g.at[1] + h[1] * g.scale, g.at[2] + h[2] * g.scale];
   let made = gripHolds.get(hold);
   if (!made) gripHolds.set(hold, (made = new Map()));
-  const key = support.join();
+  const key = `${u.id} ${support.join()}`;
   let own = made.get(key);
-  if (!own) made.set(key, (own = { ...hold, support }));
+  if (!own) made.set(key, (own = { ...hold, support, foregrip: u.foregrip && { lean: u.foregrip.lean, half: [u.foregrip.half[0] * g.scale, u.foregrip.half[1] * g.scale] } }));
   return own;
 }
 
