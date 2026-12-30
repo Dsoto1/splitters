@@ -771,6 +771,8 @@ export function castBarrierMesh(seed, size, g, look, level) {
   const cf = concreteFn(concrete, look, seed + 1);
   const loopH = g.loops ? g.loopHeight : 0;
   const top = h - IN - loopH;
+  // (`far`: a plainer profile, without chamfers, for the middle level.)
+  if (level === 1 && g.far) g = { ...g, ...g.far, chamfer: [] };
   const prof = g.profile.map(([z, y], i, a) => [z - (i < a.length - 1 ? IN : 0), y * (top / g.profile[g.profile.length - 1][1])]);
   const striped = !!look.stripeA;
   const sA = striped ? hex(look.stripeA) : null;
@@ -789,11 +791,12 @@ export function castBarrierMesh(seed, size, g, look, level) {
   const x1 = w / 2 - IN;
   if (level >= 2) {
     const simple = [prof[0], prof[Math.floor(prof.length / 2)], prof[prof.length - 1]];
-    extrude(m, simple, x0, x1, [], () => (striped ? scale3(mix3(sA, sB, 0.5), 0.9) : cf), 2, null);
+    // (With `far` the paint keeps to where it is nearer by.)
+    extrude(m, simple, x0, x1, [], (seg, side, isTop, end) => (striped && (!g.far || (seg === 1 && !isTop && !end)) ? scale3(mix3(sA, sB, 0.5), 0.9) : cf), 2, null);
     return m;
   }
   const faces = [];
-  extrude(m, prof, x0, x1, level === 0 ? g.chamfer : [g.chamfer.reduce((a, b) => a + b, 0)], paintOf, level, (f) => faces.push(f));
+  extrude(m, prof, x0, x1, level === 0 || !g.chamfer.length ? g.chamfer : [g.chamfer.reduce((a, b) => a + b, 0)], paintOf, level, (f) => faces.push(f));
   // Lifting loops: rebar hoops standing on the top.
   const loopX = [];
   if (g.loops) {
@@ -829,7 +832,7 @@ export function castBarrierMesh(seed, size, g, look, level) {
   const wear = look.wear ?? 0.5;
   const chip = hex(look.chip ?? '#c8c4b8');
   for (const f of faces) {
-    if (f.seglen < 0.03) continue;
+    if (f.seglen < 0.03 || (wear === 0 && look.edge === 0)) continue;
     const V = norm3(sub3(f.P(f.x0, 1), f.P(f.x0, 0)));
     const F = face(f.P(f.x0, 0), [1, 0, 0], V, f.N, f.len, f.seglen, f.under);
     const isStripe = striped && f.seg >= g.stripes[0] && f.seg <= g.stripes[1] && !f.isTop;

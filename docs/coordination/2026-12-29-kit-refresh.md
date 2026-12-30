@@ -112,6 +112,40 @@ Pictures, before on the left: [pipes and machines](2026-12-29-kit-refresh/plant-
 [signs, crates, walls](2026-12-29-kit-refresh/plant-crates-walls.jpg), [far, and real places](2026-12-29-kit-refresh/plant-far-places.jpg),
 [Low, and the rooms' last pieces](2026-12-29-kit-refresh/plant-low-small.jpg) (now only).
 
+## Crates, carton, narrow track, conveyor and concrete barrier (wave 3)
+
+| Piece | Triangles near (before → now) | Level 1 (before → now) | Level 2 (before → now) |
+|---|---|---|---|
+| `kit.crate.wood` | 292–324 → 292–408 | 52–140 → 36–52 | 10–74 → 10 |
+| `kit.crate.wood_long` | 344–376 → 382–494 | 68 → 68–76 | 10–64 → 10 |
+| `kit.crate.framed` | 270 → 288–378 | 146–156 → 50 | 58–64 → 10 |
+| `kit.crate.bin` | 290–314 → 346–394 | 66–178 → 74 | 50 → 50 |
+| `kit.box.carton` | 160–224 → 178–194 | 12–20 → 12 | 10–18 → 10 |
+| `kit.train.track_narrow` | 294 → 374–398 | 42 → 42 | 24 → 24 |
+| `kit.conveyor.belt` | 584–692 → 608–764 | 126–208 → 126–184 | 52–116 → 10–62 |
+| `kit.barrier.concrete` | 34–128 → 104–392 | 18–60 → 32–68 | 18–28 → 16–42 |
+
+- Small and long crate: boards nailed to corner cleats under a boarded lid. By look: plain, an X brace between rails, a mended board, or steel corners (the military look has
+  a stencilled block, no words).
+- Framed crate: a painted steel frame with cut edges, corner plates and bolts, without wood's grain. By look: a flat-steel cross, upright boards under a rail, plain boards, sheets under a rail.
+- Open bin: cut post heads, a board along the walls' top. By look: two bolted bands, stakes, one band.
+- Carton: soft corners, swollen sides, two flaps under torn tape. By look: hand holes, this-side-up arrows with a label, a dented corner with tape both ways.
+- Narrow track: bare steel, rounded rail heads, joint bars, worn sleepers; spikes or bolted clips by look.
+- Conveyor: rolled-steel beams, pressed covers with air slots, bent guide tubes, a control box with a panel and a stop.
+- Concrete barrier: the shape our Jersey barrier is cast with, at this piece's own profile: cut edges, slots, slanting stripes; only the worn look has chips.
+
+Left as they are, since they don't look like the old packs: `kit.drum.steel` and `kit.camp.stump`. `kit.train.track` and `kit.train.rails` weren't on the list; they still show
+wood's grain on their steel, and the setting `hewn` that mends it on the narrow track is there for them.
+
+What shots strike: every look within 2 % lost and 0.2 % gained, no opening. Sizes and solids are the same. What stops a round is within 5 % for a rifle, except on the framed
+crate, where it is 4 to 9 % more (0.153 → 0.159 to 0.167 of 1.5 m²); a submachine gun's round is stopped on 0.18 to 0.20 m² of the small crate instead of 0.19 to 0.21 (of 0.44): at most 12 % less,
+on the dark one.
+
+The boards' grooves: the shadow map draws every face pulled inwards along its normal (packages/client/src/game/sunSkirts.ts), so two walls that only touch let lines of sun through
+the crate's shadow. Each groove's walls therefore run on 16 mm behind the next board. No triangles more.
+
+Picture, before on the left in each pair: [wave 3](2026-12-29-kit-refresh/wave3.jpg).
+
 ## What shots strike
 
 The boxes are the same (feet, bots, sight: no difference), but a shot strikes the drawn triangles inside them, so a new shape is also new cover against bullets.

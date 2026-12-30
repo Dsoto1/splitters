@@ -4,8 +4,8 @@
 
 import { rng } from '../env/rng.mjs';
 import { noise3 } from '../env/noise.mjs';
-import { Mesh, bar, box, clamp01, hex, mix3, quadN, scale3, triN } from './geom.mjs';
-import { along, fill, tube } from './vessel.mjs';
+import { Mesh, bar, bare, box, clamp01, hex, mix3, quadN, scale3, triN } from './geom.mjs';
+import { along, fill, sheet, tube } from './vessel.mjs';
 import { brakeWheel, couplers, paints, trucks, turned, turnRound, underframe } from './train.mjs';
 import { apart, layerStep } from './coplanar.mjs';
 
@@ -257,7 +257,8 @@ export function hopperwagonMesh(seed, size, g, look, level) {
 
 /**
  * A straight piece of track that joins its like end to end. `size` [over the sleepers, to the rails' top, long]; `g`:
- * `gauge` how far each rail's middle stands from the track's, `ties` how many sleepers (0: bare rails), `rail` its height.
+ * `gauge` how far each rail's middle stands from the track's, `ties` how many sleepers (0: bare rails), `rail` its height. `hewn`: sleepers with worn edges,
+ * rails rounded at the head and joined by bolted bars, no wood's grain on the steel; `clips`: bolted clips hold the rails, not spikes.
  */
 export function trackMesh(seed, size, g, look, level) {
   const [w, h, d] = size;
@@ -265,6 +266,7 @@ export function trackMesh(seed, size, g, look, level) {
   const m = new Mesh();
   const c = paints(seed, look);
   const near = level === 0;
+  const steel = g.hewn ? (draw) => bare(m, draw) : (draw) => draw();
   const [W, D] = [w / 2, d / 2];
   const bed = h - g.rail;
   const lift = 1.35; // (What lies on the ground is shaded by it; this gives back what the shade takes from a whole thing that low.)
@@ -274,19 +276,30 @@ export function trackMesh(seed, size, g, look, level) {
     const t = (g.tie ?? 0.24) * (level === 2 ? 0.95 : 0.5);
     const [e0, e1, skew] = near && i ? [r.range(0, 0.05), r.range(0, 0.05), r.jitter(0.012)] : [0, 0, 0];
     const y = bed - (near ? r.range(0, 0.008) : 0);
-    box(m, [-W + e0, 0, z - t + skew], [W - e1, y, z + t + skew], c.plank(near ? r.range(0.15, 0.9) : 0.5, lift), level === 2 ? ['ny', 'px', 'nx'] : ['ny']);
-    if (near) for (const s of [-1, 1]) { // A plate under each rail, a spike at each side of it.
+    const wood = c.plank(near ? r.range(0.15, 0.9) : 0.5, lift);
+    if (near && g.hewn) { // Its upper edges worn round, its ends sawn.
+      const e = 0.02;
+      const prof = [[-t, 0], [-t, y - e], [-t + e * 1.2, y], [t - e * 1.2, y], [t, y - e], [t, 0]].map(([a, b]) => [z + a + skew, b]);
+      for (let k = 0; k < 5; k++) { const [p, q] = [prof[k], prof[k + 1]]; quadN(m, [-W + e0, p[1], p[0]], [W - e1, p[1], p[0]], [W - e1, q[1], q[0]], [-W + e0, q[1], q[0]], [0, q[0] - p[0], p[1] - q[1]], k % 2 ? (a, b) => scale3(wood(a, b), 1.1) : wood); }
+      for (const [x, s] of [[-W + e0, -1], [W - e1, 1]]) sheet(m, prof.map(([a, b]) => [x, b, a]), [s, 0, 0], (a, b) => scale3(wood(a, b), 0.8));
+    } else box(m, [-W + e0, 0, z - t + skew], [W - e1, y, z + t + skew], wood, level === 2 ? ['ny', 'px', 'nx'] : ['ny']);
+    if (near) steel(() => { for (const s of [-1, 1]) { // A plate under each rail, a spike at each side of it.
       const x = s * g.gauge;
       box(m, [x - g.head * 1.5, bed - 0.01, z - t * 0.62], [x + g.head * 1.5, bed + 0.012, z + t * 0.62], c.iron(1.2), ['ny']);
-      for (const q of [-1, 1]) box(m, [x + q * g.head * 1.12 - 0.014, bed + 0.01, z + q * t * 0.3 - 0.014], [x + q * g.head * 1.12 + 0.014, bed + 0.034, z + q * t * 0.3 + 0.014], c.iron(1), ['ny']);
-    }
+      if (g.clips) for (const q of [-1, 1]) { // A clip over the foot, a nut on it.
+        const [a, b] = [x + q * g.head * 0.72, x + q * g.head * 1.42];
+        quadN(m, [a, bed + 0.034, z - 0.03], [a, bed + 0.034, z + 0.03], [b, bed + 0.013, z + 0.03], [b, bed + 0.013, z - 0.03], [q * 0.3, 1, 0], c.iron(1.05));
+        box(m, [x + q * g.head * 1.1 - 0.012, bed + 0.018, z - 0.012], [x + q * g.head * 1.1 + 0.012, bed + 0.04, z + 0.012], c.steel(0.8), ['ny']);
+      }
+      else for (const q of [-1, 1]) box(m, [x + q * g.head * 1.12 - 0.014, bed + 0.01, z + q * t * 0.3 - 0.014], [x + q * g.head * 1.12 + 0.014, bed + 0.034, z + q * t * 0.3 + 0.014], c.iron(1), ['ny']);
+    } });
   });
   // The rails: foot, web and head, the head worn bright on top.
   const b = g.head;
   // (Polished by the wheels, whatever rust lies beside it: the bright line one sees a track by.)
   const polished = scale3(mix3(hex(look.steel), hex(look.iron), 0.15), 1.25);
-  const outline = near ? [[-b, bed], [-b, bed + g.rail * 0.14], [-b * 0.22, bed + g.rail * 0.3], [-b * 0.22, bed + g.rail * 0.66], [-b / 2, bed + g.rail * 0.74], [-b / 2, h], [b / 2, h], [b / 2, bed + g.rail * 0.74], [b * 0.22, bed + g.rail * 0.66], [b * 0.22, bed + g.rail * 0.3], [b, bed + g.rail * 0.14], [b, bed]] : level === 2 && !g.ties ? [[-b * 0.6, bed], [0, h], [b * 0.6, bed]] : [[-b * 0.6, bed], [-b / 2, h], [b / 2, h], [b * 0.6, bed]];
-  for (const s of [-1, 1]) {
+  const outline = near && g.hewn ? [[-b, bed], [-b, bed + g.rail * 0.1], [-b * 0.2, bed + g.rail * 0.26], [-b * 0.2, bed + g.rail * 0.64], [-b / 2, bed + g.rail * 0.74], [-b / 2, h - 0.012], [-b * 0.3, h], [b * 0.3, h], [b / 2, h - 0.012], [b / 2, bed + g.rail * 0.74], [b * 0.2, bed + g.rail * 0.64], [b * 0.2, bed + g.rail * 0.26], [b, bed + g.rail * 0.1], [b, bed]] : near ? [[-b, bed], [-b, bed + g.rail * 0.14], [-b * 0.22, bed + g.rail * 0.3], [-b * 0.22, bed + g.rail * 0.66], [-b / 2, bed + g.rail * 0.74], [-b / 2, h], [b / 2, h], [b / 2, bed + g.rail * 0.74], [b * 0.22, bed + g.rail * 0.66], [b * 0.22, bed + g.rail * 0.3], [b, bed + g.rail * 0.14], [b, bed]] : level === 2 && !g.ties ? [[-b * 0.6, bed], [0, h], [b * 0.6, bed]] : [[-b * 0.6, bed], [-b / 2, h], [b / 2, h], [b * 0.6, bed]];
+  steel(() => { for (const s of [-1, 1]) {
     const x = s * g.gauge;
     for (let i = 0; i + 1 < outline.length; i++) {
       const [p, q] = [outline[i], outline[i + 1]];
@@ -296,8 +309,15 @@ export function trackMesh(seed, size, g, look, level) {
     if (near) for (const e of [-1, 1]) { // Its cut ends: foot, web, head.
       const at = ([u, v]) => [x + u, v, e * D];
       const [o, k] = [outline, outline.length - 1];
-      for (const [i, j] of [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]) quadN(m, at(o[i]), at(o[k - i]), at(o[k - j]), at(o[j]), [0, 0, e], c.iron(lift));
+      for (const [i, j] of [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], ...(g.hewn ? [[5, 6]] : [])]) quadN(m, at(o[i]), at(o[k - i]), at(o[k - j]), at(o[j]), [0, 0, e], c.iron(lift));
     }
-  }
+    if (near && g.hewn) for (const e of [-1, 1]) { // Half of the bar that joins it to the next, outside its web, two bolts through.
+      const [xo, xi, y0, y1, za, zb] = [x + s * b * 0.42, x + s * b * 0.2, bed + g.rail * 0.3, bed + g.rail * 0.66, e * (D - 0.17), e * D];
+      quadN(m, [xo, y0, za], [xo, y0, zb], [xo, y1, zb], [xo, y1, za], [s, 0, 0], c.iron(lift * 1.25));
+      quadN(m, [xi, y1 + 0.008, za], [xi, y1 + 0.008, zb], [xo, y1, zb], [xo, y1, za], [0, 1, 0], c.iron(lift * 1.3));
+      quadN(m, [xi, y0, za], [xo, y0, za], [xo, y1, za], [xi, y1, za], [0, 0, -e], c.iron(lift));
+      for (const k of [0.05, 0.12]) { const [yb, zc] = [(y0 + y1) / 2, e * (D - k)]; quadN(m, [xo + s * 0.0015, yb - 0.011, zc - 0.011], [xo + s * 0.0015, yb - 0.011, zc + 0.011], [xo + s * 0.0015, yb + 0.011, zc + 0.011], [xo + s * 0.0015, yb + 0.011, zc - 0.011], [s, 0, 0], c.steel(0.75)); }
+    }
+  } });
   return Object.assign(fill(apart(turnRound(m), layerStep(size, level)), size), g.boxes ? { boxes: g.boxes } : {});
 }

@@ -386,9 +386,10 @@
       "id": "kit.train.track_narrow",
       "displayName": "Narrow Track",
       "category": "Trains & Rail",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a short straight piece of narrow track, three sleepers; it joins its like end to end. No collision."
+        "1": "First version: a short straight piece of narrow track, three sleepers; it joins its like end to end. No collision.",
+        "2": "Drawn again (look only): sleepers with worn edges, rounded rail heads without wood's grain, bolted joint bars; spikes or bolted clips by look. Same size, no collision."
       },
       "size": [1.667, 0.25, 1.667],
       "surface": "metal",
@@ -400,12 +401,13 @@
         "ties": 3,
         "tie": 0.2,
         "rail": 0.13,
-        "head": 0.07
+        "head": 0.07,
+        "hewn": true
       },
       "lods": [{ "distance": 0 }, { "distance": 24 }, { "distance": 60 }],
       "variants": [
         { "index": 0, "name": "worn", "seed": 73081, "look": { "iron": "#4a3b33", "steel": "#8d8b88", "wood": "#7a6650", "dark": "#43372b", "rust": 0.8 } },
-        { "index": 1, "name": "tarred", "seed": 73082, "look": { "iron": "#40332d", "steel": "#8d8b88", "wood": "#4a4038", "dark": "#262120", "rust": 0.9 } }
+        { "index": 1, "name": "tarred", "seed": 73082, "set": { "clips": true }, "look": { "iron": "#40332d", "steel": "#8d8b88", "wood": "#4a4038", "dark": "#262120", "rust": 0.9 } }
       ]
     },
     {
