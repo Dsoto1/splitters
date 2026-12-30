@@ -185,6 +185,11 @@ export const ADDED_CHARACTERS: readonly Unlock[] = [
   { kind: 'character', id: 'core.wallace', name: 'William Wallace', how: { level: 72 } },
   { kind: 'character', id: 'core.nobunaga', name: 'Oda Nobunaga', how: { level: 73 } },
   { kind: 'character', id: 'core.mozart', name: 'Wolfgang Amadeus Mozart', how: { level: 74 } },
+  { kind: 'character', id: 'core.tatterdoll', name: 'Suzy FunFun', how: { level: 76 } },
+  { kind: 'character', id: 'core.rustydoll', name: 'Billy FunFun', how: { level: 78 } },
+  { kind: 'character', id: 'core.terrier', name: 'Harlow Barksdale', how: { level: 80 } },
+  { kind: 'character', id: 'core.poodle', name: 'Dee Bellylaff', how: { level: 82 } },
+  { kind: 'character', id: 'core.sumopig', name: 'Tonkazan', how: { level: 84 } },
 ];
 const ADDED_IDS: ReadonlySet<string> = new Set(ADDED_CHARACTERS.map((u) => u.id));
 

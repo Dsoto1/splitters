@@ -187,7 +187,7 @@ describe("Character Select's groups", () => {
     expect(ids.indexOf('toys')).toBe(ids.indexOf('animals') + 1);
     expect(CHARACTER_GROUP_LABELS.toys).toBe('Toys');
     const toys = CORE_LOOKS.filter((l) => l.group === 'toys');
-    expect(toys.map((l) => l.id).sort()).toEqual(['core.brickman', 'core.cymbalmonkey', 'core.greenarmy', 'core.jackinthebox', 'core.ragdoll', 'core.teddy', 'core.toysoldier', 'core.windupbot']);
+    expect(toys.map((l) => l.id).sort()).toEqual(['core.brickman', 'core.cymbalmonkey', 'core.greenarmy', 'core.jackinthebox', 'core.ragdoll', 'core.rustydoll', 'core.tatterdoll', 'core.teddy', 'core.toysoldier', 'core.windupbot']);
     for (const t of toys) expect(t.branch, t.id).toBeUndefined();
   });
 
