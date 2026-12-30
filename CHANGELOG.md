@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: Save as set piece can put the piece in place of the blocks it is made of, in one undo step; blocks with a name, in use elsewhere or locked stay.
 - MapMaker: Fit to its pattern, a button on a carved or patterned block: it moves and resizes the block a little so that no motif is cut at its edges.
 - MapMaker: in a style of your own with both a plinth and a damp base, the plinth is damp too; no other style and no map of ours changes.
 - MapMaker: a patterned band in a style of your own shows whole repeats between corners, piers and doors instead of stopping mid-pattern.

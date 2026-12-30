@@ -9645,6 +9645,23 @@ async function editorPaintChecks(browser) {
   check(plainFit === 0 && JSON.stringify(fitted) !== carved && JSON.stringify((await doc()).entities.find((e) => e.id === 'paint_blk')) === carved, `Fit to its pattern moves and resizes a carved block, one undo step (${JSON.stringify({ plainFit, size: fitted.size, position: fitted.position, fitUndo })})`);
   await page.keyboard.press('Control+KeyZ');
   await settle();
+  // DYERS-TOOLS B: two blocks saved as a set piece and put back as one copy of it, one undo step; off until ticked.
+  await pickOf('paint_blk', 'paint_thin');
+  const loose0 = JSON.stringify(await doc());
+  await page.click('#ed-insp-save-piece');
+  await page.fill('#ed-sp-save-name', 'Two walls');
+  const hereOff = await page.evaluate(() => !document.getElementById('ed-sp-save-here').checked && document.getElementById('ed-sp-save-here-note').hidden);
+  await page.check('#ed-sp-save-here');
+  const hereSays = await page.textContent('#ed-sp-save-here-note');
+  const hereButton = await page.textContent('#ed-sp-save-ok');
+  await page.click('#ed-sp-save-ok');
+  await settle();
+  const replaced = await doc();
+  const copies = replaced.setPieces.filter((p) => p.piece === 'local.two_walls').length;
+  const blocksLeft = replaced.entities.filter((e) => ['paint_blk', 'paint_thin'].includes(e.id)).length;
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  check(hereOff && /^Replaces 2 blocks by one copy/.test(hereSays) && /replace 2 blocks/.test(hereButton) && copies === 1 && blocksLeft === 0 && JSON.stringify(await doc()) === loose0, `Save as set piece can put the piece in place of its blocks, and one Undo brings them all back (${JSON.stringify({ hereOff, hereSays, copies, blocksLeft })})`);
 
   // Ground paint (Shift+B): the Terrain tool's Paint brush, the 25 grounds and the base only (no Marble Checker), and it passes
   // under a building.
