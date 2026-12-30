@@ -121,6 +121,40 @@
         {"index": 1, "name": "green", "seed": 88062, "look": {"cloth": "#2c4030", "gold": "#a8823c", "wood": "#3a2216"}},
         {"index": 2, "name": "cream", "seed": 88063, "look": {"cloth": "#d8cfba", "gold": "#a8823c", "wood": "#3a2216"}}
       ]
+    },
+    {
+      "id": "kit.manor.window_lit",
+      "displayName": "Lit Window",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {"1": "First version (Gothic manor, 30 December 2026): a stone window with a post, a crossbar and lead bars; amber glass that glows steadily at night, painted into the piece, brighter round a lamp behind it. For a closed wall, or behind an opening: its back is a dark shutter. The glass does not break. Collides as its body."},
+      "size": [1.5, 2, 0.24],
+      "surface": "stone",
+      "detail": "stone",
+      "panes": "#ff8a2a",
+      "generator": {"kind": "litwindow", "pointed": false, "frame": 0.14, "lights": 2, "rows": 2, "lead": 0.2},
+      "lods": [{"distance": 0}, {"distance": 16}, {"distance": 40}],
+      "variants": [
+        {"index": 0, "name": "sandstone", "seed": 88071, "look": {"stone": "#8a7a64", "glass": "#7a4416", "lead": "#17130f", "shutter": "#3a2618"}},
+        {"index": 1, "name": "limestone", "seed": 88072, "look": {"stone": "#a89c88", "glass": "#7a4416", "lead": "#17130f", "shutter": "#3a2618"}}
+      ]
+    },
+    {
+      "id": "kit.manor.window_lit_pointed",
+      "displayName": "Lit Pointed Window",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {"1": "First version (Gothic manor, 30 December 2026): as the Lit Window, tall, with a pointed head over two lights and a round eye. Collides as its body, in steps under its arch."},
+      "size": [2.5, 5.2, 0.24],
+      "surface": "stone",
+      "detail": "stone",
+      "panes": "#ff8a2a",
+      "generator": {"kind": "litwindow", "pointed": true, "frame": 0.18, "lights": 2, "rows": 3, "lead": 0.26},
+      "lods": [{"distance": 0}, {"distance": 16}, {"distance": 40}],
+      "variants": [
+        {"index": 0, "name": "sandstone", "seed": 88081, "look": {"stone": "#8a7a64", "glass": "#7a4416", "lead": "#17130f", "shutter": "#3a2618"}},
+        {"index": 1, "name": "limestone", "seed": 88082, "look": {"stone": "#a89c88", "glass": "#7a4416", "lead": "#17130f", "shutter": "#3a2618"}}
+      ]
     }
   ]
 }

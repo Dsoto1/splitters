@@ -1572,7 +1572,7 @@ no map's sun turns it; the spokes crowd on the lit half, where the clouds are. I
 
 #### The manor
 
-`content/kitprops/manor.json`, drawn by `tools/content/kit/manor.mjs` (30 December 2026): a pointed window one sees through, a balustrade, a wall bookcase as high as a storey (flat back at -Z, one binding in three is pale so that dark clothes stand out), a ladder to lean on it, a great chandelier, a longcase clock and a pair of curtains tied back. `grainUp` turns the wood's grain on upright parts.
+`content/kitprops/manor.json`, drawn by `tools/content/kit/manor.mjs` (30 December 2026): a pointed window one sees through, a balustrade, a wall bookcase as high as a storey (flat back at -Z, one binding in three is pale so that dark clothes stand out), a ladder to lean on it, a great chandelier, a longcase clock and a pair of curtains tied back. `grainUp` turns the wood's grain on upright parts. The two lit windows (`litwindow`) stand on a closed wall: their glass is `panes`, each corner carrying its own share of the light, so the glow is brightest in the middle and the whole window is one draw.
 
 #### The rainforest
 
