@@ -41,6 +41,8 @@ export interface PropDefinition {
   flame?: PropFlame;
   /** Its front stands at -z, against the rule: MapMaker's palette pictures it from there. (Turning the model would turn it on every map it stands on.) */
   pictured?: 'back';
+  /** It casts no sun shadow: scenery far past the boundary, which the shadow map's box would stretch out to. */
+  shadow?: 'none';
 }
 
 export interface PropFlame {

@@ -2516,7 +2516,7 @@ export class GameView {
       const n = copies.get(modelKey(e)) ?? 0;
       // A model with fewer copies goes to the batches only to be merged (they hand it back to GPU instances otherwise).
       const batch = batches && joinsPropBatch(n, breakable, !!getProp(e.model)?.breakable, breakBatched, merge, breakMerged) ? batches : null;
-      const node = createPropNode(this.scene, this.models, e, `prop_${e.id}`, !carried.has(e.id), true, doc.terrain, batch, !carried.has(e.id) && indoor(e), breakable, n, this.propFlames.enabled);
+      const node = createPropNode(this.scene, this.models, e, `prop_${e.id}`, !carried.has(e.id), true, doc.terrain, batch, !carried.has(e.id) && (indoor(e) || getProp(e.model)?.shadow === 'none'), breakable, n, this.propFlames.enabled);
       // A chandelier (and other hung props) is drawn with its top against the ceiling over it.
       if (!carried.has(e.id)) node.position.y += hungPropLift(boxes, e);
       const lift = flush.get(e.id);

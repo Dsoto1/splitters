@@ -56,6 +56,7 @@
     "maxBytesByKind": {
       "servingline": 160000,
       "lightglobe": 196000,
+      "planet": 200000,
       "container": 320000,
       "fountaincorner": 170000,
       "set": 380000,
@@ -67,6 +68,7 @@
       "storagetank": 200000, "watertower": 200000, "armytruck": 200000
     },
     "triangles": {
+      "planet": [7000],
       "rangehood": [1400, 60], "washstation": [900, 420, 200], "prepthings": [900, 300], "coldroom": [1500, 800, 200], "deliverycorner": [480, 250, 120],
       "rubble": [340, 170, 80], "brickrubble": [420, 88, 80], "castblock": [220, 12], "brokenbarrier": [440, 40, 32], "stonealtar": [800, 166, 90], "stoutcolumn": [600, 104], "hangingmoss": [820, 52, 14],
       "television": [700, 200, 90], "widerug": [700, 200, 60], "pail": [700, 260, 80], "cornerdesk": [500, 200, 160], "taverntable": [900, 320, 160],

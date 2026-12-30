@@ -1,0 +1,71 @@
+{
+ "$comment": "Far planets (tools/content/kit/planet.mjs; docs/CONTENT_PIPELINE.md, \"Kit props\"): scenery for maps in space. Stand one well past the boundary, its +Z side to the map, at scale 4; nothing collides with it.",
+ "type": "planet",
+ "props": [
+  {
+   "id": "kit.planet.far",
+   "displayName": "Far Planet",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (30 December 2026, Void Decks): the side of a planet that looks at the map, with a lit limb, a soft edge into its dark side and thin air past its rim. Scenery past the boundary: it collides with nothing. It takes the tint."
+   },
+   "size": [
+    100,
+    100,
+    48
+   ],
+   "bounds": "within",
+   "collide": "none",
+   "shadow": "none",
+   "surface": "concrete",
+   "detail": "plastic",
+   "generator": {
+    "kind": "planet",
+    "seg": 96,
+    "rings": 32,
+    "air": 0.05,
+    "light": [
+     -0.12,
+     0.72,
+     0.55
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "ocean",
+     "seed": 70101,
+     "look": {
+      "sea": "#4f98e6",
+      "deep": "#2560b8",
+      "land": "#5f8f9c",
+      "cloud": "#ffffff",
+      "rim": "#d2edff",
+      "dark": "#04070f",
+      "sky": "#030309"
+     }
+    },
+    {
+     "index": 1,
+     "name": "pale",
+     "seed": 70102,
+     "look": {
+      "sea": "#cfcac0",
+      "deep": "#a49e95",
+      "land": "#8b857d",
+      "cloud": "#f1eee8",
+      "rim": "#ffffff",
+      "dark": "#0a0a0c",
+      "sky": "#030309"
+     }
+    }
+   ]
+  }
+ ]
+}
