@@ -30,6 +30,8 @@ export const SWARM_HELD = {
 /** The model's four lights, one above the other behind its receiver (m, in the held gun's own space): the lowest goes out last; both sides alike. */
 const BARS = [0.0722, 0.0785, 0.0849, 0.0914] as const;
 const [HALF_Y, BACK_Z, FRONT_Z, OUT_X] = [0.0033, -0.2376, -0.2228, 0.0343] as const;
+/** They slant: the topmost's glow reaches this much higher. */
+const TOP_MORE = 0.0035;
 const COVER = [0.012, 0.014, 0.017] as const;
 
 /** How far the shove has come `s` seconds after a volley (0..1): in at once, out softly, never past its rest. */
@@ -144,9 +146,10 @@ function covers(gun: TransformNode): Mesh {
   const data = new VertexData();
   const [positions, colors, indices]: [number[], number[], number[]] = [[], [], []];
   for (const y of BARS) {
+    const high = HALF_Y + (y === BARS[3] ? TOP_MORE : 0);
     for (const side of [-1, 1]) {
       const v = positions.length / 3;
-      for (const [z, dy] of [[BACK_Z, -HALF_Y], [FRONT_Z, -HALF_Y], [FRONT_Z, HALF_Y], [BACK_Z, HALF_Y]] as const) {
+      for (const [z, dy] of [[BACK_Z, -HALF_Y], [FRONT_Z, -HALF_Y], [FRONT_Z, high], [BACK_Z, high]] as const) {
         positions.push(side * OUT_X, y + dy, z);
         colors.push(...COVER, 0);
       }
