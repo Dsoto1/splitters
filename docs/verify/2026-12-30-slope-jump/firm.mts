@@ -1,10 +1,11 @@
 // firm.mts: the trial's question, asked only when jump is pressed on the ground: is any of it no steeper than a player walks?
-// Straight down at the middle and at eight places round the feet, from just over a step up to just under one down.
+// Straight down at the middle and at two rings of places round the feet, from just over a step up to just under one down.
 const COS = Math.cos((50.5 * Math.PI) / 180), DOWN = { x: 0, y: -1, z: 0 };
 export function firm(physics: any, at: { x: number; y: number; z: number }, r: number): boolean {
   const ask = (dx: number, dz: number) => { const hit = physics.raycastNormal({ x: at.x + dx, y: at.y + 0.35, z: at.z + dz }, DOWN, 0.7); return !!hit && Math.abs(hit.normal.y) >= COS; };
   if (ask(0, 0)) return true;
-  for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; if (ask(Math.sin(a) * r * 0.9, Math.cos(a) * r * 0.9)) return true; }
+  // (Two rings: a body perched on a ledge's corner stands on a top that begins just past its own edge.)
+  for (const [f, turn] of [[0.9, 0], [1.15, 0.5], [0.9, 0.5], [1.15, 0]] as const) for (let i = 0; i < 8; i++) { const a = ((i + turn) * Math.PI) / 4; if (ask(Math.sin(a) * r * f, Math.cos(a) * r * f)) return true; }
   return false;
 }
 
