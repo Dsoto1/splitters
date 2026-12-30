@@ -134,12 +134,15 @@ Pictures, before on the left: [pipes and machines](2026-12-29-kit-refresh/plant-
 - Conveyor: rolled-steel beams, pressed covers with air slots, bent guide tubes, a control box with a panel and a stop.
 - Concrete barrier: the shape our Jersey barrier is cast with, at this piece's own profile: cut edges, slots, slanting stripes; only the worn look has chips.
 
-Left as they are, since they don't look like the old packs: `kit.drum.steel` and `kit.camp.stump`. `kit.train.track` and `kit.train.rails` weren't on the list; they still show
-wood's grain on their steel, and the setting `hewn` that mends it on the narrow track is there for them.
+Left as they are, since they don't look like the old packs: `kit.drum.steel` and `kit.camp.stump`.
+
+Track in the wide gauge (after wave 3): `kit.train.track`'s rails, plates and spikes are bare steel now, without wood's grain (setting `plain`; same shape, 1,204 triangles as before).
+[Before and now](2026-12-29-kit-refresh/track.jpg). `kit.train.rails` never had wood's grain (its detail is painted metal) and is unchanged.
 
 What shots strike: every look within 2 % lost and 0.2 % gained, no opening. Sizes and solids are the same. What stops a round is within 5 % for a rifle, except on the framed
-crate, where it is 4 to 9 % more (0.153 → 0.159 to 0.167 of 1.5 m²); a submachine gun's round is stopped on 0.18 to 0.20 m² of the small crate instead of 0.19 to 0.21 (of 0.44): at most 12 % less,
-on the dark one.
+crate, where it is 4 to 9 % more (0.153 → 0.159 to 0.167 of 1.5 m²); a submachine gun's round is stopped on the small crate, whose boards lie a few millimetres
+nearer the front than in wave 3's first version, on (before → now, m² of 0.44) plain 0.204 → 0.213, X brace 0.206 → 0.204, weathered 0.192 → 0.186, military 0.204 → 0.195, dark 0.206 → 0.213:
+within 5 %.
 
 The boards' grooves: the shadow map draws every face pulled inwards along its normal (packages/client/src/game/sunSkirts.ts), so two walls that only touch let lines of sun through
 the crate's shadow. Each groove's walls therefore run on 16 mm behind the next board. No triangles more.

@@ -360,9 +360,10 @@
       "id": "kit.train.track",
       "displayName": "Railway Track",
       "category": "Trains & Rail",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a straight piece of 10.4 m, two rails on sixteen sleepers with their plates and spikes; it joins its like end to end without a gap in the sleepers. The wheels of the kit's train stand on its rails. Nothing to stumble over: no collision."
+        "1": "First version: a straight piece of 10.4 m, two rails on sixteen sleepers with their plates and spikes; it joins its like end to end without a gap in the sleepers. The wheels of the kit's train stand on its rails. Nothing to stumble over: no collision.",
+        "2": "Look only: its steel is bare, without wood's grain. Same shape."
       },
       "size": [2.6, 0.26, 10.4],
       "surface": "metal",
@@ -374,7 +375,8 @@
         "ties": 16,
         "tie": 0.24,
         "rail": 0.13,
-        "head": 0.075
+        "head": 0.075,
+        "plain": true
       },
       "lods": [{ "distance": 0 }, { "distance": 30 }, { "distance": 80 }],
       "variants": [

@@ -12,14 +12,14 @@
       "surface": "thin_wood",
       "detail": "wood",
       "breakable": { "health": 30, "debris": "#8a5a32" },
-      "generator": { "kind": "boardcrate", "batten": 0.07, "thick": 0.018, "lid": 0.02, "plank": 0.1 },
+      "generator": { "kind": "boardcrate", "batten": 0.07, "thick": 0.014, "lid": 0.02, "plank": 0.1 },
       "lods": [{ "distance": 0 }, { "distance": 14 }, { "distance": 40 }],
       "variants": [
-        { "index": 0, "name": "pine", "seed": 1101, "look": { "wood": "#b08a5e", "batten": "#9a7448", "jitter": 0.1, "grime": 0.3 } },
+        { "index": 0, "name": "pine", "seed": 1101, "set": { "thick": 0.0136 }, "look": { "wood": "#b08a5e", "batten": "#9a7448", "jitter": 0.1, "grime": 0.3 } },
         { "index": 1, "name": "x_brace", "seed": 1102, "set": { "brace": "x", "rails": true }, "look": { "wood": "#a57d52", "batten": "#8c6640", "jitter": 0.12, "grime": 0.35 } },
         { "index": 2, "name": "weathered", "seed": 1103, "set": { "plank": 0.085 }, "look": { "patch": true, "wood": "#8f8472", "batten": "#7a6e5c", "jitter": 0.14, "grime": 0.5 } },
         { "index": 3, "name": "military", "seed": 1104, "set": { "rails": true, "irons": true, "mark": true }, "look": { "wood": "#5b6440", "paint": "#5b6440", "paintBatten": "#4c5536", "jitter": 0.06, "grime": 0.35 } },
-        { "index": 4, "name": "dark", "seed": 1105, "set": { "irons": true }, "look": { "wood": "#6e4e32", "batten": "#5a3e27", "jitter": 0.1, "grime": 0.4 } }
+        { "index": 4, "name": "dark", "seed": 1105, "set": { "thick": 0.0136, "irons": true }, "look": { "wood": "#6e4e32", "batten": "#5a3e27", "jitter": 0.1, "grime": 0.4 } }
       ]
     },
     {

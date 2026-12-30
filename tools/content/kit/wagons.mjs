@@ -258,7 +258,7 @@ export function hopperwagonMesh(seed, size, g, look, level) {
 /**
  * A straight piece of track that joins its like end to end. `size` [over the sleepers, to the rails' top, long]; `g`:
  * `gauge` how far each rail's middle stands from the track's, `ties` how many sleepers (0: bare rails), `rail` its height. `hewn`: sleepers with worn edges,
- * rails rounded at the head and joined by bolted bars, no wood's grain on the steel; `clips`: bolted clips hold the rails, not spikes.
+ * rails rounded at the head and joined by bolted bars, no wood's grain on the steel (`plain`: that alone); `clips`: bolted clips hold the rails, not spikes.
  */
 export function trackMesh(seed, size, g, look, level) {
   const [w, h, d] = size;
@@ -266,7 +266,7 @@ export function trackMesh(seed, size, g, look, level) {
   const m = new Mesh();
   const c = paints(seed, look);
   const near = level === 0;
-  const steel = g.hewn ? (draw) => bare(m, draw) : (draw) => draw();
+  const steel = g.hewn || g.plain ? (draw) => bare(m, draw) : (draw) => draw();
   const [W, D] = [w / 2, d / 2];
   const bed = h - g.rail;
   const lift = 1.35; // (What lies on the ground is shaded by it; this gives back what the shade takes from a whole thing that low.)
