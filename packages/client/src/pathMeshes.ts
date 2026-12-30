@@ -7,6 +7,7 @@ import { CreateDashedLines, CreateLineSystem } from '@babylonjs/core/Meshes/Buil
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { EDGE_LINE, PATH_LOOKS, drawnLine, pathBaseLift, pathDrawLevels, pathDrawn, pathGeometry, pathJoins, pathRibbon, pathTunnels, racePath, ribbonInputs, terrainHeightAt, type MapDocument, type MapPath, type PathJoins, type PathTunnel, type RibbonPart, type RibbonPlan, type TerrainData } from '@tiletrigger/shared';
 import type { MapStyler } from './mapMeshes.ts';
+import { lyingTriangles } from './pathSkirt.ts';
 import { endsAt, flat, layStrip, pathDepthBias, pavingRepeat, strip } from './roadMeshes.ts';
 import type { RibbonRows } from './ribbonTriangles.ts';
 import type { FloorsOverWalks } from './underFloors.ts';
@@ -50,6 +51,8 @@ interface Laid {
   lift: number;
   uv?: (col: number, s: number) => [number, number];
   keep?: (s: number) => boolean;
+  /** Whether its edges go down to the ground (pathSkirt.ts): paving does, but for a boardwalk, which stands over it; paint doesn't. */
+  sides: boolean;
   /** Its path, that one's joins with others and its place among them (madeFrom). */
   made: readonly unknown[];
 }
@@ -87,7 +90,7 @@ export function movePathMeshes(meshes: readonly Mesh[], terrain: TerrainData, in
     }
     laid.set(m, { ...was, road, tunnels });
     // (All of it in a tunnel now: nothing left to draw.)
-    if (layStrip(m, road, was.uv, was.keep, { terrain, lift: was.lift })) m.material = was.mat;
+    if (layStrip(m, road, was.uv, was.keep, { terrain, lift: was.lift }, undefined, was.sides)) m.material = was.mat;
     else m.geometry?.releaseForMesh(m, true);
   }
 }
@@ -157,9 +160,10 @@ export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: Terrain
         return { ...plan, ...(part === 'middle' ? { gaps: noStubs(plan, goesOn) } : {}), rows: plan.rows.map((row, r) => row.flatMap((x, i) => (i % 2 ? [] : [x, pathSurfaceY(ground, y[r]!, x, row[i + 1]!) + up + (plan.up?.[r] ?? 0), row[i + 1]!]))) };
       };
       const road = rows(terrain, tunnels);
-      const mesh = strip(scene, id, road, mat, uv, keep, terrain && { terrain, lift: up }, endsAt(floors, up - lift));
+      const sides = part === 'paving' && p.style !== 'planks';
+      const mesh = strip(scene, id, road, mat, uv, keep, terrain && { terrain, lift: up }, endsAt(floors, up - lift), sides);
       pathOf.set(mesh, p.id);
-      laid.set(mesh, { road, rows, line, tunnels, mat, lift: up, uv, keep, made });
+      laid.set(mesh, { road, rows, line, tunnels, mat, lift: up, uv, keep, sides, made });
       out.push(mesh);
     };
     lay(`${name}_${p.id}`, 'paving', -half, half, cols, lift, mat, (c, s) => [((c / cols) * p.width) / scale, s / scale]);
@@ -239,7 +243,7 @@ export function mergePathMeshes(meshes: readonly Mesh[], limit = 0): Mesh[] {
   };
   const groups: Mesh[][] = [];
   for (const list of kinds.values()) {
-    if (isLight(list.reduce((n, m) => n + m.getTotalIndices() / 3, 0), 0, squaresOf(list, square), limit)) {
+    if (isLight(list.reduce((n, m) => n + lyingTriangles(m.getVerticesData('position')!, m.getIndices()!), 0), 0, squaresOf(list, square), limit)) {
       groups.push(list);
       continue;
     }

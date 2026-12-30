@@ -1,0 +1,36 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1140. Wexcombe's mess hall (owner, 29 December): the serving line gets a beginning and an end, the kitchen a hood, a wash sink and a walk-in freezer, the rear lobby a delivery corner"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_opnil3iust",
+   "name": "counters",
+   "value": "line"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_gdvtd7lork",
+   "name": "fittings",
+   "value": "full"
+  },
+  {
+   "op": "place",
+   "what": "the delivery corner, along the lobby's west wall, past the kitchen's opening",
+   "pick": "prop:kit.kitchen.delivery",
+   "x": 68.9,
+   "z": -89.6,
+   "pos": [
+    68.9,
+    0,
+    -89.6
+   ],
+   "facing": 90,
+   "rowSelects": {
+    "Variant": 0
+   }
+  }
+ ]
+}
