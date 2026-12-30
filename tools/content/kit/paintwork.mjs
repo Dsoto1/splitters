@@ -354,7 +354,8 @@ export function hangingCord(m, x, y, z, rise, colour) {
 /** What a bronze plate says, on the plane z: a heading, a rule, `lines` lines of names too small to read, four bolts. */
 export function plateText(m, x0, y0, x1, y1, z, heading, metal, seed, lines = 7) {
   const [cx, w, h] = [(x0 + x1) / 2, x1 - x0, y1 - y0];
-  const [lit, cut] = [scale3(metal, 2.1), scale3(metal, 1.7)];
+  // (The heading is rubbed bright, to be read from three metres; the names under it stay in the plate's own tone.)
+  const [lit, cut] = [mix3(scale3(metal, 2.4), hex('#f3dfae'), 0.62), scale3(metal, 2)];
   words(m, heading, cx, y1 - h * 0.17, 0.042, z, lit, w * 0.7);
   stroke(m, [[x0 + w * 0.2, y1 - h * 0.215], [cx, y1 - h * 0.215], [x1 - w * 0.2, y1 - h * 0.215]], 0.008, z, lit);
   for (let k = 0; k < lines; k++) scribble(m, x1 - w * 0.17, y1 - h * (0.31 + (k * 0.58) / lines), w * (0.52 + 0.14 * Math.abs(Math.sin(seed + k * 1.9))), 0.024, z, cut, seed + k * 3.7, 0);

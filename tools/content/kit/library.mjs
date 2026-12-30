@@ -731,7 +731,7 @@ const landAt = ([x, y, z], ph) => Math.sin(3.1 * x + ph[0]) * Math.sin(2.7 * y +
 
 /** The globe's colour there: shoals by the coast and deep sea, green lowland, the land's own colour, hills. */
 function globeTint(v, { sea, land }) {
-  if (v < 0) return mix3(mix3(sea, hex('#d3dcc6'), 0.32), scale3(sea, 0.74), clamp01(-v / 0.3));
+  if (v < 0) return mix3(mix3(sea, hex('#d3dcc6'), 0.16), scale3(sea, 0.74), clamp01(-v / 0.3));
   const low = mix3(land, hex('#7f8f55'), 0.55);
   return v < 0.25 ? mix3(low, land, v / 0.25) : mix3(land, scale3(land, 0.52), clamp01((v - 0.25) / 0.5));
 }
@@ -749,7 +749,7 @@ function turnedLeg(m, p, q, rows, wood) {
 /** The globe near by: coasts cut clean (every face the sea's edge crosses is parted there), a brass meridian, a horizon ring with its scale, turned legs. */
 function fineGlobe(m, { R, cy, ring, rr, h, wood, brass, sea, land, ph }) {
   bare(m, () => {
-    const [seg, rows] = [22, 11];
+    const [seg, rows] = [20, 11];
     const known = new Map();
     const corner = (d, v, side) => {
       const key = `${d.map((x) => Math.round(x * 1e4)).join()}|${side}`;
@@ -761,8 +761,18 @@ function fineGlobe(m, { R, cy, ring, rr, h, wood, brass, sea, land, ph }) {
       const b = (i / seg) * Math.PI * 2;
       return [Math.cos(a) * Math.cos(b), Math.sin(a), Math.cos(a) * Math.sin(b)];
     };
+    // The coast as a drawn line: a strip along every cut, a hair over the ball.
+    const ink = hex('#4a3d28');
+    const coast = (p, q) => {
+      const along = norm([q[0] - p[0], q[1] - p[1], q[2] - p[2]]);
+      const out = norm([p[0] + q[0], p[1] + q[1], p[2] + q[2]]);
+      const side = [along[1] * out[2] - along[2] * out[1], along[2] * out[0] - along[0] * out[2], along[0] * out[1] - along[1] * out[0]].map((c) => c * 0.0042);
+      const at = (d, s) => [d[0] * (R + 0.002) + side[0] * s, cy + d[1] * (R + 0.002) + side[1] * s, d[2] * (R + 0.002) + side[2] * s];
+      quadN(m, at(p, -1), at(q, -1), at(q, 1), at(p, 1), out, ink);
+    };
     const face = (tri3) => {
       const vs = tri3.map((d) => landAt(d, ph));
+      const cuts = [];
       for (const side of [1, -1]) {
         const poly = [];
         for (let i = 0; i < 3; i++) {
@@ -770,20 +780,37 @@ function fineGlobe(m, { R, cy, ring, rr, h, wood, brass, sea, land, ph }) {
           if (vs[i] * side >= 0) poly.push([tri3[i], vs[i]]);
           if (vs[i] * vs[j] < 0) {
             const t = vs[i] / (vs[i] - vs[j]);
-            poly.push([norm(tri3[i].map((x, c) => x + (tri3[j][c] - x) * t)), 0]);
+            const d = norm(tri3[i].map((x, c) => x + (tri3[j][c] - x) * t));
+            poly.push([d, 0]);
+            if (side > 0) cuts.push(d);
           }
         }
         const ids = poly.map(([d, v]) => corner(d, v, side));
         for (let i = 1; i + 1 < ids.length; i++) if (ids[0] !== ids[i] && ids[i] !== ids[i + 1] && ids[0] !== ids[i + 1]) m.tri(ids[0], ids[i], ids[i + 1]);
       }
+      if (cuts.length === 2 && Math.hypot(cuts[0][0] - cuts[1][0], cuts[0][1] - cuts[1][1], cuts[0][2] - cuts[1][2]) > 0.02) coast(...cuts);
     };
     for (let k = 0; k < rows; k++) for (let i = 0; i < seg; i++) {
       const [a, b, c, d] = [dirAt(k, i), dirAt(k, i + 1), dirAt(k + 1, i + 1), dirAt(k + 1, i)];
       if (k > 0) face([a, c, b]);
       if (k < rows - 1) face([a, d, c]);
     }
+    // A few small islands out at sea: a dark rim, land within it.
+    let isles = 0;
+    for (let k = 1; k < 60 && isles < 4; k++) {
+      const [a, b] = [Math.sin(k * 2.7) * 1.1, k * 2.399];
+      const d = [Math.cos(a) * Math.cos(b), Math.sin(a), Math.cos(a) * Math.sin(b)];
+      if (landAt(d, ph) > -0.4) continue;
+      isles++;
+      const u = norm([-d[2], 0, d[0]]);
+      const v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
+      for (const [r, up, c] of [[0.026, 0.0025, ink], [0.02, 0.0045, mix3(land, hex('#7f8f55'), 0.4)]]) {
+        const at = (w) => [0, 1, 2].map((j) => d[j] * (R + up) + (u[j] * Math.cos(w) * 1.5 + v[j] * Math.sin(w)) * r * (1 + 0.25 * Math.sin(w * 2 + k)) + (j === 1 ? cy : 0));
+        for (let i = 1; i < 5; i++) triN(m, at(0), at((i / 6) * Math.PI * 2), at(((i + 1) / 6) * Math.PI * 2), d, c);
+      }
+    }
     // The meridian: a flat brass ring from pole to pole, upright through the middle.
-    const [n, r0, r1, t] = [20, R + 0.004, R + 0.019, 0.007];
+    const [n, r0, r1, t] = [18, R + 0.004, R + 0.019, 0.007];
     for (let i = 0; i < n; i++) {
       const [a, b] = [i, i + 1].map((k) => (k / n) * Math.PI * 2);
       const p = (w, r, z) => [Math.sin(w) * r, cy + Math.cos(w) * r, z];
@@ -796,11 +823,11 @@ function fineGlobe(m, { R, cy, ring, rr, h, wood, brass, sea, land, ph }) {
     for (let i = 0; i < 24; i++) {
       const [a, b] = [i, i + 1].map((k) => (k / 24) * Math.PI * 2);
       const p = (w, r) => [Math.cos(w) * r, ring + 0.03, Math.sin(w) * r];
-      for (const [r0, r1, c] of [[R + 0.02, R + 0.033, wood], [R + 0.033, rr - 0.03, hex(i % 2 ? '#d9cba4' : '#b9a578')], [rr - 0.03, rr - 0.018, wood]]) quadN(m, p(a, r0), p(b, r0), p(b, r1), p(a, r1), [0, 1, 0], c);
+      for (const [r0, r1, c] of [[R + 0.02, rr - 0.03, hex(i % 2 ? '#d9cba4' : '#b9a578')], [rr - 0.03, rr - 0.018, wood]]) quadN(m, p(a, r0), p(b, r0), p(b, r1), p(a, r1), [0, 1, 0], c);
     }
   });
   lathe(m, [[R + 0.02, ring - 0.03], [rr - 0.018, ring - 0.03], [rr, ring - 0.018], [rr, ring + 0.018], [rr - 0.018, ring + 0.03]], 24, () => wood, { hard: [0, 1, 2, 3] });
-  const rows = [[0, 0.024], [0.03, 0.036], [0.07, 0.026], [0.16, 0.034], [0.24, 0.042], [0.32, 0.029], [0.8, 0.041], [0.86, 0.027], [0.9, 0.04], [1, 0.04]];
+  const rows = [[0, 0.028], [0.03, 0.036], [0.07, 0.027], [0.24, 0.042], [0.32, 0.029], [0.8, 0.041], [0.87, 0.028], [1, 0.042]];
   for (let k = 0; k < 4; k++) {
     const a = Math.PI / 4 + (k * Math.PI) / 2;
     const [c, s] = [Math.cos(a), Math.sin(a)];

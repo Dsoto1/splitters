@@ -19,7 +19,7 @@ The far copies, forced near for the picture: [level 1](2026-12-30-campus-refresh
 | `kit.school.wall` portraits | 120–124 → 733–741 | 58–62 → 135–139 | 34 → 74–78 |
 | `kit.sign.honours` | 114–1758 → 1071–1994 | 72–125 → 116–233 | 30–32 → 32 |
 | `kit.sign.crest_wall` shield | 77 → 207 | 61 → 61 | 28 → 28 |
-| `kit.library.globe` | 456 → 1792–1844 | 192–270 → 248 | 44 → 44 |
+| `kit.library.globe` | 456 → 1858–1928 | 192–270 → 248 | 44 → 44 |
 | `kit.board.notice` | 112 → 480 | 80 → 100 | 36 → 36 |
 | `kit.cabinet.sink_mirror` | 144 → 738 | 42 → 48 | 36 → 36 |
 | `kit.lamp.chandelier_bowl` | 318 → 1668 | 206 → 246 | 48 → 48 |
@@ -33,7 +33,7 @@ What shots strike (`compare-pieces.mts`, old model against new; the map, portrai
 
 | pieces | lost, % | gained, % | worst side, % | what stops a rifle's round, m² |
 |---|---|---|---|---|
-| globe | 4.3 | 2.2 | 7.8 | 0.03 → 0.02 |
+| globe | 4.3 | 2.3 | 7.7 | 0.03 → 0.02 |
 | notice board, filing cabinets | 0 | 0 | 0 | the same |
 | washstand | 0.1 | 0.6 | 0.9 | 0.48 → 0.46 |
 | library cases, the two tall and the two lower ones | 0.4 to 0.7 | 0 | 1.4 | 0.63 to 0.99, each within 0.02 |
