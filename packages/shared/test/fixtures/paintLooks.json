@@ -14,7 +14,7 @@
 "maps/concrete_annex.json":{"faces":"3c3a5efeacf4b4c2","ground":null},
 "maps/creature_lab.json":{"faces":"856a954842e29d83","ground":null},
 "maps/crossroads.json":{"faces":"ed5669c20854e53a","ground":"01de3045c3d2f423"},
-"maps/dead_reel.json":{"faces":"4e088c6f2654a77c","ground":"41fda9640296c208"},
+"maps/dead_reel.json":{"faces":"62b8efe3ebfefa23","ground":"41fda9640296c208"},
 "maps/diamond_park.json":{"faces":"8063397deee79882","ground":"70de247cd2ad8910"},
 "maps/dockside_depot.json":{"faces":"87df7b540657371c","ground":"3b3cb1231e82c374"},
 "maps/dustwater.json":{"faces":"6045aa925177ec98","ground":"c0bfe25742d16e2d"},

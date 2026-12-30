@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Dead Reel: maroon glazed doors with brass bars in the lobby, the auditorium and the booth. They open when they did.
 - Hollowmere Manor: the great hall, the secret passage and the crypt have iron-bound oak doors. They seal and open as before.
 - Serene City: the warden's office has glazed swing doors, opened by hand.
 - Grand Marquee: maroon glazed front doors with brass bars, opened by hand.
