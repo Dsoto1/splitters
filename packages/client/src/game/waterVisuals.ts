@@ -214,7 +214,7 @@ void main(void) {
 #endif
 #ifdef SOFT
   // What a low ray meets across a river is its far bank, not the sky: the shade of its trees, in the water's own colour.
-  refl = mix(deepColor * ambient * 0.7, refl, mix(1.0, smoothstep(0.2, 0.85, R.y), bankShade));
+  refl = mix(deepColor * ambient * 0.7, refl, mix(1.0, smoothstep(0.1, 0.65, R.y), bankShade));
 #endif
 #ifdef MIRROR
   // Where the mirror drew nothing (alpha 0) the sky picture shows.
@@ -237,6 +237,11 @@ void main(void) {
   // Colour and opacity by depth: clear in the shallows, dark and opaque in the deep.
   float deep = 1.0 - exp(-depthHere / clarity);
   vec3 body = mix(shallowColor, deepColor, deep) * ambient;
+#ifdef SOFT
+  // With the sky mostly shaded off, its ripples show in the water's own colour: the waves' sides lighter and darker
+  // (gentle: the current carries them past, and nothing here may flicker).
+  body *= 1.0 + bankShade * clamp(dot(n.xz, normalize(V.xz + vec2(0.0001))) * 2.2, -0.3, 0.45);
+#endif
   float alpha = mix(0.12, alphaMax, deep);
   vec3 col = body;
   if (under) {
@@ -682,7 +687,7 @@ export class WaterVisuals {
     m.setFloat('clarity', river?.tint ? OWN_CLARITY : look.clarity);
     if (own) {
       m.setFloat('soft', river.soft ? 1 : 0);
-      m.setFloat('bankShade', river.tint ? 0.92 : 0);
+      m.setFloat('bankShade', river.tint ? 0.85 : 0);
     }
     m.setFloat('reflectivity', look.reflect);
     // The waves drift (1, 0.7) as they always did; a river's run downstream, faster (the pattern moves against its offset).
