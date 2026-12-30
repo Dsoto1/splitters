@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Glasswork Office: six glazed swing doors with push bars, opened by hand, where sliding steel doors stood.
 - Maple Court: the houses have painted double doors and the liquor store glazed ones, opened and shut by hand, where sliding steel doors stood.
 - Dustwater: the saloon doors are opened and shut by hand.
 - Sandfall Colosseum: the sixteen oak street doors are opened and shut by hand.
