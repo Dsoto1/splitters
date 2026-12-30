@@ -2647,6 +2647,11 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'block', name: 'Attic: trunk', position: [2.95, 8.02, 6.2], size: [0.5, 0.45, 0.95], material: 'core.oak_beam', when: { flat: 'furnished' } },
       { kind: 'block', name: 'Attic: box', position: [2.95, 8.02, 5.2], size: [0.6, 0.5, 0.6], material: 'core.pbr_planks', when: { flat: 'furnished' } },
       { kind: 'block', name: 'Attic: box', position: [2.9, 8.52, 5.25], size: [0.4, 0.35, 0.45], material: 'core.pbr_planks', when: { flat: 'furnished' } },
+      { kind: 'block', name: 'North arch: wall by the stair', position: [-1.7174, 0, 11.1287], size: [1.283, 3.5, 0.15], yaw: 0.6148, material: { role: 'stone' } },
+      { kind: 'block', name: 'North arch: springing stone', position: [-1.801, 1.4, 11.85], size: [0.398, 0.1, 0.86], material: { role: 'trim' } },
+      { kind: 'block', name: 'North arch: springing stone', position: [1.801, 1.4, 11.85], size: [0.398, 0.1, 0.86], material: { role: 'trim' } },
+      { kind: 'block', name: 'North arch: end of the skirting', position: [-1.681, 0, 11.505], size: [0.158, 0.16, 0.09], material: { role: 'trim' } },
+      { kind: 'block', name: 'North arch: end of the skirting', position: [1.681, 0, 11.505], size: [0.158, 0.16, 0.09], material: { role: 'trim' } },
     ],
   },
   {

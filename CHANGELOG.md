@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: at Aldergrove Hall's north arch the deep slot beside the stair is closed by a wall, and the pale stones of the arch sit without gaps.
 - St. Jasper's Military Academy: Aldergrove Hall's front and long wing are in warm buff limestone, under the same pale bands and red brick; inside it is as before. MapMaker: the dorm bays and the Stair End Bay with the tower have that as a choice, Stone outside.
 - St. Jasper's Military Academy: the glass of the ten banner lamps and of the globes on the gate piers glows from dusk to dawn, as the street lamps' does. By day it is as before.
 - St. Jasper's Military Academy: the refectory's four academy banners, purple and white, hang beside the bay windows; the old red ones were hidden inside the wall. MapMaker's Refectory Bay has them too.

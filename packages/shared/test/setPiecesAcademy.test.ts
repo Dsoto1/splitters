@@ -1985,3 +1985,17 @@ describe('the clock towers: a plinth only where there is wall', () => {
     }
   });
 });
+
+describe("the officer's end bay: no pocket between the stair's end and the arch (St. Jasper's, owner's report of 30 December 2026)", () => {
+  it('a wall runs from the stair to the edge of the arch, floor to ceiling; the arch stays 3.2 m clear', () => {
+    const physics = worldOf(buildMapGeometry(withPiece('setpiece.officer_end_bay', 0)), null);
+    // From the hall toward the stair: how far west one gets, a little past the stair wall's end and on to the arch's own wall.
+    const reach = (y: number, z: number, x = 1) => x - (physics.raycastWorld({ x, y, z }, { x: -1, y: 0, z: 0 }, 9) ?? 9);
+    for (const y of [0.05, 0.6, 1.2, 1.7, 2.5, 3.45]) for (let z = 10.85; z < 11.42; z += 0.05) {
+      const line = -1.15 - (0.85 / 0.6) * (z - 10.82);
+      expect(reach(y, z), `at ${y} m, ${z.toFixed(2)}`).toBeCloseTo(line, 1);
+    }
+    // Through the opening, at either edge of it, nothing stands in the way.
+    for (const x of [-1.5, 0, 1.5]) expect(physics.raycastWorld({ x, y: 1, z: 15 }, { x: 0, y: 0, z: -1 }, 3.6) ?? 9, `through the arch at ${x}`).toBe(9);
+  });
+});
