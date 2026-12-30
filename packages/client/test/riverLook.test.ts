@@ -10,6 +10,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { MapPath, layPathsIntoTerrain, newTerrain, riverLine, terrainHeightAt } from '@tiletrigger/shared';
 import { WaterVisuals } from '../src/game/waterVisuals.ts';
+import { plainRiverColor } from '../src/game/scenarioVisuals.ts';
 
 const engines: NullEngine[] = [];
 afterEach(() => {
@@ -63,5 +64,10 @@ describe("a river's own look", () => {
     expect(a[0]).toBe(0);
     expect(Math.max(...a)).toBe(1);
     expect(drawn('low', { tint: '#2a8f86' }).mesh.getVerticesData('color')).toBeNull();
+  });
+
+  it("Low's plain water takes the same colour darker, hue kept", () => {
+    const [was, now] = ['#2a8f86', plainRiverColor('#2a8f86')].map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
+    for (let i = 0; i < 3; i++) expect(Math.abs(now![i]! - was![i]! * 0.6)).toBeLessThanOrEqual(1);
   });
 });

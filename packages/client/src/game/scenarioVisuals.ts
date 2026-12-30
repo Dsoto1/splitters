@@ -167,6 +167,14 @@ export interface VisualOptions {
   editor?: boolean;
 }
 
+/**
+ * A river's own colour on Low, whose plain surface is lit all over and streaked with white: darker, so it reads as deep as
+ * the same colour does in the drawn water of Medium and High.
+ */
+export function plainRiverColor(tint: string): string {
+  return Color3.FromHexString(tint).scale(0.6).toHexString().toLowerCase();
+}
+
 export class ScenarioVisuals {
   /** Pack effects that last (a flame trap's fire: content/vfx.json map.lasting `fire.trap`), set by the game view. */
   lasting: LastingFx | null = null;
@@ -1751,7 +1759,7 @@ export class ScenarioVisuals {
     for (const m of this.riverMeshes) m.dispose();
     this.riverMeshes = riverLines(ground, doc.paths).map((r) => {
       const look = LIQUID_LOOKS[r.liquid];
-      return this.liquids.river(`${name}_${r.path.id}`, r, r.path.river?.tint ?? look.color, this.liquids.shaded(r.liquid) ? undefined : this.liquidMat(r.liquid, r.path.width + 1.6, 6, r.path.river?.tint));
+      return this.liquids.river(`${name}_${r.path.id}`, r, r.path.river?.tint ?? look.color, this.liquids.shaded(r.liquid) ? undefined : this.liquidMat(r.liquid, r.path.width + 1.6, 6, r.path.river?.tint && plainRiverColor(r.path.river.tint)));
     });
   }
 
