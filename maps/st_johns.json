@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_iu5kjyxnxhs5tfxg",
-      "revision": 227,
-      "contentHash": "sha256:b804a17f6838935921137be4b9b3c6448daf0bab45ef79bdc3df6322aa178ac2",
+      "versionId": "v_gkpptvm7wyg5yrj3",
+      "revision": 228,
+      "contentHash": "sha256:9ccba7f43abbd5a9a6b6dacf675d2cab50963f0d9b0f90ccec54be96ee7d7f0c",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-30T20:03:21.661Z"
+      "releasedAt": "2026-12-30T20:46:54.387Z"
     },
     "category": "modern"
   },
@@ -36676,12 +36676,12 @@
     },
     {
       "id": "prop_sj0k5lhvnj",
-      "kind": "prop",
       "position": [
         -157.5,
         -1.27,
         50.5
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": -2.374,
       "scale": 0.74,
@@ -36690,12 +36690,12 @@
     },
     {
       "id": "prop_h5b2nhlyxt",
-      "kind": "prop",
       "position": [
         -164.5,
         -1.44,
         54.5
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": 0.646,
       "scale": 1.01,
@@ -36704,12 +36704,12 @@
     },
     {
       "id": "prop_d6nyfkmucm",
-      "kind": "prop",
       "position": [
         -149.75,
         -1.31,
         53.5
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": 0,
       "scale": 0.84,
@@ -36718,12 +36718,12 @@
     },
     {
       "id": "prop_0nzc6t6xeh",
-      "kind": "prop",
       "position": [
         -96,
         -0.83,
         61.75
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": -2.862,
       "scale": 0.8,
@@ -36732,12 +36732,12 @@
     },
     {
       "id": "prop_z9c5cuyvov",
-      "kind": "prop",
       "position": [
         -88.75,
         -0.73,
         62.75
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": -0.314,
       "scale": 1.09,
@@ -36746,12 +36746,12 @@
     },
     {
       "id": "prop_e7j7ep6hw2",
-      "kind": "prop",
       "position": [
         -87,
         -0.77,
         69.5
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": 0.349,
       "scale": 1.11,
@@ -36760,12 +36760,12 @@
     },
     {
       "id": "prop_vfckhmdzuo",
-      "kind": "prop",
       "position": [
         -128,
         -1.15,
         56.5
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": 0.681,
       "scale": 1.09,
@@ -36774,12 +36774,12 @@
     },
     {
       "id": "prop_oaei8e44nf",
-      "kind": "prop",
       "position": [
         -117.5,
         -1.22,
         66.25
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": -2.95,
       "scale": 0.97,
@@ -36788,12 +36788,12 @@
     },
     {
       "id": "prop_4594zmw8vu",
-      "kind": "prop",
       "position": [
         -41.5,
         0.33,
         -10.5
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": -0.925,
       "scale": 0.86,
@@ -36802,12 +36802,12 @@
     },
     {
       "id": "prop_xmt859j4ax",
-      "kind": "prop",
       "position": [
         -32.25,
         0.1,
         -10.75
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": -1.152,
       "scale": 1.02,
@@ -36816,12 +36816,12 @@
     },
     {
       "id": "prop_8qodgy4335",
-      "kind": "prop",
       "position": [
         -22.5,
         0.02,
         15
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": 2.618,
       "scale": 1,
@@ -36830,12 +36830,12 @@
     },
     {
       "id": "prop_aaympv6ato",
-      "kind": "prop",
       "position": [
         -29,
         0.23,
         25.25
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": -2.496,
       "scale": 0.82,
@@ -36844,12 +36844,12 @@
     },
     {
       "id": "prop_9qjde5snw0",
-      "kind": "prop",
       "position": [
         66.5,
         0.48,
         40.25
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": 1.78,
       "scale": 1.02,
@@ -36858,12 +36858,12 @@
     },
     {
       "id": "prop_rni2y8robb",
-      "kind": "prop",
       "position": [
         66.5,
         -0.39,
         23.5
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": -2.915,
       "scale": 0.8,
@@ -36872,12 +36872,12 @@
     },
     {
       "id": "prop_nnmuw0y95o",
-      "kind": "prop",
       "position": [
         151,
         1.32,
         61
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": 1.588,
       "scale": 0.87,
@@ -36886,12 +36886,12 @@
     },
     {
       "id": "prop_xjfvvi6j3y",
-      "kind": "prop",
       "position": [
         149,
         0.14,
         46
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": 2.426,
       "scale": 0.91,
@@ -36900,12 +36900,12 @@
     },
     {
       "id": "prop_3dlthikk44",
-      "kind": "prop",
       "position": [
         132,
         0.14,
         48.5
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": 1.361,
       "scale": 0.92,
@@ -36914,12 +36914,12 @@
     },
     {
       "id": "prop_5k93oiqhgi",
-      "kind": "prop",
       "position": [
         141.5,
         0.81,
         -26.5
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": 2.793,
       "scale": 0.95,
@@ -36928,12 +36928,12 @@
     },
     {
       "id": "prop_2gs9bem1ip",
-      "kind": "prop",
       "position": [
         132.75,
         0.65,
         -22
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": 2.827,
       "scale": 0.94,
@@ -36942,12 +36942,12 @@
     },
     {
       "id": "prop_mvpwpu296g",
-      "kind": "prop",
       "position": [
         112,
         0.84,
         -78.5
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": -1.169,
       "scale": 0.85,
@@ -36956,12 +36956,12 @@
     },
     {
       "id": "prop_dp84wci6f4",
-      "kind": "prop",
       "position": [
         118.5,
         -0.31,
         -82.5
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": 0,
       "scale": 0.79,
@@ -36970,12 +36970,12 @@
     },
     {
       "id": "prop_2h7kr46gdx",
-      "kind": "prop",
       "position": [
         87.25,
         -6.5,
         -119.5
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": -0.89,
       "scale": 0.84,
@@ -36984,12 +36984,12 @@
     },
     {
       "id": "prop_eolb1zlfd1",
-      "kind": "prop",
       "position": [
         104.25,
         -7.03,
         -116
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": 2.897,
       "scale": 0.74,
@@ -36998,12 +36998,12 @@
     },
     {
       "id": "prop_p5bfyrcfm2",
-      "kind": "prop",
       "position": [
         98.25,
         -7.38,
         -128.75
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": 0.803,
       "scale": 0.88,
@@ -37012,12 +37012,12 @@
     },
     {
       "id": "prop_mr7egsbb65",
-      "kind": "prop",
       "position": [
         128.75,
         1.24,
         -36.5
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": -1.152,
       "scale": 0.73,
@@ -37026,12 +37026,12 @@
     },
     {
       "id": "prop_zkwpzlcyu0",
-      "kind": "prop",
       "position": [
         148.5,
         0.45,
         -34.75
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": -0.803,
       "scale": 0.82,
@@ -37040,12 +37040,12 @@
     },
     {
       "id": "prop_lj4ts493o9",
-      "kind": "prop",
       "position": [
         152,
         -7.57,
         -111.5
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": 1.414,
       "scale": 0.88,
@@ -37054,12 +37054,12 @@
     },
     {
       "id": "prop_qm8sf3j5hc",
-      "kind": "prop",
       "position": [
         160.5,
         -7.69,
         -110.25
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": 0.367,
       "scale": 0.87,
@@ -37068,12 +37068,12 @@
     },
     {
       "id": "prop_fm2xctduau",
-      "kind": "prop",
       "position": [
         21,
         -0.87,
         -123
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": -1.134,
       "scale": 1.08,
@@ -37082,12 +37082,12 @@
     },
     {
       "id": "prop_dcucjtmt8v",
-      "kind": "prop",
       "position": [
         27,
         -2.52,
         -128
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": 1.449,
       "scale": 0.98,
@@ -37096,12 +37096,12 @@
     },
     {
       "id": "prop_3tcj7o3g9z",
-      "kind": "prop",
       "position": [
         -122,
         -0.7,
         106
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": 1.204,
       "scale": 1.02,
@@ -37110,12 +37110,12 @@
     },
     {
       "id": "prop_t0yy98q31p",
-      "kind": "prop",
       "position": [
         151.25,
         0.09,
         -1.5
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": -0.82,
       "scale": 0.99,
@@ -37124,12 +37124,12 @@
     },
     {
       "id": "prop_hfj9t51xms",
-      "kind": "prop",
       "position": [
         159,
         0.09,
         -1.5
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": -1.449,
       "scale": 0.91,
@@ -37138,12 +37138,12 @@
     },
     {
       "id": "prop_7i4s2038gh",
-      "kind": "prop",
       "position": [
         147.5,
         2.14,
         112
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": 0.785,
       "scale": 1.12,
@@ -37152,12 +37152,12 @@
     },
     {
       "id": "prop_lmuqna3h2s",
-      "kind": "prop",
       "position": [
         155,
         1.96,
         106.25
       ],
+      "kind": "prop",
       "model": "env.broadleaf.birch",
       "yaw": -0.803,
       "scale": 0.98,
@@ -37166,12 +37166,12 @@
     },
     {
       "id": "prop_3dj1m4z4e4",
-      "kind": "prop",
       "position": [
         -188.25,
         -0.86,
         117.25
       ],
+      "kind": "prop",
       "model": "env.conifer.spruce",
       "yaw": 1.169,
       "scale": 1.24,
@@ -37180,12 +37180,12 @@
     },
     {
       "id": "prop_2g29o3j5kg",
-      "kind": "prop",
       "position": [
         -187.5,
         -1.13,
         -12.75
       ],
+      "kind": "prop",
       "model": "env.conifer.spruce",
       "yaw": 0.89,
       "scale": 1.1,
@@ -37194,12 +37194,12 @@
     },
     {
       "id": "prop_qsx3s86hhl",
-      "kind": "prop",
       "position": [
         -182,
         -1.93,
         -69.5
       ],
+      "kind": "prop",
       "model": "env.conifer.spruce",
       "yaw": 0.628,
       "scale": 0.92,
@@ -37208,12 +37208,12 @@
     },
     {
       "id": "prop_z6gzg1gbw0",
-      "kind": "prop",
       "position": [
         -134.5,
         -0.81,
         139.5
       ],
+      "kind": "prop",
       "model": "env.conifer.spruce",
       "yaw": 1.536,
       "scale": 1.05,
@@ -37222,12 +37222,12 @@
     },
     {
       "id": "prop_5v8oaifvz8",
-      "kind": "prop",
       "position": [
         -123,
         -0.89,
         140
       ],
+      "kind": "prop",
       "model": "env.conifer.spruce",
       "yaw": -0.559,
       "scale": 1.21,
@@ -37236,12 +37236,12 @@
     },
     {
       "id": "prop_2zgrjrf9az",
-      "kind": "prop",
       "position": [
         -12.75,
         0.51,
         135
       ],
+      "kind": "prop",
       "model": "env.conifer.spruce",
       "yaw": -1.134,
       "scale": 0.88,
@@ -37250,12 +37250,12 @@
     },
     {
       "id": "prop_1m9wdvho6h",
-      "kind": "prop",
       "position": [
         184.75,
         1.65,
         134.75
       ],
+      "kind": "prop",
       "model": "env.conifer.spruce",
       "yaw": 1.466,
       "scale": 1.21,
@@ -37264,12 +37264,12 @@
     },
     {
       "id": "prop_mwugcqjb81",
-      "kind": "prop",
       "position": [
         176.5,
         2.06,
         129.75
       ],
+      "kind": "prop",
       "model": "env.conifer.spruce",
       "yaw": -2.147,
       "scale": 1.24,
@@ -37278,12 +37278,12 @@
     },
     {
       "id": "prop_37jumrkmx9",
-      "kind": "prop",
       "position": [
         80.25,
         -7.51,
         -139.5
       ],
+      "kind": "prop",
       "model": "env.conifer.spruce",
       "yaw": 1.379,
       "scale": 1.02,
@@ -37292,12 +37292,12 @@
     },
     {
       "id": "prop_tcfq3amgq1",
-      "kind": "prop",
       "position": [
         50.5,
         -5.98,
         -138
       ],
+      "kind": "prop",
       "model": "env.conifer.spruce",
       "yaw": -0.82,
       "scale": 1,
@@ -37306,12 +37306,12 @@
     },
     {
       "id": "prop_1gf4agj7lu",
-      "kind": "prop",
       "position": [
         114.5,
         -8.05,
         -133.75
       ],
+      "kind": "prop",
       "model": "env.conifer.spruce",
       "yaw": 1.065,
       "scale": 1.15,
@@ -37320,12 +37320,12 @@
     },
     {
       "id": "prop_73r4uy1at2",
-      "kind": "prop",
       "position": [
         173.75,
         -7.98,
         -132.75
       ],
+      "kind": "prop",
       "model": "env.conifer.spruce",
       "yaw": -1.798,
       "scale": 1.05,
@@ -37334,12 +37334,12 @@
     },
     {
       "id": "prop_2izyful1ij",
-      "kind": "prop",
       "position": [
         -135,
         -0.69,
         106.5
       ],
+      "kind": "prop",
       "model": "env.conifer.spruce",
       "yaw": -2.164,
       "scale": 1.17,
@@ -37348,12 +37348,12 @@
     },
     {
       "id": "prop_ogxnn4d90b",
-      "kind": "prop",
       "position": [
         194,
         -8.09,
         -115
       ],
+      "kind": "prop",
       "model": "env.conifer.spruce",
       "yaw": 1.868,
       "scale": 1,
@@ -37362,12 +37362,12 @@
     },
     {
       "id": "prop_x89n8axtx4",
-      "kind": "prop",
       "position": [
         -187.25,
         -0.82,
         132.25
       ],
+      "kind": "prop",
       "model": "env.conifer.pine_tall",
       "yaw": 0.838,
       "scale": 1.09,
@@ -37376,12 +37376,12 @@
     },
     {
       "id": "prop_swezeaar20",
-      "kind": "prop",
       "position": [
         -175.25,
         -0.88,
         99
       ],
+      "kind": "prop",
       "model": "env.conifer.pine_tall",
       "yaw": -0.349,
       "scale": 1.07,
@@ -37390,12 +37390,12 @@
     },
     {
       "id": "prop_c40e1sdfif",
-      "kind": "prop",
       "position": [
         -181.5,
         -0.84,
         99.25
       ],
+      "kind": "prop",
       "model": "env.conifer.pine_tall",
       "yaw": -1.676,
       "scale": 1.03,
@@ -37404,12 +37404,12 @@
     },
     {
       "id": "prop_alqu6l0t2u",
-      "kind": "prop",
       "position": [
         -188.5,
         -1.78,
         -61
       ],
+      "kind": "prop",
       "model": "env.conifer.pine_tall",
       "yaw": -0.541,
       "scale": 0.82,
@@ -37418,12 +37418,12 @@
     },
     {
       "id": "prop_q14mrc9yk0",
-      "kind": "prop",
       "position": [
         -189,
         -1.9,
         -77
       ],
+      "kind": "prop",
       "model": "env.conifer.pine_tall",
       "yaw": 1.676,
       "scale": 1.08,
@@ -37432,12 +37432,12 @@
     },
     {
       "id": "prop_240ihdgjrk",
-      "kind": "prop",
       "position": [
         -188.25,
         -1.17,
         -45.5
       ],
+      "kind": "prop",
       "model": "env.conifer.pine_tall",
       "yaw": 1.536,
       "scale": 0.88,
@@ -37446,12 +37446,12 @@
     },
     {
       "id": "prop_lprzb9v1zj",
-      "kind": "prop",
       "position": [
         -11.75,
         0.47,
         122
       ],
+      "kind": "prop",
       "model": "env.conifer.pine_tall",
       "yaw": -3.054,
       "scale": 1.01,
@@ -37460,12 +37460,12 @@
     },
     {
       "id": "prop_l383ua6yl2",
-      "kind": "prop",
       "position": [
         163.75,
         2.08,
         132.75
       ],
+      "kind": "prop",
       "model": "env.conifer.pine_tall",
       "yaw": -0.663,
       "scale": 1.02,
@@ -37474,12 +37474,12 @@
     },
     {
       "id": "prop_dx5ekqf4jr",
-      "kind": "prop",
       "position": [
         138.75,
         1.92,
         132
       ],
+      "kind": "prop",
       "model": "env.conifer.pine_tall",
       "yaw": 2.286,
       "scale": 0.82,
@@ -37488,12 +37488,12 @@
     },
     {
       "id": "prop_bxi4bpdtf7",
-      "kind": "prop",
       "position": [
         108.25,
         -7.93,
         -136.25
       ],
+      "kind": "prop",
       "model": "env.conifer.pine_tall",
       "yaw": 2.897,
       "scale": 0.9,
@@ -37502,12 +37502,12 @@
     },
     {
       "id": "prop_2q4wfy5get",
-      "kind": "prop",
       "position": [
         44,
         -5.11,
         -133
       ],
+      "kind": "prop",
       "model": "env.conifer.pine_tall",
       "yaw": -3.054,
       "scale": 0.91,
@@ -37516,12 +37516,12 @@
     },
     {
       "id": "prop_tlpz4oakof",
-      "kind": "prop",
       "position": [
         61,
         -5.18,
         -121.5
       ],
+      "kind": "prop",
       "model": "env.conifer.pine_tall",
       "yaw": -1.1,
       "scale": 0.99,
@@ -37530,12 +37530,12 @@
     },
     {
       "id": "prop_p5gzxla3v4",
-      "kind": "prop",
       "position": [
         -160,
         -1.87,
         -82.25
       ],
+      "kind": "prop",
       "model": "env.conifer.pine_tall",
       "yaw": -1.85,
       "scale": 1.13,
@@ -37544,12 +37544,12 @@
     },
     {
       "id": "prop_liy1wisdac",
-      "kind": "prop",
       "position": [
         -174.25,
         -1.75,
         -62.75
       ],
+      "kind": "prop",
       "model": "env.conifer.pine_tall",
       "yaw": 2.286,
       "scale": 1.17,
@@ -37558,12 +37558,12 @@
     },
     {
       "id": "prop_d1veypx8mq",
-      "kind": "prop",
       "position": [
         -186.25,
         -1.58,
         51.25
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -0.349,
       "scale": 1.29,
@@ -37572,12 +37572,12 @@
     },
     {
       "id": "prop_2zarohsx3y",
-      "kind": "prop",
       "position": [
         -188,
         -1.55,
         50.75
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 0.436,
       "scale": 0.97,
@@ -37586,12 +37586,12 @@
     },
     {
       "id": "prop_2010b8exxu",
-      "kind": "prop",
       "position": [
         -186.5,
         -1.63,
         52
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 0.087,
       "scale": 1.12,
@@ -37600,12 +37600,12 @@
     },
     {
       "id": "prop_f4j58hbn3b",
-      "kind": "prop",
       "position": [
         113,
         -0.03,
         -3
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 1.344,
       "scale": 1.16,
@@ -37614,12 +37614,12 @@
     },
     {
       "id": "prop_6hplx0adh1",
-      "kind": "prop",
       "position": [
         112.25,
         -0.03,
         -3
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -2.862,
       "scale": 0.99,
@@ -37628,12 +37628,12 @@
     },
     {
       "id": "prop_vue04czxql",
-      "kind": "prop",
       "position": [
         112.75,
         -0.03,
         -3
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -3.037,
       "scale": 1.23,
@@ -37642,12 +37642,12 @@
     },
     {
       "id": "prop_m9iv8gutiw",
-      "kind": "prop",
       "position": [
         96,
         0.45,
         -30.75
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -0.908,
       "scale": 0.99,
@@ -37656,12 +37656,12 @@
     },
     {
       "id": "prop_bymxe6g82p",
-      "kind": "prop",
       "position": [
         95.75,
         0.53,
         -32.25
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -2.339,
       "scale": 1,
@@ -37670,12 +37670,12 @@
     },
     {
       "id": "prop_bb194vbjb1",
-      "kind": "prop",
       "position": [
         94.75,
         0.4,
         -30.5
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -0.384,
       "scale": 1.21,
@@ -37684,12 +37684,12 @@
     },
     {
       "id": "prop_rnwb8o927n",
-      "kind": "prop",
       "position": [
         109.5,
         0.54,
         -34.25
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 2.758,
       "scale": 1.29,
@@ -37698,12 +37698,12 @@
     },
     {
       "id": "prop_c2m48mdycf",
-      "kind": "prop",
       "position": [
         110,
         0.66,
         -35
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -0.436,
       "scale": 1.04,
@@ -37712,12 +37712,12 @@
     },
     {
       "id": "prop_ulou4sihog",
-      "kind": "prop",
       "position": [
         108.25,
         0.33,
         -34.5
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 0.593,
       "scale": 0.94,
@@ -37726,12 +37726,12 @@
     },
     {
       "id": "prop_2skcvqti3w",
-      "kind": "prop",
       "position": [
         14.75,
         -0.28,
         27.25
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -0.122,
       "scale": 1.27,
@@ -37740,12 +37740,12 @@
     },
     {
       "id": "prop_dxvvg5en6j",
-      "kind": "prop",
       "position": [
         14.5,
         -0.19,
         29
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -2.147,
       "scale": 0.92,
@@ -37754,12 +37754,12 @@
     },
     {
       "id": "prop_3tt6y9nhea",
-      "kind": "prop",
       "position": [
         14.75,
         -0.28,
         27.5
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -2.758,
       "scale": 1.02,
@@ -37768,12 +37768,12 @@
     },
     {
       "id": "prop_xx3p6s608m",
-      "kind": "prop",
       "position": [
         0.5,
         -0.19,
         -9.25
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 0.401,
       "scale": 1.03,
@@ -37782,12 +37782,12 @@
     },
     {
       "id": "prop_soxel0le8w",
-      "kind": "prop",
       "position": [
         0,
         -0.21,
         -10.75
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 0.07,
       "scale": 1.12,
@@ -37796,12 +37796,12 @@
     },
     {
       "id": "prop_loi6bamwgj",
-      "kind": "prop",
       "position": [
         0.25,
         -0.19,
         -9.5
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -0.314,
       "scale": 1,
@@ -37810,12 +37810,12 @@
     },
     {
       "id": "prop_yjfl125hfm",
-      "kind": "prop",
       "position": [
         118.75,
         1.26,
         61.5
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -0.035,
       "scale": 1.16,
@@ -37824,12 +37824,12 @@
     },
     {
       "id": "prop_gunqywazdo",
-      "kind": "prop",
       "position": [
         118.75,
         1.26,
         61.5
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -0.209,
       "scale": 1.27,
@@ -37838,12 +37838,12 @@
     },
     {
       "id": "prop_zkolxsv6gv",
-      "kind": "prop",
       "position": [
         118.25,
         1.28,
         62.25
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 2.374,
       "scale": 1.02,
@@ -37852,12 +37852,12 @@
     },
     {
       "id": "prop_9b309c36jg",
-      "kind": "prop",
       "position": [
         116.75,
         0.16,
         42
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 1.431,
       "scale": 1.25,
@@ -37866,12 +37866,12 @@
     },
     {
       "id": "prop_faidstzk8g",
-      "kind": "prop",
       "position": [
         116.5,
         0.16,
         41.25
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 1.152,
       "scale": 0.92,
@@ -37880,12 +37880,12 @@
     },
     {
       "id": "prop_y0xbht4e5m",
-      "kind": "prop",
       "position": [
         117,
         0.16,
         42.25
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 2.531,
       "scale": 1.2,
@@ -37894,12 +37894,12 @@
     },
     {
       "id": "prop_zukt28ieez",
-      "kind": "prop",
       "position": [
         164,
         1.23,
         58.5
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 1.728,
       "scale": 1.27,
@@ -37908,12 +37908,12 @@
     },
     {
       "id": "prop_1p49wx4bpo",
-      "kind": "prop",
       "position": [
         163.5,
         1.14,
         56.5
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 2.147,
       "scale": 1.23,
@@ -37922,12 +37922,12 @@
     },
     {
       "id": "prop_3wackccc5g",
-      "kind": "prop",
       "position": [
         164.25,
         1.2,
         57.5
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 1.641,
       "scale": 0.99,
@@ -37936,12 +37936,12 @@
     },
     {
       "id": "prop_iom2ig61rt",
-      "kind": "prop",
       "position": [
         -125.5,
         -1.09,
         -21.75
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 0.035,
       "scale": 1.02,
@@ -37950,12 +37950,12 @@
     },
     {
       "id": "prop_79245p1ix7",
-      "kind": "prop",
       "position": [
         -126,
         -1.1,
         -21.25
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 2.182,
       "scale": 1.23,
@@ -37964,12 +37964,12 @@
     },
     {
       "id": "prop_r81do476ha",
-      "kind": "prop",
       "position": [
         -126.25,
         -1.1,
         -21.25
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -3.089,
       "scale": 1.01,
@@ -37978,12 +37978,12 @@
     },
     {
       "id": "prop_nzizhzq2sj",
-      "kind": "prop",
       "position": [
         -128.5,
         -1.12,
         -39.25
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 0.75,
       "scale": 0.92,
@@ -37992,12 +37992,12 @@
     },
     {
       "id": "prop_xocjk16i28",
-      "kind": "prop",
       "position": [
         -127.75,
         -1.11,
         -39.25
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 1.676,
       "scale": 1.28,
@@ -38006,12 +38006,12 @@
     },
     {
       "id": "prop_w1pkou18ip",
-      "kind": "prop",
       "position": [
         -128,
         -1.11,
         -40
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 2.81,
       "scale": 1.11,
@@ -38020,12 +38020,12 @@
     },
     {
       "id": "prop_g81cm9ygx8",
-      "kind": "prop",
       "position": [
         -88,
         0.48,
         -21.75
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 1.204,
       "scale": 1.24,
@@ -38034,12 +38034,12 @@
     },
     {
       "id": "prop_5ce2jie9hw",
-      "kind": "prop",
       "position": [
         -87.5,
         0.52,
         -23
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -1.117,
       "scale": 1.1,
@@ -38048,12 +38048,12 @@
     },
     {
       "id": "prop_5i8793bfg6",
-      "kind": "prop",
       "position": [
         -87.25,
         0.56,
         -22
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -1.85,
       "scale": 1.2,
@@ -38062,12 +38062,12 @@
     },
     {
       "id": "prop_hlmzbfdm9p",
-      "kind": "prop",
       "position": [
         -89.75,
         -0.18,
         -41
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -0.541,
       "scale": 0.99,
@@ -38076,12 +38076,12 @@
     },
     {
       "id": "prop_es6696fcor",
-      "kind": "prop",
       "position": [
         -89.75,
         -0.19,
         -41.25
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 2.025,
       "scale": 1.06,
@@ -38090,12 +38090,12 @@
     },
     {
       "id": "prop_kikubwtv0b",
-      "kind": "prop",
       "position": [
         -89.25,
         -0.17,
         -41
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -2.618,
       "scale": 1.02,
@@ -38104,12 +38104,12 @@
     },
     {
       "id": "prop_e88h3twgzq",
-      "kind": "prop",
       "position": [
         -126.25,
         -1.29,
         65.5
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 1.204,
       "scale": 1.19,
@@ -38118,12 +38118,12 @@
     },
     {
       "id": "prop_h28y4cjidk",
-      "kind": "prop",
       "position": [
         -126.5,
         -1.28,
         64.75
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -1.571,
       "scale": 1.15,
@@ -38132,12 +38132,12 @@
     },
     {
       "id": "prop_qojiyx59dm",
-      "kind": "prop",
       "position": [
         -126.5,
         -1.28,
         64.75
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -1.937,
       "scale": 1.27,
@@ -38146,12 +38146,12 @@
     },
     {
       "id": "prop_wmqt2epwtm",
-      "kind": "prop",
       "position": [
         -104,
         -0.84,
         58.5
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -2.758,
       "scale": 1.05,
@@ -38160,12 +38160,12 @@
     },
     {
       "id": "prop_5zn9sj1jf8",
-      "kind": "prop",
       "position": [
         -103.75,
         -0.84,
         58.5
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -2.985,
       "scale": 1.02,
@@ -38174,12 +38174,12 @@
     },
     {
       "id": "prop_4ygx4pjf3i",
-      "kind": "prop",
       "position": [
         -103,
         -0.86,
         59.25
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 1.361,
       "scale": 1.19,
@@ -38188,12 +38188,12 @@
     },
     {
       "id": "prop_foqi3tst5u",
-      "kind": "prop",
       "position": [
         -96.5,
         -0.42,
         50.25
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 1.169,
       "scale": 1.02,
@@ -38202,12 +38202,12 @@
     },
     {
       "id": "prop_fmn3w1j1dc",
-      "kind": "prop",
       "position": [
         -97.5,
         -0.48,
         51.25
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -1.222,
       "scale": 1.17,
@@ -38216,12 +38216,12 @@
     },
     {
       "id": "prop_r6po1v2gxs",
-      "kind": "prop",
       "position": [
         -98.5,
         -0.49,
         50.75
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -2.129,
       "scale": 1.23,
@@ -38230,12 +38230,12 @@
     },
     {
       "id": "prop_d98h809r4d",
-      "kind": "prop",
       "position": [
         -18.5,
         0.39,
         -41.75
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -1.082,
       "scale": 1.08,
@@ -38244,12 +38244,12 @@
     },
     {
       "id": "prop_u6yk5fe7q2",
-      "kind": "prop",
       "position": [
         -19,
         0.12,
         -41
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 0.75,
       "scale": 1.07,
@@ -38258,12 +38258,12 @@
     },
     {
       "id": "prop_bq8n1br8d4",
-      "kind": "prop",
       "position": [
         -18.25,
         0.38,
         -41.25
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -1.344,
       "scale": 1.29,
@@ -38272,12 +38272,12 @@
     },
     {
       "id": "prop_kh7nv8p0xn",
-      "kind": "prop",
       "position": [
         5.25,
         -0.04,
         -37.75
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 3.002,
       "scale": 1,
@@ -38286,12 +38286,12 @@
     },
     {
       "id": "prop_2d2ka63i6n",
-      "kind": "prop",
       "position": [
         5.5,
         -0.05,
         -37.75
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 0.768,
       "scale": 1.05,
@@ -38300,12 +38300,12 @@
     },
     {
       "id": "prop_qc2sune5me",
-      "kind": "prop",
       "position": [
         4.25,
         -0.01,
         -37.5
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -2.566,
       "scale": 1.22,
@@ -38314,12 +38314,12 @@
     },
     {
       "id": "prop_6jt6ek1n39",
-      "kind": "prop",
       "position": [
         8,
         -0.44,
         -23.25
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -0.017,
       "scale": 1.03,
@@ -38328,12 +38328,12 @@
     },
     {
       "id": "prop_0844fi8t8u",
-      "kind": "prop",
       "position": [
         9,
         -0.45,
         -24.25
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 1.815,
       "scale": 1.18,
@@ -38342,12 +38342,12 @@
     },
     {
       "id": "prop_1p3z169tpx",
-      "kind": "prop",
       "position": [
         8,
         -0.44,
         -24
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 1.484,
       "scale": 0.99,
@@ -38356,12 +38356,12 @@
     },
     {
       "id": "prop_logzgpqcpu",
-      "kind": "prop",
       "position": [
         -42,
         0.36,
         15.75
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 1.134,
       "scale": 1.2,
@@ -38370,12 +38370,12 @@
     },
     {
       "id": "prop_nw8938br2w",
-      "kind": "prop",
       "position": [
         -41.25,
         0.36,
         15
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": 2.426,
       "scale": 1.12,
@@ -38384,12 +38384,12 @@
     },
     {
       "id": "prop_lmbbdw4nn6",
-      "kind": "prop",
       "position": [
         -40.75,
         0.34,
         15.75
       ],
+      "kind": "prop",
       "model": "env.fern.bracken",
       "yaw": -2.339,
       "scale": 1.19,
@@ -38398,12 +38398,12 @@
     },
     {
       "id": "prop_jzumfon704",
-      "kind": "prop",
       "position": [
         -116.25,
         -0.24,
         -55.5
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -2.705,
       "scale": 0.83,
@@ -38412,12 +38412,12 @@
     },
     {
       "id": "prop_fcyrec2119",
-      "kind": "prop",
       "position": [
         -115.5,
         -0.23,
         -55.5
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 0.297,
       "scale": 0.94,
@@ -38426,12 +38426,12 @@
     },
     {
       "id": "prop_xl03sr76qf",
-      "kind": "prop",
       "position": [
         -114.75,
         -0.22,
         -55.5
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 0.506,
       "scale": 0.87,
@@ -38440,12 +38440,12 @@
     },
     {
       "id": "prop_eczqiy6xw6",
-      "kind": "prop",
       "position": [
         -113.5,
         -0.22,
         -55.5
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 2.635,
       "scale": 1.01,
@@ -38454,12 +38454,12 @@
     },
     {
       "id": "prop_836n3kl6zw",
-      "kind": "prop",
       "position": [
         -111.75,
         -0.22,
         -55.5
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 2.059,
       "scale": 1.18,
@@ -38468,12 +38468,12 @@
     },
     {
       "id": "prop_iv1cojoims",
-      "kind": "prop",
       "position": [
         -104,
         -0.2,
         -55.5
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.297,
       "scale": 1.01,
@@ -38482,12 +38482,12 @@
     },
     {
       "id": "prop_edy469bhqa",
-      "kind": "prop",
       "position": [
         -102.5,
         -0.2,
         -55.5
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 0.244,
       "scale": 1.14,
@@ -38496,12 +38496,12 @@
     },
     {
       "id": "prop_f7h4utz8sk",
-      "kind": "prop",
       "position": [
         -101.5,
         -0.19,
         -55.5
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -1.1,
       "scale": 1.11,
@@ -38510,12 +38510,12 @@
     },
     {
       "id": "prop_8kydwi9uz5",
-      "kind": "prop",
       "position": [
         -100,
         -0.19,
         -55.5
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 0.384,
       "scale": 0.87,
@@ -38524,12 +38524,12 @@
     },
     {
       "id": "prop_pvns66j77a",
-      "kind": "prop",
       "position": [
         -99,
         -0.19,
         -55.5
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.471,
       "scale": 1.03,
@@ -38538,12 +38538,12 @@
     },
     {
       "id": "prop_4of0f4y0z1",
-      "kind": "prop",
       "position": [
         -125,
         -0.73,
         -56
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 2.251,
       "scale": 0.93,
@@ -38552,12 +38552,12 @@
     },
     {
       "id": "prop_r5ge3sosc0",
-      "kind": "prop",
       "position": [
         -124,
         -0.65,
         -56
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -1.449,
       "scale": 1.21,
@@ -38566,12 +38566,12 @@
     },
     {
       "id": "prop_22tqkm2jy4",
-      "kind": "prop",
       "position": [
         -123,
         -0.56,
         -56
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -3.089,
       "scale": 0.93,
@@ -38580,12 +38580,12 @@
     },
     {
       "id": "prop_g9pw6mu3gy",
-      "kind": "prop",
       "position": [
         -122,
         -0.45,
         -56
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.332,
       "scale": 1.09,
@@ -38594,12 +38594,12 @@
     },
     {
       "id": "prop_u2wws4dpv0",
-      "kind": "prop",
       "position": [
         -137.5,
         -0.07,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -2.269,
       "scale": 0.81,
@@ -38608,12 +38608,12 @@
     },
     {
       "id": "prop_xugju3iq2w",
-      "kind": "prop",
       "position": [
         -132.75,
         -0.07,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.611,
       "scale": 0.93,
@@ -38622,12 +38622,12 @@
     },
     {
       "id": "prop_ie7c4lyte4",
-      "kind": "prop",
       "position": [
         -130,
         -0.07,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 1.309,
       "scale": 1.11,
@@ -38636,12 +38636,12 @@
     },
     {
       "id": "prop_nl2n16p05r",
-      "kind": "prop",
       "position": [
         -125.75,
         -0.07,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 0.419,
       "scale": 1.12,
@@ -38650,12 +38650,12 @@
     },
     {
       "id": "prop_misqbwdlq5",
-      "kind": "prop",
       "position": [
         -122.25,
         -0.07,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.436,
       "scale": 1.22,
@@ -38664,12 +38664,12 @@
     },
     {
       "id": "prop_979tvsnv7g",
-      "kind": "prop",
       "position": [
         -119.25,
         -0.07,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -1.431,
       "scale": 1.24,
@@ -38678,12 +38678,12 @@
     },
     {
       "id": "prop_bk7ahug0xq",
-      "kind": "prop",
       "position": [
         -113.5,
         -0.07,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 2.339,
       "scale": 1.16,
@@ -38692,12 +38692,12 @@
     },
     {
       "id": "prop_986x2gzmiz",
-      "kind": "prop",
       "position": [
         -110.5,
         -0.07,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 1.047,
       "scale": 1.08,
@@ -38706,12 +38706,12 @@
     },
     {
       "id": "prop_4od9wf3nsi",
-      "kind": "prop",
       "position": [
         -107.25,
         -0.07,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 1.571,
       "scale": 1.19,
@@ -38720,12 +38720,12 @@
     },
     {
       "id": "prop_wv5kz75juh",
-      "kind": "prop",
       "position": [
         -102,
         -0.07,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -1.815,
       "scale": 0.9,
@@ -38734,12 +38734,12 @@
     },
     {
       "id": "prop_ct549agln7",
-      "kind": "prop",
       "position": [
         -98.75,
         -0.07,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -1.92,
       "scale": 1.12,
@@ -38748,12 +38748,12 @@
     },
     {
       "id": "prop_mxu8r68nxw",
-      "kind": "prop",
       "position": [
         -95.25,
         -0.07,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 2.321,
       "scale": 0.83,
@@ -38762,12 +38762,12 @@
     },
     {
       "id": "prop_2xz26l0jee",
-      "kind": "prop",
       "position": [
         -92.5,
         -0.07,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 0.541,
       "scale": 1.16,
@@ -38776,12 +38776,12 @@
     },
     {
       "id": "prop_chulzexxa7",
-      "kind": "prop",
       "position": [
         -88,
         -0.07,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -2.426,
       "scale": 0.88,
@@ -38790,12 +38790,12 @@
     },
     {
       "id": "prop_mvg72wxakb",
-      "kind": "prop",
       "position": [
         -84.5,
         -0.07,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 2.897,
       "scale": 0.83,
@@ -38804,12 +38804,12 @@
     },
     {
       "id": "prop_5okipazm52",
-      "kind": "prop",
       "position": [
         -80,
         -0.07,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 1.92,
       "scale": 0.8,
@@ -38818,12 +38818,12 @@
     },
     {
       "id": "prop_g9dfp8efxt",
-      "kind": "prop",
       "position": [
         -42.5,
         -0.02,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.262,
       "scale": 0.94,
@@ -38832,12 +38832,12 @@
     },
     {
       "id": "prop_qg75b2nzxy",
-      "kind": "prop",
       "position": [
         -36.5,
         -0.02,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -1.222,
       "scale": 0.87,
@@ -38846,12 +38846,12 @@
     },
     {
       "id": "prop_cflnopqa6p",
-      "kind": "prop",
       "position": [
         -32.5,
         -0.02,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -1.326,
       "scale": 0.92,
@@ -38860,12 +38860,12 @@
     },
     {
       "id": "prop_mwpl9rd9nh",
-      "kind": "prop",
       "position": [
         -31,
         -0.02,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.524,
       "scale": 1.22,
@@ -38874,12 +38874,12 @@
     },
     {
       "id": "prop_qt3zpzvu1w",
-      "kind": "prop",
       "position": [
         -25.25,
         -0.02,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 0.332,
       "scale": 1.12,
@@ -38888,12 +38888,12 @@
     },
     {
       "id": "prop_uoekif0n37",
-      "kind": "prop",
       "position": [
         -23,
         -0.02,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -1.606,
       "scale": 1.16,
@@ -38902,12 +38902,12 @@
     },
     {
       "id": "prop_fl6m0pjl2a",
-      "kind": "prop",
       "position": [
         -17,
         -0.02,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 2.862,
       "scale": 0.87,
@@ -38916,12 +38916,12 @@
     },
     {
       "id": "prop_50rwwrkuam",
-      "kind": "prop",
       "position": [
         -14,
         -0.02,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -3.054,
       "scale": 0.84,
@@ -38930,12 +38930,12 @@
     },
     {
       "id": "prop_rjhs69yrt7",
-      "kind": "prop",
       "position": [
         -11,
         -0.02,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 2.025,
       "scale": 0.88,
@@ -38944,12 +38944,12 @@
     },
     {
       "id": "prop_1kb5jfydpc",
-      "kind": "prop",
       "position": [
         -5.5,
         -0.02,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 2.618,
       "scale": 1.09,
@@ -38958,12 +38958,12 @@
     },
     {
       "id": "prop_q67tkmrjml",
-      "kind": "prop",
       "position": [
         -2.25,
         -0.02,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 1.152,
       "scale": 0.81,
@@ -38972,12 +38972,12 @@
     },
     {
       "id": "prop_bslbmcwu2j",
-      "kind": "prop",
       "position": [
         2.25,
         -0.02,
         -86
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.017,
       "scale": 0.96,
@@ -38986,12 +38986,12 @@
     },
     {
       "id": "prop_yti9qmd6cc",
-      "kind": "prop",
       "position": [
         119.25,
         0.12,
         2
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 1.187,
       "scale": 0.84,
@@ -39000,12 +39000,12 @@
     },
     {
       "id": "prop_0eexnhqplt",
-      "kind": "prop",
       "position": [
         126,
         0.12,
         2
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.384,
       "scale": 1.16,
@@ -39014,12 +39014,12 @@
     },
     {
       "id": "prop_ta681jre8f",
-      "kind": "prop",
       "position": [
         132.25,
         0.12,
         2
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 1.047,
       "scale": 0.82,
@@ -39028,12 +39028,12 @@
     },
     {
       "id": "prop_v0evrbkv3d",
-      "kind": "prop",
       "position": [
         135.25,
         0.12,
         2
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -2.042,
       "scale": 0.92,
@@ -39042,12 +39042,12 @@
     },
     {
       "id": "prop_s7m460vhdq",
-      "kind": "prop",
       "position": [
         141.5,
         0.13,
         2
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.384,
       "scale": 1.22,
@@ -39056,12 +39056,12 @@
     },
     {
       "id": "prop_we63jiizhc",
-      "kind": "prop",
       "position": [
         146.75,
         0.13,
         2
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -1.885,
       "scale": 0.82,
@@ -39070,12 +39070,12 @@
     },
     {
       "id": "prop_6k1ty1ersy",
-      "kind": "prop",
       "position": [
         151.25,
         0.12,
         2
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 0.087,
       "scale": 0.9,
@@ -39084,12 +39084,12 @@
     },
     {
       "id": "prop_9lyh32xmr7",
-      "kind": "prop",
       "position": [
         154.5,
         0.13,
         2
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.122,
       "scale": 1.01,
@@ -39098,12 +39098,12 @@
     },
     {
       "id": "prop_6ytggo590p",
-      "kind": "prop",
       "position": [
         161.5,
         0.13,
         2
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 2.356,
       "scale": 0.81,
@@ -39112,12 +39112,12 @@
     },
     {
       "id": "prop_d7ih90o93v",
-      "kind": "prop",
       "position": [
         113.75,
         0.17,
         30
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -1.955,
       "scale": 1.2,
@@ -39126,12 +39126,12 @@
     },
     {
       "id": "prop_vlxoohveeg",
-      "kind": "prop",
       "position": [
         118.75,
         0.17,
         30
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 0.262,
       "scale": 1.12,
@@ -39140,12 +39140,12 @@
     },
     {
       "id": "prop_c5iq2husiu",
-      "kind": "prop",
       "position": [
         122.25,
         0.14,
         30
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 0.803,
       "scale": 0.85,
@@ -39154,12 +39154,12 @@
     },
     {
       "id": "prop_fg22svk85d",
-      "kind": "prop",
       "position": [
         128.25,
         0.13,
         30
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.733,
       "scale": 1.08,
@@ -39168,12 +39168,12 @@
     },
     {
       "id": "prop_2auf4055q9",
-      "kind": "prop",
       "position": [
         130.5,
         0.15,
         30
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 2.164,
       "scale": 0.83,
@@ -39182,12 +39182,12 @@
     },
     {
       "id": "prop_ykgxcunj2b",
-      "kind": "prop",
       "position": [
         136.75,
         0.16,
         30
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 2.932,
       "scale": 0.95,
@@ -39196,12 +39196,12 @@
     },
     {
       "id": "prop_v2zawxpsw4",
-      "kind": "prop",
       "position": [
         140.75,
         0.15,
         30
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.297,
       "scale": 0.93,
@@ -39210,12 +39210,12 @@
     },
     {
       "id": "prop_yz8b2gbxud",
-      "kind": "prop",
       "position": [
         145.75,
         0.13,
         30
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.96,
       "scale": 1.11,
@@ -39224,12 +39224,12 @@
     },
     {
       "id": "prop_xgvi3uco6z",
-      "kind": "prop",
       "position": [
         -185,
         -1.13,
         32.5
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 0.628,
       "scale": 0.89,
@@ -39238,12 +39238,12 @@
     },
     {
       "id": "prop_nfu826ae9i",
-      "kind": "prop",
       "position": [
         -185,
         -1.12,
         25.75
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 1.414,
       "scale": 1.2,
@@ -39252,17 +39252,193 @@
     },
     {
       "id": "prop_ihwnyq8svr",
-      "kind": "prop",
       "position": [
         -185,
         -1.12,
         16
       ],
+      "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.768,
       "scale": 1.09,
       "solid": true,
       "tint": null
+    },
+    {
+      "id": "block_dp59zd9x7j",
+      "kind": "block",
+      "position": [
+        -175.3,
+        -1.32,
+        24
+      ],
+      "yaw": 0,
+      "size": [
+        3.4,
+        1.25,
+        0.36
+      ],
+      "material": "core.pbr_collegiate_rubble",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_pyzq1hocj5",
+      "kind": "block",
+      "position": [
+        -175.3,
+        -0.07,
+        24
+      ],
+      "yaw": 0,
+      "size": [
+        3.48,
+        0.1,
+        0.46
+      ],
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_i8wwzqgnsn",
+      "kind": "block",
+      "position": [
+        -175.3,
+        -1.32,
+        23.55
+      ],
+      "yaw": 0,
+      "size": [
+        3.4,
+        0.55,
+        0.54
+      ],
+      "material": "core.pbr_collegiate_rubble",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_qbxiaaql7o",
+      "kind": "block",
+      "position": [
+        -175.3,
+        -0.77,
+        23.54
+      ],
+      "yaw": 0,
+      "size": [
+        3.48,
+        0.1,
+        0.6
+      ],
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_kn1qookwz8",
+      "kind": "block",
+      "position": [
+        -176.1,
+        -1.32,
+        -25.8
+      ],
+      "yaw": 0,
+      "size": [
+        3.4,
+        1.25,
+        0.36
+      ],
+      "material": "core.pbr_collegiate_rubble",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_5mfa6ynxqh",
+      "kind": "block",
+      "position": [
+        -176.1,
+        -0.07,
+        -25.8
+      ],
+      "yaw": 0,
+      "size": [
+        3.48,
+        0.1,
+        0.46
+      ],
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_yyh7iapelq",
+      "kind": "block",
+      "position": [
+        -176.1,
+        -1.32,
+        -25.35
+      ],
+      "yaw": 0,
+      "size": [
+        3.4,
+        0.55,
+        0.54
+      ],
+      "material": "core.pbr_collegiate_rubble",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_wtrhgmfi51",
+      "kind": "block",
+      "position": [
+        -176.1,
+        -0.77,
+        -25.34
+      ],
+      "yaw": 0,
+      "size": [
+        3.48,
+        0.1,
+        0.6
+      ],
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
     }
   ],
   "factions": [],
