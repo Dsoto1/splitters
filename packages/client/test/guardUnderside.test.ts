@@ -110,7 +110,8 @@ const WEAPONS = fileURLToPath(new URL('../../../content/weapons/', import.meta.u
 const longGuns = readdirSync(WEAPONS)
   .filter((f) => f.endsWith('.json') && f !== 'families.json')
   .map((f) => JSON.parse(readFileSync(WEAPONS + f, 'utf8')) as { id?: string; view?: { model?: string; hold?: WeaponHold } })
-  .filter((w) => w.view?.hold?.style === 'long' && w.view.hold.support && w.view.model);
+  // (A gun with a front handle of its own is held by that: frontHandle.test.ts.)
+  .filter((w) => w.view?.hold?.style === 'long' && w.view.hold.support && !w.view.hold.foregrip && w.view.model);
 
 describe('every long gun has a handguard under its support point for the support hand (third person)', () => {
   it('lists the long guns', () => expect(longGuns.length).toBeGreaterThan(15));

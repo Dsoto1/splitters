@@ -1,6 +1,6 @@
 /**
  * The support hand on a long gun's front handle (owner, 2026-12-30: it cupped the handguard behind a fitted foregrip, by
- * the magazine): a fist round the handle in every attachment kind that is one, and round the Submachine Gun's own.
+ * the magazine): a fist round the handle in every attachment kind that is one, and round a gun's own (the Submachine Gun's).
  * A rig of plain joints (no measured frame), the gun placed where the arms reach.
  */
 import { describe, expect, it } from 'vitest';
@@ -64,7 +64,7 @@ function held(hold: WeaponHold) {
 
 const rifle = getWeapon('core.rifle');
 const fitted = (id: string) => holdWith(rifle, rifle.view.hold, undefined, { underbarrel: { ...ATTACHMENT_KINDS[id]!, id } });
-const HANDLES: [string, WeaponHold][] = [...['foregrip', 'titangrip', 'angledgrip'].map((id): [string, WeaponHold] => [id, fitted(id)]), ["the Submachine Gun's own", getWeapon('core.smg').view.hold]];
+const HANDLES: [string, WeaponHold][] = [...['foregrip', 'titangrip', 'angledgrip'].map((id): [string, WeaponHold] => [id, fitted(id)]), ...['smg', 'rockets', 'swarm', 'flak'].map((id): [string, WeaponHold] => [`the ${id}'s own`, getWeapon(`core.${id}`).view.hold])];
 
 describe('the support hand on a front handle', () => {
   for (const [name, hold] of HANDLES) {
@@ -74,7 +74,7 @@ describe('the support hand on a front handle', () => {
       expect(Vector3.Dot(at('pinky_01_l').subtract(at('index_01_l')).normalize(), down)).toBeGreaterThan(0.85);
       // The palm on the handle's left, at its height.
       expect(palm.x).toBeLessThan(middle.x);
-      expect(Vector3.Distance(palm, middle)).toBeLessThan(0.07);
+      expect(Vector3.Distance(palm, middle)).toBeLessThan(0.055 + hold.foregrip!.half[1]);
       expect(Math.abs(Vector3.Dot(palm.subtract(middle), down))).toBeLessThan(0.03);
       // The fingers go on ahead of it, then round to its right.
       expect(at('middle_02_l').z).toBeGreaterThan(middle.z);
