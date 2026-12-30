@@ -1,37 +1,37 @@
 {
-  "$comment": "Tile Trigger · NEW-CHARACTERS · Toys and Animalia. The owner approved these five original portraits by Astra using OpenAI image generation. The keys are proposed playable IDs for Lane A. Match by model label and rename the keys and files together if the roster uses different IDs. SHA-256 covers each original PNG. Suggested Collection crops use CSS percentages [x, y, width]. The from value marks the left edge of the face as a percentage of canvas width.",
+  "$comment": "Tile Trigger · NEW-CHARACTERS · Toys and Animalia. The owner approved these five original portraits by Astra using OpenAI image generation. The keys match Lane A’s TOYS-ANIMALIA playable IDs. Use the owner’s display names in place of the working names. SHA-256 covers each original PNG. Suggested Collection crops use CSS percentages [x, y, width]. The from value marks the left edge of the face as a percentage of canvas width.",
   "characters": {
-    "core.billy": {
+    "core.rustydoll": {
       "name": "Billy FunFun",
       "category": "toys",
       "toyLine": "FunFun Dolls",
       "modelLabel": "ts_cynthia_boy_doll"
     },
-    "core.suzy": {
+    "core.tatterdoll": {
       "name": "Suzy FunFun",
       "category": "toys",
       "toyLine": "FunFun Dolls",
       "modelLabel": "ts_cynthia_doll"
     },
-    "core.harlow": {
+    "core.terrier": {
       "name": "Harlow Barksdale",
       "category": "animals",
       "modelLabel": "ts_harlem_terrier_15k"
     },
-    "core.dee": {
+    "core.poodle": {
       "name": "Dee Bellylaff",
       "category": "animals",
       "modelLabel": "ts_poodle_comedian"
     },
-    "core.tonkazan": {
+    "core.sumopig": {
       "name": "Tonkazan",
       "category": "animals",
       "modelLabel": "ts_sumo_pig"
     }
   },
   "looks": {
-    "core.billy": {
-      "file": "core.billy.png",
+    "core.rustydoll": {
+      "file": "core.rustydoll.png",
       "sha256": "92fc4bac10a659572a1ad5718bbc8779bd18c1fa521f6079b4ae1c1964cec707",
       "bytes": 2559870,
       "width": 1672,
@@ -54,8 +54,8 @@
         175.68
       ]
     },
-    "core.suzy": {
-      "file": "core.suzy.png",
+    "core.tatterdoll": {
+      "file": "core.tatterdoll.png",
       "sha256": "995d48fdba2b6d09fe8526145b5a1010978058d54b185f56a88152bfa084f9b5",
       "bytes": 2496473,
       "width": 1672,
@@ -78,8 +78,8 @@
         182.97
       ]
     },
-    "core.harlow": {
-      "file": "core.harlow.png",
+    "core.terrier": {
+      "file": "core.terrier.png",
       "sha256": "e4a13a20fa3ad4d1c6b23980e34387462517f56753545c87b1b0764cbb3356db",
       "bytes": 2482121,
       "width": 1672,
@@ -102,8 +102,8 @@
         210.36
       ]
     },
-    "core.dee": {
-      "file": "core.dee.png",
+    "core.poodle": {
+      "file": "core.poodle.png",
       "sha256": "fcf8004de65c09fda0471d01fea5fd29bf2249578d6b2fde5140dc1b58c768dd",
       "bytes": 2311587,
       "width": 1672,
@@ -126,8 +126,8 @@
         177.61
       ]
     },
-    "core.tonkazan": {
-      "file": "core.tonkazan.png",
+    "core.sumopig": {
+      "file": "core.sumopig.png",
       "sha256": "81e765dbcb85afb167b94c2a583180c7829b1025f1fd11122b3404f3c505e843",
       "bytes": 2701980,
       "width": 1672,
