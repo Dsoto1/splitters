@@ -21,11 +21,11 @@
     ],
     "release": {
       "mapId": "m_tqonszbqjn5i6g6u",
-      "versionId": "v_mbbhyl3gzpsd65ev",
+      "versionId": "v_qaw4nid6lkfflakn",
       "revision": 11,
-      "contentHash": "sha256:8d2795c11372784ff2592a7ae8fede102b51191334d61bb1c138529bbe6e9384",
+      "contentHash": "sha256:4c732afd5ff055b4352fdaba529fdc202f77762d26f6ff38cfa2dbfa1d3b3754",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-30T20:07:12.764Z"
+      "releasedAt": "2026-12-30T20:27:09.544Z"
     },
     "category": "modern"
   },
@@ -5024,14 +5024,7 @@
       "startOpen": false,
       "locked": false,
       "auto": false,
-      "style": "entrance",
-      "parts": {
-        "finish": "oak",
-        "handle": "knob",
-        "hinges": "plain",
-        "metal": "brass",
-        "threshold": "wood"
-      }
+      "style": "painted"
     },
     {
       "id": "pane_010",
@@ -5158,14 +5151,7 @@
       "startOpen": false,
       "locked": false,
       "auto": false,
-      "style": "entrance",
-      "parts": {
-        "finish": "dark",
-        "handle": "knob",
-        "hinges": "plain",
-        "metal": "brass",
-        "threshold": "wood"
-      }
+      "style": "painted"
     },
     {
       "id": "pane_018",
@@ -5376,14 +5362,7 @@
       "startOpen": false,
       "locked": false,
       "auto": false,
-      "style": "entrance",
-      "parts": {
-        "finish": "weathered",
-        "handle": "knob",
-        "hinges": "plain",
-        "metal": "iron",
-        "threshold": "wood"
-      }
+      "style": "painted"
     },
     {
       "id": "pane_032",
@@ -5524,14 +5503,7 @@
       "startOpen": false,
       "locked": false,
       "auto": false,
-      "style": "entrance",
-      "parts": {
-        "finish": "oak",
-        "handle": "knob",
-        "hinges": "plain",
-        "metal": "brass",
-        "threshold": "wood"
-      }
+      "style": "painted"
     },
     {
       "id": "pane_041",
@@ -5658,14 +5630,7 @@
       "startOpen": false,
       "locked": false,
       "auto": false,
-      "style": "entrance",
-      "parts": {
-        "finish": "dark",
-        "handle": "knob",
-        "hinges": "plain",
-        "metal": "brass",
-        "threshold": "wood"
-      }
+      "style": "painted"
     },
     {
       "id": "block_043",

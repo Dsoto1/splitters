@@ -52,10 +52,18 @@ no wall was cut. Bots: 12 v 12 team deathmatch, four minutes, seed 1, today's ma
 |---|---|---|---|
 | Sandfall Colosseum | 16 oak street doors by hand | 0 (0): the bots stay in the arena | 0 (0) |
 | Dustwater | the saloon doors by hand | 19 (20) | 1 (31) |
-| Maple Court | five house doors: Oak entrance, plain hinges, a knob, in three finishes; the liquor store: Gym door, grey. By hand, where sliding steel stood | 204 (216) | 5 (69) |
+| Maple Court | five house doors: the Painted door (double, panelled, soft green, white frame); the liquor store: Gym door, grey | 242 (216) | 5 (69) |
+| Glasswork Office | six Gym doors, grey (glazed, push bars) | 259 (224) | 6 (99) |
+| Flatpack Depot | entrance, two exits, staff and yard door: Gym doors, grey; the entrance opens outwards only (a trolley stands inside) | 37 (36) | 5 (28) |
+| Grand Marquee | three front doors: Gym doors, maroon with brass; the six the rules shut stay | 0 (0) | 1 (2) |
+| Serene City | the warden's office: Gym door, grey; blast doors and vault stay | 4 (6) | 1 (6) |
 
-Maple Court over seeds 1 to 4 (22 minutes each way): 1 bot stood 5 s near a door, 4 did with the sliding ones; each was chasing or in cover,
-the door open. **Clear opening:** 2.80 m where the sliding steel left 3.00 m: a swinging leaf stands 10 cm inside its frame on each
-side, and none of our swinging doors leaves the whole 3 m (Chapel 2.92, Arched 2.88, but they need another doorway).
-Pictures, today's left of each pair: [High](2026-12-30-doors-by-hand/maple_court-high.jpg), [Low](2026-12-30-doors-by-hand/maple_court-low.jpg)
-(a house from inside, outside and open; the store from inside, outside and open).
+From Maple Court on, sliding steel stood there. Bots standing 5 s near a door: Maple Court over five seeds 5 (5), nearly always an open one;
+the others 3 (6) in all in one match. **Clear opening:** 2.80 m (Painted: 2.79) where sliding steel left 3.00 m, agreed with the lead: a swinging leaf
+takes its own thickness and frame. The Painted door has one colour; the kit has no other plain double door for a 3 m doorway.
+Compared as played, each map differs from before in these doors alone: same places, walls, props and lights.
+
+Pictures, today's left of each pair (from both sides shut, and open), High: [Maple Court](2026-12-30-doors-by-hand/maple_court-high.jpg),
+[Glasswork Office](2026-12-30-doors-by-hand/glasswork_office-high.jpg), [Flatpack Depot](2026-12-30-doors-by-hand/flatpack_depot-high.jpg),
+[Grand Marquee](2026-12-30-doors-by-hand/grand_marquee-high.jpg), [Serene City](2026-12-30-doors-by-hand/serene_city-high.jpg); Low, all five:
+[houses-low](2026-12-30-doors-by-hand/houses-low.jpg).
