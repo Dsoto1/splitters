@@ -1,0 +1,54 @@
+35 deg, walk, same, round trip 67 ms: host's body up to 15.4 m, on the player's screen 15.4 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+35 deg, walk, same, round trip 133 ms: host's body up to 15.4 m, on the player's screen 15.4 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+35 deg, walk, same, round trip 233 ms: host's body up to 15.4 m, on the player's screen 15.4 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+35 deg, hold, same, round trip 67 ms: host's body up to 16.6 m, on the player's screen 16.6 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+35 deg, hold, same, round trip 133 ms: host's body up to 16.6 m, on the player's screen 16.6 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+35 deg, hold, same, round trip 233 ms: host's body up to 16.6 m, on the player's screen 16.6 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+35 deg, walk, new host, old player, round trip 67 ms: host's body up to 15.4 m, on the player's screen 15.4 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+35 deg, walk, new host, old player, round trip 133 ms: host's body up to 15.4 m, on the player's screen 15.4 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+35 deg, walk, new host, old player, round trip 233 ms: host's body up to 15.4 m, on the player's screen 15.4 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+35 deg, hold, new host, old player, round trip 67 ms: host's body up to 16.6 m, on the player's screen 16.6 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+35 deg, hold, new host, old player, round trip 133 ms: host's body up to 16.6 m, on the player's screen 16.6 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+35 deg, hold, new host, old player, round trip 233 ms: host's body up to 16.6 m, on the player's screen 16.6 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+35 deg, walk, old host, new player, round trip 67 ms: host's body up to 15.4 m, on the player's screen 15.4 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+35 deg, walk, old host, new player, round trip 133 ms: host's body up to 15.4 m, on the player's screen 15.4 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+35 deg, walk, old host, new player, round trip 233 ms: host's body up to 15.4 m, on the player's screen 15.4 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+35 deg, hold, old host, new player, round trip 67 ms: host's body up to 16.6 m, on the player's screen 16.6 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+35 deg, hold, old host, new player, round trip 133 ms: host's body up to 16.6 m, on the player's screen 16.6 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+35 deg, hold, old host, new player, round trip 233 ms: host's body up to 16.6 m, on the player's screen 16.6 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+60 deg, walk, same, round trip 67 ms: host's body up to 0.4 m, on the player's screen 0.4 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+60 deg, walk, same, round trip 133 ms: host's body up to 0.4 m, on the player's screen 0.4 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+60 deg, walk, same, round trip 233 ms: host's body up to 0.4 m, on the player's screen 0.4 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+60 deg, hold, same, round trip 67 ms: host's body up to 1.6 m, on the player's screen 1.6 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+60 deg, hold, same, round trip 133 ms: host's body up to 1.6 m, on the player's screen 1.6 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+60 deg, hold, same, round trip 233 ms: host's body up to 1.6 m, on the player's screen 1.6 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+60 deg, walk, new host, old player, round trip 67 ms: host's body up to 0.4 m, on the player's screen 0.4 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.02 m
+60 deg, walk, new host, old player, round trip 133 ms: host's body up to 0.4 m, on the player's screen 0.4 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.02 m
+60 deg, walk, new host, old player, round trip 233 ms: host's body up to 0.4 m, on the player's screen 0.5 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.02 m
+60 deg, hold, new host, old player, round trip 67 ms: host's body up to 1.6 m, on the player's screen 2.2 m; eased corrections 27.0/s, jumps 0.0/s, largest 0.21 m
+60 deg, hold, new host, old player, round trip 133 ms: host's body up to 1.6 m, on the player's screen 2.5 m; eased corrections 26.6/s, jumps 0.0/s, largest 0.18 m
+60 deg, hold, new host, old player, round trip 233 ms: host's body up to 1.6 m, on the player's screen 2.7 m; eased corrections 26.1/s, jumps 0.0/s, largest 0.10 m
+60 deg, walk, old host, new player, round trip 67 ms: host's body up to 3.9 m, on the player's screen 3.9 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.02 m
+60 deg, walk, old host, new player, round trip 133 ms: host's body up to 3.9 m, on the player's screen 3.8 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.02 m
+60 deg, walk, old host, new player, round trip 233 ms: host's body up to 3.9 m, on the player's screen 3.8 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.02 m
+60 deg, hold, old host, new player, round trip 67 ms: host's body up to 17.3 m, on the player's screen 17.9 m; eased corrections 26.1/s, jumps 0.0/s, largest 0.61 m
+60 deg, hold, old host, new player, round trip 133 ms: host's body up to 17.3 m, on the player's screen 18.2 m; eased corrections 24.1/s, jumps 1.6/s, largest 1.16 m
+60 deg, hold, old host, new player, round trip 233 ms: host's body up to 17.3 m, on the player's screen 18.5 m; eased corrections 23.4/s, jumps 1.9/s, largest 1.82 m
+75 deg, walk, same, round trip 67 ms: host's body up to 0.4 m, on the player's screen 0.4 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+75 deg, walk, same, round trip 133 ms: host's body up to 0.4 m, on the player's screen 0.4 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+75 deg, walk, same, round trip 233 ms: host's body up to 0.4 m, on the player's screen 0.4 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+75 deg, hold, same, round trip 67 ms: host's body up to 1.5 m, on the player's screen 1.5 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+75 deg, hold, same, round trip 133 ms: host's body up to 1.5 m, on the player's screen 1.5 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+75 deg, hold, same, round trip 233 ms: host's body up to 1.5 m, on the player's screen 1.5 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.00 m
+75 deg, walk, new host, old player, round trip 67 ms: host's body up to 0.4 m, on the player's screen 0.4 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.02 m
+75 deg, walk, new host, old player, round trip 133 ms: host's body up to 0.4 m, on the player's screen 0.4 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.02 m
+75 deg, walk, new host, old player, round trip 233 ms: host's body up to 0.4 m, on the player's screen 0.5 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.02 m
+75 deg, hold, new host, old player, round trip 67 ms: host's body up to 1.5 m, on the player's screen 2.2 m; eased corrections 25.9/s, jumps 0.0/s, largest 0.21 m
+75 deg, hold, new host, old player, round trip 133 ms: host's body up to 1.5 m, on the player's screen 2.5 m; eased corrections 25.6/s, jumps 0.0/s, largest 0.17 m
+75 deg, hold, new host, old player, round trip 233 ms: host's body up to 1.5 m, on the player's screen 2.9 m; eased corrections 25.3/s, jumps 0.0/s, largest 0.10 m
+75 deg, walk, old host, new player, round trip 67 ms: host's body up to 3.9 m, on the player's screen 3.9 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.02 m
+75 deg, walk, old host, new player, round trip 133 ms: host's body up to 3.9 m, on the player's screen 3.8 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.02 m
+75 deg, walk, old host, new player, round trip 233 ms: host's body up to 3.9 m, on the player's screen 3.8 m; eased corrections 0.0/s, jumps 0.0/s, largest 0.02 m
+75 deg, hold, old host, new player, round trip 67 ms: host's body up to 15.3 m, on the player's screen 15.3 m; eased corrections 1.0/s, jumps 0.0/s, largest 0.60 m
+75 deg, hold, old host, new player, round trip 133 ms: host's body up to 15.3 m, on the player's screen 15.3 m; eased corrections 0.0/s, jumps 1.0/s, largest 0.98 m
+75 deg, hold, old host, new player, round trip 233 ms: host's body up to 15.3 m, on the player's screen 15.3 m; eased corrections 0.0/s, jumps 1.0/s, largest 1.38 m

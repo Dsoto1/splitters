@@ -43,7 +43,7 @@ index ca447741d4..eb84c68b55 100644
      }
      // (Kept through the tick that lands; used, or dropped, on the first tick that starts on the ground.)
 diff --git a/packages/shared/src/sim/moves.ts b/packages/shared/src/sim/moves.ts
-index aba2e3226f..093be0be0b 100644
+index aba2e3226f..549d45d2c8 100644
 --- a/packages/shared/src/sim/moves.ts
 +++ b/packages/shared/src/sim/moves.ts
 @@ -226,6 +226,8 @@ export function stepLean(physics: PhysicsWorld, feet: Vec3, yaw: number, stance:
@@ -51,7 +51,7 @@ index aba2e3226f..093be0be0b 100644
   * by the host and client prediction alike; none of it is on the wire.
   */
 +/** TRIAL ONLY (docs/verify/2026-12-30-slope-jump): never on main. */
-+export const TRIAL: { firm: ((p: PhysicsWorld, at: Vec3, r: number) => boolean) | null; top: ((p: PhysicsWorld, over: Vec3, down: number) => boolean) | null; creep: ((p: PhysicsWorld, at: Vec3, r: number) => boolean) | null; saw: ((what: 'jump' | 'mantle', s: { pos: Vec3; grounded: boolean }) => void) | null } = { firm: null, top: null, creep: null, saw: null };
++export const TRIAL: { firm: ((p: PhysicsWorld, at: Vec3, r: number) => boolean) | null; top: ((p: PhysicsWorld, over: Vec3, down: number, dx: number, dz: number) => boolean) | null; creep: ((p: PhysicsWorld, at: Vec3, r: number) => boolean) | null; saw: ((what: 'jump' | 'mantle', s: { pos: Vec3; grounded: boolean }) => void) | null } = { firm: null, top: null, creep: null, saw: null };
  export const JUMP_FEEL = {
    /** Ticks a press in the air is kept for the landing (0.1 s). */
    buffer: 6,
@@ -59,7 +59,7 @@ index aba2e3226f..093be0be0b 100644
    const down = physics.raycastWorld(over, { x: 0, y: -1, z: 0 }, reach + 0.05 - MANTLE.min * k * 0.5);
    if (down === null || down < 0.02) return null;
    const rise = reach + 0.05 - down;
-+  if (TRIAL.top && !TRIAL.top(physics, over, down)) return null;
++  if (TRIAL.top && !TRIAL.top(physics, over, down, fx * radius, fz * radius)) return null;
    if (rise < MANTLE.min * k || rise > reach) return null;
    // Room on top (or, for low cover, room to pass over it): a body standing just past the lip.
    const top = { x: feet.x + fx * (face + radius + 0.05), y: feet.y + rise + 0.02, z: feet.z + fz * (face + radius + 0.05) };

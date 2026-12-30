@@ -9,10 +9,12 @@ export function firm(physics: any, at: { x: number; y: number; z: number }, r: n
   return false;
 }
 
-/** Is a mantle's top (the point its own ray found, `down` under `over`) one a player can stand on? */
-export function top(physics: any, over: { x: number; y: number; z: number }, down: number): boolean {
+/** Is a mantle's top one a player can stand on: at the point its own ray found (`down` under `over`), or, past a rough lip, a body's radius further on? */
+export function top(physics: any, over: { x: number; y: number; z: number }, down: number, dx: number, dz: number): boolean {
   const hit = physics.raycastNormal({ x: over.x, y: over.y - down + 0.05, z: over.z }, DOWN, 0.2);
-  return !hit || hit.normal.y >= COS;
+  if (!hit || hit.normal.y >= COS) return true;
+  const on = physics.raycastNormal({ x: over.x + dx, y: over.y - down + 0.35, z: over.z + dz }, DOWN, 0.7);
+  return !!on && on.normal.y >= COS;
 }
 
 /** The trial's rules, one on top of the other. */
