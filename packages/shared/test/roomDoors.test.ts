@@ -10,6 +10,7 @@ const library = builtInSetPieces();
 type Door = Extract<MapEntity, { kind: 'door' }>;
 const PIECES: [piece: string, working: Record<string, string>, base?: Record<string, string>][] = [
   ['setpiece.classroom_bay', { leaves: 'working' }],
+  ['setpiece.classroom_entry_bay', { leaves: 'working' }],
 ];
 const placed = (piece: string, options: Record<string, string>): MapEntity[] => {
   const map: MapDocument = { ...makeMap([], [[60, 0, 60]]), setPieces: [{ id: 'p', piece, x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate', ...(Object.keys(options).length ? { overrides: { options } } : {}) }] };

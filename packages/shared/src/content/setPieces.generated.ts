@@ -1535,7 +1535,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
     packs: ['collegiate', 'gothic'],
     footprint: { cells: [[0, 0], [0, 1]], levels: [0, 0] },
     mirror: 'free',
-    options: [{ name: 'pennants', label: 'Pennants', choices: [{ value: 'none', label: 'None', blurb: 'Bare walls under the ceiling.' }, { value: 'north', label: 'North classroom', blurb: 'A string of pennants along the north classroom\'s hall wall and windows.' }] }],
+    options: [{ name: 'pennants', label: 'Pennants', choices: [{ value: 'none', label: 'None', blurb: 'Bare walls under the ceiling.' }, { value: 'north', label: 'North classroom', blurb: 'A string of pennants along the north classroom\'s hall wall and windows.' }] }, { name: 'leaves', label: 'Room doors', choices: [{ value: 'still', label: 'Standing open', blurb: 'Leaves that stand open and never move, as first built.' }, { value: 'working', label: 'Opened by hand', blurb: 'Working doors, open at the start: Use shuts them and opens them again. The Dorm door\'s look, 2 m wide as before.' }] }],
     ports: [
       { side: 'W', cell: [0, 0], level: 0, kind: 'opening' },
       { side: 'W', cell: [0, 1], level: 0, kind: 'opening' },
@@ -1556,7 +1556,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'block', name: 'End partition', position: [3.97, 0, -0.5], size: [0.06, 3.5, 6], material: 'core.pbr_plaster_white' },
       { kind: 'block', name: 'End partition', position: [-3.97, 0, 8.5], size: [0.06, 3.5, 6], material: 'core.pbr_plaster_white' },
       { kind: 'block', name: 'End partition', position: [3.97, 0, 8.5], size: [0.06, 3.5, 6], material: 'core.pbr_plaster_white' },
-      { kind: 'prop', model: 'kit.door.oak_open', position: [2.3, 0, 6.18], yaw: 0, scale: 1 },
+      { kind: 'prop', model: 'kit.door.oak_open', position: [2.3, 0, 6.18], yaw: 0, scale: 1, when: { leaves: 'still' } },
       { kind: 'prop', model: 'kit.table.school_desks', position: [-1.765, 0, 9.55], yaw: 1.570796, scale: 1 },
       { kind: 'prop', model: 'kit.table.school_desks', position: [-0.235, 0, 9.55], yaw: 1.570796, scale: 1 },
       { kind: 'prop', model: 'kit.table.school_desks_three_right', mirrorModel: 'kit.table.school_desks_three_left', position: [1.295, 0, 9.73], yaw: 1.570796, scale: 1 },
@@ -1568,6 +1568,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'prop', model: 'kit.seat.bench', position: [2.9, 0, -1], yaw: -1.570796, scale: 1, unbreakable: true },
       { kind: 'prop', model: 'kit.board.pennants', position: [-0.25, 2.9, 5.55], yaw: 0, scale: 1, unbreakable: true, when: { pennants: 'north' } },
       { kind: 'prop', model: 'kit.board.pennants', position: [-0.25, 2.9, 11.38], yaw: 3.141593, scale: 1, unbreakable: true, when: { pennants: 'north' } },
+      { kind: 'door', name: 'Room door', position: [2.3, 0, 5.35], yaw: 0, style: 'dorm', startOpen: true, auto: false, when: { leaves: 'working' } },
     ],
   },
   // design: St. Jasper's step 6 (PLAN 3.2 D, Wexcombe's mess hall): the room is the two cells of the bay with no wall between them (16 m across, 8 m along), so bays end to end make one long hall; the hall's ends are what it meets (a Stair End Bay's mouth). The long walls are a choice (option Long walls): arched windows (the default), a round-arched way in on one side or both, or a solid wall with the fireplace (a cold hearth of blocks: nothing burns, glows or flickers). The piers stand at the bay's west end, so a row of bays has one every 8 m. Step 7a: Main entrance north / south (the Twin arches wall style, format v49) is the hall's door from outside, two arches on a middle pier; the south banner hangs only where the south wall is not that entrance (a `when` list). The plan's floor sunk half a metre is not built (MapMaker's sunken centre is refused on the ground: no room under it); the hall is the level's 3.5 m.
