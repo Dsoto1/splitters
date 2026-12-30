@@ -8,6 +8,13 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Shops and kitchens are drawn again: shelves, market stalls, counters, checkouts, bakery and produce stands, freezers, fridges, stoves and washing machines, with goods, bread and fruit one can tell apart. Cover and size are as before.
+- St. Jasper's Military Academy: Aldergrove Hall has a new south front by the cairn: a porch with a round brick arch and oak doors between a round turret and the stair tower, a four-lobed window over it, and brick arches over the wing's windows.
+- St. Jasper's Military Academy: the three walk-in freezers in the mess hall's kitchen have steel doors that open as you walk up.
+- MapMaker: the Rose Window has a four-lobed look (quatrefoil) in a deep stone ring.
+- MapMaker: Arched Window Heads, brick arches over the paired windows of a two-floor dorm bay, on both sides or one.
+- MapMaker: the Stair End Bay with Tower has a second front, a low porch with a brick arch between a round turret and the square tower, whose top is closed with a metal cap.
+- Three new Historical characters: William Wallace, Oda Nobunaga and Wolfgang Amadeus Mozart.
+- Big fights: a fighter raising or lowering a handgun no longer has every finger worked out anew in each picture.
 - Collection and Character Select: characters stand at ease, feet a little apart with one ahead and the knees soft, instead of at attention.
 - Story: every sector is a row of mission cards with the briefing beside it, and each character stands on the card of the mission that earns it. The arrow keys walk all the cards.
 - Vex Scrapjaw now stands with the Machines in Character Select and the Collection.
@@ -25,8 +32,10 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: 11 oddments of our own (a flag on a pole, a round shield, a pipe rack, a grave mound, two skips, an old bookcase, a generator, a canister rack, a station table and a carved pumpkin), each in three looks or more.
 - MapMaker: two sturdy chairs, a washing machine, a tall open carton, a dungeon crate, a small wood fire, a station railing and a stone urn with a lid are new pieces, and two shelves have a grey look.
 - Field Medic Automaton has a new body: the red crosses are gone, its crosses are blue and white.
+- MapMaker: the ten class stones each stand in a setting of their own (field stones, brick, gravel, slate, setts and more) and no longer bring two benches; the bronze bird has feathers and a plate, the fieldstone cairn a bronze plate; new Lawn Memorial with an open book or a wreath.
 - The browser's memory clean-up after loading a big map now starts behind the loading screen instead of in the first seconds of the fight (Chrome and Edge on a computer).
 - Big matches: a crowd that comes into view at once, as at a new life, is posed over a few pictures instead of all in one, so that picture is shorter; whoever is near or aimed at goes first.
+- Walks and roads go down to the grass at their edges: lying beside one you no longer look in under it, at a dark gap.
 - MapMaker: the ground beside a floor no longer comes out a little different because of a floor far away on the map.
 - MapMaker: five new doors made of parts: Dorm, Oak entrance, Chapel (round or pointed), Gym and Utility. Pick one by its picture on the wall's card; under Parts choose its finish, handle, hinges, threshold, the way it opens and a number for its brass plate.
 - MapMaker: Repeat sets houses of any width flush. One an odd number of 4 m bays wide used to leave a gap of 4 m.
@@ -38,6 +47,7 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: Aldergrove Hall's washrooms lie in the corner on both floors, with one more cadets' room beside each, and brick paving and a planted bed lead to its entrance.
 - St. Jasper's Military Academy: new toilets in every washroom.
 - MapMaker: the Officer's End Bay is a new set piece, the dorm corner bay can hold the washroom (The corner), and a dorm room can be one piece with its open door.
+- MapMaker: a ceremonial field gun and a low stone pad with posts and chains to stand it on, each in two looks (Town & Market).
 - MapMaker: two toilets, a basin, a shower, a kitchen sink and two bathtubs of our own, each in three looks.
 - St. Jasper's Military Academy: ten class stones stand in planted beds along the central brick walk and on its lawns, each with the year and names of a class, two benches and low bushes, and six more trees.
 - St. Jasper's Military Academy: the visitor road runs on past the brick entrance to Tamarack Street, and at the gate two rows of parking bays lie along low fieldstone walls.
@@ -48,6 +58,16 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: the bare landings under the roofs have a use: two cadets' rooms, a lounge, a table to plan at and a board of honours.
 - St. Jasper's Military Academy: DeVarne Hall's third-floor landing is a study lounge, with a sofa, class photographs and a desk by the window.
 - St. Jasper's Military Academy: the mounted machine gun on DeVarne Hall's roof is gone; the sniper rifle stays.
+- St. Jasper's Military Academy: DeVarne Hall's gate tower is a whole tower on the roof too, with a room you can walk through.
+- St. Jasper's Military Academy: Wexcombe Hall's mess hall serves a meal: trays, a roast with potatoes and vegetables, bread and fruit, a menu on the wall; its kitchen has a hood, a wash sink and three walk-in freezers side by side.
+- MapMaker: a mess hall's kitchen pieces (range hood, wash sink, prep things, walk-in freezer, delivery corner), a menu board, and serving lines with a beginning and an end.
+- St. Jasper's Military Academy: Brennock Hall's stair to the roof has a low stone cover with battlements, and the empty square corner beside it is gone.
+- St. Jasper's Military Academy: ten bare rooms and landings have a use, among them a small museum over Coldbrook Gate, a trunk room and a porter's room.
+- St. Jasper's Military Academy: on Harlan Pryce Hall's second and third floor the arch is the one way from the hall to the middle landing.
+- St. Jasper's Military Academy: Heritage Court, three stone arches with the crest and two bronze plaques in the chapel's side wall, a ceremonial field gun on either side of the path to it; the two old cannons are gone.
+- MapMaker: a new set piece, Roof Tower Room, makes a tower of a front that stands before a flat-roofed hall.
+- St. Jasper's Military Academy: every class stone has a setting, seats and planting of its own, and four lawn memorials stand on open grass and by the churchyard's path.
+- MapMaker: a new set piece, Honors Wall, and two more stair heads for the Stair End Bay with a roof stair: under battlements, plain or with blind slits.
 - MapMaker: a Dorm Bay's Furniture has One piece for two rooms, half as many props for the same rooms, and a Dorm Bay End's washroom can take sinks with a mirror cabinet.
 - St. Jasper's Military Academy: King of the Hill has five more hills: in the gym, the dining hall, the library and the chapel, and on DeVarne Hall's roof.
 - St. Jasper's Military Academy: in Capture the Flag, Tide's flag stands in the gym, in the middle of the court.
@@ -64,7 +84,6 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: bots watch the campus from six look-outs on its upper floors and on DeVarne Hall's roof.
 - St. Jasper's Military Academy: on the third floor a wide open passage leads from DeVarne Hall's stair landing to Wexcombe Hall, where a single door stood.
 - St. Jasper's Military Academy: a trodden way crosses the green from the avenue to DeVarne Hall.
-- St. Jasper's Military Academy: a stone lookout stands on DeVarne Hall's roof before the Gate Tower, with steps on three sides and low battlements for cover.
 - St. Jasper's Military Academy: the pool has a shallow north end with wide steps out and a deep end under the diving board, both marked in tiles on the deck.
 - MapMaker: the Pool Hall can have a shallow and a deep end (Depth), with wide steps out, a ladder at the deep end and the depths in tiles on the deck.
 - MapMaker: the three-floor Stair End Bay can have an open passage on its top floor (Top-floor door), 6 m wide and without a door.
@@ -145,6 +164,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: an explosion upstairs left dark streaks on the walls of the room below, and one downstairs on the walls above. Its marks end at the floor, the ceiling and the next room's wall now.
 - A scorch, a pool or blood lying across grass, a path and a road is evenly dark; before, a hard-edged black block could show where they met.
 - MapMaker: edits on big maps take about a quarter less time; the ground under floors is only worked out again round the change.
+- A Blast door stops shots, players and vehicles at the steel you see; they went 10 cm into it before.
 
 ## 0.13.0 (2026-12-28)
 **In short:**

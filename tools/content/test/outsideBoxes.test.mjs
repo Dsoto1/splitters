@@ -51,7 +51,6 @@ const OPEN = {
   'kit.library.globe': 10, // the ring and the feet
   'kit.seat.bleacher': 20, // undersides: 0.6 % of the shots pass
   'kit.table.altar': 20, // mouldings: 0.7 % of the shots pass
-  'kit.monument.bird': 9, // wing tips
   'kit.seat.pew_rows': 10, // the kneeler, which one steps over
   'kit.seat.pew_pair': 10, // the kneeler
   'kit.seat.pew_pair_long': 10, // the kneeler

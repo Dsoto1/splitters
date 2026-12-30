@@ -567,9 +567,10 @@
       "id": "kit.shop.serving_line",
       "displayName": "Serving Line",
       "category": "Shop",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. Jasper's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): 3.6 m of a cafeteria serving counter: a counter 0.9 m high with four hot wells of food in its top, a tray rail of three tubes along the diners' side (-z), a sneeze guard on posts with a shelf over it (a pale pane, plain colour). Collides as the counter with its rail, and the guard."
+        "1": "First version (St. Jasper's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): 3.6 m of a cafeteria serving counter: a counter 0.9 m high with four hot wells of food in its top, a tray rail of three tubes along the diners' side (-z), a sneeze guard on posts with a shelf over it (a pale pane, plain colour). Collides as the counter with its rail, and the guard.",
+        "2": "Three looks for a line with a beginning and an end (St. Jasper's, 2026-12-29: \"the three equal counters get their own jobs\"): trays, plates and cutlery; a roast, potatoes, vegetables and gravy in steel pans with their spoons; bread, fruit and cups. Same size, same boxes; the two first looks stay as they were."
       },
       "size": [
         3.6,
@@ -619,6 +620,53 @@
             "rail": "#b9bdc1",
             "guard": "#cfe0e4",
             "food": "#8a5a36,#5d8a3c,#d9b23f,#b5552d"
+          }
+        },
+        {
+          "index": 2,
+          "name": "trays",
+          "seed": 37073,
+          "set": {
+            "stage": "trays"
+          },
+          "look": {
+            "body": "#8f9499",
+            "top": "#c5c9cc",
+            "rail": "#b9bdc1",
+            "guard": "#cfe0e4",
+            "tray": "#6d2430",
+            "china": "#e6e3da"
+          }
+        },
+        {
+          "index": 3,
+          "name": "hot",
+          "seed": 37074,
+          "set": {
+            "stage": "hot"
+          },
+          "look": {
+            "body": "#8f9499",
+            "top": "#c5c9cc",
+            "rail": "#b9bdc1",
+            "guard": "#cfe0e4",
+            "pan": "#b4b9bc"
+          }
+        },
+        {
+          "index": 4,
+          "name": "bread",
+          "seed": 37075,
+          "set": {
+            "stage": "bread"
+          },
+          "look": {
+            "body": "#8f9499",
+            "top": "#c5c9cc",
+            "rail": "#b9bdc1",
+            "guard": "#cfe0e4",
+            "basket": "#a67b45",
+            "china": "#e6e3da"
           }
         }
       ]

@@ -1,0 +1,14 @@
+{
+  "$comment": "The coverage map (maps/test_coverage.json: one of every shipped piece) gets the Honors Wall of St. Jasper's step 144, on the ground (its tile hangs down from the cell over it). SEED=262.",
+  "steps": [
+    {
+      "op": "piece",
+      "what": "An Honors Wall",
+      "piece": "setpiece.honors_wall",
+      "x": -19,
+      "y": 3,
+      "z": 0,
+      "rot": 0
+    }
+  ]
+}
