@@ -1,0 +1,39 @@
+{
+  "$comment": "The manor kit (tools/content/kit/manor.mjs): a pointed window one sees through and a wooden balustrade, for any house, hall or chapel. Both take a placement's tint.",
+  "type": "manor",
+  "props": [
+    {
+      "id": "kit.manor.window_pointed",
+      "displayName": "Pointed Window Bay",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": { "1": "First version (Gothic manor, 30 December 2026): a wall bay 4 m wide and 7.4 m high of dressed stone with one tall pointed opening, two lights under a round eye with four petals and dark glazing bars. The opening is real and has no glass: one sees and shoots through it; put a Bulletproof Glass block 0.1 m thick in its middle to close it. Both faces are the same. Collides as its stone and its middle post." },
+      "size": [4, 7.4, 0.6],
+      "surface": "stone",
+      "detail": "stone",
+      "generator": { "kind": "pointedwindow", "light": 1.55, "sill": 1, "spring": 4.1, "wall": 0.44, "tracery": 0.13, "bars": 0.52 },
+      "lods": [{ "distance": 0 }, { "distance": 18 }, { "distance": 45 }],
+      "variants": [
+        { "index": 0, "name": "limestone", "seed": 88001, "look": { "stone": "#b9b0a0", "lead": "#1d1e20" } },
+        { "index": 1, "name": "dark", "seed": 88002, "look": { "stone": "#6f6e70", "lead": "#1d1e20" } }
+      ]
+    },
+    {
+      "id": "kit.manor.balustrade",
+      "displayName": "Wooden Balustrade",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": { "1": "First version (Gothic manor, 30 December 2026): 4 m of gallery rail 1 m high, turned balusters between a foot rail and a moulded handrail, half a newel post at each end so that two in a row share one. Collides as its posts, its rails and each baluster: rounds pass between them, players don't." },
+      "size": [4, 1, 0.2],
+      "surface": "wood",
+      "detail": "wood",
+      "generator": { "kind": "balustrade", "post": 0.24, "pitch": 0.235, "turn": 0.09 },
+      "lods": [{ "distance": 0 }, { "distance": 9 }, { "distance": 22 }],
+      "variants": [
+        { "index": 0, "name": "walnut", "seed": 88011, "look": { "wood": "#8a5232" } },
+        { "index": 1, "name": "oak", "seed": 88012, "look": { "wood": "#9a6a3e" } },
+        { "index": 2, "name": "white", "seed": 88013, "look": { "wood": "#e4dfd2" } }
+      ]
+    }
+  ]
+}
