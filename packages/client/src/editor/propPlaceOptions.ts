@@ -9,6 +9,8 @@ export class PropPlaceOptions {
   readonly opts: PropRandomOptions = { ...PROP_RANDOM_DEFAULTS };
   /** Stand against walls (off until ticked): a prop near a wall turns its back to it and touches it (shared wallStand.ts), as a prop group always does. */
   walls = false;
+  /** Hang on walls (off until ticked): a wall piece goes on the wall where the pointer is; a drag makes a row (wallHangs.ts). */
+  hang = false;
   readonly el: HTMLElement;
   /** Placements rolled so far: the ghost shows roll `n`, a click places it and moves on. */
   private n = 0;
@@ -22,6 +24,7 @@ export class PropPlaceOptions {
     el.className = 'ed-prop-place';
     el.innerHTML = `
       <label class="check" title="A prop you hold at a wall turns its back to it and stands against it; in a corner it touches both walls. R turns it, Ctrl frees it"><input id="ed-prop-walls" type="checkbox" /> Stand against walls</label>
+      <label class="check" title="A wall piece (a banner, a board, an awning, vines) goes on the wall where you click, at that height, over water too; drag along the wall for a row. Other props go on what is under the pointer, as ever. R turns it, Ctrl frees it from the snap"><input id="ed-prop-hang" type="checkbox" /> Hang on walls</label>
       <label class="check" title="Each prop you place gets a random turn, size and variant within these ranges; the see-through preview shows the next one"><input id="ed-prop-random" type="checkbox" /> Randomise each placement</label>
       <div class="ed-prop-random-opts">
         <label class="stack">Turn<select id="ed-prop-random-turn"></select></label>
@@ -32,6 +35,11 @@ export class PropPlaceOptions {
     const walls = el.querySelector<HTMLInputElement>('#ed-prop-walls')!;
     walls.addEventListener('change', () => {
       this.walls = walls.checked;
+      this.onChange();
+    });
+    const hang = el.querySelector<HTMLInputElement>('#ed-prop-hang')!;
+    hang.addEventListener('change', () => {
+      this.hang = hang.checked;
       this.onChange();
     });
     const on = el.querySelector<HTMLInputElement>('#ed-prop-random')!;

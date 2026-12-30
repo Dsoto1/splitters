@@ -535,6 +535,11 @@ export class EditorInput {
       if (this.app.tool.kind === 'breakwalls') return this.app.breakWalls.click();
       if (this.app.tool.kind === 'note') return this.app.notes.place(this.app.hoverPoint);
       if (this.app.tool.kind === 'bothint') return this.app.hints.place(this.app.placing.hintPointAtHover());
+      // A wall piece held at a wall, Hang on walls ticked: it hangs on letting go, a row of them after a drag.
+      if (this.app.wallHangs.start()) {
+        canvas().setPointerCapture(e.pointerId);
+        return this.app.hover.updateHover();
+      }
       if (this.app.tool.kind !== 'select') return this.app.placing.placeAtHover();
       // Ctrl/Cmd+drag (owner, 2026-12-14): a selection box from anywhere, over tiles and buildings too, on the level
       // being edited; no move, no part pick, no stepping through what is under the pointer. Shift adds.
@@ -649,6 +654,7 @@ export class EditorInput {
         }
         if (this.marquee) this.endMarquee();
         if (this.app.build.drag) this.app.build.pointerUp();
+        this.app.wallHangs.end();
         if (this.app.dress.drag) {
           this.app.dress.pointerUp();
           this.app.hover.updateHover();

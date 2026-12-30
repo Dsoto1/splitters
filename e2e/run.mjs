@@ -4217,6 +4217,27 @@ async function editorPropGroupChecks(browser) {
   const stood = (await now()).props.at(-1);
   await shot('prop');
   check(loose.yaw === 0 && Math.abs(stood.yaw - Math.PI / 2) < 0.01 && Math.abs(stood.at[0] + 3.5 - 0.284) < 0.01 && propSays === 'Bookcase · against the west wall', `a bookcase stands as it always did until "Stand against walls" is ticked, then with its back flat at the wall (${JSON.stringify({ loose, stood })}; ${propSays})`);
+  // Hang on walls: a wall piece goes on the wall where it is pointed at; a drag along the wall makes a row, one undo step.
+  await page.keyboard.press('Control+z');
+  await page.check('#ed-prop-hang');
+  await page.evaluate(() => window.__editor.setTool({ kind: 'prop', model: 'kit.wall.banner' }));
+  await point(-3.5, 1.8, -2.4);
+  const hangSays = await says();
+  const count = (await now()).props.length;
+  const [here, there] = await page.evaluate(() => [-2.4, 1.2].map((z) => window.__editor.view.project({ x: -3.5, y: 1.8, z })));
+  await page.mouse.move(here.x, here.y);
+  await page.mouse.down();
+  await page.mouse.move((here.x + there.x) / 2, (here.y + there.y) / 2);
+  await page.mouse.move(there.x, there.y);
+  await frames(page, 2);
+  await page.mouse.up();
+  await frames(page, 2);
+  const hungRow = (await now()).props.slice(count);
+  await shot('hang');
+  await page.keyboard.press('Control+z');
+  await frames(page, 2);
+  const left = (await now()).props.length;
+  check(/hangs here/.test(hangSays) && hungRow.length >= 2 && hungRow.every((p) => p.at[1] > 0.3 && Math.abs(p.at[0] - hungRow[0].at[0]) < 0.001 && Math.abs(p.yaw - Math.PI / 2) < 0.01) && left === count, `Hang on walls: a drag hangs a row on the wall, off the floor, and one Undo takes it (${JSON.stringify({ hangSays, hungRow, left, count })})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
 }

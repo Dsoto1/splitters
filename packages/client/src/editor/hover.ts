@@ -707,9 +707,10 @@ export class Hover {
     const t = this.app.tool;
     // The Build tool's ghost (MapMaker phase 1; hidden with any other tool).
     this.app.build.update();
+    const hung = this.app.wallHangs.ghost();
     const ghost: { kind: 'prop' | 'mount' | 'spawn' | 'pickup'; model: string; at: [number, number, number] | null; yaw: number; scale?: number; variant?: number } | null =
       this.app.looking ? null
-      : t.kind === 'prop' ? { kind: 'prop', model: t.model, ...this.app.placing.propPlacement(t.model) }
+      : t.kind === 'prop' ? (hung ? null : { kind: 'prop', model: t.model, ...this.app.placing.propPlacement(t.model) })
       : t.kind === 'mount' ? { kind: 'mount', model: t.model, at: this.app.placing.placeSpot(), yaw: this.app.propYaw }
       : t.kind === 'spawn' ? { kind: 'spawn', model: 'spawn', at: this.app.placing.placeSpot(), yaw: this.app.spawnYaw }
       : t.kind === 'pickup' ? { kind: 'pickup', model: t.item, at: this.app.placing.placeSpot(), yaw: 0 }
@@ -717,7 +718,7 @@ export class Hover {
     // Red where the click is refused (over nothing, outside the boundary: ghostWhy.ts).
     const refused = !this.app.looking && ghostRefuses(this.entityGhost()?.note);
     this.app.view.setPropGhost(ghost?.model ?? null, ghost?.at ?? null, ghost?.yaw ?? 0, ghost?.kind ?? 'prop', ghost?.scale !== undefined ? { scale: ghost.scale, ...(ghost.variant !== undefined ? { variant: ghost.variant } : {}) } : undefined, refused);
-    const objects = this.app.looking ? null : (this.app.propGroups.ghost() ?? this.app.placing.objectGhost());
+    const objects = this.app.looking ? null : (hung ?? this.app.propGroups.ghost() ?? this.app.placing.objectGhost());
     this.app.view.setEntityGhost(this.app.doc, objects?.key ?? null, objects?.entities ?? [], refused);
     this.app.pieces.updatePieceGhost();
     // Change style (MapMaker 3.2): the building or set piece under the pointer lit, and the status line says what the
@@ -864,6 +865,8 @@ export class Hover {
     } else if (refused) {
       const g = this.entityGhost()!;
       $('ed-target').textContent = `${g.title} can't be placed here: ${g.note.text.charAt(0).toLowerCase()}${g.note.text.slice(1)}`;
+    } else if (this.app.tool.kind === 'prop' && this.app.wallHangs.says()) {
+      $('ed-target').textContent = this.app.wallHangs.says();
     } else if (this.app.tool.kind === 'prop' && this.app.propOpts.walls) {
       const wall = this.app.placing.wallSpot(this.app.tool.model);
       $('ed-target').textContent = [wall && `${this.app.toolName(this.app.tool)} · ${standSays(wall)}`, this.app.placing.zoneNote()].filter(Boolean).join(' · ');
@@ -930,20 +933,21 @@ export class Hover {
     let at: [number, number, number] | null;
     let title: string;
     let model = '';
+    const hung = this.app.wallHangs.row()?.at.at(-1);
     if (t.kind === 'spawn') [kind, at, title] = ['spawn', this.app.placing.placeSpot(), 'Spawn point'];
     else if (t.kind === 'pickup') [kind, at, title] = ['pickup', this.app.placing.placeSpot(), getItem(t.item)?.displayName ?? 'Pickup'];
-    else if (t.kind === 'prop') [kind, at, title, model] = ['prop', this.app.placing.wallSpot(t.model)?.position ?? this.app.placing.propSpot(t.model), getProp(t.model)?.displayName ?? 'Prop', t.model];
+    else if (t.kind === 'prop') [kind, at, title, model] = ['prop', hung?.position ?? this.app.placing.wallSpot(t.model)?.position ?? this.app.placing.propSpot(t.model), getProp(t.model)?.displayName ?? 'Prop', t.model];
     else if (t.kind === 'propgroup') [kind, at, title] = ['prop', this.app.propGroups.spot()?.position ?? null, this.app.toolName(t)];
     else if (t.kind === 'mount') [kind, at, title] = ['mount', this.app.placing.placeSpot(), MOUNT_DEFS[t.model].displayName];
     else if (t.kind === 'npc') [kind, at, title] = ['npc', this.app.placing.placeSpot(), NPC_PALETTE.find((x) => x.key === t.key)?.label ?? 'NPC'];
     else if (t.kind === 'scenario') [kind, at, title] = [t.key.startsWith('spawn:') ? 'spawn' : 'object', this.app.placing.scenarioSpot(t.key)?.p ?? null, SCENARIO_PALETTE.find((x) => x.key === t.key)?.label ?? 'Object'];
     else return null;
     if (!at) return null;
-    const key = `${t.kind}:${title}:${at.join(',')}:${this.app.history.revision}:${this.app.level}:${this.app.showAll}`;
+    const key = `${t.kind}:${hung ? 'hung:' : ''}${title}:${at.join(',')}:${this.app.history.revision}:${this.app.level}:${this.app.showAll}`;
     if (this.entityGhostAt?.key !== key) {
       // What it would stand on: the map as drawn with its blocks and solid props (surfaceBoxes), the ground as shown, liquids.
       const liquids = this.app.viewDoc.entities.filter((e) => e.kind === 'water');
-      const note = entityGhostNote(this.app.doc, kind, at, { boxes: this.app.placing.surfaceBoxes(), terrain: this.app.shownGround, liquids }, model);
+      const note = entityGhostNote(this.app.doc, kind, at, { boxes: this.app.placing.surfaceBoxes(), terrain: this.app.shownGround, liquids }, model, !!hung);
       this.entityGhostAt = { key, value: note && { title, note } };
     }
     return this.entityGhostAt.value;
