@@ -8,27 +8,27 @@
 
 *Left step 6, right now. From above: library to the windows, library before the bookcases, library before the fire, study, end of the hall.*
 
-How far the soldier's colours lie from what is right behind them, pixel by pixel (Lab distance; more is easier to see). Mean of four shots. The hall was measured before the last change to the library's lamps, which doesn't reach it.
+How far the soldier's colours lie from what is right behind them, pixel by pixel (Lab distance; more is easier to see). Mean of four shots. The library was measured again after its runners went from pale red to crimson; the study and the hall were not, no runner lies there.
 
 | Place | High, step 6 | High, now | Low, step 6 | Low, now |
 |---|---|---|---|---|
-| Library to the windows, 14 m | 19.2 | 25.2 | 21.4 | 25.6 |
-| the same, 18 m | 16.1 | 17.4 | 18.4 | 17.8 |
-| Library before the bookcases, 14 m | 12.1 | 13.4 | 14.1 | 14.7 |
-| the same, 18 m | 10.5 | 10.3 | 11.7 | 12.3 |
-| Library before the fire, 14 m | 24.2 | 31.5 | 25.2 | 31.4 |
-| the same, 18 m | 28.5 | 28.5 | 29.0 | 27.5 |
+| Library to the windows, 14 m | 19.2 | 22.8 | 21.4 | 24.1 |
+| the same, 18 m | 16.1 | 16.8 | 18.4 | 17.6 |
+| Library before the bookcases, 14 m | 12.1 | 13.4 | 14.1 | 14.8 |
+| the same, 18 m | 10.5 | 10.2 | 11.7 | 12.3 |
+| Library before the fire, 14 m | 24.2 | 27.9 | 25.2 | 29.9 |
+| the same, 18 m | 28.5 | 27.3 | 29.0 | 27.6 |
 | Study, 10 m | 17.2 | 18.9 | 19.4 | 21.1 |
 | the same, 14 m | 10.0 | 9.8 | 11.7 | 11.6 |
 | Hall, 14 m | 14.8 | 20.2 | 16.2 | 20.9 |
 | the same, 18 m | 11.3 | 13.8 | 13.7 | 15.6 |
 
-**15 of 20 are as good as step 6 or better, most of them clearly. Five are 1 to 5 % below it**, all of them the far soldier. The study is too short for 18 m.
+**14 of 20 are as good as step 6 or better. Six are 1 to 5 % below it**, all of them the far soldier. The study is too short for 18 m.
 
 ## What changed inside
 
 - Floor, stairs and study tiles: Oak Planks in a red-brown stain, between step 6 and step 8. Posts and gallery fronts one step up, the ceiling dark as before
-- A pale red figured runner with a gold edge down the middle of the library, a second one along the north bookcases
+- A crimson figured runner with a gold edge down the middle of the library, a darker one along the north bookcases. Two trials with other reds and darker damask on the walls together put the far soldier before the fire 15 and 8 % below step 6; with the walls left as they are it is 4 %, so they stay
 - The wall bookcases in their lightest oak
 - Three more sconces with their flames on the library's posts, candles on a small table under the windows
 - Fire light that stops short of the people before it, a brighter lamp in the study and in the music room behind the hall
@@ -73,7 +73,7 @@ The stone front is the piece that costs most, and it is the house itself. No sma
 
 ## Numbers
 
-Picture time in software, the middle one of three, the same camera inside.
+Picture time in software, the middle one of three, the same camera inside. Times, bots and flicker check are from before the runners' last colour change, which adds no thing and no lamp.
 
 | View | Draws High / Low, step 6 | now | Now on Medium | Picture time High / Low, step 6 | now |
 |---|---|---|---|---|---|
@@ -109,8 +109,8 @@ Measured with the game's own tool (`e2e/flicker.mjs`, WCAG 2.3.1) on this map, H
 
 ## What is weak
 
-- The five far spots above. The bookcases stay dark behind a soldier: books and shelves hardly take a tint
-- The runner turns from red to yellow-green right under the chandelier at its west end, and the boards turn from red-brown to brown there: the game caps the light and the tint is lost
+- The six far spots above. The bookcases stay dark behind a soldier: books and shelves hardly take a tint
+- Right under the west chandelier the runner is still a little lighter and more orange, and the boards turn from red-brown to brown there: the game caps the light and the tint is lost
 - No gleam on the floor, and the ceiling has beams, not carved squares
 - The hearth plays `flame.campfire`, through the piece Small Wood Fire (`kit.hall.wood_fire`): the pink one
 - Lit windows on the front are closed walls inside
