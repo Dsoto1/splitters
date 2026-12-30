@@ -1,0 +1,6 @@
+The trial's stone, not part of the game. In the map's copy each of the hall's set pieces has overrides.roles.stone = { "material": "core.pbr_limestone", "tint": "#f4f0ea" };
+in packages/shared/src/map/geometry.ts, packFacadeBoxes, the page was served with
+
+  const look = HALL.some((q) => occ.placement.id.includes(q)) ? { ...PACK_FACADES[facade], skin: 'core.pbr_limestone', tint: '#f4f0ea' } : PACK_FACADES[facade];
+
+HALL = ["setpiece_gnormrx3xx", "setpiece_g9sbbpnwrm", "setpiece_tb0jpttlgd", "setpiece_ki80jn7ntk", "setpiece_2ls5ymrezs", "setpiece_4brurges11", "setpiece_c35wf9iphd", "setpiece_x6k4wkf6iv", "setpiece_pt158vt9jp", "setpiece_b82kjakudf", "setpiece_3gsofeql0q", "setpiece_l5g9ez1j5d", "setpiece_pxaod0uwjl"]

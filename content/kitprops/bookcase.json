@@ -6,9 +6,10 @@
       "id": "kit.bookcase.tall",
       "displayName": "Bookcase",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a bookcase of five shelves with rows of books, the size of the Kenney bookcase (0.909 \u00d7 2 \u00d7 0.568 m)."
+        "1": "First version: a bookcase of five shelves with rows of books, the size of the Kenney bookcase (0.909 \u00d7 2 \u00d7 0.568 m).",
+        "2": "Drawn again (look only): a moulded crown and base, a face frame with an arched or carved head, fielded doors and sides or post-and-rail ends by look; books in sets, in piles and leaning. Size, solid, looks and breaking as before."
       },
       "size": [
         0.909,
@@ -22,7 +23,7 @@
         "debris": "#8a5a32"
       },
       "generator": {
-        "kind": "bookcase",
+        "kind": "shelfcase",
         "side": 0.03,
         "plinth": 0.08,
         "shelves": 5,
@@ -46,6 +47,10 @@
           "index": 0,
           "name": "oak",
           "seed": 8301,
+          "set": {
+            "head": "rail",
+            "base": "plinth"
+          },
           "look": {
             "wood": "#a67c4e",
             "jitter": 0.08,
@@ -57,6 +62,10 @@
           "index": 1,
           "name": "walnut",
           "seed": 8302,
+          "set": {
+            "head": "arch",
+            "ends": "panel"
+          },
           "look": {
             "wood": "#6b4a30",
             "jitter": 0.08,
@@ -69,7 +78,10 @@
           "name": "ledgers",
           "seed": 8303,
           "set": {
-            "fill": 0.9
+            "fill": 0.9,
+            "crown": "plain",
+            "ends": "slats",
+            "base": "feet"
           },
           "look": {
             "wood": "#c09a66",
@@ -84,7 +96,9 @@
           "seed": 8304,
           "set": {
             "fill": 0.4,
-            "shelves": 4
+            "shelves": 4,
+            "crown": "plain",
+            "base": "plinth"
           },
           "look": {
             "wood": "#8d8474",
@@ -97,6 +111,10 @@
           "index": 4,
           "name": "painted",
           "seed": 8305,
+          "set": {
+            "head": "arch",
+            "base": "feet"
+          },
           "look": {
             "wood": "#d9d4c6",
             "jitter": 0.08,
@@ -109,7 +127,8 @@
           "name": "cupboard",
           "seed": 8306,
           "set": {
-            "doors": 2
+            "doors": 2,
+            "ends": "panel"
           },
           "look": {
             "wood": "#4e382a",
@@ -125,9 +144,10 @@
       "id": "kit.bookcase.wide",
       "displayName": "Wide Cabinet",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a wide cabinet, shelves of books over doors, the size of the Kenney wide cabinet (2.025 \u00d7 2 \u00d7 0.633 m)."
+        "1": "First version: a wide cabinet, shelves of books over doors, the size of the Kenney wide cabinet (2.025 \u00d7 2 \u00d7 0.633 m).",
+        "2": "Drawn again (look only): a moulded crown and base, a face frame with an arched or carved head, fielded doors and sides or post-and-rail ends by look; books in sets, in piles and leaning. Size, solid, looks and breaking as before."
       },
       "size": [
         2.025,
@@ -141,7 +161,7 @@
         "debris": "#8a5a32"
       },
       "generator": {
-        "kind": "bookcase",
+        "kind": "shelfcase",
         "side": 0.035,
         "plinth": 0.1,
         "shelves": 5,
@@ -165,6 +185,9 @@
           "index": 0,
           "name": "oak",
           "seed": 8311,
+          "set": {
+            "head": "rail"
+          },
           "look": {
             "wood": "#a67c4e",
             "jitter": 0.08,
@@ -176,6 +199,10 @@
           "index": 1,
           "name": "walnut",
           "seed": 8312,
+          "set": {
+            "head": "arch",
+            "ends": "panel"
+          },
           "look": {
             "wood": "#6b4a30",
             "jitter": 0.08,
@@ -191,7 +218,9 @@
           "set": {
             "doors": 0,
             "bays": 3,
-            "fill": 0.75
+            "fill": 0.75,
+            "head": "arch",
+            "ends": "panel"
           },
           "look": {
             "wood": "#4e382a",
@@ -206,7 +235,9 @@
           "seed": 8314,
           "set": {
             "doors": 1,
-            "fill": 0.8
+            "fill": 0.8,
+            "crown": "plain",
+            "base": "feet"
           },
           "look": {
             "wood": "#c09a66",
@@ -219,6 +250,10 @@
           "index": 4,
           "name": "painted",
           "seed": 8315,
+          "set": {
+            "head": "rail",
+            "base": "feet"
+          },
           "look": {
             "wood": "#d9d4c6",
             "jitter": 0.08,

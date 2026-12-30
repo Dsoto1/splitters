@@ -555,6 +555,7 @@ export class MapStyler {
       for (const p of f.flat) mix(p[0]), mix(p[1]), mix(p[2]);
       mix(f.normal[0]), mix(f.normal[1]), mix(f.normal[2]);
       mix(f.flatNormal[0]), mix(f.flatNormal[1]), mix(f.flatNormal[2]);
+      if (f.lit) mix(f.lit[0]), mix(f.lit[2]);
     }
     info = { key, style, a, c };
     if (keep !== false) this.faceInfo.set(f.corners, info);
