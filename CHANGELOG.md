@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: the glass of the ten banner lamps and of the globes on the gate piers glows from dusk to dawn, as the street lamps' does. By day it is as before.
 - St. Jasper's Military Academy: the refectory's four academy banners, purple and white, hang beside the bay windows; the old red ones were hidden inside the wall. MapMaker's Refectory Bay has them too.
 - St. Jasper's Military Academy: Harlan Pryce's centre stair turns left at a landing on both climbs, so the entrance's arch is free and the seats stand under the upper flight. MapMaker: the Barracks Centre has that as a choice, and the Side Stair comes turning left too.
 - MapMaker: new hanging pieces, 1 m and 2 m wide: a leaf edge for roofs (green palm, dry palm, thatch) that joins without a seam, dyed cloth in soft folds that takes a tint, and vine strands without a net.
