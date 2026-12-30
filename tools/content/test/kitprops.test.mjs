@@ -289,6 +289,15 @@ describe('kit-prop generator', () => {
     }
   });
 
+  it('dyed cloth with a band: looks after the plain ones, no heavier than they are', () => {
+    for (const id of ['kit.hanging.cloth', 'kit.hanging.cloth_wide']) {
+      const f = families.find((x) => x.id === id);
+      expect(f.variants.map((v) => `${v.index} ${v.name}`)).toEqual(['0 indigo', '1 madder', '2 weld', '3 undyed', '4 indigo_band', '5 madder_band', '6 weld_band']);
+      const at = (name) => first.lockFiles.find((x) => x.file === `kit/hanging.${id.split('.')[2]}.${name}.glb`).lodTriangles;
+      for (const dye of ['indigo', 'madder', 'weld']) at(`${dye}_band`).forEach((n, i) => expect(n).toBeLessThanOrEqual(at(dye)[i]));
+    }
+  });
+
   it('a family\'s variants are different models (structure or look), each seed its own', async () => {
     first ??= await build(content, families);
     for (const r of first.render) expect(new Set(r.variants.map((v) => sha(first.files.get(v.file)))).size, r.id).toBe(r.variants.length);

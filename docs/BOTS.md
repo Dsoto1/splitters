@@ -1983,8 +1983,11 @@ shared by every surface, whatever their number: the first bit the map's openings
 `setGone` counts, per polygon, the gone surfaces under it and sets the bit while any is. A polygon is a surface's if
 its middle is over the surface's top, or if all its corners are over surfaces (Recast merges a bridge's slabs into
 polygons longer than one slab, whose middles may be over none: such a polygon goes when any slab under it does). A map
-with 14 or more openings has no bit free: its doors keep all 14 and its gone ground stays untracked, exactly as before
-(ten maps; QUEUE GR-B2; `navGone.test.ts` pins Iron Coast). A route that starts or ends on a gone polygon starts from
+with 14 or more openings that aren't windows has no bit free: its doors and boards keep all 14 and its gone ground stays
+untracked, exactly as before (Ironhold Prison and Neon Galleria; QUEUE GR-B2; `navGone.test.ts` pins Neon Galleria).
+Where the 14th is a window's, it gives its bit to gone ground (GLASS-BOT-STICK, `Scenario.places`): nobody walks under a
+window, so its bit kept no route out of anything, but without the other, bots walked up to a secret bookcase that had slid
+shut (first point open, a sill that slides with it) once a map had 14 panes (docs/bots/2026-12-30-glass-bot-stick.md). A route that starts or ends on a gone polygon starts from
 the nearest one that hasn't gone within 0.6 m (Recast merged each end slab with the strip of island at its foot, so a
 bot at the island's edge stood on gone ground), and only with none (a bot riding a button-called lift) does that search
 let gone ground in.
