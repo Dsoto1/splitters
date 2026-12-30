@@ -12,6 +12,7 @@
 //
 // Level 1 keeps the outline (no small parts); level 2 is a few boxes.
 
+import { stageMesh } from './kitchen.mjs';
 import { rng } from '../env/rng.mjs';
 import { Mesh, bar, box, cyl, hex, lathe, mix3, quad, quadN, scale3, triN } from './geom.mjs';
 
@@ -260,7 +261,8 @@ export function messTableMesh(seed, size, g, look, level) {
  * A cafeteria serving counter (x along it; the diners' side is −z, the servers' +z): a steel-fronted counter with a
  * tray rail of three tubes on brackets, `wells` hot wells of food pans in its top, and a sneeze guard on posts over
  * the diners' edge (a pale pane: plain colour, it does not see through). `look`: `body`, `top`, `rail`, `guard`,
- * `food` (comma-separated hex, one a well). Collides as the counter with its rail, and the guard.
+ * `food` (comma-separated hex, one a well). `stage` (`trays`, `hot`, `bread`): what stands on it in place of the wells
+ * (kit/kitchen.mjs stageMesh; `tray`, `china`, `pan`, `basket`). Collides as the counter with its rail, and the guard.
  */
 export function servingLineMesh(seed, size, g, look, level) {
   const [w, h, d] = size;
@@ -279,15 +281,19 @@ export function servingLineMesh(seed, size, g, look, level) {
   box(m, [-X, ch - 0.04, z0], [X, ch, d / 2], top, ['ny']);
   const boxes = [[-X, 0, -d / 2, X, ch, d / 2], [-X, ch, z0 - 0.02, X, h, z0 + 0.3]];
   if (level >= 2) {
-    box(m, [-X, ch, z0], [X, h, z0 + 0.28], guard, ['ny']);
+    if (g.stage) {
+      box(m, [-X, h - 0.11, z0 + 0.04], [X, h, z0 + 0.3], top, []);
+      box(m, [-X + 0.12, ch, z0 + 0.36], [X - 0.12, ch + (g.stage === 'trays' ? 0.26 : 0.1), d / 2 - 0.1], hex({ trays: '#a9a39a', hot: '#8a6a35', bread: '#b08a5a' }[g.stage]), ['ny']);
+    } else box(m, [-X, ch, z0], [X, h, z0 + 0.28], guard, ['ny']);
     return m;
   }
   // The tray rail: three tubes on brackets.
   const tubes = level === 0 ? [0.04, 0.15, 0.26] : [0.15];
   for (const o of tubes) cyl(m, 0, ch - 0.07, -d / 2 + o, -X, X, 0.018, level === 0 ? 6 : 4, railC, { caps: '01' });
   if (level === 0) for (const x of [-X + 0.3, 0, X - 0.3]) box(m, [x - 0.02, ch - 0.13, -d / 2 + 0.02], [x + 0.02, ch - 0.09, z0 + 0.03], scale3(railC, 0.7), ['pz']);
+  if (g.stage) stageMesh(m, g.stage, X, ch, z0 + 0.34, d / 2 - 0.06, seed, look, level);
   // The wells: a dark rim, a pan of food in each.
-  const wells = g.wells ?? 4;
+  const wells = g.stage ? 0 : g.wells ?? 4;
   const wz0 = z0 + 0.34;
   const wz1 = d / 2 - 0.1;
   for (let i = 0; i < wells; i++) {
@@ -300,7 +306,9 @@ export function servingLineMesh(seed, size, g, look, level) {
   const posts = level === 0 ? [-X + 0.06, 0, X - 0.06] : [-X + 0.06, X - 0.06];
   for (const x of posts) box(m, [x - 0.02, ch, z0 + 0.22], [x + 0.02, h - 0.03, z0 + 0.26], railC, ['ny', 'py']);
   box(m, [-X, h - 0.03, z0 + 0.04], [X, h, z0 + 0.3], top, []);
-  const pane = [[-X + 0.02, ch + 0.28, z0], [X - 0.02, ch + 0.28, z0], [X - 0.02, h - 0.03, z0 + 0.16], [-X + 0.02, h - 0.03, z0 + 0.16]];
+  // (Over a line that shows its food only the pane's upper edge is drawn: an opaque one would hide it.)
+  const [py, pz] = g.stage ? [h - 0.11, z0 + 0.085] : [ch + 0.28, z0];
+  const pane = [[-X + 0.02, py, pz], [X - 0.02, py, pz], [X - 0.02, h - 0.03, z0 + 0.16], [-X + 0.02, h - 0.03, z0 + 0.16]];
   quad(m, pane[1], pane[0], pane[3], pane[2], guard);
   quad(m, pane[0], pane[1], pane[2], pane[3], scale3(guard, 0.9));
   if (level === 0) m.boxes = boxes;

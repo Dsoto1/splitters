@@ -228,6 +228,9 @@ depth bias is chosen for what else lies near:
   high that comes and goes as you walk, in a quarter of the views along St. Jasper's walks.
 - **Units -2, 8 less a rank, 3 less for each thing painted on it** (lines and kerbs, then the start line): from high above
   (MapMaker) a step of the depth buffer is thicker than the ribbon's height, and only they keep the order.
+- **Its sides go down to the grass** (pathSkirt.ts, December 2026): from every edge of the paving a side runs straight down
+  into the ground, in the same mesh, lit as the paving is and with its picture turned over at the edge. Before, somebody lying in the grass looked in
+  under the paving, at grass in its shadow: on High a dark gap along it. A boardwalk has none: it stands over the ground.
 - **How large a paving is drawn:** as the material is on walls and floors, but bricks and setts are half as large on a path
   (`size` in `PATH_LOOKS`, `pavingRepeat`), about as small as real ones: bricks 27 to 34 cm by 7.5, setts about 17 by 13.5.
 - **Where two run into one another** (map/pathJoins.ts; docs/design/2026-12-24-path-junctions) both are drawn at one

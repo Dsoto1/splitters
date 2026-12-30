@@ -202,13 +202,13 @@ describe("Character Select's groups", () => {
     }
     const historical = sections.find((s) => s.id === 'historical')!.looks.map((l) => l.id);
     // The owner's Character Manager order (2026-11-29): Genghis Khan before Julius Caesar, then the famous real people.
-    // Seven more (owner, 2026-12-28), each by birth among them; Albert Einstein stays at the row's end.
-    const famous = ['core.khan', 'core.caesar', 'core.cleopatra', 'core.joanofarc', 'core.davinci', 'core.washington', 'core.franklin', 'core.abe', 'core.tesla', 'core.roosevelt', 'core.annieoakley', 'core.rasputin', 'core.houdini', 'core.churchill', 'core.patton', 'core.ameliaearhart', 'core.einstein'];
+    // Seven more (owner, 2026-12-28) and three (owner, 2026-12-29), each by birth among them; Albert Einstein stays at the row's end.
+    const famous = ['core.khan', 'core.caesar', 'core.cleopatra', 'core.wallace', 'core.joanofarc', 'core.davinci', 'core.nobunaga', 'core.washington', 'core.franklin', 'core.mozart', 'core.abe', 'core.tesla', 'core.roosevelt', 'core.annieoakley', 'core.rasputin', 'core.houdini', 'core.churchill', 'core.patton', 'core.ameliaearhart', 'core.einstein'];
     expect(historical.slice(historical.indexOf(famous[0]!), historical.indexOf(famous[0]!) + famous.length)).toEqual(famous);
     // The age of sail: the pirates together after Mesoamerica (owner, 2026-11-28; kept in the save of 2026-11-29).
     expect(historical.slice(historical.indexOf('core.eagleclan') + 1, historical.indexOf('core.eagleclan') + 4)).toEqual(['core.piratecaptain', 'core.firstmate', 'core.femalepirate']);
     // The famous real people by their real names (owner, 2026-11-28).
-    expect(famous.map((id) => getLook(id).name)).toEqual(['Genghis Khan', 'Julius Caesar', 'Cleopatra', 'Joan of Arc', 'Leonardo da Vinci', 'George Washington', 'Benjamin Franklin', 'Abraham Lincoln', 'Nikola Tesla', 'Theodore Roosevelt', 'Annie Oakley', 'Rasputin', 'Harry Houdini', 'Winston Churchill', 'George S. Patton', 'Amelia Earhart', 'Albert Einstein']);
+    expect(famous.map((id) => getLook(id).name)).toEqual(['Genghis Khan', 'Julius Caesar', 'Cleopatra', 'William Wallace', 'Joan of Arc', 'Leonardo da Vinci', 'Oda Nobunaga', 'George Washington', 'Benjamin Franklin', 'Wolfgang Amadeus Mozart', 'Abraham Lincoln', 'Nikola Tesla', 'Theodore Roosevelt', 'Annie Oakley', 'Rasputin', 'Harry Houdini', 'Winston Churchill', 'George S. Patton', 'Amelia Earhart', 'Albert Einstein']);
     expect(getLook('core.shaka').name).toBe('Shaka Mpande');
     // The vikings first (the save of 2026-12-01); the famous real people last, Albert Einstein at the end, Lt. Percival Thornbury after Themba Ironspear (the second save of 2026-12-01); every Historical character in the row's own list.
     const pickable = historical.filter((id) => PICKABLE_LOOKS.some((l) => l.id === id));

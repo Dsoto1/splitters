@@ -1,0 +1,9 @@
+{"steps": [
+  {"op": "note", "text": "SEED=1141. One kind of piece fewer (the lead, 29 December): the two round tables become tables the campus already has. In the house by the south road the mess table with its chairs, in place of the table and its two benches; in the hall's reading corner a walnut desk between the two armchairs"},
+  {"op": "delete", "what": "the house's round table", "id": "prop_qipvoo4u4l"},
+  {"op": "delete", "what": "its bench", "id": "prop_x9l1gved39"},
+  {"op": "delete", "what": "its bench", "id": "prop_1805hjjcw6"},
+  {"op": "place", "pick": "prop:kit.table.mess_small", "x": 54.3, "z": 126.5, "pos": [54.3, 1, 126.5], "facing": 0, "rowSelects": {"Variant": 0}},
+  {"op": "delete", "what": "the hall's round table", "id": "prop_xbk2pph8lb"},
+  {"op": "place", "pick": "prop:kit.table.desk", "x": -83.2, "z": -115.6, "pos": [-83.2, -0.65, -115.6], "facing": 0, "rowSelects": {"Variant": 1}}
+]}
