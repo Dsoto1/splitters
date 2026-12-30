@@ -459,6 +459,10 @@ function validatePieces(map: MapDocument, catalog: TileCatalog, library: SetPiec
       if (!coreMaterials.get(v.material)) issues.push({ severity: 'warning', code: 'setpiece.look', message: `the map's look "${look.displayName}" (${look.id}): ${role} is ${v.material}, which is not a material (it takes the theme's)` });
       else if (isGroundMaterial(v.material) && role !== 'floor' && role !== 'paving' && role !== 'roof') issues.push({ severity: 'warning', code: 'setpiece.look', message: `the map's look "${look.displayName}" (${look.id}): ${role} is the ground material ${v.material}, which goes on floors, paving and roofs only` });
     }
+    for (const [role, v] of Object.entries(look.building?.upper ?? {}))
+      if (v && !coreMaterials.get(v.material)) issues.push({ severity: 'warning', code: 'setpiece.look', message: `the map's look "${look.displayName}" (${look.id}): its ${role} upstairs is ${v.material}, which is not a material (it takes the theme's)` });
+    for (const [kind, v] of Object.entries(look.building?.trim ?? {}))
+      if (v && 'material' in v && !coreMaterials.get(v.material)) issues.push({ severity: 'warning', code: 'setpiece.look', message: `the map's look "${look.displayName}" (${look.id}): its ${kind} is ${v.material}, which is not a material (it is left out)` });
     if (library.packs.has(look.id)) issues.push({ severity: 'error', code: 'setpiece.look_id', message: `the map's look ${look.id} has the id of a shipped look` });
   }
   // (v69) A building in a style the map hasn't got (maps lost styles of your own until 2026-12-22: editor/mapLooks.ts) shows the theme's.

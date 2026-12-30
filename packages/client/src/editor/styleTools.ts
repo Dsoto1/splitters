@@ -1,3 +1,4 @@
+import { openLookTrimDialog } from './lookTrimDialog.ts';
 import {
   applyCommand,
   changeStyleCommand,
@@ -172,6 +173,10 @@ export class StyleTools {
       const where = small(`${n ? `${n} here` : 'not used here'}${own ? '' : " · this map's own (not in your library)"}`);
       const acts = document.createElement('div');
       acts.className = 'buttons';
+      const trim = button('Trim…', () => openLookTrimDialog(this.app, pieces.myLook(pack.id) ?? look));
+      trim.dataset.act = 'trim';
+      trim.title = 'Its patterned band, damp base and cornice, on buildings and on walls you mark';
+      acts.append(trim);
       if (own) {
         const ren = button('Rename…', () => pieces.lookNameDialog(pack.id));
         ren.dataset.act = 'rename';

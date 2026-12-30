@@ -1391,11 +1391,21 @@ export type SetPieceRoleValuesInput = z.input<typeof SetPieceRoleValues>;
  * pack. Roles only, so it fits any set piece (painting plan, question 7a); paint on single parts stays with its
  * placement. Its id is `my_<name>` (shipped role packs never start with `my_`).
  */
+const LookColour = z.string().regex(/^#[0-9a-f]{6}$/);
+const LookTrimKind = z.union([z.object({ role: z.enum(SET_PIECE_MATERIAL_ROLES), shade: LookColour.optional() }).strict(), z.object({ material: ContentId, tint: LookColour.nullable().optional(), shade: LookColour.optional() }).strict()]).optional();
+/** The trim of a style of your own: the kinds of editor/buildingTrim.ts TRIM_KINDS (that file reads this one). */
+export const LookTrim = z.object({ course: LookTrimKind, plinth: LookTrimKind, skirting: LookTrimKind, sills: LookTrimKind, lintels: LookTrimKind, cornice: LookTrimKind, pilasters: LookTrimKind, damp: LookTrimKind, salt: LookTrimKind, frieze: LookTrimKind }).strict();
 export const SetPieceLookId = z.string().regex(/^my_[a-z0-9_]{1,29}$/, 'your own looks are named my_<name> (lower case letters, digits and _, up to 32 characters)');
 export const SetPieceLookDef = z.object({
   id: SetPieceLookId,
   displayName: z.string().min(1).max(48),
   roles: SetPieceRoleValues,
+  /**
+   * (STYLE-TRIM) What it gives a building besides materials, as a shipped style's `building` does
+   * (content/styles/README.md): the trim, each kind in a material role or a material of its own, and `upper`, other
+   * materials for the storeys above the ground storey. Drawn only.
+   */
+  building: z.object({ trim: LookTrim.optional(), upper: SetPieceRoleValues.pick({ stone: true, trim: true, floor: true, paving: true, roof: true, wood: true, metal: true }).strict().optional() }).optional(),
 });
 export type SetPieceLookDef = z.infer<typeof SetPieceLookDef>;
 /** How many looks of its own a map may carry. */
@@ -1450,10 +1460,18 @@ export const SetPieceTilePart = TilePlacement.omit({ id: true }).extend({
     .optional(),
   when: PartWhen,
 });
+/** The faces of a block marked as a wall. */
+export const WALL_FACES = ['front', 'back', 'left', 'right'] as const;
+export type WallFace = (typeof WALL_FACES)[number];
 /** Entity parts: a block (its material fixed, from a role, or the theme's), a prop, a door (its style fixed or from a role), a ladder, a light or water, at a position in the piece's frame. */
 export const SetPieceBlockPart = BlockEntity.omit({ id: true }).extend({
   material: z.union([ContentId, MaterialRef]).nullable().default(null),
   glass: z.union([z.enum(GLASS_KINDS), z.object({ role: z.literal('glass') })]).optional(),
+  /**
+   * (STYLE-TRIM) This block is a wall: the copy's style dresses these faces of it with its trim, drawn only
+   * (editor/wallTrim.ts). In the block's own frame, before any turn: front is its +z side, back -z, right +x, left -x.
+   */
+  wall: z.object({ faces: z.array(z.enum(WALL_FACES)).min(1).max(4).refine((f) => new Set(f).size === f.length, 'a face is named twice') }).optional(),
   when: PartWhen,
 });
 /** A door part; `ref` (v66, a building's door set on the wall's card) makes its id in play `sp_<placement>_d<ref>`. */
