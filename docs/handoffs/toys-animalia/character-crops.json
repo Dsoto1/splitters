@@ -1,0 +1,154 @@
+{
+  "$comment": "Tile Trigger · NEW-CHARACTERS · Toys and Animalia. The owner approved these five original portraits by Astra using OpenAI image generation. The keys are proposed playable IDs for Lane A. Match by model label and rename the keys and files together if the roster uses different IDs. SHA-256 covers each original PNG. Suggested Collection crops use CSS percentages [x, y, width]. The from value marks the left edge of the face as a percentage of canvas width.",
+  "characters": {
+    "core.billy": {
+      "name": "Billy FunFun",
+      "category": "toys",
+      "toyLine": "FunFun Dolls",
+      "modelLabel": "ts_cynthia_boy_doll"
+    },
+    "core.suzy": {
+      "name": "Suzy FunFun",
+      "category": "toys",
+      "toyLine": "FunFun Dolls",
+      "modelLabel": "ts_cynthia_doll"
+    },
+    "core.harlow": {
+      "name": "Harlow Barksdale",
+      "category": "animals",
+      "modelLabel": "ts_harlem_terrier_15k"
+    },
+    "core.dee": {
+      "name": "Dee Bellylaff",
+      "category": "animals",
+      "modelLabel": "ts_poodle_comedian"
+    },
+    "core.tonkazan": {
+      "name": "Tonkazan",
+      "category": "animals",
+      "modelLabel": "ts_sumo_pig"
+    }
+  },
+  "looks": {
+    "core.billy": {
+      "file": "core.billy.png",
+      "sha256": "92fc4bac10a659572a1ad5718bbc8779bd18c1fa521f6079b4ae1c1964cec707",
+      "bytes": 2559870,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 58.8,
+      "grid": [
+        75.31,
+        24.04,
+        304
+      ],
+      "backdrop": [
+        100,
+        0,
+        163.57
+      ],
+      "phone": [
+        100,
+        0,
+        175.68
+      ]
+    },
+    "core.suzy": {
+      "file": "core.suzy.png",
+      "sha256": "995d48fdba2b6d09fe8526145b5a1010978058d54b185f56a88152bfa084f9b5",
+      "bytes": 2496473,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 60.2,
+      "grid": [
+        77.03,
+        14.96,
+        309.63
+      ],
+      "backdrop": [
+        100,
+        0,
+        170.35
+      ],
+      "phone": [
+        100,
+        0,
+        182.97
+      ]
+    },
+    "core.harlow": {
+      "file": "core.harlow.png",
+      "sha256": "e4a13a20fa3ad4d1c6b23980e34387462517f56753545c87b1b0764cbb3356db",
+      "bytes": 2482121,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 64.8,
+      "grid": [
+        82.69,
+        0,
+        318.48
+      ],
+      "backdrop": [
+        100,
+        0,
+        195.85
+      ],
+      "phone": [
+        100,
+        0,
+        210.36
+      ]
+    },
+    "core.dee": {
+      "file": "core.dee.png",
+      "sha256": "fcf8004de65c09fda0471d01fea5fd29bf2249578d6b2fde5140dc1b58c768dd",
+      "bytes": 2311587,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 62.1,
+      "grid": [
+        75.13,
+        0,
+        322.78
+      ],
+      "backdrop": [
+        100,
+        0,
+        165.36
+      ],
+      "phone": [
+        100,
+        0,
+        177.61
+      ]
+    },
+    "core.tonkazan": {
+      "file": "core.tonkazan.png",
+      "sha256": "81e765dbcb85afb167b94c2a583180c7829b1025f1fd11122b3404f3c505e843",
+      "bytes": 2701980,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 62.6,
+      "grid": [
+        81.55,
+        5.69,
+        292.31
+      ],
+      "backdrop": [
+        100,
+        0,
+        184.64
+      ],
+      "phone": [
+        100,
+        0,
+        198.31
+      ]
+    }
+  }
+}
