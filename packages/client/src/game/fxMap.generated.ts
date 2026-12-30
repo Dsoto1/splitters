@@ -725,7 +725,12 @@ export const FX_MAP = {
       "pack": "flame_fx",
       "effect": "vfx_basic_bonfire",
       "scale": 1,
-      "decor": true
+      "decor": true,
+      "colors": {
+        "primary": "#ff6b0f",
+        "secondary": "#cc1a03",
+        "emission": 2.4
+      }
     },
     "loot.weapon": {
       "pack": "loot_fx",
