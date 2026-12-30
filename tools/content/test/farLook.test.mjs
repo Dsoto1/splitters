@@ -52,14 +52,17 @@ describe('far looks baked from the real model', () => {
     expect(a.triangles).toBeLessThanOrEqual(90);
     expect(b.P).toEqual(a.P);
     expect(b.C).toEqual(a.C);
-    const r = recolourLevel(shelf[1], shelf[0], { maxTriangles: 200 });
-    expect(r.triangles).toBeLessThanOrEqual(200);
+    const r = recolourLevel(shelf[1], shelf[0], { maxTriangles: 300 });
+    expect(r.triangles).toBeLessThanOrEqual(300);
   });
 
-  it("a recoloured shelf shows its goods' colours, not one block a tier", () => {
+  // (A stall: a shop shelf's own lighter level has the colours of its goods already.)
+  it('a recoloured stall shows its stripes and its fruit, not one block a part', () => {
+    const stall = levelsOf('kit.stall.market');
     const colours = (m) => new Set(Array.from({ length: m.C.length / 3 }, (_, i) => m.C.slice(i * 3, i * 3 + 3).map((x) => Math.round(x * 20)).join()));
-    const r = recolourLevel(shelf[1], shelf[0], { maxTriangles: farCap(1, shelf[0].triangles, shelf[1].triangles) });
-    expect(colours(r).size).toBeGreaterThan(colours(shelf[1]).size * 1.5);
+    const r = recolourLevel(stall[1], stall[0], { maxTriangles: farCap(1, stall[0].triangles, stall[1].triangles) });
+    expect(colours(r).size).toBeGreaterThan(colours(stall[1]).size * 1.5);
+    expect(colours(shelf[1]).size).toBeGreaterThan(8 * 2);
   });
 
   it('looks more like the model than the flat block it replaces', () => {
