@@ -40,3 +40,26 @@ The plan: [PLAN.md](PLAN.md). Pictures at 15:00 where nothing else is said.
 - Aldergrove's Arched Window Heads hung over two of these walls; that piece can now dress one floor only (North side's floors).
 - `packages/shared/test/shutRooms.test.ts`: every turn and mirrored, no way in for a round anywhere along the wall; a bay that says nothing is as it was.
 - Other protected windows on the map (offices, the corner bays, the flat) are as they were.
+
+## 3. The memorials on the central green (step 158)
+
+![The arc on the green, each stone, and the eagle](3-memorials.jpg)
+
+- Six came to the green in a shallow arc south of the four that stand there: the churchyard's wreath, the class of 1958, the two open books, the class of 1962 and the parade marker, with three stone benches between them. One oak and what grows under it stands 7.6 m further south. Names, years, the graves and Heritage Court are untouched.
+- The eagle stands on a pale stone pad beside the walk, its plaque to those who arrive from the north. The ground falls 25 cm along the pad, so it is flush at its south end and a step high at its north end.
+
+## 4. The parade field's seats (step 159)
+
+![The seats and the two hedges](4-field-seats.jpg)
+
+- The walls (1.3 m high, 2.5 to 3 m thick) are gone. In their place stand twelve seats of 8 m, 0.45 m high, rubble with a pale cap, with 3 m ways between them. Six have a short back of 1.1 m.
+- **Cover.** Share of open places within 75 m from which a crouched player's head is seen:
+
+| Place | Walls | Seats, short backs only | Whole backs of 1.1 m | Hedges of 1.5 m |
+|---|---|---|---|---|
+| Start 2895 | 68 % | 96 % | 96 % | 94 % |
+| Start 2896 | 74 % | 95 % | 95 % | 93 % |
+| Behind the wall or hedge, on the road side | 16 to 17 % | | | 20 to 22 % |
+
+  Whole backs do nothing for the two starts: they are 9 m away, and a standing player sees over 1.1 m. So the two seats have a clipped hedge behind them instead. It does not bring back the starts' figure, but 10 m from each start there is a place to hide again as good as the old wall. Standing players were seen from 95 % and 82 % of the places with the walls, and are from 95 % and 96 % now. To get the starts' old figure back the whole edge would have to be 1.3 m high again.
+- The hedges are counted in this as solid boxes of their own size.

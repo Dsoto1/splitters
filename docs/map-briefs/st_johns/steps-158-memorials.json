@@ -67,10 +67,20 @@
   },
   {
    "op": "move",
+   "id": "prop_gq9qb4vbj0",
+   "to": [
+    null,
+    -0.076,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
    "id": "prop_q88hxwpu3h",
    "to": [
     -2,
-    -0.188,
+    -0.165,
     -18.5
    ],
    "facing": 17.5,
@@ -78,10 +88,20 @@
   },
   {
    "op": "move",
+   "id": "prop_q88hxwpu3h",
+   "to": [
+    null,
+    -0.165,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
    "id": "prop_o3kxjjy1uv",
    "to": [
     4,
-    -0.321,
+    -0.35,
     -20
    ],
    "facing": 5.8,
@@ -89,10 +109,20 @@
   },
   {
    "op": "move",
+   "id": "prop_o3kxjjy1uv",
+   "to": [
+    null,
+    -0.35,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
    "id": "prop_g0a8kb4j0o",
    "to": [
     10,
-    -0.368,
+    -0.415,
     -20
    ],
    "facing": 354.2,
@@ -100,14 +130,34 @@
   },
   {
    "op": "move",
+   "id": "prop_g0a8kb4j0o",
+   "to": [
+    null,
+    -0.415,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
    "id": "prop_6ijda9c9sr",
    "to": [
     16,
-    -0.34,
+    -0.35,
     -18.5
    ],
    "facing": 342.5,
    "what": "the class of 1962"
+  },
+  {
+   "op": "move",
+   "id": "prop_6ijda9c9sr",
+   "to": [
+    null,
+    -0.35,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
   },
   {
    "op": "move",
@@ -122,10 +172,20 @@
   },
   {
    "op": "move",
+   "id": "prop_1ed96deql4",
+   "to": [
+    null,
+    -0.286,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
    "id": "prop_0zew450zmk",
    "to": [
     1,
-    -0.27,
+    -0.295,
     -19.9
    ],
    "facing": 11.4,
@@ -133,10 +193,20 @@
   },
   {
    "op": "move",
+   "id": "prop_0zew450zmk",
+   "to": [
+    null,
+    -0.295,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
    "id": "prop_l138d5s8f9",
    "to": [
     7,
-    -0.375,
+    -0.405,
     -20.8
    ],
    "facing": 0.0,
@@ -144,14 +214,34 @@
   },
   {
    "op": "move",
+   "id": "prop_l138d5s8f9",
+   "to": [
+    null,
+    -0.405,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
    "id": "prop_s5gepyo3qy",
    "to": [
     13,
-    -0.37,
+    -0.405,
     -19.9
    ],
    "facing": 348.6,
    "what": "a stone bench between them"
+  },
+  {
+   "op": "move",
+   "id": "prop_s5gepyo3qy",
+   "to": [
+    null,
+    -0.405,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
   },
   {
    "op": "move",
@@ -211,7 +301,7 @@
     "Depth": 2.24
    },
    "selects": {
-    "Material": "core.pbr_flagstone"
+    "Material": "core.collegiate_trim"
    }
   },
   {
@@ -224,6 +314,16 @@
    ],
    "facing": 348,
    "what": "the bronze bird, on it"
+  },
+  {
+   "op": "move",
+   "id": "prop_0afpuevjj3",
+   "to": [
+    null,
+    -0.07,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
   }
  ]
 }

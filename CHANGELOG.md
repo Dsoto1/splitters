@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: the memorials stand together on the central green, the bronze eagle has a stone pad by the library's walk, and low stone seats with ways between them edge the parade field where thick walls stood.
 - St. Jasper's Military Academy: the dormitories' shut rooms have solid stone walls outside, where bulletproof windows showed rooms nobody can enter. MapMaker: the Dorm Bay with two rooms shut has that as a choice, Solid wall beside Window.
 - St. Jasper's Military Academy: the officer's flat in Aldergrove Hall has its own front door upstairs, dark oak with a brass knob and a name plate. It is shut at the start; open it by hand.
 - St. Jasper's Military Academy: at Aldergrove Hall's north arch the deep slot beside the stair is closed by a wall, and the pale stones of the arch sit without gaps.
