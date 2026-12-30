@@ -98,3 +98,20 @@ The plan: [PLAN.md](PLAN.md). Pictures at 15:00 where nothing else is said.
 - 246 trees as before, each in its old place. 60-odd oaks and maples became birches in small groups, and spruces and tall pines at the edges; 17 oaks and maples with room round them grew wide. Trunk and crown can't be set apart from each other in MapMaker, only the size of the whole tree, so the variety comes from kinds and sizes.
 - The parade field is short grass without tufts. The other lawns have thinner and bare patches in uneven shapes, fuller ones under trees, 60 ferns under 20 trees, and taller grass at the foot of walls.
 - Plants placed: 1,492 of 4,000; plant looks 14 of 24.
+
+## Played by bots
+
+Five team matches of 5 minutes on each map, 32 against 32, the same five seeds (the approved campus, 8dfef14d6, against this one):
+
+| | Approved campus | With the grounds |
+|---|---|---|
+| Start 2895: lives, median length, dead within 10 s | 28, 51 s, 1 | 24, 59 s, 0 |
+| Start 2896: the same | 27, 58 s, 0 | 31, 53 s, 2 |
+| All starts: the same | 1,694, 39 s, 116 | 1,864, 35 s, 144 |
+| Stuck moments, whole map | 918 | 990 |
+| at Pryce's walls | 3 | 0 |
+| at the field's seats and hedges | 1 | 0 |
+| at the Lantern Hall's gabled door, inside and out | 8 | 10 |
+| by the fountain | 2 | 2 |
+
+The two starts are no worse with these numbers of lives; a difference of one or two deaths says nothing. Over all, lives were somewhat shorter and there were more of them; stuck moments per life fell from 0.54 to 0.53.
