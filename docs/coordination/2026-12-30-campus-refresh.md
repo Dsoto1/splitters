@@ -11,6 +11,7 @@ filing cabinets became archive boxes. Ids, looks, sizes, boxes and the number of
 
 High: [walls](2026-12-30-campus-refresh/high-walls.jpg), [rooms](2026-12-30-campus-refresh/high-rooms.jpg), [library, classroom, fence](2026-12-30-campus-refresh/high-more.jpg). Low:
 [walls](2026-12-30-campus-refresh/low-walls.jpg), [rooms and fence](2026-12-30-campus-refresh/low-rooms.jpg). Before on the left, from the same spot.
+Kitchen looks of the washstand, the menu and the mess hall: [High](2026-12-30-campus-refresh/high-kitchens.jpg), [Low](2026-12-30-campus-refresh/low-kitchens.jpg) (the green one stands there for the picture only).
 The far copies, forced near for the picture: [level 1](2026-12-30-campus-refresh/far-copies.jpg).
 
 | Piece | Triangles near (before → now) | Level 1 | Level 2 |
@@ -21,11 +22,11 @@ The far copies, forced near for the picture: [level 1](2026-12-30-campus-refresh
 | `kit.sign.crest_wall` shield | 77 → 207 | 61 → 61 | 28 → 28 |
 | `kit.library.globe` | 456 → 1858–1928 | 192–270 → 248 | 44 → 44 |
 | `kit.board.notice` | 112 → 480 | 80 → 100 | 36 → 36 |
-| `kit.cabinet.sink_mirror` | 144 → 738 | 42 → 48 | 36 → 36 |
+| `kit.cabinet.sink_mirror` | 144 → 744 (kitchen looks 818) | 42 → 48–126 | 36 → 36 |
 | `kit.lamp.chandelier_bowl` | 318 → 1668 | 206 → 246 | 48 → 48 |
 | `kit.bookcase.double_tall` | 730–742 → 1678–1692 | 326–406 → 250–256 | 138 → 138 |
 | `kit.bookcase.press_tall` | 754–772 → 1632–1640 | 356–366 → 298–306 | 192 → 192 |
-| `kit.board.chalk` | 86–90 → 646–802 | 44 → 56–60 | 30–40 → 20–38 |
+| `kit.board.chalk` | 86–90 → 646–802 (menu 1026) | 44 → 56–60 | 30–40 → 20–38 |
 | `kit.fence.iron` | 214 → 862 | 184 → 184–192 | 50 → 50 |
 | `kit.school.cabinet` filing | 448 → 484 | 256 → 280 | 46 → 46 |
 
@@ -35,7 +36,7 @@ What shots strike (`compare-pieces.mts`, old model against new; the map, portrai
 |---|---|---|---|---|
 | globe | 4.3 | 2.3 | 7.7 | 0.03 → 0.02 |
 | notice board, filing cabinets | 0 | 0 | 0 | the same |
-| washstand | 0.1 | 0.6 | 0.9 | 0.48 → 0.46 |
+| washstand, all six looks | 0.1 | 0.3 to 0.6 | 0.9 | 0.48 → 0.46, kitchen looks 0.35 → 0.37 |
 | library cases, the two tall and the two lower ones | 0.4 to 0.7 | 0 | 1.4 | 0.63 to 0.99, each within 0.02 |
 | iron fence, whole and broken | 0.1 to 0.2 | 0.4 | 1.1 | 0.18 → 0.18, 0.19 → 0.2 |
 
@@ -67,13 +68,13 @@ Counts are places on the campus, those inside the room sets included.
 | # | Piece | Places | What looks like a toy | What I would draw |
 |---|---|---|---|---|
 | **1** | `kit.cabinet.closet_front_pair` | 146 pairs | two flat boards with a cut line for a door | framed and fielded door, moulding, real hinges and a knob |
-| **2** | `kit.cabinet.sink_mirror` | 144 | a smooth white box, two sticks for handles, a grey pane for a mirror | framed doors, moulded top, a rounded basin, a mirror with a cut edge; the kitchen looks with fielded doors |
+| **2** | `kit.cabinet.sink_mirror` | 144 → 744 (kitchen looks 818) | 42 → 48–126 | 36 → 36 |
 | **3** | `kit.school.wall` | 44 | map of five-sided patches; portraits cut from flat shapes | coasts, rivers and relief lines; faces with light and shadow, moulded frames |
 | **4** | `kit.school.cabinet`, filing look | 17 | drawers without gaps or frames, solid blocks on top | drawers in a steel or oak frame, label holders, file boxes with lids |
 | **5** | `kit.fence.iron` | 25 | the old copy: thin square bars, square posts | round bars with collars, cast heads, posts with a cap; every bar on its old line |
 | **6** | `kit.washroom.toilet` | 22 | a twelve-sided bowl, a flat lid on a drum | an oval bowl on a shaped foot, a seat with a gap, a softer cistern |
 | **7** | `kit.sign.honours` | 16 | the same cut-out portrait, a wood-grained gold frame, bars for text | as 3; plates with short lines of text, bolts |
-| **8** | `kit.board.chalk` | 14 | wood grain on the slate, chalk lines like sticks | smooth slate with wiped chalk, written lines, a tray with a duster |
+| **8** | `kit.board.chalk` | 86–90 → 646–802 (menu 1026) | 44 → 56–60 | 30–40 → 20–38 |
 | **9** | `kit.bookcase.double_tall`, `press_tall` | 12 + 3 | books as wide bricks with wood grain | the books and mouldings of Helper 2's bookcases, in this size |
 | **10** | `kit.lamp.chandelier_bowl` | 8 | a ring of twelve straight pieces, cubes for candles | a round ring with rivets, turned candle sleeves, a rounder bowl; its light as it is |
 | 11 | `kit.sign.crest_wall` | 18 | wood grain across the white and purple | the same crest in painted relief |
