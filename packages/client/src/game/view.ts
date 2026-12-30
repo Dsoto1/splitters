@@ -282,7 +282,7 @@ import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, sel
 import { armsAlone, fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
 import { FirstPersonBodyRig, cutAhead } from './firstPersonBody.ts';
-import { setOwnSaturation } from '../skyGradeView.ts';
+import { setMatchSaturation } from '../skyGradeView.ts';
 import { edgeOfPage, edgeOfView, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
 import { takeOverViewmodel } from './viewmodelSwap.ts';
 import { GUN_LENS, gunLens, hasGunLens } from './gunLens.ts';
@@ -3065,7 +3065,7 @@ export class GameView {
 
   /** The low-health warning's grey (lowHealth.ts): colour taken off the world's (`delta` ≤ 0), beside the sky's own part (skyGradeView.ts). */
   setGradeSaturation(delta: number): void {
-    setOwnSaturation(this.scene, delta);
+    setMatchSaturation(this.scene, delta, !!this.dayCycle?.smooth);
   }
 
   cameraPosition(): Vec3 {
