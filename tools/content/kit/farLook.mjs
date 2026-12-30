@@ -938,6 +938,8 @@ const exact = (mesh, how) => (how === 'recoloured' ? { tries: mesh.bake.tries } 
  * { mesh, plan, error, ownError? }.
  */
 export function farLevel(full, own, level, kept = null, before = full.triangles) {
+  // A level its generator painted itself (`painted`: a portrait, a map) stays as it is: recoloured, it would lose its shading and what it has bare of grain.
+  if (own.painted) return { mesh: own, plan: { key: 'painted', how: 'own' } };
   const cap = farCap(level, full.triangles, own.triangles, before);
   const key = farKey(full, own, cap);
   if (kept?.key === key) {

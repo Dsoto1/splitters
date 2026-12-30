@@ -312,9 +312,10 @@
       "id": "kit.hall.cross_stone",
       "displayName": "Cross on a Stepped Base",
       "category": "Gothic",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (28 December 2026): a small stone cross on a shaft with a sunk panel, two steps under it; nothing written on it. The size, the front and the bullet class (stone) of the old Cross Gravestone (`prop.gravestone_cross`)."
+        "1": "First version (28 December 2026): a small stone cross on a shaft with a sunk panel, two steps under it; nothing written on it. The size, the front and the bullet class (stone) of the old Cross Gravestone (`prop.gravestone_cross`).",
+        "2": "Kit refresh, wave 6. Drawn again: worn steps, a block with cut corners and a niche sunk under a point, a slender cross; grey: flared ends, sand: lobed ends, dark: a ring round the crossing. Boxes as before."
       },
       "size": [
         0.59,
@@ -366,7 +367,8 @@
             1.2,
             0.056
           ]
-        ]
+        ],
+        "form": "flared"
       },
       "lods": [
         {
@@ -394,6 +396,9 @@
           "index": 1,
           "name": "sand",
           "seed": 68342,
+          "set": {
+            "form": "budded"
+          },
           "look": {
             "stone": "#b9a888",
             "moss": "#7a7a48",
@@ -404,6 +409,9 @@
           "index": 2,
           "name": "dark",
           "seed": 68343,
+          "set": {
+            "form": "ringed"
+          },
           "look": {
             "stone": "#6a6d6c",
             "moss": "#4f5a38",
@@ -843,9 +851,10 @@
       "id": "kit.hall.fire_bowl",
       "displayName": "Iron Fire Bowl",
       "category": "Medieval",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (28 December 2026): a wide bowl on four feet with coals and charred logs burning in it; the game's own fire burns round its still flames. The size, the health and the blast of the old Fire Basket (`prop.fire_basket`), which the maps mostly place at half size; cast iron to a shot (the old one counted as concrete)."
+        "1": "First version (28 December 2026): a wide bowl on four feet with coals and charred logs burning in it; the game's own fire burns round its still flames. The size, the health and the blast of the old Fire Basket (`prop.fire_basket`), which the maps mostly place at half size; cast iron to a shot (the old one counted as concrete).",
+        "2": "Kit refresh, wave 6. The bowl drawn again, its fire, coals and flame as before: a rolled rim, forged lugs with round heads, bent feet on pads; black: eight straps, rust: six riveted plates, bronze: a moulding and a ring in every lug. Boxes as before."
       },
       "size": [
         2.979,
@@ -972,7 +981,8 @@
             1.1,
             -1.25
           ]
-        ]
+        ],
+        "hold": "straps"
       },
       "lods": [
         {
@@ -1003,6 +1013,9 @@
           "index": 1,
           "name": "rust",
           "seed": 68372,
+          "set": {
+            "hold": "plates"
+          },
           "look": {
             "iron": "#6b4632",
             "coal": "#2a2421",
@@ -1016,6 +1029,9 @@
           "index": 2,
           "name": "bronze",
           "seed": 68373,
+          "set": {
+            "hold": "cast"
+          },
           "look": {
             "iron": "#7a6238",
             "coal": "#2a2421",

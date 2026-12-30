@@ -6,9 +6,10 @@
       "id": "kit.conveyor.belt",
       "displayName": "Conveyor",
       "category": "Industrial",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a belt conveyor section with guide rails, the size of the Kenney long conveyor (5 × 1 × 2.5 m); plays as concrete, as that did."
+        "1": "First version: a belt conveyor section with guide rails, the size of the Kenney long conveyor (5 × 1 × 2.5 m); plays as concrete, as that did.",
+        "2": "Drawn again (look only): rolled-steel side beams, pressed covers with air slots, bent guide tubes, a control box with switches and a stop. Same size and solid."
       },
       "size": [
         5,
