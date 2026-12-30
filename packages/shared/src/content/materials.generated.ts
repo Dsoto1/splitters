@@ -203,6 +203,10 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
   { id: 'core.mown_lawn', displayName: 'Mown Lawn', category: 'Ground', pattern: 'plain', base: '#617833', accent: '#617833', scale: 3, shine: 0.08, texture: 'Grass005', surface: 'grass' },
   // design: An old floor of staggered limestone slabs, stained and rubbed (St. Jasper's chapel). Its photo is no brighter than the floor should look, so it is right under any light: a floor under open windows gets more than full light, where a tint does nothing.
   { id: 'core.worn_flagstones', displayName: 'Worn Flagstones', category: 'Tile', pattern: 'plain', base: '#a0927f', accent: '#a0927f', scale: 4, shine: 0.1, texture: 'Tiles143', surface: 'stone' },
+  // design: A wall hung with damask: leaves round a fruit in an ogee, two motifs to 0.8 m of wall, set half over. The figure is woven a tone off the ground, its threads lying the other way (that is its sheen: paint, as the finish shines alike all over). Painted in-house at 256 px. Deep red as it is; a tint only darkens it, so for other colours tint Figured Damask, Ivory. The older Damask Wallpaper (`core.wallpaper_damask`) is stripes and stays as it was.
+  { id: 'core.damask_red', displayName: 'Figured Damask, Red', category: 'Fabric', pattern: 'damask', base: '#4f121c', accent: '#742330', scale: 0.8, shine: 0.15, surface: 'plaster' },
+  // design: Figured Damask on a pale ground, to be tinted: the tint is the colour of the wall.
+  { id: 'core.damask_ivory', displayName: 'Figured Damask, Ivory', category: 'Fabric', pattern: 'damask', base: '#cbc3b2', accent: '#f0ebde', scale: 0.8, shine: 0.15, surface: 'plaster' },
 ];
 
 /** Themes: each surface slot's default material and tint, and the sky colour. */

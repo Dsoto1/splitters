@@ -4641,6 +4641,60 @@
    "found": true,
    "ballistic": "stone",
    "terrain": "stone"
+  },
+  {
+   "material": {
+    "id": "core.damask_red",
+    "displayName": "Figured Damask, Red",
+    "category": "Fabric",
+    "pattern": "damask",
+    "base": "#4f121c",
+    "accent": "#742330",
+    "scale": 0.8,
+    "shine": 0.15,
+    "surface": "plaster"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "surface"
+   ],
+   "found": true,
+   "ballistic": "drywall",
+   "terrain": "dirt"
+  },
+  {
+   "material": {
+    "id": "core.damask_ivory",
+    "displayName": "Figured Damask, Ivory",
+    "category": "Fabric",
+    "pattern": "damask",
+    "base": "#cbc3b2",
+    "accent": "#f0ebde",
+    "scale": 0.8,
+    "shine": 0.15,
+    "surface": "plaster"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "surface"
+   ],
+   "found": true,
+   "ballistic": "drywall",
+   "terrain": "sand"
   }
  ],
  "palette": [
@@ -4808,7 +4862,9 @@
   "core.worn_red_boards",
   "core.collegiate_trim",
   "core.mown_lawn",
-  "core.worn_flagstones"
+  "core.worn_flagstones",
+  "core.damask_red",
+  "core.damask_ivory"
  ],
  "themes": [
   {
