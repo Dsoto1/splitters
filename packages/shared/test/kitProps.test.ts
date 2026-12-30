@@ -116,6 +116,8 @@ const NO_COLLISION = new Set([
   // Supplies one walks through, as through the old ones.
   'kit.supply.rucksack', 'kit.supply.radio', 'kit.supply.fire_ring', 'kit.supply.shovel', 'kit.supply.cook_pot',
   'kit.hall.wall_torch', 'kit.hall.sword_rack',
+  // What lies on a prep table (2026-12-29): the cabinets under it collide.
+  'kit.kitchen.prep_things',
   // Oddments (2026-12-29): walked through, as the old mound, pumpkin and shield were.
   'kit.oddments.grave_mound', 'kit.oddments.pumpkin', 'kit.oddments.round_shield',
   // What hangs on a door's leaf (2026-12-28): the leaf collides, not its straps and handles.

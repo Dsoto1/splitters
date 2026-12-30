@@ -590,10 +590,11 @@
       "id": "kit.cabinet.sink_mirror",
       "displayName": "Sink with Mirror Cabinet",
       "category": "Furniture",
-      "assetVersion": 2,
+      "assetVersion": 3,
       "notes": {
         "1": "First version (St. Jasper's dorm rooms; owner, 2026-11-21: \"every dorm room had a small mirror cabinet above their sinks\", folded into the sink, 2026-11-22, so a room gains no prop): a vanity unit 0.95 m wide and 0.9 m high (the Sink Unit's footprint) under a grey counter with a white basin and a tap, two doors; on the wall over it a small cabinet 0.6 m wide from 1.25 to 1.95 m with a mirror door. The mirror is a plain pale colour: it reflects nothing. Collides as the vanity's box (the cabinet over the counter, out of reach, collides as nothing: a room's collision boxes stay within the dorm bay's budget).",
-        "2": "Plain glass and a plain white body (owner, 2026-11-24: the mirror and the white body showed wood grain): the family's detail is `glazed` (content/surfaces.json: no picture, a soft sheen) instead of `wood`; the mirror a pale silver, lighter at the top, with two soft slanting highlights across it (level 0), so it reads as a mirror; the white body's grime 0.2 → 0.08 (no blotches). The oak variant keeps its colour, smooth (varnished)."
+        "2": "Plain glass and a plain white body (owner, 2026-11-24: the mirror and the white body showed wood grain): the family's detail is `glazed` (content/surfaces.json: no picture, a soft sheen) instead of `wood`; the mirror a pale silver, lighter at the top, with two soft slanting highlights across it (level 0), so it reads as a mirror; the white body's grime 0.2 → 0.08 (no blotches). The oak variant keeps its colour, smooth (varnished).",
+        "3": "Four looks for a kitchen (St. Jasper's, 2026-12-29), in the colours of the Kitchen Cabinet: a steel basin, and over it a cupboard with two plain doors where the mirror is. Same size, same boxes; the two mirrored ones stay as they were."
       },
       "size": [
         0.95,
@@ -656,6 +657,74 @@
             "glass": "#c4ced3",
             "jitter": 0.07,
             "grime": 0.25
+          }
+        },
+        {
+          "index": 2,
+          "name": "kitchen_oak",
+          "seed": 10303,
+          "set": {
+            "door": "panel"
+          },
+          "look": {
+            "wood": "#a67c4e",
+            "top": "#b4bcbe",
+            "basin": "#aab0b3",
+            "metal": "#b8bcc2",
+            "frame": "#a67c4e",
+            "jitter": 0.05,
+            "grime": 0.15
+          }
+        },
+        {
+          "index": 3,
+          "name": "kitchen_white",
+          "seed": 10304,
+          "set": {
+            "door": "panel"
+          },
+          "look": {
+            "wood": "#d9d6cc",
+            "top": "#6b5a48",
+            "basin": "#aab0b3",
+            "metal": "#b8bcc2",
+            "frame": "#d9d6cc",
+            "jitter": 0.05,
+            "grime": 0.15
+          }
+        },
+        {
+          "index": 4,
+          "name": "kitchen_green",
+          "seed": 10305,
+          "set": {
+            "door": "panel"
+          },
+          "look": {
+            "wood": "#55684a",
+            "top": "#c9c2b0",
+            "basin": "#aab0b3",
+            "metal": "#b8bcc2",
+            "frame": "#55684a",
+            "jitter": 0.05,
+            "grime": 0.15
+          }
+        },
+        {
+          "index": 5,
+          "name": "kitchen_walnut",
+          "seed": 10306,
+          "set": {
+            "door": "panel"
+          },
+          "look": {
+            "wood": "#6b4a30",
+            "top": "#3a3b3e",
+            "basin": "#aab0b3",
+            "metal": "#b8bcc2",
+            "frame": "#6b4a30",
+            "jitter": 0.05,
+            "grime": 0.15
           }
         }
       ]
