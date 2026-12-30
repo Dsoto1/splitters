@@ -32,6 +32,10 @@
 #menu .tt-design .d-tile > svg { position: absolute; left: calc(var(--u) * 19); top: calc(var(--u) * 17); width: calc(var(--u) * 31); height: calc(var(--u) * 31); stroke-width: 2.2; color: #fff; }
 #menu .tt-design .d-tile b { position: absolute; left: calc(var(--u) * 12.6); bottom: calc(var(--u) * 14.55); font: italic 900 calc(var(--u) * 24) / 1 var(--d-cond); text-transform: uppercase; white-space: nowrap; }
 #menu .tt-design .d-tile.wide b { bottom: calc(var(--u) * 14.3); font-size: calc(var(--u) * 29); }
+/* (One game played two ways: its name small over how it is played.) */
+#menu .tt-design .d-tile b small { display: block; margin: 0 0 0.24em 0.06em; font: 700 max(var(--d-min), 0.6em) / 1 var(--d-cond); font-style: normal; letter-spacing: 0.05em; color: #c3cee0; }
+#menu .tt-design .d-tile.on b small { color: inherit; }
+#menu .tt-design .d-look h3 small { margin-left: 0.36em; font-size: 0.52em; color: var(--d-cyan); }
 #menu .tt-design .d-tile:hover:not(.on)::before { box-shadow: inset 0 0 0 1px var(--d-cyan); }
 /* (Its frame is thicker, its sign and name stand in by as much; its picture is darker, for the name in cyan.) */
 #menu .tt-design .d-tile.on, #menu .tt-design .d-tile.on > .d-sign { color: var(--d-cyan); }
@@ -82,6 +86,8 @@
   #menu .tt-design .d-tile.whole { grid-column: 1 / -1; }
   #menu .tt-design .d-tile > svg { left: 9.2px; top: 7.4px; width: 17.7px; height: 17.7px; }
   #menu .tt-design .d-tile.on > .d-sign { left: 10.6px; top: 8.7px; width: 20px; height: 20px; }
+  /* (Two lines of name under it: the sign stands higher.) */
+  #menu .tt-design .d-tile:has(b small) > .d-sign, #menu .tt-design .d-tile.on:has(b small) > .d-sign { top: 5px; width: 15px; height: 15px; }
   #menu .tt-design .d-tile b, #menu .tt-design .d-tile.wide b { left: 8px; bottom: 7.75px; font-size: 16.3px; }
   #menu .tt-design .d-tile.on b, #menu .tt-design .d-tile.wide.on b { left: 9.4px; bottom: 9.6px; }
   #menu .tt-design .d-tile.locked::after { width: 25px; height: 21px; clip-path: polygon(0 0, 100% 0, 100% 100%, 34% 100%); }

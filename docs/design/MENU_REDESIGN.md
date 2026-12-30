@@ -275,6 +275,10 @@ nothing at 65 %, downwards from nothing at 12 % to all of it at the lower edge. 
 line of 3; its corner 41.6 × 34 with the tick 15.9 × 8.6; sign and name 1.5 further in; the picture at 0.88 with half the shade from the left.
 The card is `#1f2839`, its picture 419 high, whole down to 60 % of that and gone at its end; over it the group's word is 17.8, the maps 16.
 
+### Deathmatch and Elimination (owner, 30 Dec 2026)
+
+Two games, each played as a Free-for-All or in Teams: Deathmatch (`core.deathmatch`, `core.tdm`) and Elimination (`core.lastman`, `core.elim`). Only the lists say so (`design/modeFamilies.ts`): every mode keeps its id, rules, picture, stats and words in a match. The row of modes has each game once (`#setup-family-…`); how it is played stands at the end of the mode's own line (`#setup-form`, a line of its own on a phone held upright). A side the map can't play is off with the reason, a locked one says how it opens. A press on a game's name picks teams from a team mode, else the Free-for-All. A layout of the other kind stays in the game that is set up; other modes go to Deathmatch as before. Change Mode has all four tiles, the two of a game side by side.
+
 ### What Change Mode does
 
 A page of Match Setup, not a screen of its own (`design/modeBrowser.ts`, a file loaded as the pointer or the focus comes to ALL MODES, which said CHANGE MODE until 27 December):
@@ -835,6 +839,12 @@ On Characters, by choice:
 - **Names, sections and words are the game's own:** SPEAR for the picture's OBSIDIAN SPEAR, ANIMALIA for ANIMALS, and the header's way back says where one came from, HOME or MATCH SETUP.
 - **Every character is listed** (195 SHOWN for the picture's 12), in the game's own order, each section's name over its portraits from the second one on; the picture shows twelve chosen ones.
   Two signs more stand before the count, search and Favourites only, and the count is lighter than drawn, to be read over every painting.
+- **Finding one's way in Characters (owner, 30 Dec 2026).**
+  - *Historical in two:* Icons of History (`icons`: the 20 real people, by birth, a gold laurel round an hourglass before the name) and Warriors of Time (`warriors`: the other 24 in the order they had), both before Legends. `design/historicalSplit.ts` splits the page's list only; the group `historical` is one for unlocks, bots, Roulette, maps and the Character Manager.
+  - *Progress:* a section's line and the list of sections say open/all ("18/24"), bases only; a place kept for somebody unknown isn't counted.
+  - *Unlocked only* (an open padlock) stands beside search and Favourites only, *Random favourite* (a die) beside Set favourite: it shows one who is starred and unlocked, another than now where there is one, and equips nobody; with none it says why.
+  - *Recently unlocked* is in the list of sections: newest first, from what matches unlocked in this browser (`recentUnlocks.ts`, `tiletrigger.recentUnlocks`, 24 for each account and for the guest). An unlock from before, or from another device, has no known time and isn't listed.
+  - *Whom they belong with* (`design/relatedCharacters.ts`): FunFun Dolls (Billy, Suzy) and The stolen ship (Ezra, Gideon, Scarlet), only what their own words say. The Armory's list has none of this.
 - **The painting is drawn smaller than in the picture and goes on behind the list** (the owner, 27 Dec 2026; above, "How the live figure stands on a still painting").
 - **An "i" after the name** opens what the old page showed beside it: stats, loadout, how they play as a bot. **Variants** stand under the text, over EQUIP.
 - **A star on a touch screen shows only once it is set**, as in the picture; with a mouse the portrait under the pointer has an empty one.

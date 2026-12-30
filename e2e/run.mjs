@@ -12773,7 +12773,7 @@ async function offlineFlow(browser) {
   }));
   await page.click('#char-eras');
   const chips = await page.$$eval('#char-sections .d-chip', (cs) => cs.map((c) => c.dataset.section ?? 'all'));
-  check(layout.secs.join() === 'chrono,soldiers,folk,animals,toys,holiday,machines,historical,legends,space,horror' && chips.join() === `all,${layout.secs.join()}` && layout.heads && layout.line === 'All eras', `Character Select is one grid in sections, and the line under it opens their list (${layout.secs.join(', ')}; ${layout.line}: ${chips.join(', ')})`);
+  check(layout.secs.join() === 'chrono,soldiers,folk,animals,toys,holiday,machines,icons,warriors,legends,space,horror' && chips.join() === `all,recent,${layout.secs.join()}` && layout.heads && layout.line === 'All eras', `Character Select is one grid in sections, and the line under it opens their list (${layout.secs.join(', ')}; ${layout.line}: ${chips.join(', ')})`);
   /** The section the line under the list names, and how far down the list is. */
   const section = () => page.evaluate(() => ({ on: [...document.querySelectorAll('.char-sec')].find((s) => s.getAttribute('aria-label') === document.getElementById('char-eras').textContent)?.dataset.section, top: Math.round(document.querySelector('.char-grid').scrollTop) }));
   const settled = async (want) => {
@@ -13048,6 +13048,7 @@ async function offlineFlow(browser) {
     return {
       mode: window.__front.setup.mode,
       row: seen('change-mode') && document.querySelector('#change-mode b')?.textContent,
+      form: document.querySelector('#setup-form .on')?.dataset.mode,
       win: seen('arcade-score') && seen('arcade-minutes'),
       variants: !!document.querySelector('#match-setup .pane-match #setup-variants'),
       party: !document.querySelector('#match-setup .pane-match #setup-party') && !!document.querySelector('#match-setup .pane-presets #setup-party'),
@@ -13056,10 +13057,10 @@ async function offlineFlow(browser) {
       foot: ['arcade-where', 'arcade-spectate', 'arcade-start'].every((id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return !!r && r.height > 0 && r.bottom <= innerHeight; }) && !document.querySelector('.d-foot #setup-saved-items') && document.getElementById('arcade-offline')?.textContent === 'Offline' && document.getElementById('arcade-host')?.textContent === 'Host online',
     };
   });
-  check(top.mode === `core.${nextMode}` && top.row === (nextMode === 'tdm' ? 'Team Deathmatch' : 'Deathmatch') && top.win && top.variants && top.party && top.sizes >= 2 && top.tabs.join() === 'match,bots,rules,presets' && top.foot, `taking a mode keeps the mode and what wins in view, with the sizes in one press; the variants in the same tab, Party presets only in the Presets tab; four tabs (no Players: the couch screen took it) and the foot: Offline / Host online beside Spectate, and Start match, no saved setups there (${JSON.stringify(top)})`);
+  check(top.mode === `core.${nextMode}` && top.row === 'Deathmatch' && top.form === `core.${nextMode}` && top.win && top.variants && top.party && top.sizes >= 2 && top.tabs.join() === 'match,bots,rules,presets' && top.foot, `taking a mode keeps the mode and what wins in view, with the sizes in one press; the variants in the same tab, Party presets only in the Presets tab; four tabs (no Players: the couch screen took it) and the foot: Offline / Host online beside Spectate, and Start match, no saved setups there (${JSON.stringify(top)})`);
   // The modes the map plays, one press each under the one picked: the one pressed is picked and lit, and keeps the focus; the
   // Start button says at once what it starts.
-  const modesNow = () => page.evaluate(() => ({ mode: window.__front.setup.mode, plays: window.__front.currentMap().modes.length, row: [...document.querySelectorAll('#setup-modes button')].map((b) => `${b.dataset.mode}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`), focus: document.activeElement?.id ?? '', lines: new Set([...document.querySelectorAll('#setup-modes button')].map((b) => Math.round(b.getBoundingClientRect().top))).size, start: document.querySelector('#arcade-start .d-sum')?.textContent ?? '' }));
+  const modesNow = () => page.evaluate(() => ({ mode: window.__front.setup.mode, plays: new Set(window.__front.currentMap().modes.map((m) => (m === 'core.tdm' ? 'core.deathmatch' : m === 'core.elim' ? 'core.lastman' : m))).size, row: [...document.querySelectorAll('#setup-modes button')].map((b) => `${b.dataset.mode}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`), focus: document.activeElement?.id ?? '', lines: new Set([...document.querySelectorAll('#setup-modes button')].map((b) => Math.round(b.getBoundingClientRect().top))).size, start: document.querySelector('#arcade-start .d-sum')?.textContent ?? '' }));
   const modes0 = await modesNow();
   await page.click(`#setup-mode-${nextMode === 'tdm' ? 'deathmatch' : 'tdm'}`);
   const modes1 = await modesNow();
@@ -17602,6 +17603,17 @@ async function teamsFlow(browser) {
   await setupTab(page, 'bots');
   await page.click('#arcade-botset');
   await page.waitForSelector('#bot-manager', { timeout: T(5000) });
+  // (Tab goes round in it, and a key that finds the focus on the page starts nothing behind it: Tab off its end, then Enter, started the match under the window.)
+  const wentTo = [];
+  for (const k of ['Tab', 'Shift+Tab']) {
+    await page.evaluate((back) => { const all = [...document.querySelectorAll('#bot-manager button, #bot-manager input, #bot-manager select')].filter((x) => !x.disabled && x.getClientRects().length); all.at(back ? 0 : -1).focus(); }, k !== 'Tab');
+    await page.keyboard.press(k);
+    wentTo.push(await page.evaluate(() => !!document.activeElement?.closest('#bot-manager')));
+  }
+  await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.press('Enter');
+  const behind = await page.evaluate(() => ({ window: !!document.getElementById('bot-manager'), setup: !!document.getElementById('arcade-start'), focus: document.activeElement?.id }));
+  check(wentTo.every(Boolean) && behind.window && behind.setup && behind.focus === 'bot-manager', `Tab stays in the Bots window and Enter starts nothing behind it (${wentTo}, ${JSON.stringify(behind)})`);
   await page.selectOption('#bm-from', 'p:knights_vs_space');
   const teamCol = await page.evaluate(() => ({ rows: document.querySelectorAll('#bm-table .bm-row:not(.bm-th)').length, team: document.getElementById('bm-team-0')?.selectedOptions[0]?.textContent, team6: document.getElementById('bm-team-6')?.selectedOptions[0]?.textContent }));
   await page.click('#bm-apply');
@@ -19988,9 +20000,8 @@ async function arsenalFlow(browser) {
   }, target);
   check(!!target && punched && swung > 0, `quick melee with a gun in hand punches the bot in front (${JSON.stringify(target)}, hit ${punched}, first-person punches: ${swung}${punched ? '' : `; the match: ${JSON.stringify(strikes)}`})`);
   if (target) await gunplayReadoutChecks(page, target, { face, aimAt });
-  // The Battle Axe: the swing (bit 2) at the bot in front; the blunderbuss (bit 32) at the bot a few steps out (pellets,
-  // smoke, the HUD counting its loads); R loads it again. (__autoInput sends the sim's own buttons: a player's trigger
-  // fires the barrel and right mouse swings, since the axe is a shotgun first: input.ts swaps them, `alt.first`.)
+  // The Battle Axe, melee only (owner, 2026-12-30): its swing (bit 2) at the bot in front; at the bot 5 m out neither
+  // trigger does anything, and R loads nothing.
   if (target) {
     await page.evaluate(() => {
       window.__autoInput = { buttons: 0 };
@@ -20016,53 +20027,25 @@ async function arsenalFlow(browser) {
     const chopped = await meWait(page, (m, _me, t) => m.actor(t.slot).health <= 100 - 80, target, 3);
     await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
     check(chopped, 'the Battle Axe swings: the bot in front takes the blow');
-    await page.waitForFunction(() => window.__cs.local.inventory.get(window.__cs.local.held)?.[2] === 2, null, { timeout: T(5000) }).catch(() => {});
     await face(5);
     await stand(5);
     await aimAt(target.slot);
     // The host rewinds targets to where the shooter saw them (lag compensation): let its history hold the bot at
-    // 5 m for a while first, or on a slow runner the pellets go where the bot stood a moment ago (1.6 m away).
+    // 5 m for a while first, or on a slow runner the blow goes where the bot stood a moment ago (1.6 m away).
     await sim(page, (m) => m.tick).then((t0) => meWait(page, (m, _me, t) => m.tick >= t + 45, t0, 3));
-    // After the swing's recovery (48 ticks): the barrel (bit 32, the alt trigger, as right mouse sends with a melee weapon in hand).
-    await meWait(page, (m, me) => me.fireCooldown === 0, null, 2);
     const clouds = await page.evaluate(() => window.__cs.view.smokeClouds.local);
-    // Held until it goes off, then let go at once, from the page itself, on the frame the shot is seen (the flake:
-    // held on until the test let go, a slow page fired the second load too and the empty barrel's held trigger
-    // loaded it again: "loads left 2"; docs/FLAKES.md).
-    const pull = (below) => page.evaluate((n) => new Promise((done) => {
-      const loads = () => window.__cs.local.inventory.get(window.__cs.local.held)?.[2] ?? 0;
-      const t0 = performance.now();
-      window.__autoInput = { buttons: 32 };
-      const look = () => {
-        if (loads() < n || performance.now() - t0 > 20000) {
-          window.__autoInput = { buttons: 0 };
-          done(loads());
-        } else requestAnimationFrame(look);
-      };
-      requestAnimationFrame(look);
-    }), below);
-    await pull(2);
-    await meWait(page, (m, me) => me.weapons.get(me.current)?.alt < 2, null, 2);
-    let blasted = await meWait(page, (m, _me, t) => m.actor(t.slot).health < 100, target, 1);
-    if (!blasted) {
-      // A spread can miss once at 5 m: the barrel holds two loads, so the second gets its chance.
+    // Each trigger, then the reload key: pressed once the last swing is over, held for 20 ticks of the match.
+    let loading = 0;
+    for (const buttons of [2, 32, 4]) {
       await meWait(page, (m, me) => me.fireCooldown === 0, null, 2);
-      await pull(1);
-      await meWait(page, (m, me) => me.weapons.get(me.current)?.alt < 1, null, 2);
-      blasted = await meWait(page, (m, _me, t) => m.actor(t.slot).health < 100, target, 1);
+      await page.evaluate((b) => (window.__autoInput = { buttons: b }), buttons);
+      await sim(page, (m) => m.tick).then((t0) => meWait(page, (m, _me, t) => m.tick >= t + 20, t0, 3));
+      loading = Math.max(loading, await sim(page, (_m, me) => me.reloadTicks));
+      await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
     }
-    await page.waitForFunction((n) => window.__cs.view.smokeClouds.local > n, clouds, { timeout: T(5000) }).catch(() => {});
-    const after = await page.evaluate(() => ({ smoke: window.__cs.view.smokeClouds.local, loads: window.__cs.local.inventory.get(window.__cs.local.held)?.[2], hud: `${document.getElementById('ammo-count')?.textContent} ${document.getElementById('ammo-reserve')?.textContent} · ${document.getElementById('ammo-alt')?.textContent}` }));
+    const after = await page.evaluate(() => ({ smoke: window.__cs.view.smokeClouds.local, held: window.__cs.local.inventory.get(window.__cs.local.held), hud: `${document.getElementById('ammo-count')?.textContent} ${document.getElementById('ammo-reserve')?.textContent} · ${document.getElementById('ammo-alt')?.textContent}` }));
     const hp = await sim(page, (m, _me, t) => m.actor(t.slot).health, target);
-    check(blasted && after.smoke > clouds && after.loads < 2 && /RMB Axe/.test(after.hud), `the Battle Axe's blunderbuss shoots the bot 5 m out from its barrel, in a cloud of smoke (bot at ${hp} HP, loads left ${after.loads}, HUD "${after.hud}", smoke clouds ${after.smoke})`);
-    // R loads the barrel again from its shells (slowly: about a second and a half for one).
-    await page.evaluate(() => (window.__autoInput = { buttons: 4 }));
-    await meWait(page, (m, me) => me.weapons.get(me.current)?.alt === 2, null, 4);
-    await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
-    // (The HUD's copy comes with the next snapshots.)
-    await page.waitForFunction(() => window.__cs.local.inventory.get(window.__cs.local.held)?.[2] === 2, null, { timeout: T(5000) }).catch(() => {});
-    const ammo = await page.evaluate(() => window.__cs.local.inventory.get(window.__cs.local.held));
-    check(ammo?.[0] === 0 && ammo[2] > after.loads && ammo[1] === 12 - (ammo[2] - after.loads), `R loads the barrel again from its shells (loads ${ammo?.[2]}, shells ${ammo?.[1]})`);
+    check(hp === 100 && after.smoke === clouds && loading === 0 && !after.held?.[1] && !after.held?.[2] && !/Axe|Blunderbuss/.test(after.hud), `the Battle Axe is melee only: the bot 5 m out is untouched by either trigger, nothing smokes and nothing loads (bot at ${hp} HP, rounds ${JSON.stringify(after.held)}, reload ${loading}, HUD "${after.hud}", smoke clouds ${after.smoke - clouds})`);
     await sim(page, (m, _me, t) => {
       const b = m.actor(t.slot);
       if (b) b.speedMul = 1;
@@ -27104,7 +27087,7 @@ async function drawnHands(page) {
   // Long melee weapons in first person (game/meleeView.ts; owner, 2026-11-22: only the blade showed, the hands below
   // the frame): held by the grip, at rest the hand joints are on screen, the palms on their points and the shooting
   // hand drawn round the handle, arms only and full body. Blades and the bat one-handed (owner, 2026-11-30, "Melee
-  // weapons held like guns"), the Battle Axe (a gun first) and the Spear with both hands.
+  // weapons held like guns"), the Battle Axe and the Spear with both hands.
   // (Honest Abe until his new model, 2026-11-26: in full body his support hand sits at the frame's bottom edge, as The
   // Dapper's, Cal's and Frost Viking's do; Sir Galloway, unchanged, stands in. Full-body framing for every body: HANDOFF, chars-1126.)
   const meleeMisses = [];

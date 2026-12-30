@@ -1,0 +1,71 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1155. Aldergrove Hall in warm buff limestone (owner, 30 December): the visible front with its tower and turret, and the long wing on both storeys. The short wing with the apartment stays in rubble, and so do the walls one sees inside, the lobby's and the stair's"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_pt158vt9jp",
+   "name": "stone",
+   "value": "buff",
+   "what": "the front: porch, tower, turret"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_ki80jn7ntk",
+   "name": "stone",
+   "value": "buff",
+   "what": "long wing, ground floor"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_4brurges11",
+   "name": "stone",
+   "value": "buff",
+   "what": "long wing, first floor"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_g9sbbpnwrm",
+   "name": "stone",
+   "value": "buff",
+   "what": "long wing, ground floor"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_x6k4wkf6iv",
+   "name": "stone",
+   "value": "buff",
+   "what": "long wing, first floor"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_tb0jpttlgd",
+   "name": "stone",
+   "value": "buff",
+   "what": "long wing, ground floor, the way in"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_2ls5ymrezs",
+   "name": "stone",
+   "value": "buff",
+   "what": "long wing, first floor"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_c35wf9iphd",
+   "name": "stone",
+   "value": "buff",
+   "what": "the wing's end at the corner, ground floor"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_gnormrx3xx",
+   "name": "stone",
+   "value": "buff",
+   "what": "the wing's end at the corner, first floor"
+  }
+ ]
+}

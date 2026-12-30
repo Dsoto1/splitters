@@ -1,7 +1,8 @@
-import { MODE_LABELS, getLook } from '@tiletrigger/shared';
+import { getLook } from '@tiletrigger/shared';
 import type { ArcadeMap, FootParts, SetupParts, SetupTab } from '../frontEnd.ts';
 import { mapThumbs, pictureSource, shippedCardPicture } from '../mapThumbs.ts';
 import { el } from '../setupControls.ts';
+import { modeName } from './modeFamilies.ts';
 import { mapSheet, type AboutMap } from './mapSheet.ts';
 import { footer, header, kicker, lightStar, lowBar, note, portrait, sign, signButton, tabBar, title, type HeaderOptions } from './parts.ts';
 import { shortName } from './shortNames.ts';
@@ -233,7 +234,7 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
     draw(p, shipped, f, besides) {
       showMap(p.current, shipped);
       const what = starts(p, f.watch.on);
-      const mode = MODE_LABELS[p.s.mode];
+      const mode = modeName(p.s.mode);
       const dot = () => el('span', { textContent: '·', ariaHidden: 'true' });
       facts.replaceChildren(...[botsWords(Math.max(0, p.players - p.here)), p.bots.skillLabel, `${p.most} max`].flatMap((t, i) => [...(i ? [dot()] : []), el('span', { textContent: t })]));
       size.textContent = what.size;

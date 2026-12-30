@@ -6,7 +6,7 @@
 // Parts run on into each other by 2 cm and more: the sun's shadow map pulls every face in along its normal, and two that only
 // met would let a thin line of light through (docs/coordination/2026-12-27-camp-kit/leaks.mjs).
 //
-// Their glass shines from dusk to dawn. It is no second material (a piece of ours is one mesh in one material, so that its
+// Their glass shines from dusk to dawn (as does that of the banner lamp and of the globe on the gate pier, kit/grounds.mjs). It is no second material (a piece of ours is one mesh in one material, so that its
 // lighter levels and its batches work): the family says `panes` (the light's colour), the glass's corners carry how much of it
 // they show in the first texture coordinate (0: iron, 1: the brightest glass), and the game turns that one colour up at dusk and
 // down at dawn (packages/client/src/content/lampPanes.ts). By day the glass is only its own pale colour. A light on the ground
@@ -54,6 +54,13 @@ export function squared(m, z, rows, colour) {
     const [out, up] = [rows[r + 1][1] - rows[r][1], rows[r][0] - rows[r + 1][0]];
     sides.forEach(([x, d], k) => quadN(m, A[k], A[(k + 1) % 4], B[(k + 1) % 4], B[k], [x * out, up, d * out], (p) => colour(p)));
   }
+}
+
+/** What `draw` puts on `m` is glass in one even tone: `share` of the night's light at every corner. */
+export function shining(m, share, draw) {
+  const from = m.vertexCount;
+  draw();
+  for (let v = from; v < m.vertexCount; v++) [m.UV[v * 2], m.UV[v * 2 + 1]] = [share, 0.5];
 }
 
 /** One pane, its corners in order round it: brightest in its middle where the light stands behind it (`near`), else one even tone. */

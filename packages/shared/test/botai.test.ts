@@ -370,10 +370,9 @@ describe('bot tactics', () => {
     expect(shots).toBeGreaterThan(0);
   });
 
-  it("with the Battle Axe: fires the blunderbuss a few steps out, swings up close, and loads the barrel again when clear", () => {
-    let barrelShots = 0;
+  it('with the Battle Axe: closes in and swings, never shoots and never loads (melee only: owner, 2026-12-30)', () => {
     let swings = 0;
-    let firstBarrelDist = 0;
+    let hits = 0;
     for (const seed of [1, 2, 3]) {
       const match = new Match(yard(), { ...DEFAULT_DEATHMATCH_RULES, scoreLimit: 0 }, seed);
       const me = match.addHuman('me')!;
@@ -382,36 +381,20 @@ describe('bot tactics', () => {
       place(me, 8, 8, -Math.PI / 2);
       bot.weapons.clear();
       give(bot, 'core.battle_axe');
-      const axe = [...bot.weapons.values()][0]!;
-      axe.alt = 2;
       const input = driver(match, me);
-      for (let t = 0; t < 60 * 6; t++) {
+      for (let t = 0; t < 60 * 8; t++) {
         input();
         me.health = 100;
         bot.health = 100;
         for (const e of match.step()) {
-          if (e.e === 'shot' && e.s === bot.slot && e.alt) {
-            if (!barrelShots) firstBarrelDist = Math.hypot(bot.move.pos.x - me.move.pos.x, bot.move.pos.z - me.move.pos.z);
-            barrelShots++;
-          }
+          expect(e.e === 'shot' && e.s === bot.slot).toBe(false);
           if (e.e === 'melee' && e.s === bot.slot) swings++;
         }
+        if (me.health < 100 || !me.alive) hits++;
+        expect(bot.reloadTicks).toBe(0);
       }
-      // Nobody about: it loads the barrel again from its shells. The player leaves rather than just dying: a
-      // dead player respawns at once, at the far spawn, and a bot that walked that way would fight them there.
-      match.remove(me.slot);
-      axe.alt = 0;
-      const reserve = axe.reserve;
-      let loaded = 0;
-      for (let t = 0; t < 60 * 4; t++) {
-        match.step();
-        loaded = Math.max(loaded, axe.alt);
-      }
-      expect(loaded).toBeGreaterThan(0);
-      expect(axe.reserve).toBeLessThan(reserve);
     }
-    expect(barrelShots).toBeGreaterThan(0);
-    expect(firstBarrelDist).toBeGreaterThan(getWeapon('core.battle_axe').range);
-    expect(swings).toBeGreaterThan(0);
+    expect(swings).toBeGreaterThan(3);
+    expect(hits).toBeGreaterThan(0);
   });
 });

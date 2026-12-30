@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { loadMap, MENU_MODES, MODE_LABELS, playableModes, type GameMode } from '@tiletrigger/shared';
+import { loadMap, MENU_MODES, playableModes, type GameMode } from '@tiletrigger/shared';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { ModeBrowser, ModeBrowserOptions } from '../src/frontend/design/modeBrowser.ts';
+import { modeName } from '../src/frontend/design/modeFamilies.ts';
 import type { ArcadeMap } from '../src/frontend/frontEnd.ts';
 import { PAD } from '../src/inputMode.ts';
 import { body, El, page as doc, pageDom } from './pageDom.ts';
@@ -32,7 +33,7 @@ const lit = () => {
   const on = page.querySelectorAll('.d-tile').filter((t) => t.classList.contains('on'));
   expect(on.length).toBe(1);
   expect(on[0]!.getAttribute('aria-checked')).toBe('true');
-  expect(at('mode-name').textContent).toBe(MODE_LABELS[on[0]!.dataset.mode as GameMode]);
+  expect(at('mode-name').getAttribute('aria-label')).toBe(modeName(on[0]!.dataset.mode as GameMode));
   return on[0]!.dataset.mode;
 };
 const key = (k: string, target: El, repeat = false) => page.dispatch('keydown', { key: k, code: k, target, repeat, preventDefault: vi.fn() });
