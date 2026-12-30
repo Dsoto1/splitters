@@ -53,59 +53,100 @@ function china(seed, colour, reach = 0.3, floor = 0.8) {
 
 // ---------------------------------------------------------------- toilet
 
+/** An egg of a ring, broad behind and narrower in front: half widths rx × rz round (0, cz), `p` its squareness, `back`: cut straight there. */
+function egg(y, rx, rz, cz, seg, { p = 2, back = -Infinity, nose = 0.13 } = {}) {
+  return round(y, rx, rz, cz, seg, { p, back }).map(([x, v, z]) => [x * (1 - nose * clamp01((z - cz) / rz) ** 1.5), v, z]);
+}
+
 /**
- * A toilet with its cistern, the lid down. Settings `g`: `bowl` [[y, half width, half depth, middle z, squareness], …] from its
- * foot to its rim, `seat` [y0, y1, half width, half depth, middle z], `deck` [half width, y0, y1, z0, z1] (the china between bowl and
- * cistern), `trap` [half width, y] (the body below it, down to there), `tank` [half width at its foot, at its head, y0, y1, z0, z1], `cover` [half width, y1, z0, z1] (the cistern's lid, to y1),
- * `boxes`. `look`: `china`, `seat`, `metal`.
+ * A toilet with its cistern. Settings `g`: `bowl` [[y, half width, half depth, middle z, squareness], …] from its foot to its rim, `seat` [y0, y1, half width, half depth, middle z],
+ * `deck` [half width, y0, y1, z0, z1] (the china between bowl and cistern), `trap` [half width, y] (the body below it, down to there), `tank` [half width at its foot, at its head, y0,
+ * y1, z0, z1], `cover` [half width, y1, z0, z1] (the cistern's lid, to y1), `flush` ('lever' | 'button' on the lid), `lid` ('down' | 'none': the open seat and the bowl's hollow), `boxes`.
+ * `look`: `china`, `seat`, `metal`.
  */
 export function toiletMesh(seed, size, g, look, level) {
   const m = new Mesh();
+  const near = level === 0;
   const white = china(seed, hex(look.china));
   const seat = hex(look.seat);
   const metal = hex(look.metal);
-  const seg = [14, 10, 6][level];
-  const rows = level === 0 ? g.bowl : level === 1 ? g.bowl.filter((_, i) => i % 2 === 0 || i === g.bowl.length - 1) : [g.bowl[0], g.bowl[Math.floor(g.bowl.length * 0.45)], g.bowl[g.bowl.length - 1]];
-  skin(m, rows.map(([y, rx, rz, cz, p = 2]) => round(y, rx, rz, cz, seg, { p, back: g.deck[3] + 0.01 })), (p) => white(p), { wrap: true });
+  const seg = [16, 10, 6][level];
+  const rows = near ? g.bowl : level === 1 ? g.bowl.filter((_, i) => i % 2 === 0 || i === g.bowl.length - 1) : [g.bowl[0], g.bowl[Math.floor(g.bowl.length * 0.45)], g.bowl[g.bowl.length - 1]];
+  skin(m, rows.map(([y, rx, rz, cz, p = 2], i) => egg(y, rx, rz, cz, seg, { p, back: g.deck[3] + 0.01, nose: i > rows.length * 0.5 ? 0.13 : 0.05 })), (p) => white(p), { wrap: true });
   // The body running back from the bowl under the cistern, and the deck on it.
   const [dx, dy0, dy1, dz0, dz1] = g.deck;
   if (level < 2) {
-    box(m, [-dx, dy0, dz0], [dx, dy1, dz1], (p) => white(p, 0.97), ['pz']);
+    if (near) {
+      // (Its edges run round behind and up into the cistern's foot.)
+      skin(m, [plan(dy0, dx - 0.012, dz0 + 0.008, dz1, 0.03, 3), plan(dy0 + 0.02, dx, dz0, dz1, 0.03, 3), plan(dy1 - 0.01, dx, dz0, dz1, 0.03, 3), plan(dy1, dx - 0.01, dz0 + 0.01, dz1, 0.03, 3)], (p) => white(p, 0.97), { wrap: true });
+      sheet(m, plan(dy1, dx - 0.01, dz0 + 0.01, dz1, 0.03, 3), [0, 1, 0], (p) => white(p, 0.98));
+      sheet(m, plan(dy0, dx - 0.012, dz0 + 0.008, dz1, 0.03, 3), [0, -1, 0], (p) => white(p, 0.6));
+    } else box(m, [-dx, dy0, dz0], [dx, dy1, dz1], (p) => white(p, 0.97), ['pz']);
     const [hw, low] = g.trap;
-    const side = [[dy0 + 0.01, dz0 + 0.03], [dy0 - 0.03, dz0 + 0.035], [low, dz1 - 0.09], [low, dz1 + 0.06], [dy0 + 0.01, dz1 + 0.06]];
-    for (const s of [-1, 1]) sheet(m, side.map(([y, z]) => [s * hw, y, z]), [s, 0, 0], (p) => white(p, 0.94));
-    for (const [a, b] of [[side[0], side[1]], [side[1], side[2]], [side[2], side[3]]]) quadN(m, [-hw, a[0], a[1]], [hw, a[0], a[1]], [hw, b[0], b[1]], [-hw, b[0], b[1]], [0, -0.6, -1], (p) => white(p, 0.86));
+    if (near) {
+      // The trap: a round pipe of china that comes down from the deck and runs into the foot.
+      const run = [[dy0 + 0.02, dz0 + 0.1], [dy0 - 0.05, dz0 + 0.095], [low + 0.05, dz1 - 0.05], [low + 0.02, dz1 + 0.07]];
+      skin(m, run.map(([y, z], i) => Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * Math.PI * 2; const r = hw * [0.9, 0.92, 1, 1.02][i]; const t = [0, 0.35, 0.7, 1.1][i]; return [Math.cos(a) * r, y + Math.sin(a) * r * 0.75 * Math.sin(t), z + Math.sin(a) * r * 0.75 * Math.cos(t)]; })).reverse(), (p) => white(p, 0.92), { wrap: true });
+    } else {
+      const side = [[dy0 + 0.01, dz0 + 0.03], [dy0 - 0.03, dz0 + 0.035], [low, dz1 - 0.09], [low, dz1 + 0.06], [dy0 + 0.01, dz1 + 0.06]];
+      for (const s of [-1, 1]) sheet(m, side.map(([y, z]) => [s * hw, y, z]), [s, 0, 0], (p) => white(p, 0.94));
+      for (const [a, b] of [[side[0], side[1]], [side[1], side[2]], [side[2], side[3]]]) quadN(m, [-hw, a[0], a[1]], [hw, a[0], a[1]], [hw, b[0], b[1]], [-hw, b[0], b[1]], [0, -0.6, -1], (p) => white(p, 0.86));
+    }
   }
-  // The cistern and its lid.
+  // The cistern, its corners round, a little fuller in its middle; its lid with a soft edge.
   const [tx0, tx1, ty0, ty1, tz0, tz1] = g.tank;
-  const corner = [3, 2, 1][level];
-  skin(m, [plan(ty0, tx0, tz0, tz1, 0.03, corner), plan(ty1, tx1, tz0, tz1, 0.03, corner)], (p) => white(p, 0.99), { wrap: true, seam: level === 2 ? () => true : null });
-  sheet(m, plan(ty0, tx0, tz0, tz1, 0.03, corner), [0, -1, 0], (p) => white(p, 0.6));
+  const corner = [4, 2, 1][level];
+  const flat = level === 2 ? () => true : null;
+  const body = near ? [[ty0, tx0 - 0.016, 0.014], [ty0 + 0.022, tx0, 0.002], [(ty0 + ty1) / 2, (tx0 + tx1) / 2 + 0.004, 0], [ty1, tx1, 0]] : [[ty0, tx0, 0], [ty1, tx1, 0]];
+  skin(m, body.map(([y, x, i]) => plan(y, x, tz0 + i, tz1 - i, 0.042, corner)), (p) => white(p, 0.99), { wrap: true, seam: flat });
+  sheet(m, plan(ty0, body[0][1], tz0 + body[0][2], tz1 - body[0][2], 0.042, corner), [0, -1, 0], (p) => white(p, 0.6));
   const [cx, cy1, cz0, cz1] = g.cover;
-  const lid = level === 0 ? [[ty1 - 0.004, 0], [cy1 - 0.012, 0], [cy1, 0.012]] : [[ty1 - 0.004, 0], [cy1, 0]];
-  skin(m, lid.map(([y, i]) => plan(y, cx - i, cz0 + i, cz1 - i, 0.034, corner)), (p) => white(p, 1.02), { wrap: true, hard: level === 0 ? [1] : [], seam: level === 2 ? () => true : null });
-  const last = lid[lid.length - 1];
-  sheet(m, plan(last[0], cx - last[1], cz0 + last[1], cz1 - last[1], 0.034, corner), [0, 1, 0], (p) => white(p, 1.03));
-  if (level === 0) sheet(m, plan(ty1 - 0.004, cx, cz0, cz1, 0.034, corner), [0, -1, 0], (p) => white(p, 0.6));
-  // Seat and lid: two flat ovals with a dark line between them.
+  const lid = near ? [[ty1 - 0.004, 0.004], [ty1 + 0.006, 0], [cy1 - 0.02, 0], [cy1 - 0.006, 0.006], [cy1, 0.022]] : [[ty1 - 0.004, 0], [cy1, 0]];
+  const cap = ([y, i]) => plan(y, cx - i, cz0 + i, cz1 - i, 0.046, corner);
+  skin(m, lid.map(cap), (p, n) => white(p, n[1] < -0.3 ? 0.7 : 1.02), { wrap: true, hard: near ? [1] : [], seam: flat });
+  sheet(m, cap(lid[lid.length - 1]), [0, 1, 0], (p) => white(p, 1.03));
+  if (near) sheet(m, cap(lid[0]), [0, -1, 0], (p) => white(p, 0.6));
+  // The seat, and the lid on it (or the open ring over the bowl's hollow).
   const [sy0, sy1, sx, sz, scz] = g.seat;
-  const mid = sy0 + (sy1 - sy0) * 0.46;
-  const oval = (y, i) => round(y, sx - i, sz - i, scz, seg, { p: 2.2, back: scz - sz * 0.86 + i });
+  const open = g.lid === 'none';
+  const back = scz - sz * 0.86;
+  const oval = (y, i) => egg(y, sx - i, sz - i, scz, seg, { p: 2.2, back: back + i });
   const shade = (p, k) => scale3(seat, k * (0.96 + 0.04 * clamp01((p[2] - scz) / sz + 0.5)));
-  if (level === 0) {
-    skin(m, [oval(sy0, 0.012), oval(mid - 0.004, 0), oval(mid - 0.002, 0.012), oval(mid + 0.004, 0.006), oval(sy1 - 0.008, 0.002), oval(sy1, 0.02)], (p, n, b) => shade(p, b === 1 || b === 2 ? 0.35 : b === 0 ? 0.92 : 1), { wrap: true, hard: [1, 3] });
-    fan(m, oval(sy1, 0.02), [0, 1, 0], (p) => shade(p, 1.02));
-  } else {
+  const top = (p) => shade(p, 1.03);
+  if (!near) {
     skin(m, [oval(sy0, 0.004), oval(sy1, 0.006)], (p) => shade(p, 0.94), { wrap: true });
-    sheet(m, oval(sy1, 0.006), [0, 1, 0], (p) => shade(p, 1.02));
+    sheet(m, oval(sy1, 0.006), [0, 1, 0], (p) => (open ? scale3(shade(p, 1), 0.9) : top(p)));
+  } else if (open) {
+    const w = sx * 0.34;
+    const hole = (y, i) => egg(y, sx - w - i, sz - w * 0.95 - i, scz + 0.012, seg, { p: 2 });
+    skin(m, [oval(sy0, 0.01), oval(sy0 + 0.008, 0), oval(sy1 - 0.012, 0.002), oval(sy1, 0.018)], (p, n, b) => shade(p, b === 0 ? 0.55 : 1), { wrap: true, hard: [1] });
+    skin(m, [oval(sy1, 0.018), hole(sy1 - 0.004, -0.012), hole(sy1 - 0.02, 0)], (p, n, b) => shade(p, b ? 0.9 : 1.03), { wrap: true, hard: [0] });
+    // The hollow: down to the water.
+    const deep = sy1 - 0.17;
+    skin(m, [hole(sy1 - 0.02, 0), hole(sy1 - 0.09, 0.03), hole(deep, 0.075)], (p, n, b) => white([p[0], 0.4, p[2]], b ? 0.62 : 0.82), { wrap: true });
+    fan(m, hole(deep + 0.006, 0.07), [0, 1, 0], () => scale3(hex('#5f7f88'), 0.55));
+  } else {
+    // Two thicknesses with a dark line between them, the lid's edge soft and its middle a little crowned.
+    const mid = sy0 + (sy1 - sy0) * 0.42;
+    skin(m, [oval(sy0, 0.014), oval(sy0 + 0.006, 0.003), oval(mid - 0.003, 0.003), oval(mid - 0.001, 0.014)], (p, n, b) => shade(p, b === 2 ? 0.3 : b === 0 ? 0.7 : 0.96), { wrap: true, hard: [2] });
+    skin(m, [oval(mid - 0.001, 0.014), oval(mid + 0.004, 0.002), oval(sy1 - 0.011, 0), oval(sy1 - 0.003, 0.012), oval(sy1, 0.05)], (p, n, b) => (b === 0 ? shade(p, 0.4) : shade(p, 1.01)), { wrap: true, hard: [1] });
+    fan(m, oval(sy1, 0.05), [0, 1, 0], top);
   }
-  // The hinge's two posts and the lever on the cistern's front.
-  if (level === 0) {
-    for (const s of [-1, 1]) box(m, [s * sx * 0.42 - 0.018, sy0 + 0.002, scz - sz * 0.86 - 0.024], [s * sx * 0.42 + 0.018, sy1 - 0.012, scz - sz * 0.86 + 0.006], shade([0, 0, 0], 0.9), ['ny']);
-    const ly = ty1 - 0.075;
-    const lx = tx1 - 0.075;
-    box(m, [lx - 0.014, ly - 0.014, tz1 - 0.006], [lx + 0.014, ly + 0.014, tz1 + 0.012], metal, ['nz']);
-    box(m, [lx - 0.075, ly - 0.009, tz1 + 0.006], [lx + 0.008, ly + 0.009, tz1 + 0.018], scale3(metal, 1.05));
+  if (!near) return Object.assign(fill(m, size), { boxes: g.boxes });
+  // The hinge's two barrels, the bolts' caps at the foot, the lever or the button.
+  for (const s of [-1, 1]) {
+    tube(m, [[s * sx * 0.42 - 0.022, sy0 + 0.02, back - 0.006], [s * sx * 0.42 + 0.022, sy0 + 0.02, back - 0.006]], 0.013, 6, (p) => (open ? metal : shade(p, 0.9)), { caps: true });
+    const [fy, fx, , fz] = g.bowl[1];
+    skin(m, [[0.013, 0], [0.012, 0.01], [0.004, 0.016]].map(([r, y]) => Array.from({ length: 6 }, (_, k) => { const a = (k / 6) * Math.PI * 2; return [s * (fx + 0.002 - y * 0.2) + Math.cos(a) * r * 0.8, fy + 0.006 + y, fz - 0.05 + Math.sin(a) * r]; })), () => scale3(hex(look.china), 0.96), { wrap: true });
+  }
+  if (g.flush === 'button') {
+    const [bx, bz, y] = [0, (cz0 + cz1) / 2, cy1 - 0.0045];
+    skin(m, [[0.03, -0.001], [0.028, 0.003], [0.022, 0.0035]].map(([r, o]) => Array.from({ length: 10 }, (_, k) => { const a = (k / 10) * Math.PI * 2; return [bx + Math.cos(a) * r, y + o, bz + Math.sin(a) * r]; })), () => metal, { wrap: true });
+    fan(m, Array.from({ length: 10 }, (_, k) => { const a = (k / 10) * Math.PI * 2; return [bx + Math.cos(a) * 0.022, y + 0.0035, bz + Math.sin(a) * 0.022]; }), [0, 1, 0], scale3(metal, 1.12));
+  } else {
+    const [lx, ly, z] = [tx1 - 0.07, ty1 - 0.07, tz1 - 0.001];
+    tube(m, [[lx, ly, z - 0.004], [lx, ly, z + 0.008], [lx, ly, z + 0.016]], [0.017, 0.016, 0.009], 7, () => metal, { caps: true });
+    tube(m, [[lx + 0.004, ly, z + 0.014], [lx - 0.04, ly - 0.002, z + 0.017], [lx - 0.078, ly - 0.007, z + 0.015]], [0.006, 0.006, 0.009], 5, () => scale3(metal, 1.06), { caps: true });
   }
   return Object.assign(fill(m, size), { boxes: g.boxes });
 }

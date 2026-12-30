@@ -557,9 +557,10 @@
       "id": "kit.station.computer_bank",
       "displayName": "Computer Bank",
       "category": "Orbital Station",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (STATION, 2026-12-28): two racks with a console between them and drawers at the ends. The size of the old pack's Computer Bank (`prop.computer_bank`); breaks as it does."
+        "1": "First version (STATION, 2026-12-28): two racks with a console between them and drawers at the ends. The size of the old pack's Computer Bank (`prop.computer_bank`); breaks as it does.",
+        "2": "Kit refresh, wave 6. Drawn again: racks curved into their slope, every edge eased, a toe under the console, a rounded hood; white: a plan, units with grips, slate: a trace, open drive bays, sand: cells, both kinds. Boxes as before."
       },
       "size": [
         3,
@@ -575,7 +576,9 @@
       "panes": "#7fd4ff",
       "generator": {
         "kind": "computerbank",
-        "show": "plan"
+        "show": "plan",
+        "bay": "units",
+        "handles": "bar"
       },
       "lods": [
         {
@@ -609,6 +612,10 @@
           "index": 1,
           "name": "slate",
           "seed": 77017,
+          "set": {
+            "show": "trace",
+            "bay": "drives"
+          },
           "look": {
             "paint": "#5b666f",
             "trim": "#4aa6bb",
@@ -625,6 +632,11 @@
           "index": 2,
           "name": "sand",
           "seed": 77018,
+          "set": {
+            "show": "cells",
+            "bay": "mixed",
+            "handles": "pull"
+          },
           "look": {
             "paint": "#b8a688",
             "trim": "#58705f",
@@ -729,9 +741,10 @@
       "id": "kit.station.globe_table",
       "displayName": "Globe Table",
       "category": "Orbital Station",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (STATION, 2026-12-28): a planet on a pin over a lit ring, a moon on its path. The size of the old pack's Holo Table (`prop.holo_table`); breaks as it does."
+        "1": "First version (STATION, 2026-12-28): a planet on a pin over a lit ring, a moon on its path. The size of the old pack's Holo Table (`prop.holo_table`); breaks as it does.",
+        "2": "Kit refresh, wave 6. Drawn again: a foot on a dark toe with a panel in every side, a collar round the lit ring, a smooth globe on a turned stem; slate: two paths that cross, sand: held in a half hoop. The ring's and the globe's light as before. Boxes as before."
       },
       "size": [
         1.625,
@@ -746,7 +759,9 @@
       },
       "panes": "#7fd4ff",
       "generator": {
-        "kind": "globetable"
+        "kind": "globetable",
+        "paths": 1,
+        "stem": "pin"
       },
       "lods": [
         {
@@ -782,6 +797,9 @@
           "index": 1,
           "name": "slate",
           "seed": 77023,
+          "set": {
+            "paths": 2
+          },
           "look": {
             "paint": "#5b666f",
             "trim": "#4aa6bb",
@@ -800,6 +818,9 @@
           "index": 2,
           "name": "sand",
           "seed": 77024,
+          "set": {
+            "stem": "arm"
+          },
           "look": {
             "paint": "#b8a688",
             "trim": "#58705f",

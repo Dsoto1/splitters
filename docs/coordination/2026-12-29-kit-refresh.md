@@ -245,6 +245,72 @@ A precision rifle's round goes through a little more of the truss than before (9
 
 Near pictures, before on the left: [wave 5](2026-12-29-kit-refresh/wave5.jpg); from 10 to 62 m: [far](2026-12-29-kit-refresh/wave5-far.jpg); near on Low, and close on High: [Low](2026-12-29-kit-refresh/wave5-low.jpg).
 
+## Lamp posts, toilets, candles and the stone cross (wave 6, first half)
+
+| Piece | Triangles near (before → now) | Level 1 | Level 2 | File, kB (before → now) |
+|---|---|---|---|---|
+| `kit.lamp.post` | 332 → 730–738 | 220 → 184–200 | 86 → 86–90 | 49 → 68 |
+| `kit.lamp.lantern_post` | 306 → 658–702 | 216 → 164 | 72 → 72 | 46 → 62–64 |
+| `kit.washroom.toilet` | 488 → 984–1006 | 154 → 154 | 60 → 60 | 35 → 53–54 |
+| `kit.washroom.toilet_long` | 488 → 984–1006 | 154 → 154 | 60 → 60 | 35 → 53–54 |
+| `kit.home.candles` | 399 → 776–992 | 141 → 141 | 84 → 84 | 28 → 42–52 |
+| `kit.tomb.candles` | 657 → 952–1120 | 153 → 153 | 81–91 → 69 | 46 → 54–61 |
+| `kit.hall.cross_stone` | 147 → 347–563 | 92 → 80 | 50 → 50 | 23 → 36–50 |
+
+- Lamp posts (`kit/lampworks.mjs`): a base turned like cast iron, rings, a slimmer shaft, thin bars over the glass. Street lamp: black is fluted with a scrolled bracket and a finial, green is plain
+  and bends over like a crook. Lantern post: a cradle under the lantern and a ladder bar; green fluted, black plain with rings. The lanterns hang where they hung, in the same size and glass, and light the same.
+  The double lamp post is one of the kept pieces: it still comes from `kit/lamps.mjs`, unchanged.
+- Toilets: an egg-shaped bowl with its trap behind, seat and lid with a dark line between them, a cistern with round corners. Looks differ: lever or button, one look of each piece without a lid.
+- Candles: wax in runs with a drop at the end, uneven rims, a pool in tongues. Dished, slumped to one side, or many runs. The painted flames stay still and in their place.
+- Cross: worn steps, a block with cut corners, a niche sunk under a point; the ends of the cross are flared (grey), lobed (sand), or a ring runs round the crossing (dark).
+
+What shots strike, as in the waves before (worst: the one direction that lost most); no opening of 0.05 m² or more. Nobody collides with the candles:
+
+| Piece | Lost % | Gained % | Worst % | Submachine gun | Rifle | Precision rifle |
+|---|---|---|---|---|---|---|
+| `kit.lamp.post` | 7.6–8.7 | 2.6–4.2 | 10.2–11.3 | 1.034 → 0.982–0.987 | 1.034 → 0.982–0.987 | 1.034 → 0.982–0.987 |
+| `kit.lamp.lantern_post` | 5.8 | 1.7–2 | 7.5 | 0.491 → 0.461 | 0.247 → 0.218 | 0.015 → 0.014–0.015 |
+| `kit.washroom.toilet` | 2.1 | 0.4 | 3.7–4 | 0.346 → 0.342–0.343 | 0.296 → 0.285–0.290 | 0.082 → 0.081–0.082 |
+| `kit.washroom.toilet_long` | 1.9 | 0.3 | 3.8 | 0.387 → 0.384 | 0.299 → 0.284–0.292 | 0.128 → 0.121–0.124 |
+| `kit.hall.cross_stone` | 7.1–8.5 | 1.4–1.6 | 10.9–12.4 | 0.333 → 0.323–0.327 | 0.221 → 0.217–0.219 | 0.053 → 0.054–0.055 |
+
+Pictures, before on the left: [near, High](2026-12-29-kit-refresh/wave6a.jpg); [far on High, near on Low](2026-12-29-kit-refresh/wave6a-far-low.jpg); [the lamps and the candles at night](2026-12-29-kit-refresh/wave6a-night.jpg).
+
+## Station, fire bowl, shield, generator, canisters and anvil (wave 6, second half)
+
+| Piece | Triangles near (before → now) | Level 1 | Level 2 | File, kB (before → now) |
+|---|---|---|---|---|
+| `kit.station.computer_bank` | 1066–1074 → 1384–1418 | 146 → 146 | 80 → 80 | 112–113 → 137–140 |
+| `kit.station.globe_table` | 826 → 1376–1520 | 246 → 246 | 58 → 58 | 98 → 102–111 |
+| `kit.hall.fire_bowl` | 1046 → 1686–1854 | 182 → 182 | 100 → 100 | 95 → 136–138 |
+| `kit.oddments.round_shield` | 606 → 690–778 | 184 → 146–154 | 122 → 101 | 66 → 45–55 |
+| `kit.oddments.generator` | 354 → 1044–1076 | 98 → 114 | 90 → 90 | 38 → 76–77 |
+| `kit.oddments.canister_rack` | 1172 → 1376–1512 | 284 → 284 | 200 → 200 | 76 → 86–98 |
+| `kit.tool.anvil` | 160–206 → the same | 80 → 80 | 28–38 → 28–38 | 22–25 → the same |
+
+The limit is 140 kB a file: the computer bank and the fire bowl are close under it. The generator has three times its triangles near by, more than the double asked for: before it was all flat blocks.
+
+- `kit/soft.mjs` is new: an outline with rounded corners and a body whose rims are chamfered. The computer bank, the generator and the trolley's skids use it.
+- Computer bank: racks curved into their slope, a toe under the console, a rounded hood. White shows a plan and has units with grips, slate a trace and open drive bays, sand cells and both.
+- Globe table: a panel in every side, a collar round the lit ring, a smooth globe instead of squares, a turned stem. Slate has two paths that cross, sand a half hoop that holds the globe.
+- Fire bowl: a rolled rim, forged lugs with round heads, bent feet on pads. Black has eight straps, rust six riveted plates, bronze a moulding and a ring in every lug. Its coals, logs, still flames and the game's fire are as before.
+- Round shield: jointed boards, a boss on a riveted flange; four straps (red), two bars (blue), a stitched hide rim (oak). The iron no longer shows the wood's grain.
+- Generator: louvres, round-headed frames with a sunk field, framed windows; plates with a duct (white), windings under a cowl (blue), a grille (worn).
+- Canister trolley: a pressed deck, bottles with shoulders; hand wheels (yellow), screwed caps and straps (blue), guard collars (red).
+- Anvil: only its iron changed, which read the wood's grain and is plain now.
+
+What shots strike; no opening of 0.05 m² or more. Nobody collides with the shield, and the anvil is the same:
+
+| Piece | Lost % | Gained % | Worst % | Submachine gun | Rifle | Precision rifle |
+|---|---|---|---|---|---|---|
+| `kit.station.computer_bank` | 1.9 | 0 | 2.9–3 | 5.547 → 5.471–5.473 | 5.444 → 5.366–5.367 | 5.199 → 5.119–5.120 |
+| `kit.station.globe_table` | 1.4–2.1 | 2.3–2.8 | 5.1–5.4 | 0.727 → 0.724–0.725 | 0.318 → 0.303–0.305 | 0.305 → 0.292 |
+| `kit.hall.fire_bowl` | 4.2–4.3 | 4.9–5 | 6.8–6.9 | 2.042–2.043 → 2.052–2.064 | 1.871–1.872 → 1.856–1.871 | 1.626–1.627 → 1.608–1.621 |
+| `kit.oddments.generator` | 1.2 | 0.2–0.3 | 1.6–1.7 | 4.871 → 4.848–4.853 | 4.729 → 4.700–4.707 | 4.302 → 4.249–4.265 |
+| `kit.oddments.canister_rack` | 3.5–4.6 | 0.6–0.8 | 5.6–6.5 | 2.221 → 2.129–2.145 | 2.025 → 1.920–1.939 | 1.733 → 1.647–1.659 |
+
+Pictures, before on the left: [near, High](2026-12-29-kit-refresh/wave6b.jpg); [far on High, near on Low](2026-12-29-kit-refresh/wave6b-far-low.jpg).
+
 ## What shots strike
 
 The boxes are the same (feet, bots, sight: no difference), but a shot strikes the drawn triangles inside them, so a new shape is also new cover against bullets.
