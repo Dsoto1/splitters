@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: in a style of your own with both a plinth and a damp base, the plinth is damp too; no other style and no map of ours changes.
 - MapMaker: a patterned band in a style of your own shows whole repeats between corners, piers and doors instead of stopping mid-pattern.
 - MapMaker: Hang on walls, a tick beside the props: banners, boards, awnings and vines go on the wall where you click, over water too, and a drag along the wall hangs a row.
 - MapMaker: choosing only a colour in Paint no longer changes the material. A block's card has a Tint, and several blocks and props can be given one tint, or one material, in one step.
