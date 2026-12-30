@@ -86,8 +86,8 @@ export class SwarmHeld {
     }
     if (!gun) return;
     swarmLights(now.rounds, now.magazine, now.done, this.want);
-    // (Taken in hand, also again, a new life, or its sharper copy has come: the true count at once, with no play.)
-    const fresh = this.on !== gun || now.at - this.last > dt * 1000 + 100;
+    // (Taken in hand, also again, or a new life: the true count at once, with no play. Its sharper copy coming is neither.)
+    const fresh = now.at - this.last > dt * 1000 + 100;
     if (now.seen) this.last = now.at;
     const most = (now.calm ? SWARM_HELD.calmRate : SWARM_HELD.rate) * dt;
     for (let k = 0; k < 4; k++) this.lit[k] = fresh ? this.want[k]! : this.lit[k]! + Math.min(most, Math.max(-most, this.want[k]! - this.lit[k]!));

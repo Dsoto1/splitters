@@ -114,6 +114,10 @@ describe('the Swarm Launcher in your own hands (swarmHeld.ts)', () => {
     step({ rounds: 1 });
     expect(held.shown()).toEqual({ lit: [1, 0, 0, 0], drawn: true });
     expect(scene.getMeshByName('swarmLights')!.parent).toBe(sharper);
+    // Swapped in the very picture a volley leaves: the light still dims, it doesn't snap.
+    gun = new TransformNode('sharpest', scene);
+    step({ rounds: 0 });
+    expect(held.shown().lit[0]).toBeCloseTo(1 - SWARM_HELD.rate / 60, 6);
   });
 
   it('a volley shoves the gun back and a little up, once, and it comes to rest where it was', () => {
