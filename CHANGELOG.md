@@ -13,8 +13,16 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: the refectory's four academy banners, purple and white, hang beside the bay windows; the old red ones were hidden inside the wall. MapMaker's Refectory Bay has them too.
 - St. Jasper's Military Academy: Harlan Pryce's centre stair turns left at a landing on both climbs, so the entrance's arch is free and the seats stand under the upper flight. MapMaker: the Barracks Centre has that as a choice, and the Side Stair comes turning left too.
 - MapMaker: new hanging pieces, 1 m and 2 m wide: a leaf edge for roofs (green palm, dry palm, thatch) that joins without a seam, dyed cloth in soft folds that takes a tint, and vine strands without a net.
+- MapMaker: two pieces for jungle maps. The Buttressed Root stands round any tree, or alone as a hollow stump. The Temple Panel is a carved wall panel with a serpent or a sun, painted or in plain stone.
+- MapMaker: the Far Planet, a blue planet to stand past the edge of a map in space, with clouds, a dark side and a bright rim.
 - MapMaker: a new wall finish, Figured Damask, with real woven leaves and fruit: deep red, or ivory to tint any colour. The striped Damask Wallpaper is as before.
 - Shops and kitchens are drawn again: shelves, market stalls, counters, checkouts, bakery and produce stands, freezers, fridges, stoves and washing machines, with goods, bread and fruit one can tell apart. Cover and size are as before.
+- MapMaker: Save as set piece can put the piece in place of the blocks it is made of, in one undo step; blocks with a name, in use elsewhere or locked stay.
+- MapMaker: Fit to its pattern, a button on a carved or patterned block: it moves and resizes the block a little so that no motif is cut at its edges.
+- MapMaker: in a style of your own with both a plinth and a damp base, the plinth is damp too; no other style and no map of ours changes.
+- MapMaker: a patterned band in a style of your own shows whole repeats between corners, piers and doors instead of stopping mid-pattern.
+- MapMaker: Hang on walls, a tick beside the props: banners, boards, awnings and vines go on the wall where you click, over water too, and a drag along the wall hangs a row.
+- MapMaker: choosing only a colour in Paint no longer changes the material. A block's card has a Tint, and several blocks and props can be given one tint, or one material, in one step.
 - A wall's damp base no longer has a row of bright or dark dots along its top edge.
 - Jump pads: their rising rings look the same with a seventh of the drawing work, which helps slower devices on maps with many pads.
 - MapMaker: a style of your own keeps its trim: "Save as my style…" takes a building's ledges, cornice and posts along, Trim… gives it a patterned band, a damp base and a cornice, and blocks of your own set piece you mark as walls wear them too. Maps saved from now on need this version of the game.
@@ -28,7 +36,12 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: the Stair End Bay with Tower has a second front, a low porch with a brick arch between a round turret and the square tower, whose top is closed with a metal cap.
 - Three new Historical characters: William Wallace, Oda Nobunaga and Wolfgang Amadeus Mozart.
 - Five new characters: Billy and Suzy FunFun (Toys), Harlow Barksdale, Dee Bellylaff and Tonkazan (Animals).
+- Characters grunt when hurt, cry out going down and strain at a heavy landing, each in the voice of its kind: people, robots, the undead, monsters and animals.
+- The announcer has 32 new lines: its own calls at 3, 7, 12, 20 and 25 kills, overtime, sudden death, the last thirty and ten seconds, hills, hostages, sectors and waves, revenge, comebacks, and a few jokes.
+- A new track in the menus: Temporal Rift Warriors.
 - Big fights: a fighter raising or lowering a handgun no longer has every finger worked out anew in each picture.
+- MapMaker: a smooth, flanged Pipe Bend that fits the Pipe Valve, from the floor, upwards or level, in seven colours and one plain look to tint; with it a straight Pipe (4 m and 2 m) and a Valve Stand with a hand wheel.
+- MapMaker: a pointed library window, 4 m wide and 7.4 m high, and a turned gallery balustrade, 4 m long, each in several looks.
 - Collection and Character Select: characters stand at ease, feet a little apart with one ahead and the knees soft, instead of at attention.
 - Story: every sector is a row of mission cards with the briefing beside it, and each character stands on the card of the mission that earns it. The arrow keys walk all the cards.
 - Vex Scrapjaw now stands with the Machines in Character Select and the Collection.
@@ -40,6 +53,8 @@ made only on a commit that passed CI on a check branch.
 - After an update that changes a gun, your next visit downloads that gun alone, not every gun of your match again (about 4 MB on St. Jasper's instead of 32).
 - The room furniture (armchairs, sofas, chairs, desks, tables, bookcases, cabinets, wall shelves, bins, beds) is drawn again: rounded cushions, turned and tapered legs, panelled drawers and doors; their looks differ in form too. Size and cover are as before.
 - Burned-out camp fires, coolant pipes, support trusses, station columns, frame modules and stacked coins are drawn again: field stones and charred logs, bolted flanges, rolled steel beams, thin coins. Size and cover are as before.
+- Street lamps and lantern posts, toilets, candles and the stone cross are drawn again: turned cast iron, round porcelain, wax that ran, carved stone. Size, light and cover are as before.
+- The computer bank, globe table, fire bowl, round shield, fusion generator and canister trolley are drawn again, and the anvil's iron no longer shows wood grain. Size and cover are as before.
 - Wooden fences, supply chests, nightstands, station barrels, canisters and cargo crates, ore skips and high guard frames are drawn again: moulded cases, round kegs with rolled hoops, sloping steel skips, bolted beams. Size and cover are as before.
 - Wooden and framed crates, the open bin, cartons, narrow track, the conveyor and the concrete barrier are drawn again: separate boards, bolted steel, soft cardboard, slanting stripes. Size and cover are as before.
 - School and hall pieces are drawn again: painted portraits, the wall map, honours boards, the crest, the globe, notice boards, washstands, the candle chandelier, tall library cases, chalkboards and the iron fence; archive boxes stand on the filing cabinets. Size and cover are as before.

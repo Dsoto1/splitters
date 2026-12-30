@@ -49,7 +49,7 @@ import {
 } from './schema.ts';
 import { doorMake, doorwayOf, partsMirrored } from './doorMakes.ts';
 import { RESOURCE_BUDGETS } from './budgets.ts';
-import { DEFAULT_METAL, coreMaterials, coreThemes } from './materials.ts';
+import { BAND_PATTERNS, DEFAULT_METAL, coreMaterials, coreThemes } from './materials.ts';
 import type { ValidationIssue } from './validate.ts';
 import { shapesGround, structureIssues, withStructureGround } from './structureGround.ts';
 import type { StructureGroundCuts } from './terrainCuts.ts';
@@ -760,6 +760,24 @@ export function setPieceTrim(p: SetPiecePlacement, def: SetPieceDefinition, them
   return out;
 }
 
+/** The most a band's pattern is stretched or squeezed for whole repeats. */
+export const BAND_STRETCH = 0.12;
+/**
+ * (DYERS-TOOLS C) How a patterned band (materials.ts BAND_PATTERNS) `length` m long shows its pattern: whole repeats between
+ * its ends, stretched or squeezed by BAND_STRETCH at most; where that isn't enough (the short piece beside a door) as it is,
+ * its motif in the band's middle and both ends cut alike (`shift`: where a repeat starts, from the band's start). Null: a
+ * material that is no band, laid as ever.
+ */
+export function bandFit(material: string | null, length: number): { stretch?: number; shift?: number } | null {
+  const def = material ? coreMaterials.get(material) : undefined;
+  if (!def || !BAND_PATTERNS.has(def.pattern)) return null;
+  const whole = Math.max(1, Math.round(length / def.scale));
+  const stretch = length / (whole * def.scale);
+  if (Math.abs(stretch - 1) < 1e-4) return {};
+  if (Math.abs(stretch - 1) <= BAND_STRETCH) return { stretch: round6(stretch) };
+  return { shift: round6((length / 2 - def.scale / 2) % def.scale) };
+}
+
 type TrimBlock = Pick<TrimPiece, 'block' | 'shade' | 'texFoot' | 'stain'>;
 /** One trim piece as the played map has it: a drawn-only box in its look's material (null: a material this build hasn't got, which a style of a player's own may name; validate.ts says so). */
 function trimBox(p: SetPiecePlacement, def: SetPieceDefinition, t: TrimBlock, id: string, material: ReturnType<typeof placementLooks>['material']): WorldBox | null {
@@ -770,7 +788,13 @@ function trimBox(p: SetPiecePlacement, def: SetPieceDefinition, t: TrimBlock, id
   if (t.shade) e.tint = shadeTint(e.tint, t.shade);
   const box: WorldBox = { ...blockBox(e), kind: 'trim' };
   // (ART02-G2) A band's texture from its own foot and start (its box before any turn; the copy's lift moves both).
-  if (t.texFoot !== undefined) box.texOrigin = [box.min[0], round6(box.min[1] + t.texFoot - t.block.position[1]), box.min[2]];
+  if (t.texFoot !== undefined) {
+    box.texOrigin = [box.min[0], round6(box.min[1] + t.texFoot - t.block.position[1]), box.min[2]];
+    const [w, d] = [box.max[0] - box.min[0], box.max[2] - box.min[2]];
+    const fit = bandFit(e.material, Math.max(w, d));
+    if (fit?.stretch) box.texStretch = fit.stretch;
+    if (fit?.shift) box.texOrigin[w >= d ? 0 : 2] = round6(box.texOrigin[w >= d ? 0 : 2] + fit.shift);
+  }
   // (DAMP-FOOT-DOTS) A stain's edges take the wall's light: which way that is, as the copy stands.
   if (t.stain) {
     const [x, y, z] = t.block.position;

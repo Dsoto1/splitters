@@ -6,7 +6,8 @@
  * What a face takes: plinth, damp and salt at its foot, the frieze (band) from 3.0 to 3.5 m over it, the cornice at its
  * top. Never a course, skirting, sills, lintels or pilasters: those need a building's floors, rooms and openings.
  * - A wall too low for the band has none; one that has no room for both (3.5 m, under a roof) has the band and no cornice.
- * - Damp is the wall itself, wet: the block's own material darkened, whatever role the style names.
+ * - Damp is the wall itself, wet: the block's own material darkened, whatever role the style names; with a plinth, the
+ *   plinth's own stone darkened, and the wall over it.
  * - At a corner where both faces are chosen the band goes round it. Where a marked wall goes on in the next one, so does
  *   the band; where one stands on another, no foot is drawn between them and no cornice.
  * - A wall with both its long faces chosen has the cornice's cap right across its top (a coping): a building has its roof
@@ -14,7 +15,7 @@
  */
 import type { SetPieceBlockPart, SetPiecePart, WallFace } from '../map/schema.ts';
 import type { z } from 'zod';
-import { STAIN_KINDS, TRIM, brokenLine, lighten, type BuildingTrimStyle, type TrimKind, type TrimLook } from './buildingTrim.ts';
+import { DAMP_WRAP, STAIN_KINDS, TRIM, brokenLine, dampStrips, lighten, type BuildingTrimStyle, type TrimKind, type TrimLook, wetLook } from './buildingTrim.ts';
 
 type Block = z.infer<typeof SetPieceBlockPart>;
 const EMBED = 0.01;
@@ -83,7 +84,7 @@ export function wallTrim(parts: readonly SetPiecePart[], trim: BuildingTrimStyle
       const half = (alongX ? w : d) / 2;
       const face = (alongX ? d : w) / 2;
       /** A box on this face: u along it, `proud` out of it, y over the block's foot. */
-      const push = (kind: TrimKind, look: TrimLook, proud: number, ya: number, yb: number, opts: { shade?: string; own?: boolean; texFoot?: number; span?: [number, number] } = {}) => {
+      const push = (kind: TrimKind, look: TrimLook, proud: number, ya: number, yb: number, opts: { shade?: string; own?: boolean; texFoot?: number; wrap?: boolean; span?: [number, number] } = {}) => {
         const mid = y0 + (ya + yb) / 2;
         const [u0, u1] = opts.span ?? ([-1, 1] as const).map((e) => {
           const beyond = e * (half + 0.02);
@@ -91,7 +92,7 @@ export function wallTrim(parts: readonly SetPiecePart[], trim: BuildingTrimStyle
           const inFace = (face - 0.02) * (alongX ? n[1] : n[0]);
           if (alongX ? joined(beyond, mid, inFace) : joined(inFace, mid, beyond)) return e * half;
           const next = SIDES_OF[f][e === -1 ? 0 : 1];
-          if (!faces.has(next)) return e * (half - SHORT);
+          if (!faces.has(next)) return e * (half - SHORT + (opts.wrap ? DAMP_WRAP : 0));
           // Round a corner: the front's and the back's bands go on over the ends of the sides'.
           return alongX ? e * (half + proud) : e * (half - EMBED - 0.001);
         }) as [number, number];
@@ -116,10 +117,12 @@ export function wallTrim(parts: readonly SetPiecePart[], trim: BuildingTrimStyle
       const D = TRIM.damp;
       if (foot && trim.plinth) push('plinth', trim.plinth, TRIM.plinth.proud, -D.sink, TRIM.plinth.height);
       if (foot && trim.damp) {
-        const shade = trim.damp.shade ?? D.shade;
-        push('damp', trim.damp, D.proud, -D.sink, D.fade, { shade, own: true });
-        const step = (D.height - D.fade) / D.steps;
-        for (let i = 0; i < D.steps; i++) push('damp', trim.damp, D.proud, D.fade + i * step, D.fade + (i + 1) * step, { shade: lighten(shade, (i + 1) / (D.steps + 1)), own: true });
+        const wet = trim.damp.shade ?? D.shade;
+        for (const q of dampStrips(trim.plinth ? TRIM.plinth.height : null)) {
+          const shade = q.fade ? lighten(wet, q.fade) : wet;
+          if (q.on === 'wall') push('damp', trim.damp, D.proud, q.y0, q.y1, { shade, own: true });
+          else push('damp', trim.plinth!, TRIM.plinth.proud + D.proud, q.y0, q.y1, { shade: wetLook(trim.plinth!, shade), wrap: true });
+        }
       }
       if (foot && trim.salt) for (const [u0, u1, share] of brokenLine(-half + SHORT, half - SHORT, part + face, alongX ? 'h' : 'v')) push('salt', trim.salt, TRIM.salt.proud, D.height, D.height + TRIM.salt.height * share, { span: [u0, u1] });
       const F = TRIM.frieze;

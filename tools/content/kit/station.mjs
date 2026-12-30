@@ -15,6 +15,7 @@ import { fill, sheet, tube } from './vessel.mjs';
 import { paints, turned } from './train.mjs';
 import { lit } from './roads.mjs';
 import { prism } from './depot.mjs';
+import { rounded, softPrism } from './soft.mjs';
 import { apart, layerStep } from './coplanar.mjs';
 
 
@@ -373,7 +374,10 @@ export function wideconsoleMesh(seed, size, g, look, level) {
 
 // ---------------------------------------------------------------- the computer bank and the wall display (at +z)
 
-/** A computer bank: two racks that stand out in front and behind, a console between them, drawers at its ends. */
+/**
+ * A computer bank: two racks that stand out in front and behind, a console between them under a hood, drawers at its ends; every edge eased. `g`: `show` (what its display shows),
+ * `bay` ('units': all alike with a grip, 'drives': open bays between them, 'mixed'), `handles` ('bar' or 'pull': of the drawers).
+ */
 export function computerbankMesh(seed, size, g, look, level) {
   const m = new Mesh();
   const c = paints(seed, look);
@@ -384,10 +388,20 @@ export function computerbankMesh(seed, size, g, look, level) {
   const hood = [[0.2, 0.86], [0.96, 0.86], [0.96, 0.95], [0.56, 1.6], [0.2, 1.6]];
   const shelf = [[0.6, 0.6], [Z, 0.63], [Z, 0.685], [0.6, 0.86]];
   const few = (o, keep) => (level === 2 ? keep.map((i) => o[i]) : o);
-  prism(m, 0, few(core, [0, 1, 2, 4, 5, 6]), -W, W, c.paint(0.98), { skip: [0] });
-  for (const s of [-1, 1]) prism(m, 0, few(rack, [0, 1, 2, 4, 5, 6]), s > 0 ? 0.8 : -1.2, s > 0 ? 1.2 : -0.8, c.iron(1.1), { skip: [0] });
-  prism(m, 0, few(hood, [0, 1, 3, 4]), -0.68, 0.68, c.paint(1.04));
-  if (level < 2) prism(m, 0, shelf, -0.62, 0.62, c.iron(1.1), { skip: [3] });
+  if (near) {
+    // (Its foot stands back in the dark: a toe.)
+    softPrism(m, 0, rounded([[-0.9, 0.07], [0.68, 0.07], ...core.slice(2)], [0, 0, 0.05, 0.16, 0.14, 0.14, 0.1], 2), -W, W, 0.024, c.paint(0.98), { skip: [0], edge: c.paint(1.08) });
+    box(m, [-W + 0.03, 0, -0.87], [W - 0.03, 0.08, 0.64], c.iron(0.7), ['py', 'ny']);
+  } else prism(m, 0, few(core, [0, 1, 2, 4, 5, 6]), -W, W, c.paint(0.98), { skip: [0] });
+  for (const s of [-1, 1]) {
+    const [a, b] = s > 0 ? [0.8, 1.2] : [-1.2, -0.8];
+    if (near) softPrism(m, 0, rounded(rack, [0, 0, 0.09, 0.13, 0, 0.16, 0.12], 2), a, b, 0.022, c.iron(1.1), { skip: [0], edge: c.iron(1.35) });
+    else prism(m, 0, few(rack, [0, 1, 2, 4, 5, 6]), a, b, c.iron(1.1), { skip: [0] });
+  }
+  if (near) softPrism(m, 0, rounded(hood, [0, 0.03, 0.03, 0.12, 0], 2), -0.68, 0.68, 0.03, c.paint(1.04), { skip: [4], edge: c.paint(1.12) });
+  else prism(m, 0, few(hood, [0, 1, 3, 4]), -0.68, 0.68, c.paint(1.04));
+  if (near) softPrism(m, 0, rounded(shelf, [0, 0.03, 0.03, 0], 2), -0.62, 0.62, 0.018, c.iron(1.1), { skip: [5], edge: c.iron(1.35) });
+  else if (level === 1) prism(m, 0, shelf, -0.62, 0.62, c.iron(1.1), { skip: [3] });
   else prism(m, 0, [shelf[0], shelf[1], shelf[3]], -0.62, 0.62, c.iron(1.1));
   const L = Math.hypot(0.4, 0.65);
   const F = face([-0.62, 0.95, 0.96], [1, 0, 0], [0, 0.65, -0.4]);
@@ -400,16 +414,24 @@ export function computerbankMesh(seed, size, g, look, level) {
     const lean = face([x, 0.98, 1.0], [1, 0, 0], [0, 0.9, -0.68]);
     if (level === 2) { glow(m, lean, 0.05, 0.1, 0.35, slope - 0.1, 0.004, mix3(hex(look.dark ?? '#1d2126'), hex(look.ink ?? '#7fd0ea'), 0.25), 0.25); continue; }
     const r = rng(seed * 7 + s);
-    for (const [P, from, to] of [[up, 0.1, 0.94], [lean, 0.06, slope - 0.05]]) {
+    for (const [P, from, to] of [[up, 0.1, near ? 0.9 : 0.94], [lean, near ? 0.1 : 0.06, slope - (near ? 0.14 : 0.05)]]) {
       const n = near ? 6 : 2;
       for (let i = 0; i < n; i++) {
         const [t0, t1] = [from + ((to - from) * i) / n + 0.012, from + ((to - from) * (i + 1)) / n - 0.012];
-        if (near) pad(m, P, 0.03, t0, 0.37, t1, 0.012, 0.007, c.paint(i % 3 === 1 ? 0.8 : 1), c.iron(0.9));
-        else strip(m, P, 0.03, t0, 0.37, t1, 0.004, c.paint(0.95));
-        if (!near) { glow(m, P, 0.06, t0 + 0.05, 0.2, t0 + 0.09, 0.008, hex(look.ink ?? '#7fd0ea'), 0.6); continue; }
+        if (!near) { strip(m, P, 0.03, t0, 0.37, t1, 0.004, c.paint(0.95)); glow(m, P, 0.06, t0 + 0.05, 0.2, t0 + 0.09, 0.008, hex(look.ink ?? '#7fd0ea'), 0.6); continue; }
         const mid = (t0 + t1) / 2;
-        for (let q = 0; q < 4; q++) glow(m, P, 0.06 + q * 0.035, mid - 0.01, 0.085 + q * 0.035, mid + 0.014, 0.0145, hex(look.ink ?? '#7fd0ea'), r.range(0, 1) > 0.4 ? 0.9 : 0.25);
-        vents(m, P, 0.22, 0.34, t0 + 0.025, t1 - 0.02, 3, 0.0145, c.iron(0.75));
+        const drives = g.bay === 'drives' ? i % 2 === 1 : g.bay === 'mixed' && i % 3 === (P === up ? 0 : 1);
+        if (drives) {
+          // An open bay: drives on edge in the dark, a lamp on each.
+          strip(m, P, 0.03, t0, 0.37, t1, 0.002, c.iron(0.5));
+          for (let q = 0; q < 6; q++) { const a = 0.045 + q * 0.053; strip(m, P, a, t0 + 0.012, a + 0.041, t1 - 0.01, 0.008, c.steel(0.62 + 0.12 * (q % 2))); if (r.range(0, 1) > 0.35) glow(m, P, a + 0.012, t1 - 0.032, a + 0.029, t1 - 0.02, 0.0105, hex(look.ink ?? '#7fd0ea'), 0.8); }
+          continue;
+        }
+        pad(m, P, 0.03, t0, 0.37, t1, 0.012, 0.009, c.paint(i % 3 === 1 ? 0.86 : 1), c.iron(0.9));
+        for (let q = 0; q < 3; q++) glow(m, P, 0.058 + q * 0.03, mid - 0.008, 0.076 + q * 0.03, mid + 0.01, 0.0145, hex(look.ink ?? '#7fd0ea'), r.range(0, 1) > 0.4 ? 0.9 : 0.25);
+        // A sunk grip or its slots.
+        if (g.bay === 'mixed' || i % 2) vents(m, P, 0.19, 0.34, t0 + 0.028, t1 - 0.02, 2, 0.0145, c.iron(0.75));
+        else { strip(m, P, 0.2, mid - 0.018, 0.33, mid + 0.02, 0.0145, c.iron(0.55)); strip(m, P, 0.2, mid + 0.006, 0.33, mid + 0.02, 0.0175, c.steel(0.95)); }
       }
     }
     // The racks' sides carry the stripe; a handle on each.
@@ -419,7 +441,7 @@ export function computerbankMesh(seed, size, g, look, level) {
     for (const s of [-1, 1]) {
       const end = face([s > 0 ? 1.2 : -W, 0, 0.68], [1, 0, 0], [0, 1, 0]);
       strip(m, end, 0, 1.0, 0.3, 1.05, 0.003, c.trim(1));
-      if (near) for (let i = 0; i < 4; i++) { pad(m, end, 0.02, 0.08 + i * 0.225, 0.28, 0.285 + i * 0.225, 0.012, 0.008, c.paint(1.03), c.iron(0.9)); strip(m, end, 0.1, 0.17 + i * 0.225, 0.2, 0.19 + i * 0.225, 0.0145, c.iron(0.8)); }
+      if (near) for (let i = 0; i < 4; i++) { pad(m, end, 0.028, 0.085 + i * 0.222, 0.272, 0.287 + i * 0.222, 0.012, 0.01, c.paint(1.03), c.iron(0.9)); if (g.handles === 'pull') strip(m, end, 0.1, 0.235 + i * 0.222, 0.2, 0.262 + i * 0.222, 0.0145, c.iron(0.5)); else { strip(m, end, 0.08, 0.19 + i * 0.222, 0.22, 0.2 + i * 0.222, 0.0135, c.iron(0.5)); strip(m, end, 0.08, 0.2 + i * 0.222, 0.22, 0.216 + i * 0.222, 0.0147, c.steel(1.05)); } }
     }
     const under = face([-0.68, 0, 0.68], [1, 0, 0], [0, 1, 0]);
     if (near) vents(m, under, 0.1, 1.26, 0.12, 0.44, 7, 0.003, c.iron(0.75));
@@ -482,7 +504,10 @@ function ball(m, [x, y, z], r, seg, rows, shade) {
   }
 }
 
-/** A table with a globe over it: an eight-cornered foot with a lit ring in its top, a planet on a pin, a moon's path round it. */
+/**
+ * A table with a globe over it: an eight-cornered foot on a dark toe with a panel in every side, a lit ring in its top, a planet on a stem, a moon's path round it. `g.paths`: how many
+ * (2: they cross, a moon on each), `g.stem`: 'pin' or 'arm' (a half hoop from pole to pole holds the globe).
+ */
 export function globetableMesh(seed, size, g, look, level) {
   const m = new Mesh();
   const c = paints(seed, look);
@@ -490,8 +515,8 @@ export function globetableMesh(seed, size, g, look, level) {
   const near = level === 0;
   const oct = nGon(8);
   const A = size[0] / 2;
-  const rows = near ? [[A, 0], [A, 0.1], [A - 0.03, 0.13], [0.7, 0.2], [0.66, 0.3], [0.63, 0.325]] : level === 1 ? [[A, 0], [A, 0.12], [0.66, 0.325]] : [[A, 0], [0.7, 0.325]];
-  rise(m, rows.map(([a, y]) => oct(a, y)), near ? [c.iron(1), c.iron(1.1), c.paint(1), c.paint(1.05), c.paint(1.05)] : level === 1 ? [c.iron(1), c.paint(1)] : [c.paint(0.95)]);
+  const rows = near ? [[A - 0.035, 0], [A - 0.035, 0.035], [A - 0.004, 0.045], [A, 0.055], [A, 0.105], [A - 0.03, 0.135], [0.7, 0.21], [0.675, 0.292], [0.65, 0.316], [0.62, 0.325]] : level === 1 ? [[A, 0], [A, 0.12], [0.66, 0.325]] : [[A, 0], [0.7, 0.325]];
+  rise(m, rows.map(([a, y]) => oct(a, y)), near ? [c.iron(0.55), c.iron(0.8), c.iron(1), c.iron(1), c.iron(1.3), c.paint(1), c.paint(1.05), c.paint(1.12), c.paint(1.05), c.paint(1.05)] : level === 1 ? [c.iron(1), c.paint(1)] : [c.paint(0.95)]);
   const ink = hex(look.ink ?? '#7fd0ea');
   const glass = hex(look.glass ?? '#0d2029');
   const dark = hex(look.dark ?? '#1d2126');
@@ -499,32 +524,66 @@ export function globetableMesh(seed, size, g, look, level) {
   if (level < 2) { ring(0, 0.5, 0.329, near ? 16 : 8, glass, 0.1); ring(0.4, 0.46, 0.333, near ? 16 : 8, ink, 1); }
   else ring(0, 0.45, 0.33, 6, mix3(glass, ink, 0.3), 0.35);
   if (near) {
-    // The lamps that throw it, round the glass; the stand's feet; one side has its keys.
-    for (let i = 0; i < 8; i++) { const a = ((i + 0.5) / 8) * Math.PI * 2; const [x, z] = [Math.cos(a) * 0.57, Math.sin(a) * 0.57]; box(m, [x - 0.025, 0.31, z - 0.025], [x + 0.025, 0.35, z + 0.025], c.iron(1.3), ['ny']); }
-    const front = face([-0.24, 0.13, A - 0.03], [1, 0, 0], [0, 0.07, -0.0825]);
-    keys(m, front, 0.02, 0.008, 0.46, 0.1, look, seed);
+    // A collar round the glass, the lamps that throw it, a panel in every side but the one that has the keys.
+    turned(m, 'y', [0, 0, 0], [[0.525, 0.322], [0.515, 0.345], [0.495, 0.347], [0.485, 0.326]], 20, c.steel(0.85));
+    for (let i = 0; i < 8; i++) { const a = ((i + 0.5) / 8) * Math.PI * 2; turned(m, 'y', [Math.cos(a) * 0.572, 0, Math.sin(a) * 0.572], [[0.026, 0.32], [0.022, 0.342], [0.012, 0.35]], 6, c.iron(1.3)); }
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const [s, k] = [Math.sin(a), Math.cos(a)];
+      const at = (t, y, q) => [s * q + k * t, y, k * q - s * t];
+      if (i === 0) { keys(m, face(at(-0.24, 0.135, A - 0.03), [1, 0, 0], [0, 0.075, -0.0825]), 0.02, 0.008, 0.46, 0.1, look, seed); continue; }
+      pad(m, face(at(-0.22, 0.135, A - 0.03), [k, 0, -s], sub(at(0, 0.21, 0.7), at(0, 0.135, A - 0.03))), 0, 0.016, 0.44, 0.095, 0.006, 0.01, c.paint(i % 2 ? 0.9 : 0.97), c.iron(1));
+    }
   }
   const R = 0.3225;
   const cy = h - R;
-  turned(m, 'y', [0, 0, 0], [[0.03, 0.32], [0.03, cy]], level === 2 ? 3 : 6, c.steel(0.9));
+  if (near) turned(m, 'y', [0, 0, 0], [[0.075, 0.33], [0.07, 0.345], [0.036, 0.36], [0.026, 0.42], [0.026, cy - R - 0.03], [0.05, cy - R + 0.005]], 8, c.steel(0.95));
+  else turned(m, 'y', [0, 0, 0], [[0.03, 0.32], [0.03, cy]], level === 2 ? 3 : 6, c.steel(0.9));
   const land = noise3(seed + 71);
   const [sea, soil, ice] = [hex(look.sea ?? '#18394a'), hex(look.land ?? '#4f8f86'), hex('#c6dbe2')];
-  ball(m, [0, cy, 0], R, near ? 18 : level === 1 ? 10 : 6, near ? 10 : level === 1 ? 5 : 3, (n) => {
+  const tone = (n) => {
     if (Math.abs(n[1]) > 0.93) return [ice, 0.6];
     const v = land(n[0] * 1.7 + 5, n[1] * 1.7, n[2] * 1.7) + 0.45 * land(n[0] * 4, n[1] * 4 + 3, n[2] * 4);
     return v > 0.08 ? [scale3(soil, 0.9 + 0.5 * Math.min(0.5, v)), 0.55] : [sea, 0.16];
+  };
+  if (near) globe(m, [0, cy, 0], R, 20, 12, (n) => {
+    // (Coasts run between the corners: how much land, how much ice, both softly.)
+    const v = land(n[0] * 1.7 + 5, n[1] * 1.7, n[2] * 1.7) + 0.35 * land(n[0] * 4, n[1] * 4 + 3, n[2] * 4);
+    const k = Math.min(1, Math.max(0, (v + 0.03) / 0.16));
+    const w = Math.min(1, Math.max(0, (Math.abs(n[1]) - 0.86) / 0.08));
+    return [mix3(mix3(scale3(sea, 1 + 0.5 * Math.max(0, k * (1 - k))), scale3(soil, 0.85 + 0.6 * Math.min(0.5, Math.max(0, v))), k), ice, w), 0.16 + 0.39 * Math.max(k, w)];
   });
+  else ball(m, [0, cy, 0], R, level === 1 ? 10 : 6, level === 1 ? 5 : 3, tone);
+  if (near && g.stem === 'arm') { const arm = Array.from({ length: 11 }, (_, i) => { const a = -Math.PI / 2 + (i / 10) * Math.PI; return [-Math.cos(a) * (R + 0.016), cy + Math.sin(a) * (R - 0.004), 0]; }); tube(m, arm, 0.013, 5, c.steel(1.05), { up: [0, 0, 1], caps: true }); }
   // The moon's path: a ring that leans, the moon on it.
   const lean = 0.42;
-  const Q = (a, r) => { const [x, z] = [Math.cos(a) * r, Math.sin(a) * r]; return [x * Math.cos(lean), cy + x * Math.sin(lean) * 0.5, z]; };
-  if (level < 2) {
-    tube(m, Array.from({ length: near ? 24 : 12 }, (_, i) => Q((i / (near ? 24 : 12)) * Math.PI * 2, 0.52)), 0.007, 3, c.steel(1.1), { closed: true });
-    if (near) for (const [a, e] of [[0.7, 1], [0.7 + Math.PI, -1]]) bar(m, Q(a, R - 0.02), Q(a, 0.52), 0.008, c.steel(1.1));
+  const Q = (a, r, side = 1) => { const [x, z] = [Math.cos(a) * r, Math.sin(a) * r]; return [x * Math.cos(lean) * side, cy + x * Math.sin(lean) * 0.5, z]; };
+  if (level < 2) for (const side of near && g.paths === 2 ? [1, -1] : [1]) {
+    const k = near ? 24 : 12;
+    tube(m, Array.from({ length: k }, (_, i) => Q((i / k) * Math.PI * 2, 0.52, side)), 0.007, 3, c.steel(1.1), { closed: true });
+    if (near && side > 0) for (const a of [0.7, 0.7 + Math.PI]) bar(m, Q(a, R - 0.02), Q(a, 0.52), 0.008, c.steel(1.1));
   }
   const moon = Q(0.7, 0.52);
   if (level < 2) ball(m, moon, 0.045, near ? 8 : 5, near ? 5 : 3, () => [mix3(dark, ice, 0.75), 0.35]);
-  const globe = Array.from({ length: 5 }, (_, i) => { const [a, b] = [-R + (2 * R * i) / 5, -R + (2 * R * (i + 1)) / 5]; const y = a * b < 0 ? 0 : Math.min(Math.abs(a), Math.abs(b)); const r = Math.sqrt(R * R - y * y); return round(r, cy + a, cy + b, [0, 0], 0); }).flat();
-  return done(apart(m, layerStep(size, level)), size, [...round(A, 0, 0.14), ...round(A - 0.04, 0.14, 0.24), ...round(0.7, 0.24, 0.352), [-0.03, 0.32, -0.03, 0.03, cy - R + 0.01, 0.03], ...globe, [moon[0] - 0.045, moon[1] - 0.045, moon[2] - 0.045, moon[0] + 0.045, moon[1] + 0.045, moon[2] + 0.045]]);
+  const space = Array.from({ length: 5 }, (_, i) => { const [a, b] = [-R + (2 * R * i) / 5, -R + (2 * R * (i + 1)) / 5]; const y = a * b < 0 ? 0 : Math.min(Math.abs(a), Math.abs(b)); const r = Math.sqrt(R * R - y * y); return round(r, cy + a, cy + b, [0, 0], 0); }).flat();
+  return done(apart(m, layerStep(size, level)), size, [...round(A, 0, 0.14), ...round(A - 0.04, 0.14, 0.24), ...round(0.7, 0.24, 0.352), [-0.03, 0.32, -0.03, 0.03, cy - R + 0.01, 0.03], ...space, [moon[0] - 0.045, moon[1] - 0.045, moon[2] - 0.045, moon[0] + 0.045, moon[1] + 0.045, moon[2] + 0.045]]);
+}
+
+/** A round globe, smooth: `shade(p on the unit ball) → [colour, share of the glow]` at every corner. */
+function globe(m, [x, y, z], r, seg, rows, shade) {
+  const ids = Array.from({ length: rows + 1 }, (_, j) => Array.from({ length: j === 0 || j === rows ? 1 : seg }, (_, i) => {
+    const [a, b] = [((i + (j % 2) / 2) / seg) * Math.PI * 2, (j / rows) * Math.PI - Math.PI / 2];
+    const n = [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)];
+    const [tone, share] = shade(n);
+    return m.vertex([x + n[0] * r, y + n[1] * r, z + n[2] * r], n, [share, 0.5], tone);
+  }));
+  for (let j = 0; j < rows; j++) for (let i = 0; i < seg; i++) {
+    const [A, B, k] = [ids[j], ids[j + 1], (i + 1) % seg];
+    if (A.length === 1) m.tri(A[0], B[i], B[k]);
+    else if (B.length === 1) m.tri(A[i], B[0], A[k]);
+    else if (j % 2) { m.tri(A[i], B[k], A[k]); m.tri(A[i], B[i], B[k]); }
+    else { m.tri(A[i], B[i], A[k]); m.tri(A[k], B[i], B[k]); }
+  }
 }
 
 /** A table whose top is a map: a display lying flat, a model of a station standing on it, a key shelf at its front. */

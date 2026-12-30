@@ -72,6 +72,9 @@ import {
   placementOptions,
   partInPlay,
   placeSetPieceCommand,
+  replaceBlocksCommand,
+  replaceableBlocks,
+  type Replaceable,
   placementWithOption,
   placementWithPart,
   otherInLibrary,
@@ -157,6 +160,21 @@ import {
   LOOKS_FULL,
   saveImportedSetPieces
 } from './storage.ts';
+
+/** A piece of your own's id from its name. */
+const localSlug = (name: string, none = 'piece'): string => `local.${name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || none}`;
+
+/** (DYERS-TOOLS B) What "Put it here, in place of the blocks" does with what is selected, in words; `others`: things that are no blocks. */
+export function replaceWords({ blocks, stay }: Replaceable, others: number): string {
+  const left = [
+    [stay.named.length, 'with a name'],
+    [stay.used.length, 'that logic, a mover or something else on the map uses'],
+    [stay.locked.length, 'locked'],
+  ] as const;
+  const kept = left.filter(([n]) => n).map(([n, why]) => `${n} ${why}`);
+  if (others) kept.push(`${plural(others, 'thing')} that ${others === 1 ? 'is no block' : 'are no blocks'}`);
+  return `Replaces ${plural(blocks.length, 'block')} by one copy of the piece on the same spot, one undo step.${kept.length ? ` Left alone, and not in the piece: ${kept.join(', ')}.` : ''}`;
+}
 
 /** Set pieces: placing them (the ghost, its ports, the look), the Set pieces palette and the player's own pieces, saving a selection as a piece, exploding one and the set piece inspector (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
 export class SetPieceTools {
@@ -1162,11 +1180,23 @@ export class SetPieceTools {
     const bdef = only && this.app.pieceDef(only.piece);
     const building = only && bdef && isBuilding(bdef) ? madeAnew(bdef, withCopyLook(this.app.doc, bdef, this.app.placeLib, [only]).building) : undefined;
     if (building && name.value === 'My set piece') name.value = bdef!.displayName;
+    // (DYERS-TOOLS B) The blocks replaced by a copy of the piece on the same spot: off until ticked, and it says how many.
+    const here = $<HTMLInputElement>('ed-sp-save-here');
+    const hereNote = $('ed-sp-save-here-note');
+    const locked = this.app.outliner.locked;
+    const can = replaceableBlocks(this.app.doc, sel.entities, locked);
+    here.checked = false;
+    $('ed-sp-save-here-row').hidden = !can.blocks.length;
+    hereNote.textContent = replaceWords(can, sel.tiles.length + (sel.setPieces?.length ?? 0) + sel.entities.length - can.blocks.length - can.stay.named.length - can.stay.used.length - can.stay.locked.length);
+    const inPlace = (defId: string) => replaceBlocksCommand(this.app.doc, sel.entities, anchor, { defId, displayName: name.value.trim() || 'My set piece', locked, library: this.app.placeLib });
     const make = (): ReturnType<typeof setPieceFromSelection> => {
       const displayName = name.value.trim() || 'My set piece';
+      if (here.checked) {
+        const r = inPlace('local.piece');
+        return 'error' in r ? r : { definition: { ...r.definition, id: localSlug(displayName) }, pack: null, problems: [] };
+      }
       if (!building) return setPieceFromSelection(this.app.doc, sel, anchor, { displayName, library: this.app.placeLib });
-      const slug = displayName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'building';
-      return { definition: buildingDefinition(`local.${slug}`, displayName, building), pack: null, problems: [] };
+      return { definition: buildingDefinition(localSlug(displayName, 'building'), displayName, building), pack: null, problems: [] };
     };
     const show = () => {
       const r = make();
@@ -1178,8 +1208,10 @@ export class SetPieceTools {
         li.textContent = r.error;
         problems.append(li);
         ok.disabled = true;
+        hereNote.hidden = true;
         return;
       }
+      hereNote.hidden = !here.checked;
       const d = r.definition;
       const count = (k: string) => d.parts.filter((p) => p.kind === k).length;
       const parts = (['tile', 'block', 'prop', 'door', 'ladder', 'light', 'water'] as const).map((k) => [k, count(k)] as const).filter(([, n]) => n).map(([k, n]) => `${n} ${k}${n === 1 ? '' : 's'}`);
@@ -1195,7 +1227,11 @@ export class SetPieceTools {
       ok.disabled = false;
     };
     name.oninput = show;
-    show();
+    here.onchange = () => {
+      ok.textContent = here.checked ? `Save, and replace ${plural(can.blocks.length, 'block')}` : 'Save to my set pieces';
+      show();
+    };
+    here.onchange(new Event('change'));
     ok.onclick = () => {
       const r = make();
       if ('error' in r) return;
@@ -1205,6 +1241,13 @@ export class SetPieceTools {
       const style = this.keepLooksOf([def], this.app.doc.lookDefs ?? []);
       dialog.close();
       this.loadMyPieces();
+      if (here.checked) {
+        const put = inPlace(def.id);
+        if ('error' in put) return this.app.toast(`Saved "${def.displayName}" to My set pieces, but nothing was replaced: ${put.error}`, true);
+        if (!this.app.run(`Replace ${plural(put.replaced, 'block')} by ${def.displayName}`, put.command)) return;
+        this.app.setSelection({ tiles: [], entities: [], setPieces: [put.placement] });
+        return this.app.toast(`${plural(put.replaced, 'block')} replaced by "${def.displayName}", on the same spot · Ctrl+Z brings them back`);
+      }
       this.app.showPane('setpieces');
       const card = document.querySelector<HTMLElement>(`#ed-setpieces [data-tool="${CSS.escape(`setpiece:${def.id}`)}"]`);
       if (card) this.app.palette.reveal(card);

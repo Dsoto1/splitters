@@ -1,5 +1,5 @@
 // Street lamps (kit-prop type `lamp`, docs/CONTENT_PIPELINE.md, "Kit props"; CAMPUS-LAMPS, 2026-12-27): a cast-iron post with a
-// lantern hung from a swan neck, the same with one on either side, and a slim post with its lantern on top. Drawn here from
+// lantern hung from a swan neck on either side (the post with one lantern and the slim one are in kit/lampworks.mjs). Drawn here from
 // numbers: no picture, no maker's mark, no text. Posts and pedestals are as stout as the pieces' they stand in for: a lamp post
 // is cover, and a shot strikes what is drawn (tools/content/compare-pieces.mts).
 //
@@ -18,7 +18,7 @@ import { Mesh, clamp01, groundShade, hex, lathe, mix3, quadN, scale3 } from './g
 import { fill, tube } from './vessel.mjs';
 
 /** Cast iron under its paint: a little paler where hands and weather have been, darker at the foot. */
-function paintedIron(seed, look) {
+export function paintedIron(seed, look) {
   const n = noise3(seed + 3);
   const [iron, worn] = [hex(look.iron), hex(look.worn)];
   return (p, k = 1) => scale3(mix3(iron, worn, clamp01(0.12 + 0.55 * n(p[0] * 6, p[1] * 4.3, p[2] * 6))), k * groundShade(p[1], 0.35, 0.84));
@@ -46,7 +46,7 @@ function sided(m, z, profile, seg, colour) {
 }
 
 /** A four-sided part round (0, z): `rows` [[half its width, height], …] from its foot up, each strip facing outward (a ledge up or down). */
-function squared(m, z, rows, colour) {
+export function squared(m, z, rows, colour) {
   const ring = ([h, y]) => [[-h, y, z - h], [h, y, z - h], [h, y, z + h], [-h, y, z + h]];
   const sides = [[0, -1], [1, 0], [0, 1], [-1, 0]];
   for (let r = 0; r + 1 < rows.length; r++) {
@@ -162,15 +162,5 @@ export function lampPostMesh(seed, size, g, look, level) {
     } else tube(m, on(level === 1 ? [neck[0], neck[2], neck[4]] : [[0, tall - 0.12], neck[4]]), level === 1 ? 0.034 : 0.036, 3, (p) => iron(p));
     lantern(m, z, g.lamp, g.wide, iron, glass, level);
   }
-  return Object.assign(fill(m, size), { boxes: g.boxes });
-}
-
-/** The street lantern: a slim post, a ladder's bar under the head, the lantern on top. Settings as the lamp post's, `bar` [the ladder's bar's height, half its length]. */
-export function lanternPostMesh(seed, size, g, look, level) {
-  const m = new Mesh();
-  const iron = paintedIron(seed, look);
-  post(m, 0, g, iron, level, g.lamp[1] + 0.01);
-  if (level < 2) tube(m, [[-g.bar[1], g.bar[0], 0], [g.bar[1], g.bar[0], 0]], 0.013, level === 0 ? 4 : 3, (p) => iron(p), { caps: level === 0 });
-  lantern(m, 0, g.lamp, g.wide, iron, hex(look.glass), level);
   return Object.assign(fill(m, size), { boxes: g.boxes });
 }

@@ -184,6 +184,8 @@ export interface PlayOptions {
   room?: EchoPlace;
   /** A gun's report heard whole however far it is (worldTail): a far recording is all tail. */
   ring?: boolean;
+  /** At most this many seconds of it are heard, faded out over the last quarter (a character's reaction, audio/reactions.ts). */
+  most?: number;
   /** Whose far shot this is (a player slot): it takes over from the ring of their last one, so a burst rings out once, after its last shot. */
   chain?: number | undefined;
   /** Seconds into the recording to start from (a take whose hit comes a little in). */
@@ -935,8 +937,8 @@ export class AudioSystem {
     src.start(when, offset);
     // A far world copy of a long gun report rings shorter (worldTail): faded over its last quarter, then stopped,
     // which frees its voice.
-    if (at && !opts.ring && id.startsWith('fire.')) {
-      const keep = worldTail(full, dist, cull);
+    if (opts.most !== undefined || (at && !opts.ring && id.startsWith('fire.'))) {
+      const keep = opts.most !== undefined ? Math.min(full, opts.most) : worldTail(full, dist, cull);
       if (keep < full) {
         voice.ends = when + keep;
         voice.fades = true;

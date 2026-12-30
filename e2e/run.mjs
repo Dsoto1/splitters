@@ -80,6 +80,9 @@ const MAIN_THREAD_FLOWS = new Set(['setpieces', 'physicsfx', 'beams', 'tracers',
 /** The Gravity Inverter's projectile (content/throwables.json), for the flicker check's `inverter` moment to plant one. */
 /** The Rewind Mine's projectile, for the flicker check's `rewind` and `rewindsplit` moments to lay some. */
 const REWIND_SPEC = JSON.parse(readFileSync(new URL('../content/throwables.json', import.meta.url), 'utf8')).throwables.find((t) => t.kind === 'rewind').projectile;
+// The owner's announcer lines (content/owner-audio.json): what ships, and what the game loads (all but the ones switched off).
+const VOICE_LINES = Object.values(JSON.parse(readFileSync(new URL('../content/owner-audio.json', import.meta.url), 'utf8')).announcer);
+const VOICE_LINES_ON = VOICE_LINES.filter((l) => !l.disabled).length;
 const INVERTER_SPEC = JSON.parse(readFileSync(new URL('../content/throwables.json', import.meta.url), 'utf8')).throwables.find((t) => t.kind === 'inverter').projectile;
 /** The props by Kenney and Quaternius (content/legacy-packs.json): on maps that have one, never offered for a new placement. */
 const LEGACY_PROPS = Object.values(JSON.parse(readFileSync(new URL('../content/legacy-packs.json', import.meta.url), 'utf8')).packs).flat().flatMap((f) => (f.startsWith('props/') ? [`prop.${f.slice(6, -4)}`] : []));
@@ -4217,6 +4220,27 @@ async function editorPropGroupChecks(browser) {
   const stood = (await now()).props.at(-1);
   await shot('prop');
   check(loose.yaw === 0 && Math.abs(stood.yaw - Math.PI / 2) < 0.01 && Math.abs(stood.at[0] + 3.5 - 0.284) < 0.01 && propSays === 'Bookcase · against the west wall', `a bookcase stands as it always did until "Stand against walls" is ticked, then with its back flat at the wall (${JSON.stringify({ loose, stood })}; ${propSays})`);
+  // Hang on walls: a wall piece goes on the wall where it is pointed at; a drag along the wall makes a row, one undo step.
+  await page.keyboard.press('Control+z');
+  await page.check('#ed-prop-hang');
+  await page.evaluate(() => window.__editor.setTool({ kind: 'prop', model: 'kit.wall.banner' }));
+  await point(-3.5, 1.8, -2.4);
+  const hangSays = await says();
+  const count = (await now()).props.length;
+  const [here, there] = await page.evaluate(() => [-2.4, 1.2].map((z) => window.__editor.view.project({ x: -3.5, y: 1.8, z })));
+  await page.mouse.move(here.x, here.y);
+  await page.mouse.down();
+  await page.mouse.move((here.x + there.x) / 2, (here.y + there.y) / 2);
+  await page.mouse.move(there.x, there.y);
+  await frames(page, 2);
+  await page.mouse.up();
+  await frames(page, 2);
+  const hungRow = (await now()).props.slice(count);
+  await shot('hang');
+  await page.keyboard.press('Control+z');
+  await frames(page, 2);
+  const left = (await now()).props.length;
+  check(/hangs here/.test(hangSays) && hungRow.length >= 2 && hungRow.every((p) => p.at[1] > 0.3 && Math.abs(p.at[0] - hungRow[0].at[0]) < 0.001 && Math.abs(p.yaw - Math.PI / 2) < 0.01) && left === count, `Hang on walls: a drag hangs a row on the wall, off the floor, and one Undo takes it (${JSON.stringify({ hangSays, hungRow, left, count })})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
 }
@@ -9567,6 +9591,17 @@ async function editorPaintChecks(browser) {
   await settle();
   const thin = (await doc()).entities.find((e) => e.id === 'paint_thin');
   check(thin.material === 'core.red_brick', `a thin wall (10 cm) paints, at its very edge (${thin.material})`);
+  // A colour alone (no material picked by hand): the wall stays brick, a second block stays what it is.
+  await page.fill('#ed-tint-custom', '#3355aa');
+  await page.mouse.move(p.x + 60, p.y + 60);
+  await hover(-6.52, 1.5, 5.95);
+  const colourLabel = await status();
+  await page.mouse.click(p.x, p.y);
+  await settle();
+  const coloured = (await doc()).entities.find((e) => e.id === 'paint_thin');
+  const colourOnly = await page.evaluate(() => document.getElementById('ed-tint-only').checked);
+  check(colourOnly && coloured.material === thin.material && coloured.tint === '#3355aa' && /its material stays/.test(colourLabel), `choosing only a colour colours it and never changes its material (${JSON.stringify({ colourOnly, material: coloured.material, tint: coloured.tint })})`);
+  await page.uncheck('#ed-tint-only');
   // The bars: their own Metal surface (never the walls').
   await page.evaluate(() => (window.__editor.paint.paintStyle = { material: 'core.brass', tint: null }));
   p = await hover(8, 0.06, 3.99);
@@ -9590,10 +9625,47 @@ async function editorPaintChecks(browser) {
   await settle();
   check((await doc()).classicStructure.tiles.find((t) => t.id === 'paint_bars').surfaces?.floor?.material === 'core.pbr_gravel', 'a ground material paints a floor');
   // Undo takes each back, one at a time.
-  for (let i = 0; i < 4; i++) await page.keyboard.press('Control+KeyZ');
+  for (let i = 0; i < 5; i++) await page.keyboard.press('Control+KeyZ');
   await settle();
   const undone = await doc();
   check(!undone.classicStructure.tiles.find((t) => t.id === 'paint_bars').surfaces && undone.entities.find((e) => e.id === 'paint_blk').material === null, 'undo takes every paint back');
+  // DYERS-TOOLS F: a block in a finish with a motif is fitted to whole ones; one without has no such button.
+  const pickOf = async (...ids) => {
+    await page.evaluate((entities) => window.__editor.setSelection({ tiles: [], entities, setPieces: [] }), ids);
+    await settle();
+  };
+  await pickOf('paint_blk');
+  const plainFit = await page.locator('#ed-block-fit-pattern').count();
+  await page.selectOption('#ed-block-material', 'core.carved_stone');
+  await settle();
+  const carved = JSON.stringify((await doc()).entities.find((e) => e.id === 'paint_blk'));
+  await page.click('#ed-block-fit-pattern');
+  await settle();
+  const fitted = (await doc()).entities.find((e) => e.id === 'paint_blk');
+  const fitUndo = await undoLabel();
+  const fitSays = await toast();
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  check(plainFit === 0 && /^Fitted to its pattern: moved .* cm .*fixed to the map's grid/.test(fitSays) && JSON.stringify(fitted) !== carved && JSON.stringify((await doc()).entities.find((e) => e.id === 'paint_blk')) === carved, `Fit to its pattern moves and resizes a carved block, one undo step (${JSON.stringify({ plainFit, size: fitted.size, position: fitted.position, fitUndo, fitSays })})`);
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  // DYERS-TOOLS B: two blocks saved as a set piece and put back as one copy of it, one undo step; off until ticked.
+  await pickOf('paint_blk', 'paint_thin');
+  const loose0 = JSON.stringify(await doc());
+  await page.click('#ed-insp-save-piece');
+  await page.fill('#ed-sp-save-name', 'Two walls');
+  const hereOff = await page.evaluate(() => !document.getElementById('ed-sp-save-here').checked && document.getElementById('ed-sp-save-here-note').hidden);
+  await page.check('#ed-sp-save-here');
+  const hereSays = await page.textContent('#ed-sp-save-here-note');
+  const hereButton = await page.textContent('#ed-sp-save-ok');
+  await page.click('#ed-sp-save-ok');
+  await settle();
+  const replaced = await doc();
+  const copies = replaced.setPieces.filter((p) => p.piece === 'local.two_walls').length;
+  const blocksLeft = replaced.entities.filter((e) => ['paint_blk', 'paint_thin'].includes(e.id)).length;
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  check(hereOff && /^Replaces 2 blocks by one copy/.test(hereSays) && /replace 2 blocks/.test(hereButton) && copies === 1 && blocksLeft === 0 && JSON.stringify(await doc()) === loose0, `Save as set piece can put the piece in place of its blocks, and one Undo brings them all back (${JSON.stringify({ hereOff, hereSays, copies, blocksLeft })})`);
 
   // Ground paint (Shift+B): the Terrain tool's Paint brush, the 25 grounds and the base only (no Marble Checker), and it passes
   // under a building.
@@ -13046,9 +13118,9 @@ async function offlineFlow(browser) {
   const bodies = boom.heard.filter((h) => h.caption === null);
   check(boom.heard.length >= 4 && boom.mixed >= 4 && bodies.length === 1 && boom.heard.filter((h) => h.caption === 'explosion.debris').length === boom.heard.length - 1 && !!rumble && Math.abs(rumble.delay - 30 / 343) < 0.01, `a big blast plays its layers: body, crack, delayed low-passed rumble, debris (${JSON.stringify(boom)})`);
   // The owner's announcer lines load after the game's sounds, and decode (Ogg Opus).
-  await page.waitForFunction(() => window.__audio.stats.voice + window.__audio.stats.voiceFailed >= 38, null, { timeout: T(30000) }).catch(() => {});
+  await page.waitForFunction((n) => window.__audio.stats.voice + window.__audio.stats.voiceFailed >= n, VOICE_LINES_ON, { timeout: T(30000) }).catch(() => {});
   const voice = await page.evaluate(() => ({ voice: window.__audio.stats.voice, failed: window.__audio.stats.voiceFailed }));
-  check(voice.voice === 38 && voice.failed === 0, `the announcer's 38 lines (40 shipped, 2 switched off) load and decode (${JSON.stringify(voice)})`);
+  check(VOICE_LINES_ON > 0 && voice.voice === VOICE_LINES_ON && voice.failed === 0, `the announcer's ${VOICE_LINES_ON} lines (${VOICE_LINES.length} shipped, ${VOICE_LINES.length - VOICE_LINES_ON} switched off) load and decode (${JSON.stringify(voice)})`);
   // No music in a match (browser tests leave it off anyway; ?music=1 below turns it on).
   check((await page.evaluate(() => window.__music?.debug().tracks.length ?? 0)) === 0, 'no music plays in a match');
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
@@ -36116,8 +36188,9 @@ async function dodgerollFlow(browser) {
       return out;
     };
   });
-  // An open stretch of the yard's floor, facing +z (the bot well out of the way).
-  await place(bot, { x: 14, y: 0, z: 14 }, 0);
+  // An open stretch of the yard's floor, facing +z (the bot well out of the way, on the floor too: it stood over empty
+  // space at z 14, fell to its death, and, moved for its roll while down, came back in the air over the high pad).
+  await place(bot, { x: 12.5, y: 0, z: -6 }, 0);
   await place(me, { x: 0, y: 0, z: -8 }, 0);
   await look(0, -0.05);
   await drive(0, 0, 0);
@@ -36154,7 +36227,10 @@ async function dodgerollFlow(browser) {
   await drive(0, 0, CROUCH);
   check(await meWait(page, (m, me) => !me.move.dodge, null, 2), 'the roll ends');
   const roll = await latched();
-  check(roll.to.z - roll.from.z > 2.6 && roll.to.z - roll.from.z < 4.5, `it rolled about 3 m ahead (${(roll.to.z - roll.from.z).toFixed(2)} m)`);
+  // (Where the roll itself ended, as the step's burst above: the crouched walk after it comes on top, and on a slow machine it
+  // had walked 2 m more by the time it was asked.)
+  const rolled = (roll.end ?? roll.to).z - roll.from.z;
+  check(rolled > 2.6 && rolled < 4.5, `it rolled about 3 m ahead (${rolled.toFixed(2)} m)`);
   check(roll.raise > 0 && roll.stance === 1, `the gun was down for it (raise ${roll.raise}), at crouch height`);
   check(await meWait(page, (m, me) => me.move.stance === 1, null, 1), 'crouched again after it');
   const ownRoll = await page.evaluate(() => window.__ownDodge);
@@ -36180,12 +36256,23 @@ async function dodgerollFlow(browser) {
     };
   }, bot);
   await rested(bot);
-  await sim(page, (m, me, a) => void Object.assign(m.combatants().find((c) => c.slot === a).queue, { fwd: 1, btn: 256, once: 0 }), bot);
-  await simWait(page, (m, me, a) => m.combatants().find((c) => c.slot === a).move.stance === 1, bot, T(10000));
-  await sim(page, (m, me, a) => void (m.combatants().find((c) => c.slot === a).queue.once = 262144), bot);
+  // (Crouched where it stands, then forward and the roll in one go: walking while the page caught up, it left the yard on
+  // a slow runner, 19 m on, and nobody rolls in a fall.)
+  await sim(page, (m, me, a) => void Object.assign(m.combatants().find((c) => c.slot === a).queue, { fwd: 0, btn: 256, once: 0 }), bot);
+  // (On its feet as well: crouched in the air, the press is spent and nobody rolls; runs 52728838949 and 52748696406.)
+  await simWait(page, (m, me, a) => ((c) => c.alive && c.move.grounded && c.move.stance === 1)(m.combatants().find((c) => c.slot === a)), bot, T(10000));
+  await sim(page, (m, me, a) => void Object.assign(m.combatants().find((c) => c.slot === a).queue, { fwd: 1, once: 262144 }), bot);
   const drawnRoll = await page.waitForFunction(() => window.__tumble > 1, null, { timeout: T(20000), polling: 'raf' }).then(() => true, () => false);
+  // (Not drawn: what the match and the page had of the body, to tell a roll that never began from one not drawn; run 52728838949.)
+  const undrawn = drawnRoll ? '' : `; match ${await sim(page, (m, me, a) => {
+    const c = m.combatants().find((x) => x.slot === a);
+    return JSON.stringify({ alive: c.alive, bot: c.bot?.state, move: c.move, asked: { fwd: c.queue.fwd, btn: c.queue.btn, once: c.queue.once, waiting: c.queue.length }, tick: m.tick, phase: m.phase });
+  }, bot)}; page ${await page.evaluate((s) => {
+    const a = window.__cs.view.avatars.get(s);
+    return JSON.stringify({ body: !!a, anim: a?.anim?.constructor?.name, posed: a?.anim?.posed, culled: a?.culled, behind: a?.behind, shown: a?.root?.isEnabled?.(), frames: window.__cs.view.scene.getFrameId(), phase: window.__cs.phase() });
+  }, bot)}`;
   await sim(page, (m) => void (m.step = m.__rollStep));
-  check(drawnRoll, `another body is drawn rolling (turned ${(await page.evaluate(() => window.__tumble)).toFixed(2)} rad)`);
+  check(drawnRoll, `another body is drawn rolling (turned ${(await page.evaluate(() => window.__tumble)).toFixed(2)} rad${undrawn})`);
   await sim(page, (m, me, a) => void Object.assign(m.combatants().find((c) => c.slot === a).queue, { fwd: 0, btn: 0 }), bot);
   check(await page.waitForFunction((s) => (window.__cs.view.avatars.get(s)?.anim?.tumble ?? 1) === 0, bot, { timeout: T(10000) }).then(() => true, () => false), 'and upright again after it');
   // Pictures (DODGEROLL_PICS): frames held at points through a step and a roll (each is a fraction of a second; a
