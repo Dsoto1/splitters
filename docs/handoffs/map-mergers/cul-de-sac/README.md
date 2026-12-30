@@ -4,7 +4,7 @@ Atomic Court and Maple Court in one: one asphalt circle, six homes, no road in o
 
 ## How to play it
 
-**It needs a build of `main` from 30 December or later. The released v0.13.0 refuses it:** the file is format 82 (v0.13.0 reads up to 80), and ten of its pieces are newer than that release.
+**It plays in the owner's installed build** (`main` 3b20afefd, map format 82; the file is format 82 and that build knows every piece in it). The released v0.13.0 is older and refuses it.
 
 You need [The_Cul-de-sac.cmap.json](The_Cul-de-sac.cmap.json) on your computer.
 
