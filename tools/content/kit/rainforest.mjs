@@ -1,9 +1,9 @@
 // The rainforest kit (kit-prop family `rainforest`): the buttressed foot of a great tree (high thin roots that run out
-// over the ground, round the trunk of any tree set in its middle) and a carved wall panel, a serpent or a sun.
+// over the ground, round the trunk of any tree set in its middle) and a carved wall panel, a serpent or a sun. And a river canoe, hollowed from one trunk, empty or with a load of dyed cloth.
 
 import { rng } from '../env/rng.mjs';
 import { noise3 } from '../env/noise.mjs';
-import { Mesh, box, clamp01, hex, mix3, quadN, scale3 } from './geom.mjs';
+import { Mesh, bare, box, clamp01, hex, mix3, quadN, scale3, triN } from './geom.mjs';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -264,3 +264,157 @@ function sunMotif(m, c, level) {
 
 /** Twice the signed area of a flat outline: above 0 when it goes counterclockwise seen from the front. */
 const area = (pts) => pts.reduce((s, p, k) => { const q = pts[(k + 1) % pts.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
+
+/** Half the canoe's width, its rail and its keel at `t` along it (-1 the stern, 1 the bow), for a size and settings. */
+function canoeLines(size, g) {
+  const [X, L] = [size[0] / 2, size[2] / 2];
+  return (t) => {
+    const e = Math.abs(t);
+    return { z: t * L, w: Math.max(g.nose, X * (1 - e ** 3.2) ** 0.8), rail: g.rail + (g.prow - g.rail) * e ** 3.4, keel: g.rocker * e ** 3.6 };
+  };
+}
+
+/**
+ * A long river canoe hollowed from one trunk, afloat or drawn up: blunt solid ends that rise, a thick worn rail, two
+ * cross bars, a paddle on its floor, the bow towards +z. With `g.load` rolls and folded stacks of dyed cloth lie across
+ * its middle, tied down. Settings `g`: `rail` and `prow` (the rail's height amidships and at the ends, m), `nose` (half
+ * the width of an end, m), `rocker` (how far the keel rises to the ends, m), `wall` (m), `floor` (its floor over the
+ * ground, m) and `hollow` (how far the hollow runs, 0-1 of the half length). `look`: `wood`, `dark` (inside and at the
+ * waterline), `edge` (the worn rail), `rope` and `dyes` (the cloths' colours, hex).
+ */
+export function canoeMesh(seed, size, g, look, level) {
+  const m = new Mesh();
+  const n = noise3(seed);
+  const at = canoeLines(size, g);
+  const [wood, dark, edge, rope] = [look.wood, look.dark, look.edge, look.rope].map(hex);
+  const L = size[2] / 2;
+  const streak = (p) => 0.86 + 0.26 * n(p[0] * 5, p[1] * 7, p[2] * 0.9);
+  const outside = (p) => scale3(mix3(dark, wood, clamp01((p[1] - 0.05) / 0.22)), streak(p));
+  const inside = (p) => scale3(mix3(dark, wood, 0.45), streak(p) * (0.72 + 0.5 * clamp01((p[1] - g.floor) / 0.3)));
+  const worn = (p) => scale3(edge, 0.92 + 0.16 * n(p[0] * 8, 2, p[2] * 2.2));
+  const N = [14, 8, 4][level];
+  const ts = Array.from({ length: N + 1 }, (_, k) => Math.sin(((k / N) * 2 - 1) * Math.PI * 0.5) * 0.45 + ((k / N) * 2 - 1) * 0.55);
+  // The hull outside: from the rail down over the bilge to the keel, and up the other side.
+  const side = level === 0 ? [[1, 1], [0.99, 0.62], [0.86, 0.26], [0.5, 0.04], [0, 0]] : level === 1 ? [[1, 1], [0.9, 0.32], [0, 0]] : [[1, 1], [0.6, 0]];
+  const ring = [...side, ...side.slice(0, level === 2 ? 2 : -1).reverse().map(([u, v]) => [-u, v])];
+  const grid = (rows, colour, flip) => {
+    const ids = rows.map((row) => row.map((p) => m.vertex(p, [0, 1, 0], [0, 0], colour(p))));
+    for (let k = 0; k + 1 < ids.length; k++) for (let i = 0; i + 1 < ids[k].length; i++) {
+      const q = [ids[k][i], ids[k][i + 1], ids[k + 1][i + 1], ids[k + 1][i]];
+      if (flip) q.reverse();
+      m.quad(...q);
+    }
+  };
+  grid(ts.map((t) => { const s = at(t); return ring.map(([u, v]) => [s.w * u, lerp(s.keel, s.rail, v), s.z]); }), outside, false);
+  // The hollow, shallower towards the solid ends.
+  const hs = ts.map((t) => t * g.hollow);
+  const deep = (t) => clamp01((1 - Math.abs(t / g.hollow)) * 5);
+  const hollow = level === 2 ? [[1, 1], [0.7, 0], [-0.7, 0], [-1, 1]] : [[1, 1], [0.94, 0.45], [0.7, 0], [-0.7, 0], [-0.94, 0.45], [-1, 1]];
+  const rows = hs.map((t) => { const s = at(t); const d = deep(t); const w = (s.w - g.wall) * lerp(0.55, 1, d); return hollow.map(([u, v]) => [w * u, lerp(lerp(s.rail, g.floor, d), s.rail, v), s.z]); });
+  grid(rows, inside, true);
+  m.smoothNormals();
+  // The rail between the two, and the flat ends in front of the hollow.
+  hs.slice(1).forEach((t, k) => {
+    const [p, q] = [at(hs[k]), at(t)];
+    for (const s of [-1, 1]) {
+      const [i0, i1] = [rows[k][s > 0 ? 0 : hollow.length - 1], rows[k + 1][s > 0 ? 0 : hollow.length - 1]];
+      quadN(m, [s * p.w, p.rail, p.z], [s * q.w, q.rail, q.z], i1, i0, [0, 1, 0], worn);
+    }
+  });
+  for (const s of [-1, 1]) {
+    const steps = level === 0 ? [g.hollow, (1 + g.hollow) / 2, 1] : [g.hollow, 1];
+    for (let k = 0; k + 1 < steps.length; k++) {
+      const [p, q] = [at(s * steps[k]), at(s * steps[k + 1])];
+      quadN(m, [-p.w, p.rail, p.z], [p.w, p.rail, p.z], [q.w, q.rail, q.z], [-q.w, q.rail, q.z], [0, 1, 0], worn);
+    }
+    const e = at(s);
+    quadN(m, [-e.w, e.keel, e.z], [e.w, e.keel, e.z], [e.w, e.rail, e.z], [-e.w, e.rail, e.z], [0, 0, s], (p) => scale3(outside(p), 0.92));
+  }
+  if (level < 2) {
+    // Cross bars let into the rail, and a paddle on the floor by the stern.
+    for (const t of g.bars) { const s = at(t); box(m, [-s.w + 0.02, s.rail - 0.075, s.z - 0.05], [s.w - 0.02, s.rail - 0.02, s.z + 0.05], worn); }
+    const [px, py] = [0.2, g.floor + 0.03];
+    box(m, [px - 0.02, py, -L * 0.72], [px + 0.02, py + 0.035, -L * 0.36], worn, ['ny']);
+    box(m, [px - 0.08, py + 0.005, -L * 0.36], [px + 0.08, py + 0.027, -L * 0.24], worn, ['ny']);
+  }
+  if (g.load) canoeLoad(m, { g, rope, dyes: look.dyes.map(hex), n }, level);
+  // Collision: its floor, its solid ends, and along each side a row of boxes that follow the rail; the load as one block.
+  m.boxes = [[-size[0] / 2 + 0.17, 0, -L * 0.62, size[0] / 2 - 0.17, g.floor, L * 0.62]];
+  const cuts = [-1, -g.hollow, -0.62, -0.32, 0, 0.32, 0.62, g.hollow, 1];
+  for (let k = 0; k + 1 < cuts.length; k++) {
+    const [p, q] = [at(cuts[k]), at(cuts[k + 1])];
+    const [w, top] = [Math.max(p.w, q.w), Math.max(p.rail, q.rail)];
+    const foot = Math.min(p.keel, q.keel);
+    if (k < 2 || k > cuts.length - 4) { m.boxes.push([-w, foot, p.z, w, top, q.z]); continue; }
+    for (const s of [-1, 1]) m.boxes.push([s > 0 ? w - 0.17 : -w, 0, p.z, s > 0 ? w : -w + 0.17, top, q.z]);
+  }
+  if (g.load) m.boxes.push([-0.44, g.floor, g.load[0], 0.44, g.load[2], g.load[1]]);
+  return m;
+}
+
+/** The canoe's load, from `g.load` [from z, to z, top]: a folded stack, then rolls lying across, each tied with a cord. */
+function canoeLoad(m, { g, rope, dyes, n }, level) {
+  const [z0, z1, top] = g.load;
+  const long = z1 - z0;
+  const soft = (c) => (p) => scale3(c, 0.88 + 0.24 * n(p[0] * 7, p[1] * 9, p[2] * 7));
+  // The stack: folds of one cloth over each other, each a little out of line.
+  const stack = z0 + long * 0.26;
+  const layers = level === 0 ? 5 : level === 1 ? 2 : 1;
+  const [low, high] = [g.floor, top - 0.03];
+  bare(m, () => {
+    for (let k = 0; k < layers; k++) {
+      const [y0, y1] = [lerp(low, high, k / layers), lerp(low, high, (k + 1) / layers)];
+      const shift = level === 2 ? 0 : 0.018 * n(k * 3.1, 1, 0);
+      const out = k === layers - 1 ? 0.35 : 0;
+      const [x, b] = [0.4 + shift, Math.min(0.03, (y1 - y0) * 0.4)];
+      const c = soft(scale3(dyes[0], k % 2 ? 0.88 : 1.04));
+      const mid = (y0 + y1) / 2;
+      const [a0, a1] = [z0 + 0.03 + shift, stack - 0.01];
+      // Rounded folds: each side in two slopes that meet half way up.
+      for (const s of [-1, 1]) {
+        const e = s * x;
+        quadN(m, [e - s * b, y0, a0], [e - s * b, y0, a1], [e, mid, a1], [e, mid, a0], [s, -0.4, 0], c);
+        quadN(m, [e, mid, a0], [e, mid, a1], [e - s * b, y1, a1], [e - s * b, y1, a0], [s, 0.4, 0], c);
+        const f = s > 0 ? a1 : a0;
+        quadN(m, [-x + b, y0, f], [x - b, y0, f], [x - b, y1, f], [-x + b, y1, f], [0, 0, s], (p) => scale3(c(p), 0.86));
+        triN(m, [-x + b, y0, f], [-x, mid, f], [-x + b, y1, f], [0, 0, s], c);
+        triN(m, [x - b, y0, f], [x, mid, f], [x - b, y1, f], [0, 0, s], c);
+      }
+      if (k === layers - 1 || out) quadN(m, [-x + b, y1, a0], [x - b, y1, a0], [x - b, y1, a1], [-x + b, y1, a1], [0, 1, 0], c);
+    }
+  });
+  // The rolls: soft and a little squashed, the turns of the cloth to be seen at their ends.
+  const rolls = [1, 2, 1, 0].map((c) => dyes[c % dyes.length]);
+  const each = (z1 - stack) / rolls.length;
+  const seg = [12, 8, 5][level];
+  rolls.forEach((dye, i) => {
+    const zc = stack + each * (i + 0.5);
+    const rz = each * 0.5;
+    const h = lerp(0.82, 1, clamp01(0.5 + n(i * 5.3, 2, 2)));
+    const cy = lerp(low, top, h / 2);
+    const ry = ((top - low) * h) / 2;
+    const xs = level === 0 ? [[-0.43, 0.84], [-0.35, 1], [0.35, 1], [0.43, 0.84]] : [[-0.43, 0.94], [0.43, 0.94]];
+    const c = soft(dye);
+    const pt = (x, k, a) => [x, cy + Math.sin(a) * ry * k, zc + Math.cos(a) * rz * k];
+    bare(m, () => {
+      const cols = xs.map(([x, k]) => Array.from({ length: seg }, (_, j) => {
+        const a = (j / seg) * Math.PI * 2;
+        const p = pt(x, k, a);
+        return m.vertex(p, [0, Math.sin(a), Math.cos(a)], [0, 0], scale3(c(p), 0.72 + 0.28 * clamp01(0.6 + Math.sin(a))));
+      }));
+      for (let k = 0; k + 1 < cols.length; k++) for (let j = 0; j < seg; j++) { const jn = (j + 1) % seg; m.quad(cols[k][j], cols[k][jn], cols[k + 1][jn], cols[k + 1][j]); }
+      for (const s of [-1, 1]) {
+        const turns = level === 0 ? [xs[0][1], 0.6, 0.48, 0] : [xs[0][1], 0];
+        for (let q = 0; q + 1 < turns.length; q++) for (let j = 0; j < seg; j++) {
+          const [a, b] = [(j / seg) * Math.PI * 2, ((j + 1) / seg) * Math.PI * 2];
+          const [r0, r1] = [turns[q], turns[q + 1]];
+          const tone = scale3(dye, q % 2 ? 0.5 : 0.95);
+          if (r1 === 0) triN(m, pt(s * 0.43, r0, a), pt(s * 0.43, r0, b), pt(s * 0.43, 0, 0), [s, 0, 0], tone);
+          else quadN(m, pt(s * 0.43, r0, a), pt(s * 0.43, r0, b), pt(s * 0.43, r1, b), pt(s * 0.43, r1, a), [s, 0, 0], tone);
+        }
+      }
+    });
+  });
+  // Two cords along the load, over everything.
+  if (level === 0) for (const x of [-0.2, 0.2]) box(m, [x - 0.012, top - 0.028, z0 + 0.01], [x + 0.012, top, z1 - 0.01], rope, ['ny']);
+}
