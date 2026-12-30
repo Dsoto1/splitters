@@ -36,23 +36,24 @@ Pictures, before on the left: [sofas and bookcases](2026-12-29-kit-refresh/room-
 |---|---|---|---|
 | `kit.seat.chair_cushion` | 82 → 280 | 62 → 54 | 26–48 → 18 |
 | `kit.seat.bench` | 88–128 → 286–318 | 62 → 54 | 18 → 18 |
-| `kit.seat.office` | 298–326 → 904–1012 | 100–124 → 104 | 20–54 → 20 |
+| `kit.seat.office` | 298–326 → 594–682 | 100–124 → 104 | 20–54 → 20 |
 | `kit.table.dining` | 116–122 → 154–592 | 68 → 52–64 | 10–48 → 18 |
 | `kit.table.console` | 88 → 152–552 | 80 → 64–72 | 10–42 → 18 |
-| `kit.table.round` | 132–332 → 632–840 | 42–66 → 60 | 26–62 → 30 |
+| `kit.table.round` | 132–332 → 680–840 | 42–66 → 60 | 26–62 → 30 |
 | `kit.table.workbench` | 104–158 → 454–740 | 82–108 → 80–108 | 20 → 18 |
 | `kit.cabinet.kitchen` | 82–208 → 216–562 | 26–86 → 30–32 | 22–52 → 10 |
 | `kit.cabinet.media` | 102–142 → 306–480 | 26–76 → 30–60 | 24–46 → 10 |
 | `kit.shelf.wall` | 134–190 → 293–579 | 70–76 → 32 | 38–42 → 16 |
 | `kit.bin.waste` | 44–60 → 352–632 | 28 → 54–70 | 10–26 → 10 |
-| `kit.bed.double` | 104–122 → 596–1122 | 42–50 → 70 | 30–46 → 18 |
-| `kit.bed.bunk` | 214–242 → 930–1082 | 176–182 → 176–182 | 52–60 → 48–52 |
+| `kit.bed.double` | 104–122 → 564–852 | 42–50 → 70 | 30–46 → 18 |
+| `kit.bed.bunk` | 214–242 → 698–776 | 176–182 → 176–182 | 52–60 → 48–52 |
+| `kit.bed.bunk_chest` | 360–500 → 826–1034 | 210–226 → 210 | 84–104 → 66–72 |
 
 Drawn by `kit/roomtables.mjs`, `kit/roomcases.mjs` and `kit/roombeds.mjs` (the chair with a cushion and the bench by `kit/roomseats.mjs`). Looks differ in form:
 
 - Dining table: turned legs (oak, painted), tapered legs (cloth), a trestle of boards (pine, weathered), two turned columns with a stretcher (walnut).
 - Console: tapered or turned legs, none, one or two drawers with knobs, brass drops or a cup pull.
-- Round table: every look round with a moulded edge, on a turned base or four curved feet; the cloth hangs smooth and no longer shows wood grain.
+- Round table: every look round with a moulded edge, on a turned base or four curved feet; the cloth is drawn tight over a thin top, the wooden apron set back below it.
 - Office chair: a back bent round the sitter, plain or in channels, arms on brackets or bent straps, a star foot on castors.
 - Workbench: a thick top with dog holes, a wooden vice, drawers or framed doors between posts, a plank side.
 - Cabinets: fielded, framed or flat fronts, cup, knob, drop or bar pulls, on a plinth, bracket feet or splayed legs; stone worktops without wood grain.
@@ -60,13 +61,56 @@ Drawn by `kit/roomtables.mjs`, `kit/roomcases.mjs` and `kit/roombeds.mjs` (the c
 - Bin: a pedal bin (steel), open with pressed rings (green, rusty), a liner over the rim (black), a push flap (blue, red).
 - Double bed: panelled, arched or slatted head, turned or squared posts, or stuffed all round. Bunk: panelled or boarded ends.
 
-Far shapes that can't follow: level 2 of both cabinets stays a plain 10-triangle block. Dining table, console and workbench got 8 triangles more there, so a
-top stands over a set-in block. The bunk's far shapes are the first version's; they fit the new near one. `kit.bed.bunk_chest` (St. Jasper's) keeps the old
-bunk, as do the rooms built from it.
+Far shapes that can't follow: level 2 of both cabinets stays a plain 10-triangle block. Dining table and console have 18 there (some looks had 10), so a
+top stands over a set-in block. The bunk's far shapes are the first version's; they fit the new near one. `kit.bed.bunk_chest` (St. Jasper's) has the
+new bunk's body beside its footlocker, and so have the rooms built from it.
 All these tables and cabinets still collide as before: dining table, console and workbench as their whole box, open legs or not.
 
 Pictures, before on the left: [tables and cabinets](2026-12-29-kit-refresh/rest-tables-cabinets.jpg), [bins, chairs, shelf, beds](2026-12-29-kit-refresh/rest-beds-chairs.jpg),
 [1.6 m, 22 m, 42 m and two real rooms](2026-12-29-kit-refresh/rest-near-far-rooms.jpg), [Low, and the bookcase with its quieter pages](2026-12-29-kit-refresh/rest-low-books.jpg) (now only).
+
+## Pipes, machines, hoppers, signs, crates and stone walls
+
+| Piece | Triangles near (before → now) | Level 1 (before → now) | Level 2 (before → now) |
+|---|---|---|---|
+| `kit.pipe.valve` | 724–836 → 1548–1780 | 276–328 → 388–394 | 28–120 → 96 |
+| `kit.pipe.riser` | 204–284 → 634–798 | 88–136 → 88–128 | 34–62 → 38–70 |
+| `kit.pipe.junction` | 384–640 → 1052–1200 | 144–216 → 204 | 94–114 → 116 |
+| `kit.pipe.glass` | 448–592 → 848–956 | 128–132 → 160 | 58–70 → 96 |
+| `kit.machine.heavy` | 156–260 → 449–629 | 112 → 98 | 28–58 → 36 |
+| `kit.machine.window` | 186–238 → 372–628 | 122–138 → 118–126 | 46–52 → 28 |
+| `kit.machine.scanner` | 148–208 → 488–524 | 72 → 116 | 28–44 → 44 |
+| `kit.machine.piston` | 580–668 → 896–1056 | 200–216 → 166–182 | 22–86 → 86 |
+| `kit.machine.cog` | 312–336 → 640–780 | 120–184 → 120 | 72–78 → 24 |
+| `kit.machine.lever` | 102–182 → 440–488 | 76 → 134 | 32–48 → 30 |
+| `kit.console.panel` | 240–256 → 692–738 | 110–118 → 116–124 | 58–60 → 26 |
+| `kit.hopper.tall` | 160–254 → 530–647 | 38 → 36 | 32–36 → 26–30 |
+| `kit.hopper.round` | 434–642 → 926–1129 | 50 → 58 | 44–48 → 48 |
+| `kit.crate.factory` | 378–438 → 704–904 | 70 → 86–110 | 60–66 → 20 |
+| `kit.crate.factory_long` | 300–372 → 450–578 | 68 → 76–96 | 44–66 → 10–64 |
+| `kit.sign.warning` | 82–184 → 200–478 | 36–88 → 36–88 | 6–30 → 6–28 |
+| `kit.sign.cone` | 94–204 → 342–598 | 28–88 → 31–88 | 8–48 → 20–36 |
+| `kit.sign.cone_slim` | 94–204 → 342–598 | 28–88 → 31–88 | 8–48 → 20–36 |
+| `kit.wall.stone` | 482–518 → 964–1234 | 56–222 → 196–204 | 54–120 → 10–100 |
+| `kit.wall.stone_broken` | 366–400 → 878–890 | 106–224 → 152–156 | 70–92 → 30 |
+
+Drawn by `kit/plantwork.mjs` (pipes, hoppers' parts), `kit/machinework.mjs`, `kit/signs.mjs`, `kit/casework.mjs` (generator kind `exportcase`, in place of
+`yokecrate`; the plain hall crates keep `crate`) and `kit/laidstone.mjs`. Size boxes, solids and breaking are the same in the generated table for all 502 families.
+Shops, shelves and appliances of this wave are on another branch.
+
+- Pipes: turned bodies between bolted flanges, saddle feet, tie rods or hoops; the liquid stands level in the glass one.
+- Machines: cut edges, louvres, portholes and hatches in frames, dials, tie rods, quadrants with scales; quieter yellow, blue and red.
+- Console: leaning screens under a brow, cheeks with dials, a desk with a keyboard. Hoppers: rolled beams and hoops, ribs, grilles.
+- Signs: a framed board on a post in a socket, a folding floor stand with print, a banded marker. Cones: rolled lip, sleeves, cut feet.
+- Factory crates: grooved boards, braces or uprights by look, a saddle of three beams or a steel channel with eyes; labels and corner plates on some looks.
+- Stone walls: split stones in uneven courses with dark joints, rough capstones; the broken one shows the stones' tops and ends, not a dark slab.
+
+Most have two to three times the triangles they had near by (they were the barest); the dearest is the valve with 1,780. The rooms with two bunks grew to 4,180 triangles and 393 kB (budget for sets now 4,200 and 400 kB).
+Far shapes that can't follow: level 2 of the riser is a plain drum with its band, of the hoppers a box or drum; the striped board is one mixed colour from 60 m.
+
+Pictures, before on the left: [pipes and machines](2026-12-29-kit-refresh/plant-pipes-machines.jpg), [machines, console, hoppers](2026-12-29-kit-refresh/plant-machines-hoppers.jpg),
+[signs, crates, walls](2026-12-29-kit-refresh/plant-crates-walls.jpg), [far, and real places](2026-12-29-kit-refresh/plant-far-places.jpg),
+[Low, and the rooms' last pieces](2026-12-29-kit-refresh/plant-low-small.jpg) (now only).
 
 ## The first three, as first shown (replaced by the above)
 

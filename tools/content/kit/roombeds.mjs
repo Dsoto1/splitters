@@ -1,16 +1,16 @@
 // The rooms' beds, drawn again (KIT-REFRESH, docs/coordination/2026-12-29-kit-refresh.md). Size, solid, settings and how they break are the first
-// versions' (kit/bed.mjs, which still draws the bunk's far shapes and the bunk with a footlocker); looks differ in posts, boards and bedding too.
+// versions' (kit/bed.mjs, which still draws the bunk's far shapes and the footlocker); looks differ in posts, boards and bedding too.
 //
 // Game space, metres; the head is at −z.
 
 import { rng } from '../env/rng.mjs';
 import { Mesh, bare, box, hex, quadN, scale3 } from './geom.mjs';
-import { bedMesh } from './bed.mjs';
+import { bedMesh, chestBunkMesh } from './bed.mjs';
 import { apart, layerStep } from './coplanar.mjs';
 import { woodTone } from './crate.mjs';
 import { covered, spun } from './house.mjs';
-import { fielded, slab, soft } from './roomseats.mjs';
-import { along, fill, skin, tube } from './vessel.mjs';
+import { fielded, ringOf, slab, soft } from './roomseats.mjs';
+import { along, fill, sheet, skin, tube } from './vessel.mjs';
 
 const lerp = (p, q, t) => p + (q - p) * t;
 
@@ -25,7 +25,7 @@ function laid(m, r, x, [za, zc], y, low, colour, { lift = 0, foot = true, rows =
     return [[-x - o, low + wave, z], [-x - o - 0.003, y - 0.055, z], [-x + 0.035 - o, y - 0.012 - drop + lift, z], [-x * 0.4, y - drop + lift, z], [x * 0.4, y - drop + lift, z], [x - 0.035 + o, y - 0.012 - drop + lift, z], [x + o + 0.003, y - 0.055, z], [x + o, low - wave, z]];
   });
   skin(m, P, colour);
-  if (foot) quadN(m, [-x + 0.02, low, zc], [x - 0.02, low, zc], [x - 0.036, y - 0.045, zc], [-x + 0.036, y - 0.045, zc], [0, 0, 1], colour);
+  if (foot) sheet(m, P[rows], [0, 0, 1], colour);
 }
 
 /** A pillow standing against the headboard: from `y0`, `H` high, its back at `zb`, `t` thick. */
@@ -91,9 +91,9 @@ export function madeBedMesh(seed, size, g, look, level) {
       for (const s of [-1, 1]) for (const [z, y1] of [[-Z + 0.036, h], [Z - 0.036, g.deck - 0.003]]) {
         const [x, q] = [s * px, 0.034];
         if (turned) {
-          spun(m, [x, 0, z], [0, 1, 0], [[0.017, 0], [0.031, 0.03], [0.018, 0.065], [0.026, 0.1]], 6, body);
-          box(m, [x - q, 0.1, z - q], [x + q, 0.36, z + q], body);
-          spun(m, [x, 0, z], [0, 1, 0], y1 > 0.55 ? [[0.02, 0.36], [0.032, 0.4], [0.02, 0.45], [0.028, 0.55], [0.018, y1 - 0.055], [0.033, y1 - 0.028], [0.02, y1 - 0.004], [0, y1]] : [[0.02, 0.36], [0.03, 0.39], [0.018, y1 - 0.075], [0.034, y1 - 0.035], [0.022, y1 - 0.005], [0, y1]], 7, body);
+          spun(m, [x, 0, z], [0, 1, 0], [[0.019, 0], [0.031, 0.035], [0.022, 0.1]], 6, body);
+          box(m, [x - q, 0.1, z - q], [x + q, 0.36, z + q], body, ['ny']);
+          spun(m, [x, 0, z], [0, 1, 0], y1 > 0.55 ? [[0.024, 0.36], [0.027, 0.5], [0.018, y1 - 0.055], [0.033, y1 - 0.028], [0, y1]] : [[0.024, 0.36], [0.018, y1 - 0.075], [0.034, y1 - 0.035], [0, y1]], 6, body);
         } else {
           slab(m, [x - 0.024, z - 0.024, x + 0.024, z + 0.024, 0], [x - q, z - q, x + q, z + q, 0.12], body, ['py']);
           box(m, [x - q, 0.12, z - q], [x + q, y1 - 0.022, z + q], body, ['ny', 'py']);
@@ -117,7 +117,7 @@ export function madeBedMesh(seed, size, g, look, level) {
       const lowAt = (t) => (board === 'arch' ? 0.05 * (Math.abs(t * 2 - 1) ** 2.5) : 0);
       const P = Array.from({ length: n + 1 }, (_, i) => { const [x, y] = [lerp(a, b, i / n), h - lowAt(i / n)]; return [[x, y - 0.05, zq2 + 0.016], [x, y - 0.012, zq2 + 0.021], [x, y, zq2 + 0.012], [x, y, zq2 - 0.012], [x, y - 0.012, zq2 - 0.021], [x, y - 0.05, zq2 - 0.016]]; });
       skin(m, P, body, { wrap: true, seam: () => true });
-      if (board === 'panel' || board === 'arch') for (const sz of [1, -1]) for (let k = 0; k < 3; k++) fielded(m, (u, v, o) => [u, v, zq2 + sz * (0.012 + o)], [lerp(a, b, k / 3) + 0.02, sz > 0 ? 0.44 : 0.2, lerp(a, b, (k + 1) / 3) - 0.02, h - 0.075 - (board === 'arch' ? 0.02 : 0)], tone(scale3(wood, 1.03), 24 + k), { proud: 0.001, rise: 0.007, rim: 0.03 });
+      if (board === 'panel' || board === 'arch') for (let k = 0; k < 3; k++) fielded(m, (u, v, o) => [u, v, zq2 + 0.012 + o], [lerp(a, b, k / 3) + 0.02, 0.44, lerp(a, b, (k + 1) / 3) - 0.02, h - 0.075 - (board === 'arch' ? 0.02 : 0)], tone(scale3(wood, 1.03), 24 + k), { proud: 0.001, rise: 0.007, rim: 0.03 });
     });
     if (board === 'slats') along(m, [0, 1, 0], () => { for (let k = 0; k < 11; k++) { const x = lerp(a, b, (k + 0.5) / 11); box(m, [x - 0.036, 0.43, -Z + 0.028], [x + 0.036, h - 0.045, -Z + 0.044], tone(scale3(wood, 1.02), 30 + k), ['ny', 'py']); } });
     quadN(m, [a, 0.17, -Z + 0.05], [b, 0.17, -Z + 0.05], [b, 0.17, Z - 0.05], [a, 0.17, Z - 0.05], [0, -1, 0], scale3(wood, 0.35));
@@ -128,7 +128,7 @@ export function madeBedMesh(seed, size, g, look, level) {
     const cover = covered(seed + 4, blanket, 1.02);
     const x = X - 0.055;
     const z1 = Z - (stuffed ? 0.03 : 0.056);
-    soft(m, [-x + 0.018, 0.3, zh], [x - 0.018, top - 0.014, z1 - 0.04], 0.05, white, { high: 0.036 });
+    soft(m, [-x + 0.018, 0.3, zh], [x - 0.018, top - 0.016, z1 - (stuffed ? 0.07 : 0.04)], 0.05, white, { high: 0.036 });
     const zf = lerp(zh, z1, 0.3);
     const low = stuffed ? 0.335 : 0.332;
     laid(m, r, x, [zf, z1], top + 0.004, low, cover);
@@ -149,6 +149,7 @@ export function madeBedMesh(seed, size, g, look, level) {
  */
 export function madeBunkMesh(seed, size, g, look, level) {
   if (level) return bedMesh(seed, size, g, look, level);
+  if (g.chest) return fill(chestBunkMesh(seed, size, g, look, level, (s, box, { chest, ...own }, l) => madeBunkMesh(s, box, own, l, level)), size);
   const [w, h, d] = size;
   const [X, Z] = [w / 2, d / 2];
   const wood = hex(look.wood);
@@ -165,7 +166,10 @@ export function madeBunkMesh(seed, size, g, look, level) {
     const c = tone(scale3(wood, 0.95), 1);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       const [a, b] = [sx < 0 ? -X : xi, sz < 0 ? -Z : z1];
-      soft(m, [a, 0, b], [a + pw, h, b + pd], 0.014, c, { high: 0.02, foot: 0.008 });
+      const ring = (y, i) => ringOf(a, b, a + pw, b + pd, 0).flatMap(([x, z], k) => { const [e, u, v] = [i + 0.014, k === 1 || k === 2 ? -1 : 1, k > 1 ? -1 : 1]; const [p, q] = [[x + u * i, y, z + v * e], [x + u * e, y, z + v * i]]; return k % 2 ? [q, p] : [p, q]; });
+      const P = [ring(0, 0), ring(h - 0.02, 0), ring(h, 0.014)];
+      skin(m, P, c, { wrap: true });
+      sheet(m, P[2], [0, 1, 0], c);
     }
   });
   // A rail with its upper edges taken off.
@@ -188,17 +192,17 @@ export function madeBunkMesh(seed, size, g, look, level) {
     // Slats under the mattress.
     along(m, [1, 0, 0], () => {
       quadN(m, [-X + 0.036, y + 0.045, zb], [X - 0.036, y + 0.045, zb], [X - 0.036, y + 0.045, z1], [-X + 0.036, y + 0.045, z1], [0, -1, 0], scale3(sheetC, 0.4));
-      if (i) for (let k = 0; k < 9; k++) { const z = lerp(zb + 0.04, z1 - 0.12, k / 8); quadN(m, [-X + 0.036, y + 0.03, z], [X - 0.036, y + 0.03, z], [X - 0.036, y + 0.03, z + 0.08], [-X + 0.036, y + 0.03, z + 0.08], [0, -1, 0], scale3(wood, 0.6)); }
+      if (i) for (let k = 0; k < 6; k++) { const z = lerp(zb + 0.06, z1 - 0.14, k / 5); quadN(m, [-X + 0.036, y + 0.03, z], [X - 0.036, y + 0.03, z], [X - 0.036, y + 0.03, z + 0.08], [-X + 0.036, y + 0.03, z + 0.08], [0, -1, 0], scale3(wood, 0.6)); }
     });
     // The ends between the posts: panels in a frame, or upright boards under a rail.
     for (const [z, s, yt] of [[-Z + 0.03, -1, headTop], [Z - 0.05, 1, top + g.footRail]]) {
       const c = tone(scale3(wood, 1.02), 30 + i * 4 + s);
       along(m, [1, 0, 0], () => { box(m, [-xi, y, z - 0.013], [xi, yt - 0.03, z + 0.013], c, ['nx', 'px', 'py']); rail([-xi - 0.004, yt - 0.045, z - 0.021], [xi + 0.004, yt, z + 0.021], 40 + i * 4 + s, 1.05); });
       if (g.ends === 'boards') {
-        for (let k = 1; k < 6; k++) { const x = lerp(-xi, xi, k / 6); for (const q of [-1, 1]) quadN(m, [x - 0.003, y + 0.004, z + q * 0.0145], [x + 0.003, y + 0.004, z + q * 0.0145], [x + 0.003, yt - 0.045, z + q * 0.0145], [x - 0.003, yt - 0.045, z + q * 0.0145], [0, 0, q], scale3(wood, 0.35)); }
-      } else for (let k = 0; k < 2; k++) {
-        const [q, y0] = [s, y + 0.045];
-        along(m, [1, 0, 0], () => fielded(m, (u, v, o) => [u, v, z + q * (0.013 + o)], [lerp(-xi, xi, k / 2) + 0.03, y0, lerp(-xi, xi, (k + 1) / 2) - 0.03, yt - 0.07], tone(scale3(wood, 1.04), 60 + i * 2 + k), { proud: 0.001, rise: 0.006, rim: 0.03 }));
+        for (let k = 1; k < 6; k++) { const x = lerp(-xi, xi, k / 6); for (const q of [s]) quadN(m, [x - 0.003, y + 0.004, z + q * 0.0145], [x + 0.003, y + 0.004, z + q * 0.0145], [x + 0.003, yt - 0.045, z + q * 0.0145], [x - 0.003, yt - 0.045, z + q * 0.0145], [0, 0, q], scale3(wood, 0.35)); }
+      } else for (let k = 0; k < (s < 0 ? 1 : 2); k++) {
+        const [q, y0, n] = [s, y + 0.045, s < 0 ? 1 : 2];
+        along(m, [1, 0, 0], () => fielded(m, (u, v, o) => [u, v, z + q * (0.013 + o)], [lerp(-xi, xi, k / n) + 0.03, y0, lerp(-xi, xi, (k + 1) / n) - 0.03, yt - 0.07], tone(scale3(wood, 1.04), 60 + i * 2 + k), { proud: 0.001, rise: 0.006, rim: 0.03 }));
       }
     }
     // The bed: mattress, blanket, the sheet turned back, a pillow.
@@ -206,13 +210,15 @@ export function madeBunkMesh(seed, size, g, look, level) {
       const white = covered(seed + 3, sheetC, 1.05);
       const x = X - 0.042;
       const cover = (i ? look.blanket2 : null) ?? look.blanket;
-      soft(m, [-x + 0.016, y + 0.1, zb + 0.004], [x - 0.016, mt - 0.014, z1 - 0.036], 0.05, white, { high: 0.036 });
+      // (Under a blanket only its head end shows.)
+      if (cover) slab(m, [-x + 0.016, zb + 0.004, x - 0.016, z1 - 0.036, y + 0.1], [-x + 0.05, zb + 0.004, x - 0.05, z1 - 0.07, mt - 0.014], white, ['pz']);
+      else soft(m, [-x + 0.016, y + 0.1, zb + 0.004], [x - 0.016, mt - 0.014, z1 - 0.036], 0.05, white, { high: 0.036 });
       if (cover) {
         const zf = lerp(zb, z1, 0.34);
         laid(m, r, x - 0.004, [zf, z1 - 0.006], mt, y + 0.165, covered(seed + 4 + i, hex(cover), 1.02), { rows: 3 });
         laid(m, r, x - 0.004, [zf - 0.11, zf + 0.04], mt - 0.002, y + 0.18, covered(seed + 6, hex(look.fold ?? look.sheet ?? '#cfcabc'), 1.08), { lift: 0.006, foot: false, rows: 1 });
       } else for (let k = 1; k < 8; k++) { const q = lerp(-x + 0.05, x - 0.05, k / 8); quadN(m, [q - 0.008, mt - 0.0105, zb + 0.05], [q + 0.008, mt - 0.0105, zb + 0.05], [q + 0.008, mt - 0.0105, z1 - 0.05], [q - 0.008, mt - 0.0105, z1 - 0.05], [0, 1, 0], scale3(hex('#6b7580'), 0.8)); }
-      soft(m, [-xi + 0.05, mt - 0.012, -Z + 0.055], [xi - 0.05, mt + 0.075, -Z + 0.375], 0.05, white, { high: 0.045, foot: 0.02 });
+      soft(m, [-xi + 0.05, mt - 0.012, -Z + 0.055], [xi - 0.05, mt + 0.075, -Z + 0.375], 0.05, white, { high: 0.045 });
     });
   }
   // The ladder at the foot: a stile, round rungs from it to the +x post.
@@ -220,6 +226,6 @@ export function madeBunkMesh(seed, size, g, look, level) {
   const ly = g.high + g.slab + g.footRail;
   along(m, [0, 1, 0], () => box(m, [lx - 0.035, 0, Z - 0.029], [lx, ly, Z], tone(scale3(wood, 1.06), 60), ['ny']));
   const rungs = Math.max(2, g.rungs ?? 5);
-  for (let k = 0; k < rungs; k++) { const y = (ly * (k + 0.8)) / (rungs + 0.4); tube(m, [[lx - 0.004, y, Z - 0.0145], [xi + 0.006, y, Z - 0.0145]], 0.0142, 7, tone(scale3(wood, 1.08), 61 + k)); }
+  for (let k = 0; k < rungs; k++) { const y = (ly * (k + 0.8)) / (rungs + 0.4); tube(m, [[lx - 0.004, y, Z - 0.0145], [xi + 0.006, y, Z - 0.0145]], 0.0142, 5, tone(scale3(wood, 1.08), 61 + k)); }
   return fill(apart(m, layerStep(size, level)), size);
 }

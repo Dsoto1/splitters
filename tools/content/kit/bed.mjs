@@ -1,6 +1,6 @@
 // Bunk beds (kit-prop family `bed`; docs/PROCEDURAL_ENVIRONMENT.md §11 Phase 6 part 6): two bunks between four broad posts, a head and a foot board
 // each, a rail along one side, a ladder at the foot; one with a footlocker (`chest`). Each fills its bounds, [-w/2, w/2] × [0, h] × [-d/2, d/2]; the
-// head is at −z. (The plain bunk near by and the double bed are drawn in kit/roombeds.mjs since KIT-REFRESH; the bunk's solid and its far shapes are
+// head is at −z. (The bunk near by and the double bed are drawn in kit/roombeds.mjs since KIT-REFRESH; the bunk's solid and its far shapes are
 // still these.)
 //
 // It collides as finer boxes (a generator's `boxes`: tools/content/kitprops.mjs): the four posts, each bunk's slab, its head (the board and the
@@ -22,9 +22,12 @@ const linen = (c, k = 1) => (p, n) => scale3(c, k * (n[1] > 0.5 ? 1.08 : Math.ab
  * same), `fold` (hex: the blanket's turned-back edge, default the sheet), `jitter`, `grime`.
  */
 export function bedMesh(seed, size, g, look, level) {
-  if (g.chest) return halfTurn(bunkChestMesh(seed, size, g, look, level));
+  if (g.chest) return chestBunkMesh(seed, size, g, look, level, bunkMesh);
   return bunkMesh(seed, size, g, look, level);
 }
+
+/** The bunk with a footlocker at its foot, the bunk itself drawn by `draw` (kit/roombeds.mjs has the near one). */
+export const chestBunkMesh = (seed, size, g, look, level, draw) => halfTurn(bunkChestMesh(seed, size, g, look, level, draw));
 
 /** A mesh turned half round about y (x and z negated, collision boxes too): the same shape from the other end. */
 function halfTurn(m) {
@@ -48,13 +51,13 @@ function halfTurn(m) {
  * the prop's +z end is the bunk's head, the end that goes snug into a room's corner, and the footlocker stands at its
  * −z (open) end, the ladder on the bunk's −x side.
  */
-function bunkChestMesh(seed, size, g, look, level) {
+function bunkChestMesh(seed, size, g, look, level, draw) {
   const [w, h, d] = size;
   const [cw, ch, cd] = g.chest;
   const gap = g.chestGap ?? 0.04;
   const db = d - cd - gap - 0.018;
   const dz = -(d - db) / 2;
-  const bunk = bunkMesh(seed, [w, h, db], g, look, level);
+  const bunk = draw(seed, [w, h, db], g, look, level);
   const m = new Mesh();
   const o = m.vertexCount;
   for (let i = 0; i < bunk.P.length; i += 3) m.P.push(bunk.P[i], bunk.P[i + 1], bunk.P[i + 2] + dz);
@@ -63,6 +66,8 @@ function bunkChestMesh(seed, size, g, look, level) {
   m.C.push(...bunk.C);
   m.W.push(...bunk.W);
   for (const i of bunk.I) m.I.push(i + o);
+  // (It is the mesh's first part: its own grain and its bare bedding stay with it.)
+  for (const k of ['laid', 'bare']) if (bunk[k]) m[k] = bunk[k];
   // (The edging and latches stand 18 mm proud of the trunk's front: it is that far inside the prop's bounds.)
   const z1 = d / 2 - 0.018;
   const z0 = z1 - cd;

@@ -291,11 +291,12 @@
       "displayName": "Bunk Bed with Footlocker",
       "category": "Furniture",
       "pictured": "back",
-      "assetVersion": 3,
+      "assetVersion": 4,
       "notes": {
         "1": "First version (St. Jasper's dorm rooms; owner, 2026-11-21: \"one black chest with grey edging at the foot of each bunk\", a trunk about 0.8 x 0.42 x 0.42 m with silver-grey edging along the lid seam and corners and three chrome latches): the Bunk Bed with a footlocker 4 cm off its foot (the ladder end), one prop where a bunk and a trunk would be two, so a room gains no entity. Collides as the bunk's boxes and the trunk's box.",
         "2": "Turned half round (owner, 2026-11-25: the chest was on the wrong end): the bunk's head at the prop's +z end, snug in the room's corner where the set pieces stand it, the footlocker at its other (open) end at −z, the ladder on the bunk's −x side facing the room. Same size and footprint; collision turned with it.",
-        "3": "Z-fighting fixed (owner, 2026-11-28, a free-camera shot in a St. Jasper's dorm bunk): the blanket's turned-back edge stands 3 mm proud of the sheet's sides (they lay in one plane) and the pillow sits 2 mm clear of the sheet's top. Same size and collision."
+        "3": "Z-fighting fixed (owner, 2026-11-28, a free-camera shot in a St. Jasper's dorm bunk): the blanket's turned-back edge stands 3 mm proud of the sheet's sides (they lay in one plane) and the pillow sits 2 mm clear of the sheet's top. Same size and collision.",
+        "4": "Drawn again (look only): the new bunk's body (eased posts, panelled or boarded ends, round rungs, soft bedding) beside the same footlocker; the far shapes are the first version's. Size, solid, looks and breaking as before."
       },
       "size": [
         1.142,
@@ -309,7 +310,7 @@
         "debris": "#8a5a32"
       },
       "generator": {
-        "kind": "bed",
+        "kind": "madebunk",
         "style": "bunk",
         "low": 0.1,
         "high": 1.2,
@@ -361,11 +362,14 @@
           "index": 0,
           "name": "pine",
           "seed": 10401,
+          "set": {
+            "ends": "boards"
+          },
           "look": {
             "wood": "#a67c4e",
             "jitter": 0.08,
             "grime": 0.25,
-            "blanket": "#7a6a8a",
+            "blanket": "#6d6278",
             "chest": "#1c1d20",
             "edge": "#8d9096",
             "latch": "#c9ccd1"
@@ -375,6 +379,9 @@
           "index": 1,
           "name": "cadet",
           "seed": 10402,
+          "set": {
+            "ends": "panel"
+          },
           "look": {
             "wood": "#a67c4e",
             "jitter": 0.08,
@@ -391,6 +398,10 @@
           "index": 2,
           "name": "cadet_kept",
           "seed": 10403,
+          "set": {
+            "ends": "panel",
+            "kept": true
+          },
           "look": {
             "wood": "#a67c4e",
             "jitter": 0.08,
@@ -401,9 +412,6 @@
             "chest": "#1c1d20",
             "edge": "#8d9096",
             "latch": "#c9ccd1"
-          },
-          "set": {
-            "kept": true
           }
         }
       ]
