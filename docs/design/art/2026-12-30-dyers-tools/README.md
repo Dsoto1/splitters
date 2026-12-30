@@ -11,4 +11,7 @@ Each is one commit with its own test, and none needs a new saved field. The pict
 
 **A. A plinth in the wet is wet.** With a plinth and a damp base in one style, the plinth is wet to its top in its own stone, and the wall fades out over it (the foot of the wall in the picture above); before, the plinth hid all but a dark line. A raised floor's plinth, higher than the tide line, takes all of it. As many strips as before. Only a style with both changes, and none of ours has a damp.
 
+**F. Fit to its pattern**, a button on the card of a block in a finish with a motif: its long side and its height go to whole motifs, as near its place and its size as they allow. Thickness, turn and tint stay, one undo step, and no other block is touched.
+**Limit:** the motifs lie in the map's own grid, so the block goes to them and can move by half a motif or a little more: a panel may leave the middle of its frame. Then move the frame, not the panel. ![Fit](F-fit.jpg)
+
 **Not tried:** a real mouse and hand, a real graphics card, two players.
