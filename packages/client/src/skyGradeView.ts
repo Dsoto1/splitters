@@ -10,16 +10,35 @@ import { WORLD_GRADE } from './game/graphicsSettings.ts';
  * curves to be worked out again at the next bind (no material is made dirty), so this may run every frame of a day
  * cycle. Night sight (dayCycleView.ts) has the curves' global hue and density: the two never touch the same field.
  */
-/** Pictures and tests: the grade per sky off (the world grade as it was before it), set before a build or setTime. */
-export const skyGradeSwitch = { on: true };
+/** Pictures and tests: the grade per sky off (the world grade as it was before it), or only its saturation; set before a build or setTime. */
+export const skyGradeSwitch = { on: true, saturation: true };
+
+/**
+ * The picture's saturation has two parts on WORLD_GRADE's: the sky's (above) and the player's own (the low-health grey).
+ * Each writes its part here and the sum is shown, so neither wipes out the other: a running night on Low used to lose its
+ * colour and get it back every 5 s, and on Medium and High it hid the low-health grey.
+ */
+const saturations = new WeakMap<Scene, { sky: number; own: number }>();
+
+function setSaturation(scene: Scene, part: 'sky' | 'own', v: number): void {
+  const c = scene.imageProcessingConfiguration.colorCurves;
+  if (!c) return;
+  let parts = saturations.get(scene);
+  if (!parts) saturations.set(scene, (parts = { sky: 0, own: 0 }));
+  parts[part] = v;
+  const sum = Math.max(-100, Math.min(100, WORLD_GRADE.saturation + parts.sky + parts.own));
+  if (c.globalSaturation !== sum) c.globalSaturation = sum;
+}
+
+/** The player's own part: colour taken off for low health (lowHealth.ts; `delta` ≤ 0), in halves. */
+export const setOwnSaturation = (scene: Scene, delta: number): void => setSaturation(scene, 'own', Math.round(delta * 2) / 2);
 
 export function applySkyGrade(scene: Scene, grade: SkyGrade): void {
   const g = skyGradeSwitch.on ? grade : NEUTRAL_GRADE;
   const ip = scene.imageProcessingConfiguration;
   const c = ip.colorCurves;
   if (!c || !ip.colorCurvesEnabled) return;
-  const sat = WORLD_GRADE.saturation + g.saturation;
-  if (c.globalSaturation !== sat) c.globalSaturation = sat;
+  setSaturation(scene, 'sky', skyGradeSwitch.saturation ? g.saturation : 0);
   if (c.shadowsHue !== g.shadows[0]) c.shadowsHue = g.shadows[0];
   if (c.shadowsDensity !== g.shadows[1]) c.shadowsDensity = g.shadows[1];
   if (c.highlightsHue !== g.highlights[0]) c.highlightsHue = g.highlights[0];
