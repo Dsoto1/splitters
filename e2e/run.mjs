@@ -26863,6 +26863,7 @@ async function charactersFlow(browser, part = 0) {
   // Full-body first person (your own whole character from its eyes): the same palms on the same guns, looking ahead
   // and down at your feet.
   const bodyMisses = [];
+  const onMagazine = [];
   for (const look of ['core.dale', 'core.galloway']) {
     for (const weapon of ['core.rifle', 'core.lmg', 'core.pistol']) {
       await page.evaluate(([l, w]) => window.__grips.pose(l, w, 'body'), [look, weapon]);
@@ -26870,10 +26871,14 @@ async function charactersFlow(browser, part = 0) {
         await page.evaluate((p) => window.__grips.look(p), pitch);
         const m = await page.evaluate(() => window.__grips.miss());
         if (!m || m.r > 0.02 || m.l > 0.02) bodyMisses.push(`${look} ${weapon} pitch ${pitch}: ${m ? `${(m.r * 100).toFixed(0)}/${(m.l * 100).toFixed(0)} cm` : 'no grip'}`);
+        const s = weapon === 'core.rifle' ? await page.evaluate(() => window.__grips.support()) : null;
+        if (weapon === 'core.rifle' && !(s && s.back !== null && s.slid <= s.back + 0.005)) onMagazine.push(`${look} ${weapon} pitch ${pitch}: ${JSON.stringify(s)}`);
       }
     }
   }
   check(bodyMisses.length === 0, `full-body first person: palms on the gun's grip and handguard (${bodyMisses.join('; ') || 'all within 2 cm'})`);
+  // (Owner, 2026-12-30: the bare Assault Rifle's support hand slid back behind the magazine.)
+  check(onMagazine.length === 0, `full-body first person: the Assault Rifle's support hand stays on the handguard, clear of the magazine (${onMagazine.join('; ') || 'all'})`);
   // Third person, strafing and backing up while firing: the hips turn toward the motion and the shoulders stay square
   // to the aim (they used to wind about 140 degrees off it), the hands on the gun. Two whole bodies (Cal and
   // the WW2 paratrooper, Sgt. Mickey Callahan, since WWII Infantry was removed 2026-11-26), both on the default clip set (its walk/run legs, the running shot on the upper body, the backward shooting
@@ -36318,7 +36323,7 @@ async function dodgerollFlow(browser) {
       }
       await letGo();
     }
-    await place(bot, { x: 14, y: 0, z: 14 }, 0);
+    await place(bot, { x: 12.5, y: 0, z: -6 }, 0);
     // Your own: third person from behind (a step right, a roll ahead), then first person.
     await place(me, { x: 0, y: 0, z: -12 }, 0);
     await look(0, -0.1);
@@ -36461,8 +36466,9 @@ async function slidepeekOffline(browser, errors, pic, { SPRINT, CROUCH, LEAN_L, 
       window.__tipWatch = v.scene.onAfterRenderObservable.add(() => (window.__tip = Math.min(window.__tip, v.avatars.get(s)?.anim?.slideTip ?? 0)));
     }, slot);
   const look = (yaw, pitch = 0) => page.evaluate(([y, p]) => Object.assign(window.__cs.input, { yaw: y, pitch: p }), [yaw, pitch]);
-  // An open run down the yard, facing +z (the bot out of the way).
-  await place(bot, { x: 14, y: 0, z: 14 }, 0);
+  // An open run down the yard, facing +z (the bot out of the way, on the floor: at z 14 it stood over empty space, fell and
+  // came back in mid-air while the flow went on; as in dodgerollFlow).
+  await place(bot, { x: 12.5, y: 0, z: -6 }, 0);
   // (On the yard's floor, in front of the low cover at z -14: placed on that block, you ran off its edge and were still in
   // the air at the crouch, so no slide. Sprinting 0.4 s from here, the slide ends well short of the yard's far edge.)
   await place(me, { x: 0, y: 0, z: -12 }, 0);

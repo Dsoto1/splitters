@@ -71,6 +71,16 @@ The causes, found in the pictures and the numbers:
   like a pin stuck in the model's own brake.
 - **Rail light and laser on the handguard**: 3 cm ahead of the support hand (never closer than 8 cm to the muzzle),
   against the handguard's side in a narrow band, so a wider part ahead of it doesn't hold it off.
+- **The support hand on a front handle** (owner, 2026-12-30: the hand cupped the handguard behind a fitted foregrip, by
+  the magazine). An underbarrel kind that is a handle says so in content/attachments.json: `hand` is the handle's middle,
+  `foregrip` the knuckles' lean down it (degrees its foot stands back of its top; less than a steep one's own, or the wrist
+  bends) and half its thickness (across, along). A gun with a front
+  handle of its own says the same in its hold (`view.hold.foregrip`: the Submachine Gun, the Rocket and Swarm Launchers, the flak gun). The hand is then a fist from the
+  gun's left, the knuckles down the handle, in first person, third person and for creatures (`fistHand`, `fistPalm`,
+  `fistWrap` in characterAnimator.ts). It never slides off the handle: a short arm's shoulder comes forward, then the
+  stock comes back into the shoulder. On a bare long gun the hand slides back only while all of it stays clear of the
+  magazine (`Guard.clear`, guardUnderside.ts); past that only when the stock, pulled back as far as it goes, still leaves
+  it out of reach. Pictures: `/?mode=grips`, `__grips.fit('foregrip')`.
 - **No hand corrections.** The hand-set scope mounts (Battle Rifle, Sniper Rifle) are kept: the Battle Rifle's scope stands
   4.5 mm right of its rail's middle (the model's barrel is 4.5 mm left of x = 0), but moving it moves the scope's eyepiece,
   which the weapon file's `view.optic` pins (content/weapons, left for a weapons change of its own).
