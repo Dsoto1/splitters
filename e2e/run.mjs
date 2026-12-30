@@ -12690,7 +12690,7 @@ async function offlineFlow(browser) {
   }));
   await page.click('#char-eras');
   const chips = await page.$$eval('#char-sections .d-chip', (cs) => cs.map((c) => c.dataset.section ?? 'all'));
-  check(layout.secs.join() === 'chrono,soldiers,folk,animals,toys,holiday,machines,historical,legends,space,horror' && chips.join() === `all,${layout.secs.join()}` && layout.heads && layout.line === 'All eras', `Character Select is one grid in sections, and the line under it opens their list (${layout.secs.join(', ')}; ${layout.line}: ${chips.join(', ')})`);
+  check(layout.secs.join() === 'chrono,soldiers,folk,animals,toys,holiday,machines,icons,warriors,legends,space,horror' && chips.join() === `all,recent,${layout.secs.join()}` && layout.heads && layout.line === 'All eras', `Character Select is one grid in sections, and the line under it opens their list (${layout.secs.join(', ')}; ${layout.line}: ${chips.join(', ')})`);
   /** The section the line under the list names, and how far down the list is. */
   const section = () => page.evaluate(() => ({ on: [...document.querySelectorAll('.char-sec')].find((s) => s.getAttribute('aria-label') === document.getElementById('char-eras').textContent)?.dataset.section, top: Math.round(document.querySelector('.char-grid').scrollTop) }));
   const settled = async (want) => {

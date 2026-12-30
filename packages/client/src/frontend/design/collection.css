@@ -39,6 +39,7 @@
 @media (max-width: 1023.98px) { #menu .tt-design .c-tabs:has(> .d-search:not([hidden])) nav { display: none; } }
 #menu .tt-design #char-favs-only.on { color: var(--d-amber); }
 #menu .tt-design #char-favs-only.on svg { fill: currentColor; }
+#menu .tt-design #char-open-only.on { color: var(--d-cyan); }
 
 /* ---- the portraits */
 #menu .tt-design .char-grid {
@@ -54,6 +55,8 @@
 #menu .tt-design .char-sec-head::before { content: none; }
 #menu .tt-design .char-sec-head::after { content: ''; order: 1; flex: 1; height: 1px; background: rgb(45 58 78 / var(--d-line)); }
 #menu .tt-design .char-sec-head b { order: 2; font: inherit; letter-spacing: 0.046em; color: var(--d-text); text-shadow: var(--c-halo); } /* (bright: on a wide screen it lies on the painting) */
+/* (Icons of History: antique gold.) */
+#menu .tt-design .char-sec-head > svg { flex: none; width: max(20px, calc(var(--u) * 26)); height: max(17.5px, calc(var(--u) * 22.75)); margin: calc(var(--u) * -4) calc(var(--u) * -6) calc(var(--u) * -4) 0; color: #cfa65b; stroke-width: 1.7; }
 #menu .tt-design .char-empty { margin: calc(var(--u) * 26) 0; font: 600 max(var(--d-min), calc(var(--u) * 21)) / 1.3 var(--d-body); color: var(--d-quiet); }
 
 /* One of them: on a coloured ground (three in turn) or their own painting, a shade under the name, a corner cut. */
@@ -105,6 +108,8 @@
 #menu .tt-design .c-foot > .c-eras { display: block; min-width: 0; line-height: max(24px, var(--d-hit), calc(var(--u) * 38)); overflow: hidden; text-overflow: ellipsis; }
 #menu .tt-design .c-foot > .c-fav { flex: none; margin-right: -0.065em; color: var(--d-amber); }
 #menu .tt-design .c-foot > .c-fav:hover { color: var(--d-text); }
+/* (By the star: a favourite by chance.) */
+#menu .tt-design .c-foot > .d-icon { justify-content: center; margin-left: auto; margin-right: calc(var(--u) * -6); color: var(--d-amber); }
 #menu .tt-design .c-fav svg { width: calc(var(--u) * 13.6); height: calc(var(--u) * 13.6); stroke-width: 1.45; }
 #menu .tt-design .c-fav.on svg { fill: currentColor; }
 
@@ -198,6 +203,11 @@
 #menu .tt-design .c-nameline .d-icon svg { position: relative; width: max(11px, calc(var(--u) * 17)); height: max(11px, calc(var(--u) * 17)); stroke-width: 2; }
 #menu .tt-design .c-nameline .d-icon:hover { color: var(--d-cyan); }
 #menu .tt-design .c-bio { margin: calc(var(--u) * 11.1) 0 0 calc(var(--u) * 1.3); font: 600 max(var(--d-min), calc(var(--u) * 20.8)) / calc(var(--u) * 26.6) var(--d-body); letter-spacing: 0.0245em; text-shadow: var(--c-halo); }
+/* Whom they belong with: the toyline, crew or quarrel, and the others of it, each a press away. */
+#menu .tt-design .c-kin:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 calc(var(--u) * 14); margin: calc(var(--u) * 6) 0 0 calc(var(--u) * 1.3); font: 700 max(var(--d-min), calc(var(--u) * 17.5)) / 1 var(--d-cond); letter-spacing: 0.046em; text-transform: uppercase; text-shadow: var(--c-halo); }
+#menu .tt-design .c-kin span { color: var(--d-amber); }
+#menu .tt-design .c-kin button { min-height: max(26px, var(--d-hit)); padding: 0 2px; font: inherit; letter-spacing: inherit; text-transform: inherit; text-shadow: inherit; text-decoration: underline; text-underline-offset: 0.25em; color: var(--d-cyan); }
+#menu .tt-design .c-kin button:hover { color: var(--d-text); }
 #menu .tt-design .c-variants:not([hidden]) { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 6); margin-top: calc(var(--u) * 14); }
 #menu .tt-design .char-variant { display: flex; align-items: center; gap: calc(var(--u) * 7); height: max(26px, var(--d-hit), calc(var(--u) * 35)); padding: 0 calc(var(--u) * 12); font: 700 max(var(--d-min), calc(var(--u) * 17.5)) / 1 var(--d-cond); letter-spacing: 0.046em; text-transform: uppercase; color: #bcc9dd; background: rgb(16 30 47 / 0.94); box-shadow: inset 0 0 0 1px #2c3a4f; }
 #menu .tt-design .char-variant:hover:not(.on) { box-shadow: inset 0 0 0 1px #2f87a8; }

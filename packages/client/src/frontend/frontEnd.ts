@@ -123,7 +123,9 @@ import {
 } from '@tiletrigger/shared';
 import { withStripArrows } from './stripArrows.ts';
 import { drawCategoryTabs, drawKindTabs } from './mapCategoriesUi.ts';
-import { myCareer, myCareerDetail, myEmblem, myFavClass, myLock, myTitle, myUnlockProgress, setEmblem, setFavClass, setTitle, startFresh, syncCareer, unsentNote } from '../careerStats.ts';
+import { splitHistorical } from './design/historicalSplit.ts';
+import { recentUnlocks } from '../recentUnlocks.ts';
+import { myCareer, myCareerDetail, myEmblem, myFavClass, myLock, myTitle, myUnlockProgress, setEmblem, setFavClass, setTitle, matchOwner, startFresh, syncCareer, unsentNote } from '../careerStats.ts';
 import { lockBadge } from './lockBadge.ts';
 import { emblemSvg } from '../game/emblemSvg.ts';
 import { myOptics, setMyOptic } from '../opticPrefs.ts';
@@ -614,7 +616,7 @@ export class FrontEnd {
   /** The character shown on Character Select (clicked, not yet chosen): `look` changes only when it's confirmed. */
   private previewed: string | null = null;
   /** Character Select's search (this visit) and its Favourites only: the page writes them. */
-  private readonly charKept = { query: '', favsOnly: false };
+  private readonly charKept = { query: '', favsOnly: false, openOnly: false, recent: false };
   /** The Armory's search, its Favourites only and the weapon shown last (this visit): the page writes them too. */
   private readonly armoryKept = { query: '', favsOnly: false, shown: '' };
   /** The page of the design that is up, but Match Setup's (design/: Home, Story, Characters, the Armory): it takes its keys and buttons first. */
@@ -799,7 +801,7 @@ export class FrontEnd {
     if (this.screen !== 'characters' || screen !== 'characters') this.previewed = null;
     // Back (and Choose) in the Collection return to the screen that opened it; Character Select's search starts empty.
     if (inCollection(screen) && !inCollection(this.screen)) this.charFrom = this.screen;
-    if (screen === 'characters' && this.screen !== 'characters') this.charKept.query = '';
+    if (screen === 'characters' && this.screen !== 'characters') Object.assign(this.charKept, { query: '', recent: false });
     // Leaving Match Setup, its page goes with the screen (M01b: the pointers held the last one; the pause menu's setup
     // draws into its own root).
     if (screen !== 'play') {
@@ -3400,7 +3402,7 @@ export class FrontEnd {
 
   /** Character Select's sections, in CHARACTER_GROUPS order: each group anyone is in (listed by name), then Experimental when anyone is. */
   private charSections(roster = this.roster()): { id: string; label: string; looks: { id: string; name: string }[] }[] {
-    return characterSections(roster);
+    return splitHistorical(characterSections(roster));
   }
 
   /**
@@ -3421,6 +3423,7 @@ export class FrontEnd {
       yours: this.look,
       shown: this.previewed,
       kept: this.charKept,
+      recent: recentUnlocks(matchOwner()),
       name: (id) => this.lookName(id),
       // A character still to unlock (net/unlocks.ts): shown, but the button says how to earn them.
       lock: (id) => this.lockOn('character', id),

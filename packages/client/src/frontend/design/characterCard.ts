@@ -11,6 +11,7 @@ import { aboutSheet } from './aboutSheet.ts';
 import { CHARACTER_ART } from './characterArt.generated.ts';
 import { heading, note, sign, signButton } from './parts.ts';
 import { atRest } from './pickList.ts';
+import { relatedTo } from './relatedCharacters.ts';
 import { shortName } from './shortNames.ts';
 import { artUrl } from './stage.ts';
 import { kitOf, startWeapon, type MatchNow } from './startKit.ts';
@@ -71,8 +72,9 @@ export function characterCard(o: CharacterCardOptions): CharacterCard {
   const more = signButton('info', '', () => openSheet(`About ${o.name(at)}`, () => about(at, o), () => painting(at, o.name(at))), 'char-more');
   const words = el('p', { class: 'c-bio' });
   const variants = el('div', { class: 'c-variants', id: 'char-variants', role: 'group', ariaLabel: 'Variants', hidden: true });
+  const kin = el('p', { class: 'c-kin', id: 'char-kin', hidden: true });
   const acts = el('div', { class: 'c-acts' });
-  const box = el('section', { class: 'c-who', id: 'char-info' }, plate, el('div', { class: 'c-nameline' }, name, more), words, el('div', { class: 'c-do' }, variants, acts));
+  const box = el('section', { class: 'c-who', id: 'char-info' }, plate, el('div', { class: 'c-nameline' }, name, more), words, kin, el('div', { class: 'c-do' }, variants, acts));
   box.setAttribute('aria-labelledby', name.id);
 
   const equip = (look: string, id: string): HTMLElement => {
@@ -111,6 +113,13 @@ export function characterCard(o: CharacterCardOptions): CharacterCard {
       return b;
     });
 
+  /** Somebody they belong with: shows them. */
+  const relative = (id: string): HTMLElement => {
+    const b = el('button', { type: 'button', id: `char-kin-${id.replace(/\W/g, '-')}`, title: `See ${o.name(id)}` }, shortName(id, o.name(id)));
+    b.addEventListener('click', () => o.look(id));
+    return b;
+  };
+
   /** On a phone on its side the variants stand in one row that slides (collection.css), faded at an end where there are more. */
   const ends = () => {
     variants.classList.toggle('before', variants.scrollLeft > 4);
@@ -147,6 +156,9 @@ export function characterCard(o: CharacterCardOptions): CharacterCard {
     more.setAttribute('aria-label', more.title);
     words.textContent = npcLookRole(look) ? `Play as the ${full}. Looks only: same hitbox, health and loadout as everyone else.` : (LOOK_BIOS[look] ?? '');
     words.hidden = !words.textContent;
+    const of = relatedTo(getLook(look).variantOf ?? look);
+    kin.hidden = !of;
+    if (of) kin.replaceChildren(el('span', { textContent: of.label }), ...of.others.map(relative));
     const all = chips(look);
     variants.replaceChildren(...all);
     variants.hidden = !all.length;

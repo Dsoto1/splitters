@@ -104,6 +104,7 @@ const open = (more: Partial<CollectionOptions> = {}): CollectionPage => {
     shown: null,
     kept: { query: '', favsOnly: false },
     name: (id: string) => getLook(id).name,
+    recent: [],
     lock: () => null,
     open: () => true,
     match: { setup: { mode: 'core.deathmatch', stats: true, sizes: true }, map: null },
@@ -235,6 +236,18 @@ describe('who is shown', () => {
     img.dispatch('error');
     await settled();
     expect(img.src).toBe('the portrait');
+  });
+
+  it('leads to whom they belong with: Billy and Suzy FunFun', () => {
+    const DOLLS = { id: 'toys', label: 'Toys', looks: ['core.rustydoll', 'core.tatterdoll'].map((id) => ({ id, name: getLook(id).name })), unknown: 0 };
+    open({ sections: [...SECTIONS, DOLLS] });
+    expect(one('#char-kin').hidden).toBe(true);
+    press(tile('core.rustydoll'));
+    expect(says('#char-kin')).toBe('FunFun DollsSuzy');
+    press(one('#char-kin-core-tatterdoll'));
+    expect(lit()).toEqual(['core.tatterdoll']);
+    expect(says('#char-kin')).toBe('FunFun DollsBilly');
+    expect(asked.equip).not.toHaveBeenCalled();
   });
 
   it('a variant: its own name and words, the tile of its base lit, and the focus still on what was pressed', () => {
@@ -733,6 +746,55 @@ describe('the list', () => {
     expect(says('.char-empty')).toBe('No characters match "balam" among your favourites.');
   });
 
+  it('says how many of a section are open, lists only those, and shows a favourite by chance without making them yours', () => {
+    kept.set('tiletrigger.charFavs', JSON.stringify([RIO, ZIGGY]));
+    const visit = { query: '', favsOnly: false };
+    const lock = (id: string) => (id === ZIGGY ? { how: 'Reach level 4', why: 'Reach level 4 to unlock them.' } : null);
+    open({ lock, kept: visit });
+    expect(all('.char-sec-head').map((h) => h.textContent)).toEqual(['Historical3/3', 'Animals1/2', 'Space1/1', 'Chrono Crew1/1']);
+    press(one('#char-open-only'));
+    expect(all('.char-tile').filter((t) => !t.hidden).map((t) => t.dataset.look)).toEqual([BALAM, GLADIATOR, ELDER, RIO, QUARTZ, JUNO]);
+    expect(says('#char-count')).toBe('6 shown');
+    press(one('#char-open-only'));
+    // (Ziggy is starred too, but locked; the one shown already is all there is the second time.)
+    for (let i = 0; i < 3; i++) press(one('#char-random-fav'));
+    expect(lit()).toEqual([RIO]);
+    expect(asked.equip).not.toHaveBeenCalled();
+    expect(body.querySelector('#char-no-favourite')).toBeNull();
+    kept.set('tiletrigger.charFavs', JSON.stringify([ZIGGY]));
+    open({ lock });
+    press(one('#char-random-fav'));
+    expect(says('#char-no-favourite')).toContain('all still locked');
+    expect(lit()).toEqual([BALAM]);
+    kept.delete('tiletrigger.charFavs');
+    open();
+    press(one('#char-random-fav'));
+    expect(says('#char-no-favourite')).toContain('No favourites yet');
+  });
+
+  it('lists who was unlocked lately, newest first, and everyone in their section again after', () => {
+    const lock = (id: string) => (id === ZIGGY ? { how: 'Reach level 4', why: '' } : null);
+    // (A variant stands for its base; one locked again, after a fresh start, and one nobody knows are not listed.)
+    open({ recent: [QUARTZ, ZIGGY, 'core.nosuch', BALAM], lock });
+    const order = () => all('.char-tile').filter((t) => !t.hidden && !t.parentElement!.parentElement!.hidden).map((t) => t.dataset.look);
+    const before = all('.char-tile').map((t) => t.dataset.look);
+    press(one('#char-eras'));
+    press(one('#char-section-recent'));
+    expect(order()).toEqual([QUARTZ, BALAM]);
+    expect([says('#char-eras'), says('#char-count')]).toEqual(['Recently unlocked', '2 shown']);
+    press(one('#char-eras'));
+    press(one('#char-section-animals'));
+    expect(all('.char-tile').map((t) => t.dataset.look)).toEqual(before);
+    expect(says('#char-eras')).toBe('Animals');
+    // Nobody known: it says so.
+    open();
+    press(one('#char-eras'));
+    press(one('#char-section-recent'));
+    expect(says('.char-empty')).toBe('Nobody yet: characters a match unlocks in this browser are listed here.');
+    ui!.step(1);
+    expect(order()).toHaveLength(7);
+  });
+
   it("has a phone's stage make room while one types; whoever is pressed, it is back, and the keyboard goes", () => {
     const search = one('#char-search');
     const finding = () => ui!.root.classList.contains('c-finding');
@@ -792,7 +854,7 @@ describe('the list', () => {
     expect(says('#char-eras')).toBe('Chrono Crew');
     // The list of them all, for a mouse or a finger.
     press(one('#char-eras'));
-    expect(says('#char-sections .on')).toBe('Chrono Crew1');
+    expect(says('#char-sections .on')).toBe('Chrono Crew1/1');
     press(one('#char-section-animals'));
     expect(all('#char-sections')).toEqual([]);
     expect(says('#char-eras')).toBe('Animals');
