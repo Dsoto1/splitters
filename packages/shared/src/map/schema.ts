@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { AMMO_RULES, HEADSHOT_RULES } from '../sim/combatRules.ts';
 import { AMBIENCE_IDS, INDOOR_AMBIENCE_IDS } from './ambience.ts';
 import { BREAK_WALL_HEALTH, MAP_FORMAT, MAP_FORMAT_VERSION, MAP_MAX_ENTITIES, NPC_ROLES, SQUAD_ORDERS } from './mapKeys.ts';
-import { CEILINGS, CORNERS, EDGE_STYLES, FACADES, FLOOR_INSERTS, ROOM_LAYOUTS } from './tileOptions.ts';
+import { CEILINGS, CORNERS, EDGE_STYLES, FACADES, FACADE_STONES, FLOOR_INSERTS, ROOM_LAYOUTS } from './tileOptions.ts';
 import { MAX_GROUNDS, MAX_TERRAIN_VERTS } from './terrain.ts';
 import { BACKDROP_GROUNDS, SCENERY_IDS, SKY_IDS } from './backdrop.ts';
 import { BORDER_STYLES } from './border.ts';
@@ -1425,7 +1425,18 @@ export const SetPieceOption = z.object({
   name: SetPieceOptionName,
   label: z.string().min(1).max(40),
   /** The first is the default (what a placement that says nothing gets, and every placement made before the option). */
-  choices: z.array(z.object({ value: SetPieceOptionValue, label: z.string().min(1).max(60), blurb: z.string().max(240).optional() })).min(2).max(8),
+  choices: z
+    .array(
+      z.object({
+        value: SetPieceOptionValue,
+        label: z.string().min(1).max(60),
+        blurb: z.string().max(240).optional(),
+        /** The stone its rooms' Collegiate facade has with this choice (tileOptions.ts FACADE_STONES; optional, no format number). */
+        facadeStone: z.enum(FACADE_STONES).optional().catch(undefined),
+      }),
+    )
+    .min(2)
+    .max(8),
 });
 export type SetPieceOption = z.infer<typeof SetPieceOption>;
 /**

@@ -108,11 +108,14 @@ describe('ModelThumbnails', () => {
     const stair = coreCatalog.get('core.stairs_side')!;
     await thumbs.getTile(stair, 80);
     await thumbs.getTile({ ...stair, pictured: undefined }, 81);
-    const [turned, asBuilt] = middles;
+    // Its twin that turns left stands the same way round.
+    await thumbs.getTile({ ...coreCatalog.get('core.stairs_side_left')!, pictured: undefined }, 82);
+    const [turned, asBuilt, left] = middles;
     // Its wall and the flights before it stand at -z, where the pictures look from.
     expect(asBuilt![1]).toBeLessThan(-0.5);
+    expect(left![1]).toBeLessThan(-0.1);
     expect(turned).toEqual([-asBuilt![0]!, -asBuilt![1]!]);
-    expect(coreCatalog.all().filter((t) => t.pictured).map((t) => t.id)).toEqual(['core.stairs_side']);
+    expect(coreCatalog.all().filter((t) => t.pictured).map((t) => t.id)).toEqual(['core.stairs_side', 'core.stairs_side_left']);
   }, 30_000);
 
   it('a set piece known by the side behind (the Rappelling Tower: its red wall) is turned half round for its picture too', () => {

@@ -17,6 +17,7 @@ import { Mesh, bar, bare, box, cyl, groundShade, hex, lathe, mix3, ovalDisc, ova
 import { turned } from './train.mjs';
 import { fill, tube } from './vessel.mjs';
 import { bronzePlate } from './plaques.mjs';
+import { pane, shining } from './lamps.mjs';
 
 const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const mul3 = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
@@ -412,7 +413,12 @@ export function pierMesh(seed, size, g, look, level) {
   if (level >= 2) {
     box(m, [-sw, 0, -sw], [sw, g.pier, sw], mix3(stoneTone(r, look), hex(look.mortar ?? '#4a4640'), 0.2), ['ny']);
     box(m, [-w / 2, g.pier, -w / 2], [w / 2, capTop, w / 2], dressed, ['ny']);
-    if (g.lamp) box(m, [-g.lamp, capTop, -g.lamp], [g.lamp, h, g.lamp], hex(look.globe ?? '#efe6cf'), ['ny']);
+    if (g.lamp) {
+      const [R, gy, iron] = [g.lamp, capTop + 0.16 + g.lamp, hex(look.iron ?? '#1e1f21')];
+      box(m, [-0.05, capTop, -0.05], [0.05, gy - R * 0.8, 0.05], iron, ['ny', 'py']);
+      shining(m, 0.8, () => lathe(m, [[0.05, gy - R], [R * 0.92, gy - R * 0.4], [R * 0.92, gy + R * 0.4], [0.05, gy + R]], 6, () => hex(look.globe ?? '#efe6cf')));
+      lathe(m, [[0.12, gy + R * 0.9], [0.03, gy + R + 0.08], [0.01, h]], 4, () => iron);
+    }
     return m;
   }
   if (level === 0 && g.lamp) m.boxes = [[-w / 2, 0, -w / 2, w / 2, capTop, w / 2], [-g.lamp - 0.04, capTop, -g.lamp - 0.04, g.lamp + 0.04, h, g.lamp + 0.04]];
@@ -447,7 +453,7 @@ export function pierMesh(seed, size, g, look, level) {
       const a = -Math.PI / 2 + (Math.PI * k) / rows;
       return [Math.max(0.01, Math.cos(a) * R * 0.97), gy + Math.sin(a) * R * 0.97];
     });
-    lathe(m, prof, seg, (p) => scale3(globe, 0.85 + 0.15 * ((p[1] - gy) / R + 1) / 2));
+    shining(m, 0.8, () => lathe(m, prof, seg, (p) => scale3(globe, 0.85 + 0.15 * ((p[1] - gy) / R + 1) / 2)));
     const ribs = level === 0 ? 6 : 4;
     for (let k = 0; k < ribs; k++) {
       const a = (k / ribs) * Math.PI * 2;
@@ -502,6 +508,9 @@ export function fieldWallMesh(seed, size, g, look, level) {
 }
 
 // ---------------------------------------------------------------- the lamp post with a banner
+
+/** A square's corners round its middle, [x, z]. */
+const PM = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 
 /**
  * A row of parking bays against a low fieldstone wall: the wall along the back (−z), a strip of ground left open before
@@ -665,7 +674,9 @@ export function bannerPostMesh(seed, size, g, look, level) {
   // (Its lantern is wider than the post and hangs over everybody's head. The banner stays drawn only: cloth.)
   if (level === 0) m.boxes = [[-0.17, 0, -0.17, 0.17, h, 0.17], [-0.24, g.shaft - 0.03, -0.24, 0.24, h - 0.1, 0.24]];
   if (level >= 2) {
-    box(m, [-0.12, 0, -0.12], [0.12, h, 0.12], iron, ['ny']);
+    box(m, [-0.12, 0, -0.12], [0.12, g.shaft, 0.12], iron, ['ny', 'py']);
+    shining(m, 0.7, () => box(m, [-0.17, g.shaft, -0.17], [0.17, h - 0.32, 0.17], scale3(hex(look.glass ?? '#d9cfb4'), 0.95), ['ny', 'py']));
+    for (let k = 0; k < 4; k++) triN(m, [0, h, 0], [0.24 * PM[k][0], h - 0.32, 0.24 * PM[k][1]], [0.24 * PM[(k + 1) % 4][0], h - 0.32, 0.24 * PM[(k + 1) % 4][1]], [PM[k][0] + PM[(k + 1) % 4][0], 1, PM[k][1] + PM[(k + 1) % 4][1]], iron);
     const [bx0, bx1, by0] = g.banner;
     for (const side of [1, -1]) quadN(m, [bx0, by0, side * 0.01], [bx1, by0, side * 0.01], [bx1, g.arm, side * 0.01], [bx0, g.arm, side * 0.01], [0, 0, side], hex(look.banner ?? '#7b2027'));
     return m;
@@ -684,8 +695,10 @@ export function bannerPostMesh(seed, size, g, look, level) {
   for (let k = 0; k < 4; k++) {
     const k2 = (k + 1) % 4;
     const out = [lo[k][0] + lo[k2][0], 0, lo[k][2] + lo[k2][2]];
-    quadN(m, lo[k], lo[k2], hi[k2], hi[k], out, glass);
-    if (level < 2) bar(m, lo[k], hi[k], 0.025, iron);
+    const from = m.vertexCount;
+    pane(m, [lo[k], lo[k2], hi[k2], hi[k]], out, glass, level === 0);
+    for (let v = from; v < m.vertexCount; v++) [m.C[v * 3], m.C[v * 3 + 1], m.C[v * 3 + 2]] = glass; // (by day the glass it always had, in one tone; only the night's light is brightest in the middle)
+    bar(m, lo[k], hi[k], 0.025, iron);
   }
   box(m, [-lw0 - 0.01, L0 - 0.03, -lw0 - 0.01], [lw0 + 0.01, L0, lw0 + 0.01], iron);
   const capPts = corners(L1, lw1 + 0.05);
