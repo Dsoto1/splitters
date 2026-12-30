@@ -2,6 +2,8 @@
 
 **Next major milestone · Owner approved 26 Dec 2026, 04:10 UTC.** Make the refreshed St. Jasper’s, redesigned menus and first campaign trilogy playable together in the public build. Deliver each checked improvement as it clears its existing approvals. No need to wait for all three tracks.
 
+**30 Dec 2026 · 01:50 UTC · [Audio integration](MASTER.md#announcer-recording-list) · Owner approved for Lane A.** Integrate 32 new announcer recordings, *Temporal Rift Warriors* and wordless character reactions from the existing library. Protect frame pacing in 32v32 and split-screen play. Lane pickup pending.
+
 **30 Dec 2026 · 01:25 UTC · [Toys and Animalia](MASTER.md#toys-animalia-intake).** [A’s reply](https://github.com/Dsoto1/splitters/blob/ed324f849a95834f6ac7e1680f786d7ae0a34ca3/docs/QUEUE.md#L62) confirms all five approved names and matching PNGs. The [pushed roster](https://github.com/Dsoto1/splitters/commit/cd974995bb1556a4a498267f34c382eb91f72f76) still shows working names. Check the next push for the portraits and final labels.
 
 **Public client · [0e76a781f](https://github.com/Dsoto1/splitters/commit/0e76a781f7e1119f9c1d78d8d6fb116ae1336523).** [Round G](https://github.com/Dsoto1/splitters/actions/runs/52633415001) includes the second pose change and Blast collision alongside the [menus and doors](https://github.com/Dsoto1/splitters/blob/0e76a781f7e1119f9c1d78d8d6fb116ae1336523/CHANGELOG.md#L10-L17). Story rows, relaxed stances, both T-350 corrections, Vex in Machines and 16 campus entrances are in this build. Device and gameplay checks remain open.
