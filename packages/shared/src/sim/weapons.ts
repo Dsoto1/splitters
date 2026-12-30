@@ -484,8 +484,8 @@ export interface WeaponHold {
   web?: ModelPoint;
   /**
    * A long gun's front handle (a foregrip fitted under the handguard, or the gun's own: the Submachine Gun's), its
-   * middle at `support`: the support hand is a fist round it instead of a cup under the handguard. `lean`: how far its
-   * foot stands back of its top (degrees from upright), `half`: half its thickness across and along the gun (m).
+   * middle at `support`: the support hand is a fist round it instead of a cup under the handguard. `lean`: how far the
+   * knuckles lean down it, its foot back of its top (degrees from upright; less than a steep handle's own, for the wrist), `half`: half its thickness across and along the gun (m).
    */
   foregrip?: Foregrip;
   /**

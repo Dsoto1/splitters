@@ -348,10 +348,14 @@ const STOCK_SINK = 0.06;
  * (radians), and the share of the arm's full reach the hand is held at (a little bend left in the elbow).
  */
 const SUPPORT_SHOULDER_REACH = 0.1;
+/** ...and toward a front handle (WeaponHold.foregrip: the Swarm Launcher's stands nearly half a metre ahead of its grip). */
+const SUPPORT_HANDLE_REACH = 0.14;
 const SUPPORT_CLAVICLE_MAX = 0.6;
 const SUPPORT_BEND = 0.96;
 /** Third-person long gun: the furthest (model m) the stock comes back into the shoulder for a support hand still short of the handguard. */
 const STOCK_PULL_MOST = 0.08;
+/** ...and with a front handle to hold (WeaponHold.foregrip), which the hand can't slide back from. */
+const STOCK_PULL_HANDLE = 0.18;
 /**
  * First person: where each shoulder sits in the view's space (m: beside, below and a little behind the eye; x is
  * the right shoulder's, the left mirrors it), how far it may come forward toward a point on the gun the arm can't
@@ -3285,7 +3289,8 @@ export class CharacterAnimator {
         // The slide stays on the handguard (as far back as its underside runs on at its height, measured off the gun);
         // a gun still out of reach there comes back into the shoulder, the stock deeper, by up to STOCK_PULL_MOST.
         const reachL = armReach(arms.l.upper, arms.l.lower, arms.l.hand, arms.l.palm) * SUPPORT_BEND;
-        this.reachShoulder(arms.l, on(grip.support), reachL, SUPPORT_SHOULDER_REACH * scale, this.ik);
+        const pull = grip.foregrip ? STOCK_PULL_HANDLE : STOCK_PULL_MOST;
+        this.reachShoulder(arms.l, on(grip.support), reachL, (grip.foregrip ? SUPPORT_HANDLE_REACH : SUPPORT_SHOULDER_REACH) * scale, this.ik);
         // (A front handle is held where it is: the hand doesn't slide off it, the gun comes back into the shoulder.)
         const guard = grip.foregrip ? null : guardOf(weapon, grip, grip.grip[2] + SUPPORT_MIN_AHEAD);
         const most = grip.foregrip ? 0 : guard ? Math.min(room, guard.back) : room;
@@ -3301,15 +3306,15 @@ export class CharacterAnimator {
           const clear = guard ? Math.min(most, Math.max(shift, guard.clear)) : most;
           const away = () => Vector3.Distance(shoulderL, on(slid(shift)));
           while (shift < clear && away() > reachL) shift = Math.min(clear, shift + 0.01);
-          while (shift < most && away() > reachL + STOCK_PULL_MOST * scale) shift = Math.min(most, shift + 0.01);
+          while (shift < most && away() > reachL + pull * scale) shift = Math.min(most, shift + 0.01);
           kept.grip = grip;
           kept.shift = shift;
         }
         const short = Vector3.Distance(shoulderL, on(slid(shift))) - reachL;
-        if (short > 0) pocket.subtractInPlace(barrel.scale(Math.min(short, STOCK_PULL_MOST * scale)));
+        if (short > 0) pocket.subtractInPlace(barrel.scale(Math.min(short, pull * scale)));
         support = slid(shift);
         if (guard) guardY = guard.at(shift);
-        this.supportHold = { slid: shift, back: guard?.back ?? null, under: guardY, short: Math.max(0, short - STOCK_PULL_MOST * scale) / scale };
+        this.supportHold = { slid: shift, back: guard?.back ?? null, under: guardY, short: Math.max(0, short - pull * scale) / scale };
       }
       gripped = { rot: aim, pos: pocket.subtract(new Vector3(...grip.shoulder).scale(gs).applyRotationQuaternion(aim)) };
       // (A long gun's muzzle rises about the stock in the shoulder's pocket.)

@@ -1289,9 +1289,9 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       hold: {
         style: 'long',
         grip: [0, -0.07, -0.165],
-        support: [0, -0.11, 0.312],
+        support: [0, -0.128, 0.298],
         shoulder: [0, 0.11, -0.45],
-        foregrip: { lean: 30, half: [0.022, 0.036] },
+        foregrip: { lean: 30, half: [0.022, 0.032] },
       },
       muzzleAt: [0, 0.08, 0.47],
       sound: 'fire.swarm.d',

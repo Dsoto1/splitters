@@ -73,7 +73,8 @@ The causes, found in the pictures and the numbers:
   against the handguard's side in a narrow band, so a wider part ahead of it doesn't hold it off.
 - **The support hand on a front handle** (owner, 2026-12-30: the hand cupped the handguard behind a fitted foregrip, by
   the magazine). An underbarrel kind that is a handle says so in content/attachments.json: `hand` is the handle's middle,
-  `foregrip` its lean (degrees its foot stands back of its top) and half its thickness (across, along). A gun with a front
+  `foregrip` the knuckles' lean down it (degrees its foot stands back of its top; less than a steep one's own, or the wrist
+  bends) and half its thickness (across, along). A gun with a front
   handle of its own says the same in its hold (`view.hold.foregrip`: the Submachine Gun, the Rocket and Swarm Launchers, the flak gun). The hand is then a fist from the
   gun's left, the knuckles down the handle, in first person, third person and for creatures (`fistHand`, `fistPalm`,
   `fistWrap` in characterAnimator.ts). It never slides off the handle: a short arm's shoulder comes forward, then the
