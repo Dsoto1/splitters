@@ -70,6 +70,7 @@
       "storagetank": 200000, "watertower": 200000, "armytruck": 200000
     },
     "triangles": {
+      "bookwall": [1200, 400, 180], "curtains": [1000, 260, 90], "longcaseclock": [300, 200, 100], "libraryladder": [160, 140, 60], "manorchandelier": [900, 450, 380],
       "buttressroot": [1700, 660, 220],
       "templepanel": [900, 420, 140],
       "planet": [9000],
