@@ -1,0 +1,456 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 63b541763..55ca92cfc 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
+ made only on a commit that passed CI on a check branch.
+ 
+ ## Unreleased
++- MapMaker: a library in three pieces. A wall bookcase as high as a storey, with light bindings that players stand out against, a ladder to lean on it, and a great chandelier whose candles glow at night.
+ - MapMaker: two pieces for jungle maps. The Buttressed Root stands round any tree, or alone as a hollow stump. The Temple Panel is a carved wall panel with a serpent or a sun, painted or in plain stone.
+ - MapMaker: the Far Planet, a blue planet to stand past the edge of a map in space, with clouds, a dark side and a bright rim.
+ - MapMaker: a new wall finish, Figured Damask, with real woven leaves and fruit: deep red, or ivory to tint any colour. The striped Damask Wallpaper is as before.
+diff --git a/content/kitprops.json b/content/kitprops.json
+index feb6e4e73..a14aaab6c 100644
+--- a/content/kitprops.json
++++ b/content/kitprops.json
+@@ -70,6 +70,7 @@
+       "storagetank": 200000, "watertower": 200000, "armytruck": 200000
+     },
+     "triangles": {
++      "bookwall": [1200, 400, 180], "libraryladder": [160, 140, 60], "manorchandelier": [900, 450, 380],
+       "buttressroot": [1700, 660, 220],
+       "templepanel": [900, 420, 140],
+       "planet": [9000],
+diff --git a/content/kitprops/manor.json b/content/kitprops/manor.json
+index d5d35aa66..24b1df104 100644
+--- a/content/kitprops/manor.json
++++ b/content/kitprops/manor.json
+@@ -1,5 +1,5 @@
+ {
+-  "$comment": "The manor kit (tools/content/kit/manor.mjs): a pointed window one sees through and a wooden balustrade, for any house, hall or chapel. Both take a placement's tint.",
++  "$comment": "The manor kit (tools/content/kit/manor.mjs): a pointed window one sees through, a wooden balustrade, a wall bookcase with its ladder and a great chandelier, for any house, hall or chapel. All take a placement's tint.",
+   "type": "manor",
+   "props": [
+     {
+@@ -7,15 +7,15 @@
+       "displayName": "Pointed Window Bay",
+       "category": "Gothic",
+       "assetVersion": 1,
+-      "notes": { "1": "First version (Gothic manor, 30 December 2026): a wall bay 4 m wide and 7.4 m high of dressed stone with one tall pointed opening, two lights under a round eye with four petals and dark glazing bars. The opening is real and has no glass: one sees and shoots through it; put a Bulletproof Glass block 0.1 m thick in its middle to close it. Both faces are the same. Collides as its stone and its middle post." },
++      "notes": {"1": "First version (Gothic manor, 30 December 2026): a wall bay 4 m wide and 7.4 m high of dressed stone with one tall pointed opening, two lights under a round eye with four petals and dark glazing bars. The opening is real and has no glass: one sees and shoots through it; put a Bulletproof Glass block 0.1 m thick in its middle to close it. Both faces are the same. Collides as its stone and its middle post."},
+       "size": [4, 7.4, 0.6],
+       "surface": "stone",
+       "detail": "stone",
+-      "generator": { "kind": "pointedwindow", "light": 1.55, "sill": 1, "spring": 4.1, "wall": 0.44, "tracery": 0.13, "bars": 0.52 },
+-      "lods": [{ "distance": 0 }, { "distance": 18 }, { "distance": 45 }],
++      "generator": {"kind": "pointedwindow", "light": 1.55, "sill": 1, "spring": 4.1, "wall": 0.44, "tracery": 0.13, "bars": 0.52},
++      "lods": [{"distance": 0}, {"distance": 18}, {"distance": 45}],
+       "variants": [
+-        { "index": 0, "name": "limestone", "seed": 88001, "look": { "stone": "#b9b0a0", "lead": "#1d1e20" } },
+-        { "index": 1, "name": "dark", "seed": 88002, "look": { "stone": "#6f6e70", "lead": "#1d1e20" } }
++        {"index": 0, "name": "limestone", "seed": 88001, "look": {"stone": "#b9b0a0", "lead": "#1d1e20"}},
++        {"index": 1, "name": "dark", "seed": 88002, "look": {"stone": "#6f6e70", "lead": "#1d1e20"}}
+       ]
+     },
+     {
+@@ -23,16 +23,68 @@
+       "displayName": "Wooden Balustrade",
+       "category": "Gothic",
+       "assetVersion": 1,
+-      "notes": { "1": "First version (Gothic manor, 30 December 2026): 4 m of gallery rail 1 m high, turned balusters between a foot rail and a moulded handrail, half a newel post at each end so that two in a row share one. Collides as its posts, its rails and each baluster: rounds pass between them, players don't." },
++      "notes": {"1": "First version (Gothic manor, 30 December 2026): 4 m of gallery rail 1 m high, turned balusters between a foot rail and a moulded handrail, half a newel post at each end so that two in a row share one. Collides as its posts, its rails and each baluster: rounds pass between them, players don't."},
+       "size": [4, 1, 0.2],
+       "surface": "wood",
+       "detail": "wood",
+-      "generator": { "kind": "balustrade", "post": 0.24, "pitch": 0.235, "turn": 0.09 },
+-      "lods": [{ "distance": 0 }, { "distance": 9 }, { "distance": 22 }],
++      "generator": {"kind": "balustrade", "post": 0.24, "pitch": 0.235, "turn": 0.09},
++      "lods": [{"distance": 0}, {"distance": 9}, {"distance": 22}],
+       "variants": [
+-        { "index": 0, "name": "walnut", "seed": 88011, "look": { "wood": "#8a5232" } },
+-        { "index": 1, "name": "oak", "seed": 88012, "look": { "wood": "#9a6a3e" } },
+-        { "index": 2, "name": "white", "seed": 88013, "look": { "wood": "#e4dfd2" } }
++        {"index": 0, "name": "walnut", "seed": 88011, "look": {"wood": "#8a5232"}},
++        {"index": 1, "name": "oak", "seed": 88012, "look": {"wood": "#9a6a3e"}},
++        {"index": 2, "name": "white", "seed": 88013, "look": {"wood": "#e4dfd2"}}
++      ]
++    },
++    {
++      "id": "kit.manor.bookwall",
++      "displayName": "Wall Bookcase, Storey High",
++      "category": "Furniture",
++      "assetVersion": 1,
++      "notes": {"1": "First version (Gothic manor, 30 December 2026): a bookcase 3.4 m wide and 3.3 m high to stand flat against a wall between two posts or windows: a panelled base, six shelves in three bays, a stepped cornice. Its books are mostly vellum, paper and light leather, so a player in dark clothes stands out before them. Collides as one box."},
++      "size": [3.4, 3.3, 0.5],
++      "surface": "wood",
++      "detail": "wood",
++      "generator": {"kind": "bookwall", "bays": 3, "shelves": 6, "base": 0.6, "fill": 0.86},
++      "lods": [{"distance": 0}, {"distance": 11}, {"distance": 30}],
++      "variants": [
++        {"index": 0, "name": "dark", "seed": 88021, "look": {"wood": "#3f2718"}},
++        {"index": 1, "name": "dark_two", "seed": 88022, "look": {"wood": "#3f2718"}},
++        {"index": 2, "name": "oak", "seed": 88023, "look": {"wood": "#6a452a"}}
++      ]
++    },
++    {
++      "id": "kit.manor.library_ladder",
++      "displayName": "Library Ladder",
++      "category": "Furniture",
++      "assetVersion": 1,
++      "notes": {"1": "First version (Gothic manor, 30 December 2026): a wooden ladder on two small wheels that leans on a bookcase 3.3 m high; its head is at -Z. Collides as nothing: nobody climbs it or catches on it."},
++      "size": [0.56, 3.15, 0.95],
++      "surface": "wood",
++      "detail": "wood",
++      "collide": "none",
++      "generator": {"kind": "libraryladder", "steps": 9},
++      "lods": [{"distance": 0}, {"distance": 12}, {"distance": 32}],
++      "variants": [
++        {"index": 0, "name": "dark", "seed": 88031, "look": {"wood": "#5a3820", "brass": "#b48a3c"}},
++        {"index": 1, "name": "oak", "seed": 88032, "look": {"wood": "#8a5c36", "brass": "#b48a3c"}}
++      ]
++    },
++    {
++      "id": "kit.manor.chandelier",
++      "displayName": "Great Chandelier",
++      "category": "Gothic",
++      "assetVersion": 1,
++      "notes": {"1": "First version (Gothic manor, 30 December 2026): two iron rings, 3 m and 1.6 m across, with 15 candles, for a hall two storeys high; the size of a crusher. Its flames glow at night; put a light beside it for what it lights. Collides as nothing."},
++      "size": [3, 1.9, 3],
++      "surface": "metal",
++      "detail": "painted_metal",
++      "collide": "none",
++      "panes": "#ffb060",
++      "generator": {"kind": "manorchandelier", "candles": 10},
++      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 34}],
++      "variants": [
++        {"index": 0, "name": "iron", "seed": 88041, "look": {"iron": "#2c2a29"}},
++        {"index": 1, "name": "brass", "seed": 88042, "look": {"iron": "#8a6a34"}}
+       ]
+     }
+   ]
+diff --git a/docs/CONTENT_PIPELINE.md b/docs/CONTENT_PIPELINE.md
+index b4cca5292..b002a4cb4 100644
+--- a/docs/CONTENT_PIPELINE.md
++++ b/docs/CONTENT_PIPELINE.md
+@@ -1566,6 +1566,10 @@ bright rim and thin air stood behind its curve, unseen. Its light is part of its
+ no map's sun turns it; the spokes crowd on the lit half, where the clouds are. It needs no word about shadows: they end 120 m from the eye, and at
+ 370 m it is drawn into none, not even on the sun's side of the map (measured on High, both places). `tools/content/test/planet.test.mjs`.
+ 
++#### The manor
++
++`content/kitprops/manor.json`, drawn by `tools/content/kit/manor.mjs` (30 December 2026): a pointed window one sees through, a balustrade, a wall bookcase as high as a storey (flat back at -Z, mostly light bindings so that dark clothes stand out), a ladder to lean on it, and a great chandelier. `grainUp` turns the wood's grain on upright parts.
++
+ #### The rainforest
+ 
+ `content/kitprops/rainforest.json`, drawn by `tools/content/kit/rainforest.mjs` (30 December 2026): the Buttressed Root (set a tree in its middle: a jungle tree at 1.45 to 1.6 fills it) and the Temple Panel (a variant's `look.motif` picks the serpent or the sun; its flat back is at -Z, its origin at the foot like every piece's).
+diff --git a/packages/shared/test/kitProps.test.ts b/packages/shared/test/kitProps.test.ts
+index b6f016cc3..54f062415 100644
+--- a/packages/shared/test/kitProps.test.ts
++++ b/packages/shared/test/kitProps.test.ts
+@@ -48,7 +48,7 @@ const mapIds = readdirSync(MAPS).filter((f) => f.endsWith('.json')).map((f) => f
+ const prop = (over: Partial<PropEntity> = {}): PropEntity => ({ kind: 'prop', id: 'p1', name: '', position: [1, 0, 2], yaw: 0.5, scale: 1, solid: true, tint: null, model: 'prop.crate_small', ...over }) as PropEntity;
+ 
+ /** Families with no collision: the cones replace props that had none (kit props part 10); the dome kit's trims are mouldings on a wall. */
+-const NO_COLLISION = new Set([
++const NO_COLLISION = new Set(['kit.manor.library_ladder', 'kit.manor.chandelier', 
+   'kit.sign.cone', 'kit.sign.cone_slim',
+   // A door's hardware: parts of a door made of parts, whose leaf does the colliding (tools/content/kit/doors.mjs).
+   'kit.hardware.straps', 'kit.hardware.straps_chapel', 'kit.hardware.knob', 'kit.hardware.lever', 'kit.hardware.ring', 'kit.hardware.pull', 'kit.hardware.push_bar',
+diff --git a/tools/content/kit/manor.mjs b/tools/content/kit/manor.mjs
+index fb62a4712..204801c87 100644
+--- a/tools/content/kit/manor.mjs
++++ b/tools/content/kit/manor.mjs
+@@ -1,9 +1,12 @@
+-// The manor kit (kit-prop family `manor`): a tall pointed window with a real opening, and a wooden balustrade with
+-// turned balusters. Each fills its bounds, [-w/2, w/2] × [0, h] × [-d/2, d/2], and collides as its own boxes.
++// The manor kit (kit-prop family `manor`): a tall pointed window with a real opening, a wooden balustrade with turned
++// balusters, a wall bookcase as high as a storey with its ladder, and a great chandelier. Each fills its bounds, [-w/2, w/2] × [0, h] × [-d/2, d/2], and collides as its own boxes.
+ 
+ import { rng } from '../env/rng.mjs';
+ import { noise3 } from '../env/noise.mjs';
+-import { Mesh, bar, box, clamp01, groundShade, hex, lathe, quadN, scale3 } from './geom.mjs';
++import { norm } from '../env/mesh.mjs';
++import { Mesh, bar, box, clamp01, groundShade, hex, lathe, quadN, scale3, triN } from './geom.mjs';
++import { detailCoords } from './glb.mjs';
++import { lit } from './roads.mjs';
+ 
+ /** The right half of a pointed arch over a light `a` to each side of `cx`, from the springing up: `n` + 1 points. */
+ const halfArch = (cx, a, spring, n) => Array.from({ length: n + 1 }, (_, i) => {
+@@ -27,7 +30,7 @@ export function pointedWindowMesh(seed, size, g, look, level) {
+   const Z = g.wall / 2;
+   const { light: a, sill, spring } = g;
+   const N = [8, 5, 4][level];
+-  const tone = (k = 1) => (p) => scale3(stone, k * groundShade(p[1], 0.3, 0.82) * (0.94 + 0.1 * clamp01(n(p[0] * 2.1, p[1] * 2.1, p[2] * 2.1) * 0.5 + 0.5)));
++  const tone = (k = 1) => (p) => scale3(stone, k * groundShade(p[1], 0.3, 0.82) * (0.94 + 0.1 * clamp01(n(p[0] * 0.4, p[1] * 0.4, p[2] * 0.4) * 0.5 + 0.5)));
+   const courses = Array.from({ length: 24 }, () => 0.93 + r.next() * 0.12);
+   // The opening steps in once: its edge on the wall's face, and the narrower one through the middle.
+   const step = 0.1;
+@@ -143,6 +146,7 @@ export function pointedWindowMesh(seed, size, g, look, level) {
+ export function balustradeMesh(seed, size, g, look, level) {
+   const [w, h, d] = size;
+   const m = new Mesh();
++  const up = [];
+   const n = noise3(seed);
+   const wood = hex(look.wood);
+   const tone = (k = 1) => (p) => scale3(wood, k * groundShade(p[1], 0.2, 0.75) * (0.88 + 0.2 * clamp01(n(p[0] * 9, p[1] * 1.5, p[2] * 9) * 0.5 + 0.5)));
+@@ -155,8 +159,10 @@ export function balustradeMesh(seed, size, g, look, level) {
+   // Posts: a plinth, the shaft, a cap as deep as the piece; their outer ends are left open only where the next piece hides them: never.
+   for (const s of [-1, 1]) {
+     const bx = (y0, y1, z, back, k) => box(m, [s < 0 ? -X : inX - back, y0, -z], [s < 0 ? -inX + back : X, y1, z], tone(k), y0 === 0 ? ['ny'] : []);
++    const from = m.vertexCount;
+     bx(0, 0.2, D * 0.92, 0.015, 0.94);
+     bx(0.2, h - cap, D * 0.78, 0, 1);
++    up.push([from, m.vertexCount]);
+     bx(h - cap, h, D, 0.02, 1.08);
+   }
+   // Foot rail and handrail (three boxes: a wide flat top on a narrower bed).
+@@ -164,6 +170,7 @@ export function balustradeMesh(seed, size, g, look, level) {
+   box(m, [-inX, h - 0.06, -D * 0.92], [inX, h - 0.008, D * 0.92], tone(1.08), ['px', 'nx']);
+   box(m, [-inX, under, -D * 0.6], [inX, h - 0.06, D * 0.6], tone(0.98), ['px', 'nx', 'py']);
+   const span = inX * 2;
++  const turnedFrom = m.vertexCount;
+   const count = Math.round(span / g.pitch);
+   const T = g.turn / 2;
+   const H = under - foot;
+@@ -182,6 +189,7 @@ export function balustradeMesh(seed, size, g, look, level) {
+     lathe(m, level === 0 ? profile : [profile[0], profile[3], profile[4], profile[6]], level === 0 ? 6 : 4, (p) => tone()([p[0] + x, p[1], p[2]]));
+     for (let v = from * 3; v < m.P.length; v += 3) m.P[v] += x;
+   }
++  grainUp(m, [...up, [turnedFrom, m.vertexCount]]);
+   // Collision: posts, rails and each baluster (rounds pass between, players don't).
+   m.boxes = [[-X, 0, -D, 0.02 - inX, h, D], [inX - 0.02, 0, -D, X, h, D], [-inX, 0, -D * 0.6, inX, foot, D * 0.6], [-inX, under, -D * 0.92, inX, h, D * 0.92]];
+   for (let i = 0; i < count; i++) {
+@@ -190,3 +198,188 @@ export function balustradeMesh(seed, size, g, look, level) {
+   }
+   return m;
+ }
++
++/** The detail picture's coordinates of a piece whose corners in `runs` (from, to) are upright timber: the grain runs up them. */
++function grainUp(m, runs) {
++  m.detail = [];
++  for (let v = 0; v < m.vertexCount; v++) {
++    const [u, w] = detailCoords(m.P[v * 3], m.P[v * 3 + 1], m.P[v * 3 + 2], [m.N[v * 3], m.N[v * 3 + 1], m.N[v * 3 + 2]]);
++    m.detail.push(...(runs.some(([a, b]) => v >= a && v < b) ? [w, u] : [u, w]));
++  }
++}
++
++/** Bindings: mostly paper, vellum and light leather, so that somebody in dark clothes stands out before a wall of them. */
++const BINDINGS = ['#d6c69c', '#c9b384', '#bb9c68', '#d0bc96', '#ac8250', '#c2a878', '#9a6a40', '#8a4a34', '#6f7450', '#5c6470'];
++
++/**
++ * A wall bookcase as high as a storey: a panelled base, open shelves full of books in light bindings, a stepped cornice.
++ * Its back is flat, at -Z. Settings `g`: `bays`, `shelves`, `base` (the panelled base's height, m), `fill` (share of a
++ * shelf that holds books).
++ */
++export function bookwallMesh(seed, size, g, look, level) {
++  const [w, h, d] = size;
++  const m = new Mesh();
++  const r = rng(seed);
++  const n = noise3(seed);
++  const wood = hex(look.wood);
++  const tone = (k = 1) => (p) => scale3(wood, k * groundShade(p[1], 0.3, 0.75) * (0.9 + 0.16 * clamp01(n(p[0] * 3, p[1] * 1.2, p[2] * 6) * 0.5 + 0.5)));
++  const up = [];
++  const upright = (draw) => { const from = m.vertexCount; draw(); up.push([from, m.vertexCount]); };
++  const X = w / 2;
++  const back = -d / 2;
++  const front = d / 2 - 0.1;
++  const deep = front - 0.03;
++  const [post, plinth, cornice] = [0.09, 0.14, 0.24];
++  const top = h - cornice;
++  // Base with raised panels, a moulded shelf over it, the cornice in two steps, the back in shadow.
++  box(m, [-X + 0.02, 0, back], [X - 0.02, plinth, d / 2 - 0.02], tone(0.8), ['ny', 'nz']);
++  box(m, [-X + 0.04, plinth, back], [X - 0.04, g.base, front + 0.03], tone(0.95), ['ny', 'py', 'nz']);
++  box(m, [-X + 0.01, g.base, back], [X - 0.01, g.base + 0.05, d / 2 - 0.02], tone(1.15), level === 2 ? ['nz', 'ny'] : ['nz']);
++  box(m, [-X + 0.03, top, back], [X - 0.03, top + 0.12, front + 0.04], tone(1), ['nz', 'py']);
++  box(m, [-X, top + 0.12, back], [X, h, d / 2], tone(1.12), ['nz']);
++  quadN(m, [-X + 0.06, g.base, back + 0.05], [X - 0.06, g.base, back + 0.05], [X - 0.06, top, back + 0.05], [-X + 0.06, top, back + 0.05], [0, 0, 1], scale3(wood, 0.28));
++  const pitch = (w - 0.08 - post) / g.bays;
++  const x0 = -X + 0.04;
++  for (let b = 0; b <= g.bays; b++) {
++    const x = x0 + b * pitch;
++    upright(() => box(m, [x, g.base + 0.05, back], [x + post, top, front + (level ? 0 : 0.012)], tone(1.02), ['ny', 'py', 'nz']));
++  }
++  const rise = (top - g.base - 0.05) / g.shelves;
++  for (let b = 0; b < g.bays; b++) {
++    const a = x0 + b * pitch + post;
++    const z = x0 + (b + 1) * pitch;
++    if (level < 2) {
++      const f = front + 0.03;
++      const [ya, yb, e] = [plinth + 0.09, g.base - 0.08, 0.05];
++      const O = [[a, ya], [z, ya], [z, yb], [a, yb]];
++      const I = [[a + e, ya + e], [z - e, ya + e], [z - e, yb - e], [a + e, yb - e]];
++      for (let k = 0; k < 4; k++) quadN(m, [...O[k], f + 0.002], [...O[(k + 1) % 4], f + 0.002], [...I[(k + 1) % 4], f + 0.02], [...I[k], f + 0.02], [0, 0, 1], tone(k === 0 ? 1.3 : k === 2 ? 0.6 : 0.85));
++      quadN(m, ...I.map(([x, y]) => [x, y, f + 0.02]), [0, 0, 1], tone(1.08));
++    }
++    for (let s = 0; s < g.shelves; s++) {
++      const y = g.base + 0.05 + s * rise;
++      if (s > 0) box(m, [a, y - 0.035, level === 2 ? deep - 0.02 : back + 0.05], [z, y, front], tone(1.1), ['px', 'nx', 'nz', ...(level === 2 ? ['py', 'ny'] : [])]);
++      if (level === 2) {
++        const mid = (a + z) / 2;
++        for (const [p, q] of [[a, mid], [mid, z]]) quadN(m, [p, y, deep - 0.03], [q, y, deep - 0.03], [q, y + rise * 0.74, deep - 0.03], [p, y + rise * 0.74, deep - 0.03], [0, 0, 1], scale3(hex(BINDINGS[Math.floor(r.next() * 6)]), 0.72 + 0.1 * r.next()));
++        continue;
++      }
++      const end = a + (z - a) * Math.min(1, g.fill + r.next() * (1 - g.fill) * 1.6);
++      const wide = level === 0 ? 0.085 : 0.3;
++      let set = null;
++      for (let x = a + 0.006; x < end - 0.03;) {
++        // Sets of one binding stand together.
++        if (!set || r.next() < 0.3) set = { c: hex(BINDINGS[Math.floor(r.next() ** 1.4 * BINDINGS.length)]), t: 0.62 + r.next() * 0.24, w: wide * (0.7 + r.next() * 0.65), gilt: r.next() < 0.6 };
++        const wd = Math.min(end - x, set.w);
++        const hh = rise * (set.t + r.next() * 0.03);
++        const zf = deep - 0.015 - r.next() * 0.03;
++        const c = scale3(set.c, 0.82 + r.next() * 0.26);
++        const q = [x, x + wd - (level ? 0.012 : 0.006)];
++        // The spine is lighter up its middle, so a row reads as round backs.
++        quadN(m, [q[0], y, zf], [q[1], y, zf], [q[1], y + hh, zf], [q[0], y + hh, zf], [0, 0, 1], (p) => scale3(c, (p[0] > q[0] + 0.001 ? 0.62 : 1.05) * (p[1] > y + 0.01 ? 1 : 0.8)));
++        if (level === 0) {
++          if (y + hh < 1.75) quadN(m, [q[0], y + hh, zf], [q[1], y + hh, zf], [q[1], y + hh, zf - 0.16], [q[0], y + hh, zf - 0.16], [0, 1, 0], scale3(hex('#cbbd98'), 0.7));
++          if (set.gilt && wd > 0.05) quadN(m, [q[0], y + hh * 0.72, zf + 0.004], [q[1], y + hh * 0.72, zf + 0.004], [q[1], y + hh * 0.83, zf + 0.004], [q[0], y + hh * 0.83, zf + 0.004], [0, 0, 1], scale3(c, 0.45));
++        }
++        x += wd;
++      }
++    }
++  }
++  grainUp(m, up);
++  m.boxes = [[-X, 0, -d / 2, X, h, d / 2]];
++  return m;
++}
++
++/** A library ladder leaning on a bookcase: its foot at +Z on two small wheels, its head at -Z with hooks for the rail. */
++export function libraryLadderMesh(seed, size, g, look, level) {
++  const [w, h, d] = size;
++  const m = new Mesh();
++  const wood = hex(look.wood);
++  const brass = hex(look.brass);
++  const X = w / 2;
++  const tone = (k = 1) => (p) => scale3(wood, k * groundShade(p[1], 0.3, 0.8));
++  const at = (t) => [0.05 + (h - 0.1) * t, d / 2 - 0.09 - (d - 0.16) * t];
++  const beam = (x0, x1, t0, t1, deep, c) => {
++    const [[y0, z0], [y1, z1]] = [at(t0), at(t1)];
++    const P = (x, y, z, k) => [x, y, z + k * deep];
++    for (const s of [-1, 1]) quadN(m, P(x0, y0, z0, s), P(x1, y0, z0, s), P(x1, y1, z1, s), P(x0, y1, z1, s), [0, 0, s], c);
++    for (const [x, s] of [[x0, -1], [x1, 1]]) quadN(m, P(x, y0, z0, -1), P(x, y0, z0, 1), P(x, y1, z1, 1), P(x, y1, z1, -1), [s, 0, 0], c);
++  };
++  beam(-X, -X + 0.045, 0, 1, 0.045, tone());
++  beam(X - 0.045, X, 0, 1, 0.045, tone());
++  grainUp(m, []);
++  const runs = [[0, m.vertexCount]];
++  for (let i = 1; i <= g.steps; i++) {
++    const [y, z] = at(i / (g.steps + 0.7));
++    box(m, [-X + 0.04, y - 0.015, z - 0.06], [X - 0.04, y + 0.015, z + 0.075], tone(1.15), level === 2 ? ['px', 'nx', 'nz', 'ny'] : ['px', 'nx']);
++  }
++  if (level === 0) for (const s of [-1, 1]) {
++    const x = s * (X - 0.022);
++    box(m, [x - 0.02, 0, d / 2 - 0.11], [x + 0.02, 0.09, d / 2], scale3(brass, 0.5), []);
++    box(m, [x - 0.018, h - 0.1, -d / 2], [x + 0.018, h, -d / 2 + 0.05], brass, []);
++  }
++  grainUp(m, runs);
++  return m;
++}
++
++/**
++ * A great chandelier: two iron rings on straps from one hook, candles on dishes round both, a spike below. It stands on its
++ * spike's tip like every piece on y = 0. Its flames shine at night (`lit`: the family's `panes`).
++ */
++export function manorChandelierMesh(seed, size, g, look, level) {
++  const [w, h] = size;
++  const m = new Mesh();
++  const r = rng(seed);
++  const iron = hex(look.iron);
++  const wax = hex('#e6d9b8');
++  const seg = [16, 8, 8][level];
++  const R = w / 2;
++  const [Y0, Y1] = [0.42, 0.98];
++  const tone = (k = 1) => (p, nn) => scale3(iron, k * (nn && nn[1] > 0.5 ? 1.35 : 0.9 + 0.12 * Math.sin(p[0] * 5 + p[2] * 3)));
++  const ring = (rad, y, tall, thick) => {
++    for (let i = 0; i < seg; i++) {
++      const [a, b] = [(i / seg) * Math.PI * 2, ((i + 1) / seg) * Math.PI * 2];
++      const P = (q, k, yy) => [Math.cos(q) * k, yy, Math.sin(q) * k];
++      const mid = [Math.cos((a + b) / 2), 0, Math.sin((a + b) / 2)];
++      quadN(m, P(a, rad, y), P(b, rad, y), P(b, rad, y + tall), P(a, rad, y + tall), mid, tone());
++      quadN(m, P(a, rad - thick, y), P(b, rad - thick, y), P(b, rad - thick, y + tall), P(a, rad - thick, y + tall), mid.map((v) => -v), tone(0.8));
++      if (level < 2) for (const [yy, s] of level === 0 ? [[y, -1], [y + tall, 1]] : [[y, -1]]) quadN(m, P(a, rad, yy), P(b, rad, yy), P(b, rad - thick, yy), P(a, rad - thick, yy), [0, s, 0], tone());
++    }
++  };
++  const dish = 0.085;
++  ring(R, Y0, 0.13, 0.05);
++  ring(R * 0.52, Y1, 0.1, 0.04);
++  const t = 0.028;
++  for (let i = 0; i < 4; i++) {
++    const a = (i / 4) * Math.PI * 2 + Math.PI / 8;
++    const [c, s] = [Math.cos(a), Math.sin(a)];
++    const P = (k, y) => [c * k, y, s * k];
++    bar(m, P(0.06, Y0 + 0.06), P(R - 0.03, Y0 + 0.06), t * 1.4, tone(0.9));
++    bar(m, P(R - 0.03, Y0 + 0.1), P(R * 0.52 - 0.02, Y1 + 0.05), t, tone(0.9));
++    bar(m, P(R * 0.52 - 0.02, Y1 + 0.05), P(0.04, h - 0.2), t, tone(0.9));
++  }
++  lathe(m, [[0.005, 0], [0.07, 0.2], [0.13, 0.3], [0.1, 0.42], [0.05, 0.55], [0.05, h - 0.28], [0.09, h - 0.2], [0.03, h - 0.08], [0.03, h]].filter((_, i) => level === 0 || i % 2 === 0), [8, 5, 4][level], tone());
++  const candle = (x, y, z) => {
++    const tall = 0.17 + r.next() * 0.08;
++    const c = level === 2 ? 0.03 : 0.024;
++    if (level === 0) for (const s of [1, -1]) {
++      const ids = Array.from({ length: 5 }, (_, i) => { const a = (i / 5) * Math.PI * 2; return [x + Math.cos(a) * dish * 0.95, y + (s > 0 ? 0.03 : 0.028), z + Math.sin(a) * dish * 0.95]; });
++      for (let i = 1; i < 4; i++) triN(m, ids[0], ids[i], ids[i + 1], [0, s, 0], tone(1.1)([0, 0, 0]));
++    }
++    box(m, [x - c, y + 0.02, z - c], [x + c, y + tall, z + c], (p) => scale3(wax, p[1] > y + 0.1 ? 1 : 0.72), level === 0 ? ['ny'] : ['ny', 'py']);
++    // The flame: a slim pyramid.
++    const [f1, f2] = [y + tall, y + tall + 0.12];
++    const k = 0.022;
++    const E = [0, 1, 2].map((i) => [x + k * Math.cos(i * 2.0944), f1, z + k * Math.sin(i * 2.0944)]);
++    for (let i = 0; i < 3; i++) {
++      const [p, q] = [E[i], E[(i + 1) % 3]];
++      const out = [p[0] + q[0] - 2 * x, 0, p[2] + q[2] - 2 * z];
++      lit(m, [p, q, [x, f2, z]], norm(out), hex('#ffc070'), 1);
++    }
++  };
++  for (const [count, rad, y, turn] of [[g.candles, R - dish, Y0 + 0.13, 0.5], [g.candles / 2, R * 0.52 - 0.02, Y1 + 0.1, 0]]) for (let i = 0; i < count; i++) {
++    const a = ((i + turn) / count) * Math.PI * 2;
++    candle(Math.cos(a) * rad, y, Math.sin(a) * rad);
++  }
++  return m;
++}
+diff --git a/tools/content/kitprops.mjs b/tools/content/kitprops.mjs
+index 936908ed6..e68985ba0 100644
+--- a/tools/content/kitprops.mjs
++++ b/tools/content/kitprops.mjs
+@@ -85,7 +85,7 @@ import { hopperwagonMesh, passengerMesh, trackMesh } from './kit/wagons.mjs';
+ import { containercarMesh, dieselMesh, lightwagonMesh, metrocarMesh, tankcarMesh, tramMesh } from './kit/stock.mjs';
+ import { domeArchMesh, domeCapMesh, domeDrumMesh, domeMesh, domePanelMesh, domeTrimMesh } from './kit/dome.mjs';
+ import { setMesh } from './kit/set.mjs';
+-import { balustradeMesh, pointedWindowMesh } from './kit/manor.mjs';
++import { balustradeMesh, bookwallMesh, libraryLadderMesh, manorChandelierMesh, pointedWindowMesh } from './kit/manor.mjs';
+ import { buttressRootMesh, templePanelMesh } from './kit/rainforest.mjs';
+ import { pottedMesh } from './kit/potted.mjs';
+ import { bedsteadMesh, bunkBedMesh, crewBunkMesh, drawersMesh } from './kit/bedroom.mjs';
+@@ -106,7 +106,7 @@ const OUT = 'packages/client/public/kit';
+ const SHARED = 'packages/shared/src/content/kitProps.generated.ts';
+ 
+ /** Generator kinds and what makes each. */
+-export const KINDS = { buttressroot: buttressRootMesh, templepanel: templePanelMesh, pointedwindow: pointedWindowMesh, balustrade: balustradeMesh, pipebend: pipeBendMesh, planet: planetMesh, easychair: easyChairMesh, taskchair: taskChairMesh, frametable: frameTableMesh, ovaltable: ovalTableMesh, joinersbench: joinersBenchMesh, cupboard: cupboardMesh, hungshelf: hungShelfMesh, roombin: roomBinMesh, madebed: madeBedMesh, madebunk: madeBunkMesh, cornerlounge: cornerLoungeMesh, shelfcase: shelfCaseMesh, woodchair: woodChairMesh, writingdesk: writingDeskMesh, rubble: rubbleMesh, brickrubble: brickRubbleMesh, castblock: castBlockMesh, brokenbarrier: brokenBarrierMesh, stonealtar: stoneAltarMesh, stoutcolumn: stoutColumnMesh, hangingmoss: hangingMossMesh, television: televisionMesh, widerug: wideRugMesh, pail: pailMesh, cornerdesk: cornerDeskMesh, taverntable: tavernTableMesh, piperack: pipeRackMesh, oldbookcase: oldBookcaseMesh, fusiongenerator: generatorMesh, slopedskip: slopedSkipMesh, townskip: townSkipMesh, canisterrack: canisterRackMesh, stationtable: stationTableMesh, poleflag: poleFlagMesh, gravemound: graveMoundMesh, pumpkin: pumpkinMesh, roundshield: roundShieldMesh, stag: stagMesh, fox: foxMesh, blockwall: blockWallMesh, signpost: signpostMesh, tallcolumn: tallColumnMesh, wallpier: wallPierMesh, roundarch: roundArchMesh, rockspire: rockSpireMesh, timbersupport: timberSupportMesh, toilet: toiletMesh, basin: basinMesh, showerstall: showerMesh, sinkunit: sinkUnitMesh, bathtub: tubMesh, walltorch: wallTorchMesh, firebowl: fireBowlMesh, shortcolumn: shortColumnMesh, clusterpedestal: clusterPedestalMesh, stonepillar: stonePillarMesh, crossstone: crossStoneMesh, brokenstone: brokenStoneMesh, roundstone: roundStoneMesh, backedbench: backedBenchMesh, haybale: hayBaleMesh, baretree: bareTreeMesh, hungbanner: hungBannerMesh, trestletable: trestleTableMesh, carvedchair: carvedChairMesh, swordrack: swordRackMesh, opencoffin: openCoffinMesh, deskcomputer: deskComputerMesh, pottedplant: pottedPlantMesh, petrolcan: petrolCanMesh, wheeliebin: wheelieBinMesh, parasoltable: parasolMesh, gasbottle: gasBottleMesh, rucksack: rucksackMesh, standtorch: torchMesh, ironsheet: ironSheetMesh, forkedlog: forkedLogMesh, portradio: radioMesh, powderkeg: powderKegMesh, looseplanks: loosePlanksMesh, litcampfire: litCampfireMesh, firering: fireRingMesh, digshovel: shovelMesh, cookpot: cookPotMesh, desklamp: deskLampMesh, floorlamp: floorLampMesh, openshelf: openShelfMesh, columnplant: columnPlantMesh, leafyplant: leafyPlantMesh, kitchenunit: kitchenUnitMesh, slimoven: slimOvenMesh, slimfridge: slimFridgeMesh, clubsofa: clubSofaMesh, rolledsofa: rolledSofaMesh, barstool: barStoolMesh, roundbin: roundBinMesh, pedestaltable: pedestalTableMesh, glasschandelier: glassChandelierMesh, viewport: viewportMesh, itemstand: itemStandMesh, airlock: airlockMesh, hullsection: hullSectionMesh, hullcolumn: hullColumnMesh, pipecolumn: pipeColumnMesh, framework: frameworkMesh, hullwall: hullWallMesh, hulldoorway: hullDoorwayMesh, floorplate: floorPlateMesh, floorfan: floorFanMesh, floorlight: floorLightMesh, floorvent: floorVentMesh, cables: cablesMesh, platform: platformMesh, floorwindow: floorWindowMesh, lightglobe: lightGlobeMesh, terminal: terminalMesh, stationdesk: stationdeskMesh, standconsole: standconsoleMesh, wideconsole: wideconsoleMesh, computerbank: computerbankMesh, walldisplay: walldisplayMesh, globetable: globetableMesh, maptable: maptableMesh, powerunit: powerunitMesh, stationchair: stationchairMesh, supplychest: supplychestMesh, cargocrate: cargocrateMesh, canister: canisterMesh, oreskip: oreskipMesh, skytrain: skytrainMesh, guideway: guidewayMesh, skypylon: skypylonMesh, skypier: skypierMesh, guardframe: guardFrameMesh, floodmast: floodMastMesh, yardlamp: yardLampMesh, pallet: palletMesh, fueltank: fuelTankMesh, storagetank: storageTankMesh, watertower: waterTowerMesh, armytruck: armyTruckMesh, roadlight: roadLightMesh, trafficlight: trafficLightMesh, namesign: nameSignMesh, signgantry: signGantryMesh, powerline: powerLineMesh, crate: crateMesh, framed: framedCrateMesh, bin: binMesh, drum: drumMesh, carton: cartonMesh, fence: fenceMesh, railing: railingMesh, stonewall: laidWallMesh, barrier: barrierMesh, container: containerMesh, seat: seatMesh, shelf: shelfMesh, stall: stallMesh, counter: counterMesh, appliance: applianceMesh, bed: bedMesh, exportcase: exportCaseMesh, sign: signMesh, conveyor: conveyorMesh, freezer: freezerMesh, cart: cartMesh, bakery: bakeryMesh, checkout: checkoutMesh, chestfreezer: chestFreezerMesh, bottlereturn: bottleReturnMesh, produce: produceMesh, console: consoleMesh, valve: valveMesh, machine: machineMesh, windowmachine: windowMachineMesh, hopper: hopperMesh, tallhopper: tallHopperMesh, piston: pistonMesh, scanner: scannerMesh, lever: leverMesh, cog: cogMesh, glasspipe: glassPipeMesh, pipestub: pipeStubMesh, cone: coneMesh, anvil: anvilMesh, coolantpipe: coolantPipeMesh, pipejunction: pipeJunctionMesh, dome: domeMesh, domecap: domeCapMesh, domepanel: domePanelMesh, domedrum: domeDrumMesh, dometrim: domeTrimMesh, domearch: domeArchMesh, door: doorMesh, archleaves: archLeavesMesh, spire: spireMesh, deskhutch: deskHutchMesh, closet: closetMesh, closetfront: closetFrontMesh, deskpair: deskPairMesh, closetpair: closetPairMesh, sinkmirror: sinkMirrorMesh, wallmirror: wallMirrorMesh, cairn: cairnMesh, chainpost: chainPostMesh, pier: pierMesh, fieldwall: fieldWallMesh, bannerpost: bannerPostMesh, marker: markerMesh, stonebench: stoneBenchMesh, islandbed: islandBedMesh, guardpost: guardPostMesh, volleynet: volleyNetMesh, court: courtMesh, awning: awningMesh, bollard: bollardMesh, bikerack: bikeRackMesh, mailbox: mailboxMesh, newsbox: newsBoxMesh, busstop: busStopMesh, spool: spoolMesh, chainlink: chainlinkMesh, tenniscourt: tennisCourtMesh, chalkboard: chalkboardMesh, screen: screenMesh, noticeboard: noticeBoardMesh, schooldesks: schoolDesksMesh, pennants: pennantMesh, clockface: clockFaceMesh, pew: pewMesh, stainedglass: stainedGlassMesh, altar: altarMesh, organ: organMesh, crest: crestMesh, trophycase: trophyCaseMesh, honours: honoursMesh, vaultbay: vaultBayMesh, bleacher: bleacherMesh, courtlines: courtLinesMesh, hoop: hoopMesh, poollanes: poolLanesMesh, fittings: fittingsMesh, timberceiling: timberCeilingMesh, arcade: arcadeMesh, messtable: messTableMesh, servingline: servingLineMesh, drinkstation: drinkStationMesh, lectern: lecternMesh, bellstand: bellStandMesh, chandelier: chandelierMesh, flagrow: flagRowMesh, fireplace: fireplaceMesh, panelwindow: panelWindowMesh, walkindoor: walkInDoorMesh, facetroof: facetRoofMesh, roundroof: roundRoofMesh, ridgeroof: ridgeRoofMesh, press: pressMesh, globe: globeMesh, rug: rugMesh, lantern: lanternMesh, leaded: leadedMesh, parabolaarch: parabolaArchMesh, bird: birdMesh, plankcrate: plankCrateMesh, cratestack: crateStackMesh, armycrate: armyCrateMesh, ammocrates: ammoCratesMesh, castbarrier: castBarrierMesh, waterbarrier: waterBarrierMesh, set: setMesh, schoolfittings: schoolFittingsMesh, potted: pottedMesh, gravestones: gravestonesMesh, obelisk: obeliskMesh, flagpole: flagpoleMesh, gatewaysign: gatewaySignMesh, pot: potMesh, brokenpot: brokenPotMesh, barrel: barrelMesh, shelter: shelterMesh, campfire: campfireMesh, smallplant: smallPlantMesh, tinlantern: tinLanternMesh, polebanner: bannerMesh, leanto: leanToMesh, coins: coinsMesh, coinbag: coinBagMesh, skull: skullMesh, candles: candlesMesh, coffin: coffinMesh, chest: chestMesh, stump: stumpMesh, log: logMesh, longtent: longTentMesh, handcart: handCartMesh, rowboat: rowboatMesh, fountain: fountainMesh, lamppost: lampPostMesh, lanternpost: lanternPostMesh, locomotive: locomotiveMesh, passenger: passengerMesh, hopperwagon: hopperwagonMesh, railtrack: trackMesh, containercar: containercarMesh, tankcar: tankcarMesh, lightwagon: lightwagonMesh, diesel: dieselMesh, metrocar: metrocarMesh, tram: tramMesh, flatwagon: flatwagonMesh, bedstead: bedsteadMesh, bunkbed: bunkBedMesh, drawers: drawersMesh, crewbunk: crewBunkMesh, coatrack: coatRackMesh, homefire: homeFireMesh, palm: palmMesh, bottlecrate: bottleCrateMesh, speaker: speakerMesh, roundrug: roundRugMesh, longtable: longTableMesh, opencarton: openCartonMesh, firstaid: firstAidMesh, parkingrow: parkingRowMesh, fountaincorner: fountainCornerMesh, classstone: classStoneMesh, mulchbed: mulchBedMesh, doorleaf: doorLeafMesh, doorhardware: doorHardwareMesh, rangehood: rangeHoodMesh, washstation: washStationMesh, prepthings: prepThingsMesh, coldroom: coldRoomMesh, deliverycorner: deliveryMesh, fieldgun: fieldGunMesh, chainpad: chainPadMesh, classbed: classBedMesh, lawnmonument: lawnMonumentMesh };
++export const KINDS = { buttressroot: buttressRootMesh, templepanel: templePanelMesh, pointedwindow: pointedWindowMesh, balustrade: balustradeMesh, bookwall: bookwallMesh, libraryladder: libraryLadderMesh, manorchandelier: manorChandelierMesh, pipebend: pipeBendMesh, planet: planetMesh, easychair: easyChairMesh, taskchair: taskChairMesh, frametable: frameTableMesh, ovaltable: ovalTableMesh, joinersbench: joinersBenchMesh, cupboard: cupboardMesh, hungshelf: hungShelfMesh, roombin: roomBinMesh, madebed: madeBedMesh, madebunk: madeBunkMesh, cornerlounge: cornerLoungeMesh, shelfcase: shelfCaseMesh, woodchair: woodChairMesh, writingdesk: writingDeskMesh, rubble: rubbleMesh, brickrubble: brickRubbleMesh, castblock: castBlockMesh, brokenbarrier: brokenBarrierMesh, stonealtar: stoneAltarMesh, stoutcolumn: stoutColumnMesh, hangingmoss: hangingMossMesh, television: televisionMesh, widerug: wideRugMesh, pail: pailMesh, cornerdesk: cornerDeskMesh, taverntable: tavernTableMesh, piperack: pipeRackMesh, oldbookcase: oldBookcaseMesh, fusiongenerator: generatorMesh, slopedskip: slopedSkipMesh, townskip: townSkipMesh, canisterrack: canisterRackMesh, stationtable: stationTableMesh, poleflag: poleFlagMesh, gravemound: graveMoundMesh, pumpkin: pumpkinMesh, roundshield: roundShieldMesh, stag: stagMesh, fox: foxMesh, blockwall: blockWallMesh, signpost: signpostMesh, tallcolumn: tallColumnMesh, wallpier: wallPierMesh, roundarch: roundArchMesh, rockspire: rockSpireMesh, timbersupport: timberSupportMesh, toilet: toiletMesh, basin: basinMesh, showerstall: showerMesh, sinkunit: sinkUnitMesh, bathtub: tubMesh, walltorch: wallTorchMesh, firebowl: fireBowlMesh, shortcolumn: shortColumnMesh, clusterpedestal: clusterPedestalMesh, stonepillar: stonePillarMesh, crossstone: crossStoneMesh, brokenstone: brokenStoneMesh, roundstone: roundStoneMesh, backedbench: backedBenchMesh, haybale: hayBaleMesh, baretree: bareTreeMesh, hungbanner: hungBannerMesh, trestletable: trestleTableMesh, carvedchair: carvedChairMesh, swordrack: swordRackMesh, opencoffin: openCoffinMesh, deskcomputer: deskComputerMesh, pottedplant: pottedPlantMesh, petrolcan: petrolCanMesh, wheeliebin: wheelieBinMesh, parasoltable: parasolMesh, gasbottle: gasBottleMesh, rucksack: rucksackMesh, standtorch: torchMesh, ironsheet: ironSheetMesh, forkedlog: forkedLogMesh, portradio: radioMesh, powderkeg: powderKegMesh, looseplanks: loosePlanksMesh, litcampfire: litCampfireMesh, firering: fireRingMesh, digshovel: shovelMesh, cookpot: cookPotMesh, desklamp: deskLampMesh, floorlamp: floorLampMesh, openshelf: openShelfMesh, columnplant: columnPlantMesh, leafyplant: leafyPlantMesh, kitchenunit: kitchenUnitMesh, slimoven: slimOvenMesh, slimfridge: slimFridgeMesh, clubsofa: clubSofaMesh, rolledsofa: rolledSofaMesh, barstool: barStoolMesh, roundbin: roundBinMesh, pedestaltable: pedestalTableMesh, glasschandelier: glassChandelierMesh, viewport: viewportMesh, itemstand: itemStandMesh, airlock: airlockMesh, hullsection: hullSectionMesh, hullcolumn: hullColumnMesh, pipecolumn: pipeColumnMesh, framework: frameworkMesh, hullwall: hullWallMesh, hulldoorway: hullDoorwayMesh, floorplate: floorPlateMesh, floorfan: floorFanMesh, floorlight: floorLightMesh, floorvent: floorVentMesh, cables: cablesMesh, platform: platformMesh, floorwindow: floorWindowMesh, lightglobe: lightGlobeMesh, terminal: terminalMesh, stationdesk: stationdeskMesh, standconsole: standconsoleMesh, wideconsole: wideconsoleMesh, computerbank: computerbankMesh, walldisplay: walldisplayMesh, globetable: globetableMesh, maptable: maptableMesh, powerunit: powerunitMesh, stationchair: stationchairMesh, supplychest: supplychestMesh, cargocrate: cargocrateMesh, canister: canisterMesh, oreskip: oreskipMesh, skytrain: skytrainMesh, guideway: guidewayMesh, skypylon: skypylonMesh, skypier: skypierMesh, guardframe: guardFrameMesh, floodmast: floodMastMesh, yardlamp: yardLampMesh, pallet: palletMesh, fueltank: fuelTankMesh, storagetank: storageTankMesh, watertower: waterTowerMesh, armytruck: armyTruckMesh, roadlight: roadLightMesh, trafficlight: trafficLightMesh, namesign: nameSignMesh, signgantry: signGantryMesh, powerline: powerLineMesh, crate: crateMesh, framed: framedCrateMesh, bin: binMesh, drum: drumMesh, carton: cartonMesh, fence: fenceMesh, railing: railingMesh, stonewall: laidWallMesh, barrier: barrierMesh, container: containerMesh, seat: seatMesh, shelf: shelfMesh, stall: stallMesh, counter: counterMesh, appliance: applianceMesh, bed: bedMesh, exportcase: exportCaseMesh, sign: signMesh, conveyor: conveyorMesh, freezer: freezerMesh, cart: cartMesh, bakery: bakeryMesh, checkout: checkoutMesh, chestfreezer: chestFreezerMesh, bottlereturn: bottleReturnMesh, produce: produceMesh, console: consoleMesh, valve: valveMesh, machine: machineMesh, windowmachine: windowMachineMesh, hopper: hopperMesh, tallhopper: tallHopperMesh, piston: pistonMesh, scanner: scannerMesh, lever: leverMesh, cog: cogMesh, glasspipe: glassPipeMesh, pipestub: pipeStubMesh, cone: coneMesh, anvil: anvilMesh, coolantpipe: coolantPipeMesh, pipejunction: pipeJunctionMesh, dome: domeMesh, domecap: domeCapMesh, domepanel: domePanelMesh, domedrum: domeDrumMesh, dometrim: domeTrimMesh, domearch: domeArchMesh, door: doorMesh, archleaves: archLeavesMesh, spire: spireMesh, deskhutch: deskHutchMesh, closet: closetMesh, closetfront: closetFrontMesh, deskpair: deskPairMesh, closetpair: closetPairMesh, sinkmirror: sinkMirrorMesh, wallmirror: wallMirrorMesh, cairn: cairnMesh, chainpost: chainPostMesh, pier: pierMesh, fieldwall: fieldWallMesh, bannerpost: bannerPostMesh, marker: markerMesh, stonebench: stoneBenchMesh, islandbed: islandBedMesh, guardpost: guardPostMesh, volleynet: volleyNetMesh, court: courtMesh, awning: awningMesh, bollard: bollardMesh, bikerack: bikeRackMesh, mailbox: mailboxMesh, newsbox: newsBoxMesh, busstop: busStopMesh, spool: spoolMesh, chainlink: chainlinkMesh, tenniscourt: tennisCourtMesh, chalkboard: chalkboardMesh, screen: screenMesh, noticeboard: noticeBoardMesh, schooldesks: schoolDesksMesh, pennants: pennantMesh, clockface: clockFaceMesh, pew: pewMesh, stainedglass: stainedGlassMesh, altar: altarMesh, organ: organMesh, crest: crestMesh, trophycase: trophyCaseMesh, honours: honoursMesh, vaultbay: vaultBayMesh, bleacher: bleacherMesh, courtlines: courtLinesMesh, hoop: hoopMesh, poollanes: poolLanesMesh, fittings: fittingsMesh, timberceiling: timberCeilingMesh, arcade: arcadeMesh, messtable: messTableMesh, servingline: servingLineMesh, drinkstation: drinkStationMesh, lectern: lecternMesh, bellstand: bellStandMesh, chandelier: chandelierMesh, flagrow: flagRowMesh, fireplace: fireplaceMesh, panelwindow: panelWindowMesh, walkindoor: walkInDoorMesh, facetroof: facetRoofMesh, roundroof: roundRoofMesh, ridgeroof: ridgeRoofMesh, press: pressMesh, globe: globeMesh, rug: rugMesh, lantern: lanternMesh, leaded: leadedMesh, parabolaarch: parabolaArchMesh, bird: birdMesh, plankcrate: plankCrateMesh, cratestack: crateStackMesh, armycrate: armyCrateMesh, ammocrates: ammoCratesMesh, castbarrier: castBarrierMesh, waterbarrier: waterBarrierMesh, set: setMesh, schoolfittings: schoolFittingsMesh, potted: pottedMesh, gravestones: gravestonesMesh, obelisk: obeliskMesh, flagpole: flagpoleMesh, gatewaysign: gatewaySignMesh, pot: potMesh, brokenpot: brokenPotMesh, barrel: barrelMesh, shelter: shelterMesh, campfire: campfireMesh, smallplant: smallPlantMesh, tinlantern: tinLanternMesh, polebanner: bannerMesh, leanto: leanToMesh, coins: coinsMesh, coinbag: coinBagMesh, skull: skullMesh, candles: candlesMesh, coffin: coffinMesh, chest: chestMesh, stump: stumpMesh, log: logMesh, longtent: longTentMesh, handcart: handCartMesh, rowboat: rowboatMesh, fountain: fountainMesh, lamppost: lampPostMesh, lanternpost: lanternPostMesh, locomotive: locomotiveMesh, passenger: passengerMesh, hopperwagon: hopperwagonMesh, railtrack: trackMesh, containercar: containercarMesh, tankcar: tankcarMesh, lightwagon: lightwagonMesh, diesel: dieselMesh, metrocar: metrocarMesh, tram: tramMesh, flatwagon: flatwagonMesh, bedstead: bedsteadMesh, bunkbed: bunkBedMesh, drawers: drawersMesh, crewbunk: crewBunkMesh, coatrack: coatRackMesh, homefire: homeFireMesh, palm: palmMesh, bottlecrate: bottleCrateMesh, speaker: speakerMesh, roundrug: roundRugMesh, longtable: longTableMesh, opencarton: openCartonMesh, firstaid: firstAidMesh, parkingrow: parkingRowMesh, fountaincorner: fountainCornerMesh, classstone: classStoneMesh, mulchbed: mulchBedMesh, doorleaf: doorLeafMesh, doorhardware: doorHardwareMesh, rangehood: rangeHoodMesh, washstation: washStationMesh, prepthings: prepThingsMesh, coldroom: coldRoomMesh, deliverycorner: deliveryMesh, fieldgun: fieldGunMesh, chainpad: chainPadMesh, classbed: classBedMesh, lawnmonument: lawnMonumentMesh };
+ const { num, int, str, bool, en, tup, arr, obj, map } = shape;
+ const ID = /^kit\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/;
+ const mm = (v) => Math.round(v * 1000) / 1000;
+diff --git a/tools/content/test/kitprops.test.mjs b/tools/content/test/kitprops.test.mjs
+index 2fda14e94..6d4c725be 100644
+--- a/tools/content/test/kitprops.test.mjs
++++ b/tools/content/test/kitprops.test.mjs
+@@ -30,7 +30,7 @@ describe('kit-prop generator', () => {
+ 
+   it('the content is valid', () => {
+     expect(problems).toEqual([]);
+-    expect(families.map((f) => f.id).sort()).toEqual(['kit.appliance.freezer_chest', 'kit.appliance.freezer_upright', 'kit.appliance.fridge', 'kit.appliance.stove', 'kit.appliance.washer', 'kit.barrier.block', 'kit.barrier.bollard', 'kit.barrier.concrete', 'kit.barrier.concrete_broken', 'kit.barrier.hazard_block', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.bed.double', 'kit.bedroom.bed_king', 'kit.bedroom.bed_single', 'kit.bedroom.bunk_bed', 'kit.bedroom.chest_drawers', 'kit.bedroom.crew_bunk', 'kit.bedroom.dresser', 'kit.bedroom.nightstand', 'kit.bin.waste', 'kit.board.chalk', 'kit.board.flags', 'kit.board.notice', 'kit.board.pennants', 'kit.board.screen', 'kit.bookcase.double', 'kit.bookcase.double_tall', 'kit.bookcase.press', 'kit.bookcase.press_tall', 'kit.bookcase.tall', 'kit.bookcase.wide', 'kit.booth.guard_post', 'kit.box.carton', 'kit.cabinet.closet', 'kit.cabinet.closet_front', 'kit.cabinet.closet_front_pair', 'kit.cabinet.kitchen', 'kit.cabinet.media', 'kit.cabinet.mirror_wall', 'kit.cabinet.organ', 'kit.cabinet.sink_mirror', 'kit.cabinet.trophy', 'kit.camp.awning', 'kit.camp.banner', 'kit.camp.cart', 'kit.camp.fire', 'kit.camp.frame', 'kit.camp.lantern', 'kit.camp.log', 'kit.camp.rowboat', 'kit.camp.shelter', 'kit.camp.stump', 'kit.camp.tent_long', 'kit.campus.chain_pad', 'kit.campus.field_gun', 'kit.console.panel', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.dry_58', 'kit.container.open_doors', 'kit.container.shipping', 'kit.container.shipping_40', 'kit.container.site_office', 'kit.conveyor.belt', 'kit.crate.ammo_ww2', 'kit.crate.army', 'kit.crate.bin', 'kit.crate.cargo', 'kit.crate.cargo_cube', 'kit.crate.cargo_low', 'kit.crate.cargo_stack', 'kit.crate.factory', 'kit.crate.factory_long', 'kit.crate.framed', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.depot.flatbed_truck', 'kit.depot.floodlight_mast', 'kit.depot.fuel_tank', 'kit.depot.guard_frame', 'kit.depot.guard_frame_high', 'kit.depot.pallet', 'kit.depot.storage_tank', 'kit.depot.supply_truck', 'kit.depot.water_tower', 'kit.depot.yard_lamp', 'kit.dome.arch_2way', 'kit.dome.arch_3way', 'kit.dome.arch_4way', 'kit.dome.cap', 'kit.dome.closed_12', 'kit.dome.closed_8', 'kit.dome.drum_arch', 'kit.dome.drum_solid', 'kit.dome.drum_window', 'kit.dome.hall_12', 'kit.dome.hall_8', 'kit.dome.hall_ruin_12', 'kit.dome.panel_12', 'kit.dome.panel_12_broken', 'kit.dome.panel_12_window', 'kit.dome.panel_4', 'kit.dome.panel_4_broken', 'kit.dome.panel_4_window', 'kit.dome.panel_6', 'kit.dome.panel_6_broken', 'kit.dome.panel_6_window', 'kit.dome.panel_8', 'kit.dome.panel_8_broken', 'kit.dome.panel_8_window', 'kit.dome.ruin_12', 'kit.dome.ruin_8', 'kit.dome.trim_bottom', 'kit.dome.trim_middle', 'kit.dome.trim_top', 'kit.dome.whole_12', 'kit.dome.whole_8', 'kit.door.arched_leaves', 'kit.door.leaf_chapel', 'kit.door.leaf_dorm', 'kit.door.leaf_entrance', 'kit.door.leaf_gothic', 'kit.door.leaf_gym', 'kit.door.leaf_panel', 'kit.door.leaf_utility', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.door.painted', 'kit.door.painted_open', 'kit.door.walk_in', 'kit.drum.steel', 'kit.drum.steel_open', 'kit.fence.board', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.palisade', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.fence.stair_rail', 'kit.fence.tennis_court', 'kit.fence.town', 'kit.garden.arch_round', 'kit.garden.buttress', 'kit.garden.column_round', 'kit.garden.moss_hanging', 'kit.garden.rock_spire', 'kit.garden.rubble', 'kit.garden.rubble_brick', 'kit.garden.signpost', 'kit.garden.statue_fox', 'kit.garden.statue_stag', 'kit.garden.timber_support', 'kit.garden.wall_arched', 'kit.garden.wall_broken', 'kit.garden.wall_half', 'kit.garden.wall_hole', 'kit.garden.wall_whole', 'kit.hall.altar_stone', 'kit.hall.banner_hung', 'kit.hall.bare_tree', 'kit.hall.bench_backed', 'kit.hall.cask_tall', 'kit.hall.chair_carved', 'kit.hall.coffin_open', 'kit.hall.column_short', 'kit.hall.column_stout', 'kit.hall.crate', 'kit.hall.cross_stone', 'kit.hall.desk_computer', 'kit.hall.fire_bowl', 'kit.hall.hay_bale', 'kit.hall.headstone_broken', 'kit.hall.headstone_round', 'kit.hall.pedestal_cluster', 'kit.hall.pillar_stone', 'kit.hall.sword_rack', 'kit.hall.table_tavern', 'kit.hall.table_trestle', 'kit.hall.wall_torch', 'kit.hall.wood_fire', 'kit.hardware.knob', 'kit.hardware.lever', 'kit.hardware.pull', 'kit.hardware.push_bar', 'kit.hardware.ring', 'kit.hardware.straps', 'kit.hardware.straps_chapel', 'kit.hardware.straps_gothic', 'kit.home.bottle_crate', 'kit.home.candles', 'kit.home.carton_open', 'kit.home.carton_tall', 'kit.home.coat_rack', 'kit.home.fireplace', 'kit.home.first_aid', 'kit.home.palm', 'kit.home.rug_round', 'kit.home.rug_round_large', 'kit.home.speaker', 'kit.home.table_long', 'kit.hopper.round', 'kit.hopper.tall', 'kit.house.bar_stool', 'kit.house.bar_stool_high', 'kit.house.bin_round', 'kit.house.chair', 'kit.house.chair_padded', 'kit.house.chandelier_glass', 'kit.house.club_chair', 'kit.house.club_sofa', 'kit.house.counter', 'kit.house.desk_corner', 'kit.house.desk_lamp', 'kit.house.floor_lamp', 'kit.house.fridge_slim', 'kit.house.larder', 'kit.house.oven_slim', 'kit.house.pail', 'kit.house.plant_column', 'kit.house.plant_leafy', 'kit.house.rug_wide', 'kit.house.shelf_open', 'kit.house.shelf_open_wide', 'kit.house.sofa_rolled', 'kit.house.table_oval', 'kit.house.table_pedestal', 'kit.house.tv', 'kit.house.washer', 'kit.hull.airlock', 'kit.hull.airlock_gate', 'kit.hull.airlock_shut', 'kit.hull.airlock_window', 'kit.hull.cables_floor', 'kit.hull.cables_hanging', 'kit.hull.cables_long', 'kit.hull.column', 'kit.hull.column_pipes', 'kit.hull.column_round', 'kit.hull.doorway', 'kit.hull.floor_fan', 'kit.hull.floor_light', 'kit.hull.floor_plate', 'kit.hull.floor_vent', 'kit.hull.floor_window', 'kit.hull.frame_module', 'kit.hull.globe', 'kit.hull.item_stand', 'kit.hull.platform_round', 'kit.hull.railing', 'kit.hull.section', 'kit.hull.truss', 'kit.hull.viewport', 'kit.hull.wall_banded', 'kit.hull.wall_ducts', 'kit.hull.wall_half', 'kit.hull.wall_low', 'kit.hull.wall_panelled', 'kit.hull.wall_ribbed', 'kit.hull.wall_window', 'kit.kitchen.cold_room', 'kit.kitchen.cook_line', 'kit.kitchen.delivery', 'kit.kitchen.prep_things', 'kit.kitchen.range_hood', 'kit.kitchen.wash_station', 'kit.lamp.chandelier_bowl', 'kit.lamp.lantern_hanging', 'kit.lamp.lantern_post', 'kit.lamp.post', 'kit.lamp.post_banner', 'kit.lamp.post_double', 'kit.library.globe', 'kit.library.rug', 'kit.library.runner', 'kit.machine.cog', 'kit.machine.heavy', 'kit.machine.lever', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.window', 'kit.manor.balustrade', 'kit.manor.window_pointed', 'kit.monument.bell_stand', 'kit.monument.bird', 'kit.monument.cairn', 'kit.monument.cairn_arch', 'kit.monument.chain_posts', 'kit.monument.class_bed', 'kit.monument.class_stone', 'kit.monument.flagpole', 'kit.monument.fountain', 'kit.monument.fountain_corner', 'kit.monument.headstones', 'kit.monument.island_bed', 'kit.monument.lawn_monument', 'kit.monument.marker', 'kit.monument.mulch_bed', 'kit.monument.obelisk', 'kit.oddments.bookcase_old', 'kit.oddments.canister_rack', 'kit.oddments.flag', 'kit.oddments.generator', 'kit.oddments.grave_mound', 'kit.oddments.pipe_rack', 'kit.oddments.pumpkin', 'kit.oddments.round_shield', 'kit.oddments.skip_sloped', 'kit.oddments.skip_town', 'kit.oddments.station_table', 'kit.pipe.coolant', 'kit.pipe.glass', 'kit.pipe.junction', 'kit.pipe.riser', 'kit.pipe.valve', 'kit.pipebend.floor', 'kit.pipebend.level', 'kit.pipebend.rise', 'kit.pipebend.short', 'kit.pipebend.stand', 'kit.pipebend.straight', 'kit.planet.far', 'kit.plant.potted', 'kit.plant.small', 'kit.rainforest.buttress_root', 'kit.rainforest.temple_panel', 'kit.roof.cone', 'kit.roof.gable_swept', 'kit.roof.hip_round', 'kit.roof.ridge_bay', 'kit.roof.spire_faceted', 'kit.roof.spire_round', 'kit.roof.timber_bay', 'kit.roof.truss_bay', 'kit.roof.vault_bay', 'kit.room.cadet', 'kit.room.cadet_door', 'kit.room.cadet_door_mirrored', 'kit.room.cadet_mirrored', 'kit.room.cadet_pair', 'kit.room.cadet_pair_mirrored', 'kit.room.office', 'kit.room.sink_pair', 'kit.school.cabinet', 'kit.school.desk_chair', 'kit.school.desk_group', 'kit.school.pictures', 'kit.school.table', 'kit.school.table_group', 'kit.school.wall', 'kit.seat.bench', 'kit.seat.bench_stone', 'kit.seat.bleacher', 'kit.seat.chair', 'kit.seat.chair_cushion', 'kit.seat.office', 'kit.seat.pew', 'kit.seat.pew_pair', 'kit.seat.pew_pair_long', 'kit.seat.pew_rows', 'kit.shelf.end', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shelf.wall', 'kit.shop.awning', 'kit.shop.bakery_stand', 'kit.shop.bottle_return', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.drink_station', 'kit.shop.produce_stand', 'kit.shop.serving_line', 'kit.sign.clock_face', 'kit.sign.cone', 'kit.sign.cone_slim', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.gateway', 'kit.sign.honours', 'kit.sign.warning', 'kit.skytrain.beam', 'kit.skytrain.cab', 'kit.skytrain.car', 'kit.skytrain.pier', 'kit.skytrain.pylon', 'kit.skytrain.tail', 'kit.sofa.armchair', 'kit.sofa.corner', 'kit.sofa.two_seat', 'kit.spool.cable', 'kit.sport.court_lines', 'kit.sport.court_sand', 'kit.sport.fittings', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes', 'kit.sport.volleyball_net', 'kit.stall.counter', 'kit.stall.market', 'kit.station.barrel', 'kit.station.canister', 'kit.station.canister_wide', 'kit.station.cargo_crate', 'kit.station.chair', 'kit.station.computer_bank', 'kit.station.console', 'kit.station.corner_console', 'kit.station.desk_terminal', 'kit.station.globe_table', 'kit.station.map_table', 'kit.station.ore_skip', 'kit.station.power_unit', 'kit.station.supply_chest', 'kit.station.tall_canister', 'kit.station.terminal', 'kit.station.wall_display', 'kit.station.wide_console', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.street.light', 'kit.street.light_double', 'kit.street.mailbox', 'kit.street.name_sign', 'kit.street.newsbox', 'kit.street.power_line', 'kit.street.sign_gantry', 'kit.street.traffic_light', 'kit.street.traffic_light_hanging', 'kit.supply.campfire', 'kit.supply.cook_pot', 'kit.supply.fallen_log', 'kit.supply.fire_ring', 'kit.supply.gas_bottle', 'kit.supply.iron_sheet', 'kit.supply.loose_planks', 'kit.supply.parasol_table', 'kit.supply.petrol_can', 'kit.supply.potted_plant', 'kit.supply.powder_keg', 'kit.supply.radio', 'kit.supply.rucksack', 'kit.supply.shovel', 'kit.supply.torch', 'kit.supply.wheelie_bin', 'kit.table.altar', 'kit.table.console', 'kit.table.desk', 'kit.table.desk_hutch', 'kit.table.desk_hutch_pair', 'kit.table.dining', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.table.round', 'kit.table.school_desks', 'kit.table.school_desks_three_left', 'kit.table.school_desks_three_right', 'kit.table.workbench', 'kit.tomb.candles', 'kit.tomb.chest', 'kit.tomb.coffin', 'kit.tomb.coin_bag', 'kit.tomb.coins', 'kit.tomb.skull', 'kit.tool.anvil', 'kit.train.coal_tub', 'kit.train.container_wagon', 'kit.train.diesel_shunter', 'kit.train.flat_trolley', 'kit.train.flatcar', 'kit.train.hopper_wagon', 'kit.train.locomotive', 'kit.train.log_wagon', 'kit.train.metro_car', 'kit.train.ore_wagon', 'kit.train.passenger_car', 'kit.train.rails', 'kit.train.tank_wagon', 'kit.train.timber_wagon', 'kit.train.track', 'kit.train.track_narrow', 'kit.train.tram', 'kit.vessel.barrel', 'kit.vessel.urn', 'kit.vessel.urn_broken', 'kit.vessel.urn_lidded', 'kit.vessel.vase', 'kit.wall.arcade', 'kit.wall.arch_parabola', 'kit.wall.banner', 'kit.wall.fieldstone', 'kit.wall.fieldstone_short', 'kit.wall.fireplace', 'kit.wall.panel_window', 'kit.wall.parking_row', 'kit.wall.pier', 'kit.wall.pier_lamp', 'kit.wall.stone', 'kit.wall.stone_broken', 'kit.washroom.basin', 'kit.washroom.bathtub', 'kit.washroom.bathtub_long', 'kit.washroom.kitchen_sink', 'kit.washroom.shower', 'kit.washroom.toilet', 'kit.washroom.toilet_long', 'kit.window.great', 'kit.window.great_front', 'kit.window.leaded', 'kit.window.leaded_band', 'kit.window.rose', 'kit.window.rose_arch', 'kit.window.stained']);
++    expect(families.map((f) => f.id).sort()).toEqual(['kit.appliance.freezer_chest', 'kit.appliance.freezer_upright', 'kit.appliance.fridge', 'kit.appliance.stove', 'kit.appliance.washer', 'kit.barrier.block', 'kit.barrier.bollard', 'kit.barrier.concrete', 'kit.barrier.concrete_broken', 'kit.barrier.hazard_block', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.bed.double', 'kit.bedroom.bed_king', 'kit.bedroom.bed_single', 'kit.bedroom.bunk_bed', 'kit.bedroom.chest_drawers', 'kit.bedroom.crew_bunk', 'kit.bedroom.dresser', 'kit.bedroom.nightstand', 'kit.bin.waste', 'kit.board.chalk', 'kit.board.flags', 'kit.board.notice', 'kit.board.pennants', 'kit.board.screen', 'kit.bookcase.double', 'kit.bookcase.double_tall', 'kit.bookcase.press', 'kit.bookcase.press_tall', 'kit.bookcase.tall', 'kit.bookcase.wide', 'kit.booth.guard_post', 'kit.box.carton', 'kit.cabinet.closet', 'kit.cabinet.closet_front', 'kit.cabinet.closet_front_pair', 'kit.cabinet.kitchen', 'kit.cabinet.media', 'kit.cabinet.mirror_wall', 'kit.cabinet.organ', 'kit.cabinet.sink_mirror', 'kit.cabinet.trophy', 'kit.camp.awning', 'kit.camp.banner', 'kit.camp.cart', 'kit.camp.fire', 'kit.camp.frame', 'kit.camp.lantern', 'kit.camp.log', 'kit.camp.rowboat', 'kit.camp.shelter', 'kit.camp.stump', 'kit.camp.tent_long', 'kit.campus.chain_pad', 'kit.campus.field_gun', 'kit.console.panel', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.dry_58', 'kit.container.open_doors', 'kit.container.shipping', 'kit.container.shipping_40', 'kit.container.site_office', 'kit.conveyor.belt', 'kit.crate.ammo_ww2', 'kit.crate.army', 'kit.crate.bin', 'kit.crate.cargo', 'kit.crate.cargo_cube', 'kit.crate.cargo_low', 'kit.crate.cargo_stack', 'kit.crate.factory', 'kit.crate.factory_long', 'kit.crate.framed', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.depot.flatbed_truck', 'kit.depot.floodlight_mast', 'kit.depot.fuel_tank', 'kit.depot.guard_frame', 'kit.depot.guard_frame_high', 'kit.depot.pallet', 'kit.depot.storage_tank', 'kit.depot.supply_truck', 'kit.depot.water_tower', 'kit.depot.yard_lamp', 'kit.dome.arch_2way', 'kit.dome.arch_3way', 'kit.dome.arch_4way', 'kit.dome.cap', 'kit.dome.closed_12', 'kit.dome.closed_8', 'kit.dome.drum_arch', 'kit.dome.drum_solid', 'kit.dome.drum_window', 'kit.dome.hall_12', 'kit.dome.hall_8', 'kit.dome.hall_ruin_12', 'kit.dome.panel_12', 'kit.dome.panel_12_broken', 'kit.dome.panel_12_window', 'kit.dome.panel_4', 'kit.dome.panel_4_broken', 'kit.dome.panel_4_window', 'kit.dome.panel_6', 'kit.dome.panel_6_broken', 'kit.dome.panel_6_window', 'kit.dome.panel_8', 'kit.dome.panel_8_broken', 'kit.dome.panel_8_window', 'kit.dome.ruin_12', 'kit.dome.ruin_8', 'kit.dome.trim_bottom', 'kit.dome.trim_middle', 'kit.dome.trim_top', 'kit.dome.whole_12', 'kit.dome.whole_8', 'kit.door.arched_leaves', 'kit.door.leaf_chapel', 'kit.door.leaf_dorm', 'kit.door.leaf_entrance', 'kit.door.leaf_gothic', 'kit.door.leaf_gym', 'kit.door.leaf_panel', 'kit.door.leaf_utility', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.door.painted', 'kit.door.painted_open', 'kit.door.walk_in', 'kit.drum.steel', 'kit.drum.steel_open', 'kit.fence.board', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.palisade', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.fence.stair_rail', 'kit.fence.tennis_court', 'kit.fence.town', 'kit.garden.arch_round', 'kit.garden.buttress', 'kit.garden.column_round', 'kit.garden.moss_hanging', 'kit.garden.rock_spire', 'kit.garden.rubble', 'kit.garden.rubble_brick', 'kit.garden.signpost', 'kit.garden.statue_fox', 'kit.garden.statue_stag', 'kit.garden.timber_support', 'kit.garden.wall_arched', 'kit.garden.wall_broken', 'kit.garden.wall_half', 'kit.garden.wall_hole', 'kit.garden.wall_whole', 'kit.hall.altar_stone', 'kit.hall.banner_hung', 'kit.hall.bare_tree', 'kit.hall.bench_backed', 'kit.hall.cask_tall', 'kit.hall.chair_carved', 'kit.hall.coffin_open', 'kit.hall.column_short', 'kit.hall.column_stout', 'kit.hall.crate', 'kit.hall.cross_stone', 'kit.hall.desk_computer', 'kit.hall.fire_bowl', 'kit.hall.hay_bale', 'kit.hall.headstone_broken', 'kit.hall.headstone_round', 'kit.hall.pedestal_cluster', 'kit.hall.pillar_stone', 'kit.hall.sword_rack', 'kit.hall.table_tavern', 'kit.hall.table_trestle', 'kit.hall.wall_torch', 'kit.hall.wood_fire', 'kit.hardware.knob', 'kit.hardware.lever', 'kit.hardware.pull', 'kit.hardware.push_bar', 'kit.hardware.ring', 'kit.hardware.straps', 'kit.hardware.straps_chapel', 'kit.hardware.straps_gothic', 'kit.home.bottle_crate', 'kit.home.candles', 'kit.home.carton_open', 'kit.home.carton_tall', 'kit.home.coat_rack', 'kit.home.fireplace', 'kit.home.first_aid', 'kit.home.palm', 'kit.home.rug_round', 'kit.home.rug_round_large', 'kit.home.speaker', 'kit.home.table_long', 'kit.hopper.round', 'kit.hopper.tall', 'kit.house.bar_stool', 'kit.house.bar_stool_high', 'kit.house.bin_round', 'kit.house.chair', 'kit.house.chair_padded', 'kit.house.chandelier_glass', 'kit.house.club_chair', 'kit.house.club_sofa', 'kit.house.counter', 'kit.house.desk_corner', 'kit.house.desk_lamp', 'kit.house.floor_lamp', 'kit.house.fridge_slim', 'kit.house.larder', 'kit.house.oven_slim', 'kit.house.pail', 'kit.house.plant_column', 'kit.house.plant_leafy', 'kit.house.rug_wide', 'kit.house.shelf_open', 'kit.house.shelf_open_wide', 'kit.house.sofa_rolled', 'kit.house.table_oval', 'kit.house.table_pedestal', 'kit.house.tv', 'kit.house.washer', 'kit.hull.airlock', 'kit.hull.airlock_gate', 'kit.hull.airlock_shut', 'kit.hull.airlock_window', 'kit.hull.cables_floor', 'kit.hull.cables_hanging', 'kit.hull.cables_long', 'kit.hull.column', 'kit.hull.column_pipes', 'kit.hull.column_round', 'kit.hull.doorway', 'kit.hull.floor_fan', 'kit.hull.floor_light', 'kit.hull.floor_plate', 'kit.hull.floor_vent', 'kit.hull.floor_window', 'kit.hull.frame_module', 'kit.hull.globe', 'kit.hull.item_stand', 'kit.hull.platform_round', 'kit.hull.railing', 'kit.hull.section', 'kit.hull.truss', 'kit.hull.viewport', 'kit.hull.wall_banded', 'kit.hull.wall_ducts', 'kit.hull.wall_half', 'kit.hull.wall_low', 'kit.hull.wall_panelled', 'kit.hull.wall_ribbed', 'kit.hull.wall_window', 'kit.kitchen.cold_room', 'kit.kitchen.cook_line', 'kit.kitchen.delivery', 'kit.kitchen.prep_things', 'kit.kitchen.range_hood', 'kit.kitchen.wash_station', 'kit.lamp.chandelier_bowl', 'kit.lamp.lantern_hanging', 'kit.lamp.lantern_post', 'kit.lamp.post', 'kit.lamp.post_banner', 'kit.lamp.post_double', 'kit.library.globe', 'kit.library.rug', 'kit.library.runner', 'kit.machine.cog', 'kit.machine.heavy', 'kit.machine.lever', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.window', 'kit.manor.balustrade', 'kit.manor.bookwall', 'kit.manor.chandelier', 'kit.manor.library_ladder', 'kit.manor.window_pointed', 'kit.monument.bell_stand', 'kit.monument.bird', 'kit.monument.cairn', 'kit.monument.cairn_arch', 'kit.monument.chain_posts', 'kit.monument.class_bed', 'kit.monument.class_stone', 'kit.monument.flagpole', 'kit.monument.fountain', 'kit.monument.fountain_corner', 'kit.monument.headstones', 'kit.monument.island_bed', 'kit.monument.lawn_monument', 'kit.monument.marker', 'kit.monument.mulch_bed', 'kit.monument.obelisk', 'kit.oddments.bookcase_old', 'kit.oddments.canister_rack', 'kit.oddments.flag', 'kit.oddments.generator', 'kit.oddments.grave_mound', 'kit.oddments.pipe_rack', 'kit.oddments.pumpkin', 'kit.oddments.round_shield', 'kit.oddments.skip_sloped', 'kit.oddments.skip_town', 'kit.oddments.station_table', 'kit.pipe.coolant', 'kit.pipe.glass', 'kit.pipe.junction', 'kit.pipe.riser', 'kit.pipe.valve', 'kit.pipebend.floor', 'kit.pipebend.level', 'kit.pipebend.rise', 'kit.pipebend.short', 'kit.pipebend.stand', 'kit.pipebend.straight', 'kit.planet.far', 'kit.plant.potted', 'kit.plant.small', 'kit.rainforest.buttress_root', 'kit.rainforest.temple_panel', 'kit.roof.cone', 'kit.roof.gable_swept', 'kit.roof.hip_round', 'kit.roof.ridge_bay', 'kit.roof.spire_faceted', 'kit.roof.spire_round', 'kit.roof.timber_bay', 'kit.roof.truss_bay', 'kit.roof.vault_bay', 'kit.room.cadet', 'kit.room.cadet_door', 'kit.room.cadet_door_mirrored', 'kit.room.cadet_mirrored', 'kit.room.cadet_pair', 'kit.room.cadet_pair_mirrored', 'kit.room.office', 'kit.room.sink_pair', 'kit.school.cabinet', 'kit.school.desk_chair', 'kit.school.desk_group', 'kit.school.pictures', 'kit.school.table', 'kit.school.table_group', 'kit.school.wall', 'kit.seat.bench', 'kit.seat.bench_stone', 'kit.seat.bleacher', 'kit.seat.chair', 'kit.seat.chair_cushion', 'kit.seat.office', 'kit.seat.pew', 'kit.seat.pew_pair', 'kit.seat.pew_pair_long', 'kit.seat.pew_rows', 'kit.shelf.end', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shelf.wall', 'kit.shop.awning', 'kit.shop.bakery_stand', 'kit.shop.bottle_return', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.drink_station', 'kit.shop.produce_stand', 'kit.shop.serving_line', 'kit.sign.clock_face', 'kit.sign.cone', 'kit.sign.cone_slim', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.gateway', 'kit.sign.honours', 'kit.sign.warning', 'kit.skytrain.beam', 'kit.skytrain.cab', 'kit.skytrain.car', 'kit.skytrain.pier', 'kit.skytrain.pylon', 'kit.skytrain.tail', 'kit.sofa.armchair', 'kit.sofa.corner', 'kit.sofa.two_seat', 'kit.spool.cable', 'kit.sport.court_lines', 'kit.sport.court_sand', 'kit.sport.fittings', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes', 'kit.sport.volleyball_net', 'kit.stall.counter', 'kit.stall.market', 'kit.station.barrel', 'kit.station.canister', 'kit.station.canister_wide', 'kit.station.cargo_crate', 'kit.station.chair', 'kit.station.computer_bank', 'kit.station.console', 'kit.station.corner_console', 'kit.station.desk_terminal', 'kit.station.globe_table', 'kit.station.map_table', 'kit.station.ore_skip', 'kit.station.power_unit', 'kit.station.supply_chest', 'kit.station.tall_canister', 'kit.station.terminal', 'kit.station.wall_display', 'kit.station.wide_console', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.street.light', 'kit.street.light_double', 'kit.street.mailbox', 'kit.street.name_sign', 'kit.street.newsbox', 'kit.street.power_line', 'kit.street.sign_gantry', 'kit.street.traffic_light', 'kit.street.traffic_light_hanging', 'kit.supply.campfire', 'kit.supply.cook_pot', 'kit.supply.fallen_log', 'kit.supply.fire_ring', 'kit.supply.gas_bottle', 'kit.supply.iron_sheet', 'kit.supply.loose_planks', 'kit.supply.parasol_table', 'kit.supply.petrol_can', 'kit.supply.potted_plant', 'kit.supply.powder_keg', 'kit.supply.radio', 'kit.supply.rucksack', 'kit.supply.shovel', 'kit.supply.torch', 'kit.supply.wheelie_bin', 'kit.table.altar', 'kit.table.console', 'kit.table.desk', 'kit.table.desk_hutch', 'kit.table.desk_hutch_pair', 'kit.table.dining', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.table.round', 'kit.table.school_desks', 'kit.table.school_desks_three_left', 'kit.table.school_desks_three_right', 'kit.table.workbench', 'kit.tomb.candles', 'kit.tomb.chest', 'kit.tomb.coffin', 'kit.tomb.coin_bag', 'kit.tomb.coins', 'kit.tomb.skull', 'kit.tool.anvil', 'kit.train.coal_tub', 'kit.train.container_wagon', 'kit.train.diesel_shunter', 'kit.train.flat_trolley', 'kit.train.flatcar', 'kit.train.hopper_wagon', 'kit.train.locomotive', 'kit.train.log_wagon', 'kit.train.metro_car', 'kit.train.ore_wagon', 'kit.train.passenger_car', 'kit.train.rails', 'kit.train.tank_wagon', 'kit.train.timber_wagon', 'kit.train.track', 'kit.train.track_narrow', 'kit.train.tram', 'kit.vessel.barrel', 'kit.vessel.urn', 'kit.vessel.urn_broken', 'kit.vessel.urn_lidded', 'kit.vessel.vase', 'kit.wall.arcade', 'kit.wall.arch_parabola', 'kit.wall.banner', 'kit.wall.fieldstone', 'kit.wall.fieldstone_short', 'kit.wall.fireplace', 'kit.wall.panel_window', 'kit.wall.parking_row', 'kit.wall.pier', 'kit.wall.pier_lamp', 'kit.wall.stone', 'kit.wall.stone_broken', 'kit.washroom.basin', 'kit.washroom.bathtub', 'kit.washroom.bathtub_long', 'kit.washroom.kitchen_sink', 'kit.washroom.shower', 'kit.washroom.toilet', 'kit.washroom.toilet_long', 'kit.window.great', 'kit.window.great_front', 'kit.window.leaded', 'kit.window.leaded_band', 'kit.window.rose', 'kit.window.rose_arch', 'kit.window.stained']);
+   });
+ 
+   it("a street lamp's glass carries its share of the night's light in every level, its iron none; other families have no such notes", async () => {
+@@ -81,7 +81,7 @@ describe('kit-prop generator', () => {
+     first ??= await build(content, families);
+     const io = new NodeIO().registerExtensions([KHRMeshQuantization]);
+     const lamps = families.filter((f) => f.panes && f.type !== 'lamp');
+-    expect(lamps.map((f) => f.id).sort()).toEqual(['kit.depot.floodlight_mast', 'kit.depot.yard_lamp', 'kit.hall.desk_computer', 'kit.hall.fire_bowl', 'kit.hall.wall_torch', 'kit.hall.wood_fire', 'kit.house.chandelier_glass', 'kit.house.desk_lamp', 'kit.house.floor_lamp', 'kit.hull.airlock', 'kit.hull.airlock_gate', 'kit.hull.airlock_shut', 'kit.hull.airlock_window', 'kit.hull.column', 'kit.hull.column_round', 'kit.hull.doorway', 'kit.hull.floor_light', 'kit.hull.globe', 'kit.hull.item_stand', 'kit.hull.platform_round', 'kit.hull.section', 'kit.hull.viewport', 'kit.hull.wall_ducts', 'kit.hull.wall_panelled', 'kit.skytrain.cab', 'kit.skytrain.car', 'kit.skytrain.tail', 'kit.station.barrel', 'kit.station.canister', 'kit.station.cargo_crate', 'kit.station.computer_bank', 'kit.station.console', 'kit.station.corner_console', 'kit.station.desk_terminal', 'kit.station.globe_table', 'kit.station.map_table', 'kit.station.power_unit', 'kit.station.supply_chest', 'kit.station.tall_canister', 'kit.station.terminal', 'kit.station.wall_display', 'kit.station.wide_console', 'kit.street.light', 'kit.street.light_double', 'kit.street.sign_gantry', 'kit.street.traffic_light', 'kit.street.traffic_light_hanging', 'kit.supply.campfire', 'kit.supply.torch']);
++    expect(lamps.map((f) => f.id).sort()).toEqual(['kit.depot.floodlight_mast', 'kit.depot.yard_lamp', 'kit.hall.desk_computer', 'kit.hall.fire_bowl', 'kit.hall.wall_torch', 'kit.hall.wood_fire', 'kit.house.chandelier_glass', 'kit.house.desk_lamp', 'kit.house.floor_lamp', 'kit.hull.airlock', 'kit.hull.airlock_gate', 'kit.hull.airlock_shut', 'kit.hull.airlock_window', 'kit.hull.column', 'kit.hull.column_round', 'kit.hull.doorway', 'kit.hull.floor_light', 'kit.hull.globe', 'kit.hull.item_stand', 'kit.hull.platform_round', 'kit.hull.section', 'kit.hull.viewport', 'kit.hull.wall_ducts', 'kit.hull.wall_panelled', 'kit.manor.chandelier', 'kit.skytrain.cab', 'kit.skytrain.car', 'kit.skytrain.tail', 'kit.station.barrel', 'kit.station.canister', 'kit.station.cargo_crate', 'kit.station.computer_bank', 'kit.station.console', 'kit.station.corner_console', 'kit.station.desk_terminal', 'kit.station.globe_table', 'kit.station.map_table', 'kit.station.power_unit', 'kit.station.supply_chest', 'kit.station.tall_canister', 'kit.station.terminal', 'kit.station.wall_display', 'kit.station.wide_console', 'kit.street.light', 'kit.street.light_double', 'kit.street.sign_gantry', 'kit.street.traffic_light', 'kit.street.traffic_light_hanging', 'kit.supply.campfire', 'kit.supply.torch']);
+     for (const f of lamps) for (const v of f.variants) {
+       const doc = await io.readBinary(first.files.get(`kit/${f.type}.${f.id.split('.')[2]}.${v.name}.glb`));
+       const meshes = doc.getRoot().listMeshes();

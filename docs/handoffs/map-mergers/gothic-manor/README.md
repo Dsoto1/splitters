@@ -1,33 +1,36 @@
-# Gothic manor, step 2: the look, before furniture
+# Gothic manor, step 3: a library with books
 
-30 December 2026. A private preview for MERGER-FIVE (handoff 79b9ef7ca). Nothing in `maps/` is touched, no format number. The map is made from a blank one with 1,426 of MapMaker's own steps (`steps.json`), plus the things and rules a map maker sets by hand (`setup.json`). It uses two new kit pieces that aren't on main yet: a pointed window and a wooden balustrade ([PIECES.md](PIECES.md)).
+30 December 2026. A private preview for MERGER-FIVE. Nothing in `maps/` is touched, no format number. The map is made from a blank one with 1,571 of MapMaker's own steps (`steps.json`), plus the things and rules a map maker sets by hand (`setup.json`). It uses three new kit pieces that aren't on main yet: a wall bookcase, a ladder and a great chandelier ([PIECES.md](PIECES.md)).
 
 ## The library
 
 ![Library towards the windows and towards the fire, left High, right Low](library.jpg)
 
-Left High, right Low, from a software renderer. Two soldiers in dark clothes stand in every picture. In the upper pair one is beside the carpet and one under the gallery by the windows. In the lower pair one is at the fire and one under the gallery on the right.
+Left High, right Low, from a software renderer. Two soldiers in dark clothes stand in each view of the library, the study and the front.
+
+## Bookcase, chandelier, gallery, wine cellar, all on High
+
+![A wall bookcase, the chandelier from the gallery, the gallery, the wine cellar](other-rooms.jpg)
 
 ## Study and front
 
 ![Study and front from the gate, left High, right Low](study-front.jpg)
 
-## Other places, all on High
-
-![South room upstairs, gallery, wine cellar, house from the walk](other-rooms.jpg)
-
 ## What changed
 
 | Asked for | Now |
 |---|---|
-| No cobblestone above the cellar | Dark panelling to 1.15 m, red wall above, door frames 0.84 m deep. Rough stone only in the cellar, crypt and stone stair |
-| Dark, narrow, even floor | Oak Beam planks, darkened: the narrowest even boards in the palette. The knots still show close up |
-| Night and storm | Night sky, rain, 14 candle sconces. High shows the rain, Low doesn't |
-| Trapdoor without pale lines | A red rug covers the four squares and goes down with them |
-| Front | Steep slate roof, two gabled bays, a gable over the three pointed windows, chimneys, lit windows, steps, walk, hedges and gate |
-| Stair and posts | Stair closed with panelling, posts of one timber |
-| Upstairs view of 43 m | 39 m, with two more tall bookcases |
-| Deathmatch starts | 16 of their own over all floors and outside, none in sight of another, none within 12 m walking |
+| Reads as a library | 20 wall bookcases on both storeys between the posts, 4 ladders, two reading tables with lamps, a globe, a desk and two armchairs as cover |
+| Spines behind dark figures | Mostly vellum, paper and light leather |
+| Red half as bright | Wall red from `#190b0c` to `#110507`, about half in light. The study's carpet is darker and has a border, both drop with the floor |
+| Warm candles | Wall brackets with a flame, their light 0.85 m out from the wall in `#ff8a30` at 4.4: a warm pool on the wall. The built-in candle lamp stays white at every colour tried (`#ff9238` at 5, `#ff7a1a` at 1.6, `#ff5a08` at 0.8): its light stands inside its own wax |
+| Smaller panels | Narrow dark boards on ceilings and stair side, joists every 1.25 m in the library |
+| Cellar | Two torches |
+| Chandelier for the crusher | The piece is there and hangs twice in the library. The crusher can't wear it yet, see below |
+| Balustrade and window | Grain runs up on posts and balusters; the window's stone is even |
+| King of the Hill's first hit at 1.4 s | Not the hill: two starts stood 32 m apart at the two ends of one row of doors on the south side. One start moved on each side; now 2.7 to 3.1 s in three runs |
+
+One change nobody asked for: the floor is Cedar instead of Oak Beam, a little lighter, because it was close to black and swallowed the soldiers.
 
 ## The plan
 
@@ -42,33 +45,32 @@ Left High, right Low, from a software renderer. Two soldiers in dark clothes sta
 | Check | Result |
 |---|---|
 | Ways between 24 places: at the start, bookcase shut, floor gone, floor back | every place reaches every other, each time |
-| Longest view | indoors: ground 40 m, upper 39 m, cellar 33 m; outdoors in the west 46 m |
-| Draws in the four pictures, two soldiers in view | High 95 to 127, Low 59 to 93 |
-| Bot matches of 12, one per mode, 5 minutes | Team Deathmatch 61 to 55, Deathmatch 123 kills, King of the Hill 149 to 97 |
-| First hit | Team Deathmatch 7.3 s, Deathmatch 1.4 s (0.4 s before), King of the Hill 1.4 s |
-| Bots held up for a moment | 43, 36 and 12 times; two bots in Team Deathmatch found no way once |
-| Built again from this folder | the same map |
+| Longest view | indoors: upper 39 m, cellar 33 m; ground 45 m through the windows of the music room |
+| Draws, two soldiers in view | High: library towards the fire 153, study 141, front 147. Low: 84, 69, 85 |
+| Bot matches of 12, one per mode, 5 minutes | Team Deathmatch 62 to 56, Deathmatch 128 kills, King of the Hill 144 to 87 |
+| First hit | Team Deathmatch 5.6 s, Deathmatch 1.4 s, King of the Hill 3.1 s |
+| Bots held up for a moment | 39, 36 and 11 times; in Deathmatch bots found no way twice |
+| Starts that see the hill | three on the chapel side, through the pointed windows' bulletproof glass |
 
 ## Weak points, seen or measured
 
-- **The soldier in the dark is hard to see.** Under the gallery, 22 to 26 m away, only his outline against the red wall shows, on High as on Low. Against the dark panelling he nearly disappears.
-- The candle light is reddish brown, not golden. The night sky's colour grade cools every lamp, and a map can't change it. The dusk sky is warmer but shows a violet evening.
-- The sconces glow, but light the wall behind them only weakly.
-- The floor is close to black away from the lamps.
-- White window frames upstairs and on the bays look too bright and too modern for this house.
-- One lamp shows as a white spot in the middle pointed window.
-- The rooms are empty: no books on the library's walls and no portrait yet.
-- King of the Hill's first hit comes early, and I haven't found out why.
-- With the bookcase shut, a bot sent to the very top of the stone stair would walk to the closed bookcase.
+- **King of the Hill leans west:** 144 to 87 in one match (149 to 97 before). Not looked into.
+- Deathmatch's first hit is still early.
+- The posts and door frames read orange beside a lamp, and are plain colour close up.
+- The wine cellar's floor is still dark in the middle.
+- The sliding bookcase in the study is a panelled block, not a bookcase: only blocks can slide.
+- The study and the upper rooms have no furniture yet.
+- White window frames upstairs still look too modern, and a lamp outside shows as a white spot in the middle window.
+- The lever in the study glows white.
 - MapMaker notes a 42 cm step at one doorway next to the cellar.
 
-Not tested: a real player, frame time on a real machine, import into MapMaker, two views on one screen, a full match's draws.
+Not tested: a real player, frame time on a real machine, import into MapMaker, two views on one screen, a full match's draws. Draws of the view towards the windows were not noted.
 
 ## What a player can't build today
 
-- **A chandelier that falls and hurts.** The only falling thing that hurts is the crusher, and it looks like a frame or like boulders. The missing piece is a chandelier look for the crusher. Nothing is built for it.
-- **A damask wallpaper.** The plain red wall stands in for it.
+- **A chandelier that falls and hurts.** The crusher's Look offers a steel press and falling rocks. A third look that shows `kit.manor.chandelier` (made to its size, 3 × 3 m) needs a new value in the map's schema and a few lines where the game draws it. That is lane A's or the format owner's; nothing is built for it.
+- **Damask:** the plain red wall stays until Figured Damask is on main.
 
 ## Make the map again
 
-This needs main's code (made and checked on 59781be18) with `pieces.patch` applied, as [PIECES.md](PIECES.md) says. Copy this folder to the same place in that checkout, then run there: `PLAY=setup.json node --experimental-transform-types --no-warnings make.ts steps.json map.json`
+Take `wip/pieces-20261230` at 664682df5, put `library-pieces.patch` on it and run `node tools/content/kitprops.mjs`. Copy this folder to the same place in that checkout, then run there: `PLAY=setup.json node --experimental-transform-types --no-warnings make.ts steps.json map.json`. Checked: it gives the map measured here, with format number 83 in place of 82.

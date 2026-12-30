@@ -1,23 +1,20 @@
-# The manor's two new kit pieces
+# The manor's kit pieces
 
-Two pieces that main doesn't have, for any map. `pieces.patch` goes on main 59781be18; then run
-`node tools/content/kitprops.mjs`, which builds the five models, the lock and the table. Nothing is on any map.
+**In the lead's batch already** (`wip/pieces-20261230`): the pointed window (`piece-window.jpg`) and the balustrade (`piece-balustrade.jpg`).
 
-| Piece | Size | Looks | Triangles near / middle / far |
-|---|---|---|---|
-| `kit.manor.window_pointed`, Pointed Window Bay | 4 × 7.4 × 0.6 m | limestone, dark | 1,198 / 650 / 350 |
-| `kit.manor.balustrade`, Wooden Balustrade | 4 × 1 × 0.2 m | walnut, oak, white | 1,560 / 792 / 216 |
+**New here:** `library-pieces.patch`, made on 664682df5 of that branch. Sources only: no generated tables, no palette pictures. It also turns the balustrade's grain upright and evens the window's stone.
 
-- **Window** (`piece-window.jpg`): a real opening, so one sees and shoots through it. It has no glass: a Bulletproof Glass
-  block 0.1 m thick in its middle closes it. Both faces are the same.
-- **Balustrade** (`piece-balustrade.jpg`): turned balusters; half a post at each end, so two in a row share one. Rounds pass
-  between the balusters.
-- **Tint:** both take a placement's own tint. In the pictures: the window in limestone, dark, limestone tinted sand and
-  limestone tinted blue; the rail in walnut, oak, white, white tinted green and white tinted dark brown.
-- Family file `content/kitprops/manor.json`, not `content/props/`: pieces drawn by our own code live there, and only those
-  have a triangle budget and a check that they rebuild byte for byte.
+| Piece | Size | Looks | Triangles near / middle / far | Bytes a look | Second map, a proposal |
+|---|---|---|---|---|---|
+| `kit.manor.bookwall`, Wall Bookcase, Storey High | 3.4 × 3.3 × 0.5 m | dark, dark_two, oak | 972 / 306 / 168 | 104 KB | Hollowmere Manor |
+| `kit.manor.library_ladder`, Library Ladder | 0.56 × 3.15 × 0.95 m | dark, oak | 136 / 88 / 52 | 22 KB | St. Jasper's library |
+| `kit.manor.chandelier`, Great Chandelier | 3 × 1.9 × 3 m | iron, brass | 765 / 397 / 357 | 136 KB | Ravenscroft Hall |
 
-Checked on 30 December: the kit's own test 37 of 37, the rebuild check, and the patch on a clean main gives the same models,
-lock and table. Looked at near and far, High and Low (software pictures). Weak: on Low the wood and stone are plain colour,
-as every kit piece is; the window's glazing bars go away from 45 m. Not done: the coverage map's one-of-each, the changelog line and the kit
-guide's row, which belong to the landing. Not tried: play against the pieces' collision.
+For the two older pieces: the window for St. Jasper's chapel, the balustrade for Hollowmere Manor.
+
+- All together 0.63 MB.
+- The bookcase collides as one box and holds all it draws. Ladder and chandelier collide with nothing.
+- The chandelier's flames glow at night by themselves; what it lights needs a lamp beside it.
+
+Tested on 664682df5 with the patch and rebuilt tables: `kitProps.test.ts`, `kitprops.test.mjs` and `outsideBoxes.test.mjs` green. Not run: typecheck, prepush, palette pictures.
+Weak: the bookcase's lower panels hardly show in the dark; the far chandelier has 357 triangles, because its candles keep their shape.
