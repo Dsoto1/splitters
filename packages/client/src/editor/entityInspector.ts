@@ -98,6 +98,7 @@ import {
   unlockByKey,
   unlockKey,
   fitToPatternCommand,
+  fitWords,
   hasMotif,
 } from '@tiletrigger/shared';
 import { envRendererOn } from '../environment/envFlag.ts';
@@ -359,7 +360,7 @@ export class EntityInspector {
           const fit = button('Fit to its pattern', () => {
             const r = fitToPatternCommand(this.app.doc, e.id);
             if ('error' in r) return this.app.toast(r.error);
-            if (this.app.run('Fit to its pattern', r.command)) this.app.toast(`${r.block.size.map((v) => Math.round(v * 100) / 100).join(' × ')} m: whole motifs, none cut`);
+            if (this.app.run('Fit to its pattern', r.command)) this.app.toast(fitWords(e, r.block));
           });
           fit.id = 'ed-block-fit-pattern';
           fit.title = 'Moves and resizes this block a little, so that its edges lie between the motifs of its material. Its thickness, turn and tint stay';

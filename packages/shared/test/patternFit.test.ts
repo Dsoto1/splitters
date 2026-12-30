@@ -2,7 +2,7 @@
 // own grid, so a panel put down by eye showed a sun off its middle with its neighbours cut in half.
 import { describe, expect, it } from 'vitest';
 import { applyCommand, buildMapGeometry, invertCommand, loadMap, newMapDocument, serializeMap, visibleFaces, type MapDocument, type MapEntity } from '../src/index.ts';
-import { fitToPattern, fitToPatternCommand, hasMotif } from '../src/editor/patternFit.ts';
+import { fitToPattern, fitToPatternCommand, fitWords, hasMotif } from '../src/editor/patternFit.ts';
 
 type Block = Extract<MapEntity, { kind: 'block' }>;
 const panel = (o: object = {}): Block => ({ id: 'panel', kind: 'block', position: [3.1, 1.3, 7.4], size: [1.6, 1.6, 0.1], yaw: 0, material: 'core.relief_stone', tint: '#ccbbaa', behaviour: 'solid', ...o }) as Block;
@@ -70,5 +70,14 @@ describe('fit to its pattern', () => {
       expect(hasMotif(panel(o))).toBe(false);
       expect(fitToPattern(panel(o))).toEqual(panel(o));
     }
+  });
+
+  it('says how far the block moved, its size now, and why', () => {
+    const b = panel({ size: [2.3, 2.1, 0.1], position: [3.33, 0.55, 7.4] });
+    expect(fitWords(b, fitToPattern(b))).toBe("Fitted to its pattern: moved 27 cm east and 40 cm down, now 2.4 × 2.4 × 0.1 m. The pattern is fixed to the map's grid; Undo puts it back");
+    const still = { ...fitToPattern(b), size: [2.38, 2.4, 0.1] } as Block;
+    expect(fitWords(still, fitToPattern(b))).toMatch(/^Fitted to its pattern: now 2\.4 × 2\.4 × 0\.1 m\. /);
+    const turned = panel({ yaw: 0.6 });
+    expect(fitWords(turned, fitToPattern(turned))).toMatch(/moved \d+ cm (east|west), \d+ cm (north|south) and \d+ cm (up|down), now/);
   });
 });

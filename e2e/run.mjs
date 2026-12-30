@@ -9640,9 +9640,10 @@ async function editorPaintChecks(browser) {
   await settle();
   const fitted = (await doc()).entities.find((e) => e.id === 'paint_blk');
   const fitUndo = await undoLabel();
+  const fitSays = await toast();
   await page.keyboard.press('Control+KeyZ');
   await settle();
-  check(plainFit === 0 && JSON.stringify(fitted) !== carved && JSON.stringify((await doc()).entities.find((e) => e.id === 'paint_blk')) === carved, `Fit to its pattern moves and resizes a carved block, one undo step (${JSON.stringify({ plainFit, size: fitted.size, position: fitted.position, fitUndo })})`);
+  check(plainFit === 0 && /^Fitted to its pattern: moved .* cm .*fixed to the map's grid/.test(fitSays) && JSON.stringify(fitted) !== carved && JSON.stringify((await doc()).entities.find((e) => e.id === 'paint_blk')) === carved, `Fit to its pattern moves and resizes a carved block, one undo step (${JSON.stringify({ plainFit, size: fitted.size, position: fitted.position, fitUndo, fitSays })})`);
   await page.keyboard.press('Control+KeyZ');
   await settle();
   // DYERS-TOOLS B: two blocks saved as a set piece and put back as one copy of it, one undo step; off until ticked.
