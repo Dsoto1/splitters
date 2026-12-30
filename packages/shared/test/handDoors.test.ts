@@ -2,7 +2,7 @@
 // one that waits for Use. What a map already has stays as it is, saved, reopened, rebuilt.
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
-  applyCommand, builtInSetPieces, doorCommand, invertCommand, loadMap, newMapDocument, newScenarioEntities, openingCommand, placeSetPieceCommand, placementWithOption, roomCommand, serializeMap,
+  applyCommand, builtInSetPieces, doorCommand, invertCommand, loadMap, newMapDocument, newScenarioEntities, openingCommand, placeSetPieceCommand, placementWithOption, roomCommand, serializeMap, updateSetPieceCommand,
   type EditCommand, type MapDocument, type MapEntity,
 } from '../src/index.ts';
 import { deriveBuilding } from '../src/editor/building.ts';
@@ -136,5 +136,50 @@ describe('what a map has already stays', () => {
     e = run(e, openingCommand(e, { bay: [0, 0], side: 'S' }, 0, 'window'));
     expect(played(reopened(e)).every((x) => x.auto)).toBe(true);
     expect(played(applyCommand(run(r.map, c), invertCommand((c as { command: EditCommand }).command)))).toEqual(before);
+  });
+});
+
+describe('a door that opened by itself, switched to by hand in MapMaker', () => {
+  const step = (d: MapDocument, r: { command: EditCommand } | { error: string }): { after: MapDocument; undo: EditCommand } => {
+    if ('error' in r) throw new Error(r.error);
+    return { after: applyCommand(d, r.command), undo: invertCommand(r.command) };
+  };
+  const autos = (d: MapDocument) => played(d).map((x) => x.auto);
+
+  it('in a building: undone it opens by itself again, redone and reopened it waits for Use, and so through every rebuild', () => {
+    let d = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 2, y1: 2 }, 0));
+    d = run(d, openingCommand(d, south, 0, 'door'));
+    d = run(d, doorCommand(d, south, 0, { kind: 'oak' }));
+    expect(autos(d)).toEqual([true]);
+    const { after, undo } = step(d, doorCommand(d, south, 0, { kind: 'oak', press: true }));
+    expect(autos(after)).toEqual([false]);
+    const back = applyCommand(after, undo);
+    expect(serializeMap(back)).toBe(serializeMap(d));
+    expect(autos(applyCommand(back, invertCommand(undo)))).toEqual([false]);
+    // Reopened, then built on: larger, a storey over it, a window and a second door beside it, the building turned.
+    let e = reopened(after);
+    e = run(e, roomCommand(e, { x0: 3, y0: 0, x1: 4, y1: 2 }, 0));
+    e = run(e, roomCommand(e, { x0: 0, y0: 0, x1: 2, y1: 2 }, 1));
+    e = run(e, openingCommand(e, { bay: [0, 0], side: 'S' }, 0, 'window'));
+    e = run(e, openingCommand(e, { bay: [2, 0], side: 'S' }, 0, 'door'));
+    expect(autos(reopened(e))).toEqual([false, false]);
+    for (const def of e.setPieceDefs!) for (const p of deriveBuilding(def.building!).parts) if (p.kind === 'door') expect(p.auto).toBe(false);
+    e = { ...e, setPieces: e.setPieces!.map((p) => ({ ...p, rotation: 1 as const })) };
+    expect(autos(reopened(e))).toEqual([false, false]);
+  });
+
+  it('a loose one and a piece’s: undone as they were, reopened as they were set', () => {
+    const base = blank();
+    const door = { id: 'loose', kind: 'door', position: [60, 0, 60], yaw: 0, startOpen: false, locked: false, auto: true, style: 'oak' } as Door;
+    const d = run({ ...base, entities: [...base.entities, door] }, placeSetPieceCommand(base, 'setpiece.casemate', 6, 6, 0, 0, { overrides: { options: { [DOORS_OPEN]: 'near' } } }));
+    expect(autos(d)).toEqual([true, true, true]);
+    const loose = step(d, { command: { kind: 'updateEntities', before: [door], after: [{ ...door, auto: false }] } });
+    expect(played(reopened(loose.after)).filter((x) => !x.auto).map((x) => x.id)).toEqual(['loose']);
+    expect(applyCommand(loose.after, loose.undo).entities).toEqual(d.entities);
+    const p = d.setPieces![0]!;
+    const set = updateSetPieceCommand(d, p, placementWithOption(p, library.pieces.get(p.piece)!, DOORS_OPEN, 'hand'));
+    const piece = step(d, 'error' in set ? set : { command: set });
+    expect(played(reopened(piece.after)).filter((x) => x.auto).map((x) => x.id)).toEqual(['loose']);
+    expect(applyCommand(piece.after, piece.undo).setPieces).toEqual(d.setPieces);
   });
 });
