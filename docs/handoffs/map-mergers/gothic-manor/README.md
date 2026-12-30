@@ -1,6 +1,37 @@
-# Gothic manor, step 8: the front finished, and the inside
+# Gothic manor, step 9: fighters easy to see
 
-30 December 2026. A draft for the lead. `steps.json`, `setup.json` and `make.ts` build this step (id `map_6sugvwe3e9`). **The play file `gothic-manor.json` is still step 6** (its lists are at commit 5c627e6d5). Two soldiers in dark clothes stand in every picture. Software renderer.
+30 December 2026. A draft for the lead. `steps.json`, `setup.json` and `make.ts` build this step (id `map_6sugvwe3e9`). **The play file `gothic-manor.json` is still step 6** (its lists are at commit 5c627e6d5). Pictures and times come from the software renderer; the graphics preset was read back from the page for every contrast and time given here.
+
+## A dark soldier at 14 and 18 m
+
+![Soldiers in five places, step 6 on the left, now on the right, High](soldiers.jpg)
+
+*Left step 6, right now. From above: library to the windows, library before the bookcases, library before the fire, study, end of the hall.*
+
+How far the soldier's colours lie from what is right behind them, pixel by pixel (Lab distance; more is easier to see). Mean of four shots. The hall was measured before the last change to the library's lamps, which doesn't reach it.
+
+| Place | High, step 6 | High, now | Low, step 6 | Low, now |
+|---|---|---|---|---|
+| Library to the windows, 14 m | 19.2 | 25.2 | 21.4 | 25.6 |
+| the same, 18 m | 16.1 | 17.4 | 18.4 | 17.8 |
+| Library before the bookcases, 14 m | 12.1 | 13.4 | 14.1 | 14.7 |
+| the same, 18 m | 10.5 | 10.3 | 11.7 | 12.3 |
+| Library before the fire, 14 m | 24.2 | 31.5 | 25.2 | 31.4 |
+| the same, 18 m | 28.5 | 28.5 | 29.0 | 27.5 |
+| Study, 10 m | 17.2 | 18.9 | 19.4 | 21.1 |
+| the same, 14 m | 10.0 | 9.8 | 11.7 | 11.6 |
+| Hall, 14 m | 14.8 | 20.2 | 16.2 | 20.9 |
+| the same, 18 m | 11.3 | 13.8 | 13.7 | 15.6 |
+
+**15 of 20 are as good as step 6 or better, most of them clearly. Five are 1 to 5 % below it**, all of them the far soldier. The study is too short for 18 m.
+
+## What changed inside
+
+- Floor, stairs and study tiles: Oak Planks in a red-brown stain, between step 6 and step 8. Posts and gallery fronts one step up, the ceiling dark as before
+- A pale red figured runner with a gold edge down the middle of the library, a second one along the north bookcases
+- The wall bookcases in their lightest oak
+- Three more sconces with their flames on the library's posts, candles on a small table under the windows
+- Fire light that stops short of the people before it, a brighter lamp in the study and in the music room behind the hall
 
 ## Library
 
@@ -8,26 +39,17 @@
 
 *Above: mockup, step 6 on High. Middle: now on High, now on Low. Below, towards the fire on High: step 6, now.*
 
-- Dark red-brown boards on floor, stairs and gallery: Cedar, tinted red, instead of Oak Planks. Pillars, beams and casings in dark panelled wood instead of grey walnut
-- Fewer overlapping lamps, so candles and hearth make warm pools
-- A carved stair: newel post, a baluster to every step, a moulded string board; the hall's stair has the same rails
-- Two reading tables with candles, carved chairs and a rug, red leather chairs by the fire, a carpet half as wide again, a portrait over the hearth (it was hidden in the wall before)
-
 ## Study
 
 ![Mockup, step 6, now on High, now on Low](study.jpg)
 
 *Above: mockup, step 6 on High. Below: now on High, now on Low.*
 
-The same wood, also on the falling floor; deeper red walls; a chair to read in beside a candle, clear of the lever.
-
 ## Entrance hall
 
 ![Step 6 and now, on High and on Low](hall.jpg)
 
-*Left step 6, right now; above High, below Low. The mockup has no picture of the hall.*
-
-A runner from the door to a wall of books between two flames, a longcase clock, a chair by a candle.
+*Left step 6, right now; above High, below Low.*
 
 ## Front
 
@@ -35,53 +57,65 @@ A runner from the door to a wall of books between two flames, a longcase clock, 
 
 *Above: mockup, step 6 on High (its gate stood elsewhere). Below: now on High, now on Low.*
 
-- Windows amber: two new pieces, [window-pieces.patch](window-pieces.patch) and [PIECES.md](PIECES.md)
-- Trim sandy instead of white; the walk in lighter, mid-toned stone, so a dark soldier stands out
-- A bookcase where the red wall looked like a door
-- No more objects: 1,511 things in the map (1,566 in step 7, 1,283 in step 6). The four lamps at gate and door are two now
+As accepted; only the caps on the gate pillars are darker.
+
+**What the gate view costs.** Step 6 seen from the same spot takes about 425 ms on Low, today's house about 595 ms. Each group switched off and on seven times in one page:
+
+| Part | Now | Step 6 |
+|---|---|---|
+| The new stone front with its trim (wall blocks) | 91 ms | 5 ms |
+| Lit windows, 21 pieces (`window_lit`, `window_lit_pointed`) | about 45 ms | - |
+| Fence, bare trees, lamp posts | 38 ms | 8 ms |
+| Hedges | 22 ms | - |
+| Walk | nothing that shows | - |
+
+The stone front is the piece that costs most, and it is the house itself. No small part gives much back: the windows are the largest single thing one could take off, 45 of 595 ms.
 
 ## Numbers
 
-Picture time in software, the middle one of three. Inside it is the same camera in both steps.
+Picture time in software, the middle one of three, the same camera inside.
 
 | View | Draws High / Low, step 6 | now | Now on Medium | Picture time High / Low, step 6 | now |
 |---|---|---|---|---|---|
-| Library to the windows | 128 / 55 | 118 / 51 | 90 | 1633 / 1367 ms | 1400 / 1033 ms |
-| Library to the fire | 143 / 72 | 144 / 72 | 109 | 1533 / 1217 ms | 1300 / 950 ms |
-| Study | 126 / 59 | 128 / 59 | 102 | 1317 / 1000 ms | 1133 / 767 ms |
-| Entrance hall | 137 / 68 | 141 / 70 | 105 | 1233 / 950 ms | 1133 / 883 ms |
-| Gate (two different places) | 136 / 77 | 137 / 78 | 103 | 733 / 500 ms | 883 / 600 ms |
+| Library to the windows | 128 / 55 | 115 / 51 | 85 | 1633 / 1367 ms | 1433 / 1117 ms |
+| Library to the fire | 143 / 72 | 142 / 72 | 103 | 1533 / 1217 ms | 1317 / 1100 ms |
+| Study | 126 / 59 | 126 / 59 | 100 | 1317 / 1000 ms | 1050 / 800 ms |
+| Entrance hall | 137 / 68 | 138 / 69 | 104 | 1233 / 950 ms | 1117 / 900 ms |
+| Gate (two different places) | 136 / 77 | 136 / 78 | 102 | 733 / 500 ms | 817 / 583 ms |
 
-- **Inside every view is faster than step 6**, by 7 to 24 %. **The gate is slower, by 20 %**, at the same draws. Its outdoor lamps make up much of it: without all six, Low took 550 ms; two of them were joined into one at the gate and two at the door.
-- Shadow casters on High: gate 300 (277), library 304 (280): 8 and 9 % more, inside the 10 % allowed.
-- Split screen on Medium, both views together: library 170 and 216 draws, gate 224.
-- The gate's Medium and split-screen counts: Medium was taken before the lamps were joined, split screen after.
+- Inside every view is faster than step 6, by 5 to 20 %. The gate is 11 % slower on High and 17 % on Low.
+- Shadow casters on High: gate 300 (277), library 303 (280), 8 % more.
+- Split screen on Medium, both views together: 173 to 222 draws.
+- 1,528 things in the map (1,511 in step 8, 1,566 in step 7).
 
-**Ways:** 28 places reach each other with the floor whole. While the study floor is dropped, its rim is cut off, as it should be. Library to gate 42 m.
+## Both sides swapped
 
-| Bots, 6 against 6, 5 minutes, seeds 1 and 2 | Step 6 | Now |
-|---|---|---|
-| Team Deathmatch, west : east | 62:59, 73:78 | 68:59, 56:77 |
-| Deathmatch, downs | 120, 137 | 123, 130 |
-| Deathmatch, first hit | 2 and 1.5 s | 1.9 and 1.9 s |
-| King of the Hill, west : east | 162:79, 139:115 | 120:88, 117:95 |
-| No way found | 3 in one Deathmatch | none |
+Bots, 6 against 6, 5 minutes, seeds 1 and 2; then the same with the two teams' starts exchanged.
 
-King of the Hill leans west less than it did, and still leans. Deathmatch still meets within 2 s.
+| West : east | As built | Starts exchanged | All four |
+|---|---|---|---|
+| Team Deathmatch, downs | 55:53, 59:76 | 60:61, 63:64 | 237:254 |
+| King of the Hill, downs | 138:86, 100:92 | 107:97, 110:104 | 455:379 |
 
-**MapMaker:** the file imports without a question, saves, reopens with the same id and the same 1,511 things, and plays (11 fighters seen).
+The west still has 55 % of the downs in King of the Hill, less than before; Team Deathmatch is even. Deathmatch meets after 1.9 s; one bot in one of its matches once found no way.
+
+**Ways:** 28 places reach each other with the floor whole; the study's rim is cut off while the floor is down, as it should be.
+
+**MapMaker:** the final file imports without a question, saves, reopens with the same id and the same 1,528 things, and plays.
+
+## Flicker check
+
+Measured with the game's own tool (`e2e/flicker.mjs`, WCAG 2.3.1) on this map, High, 30 pictures a second, with Reduce flashing on and off: before the hearth, down the library, from the gate in the rain (4 s each), and in the study while the lever's floor drops and its lamp blinks (6 s). **All eight pass**: no flash in any second, no red flash. The repository's own flashing flows were not run; they don't open this map. The front's lamps were set back afterwards; they are steady.
 
 ## What is weak
 
-- **In the library a dark soldier at 14 to 18 m is harder to see than in step 6**, because the floor behind is darker. Stronger chandeliers don't help: the game caps the light, and the floor only turns brown.
-- The library is still darker and flatter than the mockup, and nothing shines: no gleam on the floor.
-- The ceiling has beams, not carved squares. The tables are plain trestles.
-- The fire in the hearth burns pink; that is the game's own fire effect at this size, the small torches are orange.
-- Under the brightest lamps the boards turn from red to brown.
-- Lit windows on the front are closed walls inside.
-- The amber windows' lead bars thin out unevenly from the gate.
+- The five far spots above. The bookcases stay dark behind a soldier: books and shelves hardly take a tint
+- The runner turns from red to yellow-green right under the chandelier at its west end, and the boards turn from red-brown to brown there: the game caps the light and the tint is lost
+- No gleam on the floor, and the ceiling has beams, not carved squares
+- The hearth plays `flame.campfire`, through the piece Small Wood Fire (`kit.hall.wood_fire`): the pink one
+- Lit windows on the front are closed walls inside
 
-Not tested: sides swapped, a real player, a real graphics card.
+Not tested: a real player, a real graphics card, prepush, the content check.
 
 ## For lane A: 12 panes that hold bots up
 
