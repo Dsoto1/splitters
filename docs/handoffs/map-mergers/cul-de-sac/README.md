@@ -1,6 +1,35 @@
-# The Cul-de-sac: the plan
+# The Cul-de-sac
 
-Atomic Court and Maple Court in one. One asphalt circle, six homes, no road in or out. **This is the plan only: nothing is furnished, and no map file is here yet.** The walls, hedges, doors and stairs of the plan stand as a rough draft, so the numbers below are measured in the game and not guessed.
+Atomic Court and Maple Court in one. One asphalt circle, six homes, no road in or out.
+
+## Where the build stands (30 December): light, colours and edges
+
+Not playable yet: no map file is here, and only Teal's kitchen has its first pieces. The plan it grew from is below, with that day's numbers.
+
+![The board beside the build, High and Low](look.jpg)
+
+- **Light:** fixed at 15:30, a few clouds. Nearer to the board, still cooler and greyer than its golden light.
+- **Colours:** Teal, Coral, Yellow, White and Sage in lighter tints; Butter is now red brick. Roofs grey or brown shingles.
+- **Edges:** white pickets toward the circle, hedges in front of the board fence.
+- **Insides:** each open home has its own wall colour, light ceilings and lamps.
+- **Truck:** the flatbed in sand with a cream and orange box.
+
+Not right yet: the kitchen picture looks out on a hedge and not on the pool as the board does; the tree house is small and far from the pool's edge; the parasol's table and the checker floor are coarser and harder than the board's; the kerb still shows corners; fighters indoors have not been judged.
+
+| Bots, 6 against 6 | First hit of the match, every run | Other |
+|---|---|---|
+| Team Deathmatch, seeds 1 to 3, then swapped | 8.9, 7.5, 7.3; 8.1, 8.2, 6.8 s | kills Embers : Tide 228 : 242 |
+| Capture the Flag, the same | 9.5, 7.5, **4.6**; 8.5, **5.9**, 7.6 s | kills 314 : 288, captures 6 : 13; both flags away 25, 0, 3, 6, 7, 2 % of the time |
+| Deathmatch, seeds 1 to 6 | 3.0, **1.7**, **2.0**, 3.7, **2.8**, 3.0 s | the aim is 3 s or later |
+
+- **Still to mend:** two Capture the Flag runs under 6 s, three Deathmatch runs under 3 s.
+- **Bots staying in the bases:** when both flags are taken at once, each carrier waits at home and the rest guard. In an earlier run of nearly this build (seed 3) both flags were away 93 % of the time; in these six at most 25 %. Maple Court shows it too (6 to 17 %). It comes from the bots' play; the flags' places make it likelier or rarer.
+- **Lines:** the longest a body's width wide is 59 m (was 74). Thin slits reach 79 m; 0.31 % of all pairs of places see each other over more than 45 m (was 0.65 %).
+- **Cost in the views taken:** High 75 to 109 draws, 261,000 to 374,000 triangles; Low 46 to 76 draws, 88,000 to 181,000 triangles.
+
+# The plan, as accepted
+
+**The walls, hedges, doors and stairs stood as a rough draft, so the numbers below were measured in the game and not guessed.**
 
 ![The board beside the plan](plan.jpg)
 
@@ -76,4 +105,4 @@ None of these stops the build. No new piece is asked for before the plan is acce
 
 ## Next
 
-Light first (warm late afternoon, fighters readable indoors and out, High and Low), then the insides, gardens and the board's four views, bots again, then import, Save and PLAY TEST in MapMaker.
+Mend the early first hits, furnish the four open homes, last pictures and bots, then import, Save and PLAY TEST in MapMaker, and the play file with its exact clicks.
