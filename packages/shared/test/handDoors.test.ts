@@ -112,6 +112,16 @@ describe('what a map has already stays', () => {
     expect(m.doc.classicStructure.tiles).toEqual(tiles);
   });
 
+  it('a loose door given another look by a step list keeps its lock and how it opens', () => {
+    const d = blank();
+    for (const [locked, auto, startOpen] of [[true, true, false], [true, false, false], [false, true, true], [false, false, false]] as const) {
+      const door = { id: 'loose', kind: 'door', position: [60, 0, 60], yaw: 0, startOpen, locked, auto } as Door;
+      const m = new MapActions({ ...d, entities: [...d.entities, door] });
+      m.step({ op: 'set', id: 'loose', door: { kind: 'gym', parts: { finish: 'maroon' } } });
+      expect(m.doc.entities.find((e) => e.id === 'loose')).toMatchObject({ style: 'gym', locked, auto, startOpen });
+    }
+  });
+
   it('a doorway, a door and a piece saved before 30 December open by themselves, also after other edits and an undo', () => {
     let d = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 2, y1: 2 }, 0));
     d = run(d, openingCommand(d, south, 0, 'door'));
