@@ -392,28 +392,10 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
       band('cornice', spec.cornice, TRIM.cornice.proud, top - BUILD_SLAB, top - TRIM.cornice.capFrom, want);
       band('cornice', spec.cornice, TRIM.cornice.cap, top - TRIM.cornice.capFrom, top + TRIM.cornice.capOver, want);
     }
-    // (ART02-G2) The frieze outside: round the outline from the door head to the ceiling, stopping at openings reaching it.
-    if (spec.frieze) {
-      const reach = (o: (typeof outline)[number]) => clearOf(o.a - 1, o.b + 1, o.holes.map((h) => ({ ...h, y0: h.y0 + o.wall.y - y0, y1: h.y1 + o.wall.y - y0 })), F.from, F.to);
-      band('frieze', spec.frieze, F.proud, y0 + F.from + F.inset, y0 + F.to - F.inset, (o) => o.wall.y + o.wall.h >= y0 + F.to - 1e-3, reach, undefined, false, y0 + F.from);
-    }
-    // Sills and lintels of the openings on the outline.
-    for (const o of outline) {
-      for (const hole of o.holes) {
-        const w = o.wall;
-        if (spec.sills && SILLS.has(hole.style) && hole.y0 > 0.3) {
-          const yt = w.y + hole.y0;
-          push('sills', z, w.part, spec.sills, o.e.o, hole.u0 - TRIM.sill.past, hole.u1 + TRIM.sill.past, o.line - o.s * EMBED, o.line + o.s * TRIM.sill.proud, yt - TRIM.sill.height, yt);
-        }
-        if (spec.lintels && LINTELS.has(hole.style) && hole.y1 < w.h - TRIM.lintel.height - 0.02) {
-          const yb = w.y + hole.y1;
-          push('lintels', z, w.part, spec.lintels, o.e.o, hole.u0 - TRIM.lintel.past, hole.u1 + TRIM.lintel.past, o.line - o.s * EMBED, o.line + o.s * TRIM.lintel.proud, yb, yb + TRIM.lintel.height);
-        }
-      }
-    }
     // Pilasters on long walls: at the bay lines inside a straight run of PILASTER_RUN sides or more, clear of openings and posts.
-    const pilaster = spec.pilasters;
-    if (pilaster) {
+    // (Worked out before the frieze, which ends at them, so that its pattern is whole where one sees it.)
+    const piers: { wall: (typeof outline)[number]; u: number; ya: number; yb: number }[] = [];
+    if (spec.pilasters) {
       const byLine = new Map<string, (typeof outline)[number][]>();
       for (const o of outline) {
         const k = `${o.e.o}${o.line}:${o.s}`;
@@ -434,7 +416,7 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
               if ([...l.holes, ...r.holes].some((h) => h.u1 > u - half - TRIM.pilaster.clear && h.u0 < u + half + TRIM.pilaster.clear)) continue;
               const ya = Math.max(l.wall.y, r.wall.y);
               const yb = Math.min(l.wall.y + l.wall.h, r.wall.y + r.wall.h);
-              push('pilasters', z, l.wall.part, pilaster, l.e.o, u - half, u + half, l.line - l.s * EMBED, l.line + l.s * TRIM.pilaster.proud, ya, yb);
+              piers.push({ wall: l, u, ya, yb });
             }
           }
           run = [];
@@ -446,6 +428,30 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
         flush();
       }
     }
+    // (ART02-G2) The frieze outside: round the outline from the door head to the ceiling, stopping at openings reaching it.
+    if (spec.frieze) {
+      const reach = (o: (typeof outline)[number]) => {
+        const pier = piers.filter((q) => q.wall.e.o === o.e.o && q.wall.s === o.s && Math.abs(q.wall.line - o.line) < 1e-3).map((q): Hole => ({ u0: q.u - TRIM.pilaster.width / 2, u1: q.u + TRIM.pilaster.width / 2, y0: 0, y1: STOREY, style: 'pier' }));
+        return clearOf(o.a - 1, o.b + 1, [...o.holes.map((h) => ({ ...h, y0: h.y0 + o.wall.y - y0, y1: h.y1 + o.wall.y - y0 })), ...pier], F.from, F.to);
+      };
+      band('frieze', spec.frieze, F.proud, y0 + F.from + F.inset, y0 + F.to - F.inset, (o) => o.wall.y + o.wall.h >= y0 + F.to - 1e-3, reach, undefined, false, y0 + F.from);
+    }
+    // Sills and lintels of the openings on the outline.
+    for (const o of outline) {
+      for (const hole of o.holes) {
+        const w = o.wall;
+        if (spec.sills && SILLS.has(hole.style) && hole.y0 > 0.3) {
+          const yt = w.y + hole.y0;
+          push('sills', z, w.part, spec.sills, o.e.o, hole.u0 - TRIM.sill.past, hole.u1 + TRIM.sill.past, o.line - o.s * EMBED, o.line + o.s * TRIM.sill.proud, yt - TRIM.sill.height, yt);
+        }
+        if (spec.lintels && LINTELS.has(hole.style) && hole.y1 < w.h - TRIM.lintel.height - 0.02) {
+          const yb = w.y + hole.y1;
+          push('lintels', z, w.part, spec.lintels, o.e.o, hole.u0 - TRIM.lintel.past, hole.u1 + TRIM.lintel.past, o.line - o.s * EMBED, o.line + o.s * TRIM.lintel.proud, yb, yb + TRIM.lintel.height);
+        }
+      }
+    }
+    const half = TRIM.pilaster.width / 2;
+    for (const { wall: l, u, ya, yb } of piers) push('pilasters', z, l.wall.part, spec.pilasters!, l.e.o, u - half, u + half, l.line - l.s * EMBED, l.line + l.s * TRIM.pilaster.proud, ya, yb);
   }
   for (const p of out) p.block.position = p.block.position.map(r3) as [number, number, number];
   return out;

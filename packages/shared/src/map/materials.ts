@@ -145,6 +145,8 @@ export const PATTERN_IDS = [
   'worn_boards',
 ] as const;
 export type PatternId = (typeof PATTERN_IDS)[number];
+/** Patterns one band high, each repeat a whole motif with its middle in the repeat's middle: laid as a band they show whole repeats. */
+export const BAND_PATTERNS: ReadonlySet<PatternId> = new Set<PatternId>(['stepped_band', 'fan_tile']);
 
 export const MATERIAL_CATEGORIES = ['Prototype', 'Stone', 'Brick', 'Wood', 'Metal', 'Tile', 'Fabric', 'Ground', 'Tech', 'Paint'] as const;
 export type MaterialCategory = (typeof MATERIAL_CATEGORIES)[number];
