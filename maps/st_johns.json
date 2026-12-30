@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_dw2ctoyuot6hisam",
-      "revision": 225,
-      "contentHash": "sha256:cdaeb35e441784548f63515b14f7d6f504f6091ae998579714e367bf25e219ea",
+      "versionId": "v_hknsltvahdv3rg6f",
+      "revision": 226,
+      "contentHash": "sha256:3cf46ef585e30a60474e39fb92a823511b2a98f360444b03b393556061373999",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-30T19:55:23.615Z"
+      "releasedAt": "2026-12-30T19:55:28.108Z"
     },
     "category": "modern"
   },
@@ -32307,20 +32307,6 @@
       "tint": null
     },
     {
-      "id": "prop_0xmpdonnd2",
-      "position": [
-        -72.855,
-        0.15,
-        -56.145
-      ],
-      "kind": "prop",
-      "model": "kit.monument.fountain_corner",
-      "yaw": 2.356,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "prop_ex6bsli3ns",
       "position": [
         -71.24,
@@ -37552,6 +37538,20 @@
       "kind": "prop",
       "model": "kit.wall.pier_lamp",
       "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_z0s1ob0isz",
+      "kind": "prop",
+      "position": [
+        -72.855,
+        0.14,
+        -56.145
+      ],
+      "model": "kit.monument.fountain_round",
+      "yaw": 2.356,
       "scale": 1,
       "solid": true,
       "tint": null
@@ -43022,6 +43022,9 @@
             "material": "core.pbr_collegiate_rubble",
             "tint": "#fffaed"
           }
+        },
+        "options": {
+          "roofCorner": "tower"
         }
       }
     },
