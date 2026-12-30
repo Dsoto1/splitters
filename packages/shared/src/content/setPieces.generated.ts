@@ -1606,7 +1606,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'prop', model: 'kit.seat.bench', position: [0.3, 0, 7.4], yaw: 0, scale: 1, variant: 0, when: { furniture: 'benches', floor: 'level' } },
       { kind: 'prop', model: 'kit.house.chandelier_glass', position: [0.3, 2.5, 4], yaw: 0, scale: 1, unbreakable: true, when: { lights: 'iron' } },
       { kind: 'light', position: [0.3, 2.9, 4], fixture: 'none', color: '#ffdcae', intensity: 1, range: 11 },
-      { kind: 'prop', model: 'prop.dg_banner', position: [-2.4, 0.9, -3.66], yaw: 0, scale: 0.9, unbreakable: true, when: { walls: ['windows', 'door_south', 'door_north', 'doors', 'fire_north', 'fire_south', 'main_north'] } },
+      { kind: 'prop', model: 'kit.wall.banner', position: [-2.4, 0.9, -3.43], yaw: 0, scale: 0.9, unbreakable: true, when: { walls: ['windows', 'door_north', 'fire_north', 'fire_south', 'main_north'] } },
       { kind: 'block', name: 'Hearth', position: [0, 0, 11.1], size: [3.2, 0.12, 1.3], material: 'core.pbr_flagstone', tint: '#7d776e', when: { walls: 'fire_north' } },
       { kind: 'block', name: 'Fireplace jamb', position: [-1.15, 0, 11.475], size: [0.45, 1.55, 0.55], material: { role: 'trim' }, when: { walls: 'fire_north' } },
       { kind: 'block', name: 'Fireplace jamb', position: [1.15, 0, 11.475], size: [0.45, 1.55, 0.55], material: { role: 'trim' }, when: { walls: 'fire_north' } },
@@ -1736,6 +1736,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'block', name: 'Beam pier', position: [0, 0, 11.275], size: [1, 2.78, 0.45], material: { role: 'trim' }, when: { ceiling: 'timber_piers', walls: ['windows', 'door_south', 'fire_south', 'main_south'] } },
       { kind: 'block', name: 'Capital', position: [0, 2.78, 11.225], size: [1.2, 0.28, 0.55], material: { role: 'trim' }, when: { ceiling: 'timber_piers', walls: ['windows', 'door_south', 'fire_south', 'main_south'] } },
       { kind: 'block', name: 'Pier foot', position: [0, -0.5, 11.225], size: [1, 0.5, 0.35], material: { role: 'trim' }, when: { ceiling: 'timber_piers', walls: ['windows', 'door_south', 'fire_south', 'main_south'], floor: 'sunk' } },
+      { kind: 'prop', model: 'kit.wall.banner', position: [-2.62, 1.2, -3.438], yaw: 0, scale: 0.78, unbreakable: true, when: { walls: ['door_south', 'doors'] } },
     ],
   },
   // design: St. Jasper's step 7d (the owner's sketch: "line and cafeteria food" in a strip between the kitchen and the hall). A Refectory Bay's shell (the same arched windows, wall piers, floors and footings) with three kit.shop.serving_line across the hall at x 0.45 to 1.55, from the north wall to z 0.7: diners queue along their west side, the servers' strip is 2.45 m to the bay's east end (the kitchen's wall), reached round the line's south end (4.2 m). Both ends are open: west to the hall, east to the Refectory Kitchen, whose wall and doorway are its own.
