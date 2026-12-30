@@ -7673,8 +7673,8 @@ export class GameView {
     const airborne = !this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: -1, z: 0 }, 2.2);
     this.blastMarks.blast(at, radius, { incendiary: this.incendiary(weapon), airborne });
     this.flashLights.blast(at, radius, reduceFlashing() ? this.blastStrength(at, radius) : 1);
-    // A Swarm rocket's adds a few small sparks, near you alone (Reduce flashing: two).
-    if (this.swarmFx && weapon === SWARM_LAUNCHER && Vector3.DistanceSquared(this.nearEye(at), new Vector3(at.x, at.y, at.z)) < 40 * 40) this.impacts.sparkBurst(at, reduceFlashing() ? 2 : 5, 2.4);
+    // A Swarm rocket's adds a few small sparks, near you alone (Reduce flashing: two; Low: none, it keeps to the flames).
+    if (this.swarmFx && weapon === SWARM_LAUNCHER && this.atmosphere.quality !== 'low' && Vector3.DistanceSquared(this.nearEye(at), new Vector3(at.x, at.y, at.z)) < 40 * 40) this.impacts.sparkBurst(at, reduceFlashing() ? 2 : 3, 2.4);
     // Binbun's explosion for this blast (godotVfx.ts), sized to it; the plain fireball until its pack is in.
     if (this.blastFx(at, radius, weapon, null, 0.5)) return;
     // The plain fireball: also what a big fight gets once the one-shot effects are at their cap (GodotVfx.play), so it

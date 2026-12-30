@@ -42,6 +42,8 @@ const SPLAY = [3, 3] as const;
 const LONG = [0.24, 0.28] as const;
 /** The round glow at a tube, in flame widths: your own reaches past the launcher's edge, which hides the tubes from you. */
 const GLOW = [1.8, 3.4] as const;
+/** The same on Low, whose picture has no soft bloom to melt a flat edge: smaller, and thinner toward the rim. */
+const GLOW_LOW = [1.5, 2.6] as const;
 
 const TRAIL_POINTS = 8;
 /** The nozzle, behind the rocket's middle (m). */
@@ -245,7 +247,7 @@ export class SwarmFx {
         const lean = SPLAY[s.own ? 1 : 0];
         Vector3.TransformNormalFromFloatsToRef((t[0] - s.mid[0]) * lean, (t[1] - s.mid[1]) * lean, 1, m, WAY);
         WAY.normalize();
-        this.flame(AT, WAY, eye, LONG[s.own ? 1 : 0] * (0.55 + 0.45 * burn), 0.042, s.calm ? burn : 0.35 + 0.65 * burn, GLOW[s.own ? 1 : 0]);
+        this.flame(AT, WAY, eye, LONG[s.own ? 1 : 0] * (0.55 + 0.45 * burn), 0.042, s.calm ? burn : 0.35 + 0.65 * burn, (this.trails ? GLOW : GLOW_LOW)[s.own ? 1 : 0]);
       }
     }
     // Only what this picture holds goes to the card (nothing to show: one triangle of no size, for the warm-up's draw).
@@ -321,7 +323,7 @@ export class SwarmFx {
       const x = SIDE.x * c + UP.x * n;
       const y = SIDE.y * c + UP.y * n;
       const z = SIDE.z * c + UP.z * n;
-      const p = this.point(at.x + x * 0.6, at.y + y * 0.6, at.z + z * 0.6, WARM, a * 0.7);
+      const p = this.point(at.x + x * 0.6, at.y + y * 0.6, at.z + z * 0.6, WARM, a * (this.trails ? 0.7 : 0.42));
       this.point(at.x + x, at.y + y, at.z + z, TIP, 0);
       const q = mid + 1 + ((k + 1) % ROUND) * 2;
       this.tri(mid, p, q);
