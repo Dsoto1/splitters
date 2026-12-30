@@ -79,7 +79,7 @@ function hash01(a: number, b: number, c: number): number {
  * own height (a share 0.4..1 of the band's), one piece in about TRIM.salt.gap left out. Laid from where each piece
  * starts (to the centimetre) and the line, so a building always gets the same line.
  */
-function brokenLine(u0: number, u1: number, line: number, o: 'h' | 'v'): [number, number, number][] {
+export function brokenLine(u0: number, u1: number, line: number, o: 'h' | 'v'): [number, number, number][] {
   const S = TRIM.salt;
   const out: [number, number, number][] = [];
   const key = Math.round(line * 100) * 2 + (o === 'h' ? 0 : 1);
@@ -94,7 +94,7 @@ function brokenLine(u0: number, u1: number, line: number, o: 'h' | 'v'): [number
   return out;
 }
 /** A shade a share `f` of the way back to white (no darkening), for a fading edge. */
-function lighten(shade: string, f: number): string {
+export function lighten(shade: string, f: number): string {
   return `#${[0, 1, 2].map((i) => { const c = parseInt(shade.slice(1 + 2 * i, 3 + 2 * i), 16); return Math.round(c + (255 - c) * f).toString(16).padStart(2, '0'); }).join('')}`;
 }
 

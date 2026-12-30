@@ -7,22 +7,29 @@
  * - Materials of its own: each literal material the parts wear, a role and "Use style role" (its parts then take that
  *   role from the copy's style; paint on one part of one copy still wins).
  * - Props in it: each kind of prop it is made of, what to put in its place, and "Replace" (the rules of Replace all).
+ * - Walls that wear the style's trim: upright blocks marked as walls, on their long sides or all round; each copy's style
+ *   then draws its band, damp and cornice on them, and nothing it is made of changes.
  * - Option from ticked parts: a name and "Make option" (the parts go under it, on by default; each copy's Options row
  *   switches them off).
  */
 import {
   ROLE_LABELS,
   SET_PIECE_MATERIAL_ROLES,
+  WALL_SIDES,
+  WALL_SIDES_LABELS,
   coreMaterials,
   definitionEditRefusal,
   definitionMaterials,
   definitionProps,
   getProp,
   makeOptionCommand,
+  markWallsCommand,
   replacePiecePropsCommand,
   useStyleRoleCommand,
+  wallMarkIdle,
   type SetPieceDefinition,
   type SetPieceMaterialRole,
+  type WallSides,
 } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 import { button, plural, row, small } from './editorDom.ts';
@@ -105,6 +112,35 @@ export function definitionEditRows(app: EditorApp, el: HTMLElement, def: SetPiec
     go.id = 'ed-sp-prop-go';
     go.title = 'Every one of this prop in the piece (or the ticked ones), in one undo step';
     el.append(propHead, row('Replace', which), how, go);
+  }
+
+  // Mark as walls (STYLE-TRIM F1): the copy's style dresses them with its trim, drawn only.
+  const blocks = def.parts.filter((p) => p.kind === 'block');
+  if (blocks.length) {
+    const wallHead = document.createElement('h4');
+    wallHead.className = 'ed-sp-defsub';
+    wallHead.textContent = 'Walls that wear the style’s trim';
+    const walls = blocks.filter((p) => p.wall);
+    const idle = walls.flatMap((p) => wallMarkIdle(p) ?? []);
+    const now = walls.length ? `${plural(walls.length, 'block')} marked${idle.length ? `; ${idle.length} wear${idle.length === 1 ? 's' : ''} none now (${[...new Set(idle)].join(', ')})` : ''}.` : 'None marked.';
+    const sides = document.createElement('select');
+    sides.id = 'ed-sp-wall-sides';
+    for (const s of WALL_SIDES) sides.append(new Option(WALL_SIDES_LABELS[s], s));
+    const mark = (on: boolean) => {
+      const r = markWallsCommand(app.doc, def.id, on ? (sides.value as WallSides) : null, picked());
+      if ('error' in r) return void app.toast(`${on ? 'Not marked' : 'Nothing changed'}: ${r.error}`, true);
+      if (app.run(on ? 'Mark as walls' : 'Take the wall mark off', r.command)) app.toast(`${plural(r.marked, 'wall')} ${on ? 'marked: each copy’s style draws its trim on them' : 'unmarked'}${r.left.length ? ` · ${r.left.length} left: ${[...new Set(r.left)].join(', ')}` : ''}`);
+    };
+    const go = button('Mark as walls', () => mark(true));
+    go.id = 'ed-sp-wall-mark';
+    go.title = 'The ticked blocks (none ticked: every upright one) wear their copy’s style’s band, damp and cornice on these sides. Drawn only: what you stand on, hide behind and shoot at stays';
+    const off = button('Take the mark off', () => mark(false));
+    off.id = 'ed-sp-wall-off';
+    off.disabled = !walls.length;
+    const line = document.createElement('div');
+    line.className = 'buttons';
+    line.append(go, off);
+    el.append(wallHead, small(`${now} A style with trim (Imperial Arena, or one of your own) draws it on them; not on blocks with openings, tilted or under 1.5 m.`), row('Sides', sides), line);
   }
 
   // Make option from parts (AS-E2): ticked parts go under a new option, on by default.
