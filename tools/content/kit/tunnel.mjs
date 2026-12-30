@@ -15,7 +15,7 @@
 const SIDES = ['N', 'E', 'S', 'W'];
 const EIGHTHS = [0, 1, 2, 3].map((i) => Math.round(((i * Math.PI) / 4) * 1e6) / 1e6);
 const r3 = (v) => Math.round(v * 1000) / 1000;
-/** A turn (radians), to six decimals: to three, a quarter turn is 0.2 thousandths out, and a piece turned beside a wall missed it by a few hundredths of a millimetre, so both were drawn. */
+/** A turn (radians), to six decimals: to three, a quarter turn is 0.2 thousandths out, and a piece turned beside a wall missed it by a few hundredths of a millimetre, so both were drawn. A tilt (`pitch`) stays at three: no side lies along it, and the slope's floor, fitted to its cell that way, stands out over the edge with more. */
 const turn = (v) => Math.round(v * 1e6) / 1e6;
 /**
  * The places from `from` to `to` (short of `to` by `margin`) on a beat of `every` m kept on the cell's lattice: half a
@@ -493,7 +493,7 @@ function moduleParts(profile, family, shape) {
         const topAtLow = g.low + (rise * (zLow - g.foot)) / run;
         solid([x0, g.low, zLow, x1, topAtLow - 0.12, front], m.headwall);
       }
-      solids.push({ box: [x0 - (sx < 0 ? 0 : 0.02), cy - T / 2, cz - len / 2, x1 + (sx < 0 ? 0.02 : 0), cy + T / 2, cz + len / 2].map(r3), kind: 'wall', pitch: turn(a), ...surf(m.headwall) });
+      solids.push({ box: [x0 - (sx < 0 ? 0 : 0.02), cy - T / 2, cz - len / 2, x1 + (sx < 0 ? 0.02 : 0), cy + T / 2, cz + len / 2].map(r3), kind: 'wall', pitch: r3(a), ...surf(m.headwall) });
     }
     bore.cut = [
       [-E, -0.5, front, E, cap, E],
@@ -595,7 +595,7 @@ function stairwayParts(profile, family, shape) {
     const side = over ? 1 : -1;
     const cz = (z0 + z1) / 2 - side * (t / 2) * Math.sin(tilt);
     const cy = (y0 + y1) / 2 + side * (t / 2) * Math.cos(tilt);
-    return { box: [x0, cy - t / 2, cz - l / 2, x1, cy + t / 2, cz + l / 2].map(r3), pitch: turn(tilt) };
+    return { box: [x0, cy - t / 2, cz - l / 2, x1, cy + t / 2, cz + l / 2].map(r3), pitch: r3(tilt) };
   };
 
   // --- the shell: the steps and the landings, the masses either side and the soffit, in 2 m stretches.
@@ -658,7 +658,7 @@ function stairwayParts(profile, family, shape) {
       const em = (e0 + e1) / 2;
       const l = (e1 - e0) / Math.cos(a);
       const cy = (y0 + y1) / 2 + ((em - zA) * L) / (zB - zA);
-      trims.push({ ...p, box: [x0, cy - h / 2, em - l / 2, x1, cy + h / 2, em + l / 2].map(r3), pitch: turn(a) });
+      trims.push({ ...p, box: [x0, cy - h / 2, em - l / 2, x1, cy + h / 2, em + l / 2].map(r3), pitch: r3(a) });
     }
   }
   for (const [dz, up] of [[-E + 1, 0], [N - 1, L]]) for (const p of lanterns) trims.push({ ...p, box: [p.box[0], p.box[1] + up, p.box[2] + dz, p.box[3], p.box[4] + up, p.box[5] + dz].map(r3) });
@@ -724,14 +724,13 @@ function specialParts(profile, family, shape, profiles = {}) {
       const side = over ? 1 : -1;
       const cz = (z0 + z1) / 2 - side * (t / 2) * lean;
       const cy = (rise(z0) + rise(z1)) / 2 + up + side * (t / 2) * Math.cos(a);
-      return { box: [x0, cy - t / 2, cz - l / 2, x1, cy + t / 2, cz + l / 2].map(r3), pitch: turn(a) };
+      return { box: [x0, cy - t / 2, cz - l / 2, x1, cy + t / 2, cz + l / 2].map(r3), pitch: r3(a) };
     };
     // The floor: 16 steps of 0.25 m, or a slab at 1 in 2 with a short level landing at its head.
     if (shape.floor === 'ramp' || shape.kind === 'ramp') {
       const t = 0.5;
       const head = Z - t * lean - 0.01;
-      // It starts a millimetre in: kept to whole millimetres, its foot could stand out over the cell's edge.
-      solids.push({ ...along(-w, w, -E + 0.001, head, 0, t, false), kind: 'solid', ...surf(m.floor) });
+      solids.push({ ...along(-w, w, -E, head, 0, t, false), kind: 'solid', ...surf(m.floor) });
       solid([-w, L - t, head - 0.05, w, L, Z], m.floor, 'solid');
       // A road's lines up the ramp: the centre dashes and the edge lines, laid on the slab.
       if (trim.lanes) {
