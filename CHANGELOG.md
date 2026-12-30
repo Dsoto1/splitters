@@ -18,6 +18,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: Arched Window Heads, brick arches over the paired windows of a two-floor dorm bay, on both sides or one.
 - MapMaker: the Stair End Bay with Tower has a second front, a low porch with a brick arch between a round turret and the square tower, whose top is closed with a metal cap.
 - Three new Historical characters: William Wallace, Oda Nobunaga and Wolfgang Amadeus Mozart.
+- Five new characters: Billy and Suzy FunFun (Toys), Harlow Barksdale, Dee Bellylaff and Tonkazan (Animals).
 - Big fights: a fighter raising or lowering a handgun no longer has every finger worked out anew in each picture.
 - Collection and Character Select: characters stand at ease, feet a little apart with one ahead and the knees soft, instead of at attention.
 - Story: every sector is a row of mission cards with the briefing beside it, and each character stands on the card of the mission that earns it. The arrow keys walk all the cards.
