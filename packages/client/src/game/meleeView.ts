@@ -105,9 +105,12 @@ const GUN_SWING: readonly Key[] = [
   { ...GUN_REST, at: 1 },
 ];
 
-/** Whether a long melee weapon is held as a gun first (its second trigger comes first: AltFire.first). */
+/** Long melee weapons held in both hands, the head up ahead of them (owner, 2026-12-03: by its end alone the Battle Axe read as a stick). */
+const TWO_HANDED: ReadonlySet<string> = new Set(['core.battle_axe']);
+
+/** Whether a long melee weapon is held in both hands, as a gun is: one of those, or one whose second trigger comes first (AltFire.first). */
 export function gunFirst(def: WeaponDefinition): boolean {
-  return !!def.alt?.first;
+  return TWO_HANDED.has(def.id) || !!def.alt?.first;
 }
 
 /** Whether a weapon model's edge runs along its y (wider in y than in x, measured: `size` its bounds' size). */
