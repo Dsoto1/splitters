@@ -1,0 +1,25 @@
+{
+  "$comment": "The box truck (tools/content/kit/boxtruck.mjs; 2026-12-30): a delivery truck of the fifties that stands, in two colours split at one line. Our own shape: no maker, no letters.",
+  "type": "boxtruck",
+  "props": [
+    {
+      "id": "kit.boxtruck.delivery",
+      "displayName": "Delivery Truck",
+      "category": "Vehicles",
+      "pictured": "back",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a wide rounded cab with a raked windscreen, a short nose with a barred grille and round lamps, a tall closed box with a roller door. Its front is towards -z, its wheels stand on y = 0. It collides as its boxes: nobody gets in, nobody sees through it above 0.46 m."
+      },
+      "size": [2.44, 3.1, 6.2],
+      "surface": "sheet_metal",
+      "detail": "painted_metal",
+      "generator": { "kind": "boxtruck", "axles": [-2.14, 1.84], "r": 0.44 },
+      "lods": [{ "distance": 0 }, { "distance": 38 }, { "distance": 105 }],
+      "variants": [
+        { "index": 0, "name": "orange", "seed": 76001, "look": { "paint": "#c8592a", "trim": "#e6d7b4", "sill": "#e6d7b4", "roof": "#d8ccae", "iron": "#44474b", "steel": "#b4b6b6", "glass": "#2c3a41", "lamp": "#eceadf", "rust": 0.06 } },
+        { "index": 1, "name": "blue", "seed": 76002, "look": { "paint": "#2f6690", "trim": "#e4e6e2", "sill": "#e4e6e2", "roof": "#d3d7d6", "iron": "#44474b", "steel": "#b4b6b6", "glass": "#2c3a41", "lamp": "#eceadf", "rust": 0.06 } }
+      ]
+    }
+  ]
+}
