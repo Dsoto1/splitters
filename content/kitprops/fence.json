@@ -6,13 +6,13 @@
       "id": "kit.fence.rail",
       "displayName": "Wooden Fence",
       "category": "Medieval",
-      "assetVersion": 1,
-      "notes": { "1": "First version: a post-and-rail fence panel the size of the Kenney wooden fence (1.159 × 1.2 × 0.099 m). It collides as its two posts and three rails, so rounds pass between the rails as they did through that piece's." },
+      "assetVersion": 2,
+      "notes": { "1": "First version: a post-and-rail fence panel the size of the Kenney wooden fence (1.159 × 1.2 × 0.099 m). It collides as its two posts and three rails, so rounds pass between the rails as they did through that piece's.", "2": "Drawn again (look only): rails that run on over the posts from end to end, bolted; posts with cut edges and a pointed or slanting head. By look: sawn, split or half-round rails. Size, solids, looks and breaking as before." },
       "size": [1.159, 1.2, 0.099],
       "surface": "thin_wood",
       "detail": "wood",
       "breakable": { "health": 40, "debris": "#8a5a32" },
-      "generator": { "kind": "fence", "style": "rail", "posts": 2, "post": 0.09, "rails": 3, "rail": 0.1, "board": 0.13, "lean": 0.02 },
+      "generator": { "kind": "railpanel", "post": 0.09, "rails": 3, "rail": 0.1, "cut": "sawn", "head": "ridge", "boxes": [[-0.5795, 0, -0.0495, -0.4895, 1.2, 0.0495], [0.4895, 0, -0.0495, 0.5795, 1.2, 0.0495], [-0.5345, 0.286, 0.01449, 0.5345, 0.386, 0.0495], [-0.5345, 0.622, 0.01449, 0.5345, 0.722, 0.0495], [-0.5345, 0.958, 0.01449, 0.5345, 1.058, 0.0495]] },
       "lods": [
         { "distance": 0 },
         { "distance": 14 },
@@ -20,8 +20,8 @@
       ],
       "variants": [
         { "index": 0, "name": "rail", "seed": 4101, "look": { "wood": "#8a6a45", "post": "#765735", "jitter": 0.1, "grime": 0.35 } },
-        { "index": 1, "name": "weathered", "seed": 4102, "look": { "wood": "#8d877a", "post": "#77726a", "jitter": 0.12, "grime": 0.4, "moss": "#5d6b3a" } },
-        { "index": 2, "name": "dark", "seed": 4105, "look": { "wood": "#4f3a26", "post": "#42301f", "jitter": 0.1, "grime": 0.3 } }
+        { "index": 1, "name": "weathered", "seed": 4102, "set": { "cut": "split", "head": "slant" }, "look": { "wood": "#8d877a", "post": "#77726a", "jitter": 0.12, "grime": 0.4, "moss": "#5d6b3a" } },
+        { "index": 2, "name": "dark", "seed": 4105, "set": { "cut": "pole" }, "look": { "wood": "#4f3a26", "post": "#42301f", "jitter": 0.1, "grime": 0.3 } }
       ]
     },
     {
