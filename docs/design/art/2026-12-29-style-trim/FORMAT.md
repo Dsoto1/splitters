@@ -1,6 +1,6 @@
 # STYLE-TRIM: the format proposal (F1, F2a and F2b on one number)
 
-29 December 2026, lane A's helper for campaign and MapMaker. **For the owner's decision; nothing is built, no number is claimed.** The work it is for: `docs/design/art/2026-12-22-cradle5-fixed-pieces/REVIEW.md`, section 4. F4 is out; F5 comes later and needs its own.
+29 December 2026, lane A's helper for campaign and MapMaker. **The owner approved the format on 30 December 2026; it is map format 83, built as this page proposes, `posts` and `upper` with it** (section 5 is what was asked). The work it is for: `docs/design/art/2026-12-22-cradle5-fixed-pieces/REVIEW.md`, section 4. F4 is out; F5 comes later and needs its own.
 
 ## 1. In short
 

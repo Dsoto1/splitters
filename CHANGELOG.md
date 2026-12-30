@@ -7,9 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- MapMaker: Trim… on each of My styles gives your style a patterned band, a damp base and a cornice of your choosing.
-- MapMaker: mark the blocks of your own set piece as walls, and the style it wears draws its band, damp and cornice on them; what you hide behind stays the same.
-- MapMaker: "Save as my style…" keeps a building's trim (ledges, sills, skirting, cornice) and the look of its posts.
+- MapMaker: a style of your own keeps its trim: "Save as my style…" takes a building's ledges, cornice and posts along, Trim… gives it a patterned band, a damp base and a cornice, and blocks of your own set piece you mark as walls wear them too. Maps saved from now on need this version of the game.
 - St. Jasper's Military Academy: Aldergrove Hall has a new south front by the cairn: a porch with a round brick arch and oak doors between a round turret and the stair tower, a four-lobed window over it, and brick arches over the wing's windows.
 - St. Jasper's Military Academy: the three walk-in freezers in the mess hall's kitchen have steel doors that open as you walk up.
 - MapMaker: the Rose Window has a four-lobed look (quatrefoil) in a deep stone ring.

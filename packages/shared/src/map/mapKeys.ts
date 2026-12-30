@@ -8,8 +8,6 @@
 export const MAP_FORMAT = 'tiletrigger.map';
 /** The format name maps were saved under while the game was called ChronoSplit; they load and are re-saved as MAP_FORMAT. */
 export const LEGACY_MAP_FORMAT = 'chronosplit.map';
-// STYLE-TRIM, built apart: 83 STANDS IN for a number the owner has not given (docs/design/art/2026-12-29-style-trim/FORMAT.md).
-// It is not claimed, and nothing with it lands.
 export const MAP_FORMAT_VERSION = 83;
 /**
  * The most entities a map holds (the schema's cap, RESOURCE_BUDGETS.entities, and SET_PIECE_PLAYED_MAX's for the map as

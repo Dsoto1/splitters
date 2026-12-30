@@ -281,7 +281,7 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // and what one has other than its look comes with (`parts`). Optional: a v81 map is as it was. The bump is so an older
   // build refuses a map with them, by its number.
   [81, (doc) => ({ ...doc })],
-  // The next (STYLE-TRIM, docs/design/art/2026-12-29-style-trim/FORMAT.md; the number is not claimed): the trim a style of
+  // v83 (STYLE-TRIM, docs/design/art/2026-12-29-style-trim/FORMAT.md; the owner's yes, 30 December 2026): the trim a style of
   // your own gives (`lookDefs[].building`) and a wall mark on a block of a set piece of your own (`wall`). Optional: a v82 map
   // is as it was. The bump is so an older build refuses a map with them, by its number.
   [82, (doc) => ({ ...doc })],

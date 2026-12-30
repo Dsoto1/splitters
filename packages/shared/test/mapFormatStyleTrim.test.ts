@@ -1,5 +1,5 @@
 // STYLE-TRIM's two fields (docs/design/art/2026-12-29-style-trim/FORMAT.md): the trim of a style of your own, and the wall
-// mark on a block of a set piece of your own. The number is a stand-in, not claimed.
+// mark on a block of a set piece of your own. They came with map format 83.
 import { describe, expect, it } from 'vitest';
 import { LookTrim, MAP_FORMAT_VERSION, SetPieceBlockPart, SetPieceLookDef, TRIM_KINDS, loadMap, mapFormatRefusal, newMapDocument, validateMap, type MapDocument } from '../src/index.ts';
 
