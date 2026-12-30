@@ -55,13 +55,13 @@ export function counterMesh(seed, size, g, look, level) {
   along(m, [0, 0, 1], () => {
     const n = 3;
     for (let i = 0; i < n; i++) {
-      const [a, b] = [lerp(-X, X, i / n) + (i ? 0.002 : 0), lerp(-X, X, (i + 1) / n) - (i < n - 1 ? 0.002 : 0)];
+      const [a, b] = [lerp(-X, X, i / n), lerp(-X, X, (i + 1) / n)];
       const e = 0.01;
       slab(m, [a, -Z, b, Z, yt], [a, -Z, b, Z, h - e], tone(topC, 10 + i), ['py', ...(i ? ['nx'] : []), ...(i < n - 1 ? ['px'] : [])]);
       slab(m, [a, -Z, b, Z, h - e], [a + (i ? 0 : e), -Z + e, b - (i < n - 1 ? 0 : e), Z - e, h], tone(topC, 10 + i), [...(i ? ['nx'] : []), ...(i < n - 1 ? ['px'] : [])]);
     }
     flat(m, -X, X, -Z, Z, yt, scale3(wood, 0.35), -1);
-    flat(m, -X + 0.01, X - 0.01, -Z + 0.01, Z - 0.01, h - 0.014, scale3(wood, 0.3));
+    for (let i = 1; i < n; i++) flat(m, lerp(-X, X, i / n) - 0.002, lerp(-X, X, i / n) + 0.002, -Z + 0.01, Z - 0.01, h + 0.002, scale3(wood, 0.3));
   });
   if (cloth) {
     // Cloth pinned under the top, falling in folds that widen towards the ground.
@@ -84,12 +84,16 @@ export function counterMesh(seed, size, g, look, level) {
     // Upright boards with dark joints, a rail along the foot and one under the top.
     along(m, [0, 1, 0], () => {
       const n = 11;
-      box(m, [-bx + 0.016, 0, -bz + 0.016], [bx - 0.016, yt, bz - 0.016], scale3(wood, 0.25), ['ny', 'py']);
       for (const s of [-1, 1]) for (let k = 0; k < n; k++) {
-        const [a, b] = [lerp(-bz, bz, k / n) + 0.004, lerp(-bz, bz, (k + 1) / n) - 0.004];
-        quadN(m, [s * bx, 0, a], [s * bx, 0, b], [s * bx, yt, b], [s * bx, yt, a], [s, 0, 0], tone(scale3(wood, 0.92), 20 + k * 2 + s));
+        const [a, b] = [lerp(-bz, bz, k / n), lerp(-bz, bz, (k + 1) / n)];
+        const at = (z0, z1, o, c) => quadN(m, [s * (bx + o), 0, z0], [s * (bx + o), 0, z1], [s * (bx + o), yt, z1], [s * (bx + o), yt, z0], [s, 0, 0], c);
+        at(a, b, 0, tone(scale3(wood, 0.92), 20 + k * 2 + s));
+        if (k) at(a - 0.004, a + 0.004, 0.003, scale3(wood, 0.25));
       }
-      for (const s of [-1, 1]) for (let k = 0; k < 3; k++) face(m, lerp(-bx, bx, k / 3) + 0.004, 0, lerp(-bx, bx, (k + 1) / 3) - 0.004, yt, s * bz, s, tone(scale3(wood, 0.92), 60 + k));
+      for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
+        face(m, lerp(-bx, bx, k / 3), 0, lerp(-bx, bx, (k + 1) / 3), yt, s * bz, s, tone(scale3(wood, 0.92), 60 + k));
+        if (k) face(m, lerp(-bx, bx, k / 3) - 0.004, 0, lerp(-bx, bx, k / 3) + 0.004, yt, s * (bz + 0.003), s, scale3(wood, 0.25));
+      }
     });
     along(m, [0, 0, 1], () => { for (const s of [-1, 1]) for (const [y0, y1] of [[0.05, 0.13], [yt - 0.1, yt - 0.02]]) box(m, s > 0 ? [bx, y0, -bz] : [-bx - 0.014, y0, -bz], s > 0 ? [bx + 0.014, y1, bz] : [-bx, y1, bz], tone(wood, 80), [s > 0 ? 'nx' : 'px']); });
     return done(m, size, level);

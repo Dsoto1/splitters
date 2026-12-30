@@ -34,8 +34,8 @@ const OPEN = {
   'kit.school.table': 14, // stools and what lies on it
   'kit.school.pictures': 35, // the gilt and the paint, 2 cm proud: the wall behind stops the shot
   'kit.school.cabinet': 11, // papers and a drawer left open
-  'kit.shelf.gondola': 11.5, // the open foot, goods
-  'kit.stall.market': 17.5, // the crates of fruit on its table: they stop no round, as before
+  'kit.shelf.gondola': 12.5, // the open foot, goods
+  'kit.stall.market': 18, // the crates of fruit on its table: they stop no round, as before
   'kit.shelf.gondola_snack': 14, // the open foot, goods
   'kit.street.bike_rack': 34, // thin hoops
   'kit.street.bus_stop': 28, // a thin pole and its plate

@@ -8,11 +8,11 @@ stands on shelves: cartons, tins, jars, jugs, bottles and bags with plain labels
 
 | Piece | Triangles near (before → now) | Level 1 (before → now) | Level 2 (before → now) |
 |---|---|---|---|
-| `kit.stall.market` | 114–194 → 162–472 | 74–82 → 74–170 | 18–26 → 18–46 |
-| `kit.stall.counter` | 36–96 → 114–240 | 20 → 20–44 | 10–18 → 10–38 |
-| `kit.shelf.gondola` | 346–932 → 546–830 | 184–470 → 292–338 | 82–120 → 102–114 |
-| `kit.shelf.gondola_snack` | 246–688 → 650–836 | 166–412 → 260–308 | 62–116 → 88–120 |
-| `kit.shelf.end` | 198–366 → 234–479 | 108–202 → 128–176 | 36–90 → 50–116 |
+| `kit.stall.market` | 114–194 → 148–458 | 74–82 → 74–170 | 18–26 → 18–46 |
+| `kit.stall.counter` | 36–96 → 116–242 | 20 → 20–44 | 10–18 → 10–38 |
+| `kit.shelf.gondola` | 346–932 → 578–893 | 184–470 → 316–346 | 82–120 → 98–120 |
+| `kit.shelf.gondola_snack` | 246–688 → 528–868 | 166–412 → 274–324 | 62–116 → 90–120 |
+| `kit.shelf.end` | 198–366 → 320–495 | 108–202 → 144–184 | 36–90 → 76–120 |
 | `kit.shop.checkout` | 160–170 → 342 | 102–112 → 96 | 30 → 30–60 |
 | `kit.shop.bottle_return` | 282–286 → 434–438 | 112 → 100 | 48–70 → 74–98 |
 | `kit.shop.bakery_stand` | 828–998 → 958–1072 | 362–568 → 342–578 | 100–114 → 84–108 |
@@ -41,13 +41,35 @@ What is new, and how looks of one piece differ in form:
 - Fridge: doors of pressed sheet, papers under magnets, water and ice in one. Stove: rings under glass, or gas burners under iron grates; a clock, a
   drawer. Washer: a rolled rim, glass that bulges, a dial with marks.
 
-## Against the old ones
+## Against the old ones: what shots strike
 
-`tools/content/compare-pieces.mts`, 27 looks (the shelves before their signs changed): the same boxes, the same ground for people. The area shots strike is within 3 %. The area that stops a rifle's
-round is within 10 %, but for the counter of upright boards (14 % less; the tool flags 15 %). For a submachine gun it is 14 % less on the stall and 16 % more
-on the end shelf.
-What lies on the stall stops no round, as before; its crates are bigger, so more of what one sees there lets shots through (17 % of what is drawn lies outside
-the boxes, the limit in the outside-boxes test is 17.5 %).
+A shot strikes the drawn triangles inside a piece's boxes, so a new drawing can change cover though the boxes are the same. Every look was measured, the old
+model (45c6055ef) against the new one, by the rays of `tools/content/compare-pieces.mts` (16 sides, level and 12° down). The boxes, the ground people and bots
+stand on and what bots see past are the same for all 64 looks.
+
+| Piece | Shots that struck and now fly past, % | Shots gained, % | Lost from its worst side, % | New openings of 12 cm, m² | Area that stops a submachine gun, % | … a rifle, % |
+|---|---|---|---|---|---|---|
+| `kit.stall.market` | 1.7 to 2.4 | 3.4 to 3.8 | 3.8 | 0 | -5 to -3 | -10 to -8 |
+| `kit.stall.counter` | 0.2 to 1 | 0 to 0.2 | 3.4 | 0 | -1 | -9 to -2 |
+| `kit.shelf.gondola` | 0.4 to 1.5 | 2 to 3.4 | 8.3 | 0.021 | +0 to +11 | -8 to +4 |
+| `kit.shelf.gondola_snack` | 0.7 to 1.6 | 2.3 to 3.8 | 4.3 | 0.01 | +5 to +15 | +2 to +7 |
+| `kit.shelf.end` | 0.3 to 1.4 | 1.3 to 1.9 | 4.8 | 0.002 | +15 to +22 | +4 to +9 |
+| `kit.shop.bakery_stand` | 0.7 to 0.9 | 0.1 to 0.2 | 2.5 | 0.01 | -1 | +4 to +5 |
+| `kit.shop.checkout` | 1.9 to 2.5 | 0.2 | 4 | 0 | -5 to -2 | -7 |
+| `kit.shop.bottle_return` | 0.6 | 0 | 2.1 | 0 | +0 | +0 |
+| `kit.shop.produce_stand` | 3 to 3.3 | 0.1 to 0.2 | 5.2 | 0 | -6 to -5 | -9 to -8 |
+| `kit.appliance.fridge` | 0.9 | 0.1 | 3.5 | 0 | +0 | -1 to +0 |
+| `kit.appliance.stove` | 0.2 to 1.3 | 0 | 4.9 | 0 | -1 to +0 | -2 to +0 |
+| `kit.appliance.washer` | 0.6 | 0 | 3.4 | 0 | +0 | +1 |
+| `kit.appliance.freezer_upright` | 0.2 | 0 | 1.3 | 0 | -1 to +0 | -1 to +0 |
+| `kit.appliance.freezer_chest` | 1 | 0 | 2.2 | 0 | +0 | +0 |
+| `kit.house.washer` | 1 | 0 | 3.7 | 0 | +0 | +0 |
+
+Four things were mended for this: a divider stands on each shelf, and something always stands at a shelf's two ends (seen end on, shots found corners open);
+the stall's table is solid all through again; the boarded counter's joints are lines, not slits; the picked-over snack shelf holds less.
+The end shelf's goods stop a submachine gun on more of its face than before: they lie closed one beside the other, where the old ones had slits.
+What lies on the stall stops no round, as before; its crates are bigger, so more of what one sees there lets shots through (the limit in the outside-boxes
+test is 18 %).
 
 ## Pictures
 
@@ -62,7 +84,7 @@ Before on the left. In maps, 4 m from the middle of the piece and nearer:
 The first three as first shown (the fruit is rounder and the shelves' signs are cleaner since): High, [stall and freezer](2026-12-29-kit-refresh/shop-first-high-stall-freezer.jpg)
 and [shelves](2026-12-29-kit-refresh/shop-first-high-shelves.jpg); [Low](2026-12-29-kit-refresh/shop-first-low.jpg).
 
-After the pictures in maps were taken, three small things changed: the paper on the fridge is blue instead of white, the checkout's belt lies 1.5 cm deeper
+After the pictures in maps were taken, the shelves got their dividers, and three small things changed: the paper on the fridge is blue instead of white, the checkout's belt lies 1.5 cm deeper
 in its rim, and a panel on the bakery stand's back is gone.
 
 ## Wave 3: lamps, coat rack, station, fireplace (30 December): nothing drawn again

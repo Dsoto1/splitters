@@ -114,7 +114,7 @@ export function shelfMesh(seed, size, g, look, level) {
         }
       });
       const lip = fine && k ? 0.012 : 0;
-      stock(m, seed * 131 + k * 7 + (s > 0 ? 3 : 0), { x0: -X + (k ? 0.012 : up), x1: X - (k ? 0.012 : up), y, room, zb: inner, zf: out - s * (0.02 + lip), s, kind: g.goods, fill: g.fill ?? 0.9, turn: k + (s > 0 ? 1 : 0) }, level);
+      stock(m, seed * 131 + k * 7 + (s > 0 ? 3 : 0), { x0: -X + (k ? 0.012 : up), x1: X - (k ? 0.012 : up), y, room, zb: inner, zf: out - s * (0.02 + lip), s, kind: g.goods, fill: g.fill ?? 0.9, turn: k + (s > 0 ? 1 : 0), divider: true }, level);
       if (k && (s === sidesZ[0] || two)) m.boxes.push([-X, y - 0.03, s > 0 ? inner : out, X, y + room, s > 0 ? out : inner]);
     };
     for (let k = 0; k <= tiers; k++) shelfAt(k);
@@ -200,23 +200,19 @@ export function stallMesh(seed, size, g, look, level) {
   for (let k = 0; k < 4; k++) m.boxes.push([-X * (1 - k / 4), edge + ((rise - drop) * k) / 4, -Z, X * (1 - k / 4), edge + ((rise - drop) * (k + 1)) / 4, Z]);
   // The table: boards along it on legs that taper, rails under them.
   if (fine) {
+    // (Solid all through, as shots find it: the joints are lines on it, not slits.)
     const n = 3;
     along(m, [0, 0, 1], () => {
-      for (let k = 0; k < n; k++) {
-        const [a, b] = [lerp(-tw, tw, k / n) + (k ? 0.003 : 0), lerp(-tw, tw, (k + 1) / n) - (k < n - 1 ? 0.003 : 0)];
-        box(m, [a, ty - tt / 2, -Z], [b, ty, Z], tone(wood, 1 + k), ['ny', ...(k ? ['nx'] : []), ...(k < n - 1 ? ['px'] : [])]);
-      }
-      flat(m, -tw, tw, -Z, Z, ty - tt / 2, scale3(wood, 0.4), -1);
-      flat(m, -tw + 0.01, tw - 0.01, -Z + 0.01, Z - 0.01, ty - 0.012, scale3(wood, 0.3));
-      for (const s of [-1, 1]) { const [a, b] = span(s, lx - 0.015, lx - 0.04); box(m, [a, ty - tt, -lz], [b, ty - tt / 2, lz], tone(scale3(wood, 0.86), 9), ['py', 'nz', 'pz', s > 0 ? 'nx' : 'px']); }
+      for (let k = 0; k < n; k++) box(m, [lerp(-tw, tw, k / n), ty - tt, -Z], [lerp(-tw, tw, (k + 1) / n), ty, Z], tone(wood, 1 + k), ['ny', ...(k ? ['nx'] : []), ...(k < n - 1 ? ['px'] : [])]);
+      flat(m, -tw, tw, -Z, Z, ty - tt, scale3(wood, 0.4), -1);
+      for (let k = 1; k < n; k++) flat(m, lerp(-tw, tw, k / n) - 0.003, lerp(-tw, tw, k / n) + 0.003, -Z, Z, ty + 0.002, scale3(wood, 0.3));
     });
-    along(m, [1, 0, 0], () => { for (const s of [-1, 1]) { const [a, b] = span(s, lz - 0.015, lz - 0.04); box(m, [-lx, ty - tt, a], [lx, ty - tt / 2, b], tone(scale3(wood, 0.86), 10), ['py', 'nx', 'px', s > 0 ? 'nz' : 'pz']); } });
   } else box(m, [-tw, ty - tt, -Z], [tw, ty, Z], tone(wood, 1));
   if (level < 2) along(m, [0, 1, 0], () => {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       const [[x0, x1], [z0, z1]] = [span(sx, lx, lx - leg), span(sz, lz, lz - leg)];
       const t = fine ? 0.012 : 0;
-      slab(m, [x0 + t, z0 + t, x1 - t, z1 - t, 0], [x0, z0, x1, z1, ty - tt / 2], tone(scale3(wood, 0.92), 12), ['py']);
+      slab(m, [x0 + t, z0 + t, x1 - t, z1 - t, 0], [x0, z0, x1, z1, ty - tt], tone(scale3(wood, 0.92), 12), ['py']);
     }
     for (const s of [-1, 1]) { const [z0, z1] = span(s, Z - 0.012, Z - pole); box(m, [-pole / 2, ty, z0], [pole / 2, h - 0.03, z1], tone(scale3(wood, 0.85), 13), ['ny', 'py']); }
   });
@@ -229,7 +225,7 @@ export function stallMesh(seed, size, g, look, level) {
   /** One hanging piece from `a` to `b` (points on the eaves), facing `n`: its lower edge as `hem` has it. */
   const hang = (a, b, n, c) => {
     const at = (t, y) => [lerp(a[0], b[0], t), y, lerp(a[2], b[2], t)];
-    const line = hem === 'points' ? [at(1, eaves + 0.07), at(0.5, eaves), at(0, eaves + 0.07)] : hem === 'straight' ? [at(1, eaves), at(0, eaves)] : [at(1, eaves + 0.06), at(0.74, eaves), at(0.26, eaves), at(0, eaves + 0.06)];
+    const line = hem === 'points' ? [at(1, eaves + 0.05), at(0.5, eaves), at(0, eaves + 0.05)] : hem === 'straight' ? [at(1, eaves), at(0, eaves)] : [at(1, eaves + 0.06), at(0.74, eaves), at(0.26, eaves), at(0, eaves + 0.06)];
     sheet(m, [at(0, edge), at(1, edge), ...line], n, (p) => scale3(c, lerp(0.74, 0.92, (p[1] - eaves) / drop)));
   };
   bare(m, () => {

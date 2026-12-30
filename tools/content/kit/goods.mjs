@@ -90,7 +90,7 @@ export function run(m, shape, [body, label], n, x0, w, y, h, zb, zf, s, r, level
   // (How deep a front piece is, and where the block behind it begins.)
   const thick = shape === 'carton' ? 0 : shape === 'bag' ? 0.065 : (w - 0.014) / 2;
   const zm = zf - s * thick;
-  const hb = shape === 'carton' ? h : shape === 'bottle' ? h * 0.6 : shape === 'jug' ? h * 0.7 : h * 0.86;
+  const hb = shape === 'carton' ? h : shape === 'bottle' ? h * 0.7 : shape === 'jug' ? h * 0.8 : h * 0.92;
   const low = level > 0 || shape === 'carton' ? body : scale3(shape === 'tin' ? mix3(body, hex('#a8adb0'), 0.4) : body, 0.5);
   quad([x0 + g, y + hb, zb], [x1 - g, y + hb, zb], [x1 - g, y + hb, zm], [x0 + g, y + hb, zm], [0, 1, 0], scale3(low, 1.04));
   for (const [x, o] of [[x0 + g, -1], [x1 - g, 1]]) if (shape === 'carton' || open[o < 0 ? 0 : 1]) quad([x, y, zb], [x, y, zm], [x, y + hb, zm], [x, y + hb, zb], [o, 0, 0], scale3(low, 0.62));
@@ -128,10 +128,11 @@ export function run(m, shape, [body, label], n, x0, w, y, h, zb, zf, s, r, level
 
 /**
  * A shelf's goods from `x0` to `x1`, standing at `y`, `room` high at most, from `zb` out to `zf` (seen from `s`·z). `kind`: `boxes`, `bags`, `tins`,
- * `bottles`, `drinks`, `frozen`, `dairy` or `mixed`; `fill` (0–1): how much of it is there; `turn`: which of the kind's articles comes first.
+ * `bottles`, `drinks`, `frozen`, `dairy` or `mixed`; `fill` (0–1): how much of it is there; `turn`: which of the kind's articles comes first;
+ * `divider`: a plate stands beside the first of them.
  * What stands there is the shelf's own draw (`seed`), the same at every level.
  */
-export function stock(m, seed, { x0, x1, y, room, zb, zf, s = 1, kind = 'mixed', fill = 0.9, turn = 0, most = 4 }, level = 0) {
+export function stock(m, seed, { x0, x1, y, room, zb, zf, s = 1, kind = 'mixed', fill = 0.9, turn = 0, most = 4, divider = false }, level = 0) {
   bare(m, () => {
     const r = rng(seed);
     const kindOf = () => KINDS[kind] ?? KINDS[MIXED[r.int(0, MIXED.length - 1)]];
@@ -140,7 +141,9 @@ export function stock(m, seed, { x0, x1, y, room, zb, zf, s = 1, kind = 'mixed',
     let last = null;
     for (let k = turn; x1 - x > 0.09; k++) {
       if (!KINDS[kind] && k > turn) set = kindOf();
-      const [shape, list, wide, tall] = set[k % set.length];
+      let [shape, list, wide, tall] = set[k % set.length];
+      // (What is too narrow for the next article gets one carton.)
+      if (divider && x1 - x < wide * 0.88) [shape, list, wide] = ['carton', 'carton', x1 - x];
       const left = Math.floor((x1 - x) / wide + 0.12);
       let n = Math.min(left, r.int(2, most));
       if (left - n === 1 && n < most) n = left;
@@ -152,11 +155,15 @@ export function stock(m, seed, { x0, x1, y, room, zb, zf, s = 1, kind = 'mixed',
       last = a;
       const [q, h, back] = [r.next(), room * tall * r.range(0.95, 1.02), r.next()];
       // Sold: some of the pieces, or the front ones, so that the rest stands farther back.
-      const have = q < fill ? n : Math.round(n * r.range(0, 0.7));
+      // At a shelf's two ends something always stands, or a shot would find a corner open that was shut.
+      const ends = divider && (k === turn || x1 - x - n * w < 0.12);
+      const have = q < fill ? n : Math.max(ends ? 1 : 0, Math.round(n * r.range(0, 0.7)));
       const f = zf - s * (fill < 0.6 ? back * Math.abs(zf - zb) * 0.45 : back * 0.012);
       const own = rng(seed * 31 + k);
-      if (have) run(m, shape, kinds[a].map((c) => hex(c)), have, x + (have < n && back > 0.5 ? (n - have) * w : 0), w, y, Math.min(h, room), zb, f, s, own, level, have < n || fill < 0.6 ? [true, true] : [x === x0, x1 - x - n * w < 0.12]);
+      if (have) run(m, shape, kinds[a].map((c) => hex(c)), have, x + (have < n && (ends ? k !== turn : back > 0.5) ? (n - have) * w : 0), w, y, Math.min(h, room), zb, f, s, own, level, have < n || fill < 0.6 ? [true, true] : [x === x0, x1 - x - n * w < 0.12]);
       x += n * w + 0.01;
+      // A thin divider beside the first article: end on, a shelf is as full to a shot as it looks.
+      if (divider && !level && k === turn && x < x1 - 0.1) for (const o of [-1, 1]) quadN(m, [x - 0.005 + o * 0.0015, y, zb], [x - 0.005 + o * 0.0015, y, zf - s * 0.012], [x - 0.005 + o * 0.0015, y + room * 0.86, zf - s * 0.012], [x - 0.005 + o * 0.0015, y + room * 0.86, zb], [o, 0, 0], hex('#b9bcb8'));
     }
   });
 }

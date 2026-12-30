@@ -202,7 +202,7 @@
           "name": "picked_over",
           "seed": 8414,
           "set": {
-            "fill": 0.35
+            "fill": 0.1
           },
           "look": {
             "frame": "#a8a49a",
