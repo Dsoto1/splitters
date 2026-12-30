@@ -36183,9 +36183,11 @@ async function dodgerollFlow(browser) {
     };
   }, bot);
   await rested(bot);
-  await sim(page, (m, me, a) => void Object.assign(m.combatants().find((c) => c.slot === a).queue, { fwd: 1, btn: 256, once: 0 }), bot);
+  // (Crouched where it stands, then forward and the roll in one go: walking while the page caught up, it left the yard on
+  // a slow runner, 19 m on, and nobody rolls in a fall.)
+  await sim(page, (m, me, a) => void Object.assign(m.combatants().find((c) => c.slot === a).queue, { fwd: 0, btn: 256, once: 0 }), bot);
   await simWait(page, (m, me, a) => m.combatants().find((c) => c.slot === a).move.stance === 1, bot, T(10000));
-  await sim(page, (m, me, a) => void (m.combatants().find((c) => c.slot === a).queue.once = 262144), bot);
+  await sim(page, (m, me, a) => void Object.assign(m.combatants().find((c) => c.slot === a).queue, { fwd: 1, once: 262144 }), bot);
   const drawnRoll = await page.waitForFunction(() => window.__tumble > 1, null, { timeout: T(20000), polling: 'raf' }).then(() => true, () => false);
   await sim(page, (m) => void (m.step = m.__rollStep));
   check(drawnRoll, `another body is drawn rolling (turned ${(await page.evaluate(() => window.__tumble)).toFixed(2)} rad)`);
