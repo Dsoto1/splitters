@@ -30,12 +30,12 @@
       ]
     },
     "release": {
-      "mapId": "m_rcj37pvykrcoppo3",
-      "versionId": "v_522apl5uv6epsq35",
+      "mapId": "m_jbj3cfflcmjahqvq",
+      "versionId": "v_2ppu4ylr62w3tjwr",
       "revision": 1,
-      "contentHash": "sha256:c2417f1c89ab076c04a929a3a33502a2099f12b3c8bb81ee5ce64b429e95b621",
+      "contentHash": "sha256:dbcd2eabb5128f51a0301dcdc39b9ff3f8d736be99c94a52b64d5aa3961c8ad0",
       "schemaVersion": 80,
-      "releasedAt": "2026-12-30T03:33:07.423Z"
+      "releasedAt": "2026-12-30T04:45:18.182Z"
     }
   },
   "classicStructure": {
@@ -59,8 +59,8 @@
         13
       ],
       "yaw": 0,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -149,8 +149,8 @@
         13
       ],
       "yaw": 0.7853981633974483,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -239,8 +239,8 @@
         13
       ],
       "yaw": 1.5707963267948966,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -329,8 +329,8 @@
         13
       ],
       "yaw": 2.356194490192345,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -409,6 +409,72 @@
       "id": "block_017",
       "position": [
         0,
+        -0.092,
+        5
+      ],
+      "kind": "block",
+      "size": [
+        4.142,
+        0.1,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_018",
+      "position": [
+        1.99,
+        -0.092,
+        4.804
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        3
+      ],
+      "yaw": 0.39269908169872414,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_019",
+      "position": [
+        0,
+        -0.092,
+        1.6
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        3
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_020",
+      "position": [
+        0,
         -0.08,
         3.3
       ],
@@ -428,7 +494,73 @@
       "health": 120
     },
     {
-      "id": "block_018",
+      "id": "block_021",
+      "position": [
+        3.536,
+        -0.092,
+        3.536
+      ],
+      "kind": "block",
+      "size": [
+        4.142,
+        0.1,
+        0.05
+      ],
+      "yaw": 0.7853981633974483,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_022",
+      "position": [
+        4.804,
+        -0.092,
+        1.99
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        3
+      ],
+      "yaw": 1.1780972450961724,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_023",
+      "position": [
+        1.131,
+        -0.092,
+        1.131
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        3
+      ],
+      "yaw": 0.7853981633974483,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_024",
       "position": [
         2.333,
         -0.08,
@@ -450,7 +582,73 @@
       "health": 120
     },
     {
-      "id": "block_019",
+      "id": "block_025",
+      "position": [
+        5,
+        -0.092,
+        0
+      ],
+      "kind": "block",
+      "size": [
+        4.142,
+        0.1,
+        0.05
+      ],
+      "yaw": 1.5707963267948966,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_026",
+      "position": [
+        4.804,
+        -0.092,
+        -1.99
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        3
+      ],
+      "yaw": 1.9634954084936207,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_027",
+      "position": [
+        1.6,
+        -0.092,
+        0
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        3
+      ],
+      "yaw": 1.5707963267948966,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_028",
       "position": [
         3.3,
         -0.08,
@@ -472,7 +670,73 @@
       "health": 120
     },
     {
-      "id": "block_020",
+      "id": "block_029",
+      "position": [
+        3.536,
+        -0.092,
+        -3.536
+      ],
+      "kind": "block",
+      "size": [
+        4.142,
+        0.1,
+        0.05
+      ],
+      "yaw": 2.356194490192345,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_030",
+      "position": [
+        1.99,
+        -0.092,
+        -4.804
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        3
+      ],
+      "yaw": 2.748893571891069,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_031",
+      "position": [
+        1.131,
+        -0.092,
+        -1.131
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        3
+      ],
+      "yaw": 2.356194490192345,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_032",
       "position": [
         2.333,
         -0.08,
@@ -494,7 +758,73 @@
       "health": 120
     },
     {
-      "id": "block_021",
+      "id": "block_033",
+      "position": [
+        0,
+        -0.092,
+        -5
+      ],
+      "kind": "block",
+      "size": [
+        4.142,
+        0.1,
+        0.05
+      ],
+      "yaw": 3.141592653589793,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_034",
+      "position": [
+        -1.99,
+        -0.092,
+        -4.804
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        3
+      ],
+      "yaw": 3.5342917352885173,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_035",
+      "position": [
+        0,
+        -0.092,
+        -1.6
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        3
+      ],
+      "yaw": 3.141592653589793,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_036",
       "position": [
         0,
         -0.08,
@@ -516,7 +846,73 @@
       "health": 120
     },
     {
-      "id": "block_022",
+      "id": "block_037",
+      "position": [
+        -3.536,
+        -0.092,
+        -3.536
+      ],
+      "kind": "block",
+      "size": [
+        4.142,
+        0.1,
+        0.05
+      ],
+      "yaw": 3.9269908169872414,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_038",
+      "position": [
+        -4.804,
+        -0.092,
+        -1.99
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        3
+      ],
+      "yaw": 4.319689898685966,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_039",
+      "position": [
+        -1.131,
+        -0.092,
+        -1.131
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        3
+      ],
+      "yaw": 3.9269908169872414,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_040",
       "position": [
         -2.333,
         -0.08,
@@ -538,7 +934,73 @@
       "health": 120
     },
     {
-      "id": "block_023",
+      "id": "block_041",
+      "position": [
+        -5,
+        -0.092,
+        0
+      ],
+      "kind": "block",
+      "size": [
+        4.142,
+        0.1,
+        0.05
+      ],
+      "yaw": 4.71238898038469,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_042",
+      "position": [
+        -4.804,
+        -0.092,
+        1.99
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        3
+      ],
+      "yaw": 5.105088062083414,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_043",
+      "position": [
+        -1.6,
+        -0.092,
+        0
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        3
+      ],
+      "yaw": 4.71238898038469,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_044",
       "position": [
         -3.3,
         -0.08,
@@ -560,7 +1022,73 @@
       "health": 120
     },
     {
-      "id": "block_024",
+      "id": "block_045",
+      "position": [
+        -3.536,
+        -0.092,
+        3.536
+      ],
+      "kind": "block",
+      "size": [
+        4.142,
+        0.1,
+        0.05
+      ],
+      "yaw": 5.497787143782138,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_046",
+      "position": [
+        -1.99,
+        -0.092,
+        4.804
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        3
+      ],
+      "yaw": 5.8904862254808625,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_047",
+      "position": [
+        -1.131,
+        -0.092,
+        1.131
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        3
+      ],
+      "yaw": 5.497787143782138,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_048",
       "position": [
         -2.333,
         -0.08,
@@ -582,7 +1110,7 @@
       "health": 120
     },
     {
-      "id": "block_025",
+      "id": "block_049",
       "position": [
         5.095,
         -0.35,
@@ -595,8 +1123,8 @@
         6.5
       ],
       "yaw": 0.37960911230876665,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -604,7 +1132,7 @@
       "health": 120
     },
     {
-      "id": "block_026",
+      "id": "block_050",
       "position": [
         5.095,
         -1.65,
@@ -626,7 +1154,7 @@
       "health": 120
     },
     {
-      "id": "block_027",
+      "id": "block_051",
       "position": [
         6.218,
         -1.065,
@@ -649,7 +1177,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_028",
+      "id": "block_052",
       "position": [
         3.972,
         -1.065,
@@ -672,7 +1200,95 @@
       "glowLight": 0
     },
     {
-      "id": "block_029",
+      "id": "block_053",
+      "position": [
+        4.521,
+        -0.092,
+        11.331
+      ],
+      "kind": "block",
+      "size": [
+        3.321,
+        0.1,
+        0.05
+      ],
+      "yaw": 0.37960911230876665,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_054",
+      "position": [
+        5.744,
+        -0.092,
+        14.397
+      ],
+      "kind": "block",
+      "size": [
+        4.219,
+        0.1,
+        0.05
+      ],
+      "yaw": 0.37960911230876665,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_055",
+      "position": [
+        4.22,
+        -0.092,
+        13.086
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 0.3119776037939864,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_056",
+      "position": [
+        5.947,
+        -0.092,
+        12.398
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 0.44724062082354693,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_057",
       "position": [
         5.151,
         -0.08,
@@ -694,7 +1310,7 @@
       "health": 120
     },
     {
-      "id": "block_030",
+      "id": "block_058",
       "position": [
         4.47,
         0,
@@ -716,7 +1332,7 @@
       "health": 120
     },
     {
-      "id": "block_031",
+      "id": "block_059",
       "position": [
         6.068,
         0,
@@ -738,7 +1354,7 @@
       "health": 120
     },
     {
-      "id": "block_032",
+      "id": "block_060",
       "position": [
         7.665,
         0,
@@ -760,7 +1376,7 @@
       "health": 120
     },
     {
-      "id": "block_033",
+      "id": "block_061",
       "position": [
         6.068,
         0.45,
@@ -782,7 +1398,7 @@
       "health": 120
     },
     {
-      "id": "block_034",
+      "id": "block_062",
       "position": [
         6.068,
         0.92,
@@ -804,7 +1420,7 @@
       "health": 120
     },
     {
-      "id": "block_035",
+      "id": "block_063",
       "position": [
         8.323,
         -0.35,
@@ -817,8 +1433,8 @@
         6.5
       ],
       "yaw": 0.6501351463678877,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -826,7 +1442,7 @@
       "health": 120
     },
     {
-      "id": "block_036",
+      "id": "block_064",
       "position": [
         8.323,
         -1.65,
@@ -848,7 +1464,7 @@
       "health": 120
     },
     {
-      "id": "block_037",
+      "id": "block_065",
       "position": [
         10.157,
         -1.065,
@@ -861,632 +1477,6 @@
         0.06
       ],
       "yaw": 0.6501351463678877,
-      "material": "core.glow_trim",
-      "tint": "#35e0d0",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120,
-      "glowLight": 0
-    },
-    {
-      "id": "block_038",
-      "position": [
-        6.489,
-        -1.065,
-        8.533
-      ],
-      "kind": "block",
-      "size": [
-        1.7,
-        0.13,
-        0.06
-      ],
-      "yaw": 0.6501351463678877,
-      "material": "core.glow_trim",
-      "tint": "#35e0d0",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120,
-      "glowLight": 0
-    },
-    {
-      "id": "block_039",
-      "position": [
-        8.414,
-        -0.08,
-        11.064
-      ],
-      "kind": "block",
-      "size": [
-        3.838,
-        0.1,
-        0.45
-      ],
-      "yaw": 0.6501351463678877,
-      "material": "core.pbr_white_panel",
-      "tint": "#1fa39b",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_040",
-      "position": [
-        10.945,
-        -0.35,
-        8.323
-      ],
-      "kind": "block",
-      "size": [
-        4.627,
-        0.35,
-        6.5
-      ],
-      "yaw": 0.9206611804270088,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_041",
-      "position": [
-        10.945,
-        -1.65,
-        8.323
-      ],
-      "kind": "block",
-      "size": [
-        4.127,
-        1.3,
-        6
-      ],
-      "yaw": 0.9206611804270088,
-      "material": "core.scifi_panel",
-      "tint": "#565c66",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_042",
-      "position": [
-        13.357,
-        -1.065,
-        10.157
-      ],
-      "kind": "block",
-      "size": [
-        1.7,
-        0.13,
-        0.06
-      ],
-      "yaw": 0.9206611804270088,
-      "material": "core.glow_trim",
-      "tint": "#35e0d0",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120,
-      "glowLight": 0
-    },
-    {
-      "id": "block_043",
-      "position": [
-        8.533,
-        -1.065,
-        6.489
-      ],
-      "kind": "block",
-      "size": [
-        1.7,
-        0.13,
-        0.06
-      ],
-      "yaw": 0.9206611804270088,
-      "material": "core.glow_trim",
-      "tint": "#35e0d0",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120,
-      "glowLight": 0
-    },
-    {
-      "id": "block_044",
-      "position": [
-        11.064,
-        -0.08,
-        8.414
-      ],
-      "kind": "block",
-      "size": [
-        3.838,
-        0.1,
-        0.45
-      ],
-      "yaw": 0.9206611804270088,
-      "material": "core.pbr_white_panel",
-      "tint": "#1fa39b",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_045",
-      "position": [
-        12.771,
-        -0.35,
-        5.095
-      ],
-      "kind": "block",
-      "size": [
-        4.627,
-        0.35,
-        6.5
-      ],
-      "yaw": 1.19118721448613,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_046",
-      "position": [
-        12.771,
-        -1.65,
-        5.095
-      ],
-      "kind": "block",
-      "size": [
-        4.127,
-        1.3,
-        6
-      ],
-      "yaw": 1.19118721448613,
-      "material": "core.scifi_panel",
-      "tint": "#565c66",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_047",
-      "position": [
-        15.585,
-        -1.065,
-        6.218
-      ],
-      "kind": "block",
-      "size": [
-        1.7,
-        0.13,
-        0.06
-      ],
-      "yaw": 1.19118721448613,
-      "material": "core.glow_trim",
-      "tint": "#35e0d0",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120,
-      "glowLight": 0
-    },
-    {
-      "id": "block_048",
-      "position": [
-        9.957,
-        -1.065,
-        3.972
-      ],
-      "kind": "block",
-      "size": [
-        1.7,
-        0.13,
-        0.06
-      ],
-      "yaw": 1.19118721448613,
-      "material": "core.glow_trim",
-      "tint": "#35e0d0",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120,
-      "glowLight": 0
-    },
-    {
-      "id": "block_049",
-      "position": [
-        12.91,
-        -0.08,
-        5.151
-      ],
-      "kind": "block",
-      "size": [
-        3.838,
-        0.1,
-        0.45
-      ],
-      "yaw": 1.19118721448613,
-      "material": "core.pbr_white_panel",
-      "tint": "#1fa39b",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_050",
-      "position": [
-        14.976,
-        0,
-        7.665
-      ],
-      "kind": "block",
-      "size": [
-        0.14,
-        0.92,
-        0.14
-      ],
-      "yaw": 1.19118721448613,
-      "material": "core.scifi_panel",
-      "tint": "#7d848d",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_051",
-      "position": [
-        15.613,
-        0,
-        6.068
-      ],
-      "kind": "block",
-      "size": [
-        0.14,
-        0.92,
-        0.14
-      ],
-      "yaw": 1.19118721448613,
-      "material": "core.scifi_panel",
-      "tint": "#7d848d",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_052",
-      "position": [
-        16.251,
-        0,
-        4.47
-      ],
-      "kind": "block",
-      "size": [
-        0.14,
-        0.92,
-        0.14
-      ],
-      "yaw": 1.19118721448613,
-      "material": "core.scifi_panel",
-      "tint": "#7d848d",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_053",
-      "position": [
-        15.613,
-        0.45,
-        6.068
-      ],
-      "kind": "block",
-      "size": [
-        3.62,
-        0.1,
-        0.1
-      ],
-      "yaw": 1.19118721448613,
-      "material": "core.scifi_panel",
-      "tint": "#8d949d",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_054",
-      "position": [
-        15.613,
-        0.92,
-        6.068
-      ],
-      "kind": "block",
-      "size": [
-        3.62,
-        0.1,
-        0.16
-      ],
-      "yaw": 1.19118721448613,
-      "material": "core.scifi_panel",
-      "tint": "#8d949d",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_055",
-      "position": [
-        11.554,
-        -0.036,
-        11.554
-      ],
-      "kind": "block",
-      "size": [
-        7,
-        3.271,
-        0.4
-      ],
-      "yaw": 3.9269908169872414,
-      "material": "core.pbr_white_panel",
-      "tint": "#dd6a1a",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120,
-      "pitch": 0.20943951023931956
-    },
-    {
-      "id": "block_056",
-      "position": [
-        14.128,
-        -0.036,
-        8.98
-      ],
-      "kind": "block",
-      "size": [
-        0.28,
-        3.321,
-        0.4
-      ],
-      "yaw": 3.9269908169872414,
-      "material": "core.hazard",
-      "tint": null,
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120,
-      "pitch": 0.20943951023931956
-    },
-    {
-      "id": "block_057",
-      "position": [
-        8.98,
-        -0.036,
-        14.128
-      ],
-      "kind": "block",
-      "size": [
-        0.28,
-        3.321,
-        0.4
-      ],
-      "yaw": 3.9269908169872414,
-      "material": "core.hazard",
-      "tint": null,
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120,
-      "pitch": 0.20943951023931956
-    },
-    {
-      "id": "block_058",
-      "position": [
-        12.113,
-        0,
-        12.113
-      ],
-      "kind": "block",
-      "size": [
-        6.5,
-        2.95,
-        0.5
-      ],
-      "yaw": 3.9269908169872414,
-      "material": "core.scifi_panel",
-      "tint": "#565c66",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_059",
-      "position": [
-        7.493,
-        0,
-        11.109
-      ],
-      "kind": "block",
-      "size": [
-        4,
-        2.6,
-        0.5
-      ],
-      "yaw": 2.1642082724729685,
-      "material": "core.pbr_white_panel",
-      "tint": "#dd6a1a",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_060",
-      "position": [
-        8.69,
-        0,
-        12.883
-      ],
-      "kind": "block",
-      "size": [
-        0.28,
-        2.66,
-        0.5
-      ],
-      "yaw": 2.1642082724729685,
-      "material": "core.hazard",
-      "tint": null,
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_061",
-      "position": [
-        6.297,
-        0,
-        9.335
-      ],
-      "kind": "block",
-      "size": [
-        0.28,
-        2.66,
-        0.5
-      ],
-      "yaw": 2.1642082724729685,
-      "material": "core.hazard",
-      "tint": null,
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_062",
-      "position": [
-        20.5,
-        0.65,
-        20.5
-      ],
-      "kind": "block",
-      "size": [
-        8,
-        0.35,
-        8
-      ],
-      "yaw": 0,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_063",
-      "position": [
-        20.5,
-        -0.65,
-        20.5
-      ],
-      "kind": "block",
-      "size": [
-        7.5,
-        1.3,
-        7.5
-      ],
-      "yaw": 0,
-      "material": "core.scifi_panel",
-      "tint": "#565c66",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_064",
-      "position": [
-        20.5,
-        -0.065,
-        24.28
-      ],
-      "kind": "block",
-      "size": [
-        1.7,
-        0.13,
-        0.06
-      ],
-      "yaw": 0,
-      "material": "core.glow_trim",
-      "tint": "#35e0d0",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120,
-      "glowLight": 0
-    },
-    {
-      "id": "block_065",
-      "position": [
-        20.5,
-        -0.065,
-        16.72
-      ],
-      "kind": "block",
-      "size": [
-        1.7,
-        0.13,
-        0.06
-      ],
-      "yaw": 0,
       "material": "core.glow_trim",
       "tint": "#35e0d0",
       "behaviour": "solid",
@@ -1499,6 +1489,896 @@
     {
       "id": "block_066",
       "position": [
+        6.489,
+        -1.065,
+        8.533
+      ],
+      "kind": "block",
+      "size": [
+        1.7,
+        0.13,
+        0.06
+      ],
+      "yaw": 0.6501351463678877,
+      "material": "core.glow_trim",
+      "tint": "#35e0d0",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "glowLight": 0
+    },
+    {
+      "id": "block_067",
+      "position": [
+        7.385,
+        -0.092,
+        9.711
+      ],
+      "kind": "block",
+      "size": [
+        3.321,
+        0.1,
+        0.05
+      ],
+      "yaw": 0.6501351463678877,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_068",
+      "position": [
+        9.382,
+        -0.092,
+        12.338
+      ],
+      "kind": "block",
+      "size": [
+        4.219,
+        0.1,
+        0.05
+      ],
+      "yaw": 0.6501351463678877,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_069",
+      "position": [
+        7.564,
+        -0.092,
+        11.482
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 0.5825036378531074,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_070",
+      "position": [
+        9.043,
+        -0.092,
+        10.358
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 0.717766654882668,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_071",
+      "position": [
+        8.414,
+        -0.08,
+        11.064
+      ],
+      "kind": "block",
+      "size": [
+        3.838,
+        0.1,
+        0.45
+      ],
+      "yaw": 0.6501351463678877,
+      "material": "core.pbr_white_panel",
+      "tint": "#1fa39b",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_072",
+      "position": [
+        10.945,
+        -0.35,
+        8.323
+      ],
+      "kind": "block",
+      "size": [
+        4.627,
+        0.35,
+        6.5
+      ],
+      "yaw": 0.9206611804270088,
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_073",
+      "position": [
+        10.945,
+        -1.65,
+        8.323
+      ],
+      "kind": "block",
+      "size": [
+        4.127,
+        1.3,
+        6
+      ],
+      "yaw": 0.9206611804270088,
+      "material": "core.scifi_panel",
+      "tint": "#565c66",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_074",
+      "position": [
+        13.357,
+        -1.065,
+        10.157
+      ],
+      "kind": "block",
+      "size": [
+        1.7,
+        0.13,
+        0.06
+      ],
+      "yaw": 0.9206611804270088,
+      "material": "core.glow_trim",
+      "tint": "#35e0d0",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "glowLight": 0
+    },
+    {
+      "id": "block_075",
+      "position": [
+        8.533,
+        -1.065,
+        6.489
+      ],
+      "kind": "block",
+      "size": [
+        1.7,
+        0.13,
+        0.06
+      ],
+      "yaw": 0.9206611804270088,
+      "material": "core.glow_trim",
+      "tint": "#35e0d0",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "glowLight": 0
+    },
+    {
+      "id": "block_076",
+      "position": [
+        9.711,
+        -0.092,
+        7.385
+      ],
+      "kind": "block",
+      "size": [
+        3.321,
+        0.1,
+        0.05
+      ],
+      "yaw": 0.9206611804270088,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_077",
+      "position": [
+        12.338,
+        -0.092,
+        9.382
+      ],
+      "kind": "block",
+      "size": [
+        4.219,
+        0.1,
+        0.05
+      ],
+      "yaw": 0.9206611804270088,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_078",
+      "position": [
+        10.358,
+        -0.092,
+        9.043
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 0.8530296719122286,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_079",
+      "position": [
+        11.482,
+        -0.092,
+        7.564
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 0.9882926889417891,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_080",
+      "position": [
+        11.064,
+        -0.08,
+        8.414
+      ],
+      "kind": "block",
+      "size": [
+        3.838,
+        0.1,
+        0.45
+      ],
+      "yaw": 0.9206611804270088,
+      "material": "core.pbr_white_panel",
+      "tint": "#1fa39b",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_081",
+      "position": [
+        12.771,
+        -0.35,
+        5.095
+      ],
+      "kind": "block",
+      "size": [
+        4.627,
+        0.35,
+        6.5
+      ],
+      "yaw": 1.19118721448613,
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_082",
+      "position": [
+        12.771,
+        -1.65,
+        5.095
+      ],
+      "kind": "block",
+      "size": [
+        4.127,
+        1.3,
+        6
+      ],
+      "yaw": 1.19118721448613,
+      "material": "core.scifi_panel",
+      "tint": "#565c66",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_083",
+      "position": [
+        15.585,
+        -1.065,
+        6.218
+      ],
+      "kind": "block",
+      "size": [
+        1.7,
+        0.13,
+        0.06
+      ],
+      "yaw": 1.19118721448613,
+      "material": "core.glow_trim",
+      "tint": "#35e0d0",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "glowLight": 0
+    },
+    {
+      "id": "block_084",
+      "position": [
+        9.957,
+        -1.065,
+        3.972
+      ],
+      "kind": "block",
+      "size": [
+        1.7,
+        0.13,
+        0.06
+      ],
+      "yaw": 1.19118721448613,
+      "material": "core.glow_trim",
+      "tint": "#35e0d0",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "glowLight": 0
+    },
+    {
+      "id": "block_085",
+      "position": [
+        11.331,
+        -0.092,
+        4.521
+      ],
+      "kind": "block",
+      "size": [
+        3.321,
+        0.1,
+        0.05
+      ],
+      "yaw": 1.19118721448613,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_086",
+      "position": [
+        14.397,
+        -0.092,
+        5.744
+      ],
+      "kind": "block",
+      "size": [
+        4.219,
+        0.1,
+        0.05
+      ],
+      "yaw": 1.19118721448613,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_087",
+      "position": [
+        12.398,
+        -0.092,
+        5.947
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 1.1235557059713497,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_088",
+      "position": [
+        13.086,
+        -0.092,
+        4.22
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 1.2588187230009102,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_089",
+      "position": [
+        12.91,
+        -0.08,
+        5.151
+      ],
+      "kind": "block",
+      "size": [
+        3.838,
+        0.1,
+        0.45
+      ],
+      "yaw": 1.19118721448613,
+      "material": "core.pbr_white_panel",
+      "tint": "#1fa39b",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_090",
+      "position": [
+        14.976,
+        0,
+        7.665
+      ],
+      "kind": "block",
+      "size": [
+        0.14,
+        0.92,
+        0.14
+      ],
+      "yaw": 1.19118721448613,
+      "material": "core.scifi_panel",
+      "tint": "#7d848d",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_091",
+      "position": [
+        15.613,
+        0,
+        6.068
+      ],
+      "kind": "block",
+      "size": [
+        0.14,
+        0.92,
+        0.14
+      ],
+      "yaw": 1.19118721448613,
+      "material": "core.scifi_panel",
+      "tint": "#7d848d",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_092",
+      "position": [
+        16.251,
+        0,
+        4.47
+      ],
+      "kind": "block",
+      "size": [
+        0.14,
+        0.92,
+        0.14
+      ],
+      "yaw": 1.19118721448613,
+      "material": "core.scifi_panel",
+      "tint": "#7d848d",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_093",
+      "position": [
+        15.613,
+        0.45,
+        6.068
+      ],
+      "kind": "block",
+      "size": [
+        3.62,
+        0.1,
+        0.1
+      ],
+      "yaw": 1.19118721448613,
+      "material": "core.scifi_panel",
+      "tint": "#8d949d",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_094",
+      "position": [
+        15.613,
+        0.92,
+        6.068
+      ],
+      "kind": "block",
+      "size": [
+        3.62,
+        0.1,
+        0.16
+      ],
+      "yaw": 1.19118721448613,
+      "material": "core.scifi_panel",
+      "tint": "#8d949d",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_095",
+      "position": [
+        11.554,
+        -0.036,
+        11.554
+      ],
+      "kind": "block",
+      "size": [
+        7,
+        3.271,
+        0.4
+      ],
+      "yaw": 3.9269908169872414,
+      "material": "core.pbr_white_panel",
+      "tint": "#dd6a1a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.20943951023931956
+    },
+    {
+      "id": "block_096",
+      "position": [
+        14.128,
+        -0.036,
+        8.98
+      ],
+      "kind": "block",
+      "size": [
+        0.28,
+        3.321,
+        0.4
+      ],
+      "yaw": 3.9269908169872414,
+      "material": "core.hazard",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.20943951023931956
+    },
+    {
+      "id": "block_097",
+      "position": [
+        8.98,
+        -0.036,
+        14.128
+      ],
+      "kind": "block",
+      "size": [
+        0.28,
+        3.321,
+        0.4
+      ],
+      "yaw": 3.9269908169872414,
+      "material": "core.hazard",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.20943951023931956
+    },
+    {
+      "id": "block_098",
+      "position": [
+        12.113,
+        0,
+        12.113
+      ],
+      "kind": "block",
+      "size": [
+        6.5,
+        2.95,
+        0.5
+      ],
+      "yaw": 3.9269908169872414,
+      "material": "core.scifi_panel",
+      "tint": "#565c66",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_099",
+      "position": [
+        7.493,
+        0,
+        11.109
+      ],
+      "kind": "block",
+      "size": [
+        4,
+        2.6,
+        0.5
+      ],
+      "yaw": 2.1642082724729685,
+      "material": "core.pbr_white_panel",
+      "tint": "#dd6a1a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_100",
+      "position": [
+        8.69,
+        0,
+        12.883
+      ],
+      "kind": "block",
+      "size": [
+        0.28,
+        2.66,
+        0.5
+      ],
+      "yaw": 2.1642082724729685,
+      "material": "core.hazard",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_101",
+      "position": [
+        6.297,
+        0,
+        9.335
+      ],
+      "kind": "block",
+      "size": [
+        0.28,
+        2.66,
+        0.5
+      ],
+      "yaw": 2.1642082724729685,
+      "material": "core.hazard",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_102",
+      "position": [
+        20.5,
+        0.65,
+        20.5
+      ],
+      "kind": "block",
+      "size": [
+        8,
+        0.35,
+        8
+      ],
+      "yaw": 0,
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_103",
+      "position": [
+        20.5,
+        -0.65,
+        20.5
+      ],
+      "kind": "block",
+      "size": [
+        7.5,
+        1.3,
+        7.5
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#565c66",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_104",
+      "position": [
+        20.5,
+        -0.065,
+        24.28
+      ],
+      "kind": "block",
+      "size": [
+        1.7,
+        0.13,
+        0.06
+      ],
+      "yaw": 0,
+      "material": "core.glow_trim",
+      "tint": "#35e0d0",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "glowLight": 0
+    },
+    {
+      "id": "block_105",
+      "position": [
+        20.5,
+        -0.065,
+        16.72
+      ],
+      "kind": "block",
+      "size": [
+        1.7,
+        0.13,
+        0.06
+      ],
+      "yaw": 0,
+      "material": "core.glow_trim",
+      "tint": "#35e0d0",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "glowLight": 0
+    },
+    {
+      "id": "block_106",
+      "position": [
         20.5,
         0.92,
         19.4
@@ -1519,7 +2399,139 @@
       "health": 120
     },
     {
-      "id": "block_067",
+      "id": "block_107",
+      "position": [
+        18.5,
+        0.908,
+        20.5
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        7.96
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_108",
+      "position": [
+        20.5,
+        0.908,
+        20.5
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        7.96
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_109",
+      "position": [
+        22.5,
+        0.908,
+        20.5
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        7.96
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_110",
+      "position": [
+        20.5,
+        0.908,
+        17.9
+      ],
+      "kind": "block",
+      "size": [
+        7.96,
+        0.1,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_111",
+      "position": [
+        20.5,
+        0.908,
+        20.7
+      ],
+      "kind": "block",
+      "size": [
+        7.96,
+        0.1,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_112",
+      "position": [
+        20.5,
+        0.908,
+        22.9
+      ],
+      "kind": "block",
+      "size": [
+        7.96,
+        0.1,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_113",
       "position": [
         17.1,
         1,
@@ -1541,7 +2553,7 @@
       "health": 120
     },
     {
-      "id": "block_068",
+      "id": "block_114",
       "position": [
         17.1,
         1,
@@ -1563,7 +2575,7 @@
       "health": 120
     },
     {
-      "id": "block_069",
+      "id": "block_115",
       "position": [
         17.1,
         1,
@@ -1585,7 +2597,7 @@
       "health": 120
     },
     {
-      "id": "block_070",
+      "id": "block_116",
       "position": [
         21.1,
         0.966,
@@ -1608,7 +2620,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_071",
+      "id": "block_117",
       "position": [
         23.54,
         0.966,
@@ -1631,7 +2643,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_072",
+      "id": "block_118",
       "position": [
         18.66,
         0.966,
@@ -1654,7 +2666,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_073",
+      "id": "block_119",
       "position": [
         21.1,
         1,
@@ -1676,7 +2688,7 @@
       "health": 120
     },
     {
-      "id": "block_074",
+      "id": "block_120",
       "position": [
         12.771,
         -0.35,
@@ -1689,8 +2701,8 @@
         6.5
       ],
       "yaw": 1.9504054391036634,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -1698,7 +2710,7 @@
       "health": 120
     },
     {
-      "id": "block_075",
+      "id": "block_121",
       "position": [
         12.771,
         -1.65,
@@ -1720,7 +2732,7 @@
       "health": 120
     },
     {
-      "id": "block_076",
+      "id": "block_122",
       "position": [
         15.585,
         -1.065,
@@ -1743,7 +2755,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_077",
+      "id": "block_123",
       "position": [
         9.957,
         -1.065,
@@ -1766,7 +2778,95 @@
       "glowLight": 0
     },
     {
-      "id": "block_078",
+      "id": "block_124",
+      "position": [
+        11.331,
+        -0.092,
+        -4.521
+      ],
+      "kind": "block",
+      "size": [
+        3.321,
+        0.1,
+        0.05
+      ],
+      "yaw": 1.9504054391036634,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_125",
+      "position": [
+        14.397,
+        -0.092,
+        -5.744
+      ],
+      "kind": "block",
+      "size": [
+        4.219,
+        0.1,
+        0.05
+      ],
+      "yaw": 1.9504054391036634,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_126",
+      "position": [
+        13.086,
+        -0.092,
+        -4.22
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 1.882773930588883,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_127",
+      "position": [
+        12.398,
+        -0.092,
+        -5.947
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 2.0180369476184437,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_128",
       "position": [
         12.91,
         -0.08,
@@ -1788,7 +2888,7 @@
       "health": 120
     },
     {
-      "id": "block_079",
+      "id": "block_129",
       "position": [
         16.251,
         0,
@@ -1810,7 +2910,7 @@
       "health": 120
     },
     {
-      "id": "block_080",
+      "id": "block_130",
       "position": [
         15.613,
         0,
@@ -1832,7 +2932,7 @@
       "health": 120
     },
     {
-      "id": "block_081",
+      "id": "block_131",
       "position": [
         14.976,
         0,
@@ -1854,7 +2954,7 @@
       "health": 120
     },
     {
-      "id": "block_082",
+      "id": "block_132",
       "position": [
         15.613,
         0.45,
@@ -1876,7 +2976,7 @@
       "health": 120
     },
     {
-      "id": "block_083",
+      "id": "block_133",
       "position": [
         15.613,
         0.92,
@@ -1898,7 +2998,7 @@
       "health": 120
     },
     {
-      "id": "block_084",
+      "id": "block_134",
       "position": [
         10.945,
         -0.35,
@@ -1911,8 +3011,8 @@
         6.5
       ],
       "yaw": 2.2209314731627843,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -1920,7 +3020,7 @@
       "health": 120
     },
     {
-      "id": "block_085",
+      "id": "block_135",
       "position": [
         10.945,
         -1.65,
@@ -1942,7 +3042,7 @@
       "health": 120
     },
     {
-      "id": "block_086",
+      "id": "block_136",
       "position": [
         13.357,
         -1.065,
@@ -1965,7 +3065,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_087",
+      "id": "block_137",
       "position": [
         8.533,
         -1.065,
@@ -1988,7 +3088,95 @@
       "glowLight": 0
     },
     {
-      "id": "block_088",
+      "id": "block_138",
+      "position": [
+        9.711,
+        -0.092,
+        -7.385
+      ],
+      "kind": "block",
+      "size": [
+        3.321,
+        0.1,
+        0.05
+      ],
+      "yaw": 2.2209314731627843,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_139",
+      "position": [
+        12.338,
+        -0.092,
+        -9.382
+      ],
+      "kind": "block",
+      "size": [
+        4.219,
+        0.1,
+        0.05
+      ],
+      "yaw": 2.2209314731627843,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_140",
+      "position": [
+        11.482,
+        -0.092,
+        -7.564
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 2.153299964648004,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_141",
+      "position": [
+        10.358,
+        -0.092,
+        -9.043
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 2.288562981677565,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_142",
       "position": [
         11.064,
         -0.08,
@@ -2010,7 +3198,7 @@
       "health": 120
     },
     {
-      "id": "block_089",
+      "id": "block_143",
       "position": [
         8.323,
         -0.35,
@@ -2023,8 +3211,8 @@
         6.5
       ],
       "yaw": 2.4914575072219054,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -2032,7 +3220,7 @@
       "health": 120
     },
     {
-      "id": "block_090",
+      "id": "block_144",
       "position": [
         8.323,
         -1.65,
@@ -2054,7 +3242,7 @@
       "health": 120
     },
     {
-      "id": "block_091",
+      "id": "block_145",
       "position": [
         10.157,
         -1.065,
@@ -2077,7 +3265,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_092",
+      "id": "block_146",
       "position": [
         6.489,
         -1.065,
@@ -2100,7 +3288,95 @@
       "glowLight": 0
     },
     {
-      "id": "block_093",
+      "id": "block_147",
+      "position": [
+        7.385,
+        -0.092,
+        -9.711
+      ],
+      "kind": "block",
+      "size": [
+        3.321,
+        0.1,
+        0.05
+      ],
+      "yaw": 2.4914575072219054,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_148",
+      "position": [
+        9.382,
+        -0.092,
+        -12.338
+      ],
+      "kind": "block",
+      "size": [
+        4.219,
+        0.1,
+        0.05
+      ],
+      "yaw": 2.4914575072219054,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_149",
+      "position": [
+        9.043,
+        -0.092,
+        -10.358
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 2.4238259987071253,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_150",
+      "position": [
+        7.564,
+        -0.092,
+        -11.482
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 2.559089015736686,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_151",
       "position": [
         8.414,
         -0.08,
@@ -2122,7 +3398,7 @@
       "health": 120
     },
     {
-      "id": "block_094",
+      "id": "block_152",
       "position": [
         5.095,
         -0.35,
@@ -2135,8 +3411,8 @@
         6.5
       ],
       "yaw": 2.7619835412810265,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -2144,7 +3420,7 @@
       "health": 120
     },
     {
-      "id": "block_095",
+      "id": "block_153",
       "position": [
         5.095,
         -1.65,
@@ -2166,7 +3442,7 @@
       "health": 120
     },
     {
-      "id": "block_096",
+      "id": "block_154",
       "position": [
         6.218,
         -1.065,
@@ -2189,7 +3465,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_097",
+      "id": "block_155",
       "position": [
         3.972,
         -1.065,
@@ -2212,7 +3488,95 @@
       "glowLight": 0
     },
     {
-      "id": "block_098",
+      "id": "block_156",
+      "position": [
+        4.521,
+        -0.092,
+        -11.331
+      ],
+      "kind": "block",
+      "size": [
+        3.321,
+        0.1,
+        0.05
+      ],
+      "yaw": 2.7619835412810265,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_157",
+      "position": [
+        5.744,
+        -0.092,
+        -14.397
+      ],
+      "kind": "block",
+      "size": [
+        4.219,
+        0.1,
+        0.05
+      ],
+      "yaw": 2.7619835412810265,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_158",
+      "position": [
+        5.947,
+        -0.092,
+        -12.398
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 2.694352032766246,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_159",
+      "position": [
+        4.22,
+        -0.092,
+        -13.086
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 2.8296150497958066,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_160",
       "position": [
         5.151,
         -0.08,
@@ -2234,7 +3598,7 @@
       "health": 120
     },
     {
-      "id": "block_099",
+      "id": "block_161",
       "position": [
         7.665,
         0,
@@ -2256,7 +3620,7 @@
       "health": 120
     },
     {
-      "id": "block_100",
+      "id": "block_162",
       "position": [
         6.068,
         0,
@@ -2278,7 +3642,7 @@
       "health": 120
     },
     {
-      "id": "block_101",
+      "id": "block_163",
       "position": [
         4.47,
         0,
@@ -2300,7 +3664,7 @@
       "health": 120
     },
     {
-      "id": "block_102",
+      "id": "block_164",
       "position": [
         6.068,
         0.45,
@@ -2322,7 +3686,7 @@
       "health": 120
     },
     {
-      "id": "block_103",
+      "id": "block_165",
       "position": [
         6.068,
         0.92,
@@ -2344,7 +3708,7 @@
       "health": 120
     },
     {
-      "id": "block_104",
+      "id": "block_166",
       "position": [
         11.554,
         -0.036,
@@ -2367,7 +3731,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_105",
+      "id": "block_167",
       "position": [
         8.98,
         -0.036,
@@ -2390,7 +3754,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_106",
+      "id": "block_168",
       "position": [
         14.128,
         -0.036,
@@ -2413,7 +3777,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_107",
+      "id": "block_169",
       "position": [
         12.113,
         0,
@@ -2435,7 +3799,7 @@
       "health": 120
     },
     {
-      "id": "block_108",
+      "id": "block_170",
       "position": [
         7.493,
         0,
@@ -2457,7 +3821,7 @@
       "health": 120
     },
     {
-      "id": "block_109",
+      "id": "block_171",
       "position": [
         8.69,
         0,
@@ -2479,7 +3843,7 @@
       "health": 120
     },
     {
-      "id": "block_110",
+      "id": "block_172",
       "position": [
         6.297,
         0,
@@ -2501,7 +3865,7 @@
       "health": 120
     },
     {
-      "id": "block_111",
+      "id": "block_173",
       "position": [
         20.5,
         0.65,
@@ -2514,8 +3878,8 @@
         8
       ],
       "yaw": 0,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -2523,7 +3887,7 @@
       "health": 120
     },
     {
-      "id": "block_112",
+      "id": "block_174",
       "position": [
         20.5,
         -0.65,
@@ -2545,7 +3909,7 @@
       "health": 120
     },
     {
-      "id": "block_113",
+      "id": "block_175",
       "position": [
         20.5,
         -0.065,
@@ -2568,7 +3932,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_114",
+      "id": "block_176",
       "position": [
         20.5,
         -0.065,
@@ -2591,7 +3955,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_115",
+      "id": "block_177",
       "position": [
         20.5,
         0.92,
@@ -2613,7 +3977,139 @@
       "health": 120
     },
     {
-      "id": "block_116",
+      "id": "block_178",
+      "position": [
+        18.5,
+        0.908,
+        -20.5
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        7.96
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_179",
+      "position": [
+        20.5,
+        0.908,
+        -20.5
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        7.96
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_180",
+      "position": [
+        22.5,
+        0.908,
+        -20.5
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        7.96
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_181",
+      "position": [
+        20.5,
+        0.908,
+        -23.1
+      ],
+      "kind": "block",
+      "size": [
+        7.96,
+        0.1,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_182",
+      "position": [
+        20.5,
+        0.908,
+        -20.3
+      ],
+      "kind": "block",
+      "size": [
+        7.96,
+        0.1,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_183",
+      "position": [
+        20.5,
+        0.908,
+        -18.1
+      ],
+      "kind": "block",
+      "size": [
+        7.96,
+        0.1,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_184",
       "position": [
         17.1,
         1,
@@ -2635,7 +4131,7 @@
       "health": 120
     },
     {
-      "id": "block_117",
+      "id": "block_185",
       "position": [
         17.1,
         1,
@@ -2657,7 +4153,7 @@
       "health": 120
     },
     {
-      "id": "block_118",
+      "id": "block_186",
       "position": [
         17.1,
         1,
@@ -2679,7 +4175,7 @@
       "health": 120
     },
     {
-      "id": "block_119",
+      "id": "block_187",
       "position": [
         21.1,
         0.966,
@@ -2702,7 +4198,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_120",
+      "id": "block_188",
       "position": [
         18.66,
         0.966,
@@ -2725,7 +4221,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_121",
+      "id": "block_189",
       "position": [
         23.54,
         0.966,
@@ -2748,7 +4244,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_122",
+      "id": "block_190",
       "position": [
         21.1,
         1,
@@ -2770,7 +4266,7 @@
       "health": 120
     },
     {
-      "id": "block_123",
+      "id": "block_191",
       "position": [
         -5.095,
         -0.35,
@@ -2783,8 +4279,8 @@
         6.5
       ],
       "yaw": 3.5212017658985597,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -2792,7 +4288,7 @@
       "health": 120
     },
     {
-      "id": "block_124",
+      "id": "block_192",
       "position": [
         -5.095,
         -1.65,
@@ -2814,7 +4310,7 @@
       "health": 120
     },
     {
-      "id": "block_125",
+      "id": "block_193",
       "position": [
         -6.218,
         -1.065,
@@ -2837,7 +4333,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_126",
+      "id": "block_194",
       "position": [
         -3.972,
         -1.065,
@@ -2860,7 +4356,95 @@
       "glowLight": 0
     },
     {
-      "id": "block_127",
+      "id": "block_195",
+      "position": [
+        -4.521,
+        -0.092,
+        -11.331
+      ],
+      "kind": "block",
+      "size": [
+        3.321,
+        0.1,
+        0.05
+      ],
+      "yaw": 3.5212017658985597,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_196",
+      "position": [
+        -5.744,
+        -0.092,
+        -14.397
+      ],
+      "kind": "block",
+      "size": [
+        4.219,
+        0.1,
+        0.05
+      ],
+      "yaw": 3.5212017658985597,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_197",
+      "position": [
+        -4.22,
+        -0.092,
+        -13.086
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 3.4535702573837797,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_198",
+      "position": [
+        -5.947,
+        -0.092,
+        -12.398
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 3.58883327441334,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_199",
       "position": [
         -5.151,
         -0.08,
@@ -2882,7 +4466,7 @@
       "health": 120
     },
     {
-      "id": "block_128",
+      "id": "block_200",
       "position": [
         -4.47,
         0,
@@ -2904,7 +4488,7 @@
       "health": 120
     },
     {
-      "id": "block_129",
+      "id": "block_201",
       "position": [
         -6.068,
         0,
@@ -2926,7 +4510,7 @@
       "health": 120
     },
     {
-      "id": "block_130",
+      "id": "block_202",
       "position": [
         -7.665,
         0,
@@ -2948,7 +4532,7 @@
       "health": 120
     },
     {
-      "id": "block_131",
+      "id": "block_203",
       "position": [
         -6.068,
         0.45,
@@ -2970,7 +4554,7 @@
       "health": 120
     },
     {
-      "id": "block_132",
+      "id": "block_204",
       "position": [
         -6.068,
         0.92,
@@ -2992,7 +4576,7 @@
       "health": 120
     },
     {
-      "id": "block_133",
+      "id": "block_205",
       "position": [
         -8.323,
         -0.35,
@@ -3005,8 +4589,8 @@
         6.5
       ],
       "yaw": 3.791727799957681,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -3014,7 +4598,7 @@
       "health": 120
     },
     {
-      "id": "block_134",
+      "id": "block_206",
       "position": [
         -8.323,
         -1.65,
@@ -3036,7 +4620,7 @@
       "health": 120
     },
     {
-      "id": "block_135",
+      "id": "block_207",
       "position": [
         -10.157,
         -1.065,
@@ -3059,7 +4643,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_136",
+      "id": "block_208",
       "position": [
         -6.489,
         -1.065,
@@ -3082,7 +4666,95 @@
       "glowLight": 0
     },
     {
-      "id": "block_137",
+      "id": "block_209",
+      "position": [
+        -7.385,
+        -0.092,
+        -9.711
+      ],
+      "kind": "block",
+      "size": [
+        3.321,
+        0.1,
+        0.05
+      ],
+      "yaw": 3.791727799957681,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_210",
+      "position": [
+        -9.382,
+        -0.092,
+        -12.338
+      ],
+      "kind": "block",
+      "size": [
+        4.219,
+        0.1,
+        0.05
+      ],
+      "yaw": 3.791727799957681,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_211",
+      "position": [
+        -7.564,
+        -0.092,
+        -11.482
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 3.7240962914429008,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_212",
+      "position": [
+        -9.043,
+        -0.092,
+        -10.358
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 3.8593593084724613,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_213",
       "position": [
         -8.414,
         -0.08,
@@ -3104,7 +4776,7 @@
       "health": 120
     },
     {
-      "id": "block_138",
+      "id": "block_214",
       "position": [
         -10.945,
         -0.35,
@@ -3117,8 +4789,8 @@
         6.5
       ],
       "yaw": 4.062253834016802,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -3126,7 +4798,7 @@
       "health": 120
     },
     {
-      "id": "block_139",
+      "id": "block_215",
       "position": [
         -10.945,
         -1.65,
@@ -3148,7 +4820,7 @@
       "health": 120
     },
     {
-      "id": "block_140",
+      "id": "block_216",
       "position": [
         -13.357,
         -1.065,
@@ -3171,7 +4843,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_141",
+      "id": "block_217",
       "position": [
         -8.533,
         -1.065,
@@ -3194,7 +4866,95 @@
       "glowLight": 0
     },
     {
-      "id": "block_142",
+      "id": "block_218",
+      "position": [
+        -9.711,
+        -0.092,
+        -7.385
+      ],
+      "kind": "block",
+      "size": [
+        3.321,
+        0.1,
+        0.05
+      ],
+      "yaw": 4.062253834016802,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_219",
+      "position": [
+        -12.338,
+        -0.092,
+        -9.382
+      ],
+      "kind": "block",
+      "size": [
+        4.219,
+        0.1,
+        0.05
+      ],
+      "yaw": 4.062253834016802,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_220",
+      "position": [
+        -10.358,
+        -0.092,
+        -9.043
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 3.994622325502022,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_221",
+      "position": [
+        -11.482,
+        -0.092,
+        -7.564
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 4.1298853425315825,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_222",
       "position": [
         -11.064,
         -0.08,
@@ -3216,7 +4976,7 @@
       "health": 120
     },
     {
-      "id": "block_143",
+      "id": "block_223",
       "position": [
         -12.771,
         -0.35,
@@ -3229,8 +4989,8 @@
         6.5
       ],
       "yaw": 4.3327798680759235,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -3238,7 +4998,7 @@
       "health": 120
     },
     {
-      "id": "block_144",
+      "id": "block_224",
       "position": [
         -12.771,
         -1.65,
@@ -3260,7 +5020,7 @@
       "health": 120
     },
     {
-      "id": "block_145",
+      "id": "block_225",
       "position": [
         -15.585,
         -1.065,
@@ -3283,7 +5043,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_146",
+      "id": "block_226",
       "position": [
         -9.957,
         -1.065,
@@ -3306,7 +5066,95 @@
       "glowLight": 0
     },
     {
-      "id": "block_147",
+      "id": "block_227",
+      "position": [
+        -11.331,
+        -0.092,
+        -4.521
+      ],
+      "kind": "block",
+      "size": [
+        3.321,
+        0.1,
+        0.05
+      ],
+      "yaw": 4.3327798680759235,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_228",
+      "position": [
+        -14.397,
+        -0.092,
+        -5.744
+      ],
+      "kind": "block",
+      "size": [
+        4.219,
+        0.1,
+        0.05
+      ],
+      "yaw": 4.3327798680759235,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_229",
+      "position": [
+        -12.398,
+        -0.092,
+        -5.947
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 4.265148359561143,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_230",
+      "position": [
+        -13.086,
+        -0.092,
+        -4.22
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 4.400411376590704,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_231",
       "position": [
         -12.91,
         -0.08,
@@ -3328,7 +5176,7 @@
       "health": 120
     },
     {
-      "id": "block_148",
+      "id": "block_232",
       "position": [
         -14.976,
         0,
@@ -3350,7 +5198,7 @@
       "health": 120
     },
     {
-      "id": "block_149",
+      "id": "block_233",
       "position": [
         -15.613,
         0,
@@ -3372,7 +5220,7 @@
       "health": 120
     },
     {
-      "id": "block_150",
+      "id": "block_234",
       "position": [
         -16.251,
         0,
@@ -3394,7 +5242,7 @@
       "health": 120
     },
     {
-      "id": "block_151",
+      "id": "block_235",
       "position": [
         -15.613,
         0.45,
@@ -3416,7 +5264,7 @@
       "health": 120
     },
     {
-      "id": "block_152",
+      "id": "block_236",
       "position": [
         -15.613,
         0.92,
@@ -3438,7 +5286,7 @@
       "health": 120
     },
     {
-      "id": "block_153",
+      "id": "block_237",
       "position": [
         -11.554,
         -0.036,
@@ -3461,7 +5309,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_154",
+      "id": "block_238",
       "position": [
         -14.128,
         -0.036,
@@ -3484,7 +5332,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_155",
+      "id": "block_239",
       "position": [
         -8.98,
         -0.036,
@@ -3507,7 +5355,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_156",
+      "id": "block_240",
       "position": [
         -12.113,
         0,
@@ -3529,7 +5377,7 @@
       "health": 120
     },
     {
-      "id": "block_157",
+      "id": "block_241",
       "position": [
         -7.493,
         0,
@@ -3551,7 +5399,7 @@
       "health": 120
     },
     {
-      "id": "block_158",
+      "id": "block_242",
       "position": [
         -8.69,
         0,
@@ -3573,7 +5421,7 @@
       "health": 120
     },
     {
-      "id": "block_159",
+      "id": "block_243",
       "position": [
         -6.297,
         0,
@@ -3595,7 +5443,7 @@
       "health": 120
     },
     {
-      "id": "block_160",
+      "id": "block_244",
       "position": [
         -20.5,
         0.65,
@@ -3608,8 +5456,8 @@
         8
       ],
       "yaw": 0,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -3617,7 +5465,7 @@
       "health": 120
     },
     {
-      "id": "block_161",
+      "id": "block_245",
       "position": [
         -20.5,
         -0.65,
@@ -3639,7 +5487,7 @@
       "health": 120
     },
     {
-      "id": "block_162",
+      "id": "block_246",
       "position": [
         -20.5,
         -0.065,
@@ -3662,7 +5510,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_163",
+      "id": "block_247",
       "position": [
         -20.5,
         -0.065,
@@ -3685,7 +5533,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_164",
+      "id": "block_248",
       "position": [
         -20.5,
         0.92,
@@ -3707,7 +5555,139 @@
       "health": 120
     },
     {
-      "id": "block_165",
+      "id": "block_249",
+      "position": [
+        -22.5,
+        0.908,
+        -20.5
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        7.96
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_250",
+      "position": [
+        -20.5,
+        0.908,
+        -20.5
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        7.96
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_251",
+      "position": [
+        -18.5,
+        0.908,
+        -20.5
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        7.96
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_252",
+      "position": [
+        -20.5,
+        0.908,
+        -23.1
+      ],
+      "kind": "block",
+      "size": [
+        7.96,
+        0.1,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_253",
+      "position": [
+        -20.5,
+        0.908,
+        -20.3
+      ],
+      "kind": "block",
+      "size": [
+        7.96,
+        0.1,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_254",
+      "position": [
+        -20.5,
+        0.908,
+        -18.1
+      ],
+      "kind": "block",
+      "size": [
+        7.96,
+        0.1,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_255",
       "position": [
         -17.1,
         1,
@@ -3729,7 +5709,7 @@
       "health": 120
     },
     {
-      "id": "block_166",
+      "id": "block_256",
       "position": [
         -17.1,
         1,
@@ -3751,7 +5731,7 @@
       "health": 120
     },
     {
-      "id": "block_167",
+      "id": "block_257",
       "position": [
         -17.1,
         1,
@@ -3773,7 +5753,7 @@
       "health": 120
     },
     {
-      "id": "block_168",
+      "id": "block_258",
       "position": [
         -21.1,
         0.966,
@@ -3796,7 +5776,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_169",
+      "id": "block_259",
       "position": [
         -23.54,
         0.966,
@@ -3819,7 +5799,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_170",
+      "id": "block_260",
       "position": [
         -18.66,
         0.966,
@@ -3842,7 +5822,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_171",
+      "id": "block_261",
       "position": [
         -21.1,
         1,
@@ -3864,7 +5844,7 @@
       "health": 120
     },
     {
-      "id": "block_172",
+      "id": "block_262",
       "position": [
         -12.771,
         -0.35,
@@ -3877,8 +5857,8 @@
         6.5
       ],
       "yaw": 5.091998092693457,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -3886,7 +5866,7 @@
       "health": 120
     },
     {
-      "id": "block_173",
+      "id": "block_263",
       "position": [
         -12.771,
         -1.65,
@@ -3908,7 +5888,7 @@
       "health": 120
     },
     {
-      "id": "block_174",
+      "id": "block_264",
       "position": [
         -15.585,
         -1.065,
@@ -3931,7 +5911,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_175",
+      "id": "block_265",
       "position": [
         -9.957,
         -1.065,
@@ -3954,7 +5934,95 @@
       "glowLight": 0
     },
     {
-      "id": "block_176",
+      "id": "block_266",
+      "position": [
+        -11.331,
+        -0.092,
+        4.521
+      ],
+      "kind": "block",
+      "size": [
+        3.321,
+        0.1,
+        0.05
+      ],
+      "yaw": 5.091998092693457,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_267",
+      "position": [
+        -14.397,
+        -0.092,
+        5.744
+      ],
+      "kind": "block",
+      "size": [
+        4.219,
+        0.1,
+        0.05
+      ],
+      "yaw": 5.091998092693457,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_268",
+      "position": [
+        -13.086,
+        -0.092,
+        4.22
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 5.024366584178676,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_269",
+      "position": [
+        -12.398,
+        -0.092,
+        5.947
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 5.159629601208237,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_270",
       "position": [
         -12.91,
         -0.08,
@@ -3976,7 +6044,7 @@
       "health": 120
     },
     {
-      "id": "block_177",
+      "id": "block_271",
       "position": [
         -16.251,
         0,
@@ -3998,7 +6066,7 @@
       "health": 120
     },
     {
-      "id": "block_178",
+      "id": "block_272",
       "position": [
         -15.613,
         0,
@@ -4020,7 +6088,7 @@
       "health": 120
     },
     {
-      "id": "block_179",
+      "id": "block_273",
       "position": [
         -14.976,
         0,
@@ -4042,7 +6110,7 @@
       "health": 120
     },
     {
-      "id": "block_180",
+      "id": "block_274",
       "position": [
         -15.613,
         0.45,
@@ -4064,7 +6132,7 @@
       "health": 120
     },
     {
-      "id": "block_181",
+      "id": "block_275",
       "position": [
         -15.613,
         0.92,
@@ -4086,7 +6154,7 @@
       "health": 120
     },
     {
-      "id": "block_182",
+      "id": "block_276",
       "position": [
         -10.945,
         -0.35,
@@ -4099,8 +6167,8 @@
         6.5
       ],
       "yaw": 5.362524126752578,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -4108,7 +6176,7 @@
       "health": 120
     },
     {
-      "id": "block_183",
+      "id": "block_277",
       "position": [
         -10.945,
         -1.65,
@@ -4130,7 +6198,7 @@
       "health": 120
     },
     {
-      "id": "block_184",
+      "id": "block_278",
       "position": [
         -13.357,
         -1.065,
@@ -4153,7 +6221,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_185",
+      "id": "block_279",
       "position": [
         -8.533,
         -1.065,
@@ -4176,7 +6244,95 @@
       "glowLight": 0
     },
     {
-      "id": "block_186",
+      "id": "block_280",
+      "position": [
+        -9.711,
+        -0.092,
+        7.385
+      ],
+      "kind": "block",
+      "size": [
+        3.321,
+        0.1,
+        0.05
+      ],
+      "yaw": 5.362524126752578,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_281",
+      "position": [
+        -12.338,
+        -0.092,
+        9.382
+      ],
+      "kind": "block",
+      "size": [
+        4.219,
+        0.1,
+        0.05
+      ],
+      "yaw": 5.362524126752578,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_282",
+      "position": [
+        -11.482,
+        -0.092,
+        7.564
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 5.294892618237797,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_283",
+      "position": [
+        -10.358,
+        -0.092,
+        9.043
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 5.430155635267358,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_284",
       "position": [
         -11.064,
         -0.08,
@@ -4198,7 +6354,7 @@
       "health": 120
     },
     {
-      "id": "block_187",
+      "id": "block_285",
       "position": [
         -8.323,
         -0.35,
@@ -4211,8 +6367,8 @@
         6.5
       ],
       "yaw": 5.633050160811699,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -4220,7 +6376,7 @@
       "health": 120
     },
     {
-      "id": "block_188",
+      "id": "block_286",
       "position": [
         -8.323,
         -1.65,
@@ -4242,7 +6398,7 @@
       "health": 120
     },
     {
-      "id": "block_189",
+      "id": "block_287",
       "position": [
         -10.157,
         -1.065,
@@ -4265,7 +6421,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_190",
+      "id": "block_288",
       "position": [
         -6.489,
         -1.065,
@@ -4288,7 +6444,95 @@
       "glowLight": 0
     },
     {
-      "id": "block_191",
+      "id": "block_289",
+      "position": [
+        -7.385,
+        -0.092,
+        9.711
+      ],
+      "kind": "block",
+      "size": [
+        3.321,
+        0.1,
+        0.05
+      ],
+      "yaw": 5.633050160811699,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_290",
+      "position": [
+        -9.382,
+        -0.092,
+        12.338
+      ],
+      "kind": "block",
+      "size": [
+        4.219,
+        0.1,
+        0.05
+      ],
+      "yaw": 5.633050160811699,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_291",
+      "position": [
+        -9.043,
+        -0.092,
+        10.358
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 5.565418652296918,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_292",
+      "position": [
+        -7.564,
+        -0.092,
+        11.482
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 5.700681669326479,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_293",
       "position": [
         -8.414,
         -0.08,
@@ -4310,7 +6554,7 @@
       "health": 120
     },
     {
-      "id": "block_192",
+      "id": "block_294",
       "position": [
         -5.095,
         -0.35,
@@ -4323,8 +6567,8 @@
         6.5
       ],
       "yaw": 5.90357619487082,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -4332,7 +6576,7 @@
       "health": 120
     },
     {
-      "id": "block_193",
+      "id": "block_295",
       "position": [
         -5.095,
         -1.65,
@@ -4354,7 +6598,7 @@
       "health": 120
     },
     {
-      "id": "block_194",
+      "id": "block_296",
       "position": [
         -6.218,
         -1.065,
@@ -4377,7 +6621,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_195",
+      "id": "block_297",
       "position": [
         -3.972,
         -1.065,
@@ -4400,7 +6644,95 @@
       "glowLight": 0
     },
     {
-      "id": "block_196",
+      "id": "block_298",
+      "position": [
+        -4.521,
+        -0.092,
+        11.331
+      ],
+      "kind": "block",
+      "size": [
+        3.321,
+        0.1,
+        0.05
+      ],
+      "yaw": 5.90357619487082,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_299",
+      "position": [
+        -5.744,
+        -0.092,
+        14.397
+      ],
+      "kind": "block",
+      "size": [
+        4.219,
+        0.1,
+        0.05
+      ],
+      "yaw": 5.90357619487082,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_300",
+      "position": [
+        -5.947,
+        -0.092,
+        12.398
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 5.835944686356039,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_301",
+      "position": [
+        -4.22,
+        -0.092,
+        13.086
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        6.3
+      ],
+      "yaw": 5.9712077033856,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_302",
       "position": [
         -5.151,
         -0.08,
@@ -4422,7 +6754,7 @@
       "health": 120
     },
     {
-      "id": "block_197",
+      "id": "block_303",
       "position": [
         -7.665,
         0,
@@ -4444,7 +6776,7 @@
       "health": 120
     },
     {
-      "id": "block_198",
+      "id": "block_304",
       "position": [
         -6.068,
         0,
@@ -4466,7 +6798,7 @@
       "health": 120
     },
     {
-      "id": "block_199",
+      "id": "block_305",
       "position": [
         -4.47,
         0,
@@ -4488,7 +6820,7 @@
       "health": 120
     },
     {
-      "id": "block_200",
+      "id": "block_306",
       "position": [
         -6.068,
         0.45,
@@ -4510,7 +6842,7 @@
       "health": 120
     },
     {
-      "id": "block_201",
+      "id": "block_307",
       "position": [
         -6.068,
         0.92,
@@ -4532,7 +6864,7 @@
       "health": 120
     },
     {
-      "id": "block_202",
+      "id": "block_308",
       "position": [
         -11.554,
         -0.036,
@@ -4555,7 +6887,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_203",
+      "id": "block_309",
       "position": [
         -8.98,
         -0.036,
@@ -4578,7 +6910,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_204",
+      "id": "block_310",
       "position": [
         -14.128,
         -0.036,
@@ -4601,7 +6933,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_205",
+      "id": "block_311",
       "position": [
         -12.113,
         0,
@@ -4623,7 +6955,7 @@
       "health": 120
     },
     {
-      "id": "block_206",
+      "id": "block_312",
       "position": [
         -7.493,
         0,
@@ -4645,7 +6977,7 @@
       "health": 120
     },
     {
-      "id": "block_207",
+      "id": "block_313",
       "position": [
         -8.69,
         0,
@@ -4667,7 +6999,7 @@
       "health": 120
     },
     {
-      "id": "block_208",
+      "id": "block_314",
       "position": [
         -6.297,
         0,
@@ -4689,7 +7021,7 @@
       "health": 120
     },
     {
-      "id": "block_209",
+      "id": "block_315",
       "position": [
         -20.5,
         0.65,
@@ -4702,8 +7034,8 @@
         8
       ],
       "yaw": 0,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -4711,7 +7043,7 @@
       "health": 120
     },
     {
-      "id": "block_210",
+      "id": "block_316",
       "position": [
         -20.5,
         -0.65,
@@ -4733,7 +7065,7 @@
       "health": 120
     },
     {
-      "id": "block_211",
+      "id": "block_317",
       "position": [
         -20.5,
         -0.065,
@@ -4756,7 +7088,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_212",
+      "id": "block_318",
       "position": [
         -20.5,
         -0.065,
@@ -4779,7 +7111,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_213",
+      "id": "block_319",
       "position": [
         -20.5,
         0.92,
@@ -4801,7 +7133,139 @@
       "health": 120
     },
     {
-      "id": "block_214",
+      "id": "block_320",
+      "position": [
+        -22.5,
+        0.908,
+        20.5
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        7.96
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_321",
+      "position": [
+        -20.5,
+        0.908,
+        20.5
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        7.96
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_322",
+      "position": [
+        -18.5,
+        0.908,
+        20.5
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        7.96
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_323",
+      "position": [
+        -20.5,
+        0.908,
+        17.9
+      ],
+      "kind": "block",
+      "size": [
+        7.96,
+        0.1,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_324",
+      "position": [
+        -20.5,
+        0.908,
+        20.7
+      ],
+      "kind": "block",
+      "size": [
+        7.96,
+        0.1,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_325",
+      "position": [
+        -20.5,
+        0.908,
+        22.9
+      ],
+      "kind": "block",
+      "size": [
+        7.96,
+        0.1,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_326",
       "position": [
         -17.1,
         1,
@@ -4823,7 +7287,7 @@
       "health": 120
     },
     {
-      "id": "block_215",
+      "id": "block_327",
       "position": [
         -17.1,
         1,
@@ -4845,7 +7309,7 @@
       "health": 120
     },
     {
-      "id": "block_216",
+      "id": "block_328",
       "position": [
         -17.1,
         1,
@@ -4867,7 +7331,7 @@
       "health": 120
     },
     {
-      "id": "block_217",
+      "id": "block_329",
       "position": [
         -21.1,
         0.966,
@@ -4890,7 +7354,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_218",
+      "id": "block_330",
       "position": [
         -18.66,
         0.966,
@@ -4913,7 +7377,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_219",
+      "id": "block_331",
       "position": [
         -23.54,
         0.966,
@@ -4936,7 +7400,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_220",
+      "id": "block_332",
       "position": [
         -21.1,
         1,
@@ -4958,7 +7422,7 @@
       "health": 120
     },
     {
-      "id": "block_221",
+      "id": "block_333",
       "position": [
         0,
         -0.35,
@@ -4971,8 +7435,8 @@
         4.4
       ],
       "yaw": 0,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -4980,7 +7444,7 @@
       "health": 120
     },
     {
-      "id": "block_222",
+      "id": "block_334",
       "position": [
         0,
         -1.05,
@@ -5002,7 +7466,7 @@
       "health": 120
     },
     {
-      "id": "block_223",
+      "id": "block_335",
       "position": [
         0,
         -0.735,
@@ -5025,7 +7489,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_224",
+      "id": "block_336",
       "position": [
         0,
         -0.08,
@@ -5047,7 +7511,7 @@
       "health": 120
     },
     {
-      "id": "block_225",
+      "id": "block_337",
       "position": [
         -0.36,
         -0.045,
@@ -5069,7 +7533,7 @@
       "health": 120
     },
     {
-      "id": "block_226",
+      "id": "block_338",
       "position": [
         0.36,
         -0.045,
@@ -5091,7 +7555,7 @@
       "health": 120
     },
     {
-      "id": "block_227",
+      "id": "block_339",
       "position": [
         -0.36,
         -0.045,
@@ -5113,7 +7577,7 @@
       "health": 120
     },
     {
-      "id": "block_228",
+      "id": "block_340",
       "position": [
         0.36,
         -0.045,
@@ -5135,7 +7599,7 @@
       "health": 120
     },
     {
-      "id": "block_229",
+      "id": "block_341",
       "position": [
         14.3,
         -0.35,
@@ -5148,8 +7612,8 @@
         4.4
       ],
       "yaw": 1.5707963267948966,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -5157,7 +7621,7 @@
       "health": 120
     },
     {
-      "id": "block_230",
+      "id": "block_342",
       "position": [
         14.3,
         -1.05,
@@ -5179,7 +7643,7 @@
       "health": 120
     },
     {
-      "id": "block_231",
+      "id": "block_343",
       "position": [
         16.28,
         -0.735,
@@ -5202,7 +7666,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_232",
+      "id": "block_344",
       "position": [
         14.3,
         -0.08,
@@ -5224,7 +7688,7 @@
       "health": 120
     },
     {
-      "id": "block_233",
+      "id": "block_345",
       "position": [
         15.3,
         -0.045,
@@ -5246,7 +7710,7 @@
       "health": 120
     },
     {
-      "id": "block_234",
+      "id": "block_346",
       "position": [
         15.3,
         -0.045,
@@ -5268,7 +7732,7 @@
       "health": 120
     },
     {
-      "id": "block_235",
+      "id": "block_347",
       "position": [
         15.85,
         -0.045,
@@ -5290,7 +7754,7 @@
       "health": 120
     },
     {
-      "id": "block_236",
+      "id": "block_348",
       "position": [
         15.85,
         -0.045,
@@ -5312,7 +7776,7 @@
       "health": 120
     },
     {
-      "id": "block_237",
+      "id": "block_349",
       "position": [
         0,
         -0.35,
@@ -5325,8 +7789,8 @@
         4.4
       ],
       "yaw": 3.141592653589793,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -5334,7 +7798,7 @@
       "health": 120
     },
     {
-      "id": "block_238",
+      "id": "block_350",
       "position": [
         0,
         -1.05,
@@ -5356,7 +7820,7 @@
       "health": 120
     },
     {
-      "id": "block_239",
+      "id": "block_351",
       "position": [
         0,
         -0.735,
@@ -5379,7 +7843,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_240",
+      "id": "block_352",
       "position": [
         0,
         -0.08,
@@ -5401,7 +7865,7 @@
       "health": 120
     },
     {
-      "id": "block_241",
+      "id": "block_353",
       "position": [
         0.36,
         -0.045,
@@ -5423,7 +7887,7 @@
       "health": 120
     },
     {
-      "id": "block_242",
+      "id": "block_354",
       "position": [
         -0.36,
         -0.045,
@@ -5445,7 +7909,7 @@
       "health": 120
     },
     {
-      "id": "block_243",
+      "id": "block_355",
       "position": [
         0.36,
         -0.045,
@@ -5467,7 +7931,7 @@
       "health": 120
     },
     {
-      "id": "block_244",
+      "id": "block_356",
       "position": [
         -0.36,
         -0.045,
@@ -5489,7 +7953,7 @@
       "health": 120
     },
     {
-      "id": "block_245",
+      "id": "block_357",
       "position": [
         -14.3,
         -0.35,
@@ -5502,8 +7966,8 @@
         4.4
       ],
       "yaw": 4.71238898038469,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -5511,7 +7975,7 @@
       "health": 120
     },
     {
-      "id": "block_246",
+      "id": "block_358",
       "position": [
         -14.3,
         -1.05,
@@ -5533,7 +7997,7 @@
       "health": 120
     },
     {
-      "id": "block_247",
+      "id": "block_359",
       "position": [
         -16.28,
         -0.735,
@@ -5556,7 +8020,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_248",
+      "id": "block_360",
       "position": [
         -14.3,
         -0.08,
@@ -5578,7 +8042,7 @@
       "health": 120
     },
     {
-      "id": "block_249",
+      "id": "block_361",
       "position": [
         -15.3,
         -0.045,
@@ -5600,7 +8064,7 @@
       "health": 120
     },
     {
-      "id": "block_250",
+      "id": "block_362",
       "position": [
         -15.3,
         -0.045,
@@ -5622,7 +8086,7 @@
       "health": 120
     },
     {
-      "id": "block_251",
+      "id": "block_363",
       "position": [
         -15.85,
         -0.045,
@@ -5644,7 +8108,7 @@
       "health": 120
     },
     {
-      "id": "block_252",
+      "id": "block_364",
       "position": [
         -15.85,
         -0.045,
@@ -5666,7 +8130,7 @@
       "health": 120
     },
     {
-      "id": "block_253",
+      "id": "block_365",
       "position": [
         0,
         -3,
@@ -5688,7 +8152,7 @@
       "health": 120
     },
     {
-      "id": "block_254",
+      "id": "block_366",
       "position": [
         -4.14,
         -3,
@@ -5710,7 +8174,7 @@
       "health": 120
     },
     {
-      "id": "block_255",
+      "id": "block_367",
       "position": [
         4.14,
         -3,
@@ -5732,7 +8196,7 @@
       "health": 120
     },
     {
-      "id": "block_256",
+      "id": "block_368",
       "position": [
         0,
         -4.2,
@@ -5754,7 +8218,7 @@
       "health": 120
     },
     {
-      "id": "block_257",
+      "id": "block_369",
       "position": [
         0,
         -3,
@@ -5776,7 +8240,7 @@
       "health": 120
     },
     {
-      "id": "block_258",
+      "id": "block_370",
       "position": [
         4.14,
         -3,
@@ -5798,7 +8262,7 @@
       "health": 120
     },
     {
-      "id": "block_259",
+      "id": "block_371",
       "position": [
         -4.14,
         -3,
@@ -5820,7 +8284,7 @@
       "health": 120
     },
     {
-      "id": "block_260",
+      "id": "block_372",
       "position": [
         0,
         -4.2,
@@ -5842,7 +8306,7 @@
       "health": 120
     },
     {
-      "id": "block_261",
+      "id": "block_373",
       "position": [
         27,
         6.15,
@@ -5855,8 +8319,8 @@
         7
       ],
       "yaw": 1.5707963267948966,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -5864,7 +8328,7 @@
       "health": 120
     },
     {
-      "id": "block_262",
+      "id": "block_374",
       "position": [
         27,
         4.85,
@@ -5886,7 +8350,7 @@
       "health": 120
     },
     {
-      "id": "block_263",
+      "id": "block_375",
       "position": [
         30.28,
         5.435,
@@ -5909,7 +8373,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_264",
+      "id": "block_376",
       "position": [
         23.72,
         5.435,
@@ -5932,7 +8396,139 @@
       "glowLight": 0
     },
     {
-      "id": "block_265",
+      "id": "block_377",
+      "position": [
+        27,
+        6.408,
+        -2.6
+      ],
+      "kind": "block",
+      "size": [
+        6.96,
+        0.1,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_378",
+      "position": [
+        27,
+        6.408,
+        0
+      ],
+      "kind": "block",
+      "size": [
+        6.96,
+        0.1,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_379",
+      "position": [
+        27,
+        6.408,
+        2.6
+      ],
+      "kind": "block",
+      "size": [
+        6.96,
+        0.1,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_380",
+      "position": [
+        25.1,
+        6.408,
+        0
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        9.96
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_381",
+      "position": [
+        28,
+        6.408,
+        0
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        9.96
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_382",
+      "position": [
+        29.6,
+        6.408,
+        0
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        9.96
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_383",
       "position": [
         26,
         6.42,
@@ -5954,7 +8550,7 @@
       "health": 120
     },
     {
-      "id": "block_266",
+      "id": "block_384",
       "position": [
         27,
         -1.5,
@@ -5976,7 +8572,7 @@
       "health": 120
     },
     {
-      "id": "block_267",
+      "id": "block_385",
       "position": [
         29.698,
         6.469,
@@ -5999,7 +8595,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_268",
+      "id": "block_386",
       "position": [
         29.698,
         6.469,
@@ -6022,7 +8618,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_269",
+      "id": "block_387",
       "position": [
         29.698,
         6.469,
@@ -6045,7 +8641,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_270",
+      "id": "block_388",
       "position": [
         30.445,
         6.5,
@@ -6067,7 +8663,7 @@
       "health": 120
     },
     {
-      "id": "block_271",
+      "id": "block_389",
       "position": [
         30.22,
         6.5,
@@ -6089,7 +8685,7 @@
       "health": 120
     },
     {
-      "id": "block_272",
+      "id": "block_390",
       "position": [
         28.5,
         6.5,
@@ -6111,7 +8707,7 @@
       "health": 120
     },
     {
-      "id": "block_273",
+      "id": "block_391",
       "position": [
         26.78,
         6.5,
@@ -6133,7 +8729,7 @@
       "health": 120
     },
     {
-      "id": "block_274",
+      "id": "block_392",
       "position": [
         28.5,
         6.95,
@@ -6155,7 +8751,7 @@
       "health": 120
     },
     {
-      "id": "block_275",
+      "id": "block_393",
       "position": [
         28.5,
         7.42,
@@ -6177,7 +8773,7 @@
       "health": 120
     },
     {
-      "id": "block_276",
+      "id": "block_394",
       "position": [
         30.22,
         6.5,
@@ -6199,7 +8795,7 @@
       "health": 120
     },
     {
-      "id": "block_277",
+      "id": "block_395",
       "position": [
         28.5,
         6.5,
@@ -6221,7 +8817,7 @@
       "health": 120
     },
     {
-      "id": "block_278",
+      "id": "block_396",
       "position": [
         26.78,
         6.5,
@@ -6243,7 +8839,7 @@
       "health": 120
     },
     {
-      "id": "block_279",
+      "id": "block_397",
       "position": [
         28.5,
         6.95,
@@ -6265,7 +8861,7 @@
       "health": 120
     },
     {
-      "id": "block_280",
+      "id": "block_398",
       "position": [
         28.5,
         7.42,
@@ -6287,7 +8883,7 @@
       "health": 120
     },
     {
-      "id": "block_281",
+      "id": "block_399",
       "position": [
         -27,
         6.15,
@@ -6300,8 +8896,8 @@
         7
       ],
       "yaw": 4.71238898038469,
-      "material": "core.orbital_panel",
-      "tint": "#c9c1b4",
+      "material": "core.pbr_concrete",
+      "tint": "#ffe6c4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -6309,7 +8905,7 @@
       "health": 120
     },
     {
-      "id": "block_282",
+      "id": "block_400",
       "position": [
         -27,
         4.85,
@@ -6331,7 +8927,7 @@
       "health": 120
     },
     {
-      "id": "block_283",
+      "id": "block_401",
       "position": [
         -30.28,
         5.435,
@@ -6354,7 +8950,7 @@
       "glowLight": 0
     },
     {
-      "id": "block_284",
+      "id": "block_402",
       "position": [
         -23.72,
         5.435,
@@ -6377,7 +8973,139 @@
       "glowLight": 0
     },
     {
-      "id": "block_285",
+      "id": "block_403",
+      "position": [
+        -27,
+        6.408,
+        -2.6
+      ],
+      "kind": "block",
+      "size": [
+        6.96,
+        0.1,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_404",
+      "position": [
+        -27,
+        6.408,
+        0
+      ],
+      "kind": "block",
+      "size": [
+        6.96,
+        0.1,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_405",
+      "position": [
+        -27,
+        6.408,
+        2.6
+      ],
+      "kind": "block",
+      "size": [
+        6.96,
+        0.1,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_406",
+      "position": [
+        -25.1,
+        6.408,
+        0
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        9.96
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_407",
+      "position": [
+        -28,
+        6.408,
+        0
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        9.96
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_408",
+      "position": [
+        -29.6,
+        6.408,
+        0
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        0.1,
+        9.96
+      ],
+      "yaw": 0,
+      "material": "core.scifi_panel",
+      "tint": "#807b74",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_409",
       "position": [
         -26,
         6.42,
@@ -6399,7 +9127,7 @@
       "health": 120
     },
     {
-      "id": "block_286",
+      "id": "block_410",
       "position": [
         -27,
         -1.5,
@@ -6421,7 +9149,7 @@
       "health": 120
     },
     {
-      "id": "block_287",
+      "id": "block_411",
       "position": [
         -29.698,
         6.469,
@@ -6444,7 +9172,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_288",
+      "id": "block_412",
       "position": [
         -29.698,
         6.469,
@@ -6467,7 +9195,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_289",
+      "id": "block_413",
       "position": [
         -29.698,
         6.469,
@@ -6490,7 +9218,7 @@
       "pitch": 0.20943951023931956
     },
     {
-      "id": "block_290",
+      "id": "block_414",
       "position": [
         -30.445,
         6.5,
@@ -6512,7 +9240,7 @@
       "health": 120
     },
     {
-      "id": "block_291",
+      "id": "block_415",
       "position": [
         -30.22,
         6.5,
@@ -6534,7 +9262,7 @@
       "health": 120
     },
     {
-      "id": "block_292",
+      "id": "block_416",
       "position": [
         -28.5,
         6.5,
@@ -6556,7 +9284,7 @@
       "health": 120
     },
     {
-      "id": "block_293",
+      "id": "block_417",
       "position": [
         -26.78,
         6.5,
@@ -6578,7 +9306,7 @@
       "health": 120
     },
     {
-      "id": "block_294",
+      "id": "block_418",
       "position": [
         -28.5,
         6.95,
@@ -6600,7 +9328,7 @@
       "health": 120
     },
     {
-      "id": "block_295",
+      "id": "block_419",
       "position": [
         -28.5,
         7.42,
@@ -6622,7 +9350,7 @@
       "health": 120
     },
     {
-      "id": "block_296",
+      "id": "block_420",
       "position": [
         -30.22,
         6.5,
@@ -6644,7 +9372,7 @@
       "health": 120
     },
     {
-      "id": "block_297",
+      "id": "block_421",
       "position": [
         -28.5,
         6.5,
@@ -6666,7 +9394,7 @@
       "health": 120
     },
     {
-      "id": "block_298",
+      "id": "block_422",
       "position": [
         -26.78,
         6.5,
@@ -6688,7 +9416,7 @@
       "health": 120
     },
     {
-      "id": "block_299",
+      "id": "block_423",
       "position": [
         -28.5,
         6.95,
@@ -6710,7 +9438,7 @@
       "health": 120
     },
     {
-      "id": "block_300",
+      "id": "block_424",
       "position": [
         -28.5,
         7.42,
