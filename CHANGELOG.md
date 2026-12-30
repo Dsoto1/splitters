@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: 54 doors to classrooms, offices and halls open and shut by hand; they stand open at the start. MapMaker: Classroom, Admin, Stair End Bays and the Barracks Centre have that as a choice.
 - St. Jasper's Military Academy: the front doors of the six houses and the Lantern Hall's red door open and shut by hand. MapMaker: the Dorm door comes in red too.
 - St. Jasper's Military Academy: every working door is opened and shut by hand, with Use; none opens by itself any more.
 - St. Jasper's Military Academy: birches, spruces and pines stand among the oaks and maples, the parade field is short open grass, and ferns and taller grass grow under trees and along walls.

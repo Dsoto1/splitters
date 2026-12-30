@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_b6yk45n73abv4cin",
-      "revision": 232,
-      "contentHash": "sha256:a7bcb47368e2fb138af0d5d2e91ca3d7507d9158b171791c2b47ce7d2a2e46ac",
+      "versionId": "v_dtv5t7ejjtd7yh66",
+      "revision": 233,
+      "contentHash": "sha256:a4c81bd850ee329049ec6d4c26c2a4d2de121c68e387dc03a07804a720bae537",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-30T22:35:20.543Z"
+      "releasedAt": "2026-12-30T22:53:09.953Z"
     },
     "category": "modern"
   },
@@ -43843,7 +43843,8 @@
         },
         "options": {
           "pennants": "south",
-          "north": "science"
+          "north": "science",
+          "leaves": "working"
         }
       }
     },
@@ -43860,7 +43861,8 @@
           "facade": "collegiate_fieldstone"
         },
         "options": {
-          "south": "maps"
+          "south": "maps",
+          "leaves": "working"
         }
       }
     },
@@ -43878,7 +43880,8 @@
         },
         "options": {
           "south": "field",
-          "north": "study"
+          "north": "study",
+          "leaves": "working"
         }
       }
     },
@@ -43895,7 +43898,8 @@
           "facade": "collegiate_fieldstone"
         },
         "options": {
-          "south": "science"
+          "south": "science",
+          "leaves": "working"
         }
       }
     },
@@ -43913,7 +43917,8 @@
         },
         "options": {
           "pennants": "north",
-          "south": "study"
+          "south": "study",
+          "leaves": "working"
         }
       }
     },
@@ -43930,7 +43935,8 @@
           "facade": "collegiate_fieldstone"
         },
         "options": {
-          "north": "maps"
+          "north": "maps",
+          "leaves": "working"
         }
       }
     },
@@ -43948,7 +43954,8 @@
         },
         "options": {
           "pennants": "south",
-          "north": "music"
+          "north": "music",
+          "leaves": "working"
         }
       }
     },
@@ -43966,7 +43973,8 @@
         },
         "options": {
           "south": "study",
-          "north": "science"
+          "north": "science",
+          "leaves": "working"
         }
       }
     },
@@ -43983,7 +43991,8 @@
           "facade": "collegiate_fieldstone"
         },
         "options": {
-          "north": "field"
+          "north": "field",
+          "leaves": "working"
         }
       }
     },
@@ -44001,7 +44010,8 @@
         },
         "options": {
           "pennants": "north",
-          "south": "music"
+          "south": "music",
+          "leaves": "working"
         }
       }
     },
@@ -44018,7 +44028,8 @@
           "facade": "collegiate_fieldstone"
         },
         "options": {
-          "south": "maps"
+          "south": "maps",
+          "leaves": "working"
         }
       }
     },
@@ -44037,7 +44048,8 @@
         "options": {
           "upperDoor": "double",
           "rails": "metal",
-          "front": "windows"
+          "front": "windows",
+          "leaves": "working"
         }
       }
     },
@@ -44056,6 +44068,9 @@
             "tint": null
           },
           "facade": "collegiate_fieldstone"
+        },
+        "options": {
+          "leaves": "working"
         }
       }
     },
@@ -44252,7 +44267,8 @@
           "lobbySide": "door",
           "upperDoor": "double",
           "topDoor": "open",
-          "rails": "metal"
+          "rails": "metal",
+          "leaves": "working"
         }
       }
     },
@@ -44325,7 +44341,8 @@
         ],
         "options": {
           "south": "registrar",
-          "north": "meeting"
+          "north": "meeting",
+          "offices": "open_working"
         }
       }
     },
@@ -44343,7 +44360,8 @@
           22
         ],
         "options": {
-          "south": "waiting"
+          "south": "waiting",
+          "offices": "open_working"
         }
       }
     },
@@ -44363,7 +44381,8 @@
           75
         ],
         "options": {
-          "north": "duty"
+          "north": "duty",
+          "leaves": "working"
         }
       }
     },
@@ -44397,7 +44416,7 @@
         ],
         "options": {
           "hall": "plain",
-          "offices": "shut",
+          "offices": "shut_working",
           "walls": "solid",
           "end": "east",
           "south": "records",
@@ -44425,7 +44444,8 @@
           "walls": "solid",
           "south": "duty",
           "north": "records",
-          "pictures": "officers"
+          "pictures": "officers",
+          "offices": "open_working"
         }
       }
     },
@@ -44440,7 +44460,7 @@
       "overrides": {
         "options": {
           "hall": "plain",
-          "offices": "shut",
+          "offices": "shut_working",
           "walls": "solid",
           "south": "meeting",
           "pictures": "classes"
@@ -44460,7 +44480,8 @@
           "hall": "plain",
           "south": "commandant",
           "north": "meeting",
-          "pictures": "officers"
+          "pictures": "officers",
+          "offices": "open_working"
         }
       }
     },
@@ -44481,7 +44502,7 @@
         ],
         "options": {
           "hall": "plain",
-          "offices": "shut",
+          "offices": "shut_working",
           "south": "registrar",
           "pictures": "classes_later"
         }
@@ -44502,7 +44523,7 @@
         ],
         "options": {
           "hall": "plain",
-          "offices": "shut",
+          "offices": "shut_working",
           "south": "records",
           "pictures": "classes"
         }
@@ -44701,11 +44722,13 @@
           30,
           31,
           32,
-          33
+          33,
+          84
         ],
         "options": {
           "wayIn": "door",
-          "north": "registrar"
+          "north": "registrar",
+          "leaves": "working"
         }
       }
     },
@@ -45748,7 +45771,8 @@
           "landing": "lounge",
           "upper": "arch",
           "stairhall": "open",
-          "stair": "left"
+          "stair": "left",
+          "leaves": "working"
         }
       }
     },
