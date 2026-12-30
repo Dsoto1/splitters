@@ -137,31 +137,36 @@ const STILL_FIRE = 'still_fire';
 
 /**
  * A flame that stands still, for where the game draws no moving one (Low): `n` tongues round `at`, `high` metres tall and
- * `wide` across, the first the tallest, each a flat strip seen from both sides that leans, narrows and curls at its tip.
- * Golden at its heart, orange outside, dark at the tips; the colours are in the corners and take no light, so it looks the
- * same day and night, is one draw, and nothing in it moves or pulses. `foot`: how much of its height it comes up narrow
- * (between a barrel's logs, inside the piece's box: shots over the rim pass it as they passed before it was there).
+ * `wide` across, the first the tallest, each a flat strip seen from both sides that sways one way and curls its thin tip
+ * the other. Golden at its heart, orange outside, dark at the tips; the colours are in the corners and take no light, so it
+ * looks the same day and night, is one draw, and nothing in it moves or pulses. `foot`: how much of its height it comes up
+ * narrow (between a barrel's logs, inside the piece's box: shots over the rim pass it as they did before it was there).
  */
 function stillFlame(at, high, wide, n, seed, foot = 0) {
   const rnd = seq(seed);
   const [heart, body, tip] = ['#ffc64a', '#ff7a1c', '#8f2408'].map((c) => linear(c));
   const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-  // Up the tongue: how far, how far to the side, half as wide as, and how far from the heart's colour to the tip's.
-  const rows = [[0, 0, foot ? 0.1 : 0.3, 0], [foot || 0.16, foot ? 0 : -0.1, foot ? 0.16 : 0.5, 0.08], [foot ? foot + 0.14 : 0.4, -0.1, foot ? 0.5 : 0.4, 0.3], [foot ? 0.74 : 0.68, 0.12, 0.2, 0.7], [1, 0.16, 0, 1]];
+  // Up a tongue: how far, how far to the side, half how wide, and how far from the heart's colour to the tip's.
+  const rows = foot
+    ? [[0, 0, 0.13, 0], [foot, 0, 0.2, 0.1], [foot + 0.15, -0.12, 0.4, 0.3], [0.63, -0.06, 0.29, 0.52], [0.82, 0.2, 0.13, 0.78], [1, 0.12, 0, 1]]
+    : [[0, 0, 0.36, 0], [0.13, -0.1, 0.5, 0.08], [0.33, -0.2, 0.42, 0.28], [0.56, 0.04, 0.27, 0.54], [0.79, 0.3, 0.12, 0.8], [1, 0.16, 0, 1]];
   const [p, nor, col, idx] = [[], [], [], []];
   for (let k = 0; k < n; k++) {
     const a = k * 2.05 + 0.35;
     const [c, s] = [Math.cos(a), Math.sin(a)];
-    const h = high * (k ? (foot ? 0.62 : 0.5) + (foot ? 0.16 : 0.26) * rnd() : 1);
-    const w = wide * (k ? 0.55 + 0.15 * rnd() : 0.8);
+    const h = high * (k ? 0.45 + 0.35 * rnd() : 1);
+    const w = wide * (k ? 0.36 + 0.14 * rnd() : 0.56);
     const lean = k % 2 ? -1 : 1;
-    const out = k ? (foot ? 0.12 : 0.22) * wide : 0;
+    // The others stand round the first, and draw in towards it as they rise.
+    const out = k ? (foot ? 0.11 : 0.32) * wide : 0;
     const base = p.length / 3;
     for (const [y, x, half, t] of rows) {
+      // (A short tongue's narrow foot is as high as the tall one's.)
+      const up = foot && y === foot ? Math.min(0.6, (y * high) / h) : foot && y > foot && y < 1 ? Math.max(y, Math.min(0.6, (foot * high) / h) + (y - foot) * 0.55) : y;
       for (const side of half ? [-1, 0, 1] : [0]) {
         const u = (x * lean + side * half) * w;
-        const up = foot && k && y === foot ? (y * high) / h : y;
-        p.push(at[0] + c * u + Math.cos(a + 1.1) * out * (1 - y), at[1] + up * h, at[2] + s * u + Math.sin(a + 1.1) * out * (1 - y));
+        const r = out * (1 - 0.7 * up);
+        p.push(at[0] + c * u + Math.cos(a + 1.1) * r, at[1] + up * h, at[2] + s * u + Math.sin(a + 1.1) * r);
         nor.push(-s, 0, c);
         const inner = t < 0.5 ? mix(heart, body, t * 2) : mix(body, tip, t * 2 - 1);
         col.push(...(side ? mix(inner, mix(body, tip, 0.25 + t * 0.75), 0.75) : inner));
@@ -557,7 +562,7 @@ const PIECES = {
     beam('woodDark', [0.04, 0.8, -0.22], [0.02, 1.04, 0.1], 0.06),
     // Air holes punched round the foot.
     ...[0, 1, 2, 3, 4, 5].map((i) => place(box('char', [0.07, 0.05, 0.02], [0, 0.1, 0.301]), { ry: (i * Math.PI) / 3 })),
-    stillFlame([0, 0.885, 0], 0.56, 0.44, 4, 5, 0.3),
+    stillFlame([0, 0.885, 0], 0.62, 0.62, 5, 5, 0.27),
   ],
   razor_wire: () => {
     // A concertina coil 3 m long on a few pickets.
@@ -589,7 +594,7 @@ const PIECES = {
   // The same wreck with a still flame in its well, where the pack's fire burns: inside the hull, so its size and boxes are the wreck's.
   landing_craft_wreck_burning: () => {
     const out = landingCraft({ bowH: 3.69, sideH: [3.19, 3.89], step: false, wreck: true });
-    out.push(stillFlame([0, 0.75, -6], 1.95, 1.7, 5, 11));
+    out.push(stillFlame([0, 0.06, -6], 2.45, 2.1, 6, 11));
     return out;
   },
   hedgehog_beach: () => {
