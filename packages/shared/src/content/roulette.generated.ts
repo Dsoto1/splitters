@@ -83,6 +83,11 @@ export const ROULETTE_DATA = {
     'core.wallace': 'core.battle_axe',
     'core.nobunaga': 'core.katana',
     'core.mozart': 'core.flintlock_pistol',
+    'core.terrier': 'core.machine_pistol',
+    'core.poodle': 'core.revolver',
+    'core.sumopig': 'core.shotgun',
+    'core.tatterdoll': 'core.sawed_off',
+    'core.rustydoll': 'core.nailgun',
     'core.apexscrapper': 'core.plasma',
   },
   groups: {
