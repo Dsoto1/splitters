@@ -730,7 +730,8 @@ function specialParts(profile, family, shape, profiles = {}) {
     if (shape.floor === 'ramp' || shape.kind === 'ramp') {
       const t = 0.5;
       const head = Z - t * lean - 0.01;
-      solids.push({ ...along(-w, w, -E, head, 0, t, false), kind: 'solid', ...surf(m.floor) });
+      // It starts a millimetre in: kept to whole millimetres, its foot could stand out over the cell's edge.
+      solids.push({ ...along(-w, w, -E + 0.001, head, 0, t, false), kind: 'solid', ...surf(m.floor) });
       solid([-w, L - t, head - 0.05, w, L, Z], m.floor, 'solid');
       // A road's lines up the ramp: the centre dashes and the edge lines, laid on the slab.
       if (trim.lanes) {
