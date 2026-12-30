@@ -54,6 +54,8 @@ export class FakeElement {
         n && this.children.push(t);
         continue;
       }
+      // (As in a browser: what stood somewhere else moves.)
+      if (n.parent) n.parent.children = n.parent.children.filter((c) => c !== n);
       n.parent = this;
       this.children.push(n);
       if (this.tagName === 'select' && n.selected) this.value = n.value;

@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_7kauxnty7m5xecom",
-      "revision": 98,
-      "contentHash": "sha256:ad1af9424d2b5a8d6dd216158e60022605030c694ac8837e03576835b88c5824",
+      "versionId": "v_kkcakakovnqe5kpq",
+      "revision": 99,
+      "contentHash": "sha256:3f12df62905f19e87e68150a0a79148d2e3b814bf0cb001879a847141bc3c954",
       "schemaVersion": 82,
-      "releasedAt": "2026-12-29T19:52:16.036Z"
+      "releasedAt": "2026-12-30T11:36:59.673Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -1565,6 +1565,14 @@
           "0,0,0:S": "door_gothic",
           "0,0,0:N": "door_round"
         }
+      },
+      {
+        "id": "tile_xuehagp2bv",
+        "tile": "core.stairs_side_left",
+        "x": 6,
+        "y": -34,
+        "z": 0,
+        "rotation": 0
       }
     ]
   },

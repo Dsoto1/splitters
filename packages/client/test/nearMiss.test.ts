@@ -47,9 +47,8 @@ describe('how a gun\'s rounds go by', () => {
     for (const id of ['core.pistol', 'core.smg', 'core.machine_pistol', 'core.hand_cannon', 'core.shotgun', 'core.auto_shotgun', 'core.gilded_pistol', 'core.sentry_gun']) expect(of(id), id).toMatchObject({ sound: 'bullet.flyby', bullet: true });
     for (const id of ['core.railgun', 'core.laser_rifle', 'core.nova6']) expect(of(id), id).toMatchObject({ sound: 'bullet.flyby', bullet: false, speed: 0 });
     for (const id of ['core.knife', 'core.katana', 'core.grapple', 'core.launcher', 'core.rockets', 'core.crossbow']) expect(of(id), id).toBeNull();
-    // (But the Battle Axe has a blunderbuss in its haft.)
-    expect(of('core.battle_axe')).toBeNull();
-    expect(passOf(CORE_WEAPONS['core.battle_axe']!, true)).toMatchObject({ sound: 'bullet.flyby', bullet: true });
+    // (The Battle Axe on either trigger: it has no gun in its haft any more.)
+    expect([of('core.battle_axe'), passOf(CORE_WEAPONS['core.battle_axe']!, true)]).toEqual([null, null]);
     expect(passOf(CORE_WEAPONS['core.spear']!, true)).toBeNull();
     // Every gun with rounds that fly, by their speed alone.
     for (const def of Object.values(CORE_WEAPONS)) {
