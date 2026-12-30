@@ -1573,7 +1573,7 @@ no map's sun turns it; the spokes crowd on the lit half, where the clouds are. I
 
 #### The rainforest
 
-`content/kitprops/rainforest.json`, drawn by `tools/content/kit/rainforest.mjs` (30 December 2026): the Buttressed Root (set a tree in its middle: a jungle tree at 1.45 to 1.6 fills it) and the Temple Panel (a variant's `look.motif` picks the serpent or the sun; its flat back is at -Z, its origin at the foot like every piece's).
+`content/kitprops/rainforest.json`, drawn by `tools/content/kit/rainforest.mjs` (30 December 2026): the Buttressed Root (set a tree in its middle: a jungle tree at 1.45 to 1.6 fills it) and the Temple Panel (a variant's `look.motif` picks the serpent or the sun; its flat back is at -Z, its origin at the foot like every piece's). The River Canoe, empty or with its load of cloth, points its bow to +Z and collides as floor, ends and sides, so a body can jump into it. A canoe on deep water needs something under its middle, at most 20 cm below it (a sunk timber does), or it settles to the bed when the map opens.
 
 #### The station (28 December 2026, in place of the old packs')
 
