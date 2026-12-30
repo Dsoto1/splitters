@@ -8,11 +8,11 @@
 
 - The front doors of the six houses (shut at the start) and the Lantern Hall's red door (open at the start) are MapMaker's Dorm door now, opened and shut with Use. The still leaves and their collision are gone. Each hangs on the same side and swings the same way as the old leaf.
 - **Colour:** three houses and the hall are red as before; that finish is new on the Dorm door (a fourth look of our Painted Door Leaf; the map format knows the word already). The three blue ones are the door's navy, which looks alike.
-- **Different:** the frame is dark oak, as a Room doorway's always is with a working door. The old leaves brought a pale frame of their own.
+- **Frames:** the dark oak every Room doorway's frame is of can't be painted on the map. On the houses pale boards in the trim's white lie over it, outside the opening (step 169); a dark strip of 6 cm stays round the leaf. (Boards that reach 2 cm into the opening shut the bots out of all six houses.) [Pictures](pale-frames.jpg), High and Low.
 - **Way through:** the old frame left 1.85 m, the working door 1.84 m.
 - Four bots from each side at once, at each: all eight through, opened once, never shut. The whole campus: 37 of 38 doors; the third freezer 7 of 8, as before.
-- Saved and opened again: the same byte for byte. Props 1,469 of 1,500, kinds 119 of 120. Map format as before.
-- Seen by the way, not touched: at the third house (58, 124) a wedge of lawn lies over the porch's paving. It was so before.
+- Saved and opened again: the same byte for byte. Props 1,469 of 1,500, kinds 119 of 120, solid blocks 2,846 of 3,000. Map format as before.
+- The wedge of lawn over the paving at the house by (58, 124) is gone (step 168): laying the brick walk into the ground had raised it, and the walk lies on top of the ground now.
 
 ## 2. Not built: the halls' room doors
 
