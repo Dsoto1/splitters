@@ -67,3 +67,25 @@ Pictures, today's left of each pair (from both sides shut, and open), High: [Map
 [Glasswork Office](2026-12-30-doors-by-hand/glasswork_office-high.jpg), [Flatpack Depot](2026-12-30-doors-by-hand/flatpack_depot-high.jpg),
 [Grand Marquee](2026-12-30-doors-by-hand/grand_marquee-high.jpg), [Serene City](2026-12-30-doors-by-hand/serene_city-high.jpg); Low, all five:
 [houses-low](2026-12-30-doors-by-hand/houses-low.jpg).
+
+## Doors the rules run: another look
+
+Seventeen sliding steel doors in a manor and two theatres have a fitting look (the lead, 30 December 2026). Rules, names, locks, start state and opening
+by themselves are as they were. Steps: `docs/map-briefs/<map>/steps-door-looks.json`.
+
+| Map | Doors | Look |
+|---|---|---|
+| Hollowmere Manor | great hall 5, secret door, crypt gates 2 | Oak entrance, oak (dark oak could hardly be seen on those walls), a wooden threshold. The crypt gates open to one side only: on the other a coffin stands in the way |
+| Dead Reel | lobby, auditorium, booth | Gym door, maroon with brass |
+| Grand Marquee | the auditorium's 6 | the same as its front doors. The two pit doors open outwards only (steps inside); the four upstairs stand 25 cm deeper, in the middle of their wall: open, the steel leaves had stood out in front of it |
+
+`packages/shared/test/lookDoors.test.ts` asks of each of the seventeen: the maps' own rules shut, lock, unlock and open it second by second as they did
+sliding steel; shut, nobody walks through and no shot goes through (24 rays from each side); open, one walks through from either side; open to every side it
+opens to, its leaves stand in nothing; somebody at any of 16 spots where the leaves swing, as it is opened or shut on them, is in no leaf afterwards and walks away.
+Bots, 12 v 12, today's in brackets: Manor, six seeds, 36 minutes: 2,506 (2,456) walks through, 5 (5) stands of 5 s near a door. Grand Marquee, two
+seeds, eight minutes: 442 (616) walks, 2 (0) stands, neither against a leaf. Dead Reel is a map against robots: no bot match.
+
+Pictures, today's left of each pair, from both sides shut and open: Hollowmere Manor [High](2026-12-30-doors-by-hand/hollowmere_manor-high.jpg),
+[Low](2026-12-30-doors-by-hand/hollowmere_manor-low.jpg); Dead Reel [High](2026-12-30-doors-by-hand/dead_reel-high.jpg),
+[Low](2026-12-30-doors-by-hand/dead_reel-low.jpg); Grand Marquee [High](2026-12-30-doors-by-hand/grand_marquee-inside-high.jpg),
+[Low](2026-12-30-doors-by-hand/grand_marquee-inside-low.jpg).
