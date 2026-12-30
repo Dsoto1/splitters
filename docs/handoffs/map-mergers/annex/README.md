@@ -84,3 +84,7 @@ Bots also stop again and again at the big ammo boxes on the south gallery; the s
 The limit is 650 draws on High. The Annex draws less than either original, but a software frame takes 5 to 10 % longer on High and about 14 % on Low. It has not been tried on a real phone or graphics card. The tool's four views were counted on the build before shared faces were cleared (up to a few centimetres, two hidden blocks fewer).
 
 Pictures are from just before that last tidying too; nothing visible moved.
+
+## New look, in work (30 December)
+
+`4-new-look.jpg`: the five cameras beside the boards (High). One concrete on walls, piers, parapets, stairs and ceilings (Bunker Concrete, warm tint); red, blue and green are the same concrete tinted dark; the hangars are pale grey smooth concrete over a green base; floors are plain dark concrete with joints. Lamps are caged strips built from three small blocks with a small warm light each (88 lights, as before). 9:15 in the morning: the sun comes through the roofs' glass, and the bars' shadows lie on the west climb and the floors. The pump bends are larger (scale 2.6) and stand beside the stair feet. Still to come: the straight pipe and valve stand, the tunnel's long pipe, Low, fighters, costs. The files under `play/` are still the ones from step 5.
