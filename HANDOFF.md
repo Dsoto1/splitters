@@ -43,7 +43,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 
 ## Claim (2026-12-29 23:05 UTC, the architecture session for lane B's lead): RIVER-GALLERY to play
 - A: the river scene as a map file to import in MapMaker, `docs/ancient-suns/river-gallery/play/river-gallery.json` on `wip/stj-architecture`: done.
-- B: a new private arena from a blank map, `play/river-gallery-arena.json`: 6 against 6, Team Deathmatch, Deathmatch, Capture the Flag. Done (2026-12-30 00:15 UTC), waits for the owner to play it.
+- B: a new private arena from a blank map, `play/river-gallery-arena.json`: 6 against 6, Team Deathmatch, Deathmatch, Capture the Flag. Done (2026-12-30 00:11 UTC), waits for the owner to play it.
 - Nothing in `maps/`, no official map, no format number, no code, no check branch.
 
 ## Claim (2026-12-25 16:30 UTC, the architecture session for lane B's lead): SKYLINE-FRONTS, our own fronts for the skyline's front row (QUEUE, "Kenney and Quaternius out of the game")

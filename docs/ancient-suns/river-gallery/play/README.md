@@ -38,7 +38,7 @@ gallery's roof, another stands at the court's edge. Tall leaves stand only on th
 **Measured**
 | | |
 |---|---|
-| Steps | 1,360 of 1,360 taken; the same steps give the same file |
+| Steps | 1,360 of 1,360 taken; the same steps give the same map |
 | Bots' ways | no issue; no bot without a way |
 | From the platform | no start and no flag can be seen (104 eye points, 18 targets) |
 | Longest open line on the bank | 44 m (sampled every 2 m) |
@@ -58,3 +58,6 @@ Its downs in Team Deathmatch: yard 23 %, jungle 16 %, water 15 %, court 11 %, gu
 - The rock faces on three sides read as one straight wall from above, less so from eye level.
 - Where trodden earth meets moss the edge is hard, most of all on Low.
 - MapMaker shows 6 warnings and no errors: among them one building's ground 15 cm through its floor, the trunk that hangs over the gully on purpose, and the river's line uphill beyond the arena.
+
+To make it again: `PLAY=river-gallery-arena-setup.json node --experimental-transform-types make-play.ts river-gallery-arena-steps.json out.json`, on main 59781be18 or
+later (this branch's own older code lacks a function it needs). Only the ids and the time of making differ in the file.
