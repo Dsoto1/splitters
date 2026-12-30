@@ -53,3 +53,18 @@ Made again through MapMaker's own commands:
 ```bash
 packages/server/node_modules/.bin/tsx docs/handoffs/map-mergers/canyon/canyon.mts the-canyon-1.json
 ```
+
+## Rock pieces (`kit.crag.*`): a trial, nothing on the map
+
+`crag-trial.jpg` shows the same 40 m of cliff with the pieces, with the blocks, and the board. Both copies are the same map apart from the cladding.
+`crag-rockfall.jpg` shows the sandstone on a copy of Rockfall Canyon; the map itself is untouched.
+
+| View | Bare wall | Blocks (56) | Pieces (42) |
+|---|---|---|---|
+| Valley, High | 163 draws, 789,757 triangles | 163, 790,931 | 165, 793,857 |
+| Close, High | 90, 341,837 | 90, 343,011 | 92, 361,484 |
+| Valley, Low | 104, 337,317 | 104, 338,491 | 105, 341,560 |
+| Close, Low | 42, 86,471 | 42, 87,645 | 43, 106,261 |
+
+Sources: `tools/content/kit/crag.mjs`, `content/kitprops/crag.json`, and `crag-shared-files.patch` for the five shared files (made on c7813fe9e5).
+The generated tables and models are not in here: `node tools/content/kitprops.mjs` makes them.
