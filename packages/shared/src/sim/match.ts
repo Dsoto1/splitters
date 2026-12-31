@@ -2280,7 +2280,7 @@ export class Match {
   }
 
   /**
-   * A person back in their place with `look` as their pick: another than they had is theirs from
+   * A person back in their place (or carrying the match on) with `look` as their pick: another than they had is theirs from
    * the start of their next life, once it is free (relookOnSpawn). Nobody changes in the middle of one.
    */
   pickAnew(c: Combatant, look: string | undefined): void {
@@ -10273,8 +10273,9 @@ export class Match {
         ...(c.slot === successor ? { succ: 1 as const } : {}),
         ...(c.account ? { acct: 1 as const } : {}),
         ...(person && c.party ? { py: c.party } : {}),
-        // (A person's own pick, which they play after it too: what they are dealt meanwhile is not theirs.)
-        look: person ? (c.ownLook ?? c.look) : c.look,
+        // What everyone sees them as, so nobody changes body with the host: a pick somebody waits for comes back with their
+        // own hello (BotFiller.reclaim). Characters dealt by the match are dealt again there: a person's pick, then.
+        look: person && this.dealsLooks ? (c.ownLook ?? c.look) : c.look,
         team: c.faction,
         k: c.kills,
         d: c.deaths,
@@ -11762,8 +11763,14 @@ export class BotFiller {
     if (forts) (this.match.mode as FortsMode).restoreFwState(cp.fw!, age);
     let mine: Combatant | null = null;
     const keyless: Combatant[] = [];
+    // Whoever is down leaves a character to whoever lives as it (somebody may have come in as it since).
+    const alive = new Set(cp.players.filter((p) => p.alive).map((p) => lookBase(p.look)));
+    const everyone = new Set(cp.players.map((p) => lookBase(p.look)));
+    const lookOf = (p: CheckpointPlayer, i: number): string => (p.alive || this.match.dealsLooks || !alive.has(lookBase(p.look)) ? p.look : (freeLook(this.match.seed, i, 0, everyone, () => true) ?? p.look));
     // People first (their teams as they were), then the bots. `placed`: each checkpoint player's index → their new place.
-    const order = cp.players.map((p, i) => ({ p, i })).sort((a, b) => (a.p.kind === b.p.kind ? 0 : a.p.kind === 'human' ? -1 : 1));
+    // (The living bots before those who are down, whose character one of them may have by now.)
+    const late = (p: CheckpointPlayer) => (p.kind === 'human' ? 0 : p.alive ? 1 : 2);
+    const order = cp.players.map((p, i) => ({ p, i })).sort((a, b) => late(a.p) - late(b.p));
     for (const { p, i } of order) {
       if (p.kind === 'bot') {
         const profile = this.nextProfile(p.team);
@@ -11775,7 +11782,7 @@ export class BotFiller {
         continue;
       }
       const self = p.succ === 1 && !mine;
-      const c = this.match.addHuman(self ? me.name : p.name, self ? (me.look ?? p.look) : p.look, p.team);
+      const c = this.match.addHuman(self ? me.name : p.name, lookOf(p, i), p.team);
       if (!c) continue;
       this.match.restoreCombatant(c, p);
       placed.set(i, c);
@@ -11788,6 +11795,8 @@ export class BotFiller {
     // With no key (a second player at the old host's screen) a bot takes their place over for good, as it stands, once
     // everyone in the record is in the match: it isn't filled up before that, and no two bots get one name.
     for (const c of keyless) this.match.handToBot(c.slot, this.nameFor(c.look), this.nextProfile(c.faction), this.difficulty, true);
+    // (Their own pick once everybody has their character back: it may be one of those.)
+    if (mine) this.match.pickAnew(mine, me.look);
     this.match.restoreLeavers(cp.lf ?? [], cp.zo?.[0]);
     if (!cp.lf?.some((l) => l.succ)) mine ??= this.match.addHuman(me.name, me.look);
     // Fireteams: the squads and their points as the old host had them (follow-ups).

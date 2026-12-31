@@ -291,8 +291,89 @@ describe('one of each character at a time', () => {
     const me = filler.restore(cp, 12, { name: 'A', look: 'core.knight' })!;
     expect(me.look).toBe('core.knight');
     expect(pairs(next)).toEqual([]);
+    // (B's pick comes with their own hello: BotFiller.reclaim.)
     const other = next.combatants().find((c) => c.away)!;
-    expect(other.ownLook).toBe('core.knight');
+    expect(other.look).toBe(b.look);
+    expect(filler.reclaim(handoffKey(`k${b.slot}`), 'B', 'core.knight')).toBe(other);
+    expect([other.look, other.ownLook]).toEqual([b.look, 'core.knight']);
+  });
+
+  /** `m`'s next host, `succ` carrying it on with `look`: everybody by name, before and there; `back`: the others connect again with their picks. */
+  function handOver(m: Match, succ: Combatant, look: string, picks: Map<Combatant, string>) {
+    const was = new Map(m.combatants().map((c) => [c.name, { look: c.look, alive: c.alive }]));
+    const cp = { phase: 'playing', players: m.checkpointPlayers((c) => handoffKey(`k${c.slot}`), succ.slot) } as unknown as MatchCheckpoint;
+    const next = new Match(yard(), { ...m.rules }, 10);
+    const filler = new BotFiller(next);
+    const me = filler.restore(cp, 12, { name: succ.name, look })!;
+    const named = (name: string) => next.combatants().find((c) => (c.away?.name ?? c.name) === name)!;
+    for (const [c, pick] of picks) expect(filler.reclaim(handoffKey(`k${c.slot}`), c.name, pick)).toBe(named(c.name));
+    const changed = [...was].filter(([name, w]) => w.alive && named(name).look !== w.look).map(([name]) => name);
+    return { next, me, named, changed };
+  }
+  /** Twelve in play with A as the dale, and somebody who came in as a living bot's character. */
+  function waiting(seed: number) {
+    const m = new Match(yard(), { ...DEFAULT_RULES['core.tdm'], scoreLimit: 0 }, seed);
+    const bots = new BotFiller(m);
+    const a = bots.join('A', 'core.dale', 12)!;
+    m.ready(a.slot);
+    for (let i = 0; i < 1200 && m.phase !== 'playing'; i++) m.step();
+    everyoneIn(m);
+    // (On A's side: the newcomer is dealt the other, where another makes room.)
+    const has = m.combatants().find((c) => c.kind === 'bot' && c.faction === a.faction)!;
+    const g = bots.join('G', lookBase(has.look), 12)!;
+    everyoneIn(m);
+    expect([has.alive, lookBase(has.look), g.ownLook]).toEqual([true, g.ownLook, lookBase(has.look)]);
+    return { m, bots, a, g, has, pick: g.ownLook! };
+  }
+
+  it('a change of host changes nobody in the middle of a life: a pick waited for still waits, until the bot comes in again', () => {
+    for (const succeeds of ['A', 'G']) {
+      for (const seed of [9, 21, 33]) {
+        const { m, a, g, has, pick } = waiting(seed);
+        const mine = succeeds === 'G';
+        const { next, me, named, changed } = handOver(m, mine ? g : a, mine ? pick : 'core.dale', mine ? new Map([[a, 'core.dale']]) : new Map([[g, pick]]));
+        expect(changed).toEqual([]);
+        const [guest, bot] = [mine ? me : named('G'), named(has.name)];
+        expect([guest.ownLook, lookBase(bot.look)]).toEqual([pick, pick]);
+        expect(told(next, guest)).toHaveLength(1);
+        // Down first, they wait on; the bot down and back is somebody else, and then it is theirs.
+        kill(next, guest, null);
+        spawn(next, guest);
+        expect(guest.look).not.toBe(pick);
+        kill(next, bot, null);
+        spawn(next, bot);
+        expect(lookBase(bot.look)).not.toBe(pick);
+        kill(next, guest, null);
+        spawn(next, guest);
+        expect([guest.look, guest.ownLook]).toEqual([pick, undefined]);
+        expect(pairs(next)).toEqual([]);
+      }
+    }
+  });
+
+  it('somebody down at a change of host leaves the character they had to whoever lives as it', () => {
+    const { m, bots, a, g, pick } = waiting(9);
+    kill(m, g, null);
+    // (Their stand-in was nobody's while they were down.)
+    const n = bots.join('N', g.look, 12)!;
+    spawn(m, n);
+    expect(n.look).toBe(g.look);
+    const { next, named, changed } = handOver(m, a, 'core.dale', new Map([[g, pick], [n, n.look]]));
+    expect(changed).toEqual([]);
+    expect(named('N').look).toBe(n.look);
+    spawn(next, named('G'));
+    expect(pairs(next)).toEqual([]);
+  });
+
+  it('a living bot keeps its character at a change of host, though one who is down had it before', () => {
+    const { m, a } = waiting(9);
+    const [down, up] = m.combatants().filter((c) => c.kind === 'bot') as [Combatant, Combatant];
+    kill(m, down, null);
+    // (As when a bot set gives a character to another while its bot is down.)
+    up.look = down.look;
+    const { next, changed } = handOver(m, a, 'core.dale', new Map());
+    expect(changed).toEqual([]);
+    expect(pairs(next)).toEqual([]);
   });
 
   it('who comes back to a kept place with another pick has it from their next life, by the same ranks', () => {

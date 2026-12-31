@@ -1225,7 +1225,9 @@ describe('A bot has its own character\'s size, speed and full health with the ne
     was.forEach((c, i) => i % 4 === 3 && kill(h.m, c));
     const next = takeOver(h.map, recordOf(h, 'Bea').cp);
     const row = (c: Combatant) => (c.alive ? [c.name, c.health, c.armor, ...[c.move.pos.x, c.move.pos.y, c.move.pos.z].map((n) => Math.round(n * 100) + 0)] : [c.name, 'down']);
-    expect(bots(next.m).map(row)).toEqual(was.map(row));
+    // (By name: who lives is brought back before who is down.)
+    const there = (c: Combatant) => bots(next.m).find((b) => b.name === c.name)!;
+    expect(was.map(there).map(row)).toEqual(was.map(row));
     expect(was.some((c) => c.alive && c.health > 100)).toBe(true);
   });
 
