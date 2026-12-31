@@ -98,3 +98,5 @@ Bots also stop again and again at the big ammo boxes on the south gallery; the s
 The limit is 650 draws on High. The Annex draws less than the originals on High, but its frame takes about 12 to 15 % longer there and 30 % (today's file nearly 60 %) longer on Low. Each number is one run, taken before control's three lamps were set brighter, and software drawing punishes lamps more than a graphics card should. **It has not been tried on a real phone or graphics card**; if Low is slow there, the lamps' reach is the first thing to shorten.
 
 **Third version to play (30 December):** [play-3](play-3/README.md): real pipe bends, flat concrete with board marks, darker floors, warmer lamps. It needs the game's update of 30 December.
+
+**Fourth version to play (31 December):** [play-4](play-4/README.md): no more false doors, clean stair ends, steel caps on the concrete. Everything else as in the third.
