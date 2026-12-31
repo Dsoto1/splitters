@@ -1,0 +1,65 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1179. Aldergrove Hall, upstairs on the lawn front (owner, 31 December): the bedroom for four over the entrance, the common room and the cadet officers' office become ordinary dorm rooms, two a bay, a bunk and a sash window each, with the brick arches of the windows under them. The shut side stays solid stone; nothing over the entrance but its board"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_2ls5ymrezs",
+   "name": "south",
+   "value": "cadets",
+   "what": "over the entrance: two rooms in place of the bedroom for four"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_2ls5ymrezs",
+   "name": "washstands",
+   "value": "paired",
+   "what": "its two washstands as one piece, as in the other bays"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_x6k4wkf6iv",
+   "name": "south",
+   "value": "cadets",
+   "what": "the middle: two rooms in place of the common room"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_4brurges11",
+   "name": "south",
+   "value": "cadets",
+   "what": "the south end: two rooms in place of the officers' office"
+  },
+  {
+   "op": "delete",
+   "ids": [
+    "prop_dv5ra1pe39",
+    "prop_lxq0pbujtc"
+   ],
+   "what": "the office's two loose desks with their chairs"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_3gsofeql0q",
+   "name": "sides",
+   "value": "both",
+   "what": "brick arches over the south end's upper pair too"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_l5g9ez1j5d",
+   "name": "sides",
+   "value": "both",
+   "what": "and over the middle's"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_pxaod0uwjl",
+   "name": "sides",
+   "value": "upper_south",
+   "what": "and over the pair above the entrance, none over the entrance itself"
+  }
+ ]
+}
