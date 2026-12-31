@@ -1023,7 +1023,7 @@ export class MatchHost {
       // Signed in, they may still be in it by their browser's: they were a guest then. (A host's page older than 23
       // December 2026 had itself in it by that one, signed in or not.)
       const keys = [key, r.account && r.pk ? `pk:${r.pk}` : null].flatMap((k) => (k ? [k, handoffKey(k)] : []));
-      const back = keys.reduce<Combatant | null>((c, k) => c ?? bots.reclaim(k, name), null);
+      const back = keys.reduce<Combatant | null>((c, k) => c ?? bots.reclaim(k, name, msg.look), null);
       // The map's player cap for this mode (or the match's size, when the host set more): people fill up to it, as
       // bots do (a back player's place is theirs).
       const people = this.mod!.placesTaken(match);
