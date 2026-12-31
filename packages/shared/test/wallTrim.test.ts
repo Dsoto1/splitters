@@ -10,6 +10,9 @@ import {
   builtInSetPieces,
   buildMapGeometry,
   expandSetPieces,
+  explodeSetPieceCommand,
+  setPieceFromSelection,
+  wallSidesOf,
   invertCommand,
   loadMap,
   markWallsCommand,
@@ -210,5 +213,44 @@ describe('Mark as walls, on the piece’s card and in a step list', () => {
     expect(m.step({ op: 'walls', id: 'copy', sides: 'off' })).toBe('2 walls unmarked');
     expect(() => m.step({ op: 'walls', id: 'copy', sides: 'north' })).toThrow('no sides north (both, one, other, all, off)');
     expect(() => m.step({ op: 'walls', id: 'copy', sides: 'off' })).toThrow('nothing here is marked');
+  });
+});
+
+describe('a piece with marked walls, saved as another or exploded', () => {
+  const yard = piece([wall({ position: [0, 0, 3.75], size: [8, 4, 0.5], faces: ['front'] }), wall({ position: [3.75, 0, 0], size: [0.5, 4, 7], faces: ['left'] }), wall({ position: [-2, 0, -2], size: [3, 4, 0.5], yaw: 0.6, faces: ['back'] })]);
+  const drawn = (doc: MapDocument, def = doc.setPieceDefs![0]!, p = doc.setPieces![0]!) => setPieceTrim(p, def, doc.classicStructure.theme, lib).map((b) => round(b).concat(Math.round((b.yaw ?? 0) * 1000))).map(String).sort();
+  for (const mirror of [false, true])
+    for (const rotation of [0, 1, 2, 3])
+      it(`Save as set piece keeps the marks, turned ${rotation * 90}°${mirror ? ' and mirrored' : ''}: placed again it draws the same trim`, () => {
+        const doc = map(yard, { rotation, mirror, pack: jade.id });
+        const was = drawn(doc);
+        expect(was.length).toBeGreaterThan(10);
+        const saved = setPieceFromSelection(doc, { tiles: [], entities: [], setPieces: ['copy'] }, [2, 3, 0], { library: lib });
+        if ('error' in saved) throw new Error(saved.error);
+        expect(saved.problems).toEqual([]);
+        expect(drawn(doc, saved.definition, { ...doc.setPieces![0]!, rotation: 0, mirror: false })).toEqual(was);
+      });
+
+  it('a corner: both its sides are kept, as the block then lies', () => {
+    const doc = map(piece([wall({ size: [0.5, 4, 7], faces: ['left', 'back'] })]), { rotation: 1, pack: jade.id });
+    const saved = setPieceFromSelection(doc, { tiles: [], entities: [], setPieces: ['copy'] }, [2, 3, 0], { library: lib });
+    // (A quarter turn to the right: what looked west looks north, what looked south looks west; the block lies along x now.)
+    expect('error' in saved ? saved.error : saved.definition.parts[0]).toMatchObject({ size: [7, 4, 0.5], wall: { faces: ['front', 'left'] } });
+  });
+
+  it('exploded, it says that the trim goes; a style without trim has none to lose', () => {
+    const note = (pack: string) => {
+      const r = explodeSetPieceCommand(map(yard, { pack }), 'copy', undefined, lib);
+      return 'error' in r ? r.error : r.note;
+    };
+    expect(note(jade.id)).toBe('The trim of its style (its band, cornice and such) goes: only a set piece’s walls wear it');
+    expect(note('civic')).toBeUndefined();
+  });
+
+  it('says which sides its walls are marked on, where all are alike', () => {
+    const blocks = (...f: WallFace[][]) => f.map((faces, i) => SetPieceBlockPart.parse(wall({ faces, size: i ? [0.5, 4, 6] : [6, 4, 0.5] })));
+    expect(wallSidesOf(blocks(['front', 'back'], ['left', 'right']))).toBe('both');
+    expect([wallSidesOf(blocks(['front'], ['right'])), wallSidesOf(blocks(['back'], ['left'])), wallSidesOf(blocks(['front', 'back', 'left', 'right']))]).toEqual(['one', 'other', 'all']);
+    expect([wallSidesOf(blocks([])), wallSidesOf(blocks(['front'], ['left']))]).toEqual([null, null]);
   });
 });
