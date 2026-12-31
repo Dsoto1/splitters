@@ -133,6 +133,12 @@ it('back from Characters or the Armory it is on the card that opened them; come 
   }
 });
 
+it('neither the settings nor the maps beside them can be pulled sideways', () => {
+  // (A box that scrolls one way scrolls the other too as soon as something reaches out of it, a link's place for a finger say.)
+  const css = readFileSync(new URL('../src/frontend/design/menuDesign.css', import.meta.url), 'utf8');
+  for (const rule of [/#menu \.tt-design \.d-body \{[^}]*\}/, /#menu \.tt-design \.d-cols \.d-left \{ display: block;[^}]*\}/]) expect(rule.exec(css)![0]).toContain('overflow: hidden auto;');
+});
+
 it("the map's sheet follows the window's size while it is open, not after its screen went from under it", () => {
   const p = { current: map('Sand Gate'), map: map('Sand Gate'), description: '', made: '', facts: new El('p'), fit: { label: 'Fits', items: [] } } as unknown as SetupParts;
   const open = () => {
