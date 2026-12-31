@@ -138,7 +138,7 @@ import { IMPROMPTU_MIN_PLAYERS, SPAWN_DEATHS_KEPT, SpawnSides, leaderSpotSafe, s
 import { applyPortals, portalCarry, portalSegment } from './portals.ts';
 import { Encounters } from './encounters.ts';
 import { ZombieSurvival } from './zombies.ts';
-import { HORDE_TUNING, hordeRole } from './horde.ts';
+import { WAVE_KINDS, waveEnemies, waveToughness, type WaveEnemies } from './holdout.ts';
 import { roadHandling } from './road.ts';
 import { TrackDriver, type DrivenVehicle } from './trackDriver.ts';
 import { vehicleGuides, type Guide } from '../bots/guides.ts';
@@ -1501,7 +1501,8 @@ export class Match {
             ),
         })
       : null;
-    this.zombies = rules.mode === 'core.zombies' ? this.zombieDirector() : rules.mode === 'core.horde' ? this.hordeDirector() : null;
+    const enemies = waveEnemies(rules);
+    this.zombies = enemies ? this.waveDirector(enemies) : null;
     this.classes = classesInPlay(rules) ? this.classDirector() : null;
     this.roulette = rouletteOn(rules) ? this.rouletteDirector() : null;
   }
@@ -1686,55 +1687,13 @@ export class Match {
     return c?.alive ? c.move.pos : null;
   }
 
-  /** Zombies: the horde spawner the director raises zombies through, and its link to the match. */
-  private zombieDirector(): ZombieSurvival {
-    const horde = EncounterSchema.parse({ id: 'zombie_horde', kind: 'encounter', position: [0, 0, 0], yaw: 0, faction: mapFactions(this.map)[0]?.id ?? 'syndicate' });
-    let spots: Vec3[] | null = null;
-    const match = this;
-    return new ZombieSurvival({
-      get tick() {
-        return match.tick;
-      },
-      players: () => this.combatants().map((c) => ({ slot: c.slot, alive: c.alive, pos: c.move.pos, eye: { x: c.move.pos.x, y: c.move.pos.y + PLAYER.eyeHeight, z: c.move.pos.z }, bot: c.kind === 'bot' })),
-      spawnSpots: () =>
-        (spots ??= [
-          // The map's NPC spawners (their vents, hatches and burrows), its spawn points, then open floor all over.
-          ...this.map.entities.filter((e) => e.kind === 'encounter' || e.kind === 'spawn').map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] })),
-          ...this.dryPlaces(),
-        ]),
-      inPlay: (p) => this.inPlay(p, true),
-      sees: (a, b) => this.physics.lineOfSight(a, b),
-      spawnZombie: (pos, health, speed) => {
-        const id = this.spawnNpc(horde, 'zombie', pos, this.rng() * Math.PI * 2);
-        const c = id === null ? undefined : this.npcs.get(id);
-        if (!c) return null;
-        c.health = c.maxHealth = Math.round(c.maxHealth * health);
-        c.speedMul *= speed;
-        return id;
-      },
-      zombieAt: (id) => this.waveNpcAt(id),
-      takeAway: (id) => this.removeNpc(id),
-      revive: (slot) => {
-        const c = this.slots[slot];
-        if (c && !c.alive) this.spawn(c);
-      },
-      emit: (ev) => this.pendingEvents.push(ev),
-      defeat: () => this.endRound(null, 'defeat'),
-      random: () => this.rng(),
-    });
-  }
-
-  /** Open floor all over the map where a wave may rise: not under deep water. */
-  private dryPlaces(): readonly Vec3[] {
-    return this.liquids.length ? this.nav.places().filter((p) => !this.deepAt(p)) : this.nav.places();
-  }
-
   /**
-   * Horde (sim/horde.ts): Zombies' wave director with Horde's numbers, raising armed soldiers (the NPC roles' soldiers
-   * and their bot brains, the mix by wave: hordeRole) instead of zombies; a cleared wave resupplies everyone standing.
+   * The waves of Zombies and Horde (sim/holdout.ts): the spawner the director raises them through, and its link to the
+   * match. Soldiers are the NPC roles' own, with their bot brains.
    */
-  private hordeDirector(): ZombieSurvival {
-    const horde = EncounterSchema.parse({ id: 'horde_wave', kind: 'encounter', position: [0, 0, 0], yaw: 0, faction: mapFactions(this.map)[0]?.id ?? 'syndicate' });
+  private waveDirector(enemies: WaveEnemies): ZombieSurvival {
+    const kind = WAVE_KINDS[enemies];
+    const horde = EncounterSchema.parse({ id: enemies === 'soldiers' ? 'horde_wave' : 'zombie_horde', kind: 'encounter', position: [0, 0, 0], yaw: 0, faction: mapFactions(this.map)[0]?.id ?? 'syndicate' });
     let spots: Vec3[] | null = null;
     const match = this;
     return new ZombieSurvival(
@@ -1743,20 +1702,24 @@ export class Match {
           return match.tick;
         },
         players: () => this.combatants().map((c) => ({ slot: c.slot, alive: c.alive, pos: c.move.pos, eye: { x: c.move.pos.x, y: c.move.pos.y + PLAYER.eyeHeight, z: c.move.pos.z }, bot: c.kind === 'bot' })),
+        // The map's NPC spawners (their vents, hatches and burrows) and spawn points, then open floor all over.
         spawnSpots: () =>
           (spots ??= [
-            // The map's spawn points first (soldiers come in where a team would), then open floor all over.
-            ...this.map.entities.filter((e) => e.kind === 'spawn' || e.kind === 'encounter').map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] })),
+            ...this.map.entities.filter((e) => e.kind === 'encounter' || e.kind === 'spawn').map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] })),
             ...this.dryPlaces(),
           ]),
         inPlay: (p) => this.inPlay(p, true),
         sees: (a, b) => this.physics.lineOfSight(a, b),
-        spawnZombie: (pos, health, speed, wave) => {
-          const id = this.spawnNpc(horde, hordeRole(wave, this.rng()), pos, this.rng() * Math.PI * 2);
+        spawnZombie: (pos, wave) => {
+          let soldiers = 0;
+          for (const c of this.npcs.values()) if (c.alive && c.npc?.role !== 'zombie') soldiers++;
+          const role = kind.role(wave, soldiers, () => this.rng());
+          const id = this.spawnNpc(horde, role, pos, this.rng() * Math.PI * 2);
           const c = id === null ? undefined : this.npcs.get(id);
           if (!c) return null;
-          c.health = c.maxHealth = Math.round(c.maxHealth * health);
-          c.speedMul *= speed;
+          const tough = waveToughness(role, wave);
+          c.health = c.maxHealth = Math.round(c.maxHealth * tough.health);
+          c.speedMul *= tough.speed;
           return id;
         },
         zombieAt: (id) => this.waveNpcAt(id),
@@ -1766,31 +1729,42 @@ export class Match {
           if (c && !c.alive) this.spawn(c);
         },
         cleared: () => {
-          // The breather: everyone standing back to full health and ammo, grenades topped up to the start's.
-          for (const c of this.combatants()) {
-            if (!c.alive) continue;
-            c.health = c.maxHealth;
-            for (const w of c.weapons.values()) {
-              w.mag = w.def.magazine;
-              w.reserve = Math.max(w.reserve, w.def.reserveMax);
-            }
-            const kind = c.throwable?.kind ?? 'frag';
-            if (this.rules.startingGrenades > 0 && classCarries(c.cls, kind)) c.throwable = { kind, count: Math.max(c.throwable?.count ?? 0, Math.min(this.rules.startingGrenades, THROWABLE_DEFS[kind].max)) };
-          }
-          this.pendingEvents.push({ e: 'msg', text: 'Resupplied: health, ammo and grenades', secs: 3 });
+          if (kind.resupply) this.resupplySide();
         },
         emit: (ev) => this.pendingEvents.push(ev),
         defeat: () => this.endRound(null, 'defeat'),
         random: () => this.rng(),
       },
-      {
-        ...HORDE_TUNING,
-        overLine: (w) => {
-          const k = this.combatants().reduce((n, c) => n + c.kills, 0);
-          return `Overrun on wave ${w} · ${k} kill${k === 1 ? '' : 's'}`;
-        },
-      },
+      !kind.tellKills
+        ? kind.tuning
+        : {
+            ...kind.tuning,
+            overLine: (w) => {
+              const k = this.combatants().reduce((n, c) => n + c.kills, 0);
+              return `${kind.tuning.overLine(w)} · ${k} kill${k === 1 ? '' : 's'}`;
+            },
+          },
     );
+  }
+
+  /** The breather after a wave: everyone standing back to full health and ammo, grenades topped up to the start's. */
+  private resupplySide(): void {
+    for (const c of this.combatants()) {
+      if (!c.alive) continue;
+      c.health = c.maxHealth;
+      for (const w of c.weapons.values()) {
+        w.mag = w.def.magazine;
+        w.reserve = Math.max(w.reserve, w.def.reserveMax);
+      }
+      const kind = c.throwable?.kind ?? 'frag';
+      if (this.rules.startingGrenades > 0 && classCarries(c.cls, kind)) c.throwable = { kind, count: Math.max(c.throwable?.count ?? 0, Math.min(this.rules.startingGrenades, THROWABLE_DEFS[kind].max)) };
+    }
+    this.pendingEvents.push({ e: 'msg', text: 'Resupplied: health, ammo and grenades', secs: 3 });
+  }
+
+  /** Open floor all over the map where a wave may rise: not under deep water. */
+  private dryPlaces(): readonly Vec3[] {
+    return this.liquids.length ? this.nav.places().filter((p) => !this.deepAt(p)) : this.nav.places();
   }
 
   private factionList?: readonly Faction[];

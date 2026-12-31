@@ -57,7 +57,6 @@ export function hordeRole(n: number, r: number): NpcRole {
 export const HORDE_TUNING: WaveTuning = {
   inWave: hordeInWave,
   cap: hordeCap,
-  toughness: hordeToughness,
   firstBreak: 10,
   breakSeconds: 15,
   spawnEvery: (n) => Math.max(0.6, 2 - 0.1 * n),
