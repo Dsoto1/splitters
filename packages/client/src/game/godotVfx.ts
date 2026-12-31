@@ -17,6 +17,7 @@ import { AT, GAVE, curveAt, curveNumbers } from './muzzleFlash.ts';
 import { GOVERN_NEAR, farBlastAmount, farBlastShare, governed, governedStride, governor } from './frameGovernor.ts';
 import { Frustum } from '@babylonjs/core/Maths/math.frustum';
 import { Plane } from '@babylonjs/core/Maths/math.plane';
+import { fireballColors } from './fxMap.ts';
 import { perfOn } from './perfSwitches.ts';
 import { SMOKE_EFFECTS, fireHidesShading, hidesShading, isFireEffect } from './shadingVeil.ts';
 
@@ -1802,6 +1803,45 @@ PORTS['fire_effects/fire_ball_03'] = {
       outAlpha = vExtra.w;`,
 };
 
+/**
+ * A big blast's core as a ball of fire (content/vfx.json `colors.fireball`; docs/LOOK.md, "A vehicle's blast"), in place
+ * of `explosion_core`, which is one flat white, cut out hard: from 5 m a vehicle's covered 44 % of the screen nearly white.
+ * Here a small white heart, gone within a tenth of a second, yellow and orange round it, a red rim that goes over into
+ * smoke, and an edge that fades. The same sphere, noise and draw.
+ */
+PORTS.explosion_fireball = {
+  uniforms: { noise_scroll: [0, 0.2] },
+  samplers: ['noise_texture'],
+  near: true,
+  blend: 'mix',
+  lit: true,
+  cull: false,
+  // (It grows less than the pack's: its front stays off the eye, where a blast's pieces thin out, NEAR_FADE.)
+  vertex: `
+      float nz = texture2D(noise_texture, uv * vec2(2.0, 1.5)).r;
+      p *= mix(0.85, 0.52, 1.0 - pcolor.a);
+      p += n * (nz - 0.5) * 0.12;`,
+  fragment: `
+      float age = 1.0 - vColor.a;
+      vec3 toEye = eye - vWorld;
+      float face = abs(dot(normalize(vNormal), normalize(toEye)));
+      vec2 drift = u_time * u_noise_scroll;
+      float n1 = texture2D(noise_texture, vUV * vec2(2.0, 1.5) + drift).r;
+      float n2 = texture2D(noise_texture, vUV * vec2(6.0, 4.0) + vec2(n1 * 0.35, -n1 * 0.25) - drift * 0.6).r;
+      float noise = mix(n1, n2, 0.55);
+      // Soft at the rim; then holes open in it as it dies.
+      outAlpha = smoothstep(0.0, 0.7, face + (noise - 0.5) * 0.3 - 0.08)
+        * (1.0 - smoothstep(-0.35, 0.2, (age - 0.78) * 1.9 - (noise - 0.45) * 0.9 - face * 0.1));
+      // Its far side only from within, and thinner: nobody inside a blast looks at a wall of light.
+      if (!gl_FrontFacing) outAlpha *= 0.7 * (1.0 - smoothstep(2.0, 4.0, length(toEye)));
+      float heat = pow(face, 1.5) + (noise - 0.5) * 0.55 + 0.12 - age * 0.95;
+      vec3 smoke = vec3(0.14, 0.13, 0.133) * SMOKE_LIFT * (u_ambient + u_sunColor * 0.5) * (0.6 + 0.6 * noise);
+      vec3 fire = mix(vec3(0.93, 0.105, 0.015), vec3(2.9, 0.78, 0.13), smoothstep(0.2, 0.5, heat));
+      fire = mix(fire, vec3(5.2, 2.7, 0.73), smoothstep(0.5, 0.85, heat));
+      fire = mix(fire, vec3(7.0, 6.0, 4.2), smoothstep(0.92, 1.15, heat) * (1.0 - smoothstep(0.12, 0.3, age)));
+      outColor = mix(smoke, fire, smoothstep(0.04, 0.26, heat));`,
+};
+
 const VERTEX = `
 precision highp float;
 attribute vec3 position;
@@ -2000,8 +2040,9 @@ function setFrame(m: ShaderMaterial, w: FrameWay): void {
 
 /** Uniform values from the Godot material (and the effect root's shared colours), falling back to the shader's defaults. */
 function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefined, billboardAlign: boolean, key: string, cache: Map<string, ShaderMaterial>, gain = 1, tint?: string, colors?: FxColors): ShaderMaterial | null {
-  const portKey = portName(set, String((mat.shader as Json | undefined)?.shader ?? ''));
-  if (!portKey) return null;
+  const packs = portName(set, String((mat.shader as Json | undefined)?.shader ?? ''));
+  if (!packs) return null;
+  const portKey = colors?.fireball && packs === 'explosion_core' ? 'explosion_fireball' : packs;
   const port = PORTS[portKey]!;
   const shaderName = shaderId(portKey);
   const hit = cache.get(key);
@@ -2024,7 +2065,7 @@ function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefine
   // Solid cut-outs write depth, except a blast's: a card at the camera hid everything behind it.
   if (port.blend !== 'cut' || port.near) m.disableDepthWrite = true;
   const effect = key.split('/', 2).join('/');
-  if (SMOKE_EFFECTS.has(effect)) hidesShading(m);
+  if (SMOKE_EFFECTS.has(effect) || colors?.fireball) hidesShading(m);
   else if (isFireEffect(effect)) fireHidesShading(m);
   const tinted = tint ? hexColor(tint) : null;
   const param = (k: string): unknown => {
@@ -2813,6 +2854,8 @@ export interface FxColors {
   readonly primary: string;
   readonly secondary: string;
   readonly emission: number;
+  /** A blast's core drawn as a ball of fire, not one flat white, and all of it over High's corner shading (PORTS.explosion_fireball). */
+  readonly fireball?: boolean;
 }
 
 /**
@@ -3075,7 +3118,7 @@ export class GodotVfx {
     const wanted = (name: string) => (!opts.only || opts.only.includes(name)) && !opts.skip?.includes(name);
     // A tinted play draws with materials of its own (cached by tint).
     const slow = opts.slow !== undefined && opts.slow > 0 && opts.slow < 1 ? opts.slow : 1;
-    const tk = `${opts.tint ? `#t${opts.tint}` : ''}${opts.colors ? `#c${opts.colors.primary}${opts.colors.secondary}${opts.colors.emission}` : ''}${opts.steady ? '#still' : ''}${slow < 1 ? `#slow${slow}` : ''}`;
+    const tk = `${opts.tint ? `#t${opts.tint}` : ''}${opts.colors ? `#c${opts.colors.primary}${opts.colors.secondary}${opts.colors.emission}${opts.colors.fireball ? 'f' : ''}` : ''}${opts.steady ? '#still' : ''}${slow < 1 ? `#slow${slow}` : ''}`;
     const byName = new Map(fx.nodes.map((n) => [String(n.name), n]));
     // A node's place in the effect: its own transform under its parents' (Godot nests them).
     const placeOf = (node: Json): Matrix => {
@@ -3410,11 +3453,16 @@ export class GodotVfx {
   warm(pack: string, effect: string, draw = false): (() => void) | null {
     const p = this.begin(pack, effect, new Vector3(0, -10000, 0), {}, false);
     if (!p) return null;
+    // (A blast somewhere played with a ball of fire for its core: that core too, whose shader is its own.)
+    const colors = fireballColors(pack, effect);
+    const core = colors && this.begin(pack, effect, new Vector3(0, -10000, 0), { colors, only: ['Core'] }, false);
     const end = () => {
-      const i = this.playing.indexOf(p);
-      if (i < 0) return;
-      this.playing.splice(i, 1);
-      this.end(p);
+      for (const one of [p, core]) {
+        const i = one ? this.playing.indexOf(one) : -1;
+        if (i < 0) continue;
+        this.playing.splice(i, 1);
+        this.end(one!);
+      }
     };
     // `draw`: it plays out of sight (its pieces draw wherever they are) until `end` is called, so each piece's
     // shader, with the particles' instancing as played, is built now (GameView.prewarm: the loading gate waits).

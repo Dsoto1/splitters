@@ -19,8 +19,8 @@ export interface FxRef {
   readonly fixture?: boolean;
   /** Recolour it (#rrggbb): godotVfx.ts VfxOptions.tint. */
   readonly tint?: string;
-  /** Lasting effects: its flame in these colours, its shape and motion as the pack has them (godotVfx.ts VfxOptions.colors). */
-  readonly colors?: { readonly primary: string; readonly secondary: string; readonly emission: number };
+  /** Lasting effects and blasts: its flame in these colours, its shape and motion as the pack has them (godotVfx.ts VfxOptions.colors). */
+  readonly colors?: { readonly primary: string; readonly secondary: string; readonly emission: number; readonly fireball?: boolean };
   /** Lasting effects: parts of it left out (node names; godotVfx.ts VfxOptions.skip). */
   readonly skip?: readonly string[];
   /** The effect's animation to play (godotVfx.ts VfxOptions.anim): Poison VFX's `oneshot` for a splash. */
@@ -236,6 +236,10 @@ export function explosionFor(weapon: string | undefined, kind: string | null, lo
   const fx = pick();
   return kind === 'air' && explosions.air && /ground_explosion/.test(fx.effect) ? explosions.air : fx;
 }
+
+/** The colours a pack effect plays with where its core is a ball of fire (`colors.fireball`); null where it never is. */
+export const fireballColors = (pack: string, effect: string): FxRef['colors'] | null =>
+  Object.values(explosions).find((r) => r.pack === pack && r.effect === effect && r.colors?.fireball)?.colors ?? null;
 
 /**
  * The projectile a splash came from (`splashSpecOf`) and whether it is a small splash (`smallSplash`, docs/LOOK.md "Small

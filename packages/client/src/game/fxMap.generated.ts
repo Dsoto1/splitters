@@ -375,7 +375,13 @@ export const FX_MAP = {
     "vehicle": {
       "pack": "explosion_fx",
       "effect": "vfx_ground_explosion_04",
-      "scale": 0.5
+      "scale": 0.5,
+      "colors": {
+        "primary": "#ff450d",
+        "secondary": "#b31403",
+        "emission": 1.6,
+        "fireball": true
+      }
     },
     "air": {
       "pack": "explosion_fx",
