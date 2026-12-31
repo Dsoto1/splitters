@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { readFileSync, writeFileSync } from 'node:fs';
 import { beforeAll, it } from 'vitest';
 import { BUTTON_USE, DEFAULT_DEATHMATCH_RULES, MOUNT_DEFS, initPhysics, loadMap, rulesForMode, type MapDocument, type MapEntity, type PlayerInput } from '../src/index.ts';
@@ -6,7 +7,7 @@ const rotateQ = (q: { x: number; y: number; z: number; w: number }, v: { x: numb
 const MODE = process.env.RIDE_MODE ?? 'now';
 const HEAVY = ['armored_rover', 'troop_truck'];
 if (MODE === 'A') for (const id of ['gun_jeep', 'supply_buggy', ...HEAVY]) { const v = MOUNT_DEFS[id]!.vehicle as any; v.rigid = { ...(MOUNT_DEFS.troop_buggy!.vehicle as any).rigid, ...(HEAVY.includes(id) ? { com: 0.75, grip: 1.2, inertia: 1, gravity: 1 } : {}) }; }
-if (MODE === 'B') for (const id of ['troop_buggy', 'gun_jeep', 'supply_buggy', ...HEAVY]) { const s = (MOUNT_DEFS[id]!.vehicle as any).suspension; s.travel = 0.32; s.bump = 0.28; }
+if (process.env.RIDE_T) for (const [id, o] of Object.entries(JSON.parse(process.env.RIDE_T))) Object.assign((MOUNT_DEFS as any)[id].vehicle.suspension, o);
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -36,7 +37,7 @@ function ride(map: MapDocument, id: string, drv: 'classic' | 'rigid', v: number,
   if (!me.mount) throw new Error(`${id} ${name}: not aboard`);
   m.pos = { x: from[0], y: from[1], z: from[2] }; m.yaw = from[3];
   const def = MOUNT_DEFS[id]!, eye = cockpitEye(def, 0) as unknown as { x: number; y: number; z: number } | [number, number, number], E = Array.isArray(eye) ? { x: eye[0], y: eye[1], z: eye[2] } : eye;
-  const ux = Math.sin(from[3]), uz = Math.cos(from[3]); const Y: number[] = [], C: number[] = [], P: number[] = [], S: number[] = [], L: number[] = [], raw: string[] = []; let off: number | null = null, bottom = 0, air = 0, hp = m.health, done = false;
+  const ux = Math.sin(from[3]), uz = Math.cos(from[3]); const Y: number[] = [], C: number[] = [], P: number[] = [], S: number[] = [], L: number[] = [], raw: string[] = []; let off: number | null = null, H: number[] = [], bottom = 0, air = 0, hp = m.health, done = false;
   for (let k = 0; k < 900 && !done; k++) {
     const along = (m.pos.x - from[0]) * ux + (m.pos.z - from[2]) * uz, side = (m.pos.x - from[0]) * uz - (m.pos.z - from[2]) * ux;
     // A light hand on the wheel: toward a point 12 m ahead on the line.
@@ -45,12 +46,12 @@ function ride(map: MapDocument, id: string, drv: 'classic' | 'rigid', v: number,
     let y: number, p: number;
     if (m.rigid) { const o = rotateQ(m.rigid.q, E); y = m.pos.y + o.y; const f = rotateQ(m.rigid.q, { x: 0, y: 0, z: 1 }); p = Math.asin(Math.max(-1, Math.min(1, f.y))); }
     else { y = m.pos.y + E.y + m.susp.h + E.z * m.susp.p - E.x * m.susp.r; p = m.susp.p; }
-    const level = m.pos.y + E.y; off ??= y - level; off += (y - level - off) * (1 - Math.exp(-5 / 60));
-    if (along >= a && along <= b) { Y.push(y); C.push(level + off); P.push(p); S.push(m.speed); L.push(side); if (m.susp.wheel.some((w, i) => (m.rigid ? m.rigid.comp[i]! : w) >= m.suspSetup.bump - 1e-3)) bottom++; if (m.airborne) air++; raw.push([along, m.pos.y, y, level + off, p, m.speed, m.airborne ? 1 : 0].map((q) => q.toFixed(4)).join(',')); }
+    const level = m.pos.y + E.y + (m.rigid || MODE === 'now' ? 0 : m.susp.h); off ??= y - level; off += (y - level - off) * (1 - Math.exp(-5 / 60));
+    if (along >= a && along <= b) { Y.push(y); H.push(Math.abs(m.susp.h)); C.push(level + off); P.push(p); S.push(m.speed); L.push(side); if (m.susp.wheel.some((w, i) => (m.rigid ? m.rigid.comp[i]! : w) >= m.suspSetup.bump - 1e-3)) bottom++; if (m.airborne) air++; raw.push([along, m.pos.y, y, level + off, p, m.speed, m.airborne ? 1 : 0, m.susp.h, m.susp.hv, m.susp.r].map((q) => q.toFixed(4)).join(',')); }
     if (along > b) done = true;
   }
   const d1 = (q: number[]) => q.slice(1).map((x, i) => (x - q[i]!) * 60), acc = (q: number[]) => d1(d1(q));
-  const row = { name, id, drv, body: stat(acc(Y)), cam: stat(acc(C)), step: Math.max(...d1(C).map((x) => Math.abs(x) / 60)) * 100, pitch: stat(d1(P)), pitchMax: stat(P).max, bottom, air, n: Y.length, mean: S.reduce((x, y) => x + y, 0) / S.length, min: Math.min(...S), off: stat(L).max, hurt: hp - m.health, done };
+  const row = { name, id, drv, body: stat(acc(Y)), cam: stat(acc(C)), step: Math.max(...d1(C).map((x) => Math.abs(x) / 60)) * 100, pitch: stat(d1(P)), pitchMax: stat(P).max, bottom, sag: stat(H), far: H.filter((x) => x > 0.1).length, air, n: Y.length, mean: S.reduce((x, y) => x + y, 0) / S.length, min: Math.min(...S), off: stat(L).max, hurt: hp - m.health, done };
   writeFileSync(`${OUT}/${MODE}-${name}-${id}-${drv}.csv`, raw.join('\n')); writeFileSync(`${OUT}/${MODE}-${name}-${id}-${drv}.json`, JSON.stringify(row)); return row;
 }
 const D = MODE === 'A' ? 'rigid' : 'classic'; const all: [string, 'classic' | 'rigid'][] = [...(MODE === 'now' ? [['troop_buggy', 'rigid'] as ['troop_buggy', 'rigid']] : []), ...(MODE === 'A' ? [] : [['troop_buggy', 'classic'] as ['troop_buggy', 'classic']]), ['gun_jeep', D], ['supply_buggy', D], ['armored_rover', D], ['troop_truck', D]];
@@ -77,5 +78,5 @@ it.runIf(!process.env.RIDE_FIND)('rides', () => {
     if (!line) { go(() => ride(yard(id, kerbs), id, drv, 10, [6, 0, 16, Math.PI / 2], 24, 92, {}, 'kerbs')); go(() => ride(yard(id, jump), id, drv, 14, [6, 0, 16, Math.PI / 2], 24, 80, {}, 'jump')); }
     else { const first = cm!.entities.find((e) => e.kind === 'mount' && (e as { model: string }).model === 'troop_buggy')!; const map = { ...cm!, entities: cm!.entities.filter((e) => e.kind !== 'mount' || e === first).map((e) => (e === first ? { ...e, model: id } : e)) } as MapDocument; go(() => ride(map, id, drv, 14, line, 26, 66, rulesForMode(map, 'core.tdm'), 'canyon')); } }
   const f = (n: number, k = 1) => n.toFixed(k).padStart(7);
-  writeFileSync(`${OUT}/table-${MODE}-${line ? 'canyon' : 'yard'}.txt`, ['course  vehicle        drive    body:max  p95 | eye: max   p95  cm/tick | pitch max  p95  tilt | bottom air  n | mean  min  off hurt', ...(rows as ReturnType<typeof ride>[]).map((r) => `${r.name.padEnd(7)} ${r.id.padEnd(14)} ${r.drv.padEnd(8)}${f(r.body.max)}${f(r.body.p95)} |${f(r.cam.max)}${f(r.cam.p95)}${f(r.step)} |${f(r.pitch.max, 2)}${f(r.pitch.p95, 2)}${f(r.pitchMax, 2)} | ${r.bottom} ${r.air} ${r.n} |${f(r.mean)}${f(r.min)}${f(r.off, 2)} ${r.hurt} ${r.done}`), ...errs, ...(line ? [] : all.map(([i, d]) => { try { return handling(i, d); } catch (e) { return String(e); } }))].join('\n'));
+  writeFileSync(`${OUT}/table-${MODE}-${line ? 'canyon' : 'yard'}.txt`, ['course  vehicle        drive    body:max  p95 | eye: max   p95  cm/tick | pitch max  p95  tilt | bottom air  n | mean  min  off hurt', ...(rows as ReturnType<typeof ride>[]).map((r) => `${r.name.padEnd(7)} ${r.id.padEnd(14)} ${r.drv.padEnd(8)}${f(r.body.max)}${f(r.body.p95)} |${f(r.cam.max)}${f(r.cam.p95)}${f(r.step)} |${f(r.pitch.max, 2)}${f(r.pitch.p95, 2)}${f(r.pitchMax, 2)} | ${r.bottom} ${r.air} ${r.n} |${f(r.mean)}${f(r.min)}${f(r.off, 2)} ${r.hurt} ${r.done} | h max ${r.sag.max.toFixed(2)} over 10 cm ${r.far}`), ...errs, ...(line ? [] : all.map(([i, d]) => { try { return handling(i, d); } catch (e) { return String(e); } }))].join('\n'));
 }, 400_000);

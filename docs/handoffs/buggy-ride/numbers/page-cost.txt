@@ -1,0 +1,1 @@
+ten Gun Buggies, page's vehicle state per frame (microseconds, middle of 9 runs of 60,000 frames): before 5.79, after 5.75

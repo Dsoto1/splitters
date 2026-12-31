@@ -1,0 +1,12 @@
+after pass 0: 10 vehicles (7 driven at the end), 64 bots: tick 11.92 ms mean, 17.67 p95; mounts part 4.446 ms
+after pass 1: 10 vehicles (7 driven at the end), 64 bots: tick 10.13 ms mean, 14.52 p95; mounts part 4.222 ms
+after pass 2: 10 vehicles (7 driven at the end), 64 bots: tick 9.82 ms mean, 14.17 p95; mounts part 4.193 ms
+before pass 0: 10 vehicles (8 driven at the end), 64 bots: tick 12.14 ms mean, 16.68 p95; mounts part 4.826 ms
+before pass 1: 10 vehicles (8 driven at the end), 64 bots: tick 9.94 ms mean, 14.45 p95; mounts part 4.541 ms
+before pass 2: 10 vehicles (8 driven at the end), 64 bots: tick 9.52 ms mean, 13.80 p95; mounts part 4.476 ms
+after2 pass 0: 10 vehicles (7 driven at the end), 64 bots: tick 11.91 ms mean, 16.43 p95; mounts part 4.427 ms
+after2 pass 1: 10 vehicles (7 driven at the end), 64 bots: tick 11.00 ms mean, 19.52 p95; mounts part 4.708 ms
+after2 pass 2: 10 vehicles (7 driven at the end), 64 bots: tick 10.16 ms mean, 14.72 p95; mounts part 4.317 ms
+before2 pass 0: 10 vehicles (8 driven at the end), 64 bots: tick 13.57 ms mean, 20.16 p95; mounts part 5.298 ms
+before2 pass 1: 10 vehicles (8 driven at the end), 64 bots: tick 11.17 ms mean, 16.16 p95; mounts part 4.904 ms
+before2 pass 2: 10 vehicles (8 driven at the end), 64 bots: tick 10.34 ms mean, 15.02 p95; mounts part 4.712 ms

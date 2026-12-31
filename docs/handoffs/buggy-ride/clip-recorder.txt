@@ -1,0 +1,61 @@
+// Drives one vehicle over the yard (kerbs, steps, a jump) or the Canyon's rough line on the page itself, frame by frame,
+// and writes every second frame and the camera's height at each. node clip.mjs <base> <out> ; COURSE yard|canyon, CAM driver|side, V vehicle.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chromium } from 'playwright';
+import { installFrameClock } from '../../e2e/frameClock.mjs';
+const [base, out] = process.argv.slice(2), COURSE = process.env.COURSE ?? 'yard', CAM = process.env.CAM ?? 'driver', V = process.env.V ?? 'gun_jeep', PICS = process.env.PICS !== '0';
+mkdirSync(out, { recursive: true });
+const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, serviceWorkers: 'block' });
+await ctx.addInitScript((g) => { localStorage.setItem('tiletrigger.graphics', g); localStorage.setItem('tiletrigger.sim', 'main'); localStorage.setItem('cs.mapVote', '0'); }, process.env.G ?? 'medium');
+await ctx.addInitScript(installFrameClock);
+const page = await ctx.newPage();
+page.on('pageerror', (e) => console.log('ERR', e.message.slice(0, 300))); page.on('console', (m) => { if (m.type() === 'error') console.log('CON', m.text().slice(0, 300)); }); ctx.on('request', (r) => { if (/cedar|canyon/.test(r.url())) console.log('REQ', r.url()); });
+const line = JSON.parse(readFileSync(process.env.LINE, 'utf8'));
+const block = (id, x, size, tint, y = 0, pitch = 0) => ({ id, kind: 'block', position: [x, y, 16], yaw: Math.PI / 2, size, material: null, tint, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120, ...(pitch ? { pitch } : {}) });
+const tiles = []; for (let x = 0; x < 26; x++) for (let y = 0; y < 5; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 });
+const yard = { tiles, blocks: [block('kerb_1', 42, [8, 0.13, 4], '#c9b458'), block('kerb_2', 56, [8, 0.25, 4], '#c9b458'), ...[0, 1, 2].map((i) => block(`step_${i}`, 76, [8, 0.2 * (i + 1), 14 - i], ['#8fa3ad', '#a9bac2', '#c4d0d6'][i])), block('ramp', 108, [8, 0.4, 7], '#b5653a', 0, 0.3)] };
+const MAP = COURSE === 'canyon' ? 'canyon' : 'cedar_lane';
+await ctx.route(new RegExp(`/assets/${MAP}-[^/]*\\.js$`), async (r) => {
+  const t = await (await r.fetch()).text(); const m = /,\s*(\w+)\s+as\s+default|\{\s*(\w+)\s+as\s+default/.exec(t.slice(t.lastIndexOf('export')));
+  const d = m[1] ?? m[2], at = t.lastIndexOf('export');
+  const edit = COURSE === 'canyon' ? `{const f=${d}.entities.find((e)=>e.kind==='mount'&&e.model==='troop_buggy');f.model='${V}';${d}.entities=${d}.entities.filter((e)=>e.kind!=='mount'||e===f);}`
+    : `{const s=${d}.entities.filter((e)=>e.kind==='spawn').slice(0,4);s.forEach((e,i)=>{e.position=[4+i,0,8]});const sk=${d}.entities.filter((e)=>e.kind==='sky'||e.kind==='environment');${d}.classicStructure={...${d}.classicStructure,tiles:${JSON.stringify(yard.tiles)}};${d}.entities=[...s,...sk,{id:'mount_0',kind:'mount',position:[6,0,16],model:'${V}',yaw:Math.PI/2,faction:null,respawnSeconds:null},...${JSON.stringify(yard.blocks)}];${d}.logic={variables:[],timers:[],objectives:[],rules:[]};${d}.metadata.supportedModes=['core.tdm','core.deathmatch'];${d}.terrain=null;${d}.bounds=null;${d}.teamSetup=null;}`;
+  if (process.env.DUMP) writeFileSync(process.env.DUMP, `${t.slice(0, at)};${edit};export default ${d};`); console.log('map edited', d); await r.fulfill({ body: `${t.slice(0, at)};${edit};${t.slice(at)}`, contentType: 'text/javascript' });
+});
+const sim = (fn, arg) => page.evaluate(([src, a]) => window.__sim.eval(src, a), [fn.toString(), arg]);
+await page.goto(`${base}/?test=1&god=1&name=Tester&offline=${MAP}&gamemode=core.tdm&bots=0`);
+await page.waitForFunction(() => ['playing', 'countdown'].includes(window.__cs?.phase?.()) && window.__cs.local?.alive, null, { timeout: Number(process.env.WAIT ?? 200000), polling: 500 });
+await page.waitForTimeout(3000);
+await page.evaluate(() => { if (!window.__frameClock.frozen) window.__frameClock.freeze(); });
+const slot = await page.evaluate(() => window.__cs.slot);
+const from = COURSE === 'canyon' ? line : [6, 0, 16, Math.PI / 2];
+const step = (n) => page.evaluate((n) => { for (let i = 0; i < n; i++) window.__frameClock.step(1000 / 60); }, n);
+console.log(await sim((m, me, a) => {
+  m.phase = 'playing'; m.phaseEndTick = Infinity; for (const b of m.slots) if (b?.bot) { b.bot.think = () => ({ seq: 0, forward: 0, right: 0, yaw: 0, pitch: 0, buttons: 0 }); b.move = { pos: { x: a.from[0] - 5 - b.slot, y: a.from[1] + 0.1, z: a.from[2] + (a.c === 'canyon' ? 0 : -14) }, velY: 0, grounded: true }; } const v = m.mounts.find((x) => x.def.id === a.V), c = m.slots[a.slot];
+  v.pos = { x: a.from[0], y: a.from[1] + 0.05, z: a.from[2] }; v.yaw = a.from[3]; v.speed = 0;
+  c.move = { pos: { x: v.pos.x - Math.cos(v.yaw) * 2, y: v.pos.y + 0.1, z: v.pos.z + Math.sin(v.yaw) * 2 }, velY: 0, grounded: true };
+  return m.enterMount(c);
+}, { V, slot, from, c: COURSE }));
+await step(40);
+await page.evaluate(([cam, yaw]) => {
+  
+  if (cam !== 'side') return;
+  const v = window.__cs.view, set = v.setCamera.bind(v), sc = v.setCockpit.bind(v); v.setCockpit = () => sc(null);
+  v.setCamera = () => { const m = [...window.__cs.mounts.mounts.values()].find((x) => x.seats.includes(window.__cs.slot)); const p = m.shown.pos; const sx = Math.cos(yaw), sz = -Math.sin(yaw), g = (window.__camY ??= p.y); window.__camY += (p.y - g) * 0.03;
+    set({ x: p.x + sx * 9 + Math.sin(yaw) * 1.5, y: window.__camY + 1.7, z: p.z + sz * 9 + Math.cos(yaw) * 1.5 }, yaw - Math.PI / 2, -0.06, 0.75, 0); };
+}, [CAM, from[3]]);
+await page.keyboard.down('KeyW'); await step(2);
+await sim((m, me, a) => { const v = m.mounts.find((x) => x.def.id === a.V), d = a.c === 'canyon' ? 8 : 20; if (a.c !== 'canyon') { v.pos = { ...v.pos, x: v.pos.x + d }; v.speed = 10; } }, { V, c: COURSE }); await step(30);
+const N = COURSE === 'canyon' ? 66 : 132, rows = []; let f = 0;
+for (let k = 0; k < 1500; k++) {
+  const s = await sim((m, me, a) => { const v = m.mounts.find((x) => x.def.id === a.V), along = (v.pos.x - a.from[0]) * Math.sin(a.from[3]) + (v.pos.z - a.from[2]) * Math.cos(a.from[3]); const top = a.c === 'canyon' ? 14 : along < 88 ? 10 : 14; if (v.speed > top) v.speed = top; const side = (v.pos.x - a.from[0]) * Math.cos(a.from[3]) - (v.pos.z - a.from[2]) * Math.sin(a.from[3]); v.yaw = a.from[3] - side * 0.05; v.health = 400; return { along, x: v.pos.x, y: v.pos.y, h: v.susp?.h ?? 0, sp: v.speed }; }, { V, from, c: COURSE });
+  const keep = PICS && s.along > (COURSE === 'canyon' ? 20 : 26) && k % 2 === 0;
+  const r = await page.evaluate((keep) => { window.__frameClock.step(1000 / 60); const c = window.__cs.view.camera.globalPosition; return { y: c.y, x: c.x, z: c.z, png: keep ? document.querySelector('canvas').toDataURL('image/jpeg', 0.9).slice(23) : null }; }, keep);
+  rows.push([k, s.along, s.y, s.h, s.sp, r.y].map((n) => +n.toFixed(4)).join(','));
+  if (r.png) writeFileSync(`${out}/${String(f++).padStart(4, '0')}.jpg`, Buffer.from(r.png, 'base64'));
+  if (k % 60 === 0) console.log(k, Math.round(performance.now() / 1000) + ' s', JSON.stringify(s), r.y.toFixed(2));
+  if (s.along > N) break;
+}
+writeFileSync(`${out}/cam.csv`, rows.join('\n')); console.log(rows.length, 'frames', f, 'pictures; last', rows.at(-1));
+await browser.close();

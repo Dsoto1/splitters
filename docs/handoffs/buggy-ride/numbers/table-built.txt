@@ -1,0 +1,20 @@
+course  vehicle        drive    body:max  p95 | eye: max   p95  cm/tick | pitch max  p95  tilt | bottom air  n | mean  min  off hurt
+kerbs   troop_buggy    classic   215.5   36.7 |  215.7   32.8    6.5 |   2.42   1.58   0.43 | 47 91 410 |   10.0   10.0   0.00 0 true | h max 0.45 over 10 cm 137
+jump    troop_buggy    classic   222.2   38.1 |  225.4   33.5   13.9 |   3.50   2.56   0.45 | 48 35 242 |   14.0   14.0   0.00 0 true | h max 0.45 over 10 cm 101
+kerbs   gun_jeep       classic    36.6   19.5 |   33.2   18.0    5.4 |   1.80   0.96   0.25 | 4 66 410 |   10.0   10.0   0.00 0 true | h max 0.28 over 10 cm 100
+jump    gun_jeep       classic    61.0   27.8 |   62.9   25.8   11.4 |   3.23   1.69   0.40 | 24 36 240 |   14.0   14.0   0.00 0 true | h max 0.41 over 10 cm 58
+kerbs   supply_buggy   classic    39.3   24.6 |   37.6   25.0    5.5 |   1.99   1.08   0.27 | 8 82 410 |   10.0   10.0   0.00 0 true | h max 0.31 over 10 cm 115
+jump    supply_buggy   classic    57.6   25.9 |   58.8   25.8   11.3 |   3.84   1.90   0.45 | 23 35 241 |   14.0   14.0   0.00 0 true | h max 0.43 over 10 cm 58
+kerbs   armored_rover  classic    47.1   21.2 |   45.3   20.8    4.1 |   1.73   0.99   0.23 | 5 86 411 |   10.0   10.0   0.00 0 true | h max 0.35 over 10 cm 137
+jump    armored_rover  classic    66.1   28.5 |   66.9   27.3   12.2 |   2.80   1.61   0.30 | 21 35 240 |   14.0   14.0   0.00 0 true | h max 0.29 over 10 cm 58
+kerbs   troop_truck    classic    60.0   26.9 |   46.1   22.2    6.1 |   1.46   0.95   0.22 | 10 83 410 |   10.0   10.0   0.00 0 true | h max 0.30 over 10 cm 138
+jump    troop_truck    classic    82.2   59.4 |   93.0   37.4   14.7 |   1.77   1.05   0.30 | 16 35 241 |   14.0   14.0   0.00 0 true | h max 0.36 over 10 cm 49
+troop_buggy    classic  0-90% 1.62 s  top 18.0  brakes in 8.8 m  turn at 6 m/s 1.73 rad/s (3.5 m)  at 12 1.52 (7.9 m)
+gun_jeep       classic  0-90% 1.57 s  top 21.0  brakes in 10.0 m  turn at 6 m/s 1.94 rad/s (3.1 m)  at 12 1.77 (6.8 m)
+supply_buggy   classic  0-90% 1.62 s  top 18.0  brakes in 8.8 m  turn at 6 m/s 1.73 rad/s (3.5 m)  at 12 1.52 (7.9 m)
+armored_rover  classic  0-90% 1.80 s  top 14.0  brakes in 7.6 m  turn at 6 m/s 1.17 rad/s (5.1 m)  at 12 0.93 (12.9 m)
+troop_truck    classic  0-90% 1.68 s  top 16.0  brakes in 8.2 m  turn at 6 m/s 1.33 rad/s (4.5 m)  at 12 1.12 (10.7 m)canyon  troop_buggy    classic    16.4   12.7 |   15.5   12.7    5.9 |   0.95   0.90   0.26 | 0 0 172 |   14.0   14.0   0.04 0 true | h max 0.14 over 10 cm 25
+canyon  gun_jeep       classic    15.4   11.5 |   15.3   11.3    5.7 |   1.03   0.74   0.23 | 0 0 172 |   14.0   14.0   0.04 0 true | h max 0.16 over 10 cm 36
+canyon  supply_buggy   classic    16.1   11.3 |   15.9   10.9    5.7 |   1.02   0.78   0.24 | 0 0 172 |   14.0   14.0   0.04 0 true | h max 0.16 over 10 cm 40
+canyon  armored_rover  classic    16.8   11.7 |   16.2   11.7    5.7 |   1.14   0.86   0.23 | 0 0 172 |   14.0   14.0   0.05 0 true | h max 0.16 over 10 cm 41
+canyon  troop_truck    classic    13.7   13.1 |   14.6   12.6    6.1 |   0.74   0.60   0.23 | 0 0 172 |   14.0   14.0   0.05 0 true | h max 0.15 over 10 cm 37
