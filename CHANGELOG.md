@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- A match or a MapMaker Test on a big map with many breakable walls starts sooner.
 - MapMaker: when ground you raise takes a building up into something above it, MapMaker says so at once; before, only the Problems list did.
 - MapMaker: paint lands on the surface you see where a floor and the finish on it lie at one height (the Tomb Corridor, the Imperial Tunnel and others); before, it could go under the finish, unseen.
 - MapMaker: drag a road's point and the paths that end on it come along, in one undo step; hold Alt to move the road alone.
