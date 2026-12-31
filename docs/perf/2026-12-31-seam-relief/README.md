@@ -7,6 +7,32 @@ off with `?perfoff=lamprelief`. Pictures: `sheet.jpg`; in motion: `ceiling-walk.
 
 All numbers are from the software browser, today and trial switched in one page. Two runs of "today" were equal to the pixel.
 
+**Later the same day:** the branch now holds a softer fade ("softer" below); the tables after it were taken with the first
+trial, a3da707e16. The third floor's seam has a cause of its own and a proposal at the end.
+
+## The softer fade (`three-ways.mp4`: today, first trial, softer; 2400 x 1350)
+
+In the first clip one saw where the relief began: a line on the ceiling that went along with the player. The fade now starts
+sooner and ends later (0.2 to 2.5 texels a pixel, 0.5 to 5 over the lamp's height) and a fifth of the relief always stays.
+
+| Second floor's ceiling, High | | glide | pan | grain | brightness |
+|---|---|---|---|---|---|
+| 2400 x 1350 | today | 40,432 / 31,766 | 22,341 / 12,640 | 16.1 | 124.0 |
+| | first trial | 17,921 / 12,574 | 5,365 / 1,961 | 6.9 | (+1.6) |
+| | softer | 24,490 / 15,229 | 6,715 / 2,202 | 7.7 | 125.2 |
+| 1200 x 675 | today | 7,851 / 5,192 | 3,223 / 1,120 | 13.8 | 127.8 |
+| | first trial | 849 / 245 | 18 / 1 | 2.5 | (+1.6) |
+| | softer | 1,810 / 609 | 57 / 4 | 4.0 | 129.2 |
+
+(The first trial's rows are from runs of their own; brightness against their own "today".)
+
+- The line is gone in the clip, and far plaster still looks like plaster.
+- **It doesn't shimmer as before:** at the owner's size 39 % fewer jumps over 6 and 52 % fewer over 10 in a glide (first
+  trial: 56 and 60), 70 and 83 % fewer in a pan (76 and 85).
+- A plain wall straight on: from 1 m and 6 m no pixel by more than 2; from 3 m 0.05 % by more than 6.
+- Also tried: a wider fade that ends later still (0.25 to 3, 1 to 8) keeps 62 % of the jumps; with 70 % strength, 78 %. Left.
+- The four other maps were not drawn again with it; it changes less than the first trial did.
+
 ## St. Jasper's
 
 Lane A's method: six pictures a row, 12 mm a step (glide) or 0.03 degrees (pan); pixels a step that jump by more than 6 / 10
@@ -27,7 +53,7 @@ levels. The eye and the bands are mine (lane A's aren't written down to the pixe
 
 - **The second floor is mended,** 89 % fewer jumps, 56 % fewer at the size the owner plays in: more of the relief is
   coarser than a pixel there, so more of it stays.
-- **The third floor's white seam hardly changes** (6 %). Lane A's table lays most of its shimmer to ambient occlusion.
+- **The third floor's white seam hardly changes** (6 %). Its cause is the corner shading: see below.
 - **The band gets 1.3 % brighter.** Dark sides that a lamp couldn't light no longer count as black. It is not nought.
 
 **A plain wall looked at straight on** (levels changed in the middle of the picture): from 1 m none; from 3 m 0.01 % of the
@@ -57,6 +83,39 @@ Nine or ten views beside each map's own lamps, picked by a script; whole picture
   for), 267 and 267 outdoors.
 - **A picture's time,** 12 rounds in turns, two "today" and one trial: corridor 1,840 and 1,859 against 1,865 ms; outdoors
   1,421 and 1,411 against 1,392. Inside the spread of today against today. Software only: it says nothing sure about a real card.
+
+## The third floor's white seam: the corner shading's smoothing (a proposal, `corner-shading.patch`)
+
+Same corridor, x 45, y 9.65, z -84, the right-hand seam beside the lamp, 16,907 pixels, High, 1200 x 675 (`third-floor.jpg`).
+
+| | glide >3 / >6 | pan >3 / >6 | brightness |
+|---|---|---|---|
+| today | 2,118 / 134 | 467 / 10 | 146.7 |
+| corner shading (ambient occlusion) off | 754 / 37 | 22 / 2 | 182.7 |
+| radius 0.65 m instead of 1.3 | 1,643 / 79 | 240 / 4 | 160.9 |
+| radius 2.6 m | 2,354 / 153 | 572 / 11 | 136.1 |
+| 32 samples instead of 16 | 2,188 / 155 | 525 / 14 | 148.8 |
+| 64 samples | 2,533 / 216 | 546 / 15 | 153.2 |
+| about half the strength (0.6 for 1.15) | 983 / 39 | 64 / 2 | 163.9 |
+| **smoothed along the wall** (its own run; today there 2,148 / 134, 415 / 5) | **693 / 22** | **110 / 41** | 147.1 (146.5) |
+
+- **About two thirds of the shimmer is the corner shading** (jumps over 3; there are few larger ones on this wall).
+- **No setting mends it.** Those that calm it take the shading itself away; more samples do nothing.
+- **Cause:** the smoothing step takes only neighbours at the same depth as the pixel, to about 3 mm. On a wall seen at a slant the
+  depth changes more than that from pixel to pixel, so hardly anything is smoothed: streaks along the wall that stand in
+  the picture and not on it, so they crawl when you walk.
+- **Proposal:** compare with the depth the wall itself would have there (1/depth runs straight across a flat surface's
+  picture). As calm as with the shading off, and as dark in the corner as today. At 2400 x 1350: 9,257 / 963 to 4,856 / 556
+  in a glide, 2,542 / 177 to 863 / 223 in a pan.
+- **One thing gets worse:** with the streaks gone the edge between wall and ceiling is sharp, and a few dozen pixels on it
+  jump by more than 6 in a pan (5 to 41; 177 to 223 at the larger size). I couldn't see it in the still pictures; no clip was made.
+- **Elsewhere** (whole pictures: this corridor, the court, the lawn with trees, the second floor): as steady as today or a
+  little steadier, brightness the same within 0.1. Court and lawn looked at side by side: no difference to the eye.
+- **Cost:** four reads more in each of the two smoothing passes (19 instead of 15). A picture's time, 16 rounds in turns:
+  corridor 1,661 and 1,701 today, 1,667 with it; outdoors 1,273 and 1,275 today, 1,282 with it (middle difference +8 ms, today
+  against today +10). Software: nothing sure about a real card.
+- **Only High** has corner shading, and not in split screen. `game/halfShading.ts` is lane A's, so nothing of it is on this branch but the
+  patch. Its test "one read a step, fifteen a pass" counts the reads and has to be changed with it; the other five pass.
 
 ## Tried and left
 

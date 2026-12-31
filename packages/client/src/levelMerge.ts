@@ -51,8 +51,10 @@ export function levelMipBias(devicePixelRatio: number, renderRatio: number): num
  * none to all), and more so the flatter the lamp's light falls (`RELIEF_GRAZED`, the same over the sine of its height
  * over the surface). Near a wall or looking straight at it nothing changes, and the sun and sky keep all of it.
  */
-export const RELIEF_FINE = [0.5, 2] as const;
-export const RELIEF_GRAZED = [2, 5] as const;
+export const RELIEF_FINE = [0.2, 2.5] as const;
+export const RELIEF_GRAZED = [0.5, 5] as const;
+/** The most of it a lamp forgets: what stays (a fifth) keeps far plaster from looking like paint, and hides where the fade begins. */
+export const RELIEF_MOST = 0.8;
 
 /** How much of the relief a lamp forgets (0 none, 1 all): the shader's own sum (`lampNdl`), for the test. */
 export function reliefForgotten(texelsAPixel: number, lampSine: number): number {
@@ -60,7 +62,7 @@ export function reliefForgotten(texelsAPixel: number, lampSine: number): number 
     const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
     return t * t * (3 - 2 * t);
   };
-  return step(RELIEF_FINE, texelsAPixel) * step(RELIEF_GRAZED, texelsAPixel / Math.max(lampSine, 0.02));
+  return RELIEF_MOST * step(RELIEF_FINE, texelsAPixel) * step(RELIEF_GRAZED, texelsAPixel / Math.max(lampSine, 0.02));
 }
 
 const PLAIN_NDL = 'float ndl=max\\(0\\.,dot\\(vNormal,lightVectorW\\)\\);';
@@ -168,7 +170,7 @@ export class LevelArrayPlugin extends MaterialPluginBase {
       // chosen: a texture lookup inside a branch that differs between neighbouring pixels picks its mip level from
       // undefined derivatives (GLSL ES 3.0), which some phone GPUs show as sparkling.
       '!normalW=perturbNormal\\(TBN,TEXRD\\(bumpSampler,vBumpUV\\+uvOffset\\)\\.xyz,vBumpInfos\\.y\\);':
-        `\n#ifdef LEVELRELIEF\nlevelFace=normalW;{vec2 rx=dFdx(vBumpUV)*${size};vec2 ry=dFdy(vBumpUV)*${size};levelTexels=sqrt(max(dot(rx,rx),dot(ry,ry)));levelFine=smoothstep(${glsl(RELIEF_FINE[0])},${glsl(RELIEF_FINE[1])},levelTexels);}\n#endif\n` +
+        `\n#ifdef LEVELRELIEF\nlevelFace=normalW;{vec2 rx=dFdx(vBumpUV)*${size};vec2 ry=dFdy(vBumpUV)*${size};levelTexels=sqrt(max(dot(rx,rx),dot(ry,ry)));levelFine=${glsl(RELIEF_MOST)}*smoothstep(${glsl(RELIEF_FINE[0])},${glsl(RELIEF_FINE[1])},levelTexels);}\n#endif\n` +
         `normalW=perturbNormal(TBN,mix(texture(levelNormals,vec3(vBumpUV+uvOffset,max(vLevelB.x,0.0))${bias}).xyz,vec3(0.5,0.5,1.0),step(vLevelB.x,-0.5)),vBumpInfos.y);`,
       // Shade lift: a share of the tint as emissive, added to the light before the colour texel multiplies it.
       '!vec3 emissiveColor=vEmissiveColor;': 'vec3 emissiveColor=vEmissiveColor+diffuseColor*vLevelB.w;',

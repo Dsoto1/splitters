@@ -1,0 +1,25 @@
+diff --git a/packages/client/src/game/halfShading.ts b/packages/client/src/game/halfShading.ts
+index 2aeedb1704..b653da8987 100644
+--- a/packages/client/src/game/halfShading.ts
++++ b/packages/client/src/game/halfShading.ts
+@@ -45,12 +45,18 @@ ivec2 along=ivec2(0,1);
+ ivec2 here=ivec2(gl_FragCoord.xy);
+ ivec2 last=textureSize(textureSampler,0)-1;
+ vec4 own=texelFetch(textureSampler,here,0);
+-float z=ttDepth(own);
++// The step is weighed by the plane this pixel lies in: 1/depth is straight across a plane's picture (of the two sides, the straighter one gives its slope).
++float z=max(ttDepth(own),0.001);
++float oneOver=1.0/z;
++vec4 beside=1.0/max(vec4(ttDepth(texelFetch(textureSampler,clamp(here+along*(-2),ivec2(0),last),0)),ttDepth(texelFetch(textureSampler,clamp(here+along*(-1),ivec2(0),last),0)),ttDepth(texelFetch(textureSampler,clamp(here+along*(1),ivec2(0),last),0)),ttDepth(texelFetch(textureSampler,clamp(here+along*(2),ivec2(0),last),0))),0.001);
++float back=oneOver-beside.y;
++float ahead=beside.z-oneOver;
++float slope=abs(beside.y-beside.x-back)<abs(beside.w-beside.z-ahead)?back:ahead;
+ float sum=0.0;
+ float weights=0.0;
+ for (int i=-${REACH}; i<=${REACH}; ++i) {
+ vec4 s=texelFetch(textureSampler,clamp(here+along*i,ivec2(0),last),0);
+-float w=1.0/(0.003+abs(z-ttDepth(s)));
++float w=1.0/(0.003+z*abs((oneOver+slope*float(i))*ttDepth(s)-1.0));
+ sum+=s.r*w;
+ weights+=w;
+ }

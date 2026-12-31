@@ -292,12 +292,13 @@ map then has a bright and a dark side, and seen at a slant those are finer than 
 you walk (St. Jasper's upstairs corridors, reported by the owner). So on the merged level a lamp's light forgets the
 relief where two things hold together:
 
-- the picture's texels are finer than a pixel along the slant (`RELIEF_FINE`: from 0.5 to 2 texels a pixel), and
-- the lamp falls flat on it (`RELIEF_GRAZED`: texels a pixel over the sine of the lamp's height, from 2 to 5).
+- the picture's texels are finer than a pixel along the slant (`RELIEF_FINE`: from 0.2 to 2.5 texels a pixel), and
+- the lamp falls flat on it (`RELIEF_GRAZED`: texels a pixel over the sine of the lamp's height, from 0.5 to 5).
 
 A wall near by or looked at straight on keeps all of it, and so do the sun, the sky and the flat picture itself. It holds
-on every graphics setting. The two ranges decide how far off a ceiling turns smooth; the first one also how soft the
-change is as you walk under it. `?perfoff=lamprelief` shows it as it was. Numbers and pictures:
+on every graphics setting. The two ranges decide how far off a ceiling turns smooth and how
+soft the change is as you walk under it (narrower ones drew a line on the ceiling that went along with you). A fifth of the
+relief always stays (`RELIEF_MOST`). `?perfoff=lamprelief` shows it as it was. Numbers and pictures:
 docs/perf/2026-12-31-seam-relief.
 
 ## No flicker: glass and texture shimmer
