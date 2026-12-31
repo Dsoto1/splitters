@@ -40,7 +40,7 @@ Four bots from each side at each of the 54: all eight through at every one. They
 
 **The 116 of 1.5 m** can't work today. A working door is 2 m or 3 m wide; bots pass a 1.5 m doorway only on a link that belongs to the still open leaf. It takes a third door size, a link that closes with the door, and work on the one-piece dorm rooms, whose walls are part of the floor tile. For 30 of them the leaf would first have to come out of the furniture piece again, which was made to save one prop a room: 30 props more, with 1,469 of 1,500 used. A new size probably needs a new map format number.
 
-**Recommendation:** the 54 first, as a choice of the pieces, open at the start: the halls look and play as now, and a player can shut a door. The 116 only once the 1.5 m size exists. The 28 at sealed rooms stay shut; behind the 4 office doors in DeVarne lie bare rooms (the Admin Bay's choice "North one shut": nobody goes in, to save furniture), so they stay shut too.
+**Recommendation:** the 54 first, as a choice of the pieces, open at the start: the halls look and play as now, and a player can shut a door. The 116 only once the 1.5 m size exists. The 28 at sealed rooms stay shut; behind the 4 office doors in DeVarne lie bare rooms (the Admin Bay's choice "North one shut": nobody goes in, to save furniture), so they stay shut too. (Since then furnished and opened: part 4.)
 
 ## 3. Built: the 54 doors of 2 m (step 170)
 
@@ -78,3 +78,32 @@ Four bots from each side at each of the 54: all eight through at every one. They
 On average 2 more a view. Triangles the same within 1 %. A shut door hides nothing from the drawing: the room behind is drawn all the same.
 
 Not tried: players among the bots, other modes, a real graphics card.
+
+## 4. DeVarne's four offices (step 171) and the half-glazed leaf
+
+![The four offices, from the hall, from the door and from inside, High](offices-high.jpg)
+
+[The same on Low](offices-low.jpg), from the hall and from inside.
+
+- **Four small offices that differ:** in the basement two clerks' desks with books and a filing cabinet, and a store clerk's room with keys, a map, files and shelves; on the upper floor the dean's (dark desk, two armchairs, red rug, trophy case, portrait) and a counsellor's (desk, sofa, blue rug, plant, picture). No new kind.
+- **Doors:** working ones, by hand, **shut at the start**. One more value of the Admin Bay's *Offices*: "Both by hand, the north one shut at the start" (`packages/shared/test/roomDoors.test.ts`).
+- **Way in:** inside, from each door to the far wall, at least 2.4 m is free (1.5 m asked). Nothing stands in a door's swing.
+- **Four bots from each side:** 8 of 8 at all four doors. Over the whole map 95 of 96 doors; the third freezer 7 of 8, as before.
+- **Counts:** props 1,436 of 1,500 (21 more), kinds 117 of 120 (the old shut leaf is gone), solid blocks 2,846 of 3,000, lights 233 of 256. Saved, opened and saved again: the same byte for byte.
+
+**Draw calls** in the corridor beside the four doors, 4 ways each (16 views), the least of five frames:
+
+| | Before | Doors shut | Doors open |
+|---|---|---|---|
+| High, median / most | 236 / 269 | 237 / 269 | 237 / 269 |
+| Low, median / most | 198 / 223 | 199 / 223 | 198 / 223 |
+
+The most any one view gained: High 3 shut and 3 open, Low 5 shut and 2 open.
+
+**The half-glazed leaf** is a look of the Dorm door: oak below, four frosted panes above the lock. The offices whose fronts had such a leaf have it again. It uses the finish `sand`, a word the map format already has (sandblasted), so there is no new format and no new kind; on the door's card in MapMaker it reads "Sand".
+
+- **Drawn on the leaf, not a hole in it**, like the glazed doors of the gym look on main: nobody sees through, neither player nor bot. Its body is the oak leaf's to the millimetre, and every door counts as wood for shots (`packages/shared/test/madeDoors.test.ts`, `tools/content/test/doorLeaves.test.mjs`).
+- **Sight through the four shut doors,** hall to room at eye height: blocked before, blocked now.
+- **Shots:** the old shut leaf was 16 cm of wood, a working door is 8 cm. All 34 guns with an energy go through both; a round loses 80 now where it lost 160 (a pistol's round has 450). That comes from the door working, not from its look.
+
+Not tried: players among the bots, a whole match after this step, a real graphics card.

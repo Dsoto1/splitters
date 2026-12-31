@@ -3208,9 +3208,9 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'prop', model: 'kit.school.pictures', position: [-1.35, 1.61, 5.155], yaw: 3.141593, scale: 1, variant: 3, unbreakable: true, when: { fit: 'fronts', hall: 'plain', pictures: 'classes_later' } },
       { kind: 'door', name: 'Room door', position: [2.3, 0, 2.65], yaw: 3.141593, style: 'dorm', startOpen: true, auto: false, when: { offices: ['open_working', 'shut_working', 'north_shut'] } },
       { kind: 'door', name: 'Room door', position: [2.3, 0, 5.35], yaw: 0, style: 'dorm', startOpen: true, auto: false, when: { fit: 'plain', offices: 'open_working' } },
-      { kind: 'door', name: 'Room door', position: [2.3, 0, 5.35], yaw: 0, style: 'dorm', startOpen: true, auto: false, when: { fit: 'fronts', offices: 'open_working' } },
+      { kind: 'door', name: 'Room door', position: [2.3, 0, 5.35], yaw: 0, style: 'dorm', parts: { finish: 'sand' }, startOpen: true, auto: false, when: { fit: 'fronts', offices: 'open_working' } },
       { kind: 'door', name: 'Room door', position: [2.3, 0, 5.35], yaw: 0, style: 'dorm', auto: false, when: { fit: 'plain', offices: 'north_shut' } },
-      { kind: 'door', name: 'Room door', position: [2.3, 0, 5.35], yaw: 0, style: 'dorm', auto: false, when: { fit: 'fronts', offices: 'north_shut' } },
+      { kind: 'door', name: 'Room door', position: [2.3, 0, 5.35], yaw: 0, style: 'dorm', parts: { finish: 'sand' }, auto: false, when: { fit: 'fronts', offices: 'north_shut' } },
     ],
   },
   // design: St. Jasper's step 8 (Lantern Hall, the library: one tall storey, a real library inside, docs/map-briefs/st_johns). Two Tall Halls (two storeys, no column) open to each other and at both ends: solid walls on the ground storey with two wide library Bookcases against each long wall (1.6 m clear of the middle, so the South door's Round arch fits between them), Arched windows (glass) in the storey above, a Beamed roof in dark wood. Two walnut Dining Tables as reading tables down the middle (aisles 2.5 m either side). One light. Props: 6, blocks: none.
