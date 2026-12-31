@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Zombies: when a wave is beaten, everyone still standing gets full health, ammo and grenades back.
+- Zombies: a wave no longer hangs when its last zombie is stuck close by where nobody can see it.
 - St. Jasper's: upstairs on Aldergrove Hall's lawn front are six ordinary dorm rooms now with sash windows under brick arches, in place of a bedroom for four, a common room and an office.
 - St. Jasper's: four stair windows that had the stair's own steps right behind them are solid stone now.
 - Match Setup: "Recommended" and "Custom size" stand beside the players, with the real total of people and bots; Recommended brings the map's own size back.
