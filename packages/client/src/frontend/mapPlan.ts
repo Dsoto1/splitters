@@ -1,4 +1,5 @@
 import { MAX_TEAMS, TERRAIN_MATERIALS, TERRAIN_SURFACES, cellGround, coreMaterials, boxFootprint, buildMapGeometry, builtInSetPieces, buriedPassageLines, expandSetPieces, fitBounds, mapGroundBores, mapTeams, vertexY, type MapDocument, type TerrainData, type WorldBox } from '@tiletrigger/shared';
+import { onGroundFloor } from '../game/planGround.ts';
 
 /** Fill a box's top-down outline (turned boxes as a quad). */
 export function fillBox(g: CanvasRenderingContext2D, b: WorldBox, px: (x: number) => number, py: (z: number) => number): void {
@@ -239,11 +240,14 @@ export function drawMapPlan(canvas: HTMLCanvasElement, made: MapDocument): void 
   g.rect(px(x0), py(z1), (x1 - x0) * s, (z1 - z0) * s);
   g.clip();
   if (map.terrain) drawTerrainContours(g, map.terrain, px, py, s);
+  // The ground floor, measured from the ground a piece stands on, as on the minimap (game/planGround.ts): a house on a hill has its
+  // walls, its things and solid floors too. What counts from the map's zero stays as it was.
+  const low = onGroundFloor(map, boxes);
   // Floors: ground storeys solid, upper ones a see-through blue, each outlined.
   const floors = boxes.filter((b) => b.kind === 'floor').sort((a, b) => a.max[1] - b.max[1]);
   g.lineWidth = Math.max(1, 0.6 * dpr);
   for (const b of floors) {
-    const upper = b.max[1] > 1;
+    const upper = b.max[1] > 1 && !low(b);
     g.fillStyle = upper ? 'rgba(79, 107, 255, 0.22)' : '#22314c';
     fillBox(g, b, px, py);
     g.strokeStyle = upper ? 'rgba(130, 150, 255, 0.55)' : 'rgba(120, 160, 215, 0.45)';
@@ -257,14 +261,14 @@ export function drawMapPlan(canvas: HTMLCanvasElement, made: MapDocument): void 
   }
   // Blocks, cover and props near the ground: tan, outlined.
   for (const b of boxes) {
-    if ((b.kind !== 'solid' && b.kind !== 'prop') || b.min[1] > 1.5) continue;
+    if ((b.kind !== 'solid' && b.kind !== 'prop') || (b.min[1] > 1.5 && !low(b))) continue;
     g.fillStyle = b.kind === 'prop' ? '#5e4a30' : '#7a5d37';
     fillBox(g, b, px, py);
     g.strokeStyle = '#c29a62';
     strokeBox(g, b, px, py);
   }
   g.fillStyle = '#a9c0e0';
-  for (const b of boxes) if (b.kind === 'wall' && b.min[1] < 1) fillBox(g, b, px, py);
+  for (const b of boxes) if (b.kind === 'wall' && low(b)) fillBox(g, b, px, py);
   drawBuriedPassages(g, map, px, py, Math.max(1, 0.9 * dpr));
 
   // Placements: dots and rings, each with a dark edge so it reads on any floor.
