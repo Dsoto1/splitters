@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Map cards: on the small plan, houses on hills have their walls, floors and furniture (Iron Coast, Sunken Kingdom, Shingle Point and 13 more maps); before, they were pale empty squares.
 - Phones and tablets: in Classes the Mechanic, Medic and Shade always have a button for their Sentry, Overcharge or Cloak, with its recharge on it, and the class screen's cards can be tapped.
 - Phones and tablets: in Roulette, Reroll can be tapped, and when you are down the damage list, your next character, Reroll and the watch buttons no longer cover one another; the streak pick has the screen to itself.
 - Parachute and gliding lines no longer start with the Use key, which has nothing to do with them.
