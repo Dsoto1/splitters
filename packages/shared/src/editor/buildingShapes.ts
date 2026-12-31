@@ -381,12 +381,12 @@ export function boardEnds(q: BlockPart, roof: 'gable' | 'lean_to' | 'hip'): Bloc
   return [at(-1, mid - tall), ...(roof === 'lean_to' ? [at(1, mid + tall - high)] : [])];
 }
 
-/** A dome's rings of tilted panels: how many a ring, where the rings begin and end on its curve (degrees up from the foot), their thickness (m). */
-const DOME = { small: 8, large: 12, rings: [0, 36, 70], thick: 0.4, cap: 0.5, from: 2.5 } as const;
+/** A dome's rings of tilted panels: how many a ring, where the rings begin and end on its curve (degrees up from the foot), their thickness (m), and the rise from which there are more. */
+const DOME = { small: 8, large: 12, rings: [0, 36, 70], thick: 0.4, from: 2.5 } as const;
 
 /**
- * A dome on a rect's middle (DOME-STARS): two rings of tilted panels, a flat cap in as many corners that closes them, a
- * finial on top. Each panel is as wide as its ring is at the foot, so at its head it laps over the ones beside it by a few
+ * A dome on a rect's middle (DOME-STARS): two rings of tilted panels, a core in as many corners that stands on the
+ * roof and closes them with its flat top (no hollow middle), a finial on it. Each panel is as wide as its ring is at the foot, so at its head it laps over the ones beside it by a few
  * centimetres and no joint stands open.
  */
 function dome(r: PlanRect, base: number): BlockPart[] {
@@ -416,7 +416,7 @@ function dome(r: PlanRect, base: number): BlockPart[] {
     }
   }
   // (Bars through the middle, each as wide as one side: together a flat with a side at every panel's head.)
-  for (let q = 0; q < m / 2; q++) out.push(block(cx, head[1] - DOME.cap, cz, 2 * head[0] * Math.tan(half), DOME.cap, 2 * head[0], 'roof', q ? { yaw: r3(2 * half * q) } : {}));
+  for (let q = 0; q < m / 2; q++) out.push(block(cx, base, cz, 2 * head[0] * Math.tan(half), head[1] - base, 2 * head[0], 'roof', q ? { yaw: r3(2 * half * q) } : {}));
   out.push(block(cx, base + rise, cz, 0.3, 0.5, 0.3, 'trim'));
   return out;
 }

@@ -72,6 +72,8 @@ describe('the dome', () => {
       const is = `${w} × ${d}`;
       expect(parts.length, is).toBeLessThanOrEqual(roofShape('cone', r, 0, true).length);
       const rise = roofRise('cone', r);
+      // Its middle is solid, from the roof up.
+      for (let y = 0.05; y < rise; y += 0.1) expect(within(parts, [(w * BAY) / 2, y, (d * BAY) / 2]), is).toBe(true);
       for (const q of parts) {
         expect(Math.abs(q.pitch ?? 0), is).toBeLessThanOrEqual(Math.PI / 4);
         const [x, y, z] = q.position;

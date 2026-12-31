@@ -1160,13 +1160,17 @@ function roofsOf(p: SetPiecePlacement, def: SetPieceDefinition, building: Buildi
       const [a, b] = [onMap(x![0]!, z![0]!), onMap(x![1]!, z![1]!)];
       const lo = a.map((v, k) => Math.min(v, b[k]!));
       const hi = a.map((v, k) => Math.max(v, b[k]!));
-      const placed = own.map(({ at, kind, position }) => {
-        const out = onMap(position[0], position[2]).map((v, k) => (2 * v - lo[k]! - hi[k]!) / (hi[k]! - lo[k]!));
+      // (A dome is as round on a long room: its parts lie by their true way out, not the room's, and by their tops, as its core stands on the roof.)
+      const dome = building.roof === 'cone' && what === 'roof';
+      const height = (q: Pick<BlockPart, 'position' | 'size'>): number => q.position[1] + (dome ? q.size[1] : 0);
+      const placed = own.map((part) => {
+        const { at, kind, position, yaw } = part;
+        const out = onMap(position[0], position[2]).map((v, k) => (2 * v - lo[k]! - hi[k]!) / (dome ? 1 : hi[k]! - lo[k]!));
         const far = Math.hypot(...out);
-        const ys = own.filter((q) => q.kind === kind).map((q) => q.position[1]);
+        const ys = own.filter((q) => q.kind === kind).map(height);
         const low = Math.min(...ys);
         // (A hip's topmost strips lie 3 % of the way out from its middle, a cap on it is off by a rounding.)
-        return { at, kind, place: [...out.map((v) => (far > 0.01 ? v / far : 0)), kind === 'strip' ? 1 : (position[1] - low) / (Math.max(...ys) - low || 1)] };
+        return { at, kind, yaw: yaw ?? 0, place: [...out.map((v) => (far > 0.01 ? v / far : 0)), kind === 'strip' ? 1 : (height(part) - low) / (Math.max(...ys) - low || 1)] };
       });
       return { on: `${p.z + Number(storey)}:${what}`, lo, hi, parts: placed };
     });
@@ -1202,10 +1206,10 @@ function roofsKept(building: BuildingData, b: PlacedBuilding, others: readonly D
     const there = was.filter((o) => o.on === r.on && over(o) > 0.5).sort((o, q) => over(q) - over(o));
     for (const q of r.parts) {
       // (How high it is counts first. Where the ridge turned, the south slope goes on as the west one, the north slope as the east one.)
-      // (Of parts in one place, a dome's cap, each is its own.)
-      const far = ({ at, place }: typeof q) => {
+      // (Of parts in one place, the bars of a dome's cap, the one turned the same way.)
+      const far = ({ yaw, place }: typeof q) => {
         const [x, z, high] = place.map((v, k) => v - q.place[k]!) as [number, number, number];
-        return 99 * Math.abs(high) + Math.hypot(x, z) + Math.abs(x + z) / 100 + (at === q.at ? 0 : 1e-9);
+        return 99 * Math.abs(high) + Math.hypot(x, z) + Math.abs(x + z) / 100 + Math.abs(yaw - q.yaw) * 1e-9;
       };
       const had = there.flatMap(({ s, parts }) => {
         const own = parts.some((w) => w.kind === q.kind);
