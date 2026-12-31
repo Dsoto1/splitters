@@ -210,7 +210,7 @@ The switches are stored per building in v65's `building.off` (`ceilings`, `suppo
 ## Decisions (where the review was silent)
 
 The wedge from tilted blocks (no engine primitive); no eaves past the footprint; the gable ridge along the longer side;
-one roof per rectangle (an L-shaped top meets in two roofs, no valley pieces); the dome drawn as a stepped dome;
+one roof per rectangle (an L-shaped top meets in two roofs, no valley pieces); the dome two rings of tilted panels under a flat cap (a heap of stepped stars until 2026-12-31);
 sockets 3 m wide with room to step on (from bot navigation: a 1.5 m flight has no navmesh), so the L takes 3 bays and
 the U and spiral 2 × 2; L turns right (R turns it round); supports to the floor or ceiling under them or the ground,
 never through one; rails round stairwells only (a terrace's edge is the user's railing); Dig basement adds a straight

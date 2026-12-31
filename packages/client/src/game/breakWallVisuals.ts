@@ -30,7 +30,8 @@ export class BreakWallVisuals {
     this.sections = cachedWallSections(doc);
     this.base = this.sections.length ? wallSectionIndex(doc, 0) : 0;
     this.up = this.sections.map(() => true);
-    this.faces = this.sections.map((s) => ({ wall: clipped([...s.boxes, ...s.trim], level), rest: clipped([...s.remains, ...(s.front ?? []), ...s.rubble], level) }));
+    const near = nearIn(level);
+    this.faces = this.sections.map((s) => ({ wall: clipped([...s.boxes, ...s.trim], near), rest: clipped([...s.remains, ...(s.front ?? []), ...s.rubble], near) }));
     this.redraw();
   }
 
@@ -83,8 +84,24 @@ export function frontColour(wall: WallSection): string | undefined {
   return `#${part(1)}${part(3)}${part(5)}`;
 }
 
+/** What of the level reaches into a box (`lo` to `hi`), in the level's order. Its boxes' bounds are worked out once for all the walls: a big map has tens of thousands. */
+function nearIn(level: readonly WorldBox[]): (lo: readonly number[], hi: readonly number[]) => WorldBox[] {
+  const at = new Float64Array(level.length * 6);
+  level.forEach((b, i) => {
+    const { min, max } = boxBounds(b);
+    at.set(min, i * 6);
+    at.set(max, i * 6 + 3);
+  });
+  return (lo, hi) => {
+    const out: WorldBox[] = [];
+    for (let i = 0, k = 0; k < at.length; i++, k += 6)
+      if (at[k]! <= hi[0]! && at[k + 3]! >= lo[0]! && at[k + 1]! <= hi[1]! && at[k + 4]! >= lo[1]! && at[k + 2]! <= hi[2]! && at[k + 5]! >= lo[2]!) out.push(level[i]!);
+    return out;
+  };
+}
+
 /** The faces of `own`, clipped against the level boxes near them. */
-function clipped(own: WorldBox[], level: readonly WorldBox[]): { boxes: WorldBox[]; faces: RenderFace[] } {
+function clipped(own: WorldBox[], near: ReturnType<typeof nearIn>): { boxes: WorldBox[]; faces: RenderFace[] } {
   if (!own.length) return { boxes: [], faces: [] };
   const lo = [Infinity, Infinity, Infinity];
   const hi = [-Infinity, -Infinity, -Infinity];
@@ -95,11 +112,7 @@ function clipped(own: WorldBox[], level: readonly WorldBox[]): { boxes: WorldBox
       hi[a] = Math.max(hi[a]!, max[a]! + 0.05);
     }
   }
-  const near = level.filter((b) => {
-    const { min, max } = boxBounds(b);
-    return min[0] <= hi[0]! && max[0] >= lo[0]! && min[1] <= hi[1]! && max[1] >= lo[1]! && min[2] <= hi[2]! && max[2] >= lo[2]!;
-  });
-  const boxes = [...own, ...near];
+  const boxes = [...own, ...near(lo, hi)];
   return { boxes, faces: visibleFaces(boxes, (i) => i < own.length) };
 }
 
