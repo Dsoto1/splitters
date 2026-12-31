@@ -320,7 +320,9 @@ export function haulTruckMesh(seed, size, g, look, level) {
     if (near) for (let i = 0; i < 4; i++) block(m, [2.2 + i * 0.5, 6.9, z(2.7, 2.97)[0]], [2.3 + i * 0.5, 7.08, z(2.7, 2.97)[1]], 0, body);
   }
   if (!far) for (const z of [-1.7, -0.6, 0.6, 1.7]) strap(m, 2, [[1.62, 4.8], [2.36, 7.07], [4.05, 7.07]], z - 0.07, z + 0.07, 0.14, body);
-  block(m, [-3.55, 3.5, -1.25], [-2.8, 4.55, 1.25], near ? 0.06 : 0, c.trim(0.8));
+  // Under the body the frame it tips on; behind the cab the tank for the rams, from the frame up: nobody sees or shoots through there.
+  wedge(m, 2, [[-4.15, 3.62], [-2.8, 3.5], [-1.45, 3.5], [-1.45, 4.16], [-4.15, 4.88]], -1.25, 1.25, near ? 0.06 : 0, c.trim(0.8));
+  wedge(m, 2, [[1.62, 3.12], [2.4, 3.12], [2.4, 5.68], [2.08, 5.68], [1.62, 4.2]], -1.88, 1.88, near ? 0.05 : 0, c.paint(0.78));
   if (near) for (const x of [-5.0, -4.4, -2.0, -1.4, -0.6]) block(m, [x, 5.0 - (x + 5.5) * 0.268 - 0.12, -2.5], [x + 0.16, 5.3 - (x + 5.5) * 0.268 - 0.12, 2.5], 0, c.trim(0.7));
   // The deck, the nose and its radiator.
   block(m, [1.95, 3.93, -2.97], [5.4, 4.06, 2.97], 0, c.paint(0.85));
