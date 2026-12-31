@@ -17,6 +17,7 @@ import { reduceFlashing } from './reduceFlashing.ts';
 import { loadGraphicsQuality, type GraphicsQuality } from './graphicsSettings.ts';
 import { seeded } from './splatShapes.ts';
 import { loadVfxPack, noiseTexture } from './godotVfx.ts';
+import { fireHidesShading } from './shadingVeil.ts';
 import type { Splats } from './splatDecals.ts';
 import {
   burningShare,
@@ -917,6 +918,7 @@ export class PatchFires {
     mat.disableDepthWrite = true;
     // Flames are drawn over what is behind them (they cool into dark smoke at their tips, Fire VFX's way); embers add light.
     mat.alphaMode = kind === 'ember' ? Constants.ALPHA_ADD : Constants.ALPHA_COMBINE;
+    fireHidesShading(mat);
     if (kind === 'flame' || kind === 'core') {
       // Until the pack's own noise is in (makeCards), a plain one of the same kind.
       const plain = noiseTexture(this.scene, { noise: { noise_type: 1, fractal_type: 2, fractal_octaves: 3, seed: 5 } });

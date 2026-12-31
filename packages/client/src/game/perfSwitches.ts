@@ -200,6 +200,18 @@ export function perfOffList(): string[] {
   return [...off!].sort();
 }
 
+/**
+ * Changes to the picture that stay off until they have been looked at: on only where the page's `?perfon=` names them.
+ * `fireshade`: fires and blasts take what they cover out of High's corner shading, as smoke does (shadingVeil.ts).
+ */
+export type PictureTrial = 'fireshade';
+
+/** Whether a trial is on (it isn't unless the page's `?perfon=` names it). */
+export function trialOn(name: PictureTrial): boolean {
+  const where = (globalThis as { location?: { search?: string } }).location;
+  return (new URLSearchParams(where?.search ?? '').get('perfon') ?? '').split(',').includes(name);
+}
+
 /** Whether a saving is on (it is unless the page's `?perfoff=` names it). */
 export function perfOn(name: PerfSwitch): boolean {
   if (!off) {

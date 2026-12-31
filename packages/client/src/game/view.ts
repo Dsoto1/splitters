@@ -234,6 +234,7 @@ import { createPropNode, propLoaded, spawnStructures } from './propVisuals.ts';
 import { nearSpawn, type SpawnGate, type Structure } from './spawnView.ts';
 import { CityVisuals } from './cityVisuals.ts';
 import { SkyEffects } from './skyEffects.ts';
+import { fireHidesShading } from './shadingVeil.ts';
 import { cloudReady, dressNewMaterials } from './cloudShadows.ts';
 import { WeatherVisuals } from '../weatherVisuals.ts';
 import { DayCycleView, dayCycleChange, type DayCycleParts } from './dayCycleView.ts';
@@ -7796,7 +7797,7 @@ export class GameView {
   private plainBlast(): Mesh {
     if (this.plainBall && !this.plainBall.isDisposed()) return this.plainBall;
     const ball = noMarks(CreateSphere('boomBase', { diameter: 1, segments: 12 }, this.scene));
-    ball.material = glow(this.scene, 'boomMat', '#ffb347', 1);
+    ball.material = fireHidesShading(glow(this.scene, 'boomMat', '#ffb347', 1));
     ball.isPickable = false;
     ball.setEnabled(false);
     return (this.plainBall = ball);

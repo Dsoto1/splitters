@@ -3,6 +3,7 @@ import type { Material } from '@babylonjs/core/Materials/material';
 import type { Scene } from '@babylonjs/core/scene';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { ShaderStore } from '@babylonjs/core/Engines/shaderStore';
+import { trialOn } from './perfSwitches.ts';
 
 /**
  * Smoke that hides somebody hides their corner shading too (SMOKE-SEE-THROUGH, 2026-12-24).
@@ -13,8 +14,7 @@ import { ShaderStore } from '@babylonjs/core/Engines/shaderStore';
  * own cover out of it as it is drawn, and the last step shades by what is left. What is drawn over the smoke later puts
  * its own cover back, so a fire in front of smoke is shaded as it always was. Colours are mixed exactly as before.
  *
- * Marked one by one, never by default: fires and blasts are not (they would get brighter, BLAST-DARK is the owner's to
- * choose), nor water. A map's window glass is (FROSTED-LEAVES, glassVisuals.ts): its mirrored sky is not behind it.
+ * Marked one by one, never by default: fires and blasts only with the trial on (fireHidesShading), nor water. A map's window glass is (FROSTED-LEAVES, glassVisuals.ts): its mirrored sky is not behind it.
  */
 
 /** The camera whose picture is shaded now, per scene (null or none: nothing is, and smoke writes alpha as ever). */
@@ -60,6 +60,17 @@ export function hidesShading<M extends Material>(m: M): M {
     blendOutOfShading(engine as unknown as BlendState);
   });
   return m;
+}
+
+/** Packs whose effects are fire or a blast (their light-adding parts cover nothing: hidesShading leaves those out). */
+const FIRE_PACKS: ReadonlySet<string> = new Set(['explosion_fx', 'fire_vfx', 'flame_fx']);
+
+/** Whether a pack effect (`pack/effect`) is fire or a blast. */
+export const isFireEffect = (effect: string): boolean => FIRE_PACKS.has(effect.split('/', 1)[0]!) || effect === 'status_fx/vfx_status_flame';
+
+/** Mark a fire's or a blast's material, while the trial is on (`?perfon=fireshade`, SSAO-OVER-FX). Returns it. */
+export function fireHidesShading<M extends Material>(m: M): M {
+  return trialOn('fireshade') ? hidesShading(m) : m;
 }
 
 /** Whether a material is marked (tests). */
