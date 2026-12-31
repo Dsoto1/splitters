@@ -48,13 +48,22 @@
 
 ## Counts
 
-| | before | after 181 | after 182 | limit |
-|---|---|---|---|---|
-| Props | 1,420 | 1,414 | 1,414 | 1,500 |
-| Kinds | 117 | 116 | 116 | 120 |
-| Solid blocks | 2,836 | 2,850 | 2,850 | 3,000 |
-| Lights | 237 | 237 | 237 | 256 |
-| Plants placed | 1,492 | 1,492 | 1,492 | 4,000 |
-| File, bytes | 1,389,666 | 1,393,967 | 1,393,925 | |
+| | before | after 181 | after 182 | after 183 | limit |
+|---|---|---|---|---|---|
+| Props | 1,420 | 1,414 | 1,414 | 1,414 | 1,500 |
+| Kinds | 117 | 116 | 116 | 116 | 120 |
+| Solid blocks | 2,836 | 2,850 | 2,850 | 2,886 | 3,000 |
+| Lights | 237 | 237 | 237 | 237 | 256 |
+| Plants placed | 1,492 | 1,492 | 1,492 | 1,492 | 4,000 |
+| File, bytes | 1,389,666 | 1,393,967 | 1,393,925 | 1,393,980 | |
 
-The map opens again and saves the same bytes.
+The map opens again and saves the same bytes after each step.
+
+**Draw calls** in play, twelve directions from each of six spots (both ends of the walk, the green, the wall, two in the pool), median and most:
+
+| | before | after 182 | after 183 |
+|---|---|---|---|
+| High | 213, 379 | 214, 376 | 210, 372 |
+| Low | 184, 303 | 182, 301 | 182, 299 |
+
+Not measured: frame time on a real card, Medium, a phone.
