@@ -27,7 +27,7 @@ import {
 import { DEFAULT_DEATHMATCH_RULES, BUTTON_FIRE, getWeapon, lookAngles, lookHitbox, weaponCode, type GameEvent } from '../src/index.ts';
 import { MEASURED_HITBOXES } from '../src/content/hitboxes.generated.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
-import { makeMap } from './helpers.ts';
+import { makeMap, wearPick } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
@@ -226,6 +226,7 @@ describe('peek in the match: rounds, lag compensation and the shooter\'s own eye
     const match = new Match(yardMap([[0, 0, 4], [4, 0, 4]]), rules);
     const a = match.addHuman('a')!;
     const b = match.addHuman('b', 'core.dale')!;
+    wearPick(match, b);
     a.move = { pos: { x: 0, y: 0, z: 4 }, velY: 0, grounded: true };
     b.move = { pos: { x: 4, y: 0, z: 4 }, velY: 0, grounded: true };
     a.yaw = Math.PI / 2;
