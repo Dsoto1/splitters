@@ -22,11 +22,14 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: the last seven doors of the older oak kind are the oak double doors of the other halls; the paving before Aldergrove Hall is whole again, and doorsteps join four doors to their paths.
 - The first glint of a sniper's scope in a match no longer costs a moment: it is made ready while the match loads.
 - Map cards: on the small plan, houses on hills have their walls, floors and furniture (Iron Coast, Sunken Kingdom, Shingle Point and 13 more maps); before, they were pale empty squares.
+- Open arched and pointed doors (the Chapel door, the Arched door) no longer stop shots in the empty air above their curve.
+- High graphics: the shading in corners is smooth on walls seen at a slant, so the pale seam along St. Jasper's upstairs corridors shimmers less, and trees have no dark rim against the sky.
 - MapMaker: doors in what you save as a set piece keep the kind you chose; before, a Blast door could come back as an Oak or a sliding one.
 - MapMaker: the list of sides for walls that wear trim shows the sides they are marked on, not always both.
 - MapMaker: a set piece with walls marked to wear its style's trim keeps the marks when you save it as another set piece, and says before you explode it that the trim goes.
 - MapMaker: a door that a button opened, changed to a Sensor door on a room tile's wall or on the door's own card, now opens by itself and the button lets go of it; before, the button's rule stayed.
 - Matches with bots on maps with many doors and windows, such as St. Jasper's, take about a tenth less computing.
+- Characters: a hand on a foregrip or the Submachine Gun's front handle no longer has a broken-looking wrist or fingers hanging down beside it; the fist turns round the handle to suit the arm.
 - Phones and tablets: in Classes the Mechanic, Medic and Shade always have a button for their Sentry, Overcharge or Cloak, with its recharge on it, and the class screen's cards can be tapped.
 - Phones and tablets: in Roulette, Reroll can be tapped, and when you are down the damage list, your next character, Reroll and the watch buttons no longer cover one another; the streak pick has the screen to itself.
 - Parachute and gliding lines no longer start with the Use key, which has nothing to do with them.
