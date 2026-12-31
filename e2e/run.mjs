@@ -16611,6 +16611,22 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   await frames(45);
   const empHalos = await page.evaluate(() => (window.__cs.view.scene.onBeforeRenderObservable.remove(window.__empWarm), window.__cs.view.empFx.counts.halos));
   check(pulsed === 1 && empHalos > 0, `the EMP: one burst, a halo and the ring at a muzzle (${pulsed}, ${empHalos})`);
+  // 10. A sniper's glint (scopeGlint.ts): a scope 40 m ahead turned onto you (nearer than 18 m none shows; a wall between hides it and is drawn over it all the same), among those the match names each
+  // frame, drawn as play draws it (it counts when its square is drawn); then lowered, and it fades by itself.
+  const glint = await page.evaluate(([x, y, z, yaw, d]) => {
+    const g = window.__cs.view.glints;
+    const st = (window.__glintWarm = { draws: 0, hooked: false, update: g.update });
+    g.update = function (dt, viewer, fov, sources) {
+      st.update.call(g, dt, viewer, fov, [...sources, { slot: 9999, eye: { x: x + Math.sin(yaw) * d, y, z: z + Math.cos(yaw) * d }, yaw: yaw + Math.PI, pitch: 0 }]);
+      const mesh = window.__cs.view.scene.getMeshByName('scopeGlint_9999');
+      if (mesh && !st.hooked) (st.hooked = true), mesh.onBeforeDrawObservable.add(() => st.draws++);
+    };
+    return g.shown.count;
+  }, [aim.eye.x, aim.eye.y, aim.eye.z, aim.yaw, 40]);
+  const glinted = await pageUntil(() => window.__glintWarm.draws > 3)();
+  await frames(20);
+  const glintDraws = await page.evaluate(() => ((window.__cs.view.glints.update = window.__glintWarm.update), window.__glintWarm.draws));
+  check(glint === 0 && glinted, `a sniper's glint shows, none before it (${glint} before, ${glintDraws} draws)`);
   check(holes > 0 && down && smoke && arcs > 0, `the fight happened: holes in the wall, the bot down, a smoke cloud, an arc beam (${JSON.stringify({ holes, down, smoke, arcs })})`);
   const made = await page.evaluate(() => window.__warmTap.made);
   const name = (r) => `${r.shaders} for ${r.users.slice(0, 2).join(', ') || '?'}`;
@@ -29734,7 +29750,7 @@ async function splitscreen6Flow(browser) {
 /**
  * Split screen, each view's own eye adaptation (docs/SPLIT_SCREEN.md, "Eye adaptation per view"), on Cedar Lane's
  * street: `splitscreen6`'s last check until LONG-FLOWS, in a match of its own. A small page: it reads how bright each
- * half is on average.
+ * half is on average. Then a fire beside the second player with the first far off.
  */
 async function spliteyesFlow(browser) {
   const { context, page, errs, second, put, look, noBodies } = await splitRide(browser, 'cedar_lane', { stepped: true, size: { width: 640, height: 360 } });
@@ -29803,6 +29819,26 @@ async function spliteyesFlow(browser) {
     !!eyes && eyes.n === 1 && !!lifted && ratio(lifted) > ratio(alike) * 1.1 && Math.abs(lifted.top - alike.top) <= 3 + 0.05 * alike.top && Math.abs(between - eyes.plain) < 1e-6 && eyeErrors.length === 0,
     `each view has its own eye adaptation: the second player's lift brightens only their view, the first's stays, and between frames the exposure is the first player's (${JSON.stringify({ eyes, alike, lifted, between, eyeErrors })})`,
   );
+
+  // A fire beside the second player, the first far off (put 90 m up): drawn, as it is measured from the nearest player's eye
+  // (it was measured from the first's, and past 70 m from them nobody had it).
+  await put(null, [at[0], at[1] + 90, at[2]]);
+  const fire = await page.evaluate(() => {
+    const v = window.__cs.view;
+    for (let i = 0; i < 3; i++) window.__frameClock.step(50);
+    const e = v.seats[1].camera.globalPosition;
+    const p = { x: e.x + 2, y: e.y - 1.5, z: e.z };
+    v.fires.start('spliteyes', { splat: 0, middle: p, radius: 1, from: p, left: 30 });
+    // (More fires beside the first player than there are places: they don't take the second's.)
+    const o = v.seats[0].camera.globalPosition;
+    for (let i = 0; i < 8; i++) { const q = { x: o.x + 1 + i * 0.1, y: o.y - 1.5, z: o.z }; v.fires.start(`first${i}`, { splat: 0, middle: q, radius: 1, from: q, left: 30 }); }
+    for (let i = 0; i < 12; i++) window.__frameClock.step(50);
+    const off = v.seats.map((s) => +Math.hypot(s.camera.globalPosition.x - p.x, s.camera.globalPosition.y - p.y, s.camera.globalPosition.z - p.z).toFixed(1));
+    const r = { off, theirs: v.fires.drawnLast.has('spliteyes'), drawn: v.fires.stats.drawn, flames: v.fires.stats.flames };
+    v.fires.clear();
+    return r;
+  });
+  check(fire.off[0] > 70 && fire.off[1] < 10 && fire.theirs && fire.drawn > 1 && fire.drawn < 9 && fire.flames > 0, `a fire beside the second player is drawn with the first far off among fires of their own (${JSON.stringify(fire)})`);
   check(errs.length === 0, `each view's eye adaptation: no page errors (${errs.join('; ')})`);
   await context.close();
 }

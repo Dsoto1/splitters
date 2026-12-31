@@ -832,7 +832,9 @@ the causes, each fixed where it starts:
   (Iron Compound's gate was also broken for players: its two rules on one press, "open if shut" and "shut if open",
   both ran, since rules run in order. Fixed in MapMaker; validate-map and MapMaker now warn, `logic.undoes`.)
 - **Doors by hand** (`auto` off, and no rule opens or shuts it: `Scenario.handDoors`, December 2026). One stops no route:
-  a bot looks along the next 3 m of its way (`handDoorAhead`, only on maps with such a door shut), turns to it and opens it
+  a bot looks along the next 3 m of its way (`handDoorAhead`, only with such a door shut near it: the doors
+  are kept by square of the map, `Scenario.handDoors`, so a bot never goes through them all; what is shut to its side, the walls and the panes
+  each keep the box worked out as the round began), turns to it and opens it
   as it comes, without stopping. A bot's press only ever opens (`Scenario.use`, `opensOnly`): two pressing in the same tick,
   or one just after somebody else, would shut it again. Followers find it opening and walk on. Aiming at an enemy a bot
   doesn't turn away to a door until the door has held it on its way for 0.15 s (falling back through it), and neither does a runner; slow for a moment, as at a turn, it goes on aiming and firing. Locked doors, another team's and those the logic moves are as before: a button, another way
@@ -1614,6 +1616,12 @@ for its memory's time; a fired note upgrades a same-enemy entry within 4 m). A b
 goes the long way round, through a waypoint halfway along and 12 m off to one side (`flankVia`), off the line of
 fire (not a hill keeper: it keeps to its goal). A bot with a grenade lobs one at a fresh fired spot 7 to 24 m away that is out of its sight
 (`considerGrenade`).
+
+**An airstrike has a rule of its own** (`considerAirstrike`). A kill streak gives one, so by the grenades' rule it was
+always "the last one", kept for being pinned behind cover, and most bots died with it in hand. A bot now calls it in as
+soon as an enemy it sees, or saw within 5 s, is 12 to 23 m off: the marker at most 14 m out, the line of bombs reaching
+on to them. Not under a roof, not where a bomb would fall by a teammate (friendly fire on or off), not where the
+nearest would fall on itself; it then backs off while the flare burns.
 
 **The noticed cue** (client, `game/noticedCue.ts`; Options → HUD → Noticed cue, on by default): a small calm eye at the
 screen's edge toward the one or two hostile bots whose meter on you is filling. The eye opens as the meter fills. The

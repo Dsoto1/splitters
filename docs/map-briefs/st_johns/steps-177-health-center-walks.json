@@ -1,0 +1,58 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1177. The health center's two side doors: the cobbled walks along the building run up to the doors. 42 cm of grass lay between at the east door, 22 cm at the west door"
+  },
+  {
+   "op": "pathmove",
+   "what": "the east walk, 43 cm nearer the building",
+   "id": "osm_992045167_22",
+   "point": 2,
+   "to": [
+    -30.36,
+    -132.43
+   ]
+  },
+  {
+   "op": "pathmove",
+   "what": "and its end",
+   "id": "osm_992045167_22",
+   "point": "last",
+   "to": [
+    -30.5,
+    -139.6
+   ]
+  },
+  {
+   "op": "pathmove",
+   "what": "the west walk, 23 cm nearer the building",
+   "id": "osm_992045165_23",
+   "point": 0,
+   "to": [
+    -45.47,
+    -135.8
+   ]
+  },
+  {
+   "op": "pathmove",
+   "what": "and by the building's north end",
+   "id": "osm_992045165_23",
+   "point": 1,
+   "to": [
+    -45.57,
+    -130.7
+   ]
+  },
+  {
+   "op": "pathmove",
+   "what": "with the walk that begins there",
+   "id": "osm_992045166_24",
+   "point": 0,
+   "to": [
+    -45.57,
+    -130.7
+   ]
+  }
+ ]
+}

@@ -267,7 +267,7 @@ import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type Pos
 import { perfOn } from './perfSwitches.ts';
 import { isTouchDevice } from '../touchDevice.ts';
 import { installViewsProbe, measuredViews, viewFov, viewRects, viewZoom } from './viewsProbe.ts';
-import { DEFAULT_MASK, cameraMask, hideMask, markerMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor, seatShadowCuts, withinSeatCut } from './viewSeats.ts';
+import { DEFAULT_MASK, cameraMask, eyeDistance, hideMask, markerMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor, seatShadowCuts, withinSeatCut, type Eyes } from './viewSeats.ts';
 import { type ViewBudget, squareWithin, viewBudget } from './viewBudget.ts';
 import { GLASS_CHUNK } from './glassVisuals.ts';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
@@ -282,7 +282,8 @@ import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, sel
 import { armsAlone, fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
 import { FirstPersonBodyRig, cutAhead } from './firstPersonBody.ts';
-import { WORLD_GRADE, edgeOfPage, edgeOfView, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
+import { setMatchSaturation } from '../skyGradeView.ts';
+import { edgeOfPage, edgeOfView, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
 import { takeOverViewmodel } from './viewmodelSwap.ts';
 import { GUN_LENS, gunLens, hasGunLens } from './gunLens.ts';
 import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, casingSide, easeUp, pairPlace, pairReloadDip, stepPairUp } from './pairView.ts';
@@ -1998,6 +1999,11 @@ export class GameView {
     return eyes;
   }
 
+  /** The places fires, lasting effects and lamps are measured from: the camera's, or with more seats every seat's. */
+  private worldEyes(): Eyes {
+    return this.seats.length === 1 ? this.camera.globalPosition : this.eyesNow();
+  }
+
   /**
    * The eye the world's work measures from for something at `at`: the camera being drawn (one seat: as ever), with
    * more seats the nearest seat's, so a thing near any player is treated as near.
@@ -2852,11 +2858,11 @@ export class GameView {
     // One body of each kind of surface first (their shaders), your own look among them, 32 in all (game/charWarmup.ts:
     // a match of more looks than that still builds every program); every look's maps are on the card by then either way
     // (CharacterLibrary.texturesIn). `?perfoff=charwarm`: the first 32 looks, as they come.
-    // A fight's own pieces as play draws them (bullet holes, splats, a smoke cloud, an arc beam, a sight's glass, a crack in a pane, the still water's mirror): their
+    // A fight's own pieces as play draws them (bullet holes, splats, a smoke cloud, an arc beam, a sight's glass, a crack in a pane, the still water's mirror, a sniper's glint): their
     // warm hooks built other variants or none, and the first shots of a match built these (docs/perf/2026-12-18-r03-
     // shaders-after-gate.md; e2e warmvariants). Each draws nothing to see (zero-size instances, near-zero visibility,
     // under the loading screen) until `ready` below has built them.
-    const warmDraws = [this.cockpitInterior.warmDraw(this.mountsHere, stage), this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), this.rewinds.warmDraw(stage), this.empFx.warmDraw(stage), ...(this.swarmFx ? [this.swarmFx.warmDraw()] : []), warmOpticGlass(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw(), this.scenario.glass.warmDraw(), this.scenario.liquids.warmDraw()];
+    const warmDraws = [this.cockpitInterior.warmDraw(this.mountsHere, stage), this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), this.rewinds.warmDraw(stage), this.empFx.warmDraw(stage), ...(this.swarmFx ? [this.swarmFx.warmDraw()] : []), warmOpticGlass(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw(), this.scenario.glass.warmDraw(), this.scenario.liquids.warmDraw(), this.glints.warmDraw(stage)];
     const warmOn = perfOn('charwarm');
     const chosen = Promise.resolve(warmOn ? warmupList(specs, (s) => this.characters.surfaceKind(s), WARMUP_BODIES, (s) => !!o.own && s.look === o.own) : specs.slice(0, WARMUP_BODIES));
     const making = chosen.then((chosenList) => {
@@ -3062,12 +3068,9 @@ export class GameView {
     if (strength >= 1.3 && near) anim.trigger(zone === 1 ? 'hit_head' : 'hit');
   }
 
-  /** The low-health warning's grey (lowHealth.ts): colour taken off the world grade's saturation (`delta` ≤ 0). */
+  /** The low-health warning's grey (lowHealth.ts): colour taken off the world's (`delta` ≤ 0), beside the sky's own part (skyGradeView.ts). */
   setGradeSaturation(delta: number): void {
-    const c = this.scene.imageProcessingConfiguration.colorCurves;
-    if (!c) return;
-    const v = WORLD_GRADE.saturation + Math.round(delta * 2) / 2;
-    if (c.globalSaturation !== v) c.globalSaturation = v;
+    setMatchSaturation(this.scene, delta, !!this.dayCycle?.smooth);
   }
 
   cameraPosition(): Vec3 {
@@ -4116,13 +4119,14 @@ export class GameView {
     // The performance split (perfProbe.SYS): prop flames, effects, ragdolls; one boolean check each when off.
     const prof = perfProbe.on;
     let t = prof ? now : 0;
-    this.propFlames.want(this.camera.globalPosition);
+    const eyes = this.worldEyes();
+    this.propFlames.want(eyes);
     if (prof) t = perfProbe.add(SYS.flames, t);
     {
       // Effects out of the camera's view are ranked after the fixtures in it (lastingFx.ts).
-      // (Split screen: in any seat's view; ranked from the first seat's camera.)
+      // (Split screen: in any seat's view, ranked by the nearest seat's camera.)
       const planes = this.worldPlanes();
-      this.lasting.update(this.camera.globalPosition, planes.length ? (at, r) => inAnyView(planes, at.x, at.y, at.z, r) : undefined);
+      this.lasting.update(eyes, planes.length ? (at, r) => inAnyView(planes, at.x, at.y, at.z, r) : undefined);
     }
     if (prof) t = perfProbe.add(SYS.fx, t);
     this.propFlames.show();
@@ -4196,9 +4200,9 @@ export class GameView {
     }
     if (prof) t = perfProbe.add(SYS.ragdoll, t);
     this.blood.update(wall);
-    this.fires.update(this.camera.globalPosition);
-    this.flashLights.update(this.camera.globalPosition);
-    this.glowLights.update(this.camera.globalPosition);
+    this.fires.update(eyes);
+    this.flashLights.update(eyes);
+    this.glowLights.update(eyes);
     this.splats.update();
     this.blastMarks.update();
     if (prof) {
@@ -7159,7 +7163,7 @@ export class GameView {
   updatePickups(taken: ReadonlySet<string>, now: number, items: ReadonlyMap<string, string> | null): void {
     const dt = Math.min(0.1, Math.max(0, (now - this.pickupsAt) / 1000));
     this.pickupsAt = now;
-    const cam = this.camera.globalPosition;
+    const eyes = this.worldEyes();
     const calm = reduceFlashing();
     for (const [id, p] of this.pickups) {
       const want = items ? (items.get(id) ?? p.placed) : p.item;
@@ -7177,7 +7181,7 @@ export class GameView {
       // The glow on the floor under it while it waits (the nearest few; the rest look as they always did).
       const pos = p.root.position;
       const glowId = `loot:${id}`;
-      if (p.glowKey && !this.holdLootGlows && !taken.has(id) && (pos.x - cam.x) ** 2 + (p.baseY - cam.y) ** 2 + (pos.z - cam.z) ** 2 < LOOT_GLOW_RANGE ** 2) {
+      if (p.glowKey && !this.holdLootGlows && !taken.has(id) && eyeDistance(eyes, { x: pos.x, y: p.baseY, z: pos.z }) < LOOT_GLOW_RANGE) {
         p.glow = lootGlowLevel(p.glow, this.lasting.drawn(glowId), dt, calm);
         this.lasting.want(glowId, p.glowKey, { x: pos.x, y: p.baseY - PICKUP_HOVER + 0.02, z: pos.z }, { level: p.glow, steady: calm });
       } else p.glow = 0;
@@ -8975,7 +8979,7 @@ export class GameView {
     const fx = arcFx(source);
     const plain: Vec3[][] = [];
     let drawn = 0;
-    const cam = this.camera.globalPosition;
+    const eyes = this.worldEyes();
     for (let i = 0; i + 1 < pts.length; i++) {
       const a = pts[i]!;
       const b = pts[i + 1]!;
@@ -8985,7 +8989,7 @@ export class GameView {
       const ok =
         !!fx &&
         len > 0.2 &&
-        Math.hypot(cam.x - b.x, cam.y - b.y, cam.z - b.z) <= ACCENT_RANGE * 2 &&
+        eyeDistance(eyes, b) <= ACCENT_RANGE * 2 &&
         this.vfx.play(fx.zap.pack, fx.zap.effect, new Vector3(b.x, b.y, b.z), {
           scale: fx.zap.scale,
           up: d.scale(1 / Math.max(len, 1e-3)),

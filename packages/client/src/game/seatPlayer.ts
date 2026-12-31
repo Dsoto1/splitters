@@ -1077,7 +1077,7 @@ export class SeatPlayer {
     hud.setFireMode(local.alive && !handsBusy && !onGun ? modeShown : null, pairMode ? 2 : local.weapon ? fireModeCount(local.weapon) : 1);
     hud.setThrowable(local.throwable, local.alive);
     // (The first player's lines, session.ts: what runs out for them, their streak, their power disc and their class.)
-    hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, sentryUp: !!host.mounts()?.get(BUILT_MOUNT_BASE + this.slot)?.alive, key: padKey }));
+    hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, airstrike: local.throwable?.kind === 'airstrike', sentryUp: !!host.mounts()?.get(BUILT_MOUNT_BASE + this.slot)?.alive, key: padKey }));
     hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, streakLabel(this.streak, host.rules()), local.power);
     hud.setCountMessage(this.respawnWait.text(input.respawnAsked, this.respawnIn, local.alive, now));
     input.respawnAsked = false;
@@ -1089,7 +1089,7 @@ export class SeatPlayer {
     hud.setClassMenu(classes && input.classMenu, classes ? { current: this.myClass?.[0] ?? null, next: this.myClass?.[1] ?? null, full: host.classesFull(this.slot, this.myClass?.[0] ?? null), cursor: input.classCursor, pick: (i) => input.chooseClass(i) } : null);
     hud.tickHeavy();
     hud.tickRewound();
-    // Their own low-health warning (the red edge, its slow beat and the heartbeat; the greying is the first seat's).
+    // Their own low-health warning (the dark edge, its slow beat and the heartbeat; nobody's greys the picture all seats share: lowHealth.ts).
     const clock = performance.now();
     const w = this.lowHealth.update(clock, local.health / PLAYER.maxHealth, local.alive, reduceFlashing());
     // Their head under water, with their own air and their own ears.

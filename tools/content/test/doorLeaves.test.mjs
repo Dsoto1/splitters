@@ -42,6 +42,43 @@ describe('door leaves', () => {
     expect(area(frosted)).toBeCloseTo(area(oak), 4);
   });
 
+  it('nobody sees through the entrance’s joints: every look at a groove’s end meets a face turned to it', () => {
+    const { m } = made.find((x) => x.p.id === 'kit.door.leaf_entrance' && x.level === 0);
+    const at = (i) => m.P.slice(m.I[i] * 3, m.I[i] * 3 + 3);
+    const sub = (p, q) => p.map((v, k) => v - q[k]);
+    const cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+    const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+    const faces = Array.from({ length: m.I.length / 3 }, (_, i) => [at(i * 3), at(i * 3 + 1), at(i * 3 + 2)]);
+    // (What the screen draws: the faces turned towards the eye. Backs are left out, so a look past them goes on through the leaf.)
+    const met = (eye, dir) => faces.some(([a, b, c]) => {
+      const [u, v] = [sub(b, a), sub(c, a)];
+      const n = cross(u, v);
+      const d = dot(n, dir);
+      if (d >= -1e-12) return false;
+      const t = dot(n, sub(a, eye)) / d;
+      if (t < 0) return false;
+      const q = sub(eye.map((e, k) => e + dir[k] * t), a);
+      const [uu, uv, vv, qu, qv] = [dot(u, u), dot(u, v), dot(v, v), dot(q, u), dot(q, v)];
+      const den = uu * vv - uv * uv;
+      const [s, r] = [(vv * qu - uv * qv) / den, (uu * qv - uv * qu) / den];
+      return s >= -1e-6 && r >= -1e-6 && s + r <= 1 + 1e-6;
+    });
+    const [w, h] = leaves.find((p) => p.id === 'kit.door.leaf_entrance').size;
+    const [x0, x1] = [-w / 2 + 0.142, w / 2 - 0.142];
+    const through = [];
+    for (let j = 1; j < 6; j++)
+      for (const [end, y] of [['top', h - 0.172], ['foot', 0.232]])
+        for (const dy of [-0.006, -0.003, -0.001, 0.001, 0.003, 0.006])
+          for (const dx of [-0.006, 0, 0.006])
+            for (const slant of [-0.8, -0.4, 0, 0.4, 0.8]) {
+              const dir = [dx * 10, slant, -1];
+              const back = 1;
+              const p = [x0 + ((x1 - x0) * j) / 6 + dx, y + dy, 0.018]; // (In the groove: the planks' faces lie at 0.024 m, its bottom at 0.012.)
+              if (!met(p.map((v, k) => v - dir[k] * back), dir)) through.push(`${end} of joint ${j}, slant ${slant}`);
+            }
+    expect([...new Set(through)]).toEqual([]);
+  });
+
   it('under paint the wood’s grain hardly shows; bare oak keeps all of it', () => {
     const extras = (name, colour) => {
       const glb = readFileSync(new URL(`../../../packages/client/public/kit/door.${name}.${colour}.glb`, import.meta.url));

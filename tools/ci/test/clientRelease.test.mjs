@@ -72,7 +72,7 @@ describe('client release package', () => {
     writeFileSync(join(bin, 'gh'), `#!/bin/sh\necho called >> "${join(tmp, 'gh-calls')}"\nexit 1\n`, { mode: 0o755 });
     execFileSync('bash', [script, 'package', join(tmp, 'dist1'), out], { cwd: root, stdio: 'pipe', env: { ...process.env, SHA: sha } });
     writeFileSync(join(out, `${name}.sigstore.json`), '{}');
-    const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, GITHUB_REPOSITORY: 'o/r', GITHUB_REF: 'refs/heads/main', GITHUB_SHA: sha };
+    const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, GITHUB_REPOSITORY: 'o/r', GITHUB_REF: 'refs/heads/main', GITHUB_SHA: sha, GH_PAUSE: '0' };
     const publish = (limit) => () => execFileSync('bash', [script, 'publish', out], { cwd: root, stdio: 'pipe', env: { ...env, ...limit } });
     expect(publish({ CLIENT_SIZE_LIMIT: '100' })).toThrow(/not publishing: .* over the 100 the box's updater takes/);
     expect(existsSync(join(tmp, 'gh-calls'))).toBe(false);

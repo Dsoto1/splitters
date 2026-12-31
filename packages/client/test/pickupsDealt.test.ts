@@ -56,6 +56,7 @@ function view(m: MapDocument, rules: MatchRules) {
     scene: { value: scene },
     models: { value: models },
     camera: { value: { globalPosition: new Vector3(0, 0, 0) } },
+    seats: { value: [{ camera: { globalPosition: new Vector3(0, 0, 0) } }] },
     pickups: { value: new Map() },
     lasting: { value: { drawn: () => false, want: () => undefined } },
     setLook: { value: matchWeaponSet(rules, m) },
