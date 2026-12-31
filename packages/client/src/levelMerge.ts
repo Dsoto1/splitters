@@ -43,6 +43,38 @@ export function levelMipBias(devicePixelRatio: number, renderRatio: number): num
   return shown <= 1.5 ? 0 : Math.min(1, Math.round(Math.log2(shown / 1.5) * 100) / 100);
 }
 
+/**
+ * Grainy, shimmering seams under ceiling lamps (docs/LOOK.md, "No flicker: relief under lamps"). A lamp close under a
+ * ceiling, or beside a wall, lights it almost along the surface: every bump of the normal map gets a bright and a dark
+ * side, and seen at a slant those are finer than a pixel and crawl as you walk. So a lamp's light forgets the relief
+ * where both hold: the picture's texels are finer than a pixel along the slant (`RELIEF_FINE`, texels a pixel, from
+ * none to all), and more so the flatter the lamp's light falls (`RELIEF_GRAZED`, the same over the sine of its height
+ * over the surface). Near a wall or looking straight at it nothing changes, and the sun and sky keep all of it.
+ */
+export const RELIEF_FINE = [0.5, 2] as const;
+export const RELIEF_GRAZED = [2, 5] as const;
+
+/** How much of the relief a lamp forgets (0 none, 1 all): the shader's own sum (`lampNdl`), for the test. */
+export function reliefForgotten(texelsAPixel: number, lampSine: number): number {
+  const step = ([a, b]: readonly [number, number], x: number) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  return step(RELIEF_FINE, texelsAPixel) * step(RELIEF_GRAZED, texelsAPixel / Math.max(lampSine, 0.02));
+}
+
+const PLAIN_NDL = 'float ndl=max\\(0\\.,dot\\(vNormal,lightVectorW\\)\\);';
+const glsl = (n: number) => n.toFixed(2);
+/** The lamps' half of the shader: Babylon's two light sums (lightsFragmentFunctions) ask `lampNdl`; the sun's stays as it is. */
+export const RELIEF_CODE: Record<string, string> = {
+  '!struct lightingInfo':
+    `#ifdef LEVELRELIEF\nvec3 levelFace=vec3(0.);float levelTexels=0.;float levelFine=0.;\n` +
+    `float lampNdl(vec3 n,vec3 l){float g=dot(levelFace,l);return max(0.,mix(dot(n,l),g,levelFine*smoothstep(${glsl(RELIEF_GRAZED[0])},${glsl(RELIEF_GRAZED[1])},levelTexels/max(g,0.02))));}\n` +
+    `#else\n#define lampNdl(n,l) max(0.,dot(n,l))\n#endif\nstruct lightingInfo`,
+  [`!(\\{lightVectorW=normalize\\(-lightData\\.xyz\\);\\}\\s*)${PLAIN_NDL}`]: '$1float ndl=lightData.w==0. ? lampNdl(vNormal,lightVectorW) : max(0.,dot(vNormal,lightVectorW));',
+  [`!(lightingInfo basicSpotLighting\\([^{]*\\{lightingInfo result;\\s*)${PLAIN_NDL}`]: '$1float ndl=lampNdl(vNormal,lightVectorW);',
+};
+
 /** Merged level meshes are cut into squares this big (m): the whole level in view is a few draws, and far parts cull. */
 export const MERGE_CHUNK = 128;
 
@@ -79,8 +111,11 @@ export class LevelArrayPlugin extends MaterialPluginBase {
     /** Mip level bias of the surface lookups (`levelMipBias`): blurrier, steadier textures on a magnified low-res view. */
     private readonly mipBias = 0,
   ) {
-    super(material, 'LevelArray', 200, { LEVELARRAY: false }, true, true);
+    super(material, 'LevelArray', 200, { LEVELARRAY: false, LEVELRELIEF: false }, true, true);
   }
+
+  /** Lamps forget relief finer than a pixel (above); `?perfoff=lamprelief` keeps it all. */
+  relief = perfOn('lamprelief');
 
   override getClassName(): string {
     return 'LevelArrayPlugin';
@@ -88,6 +123,7 @@ export class LevelArrayPlugin extends MaterialPluginBase {
 
   override prepareDefines(defines: Record<string, unknown>): void {
     defines['LEVELARRAY'] = true;
+    defines['LEVELRELIEF'] = this.relief && !!this.normals;
   }
 
   override getAttributes(attributes: string[]): void {
@@ -120,7 +156,9 @@ export class LevelArrayPlugin extends MaterialPluginBase {
         CUSTOM_VERTEX_MAIN_END: 'vLevelA=levelA;\nvLevelB=levelB;',
       };
     }
+    const size = (this.normals?.getSize().width ?? 512).toFixed(1);
     return {
+      ...RELIEF_CODE,
       CUSTOM_FRAGMENT_DEFINITIONS: 'uniform highp sampler2DArray levelColors;\nuniform highp sampler2DArray levelNormals;\nvarying vec4 vLevelA;\nvarying vec4 vLevelB;',
       // Tint: the per-style material's diffuse colour.
       '!vec3 diffuseColor=vDiffuseColor\\.rgb;': 'vec3 diffuseColor=vLevelA.rgb;',
@@ -130,6 +168,7 @@ export class LevelArrayPlugin extends MaterialPluginBase {
       // chosen: a texture lookup inside a branch that differs between neighbouring pixels picks its mip level from
       // undefined derivatives (GLSL ES 3.0), which some phone GPUs show as sparkling.
       '!normalW=perturbNormal\\(TBN,TEXRD\\(bumpSampler,vBumpUV\\+uvOffset\\)\\.xyz,vBumpInfos\\.y\\);':
+        `\n#ifdef LEVELRELIEF\nlevelFace=normalW;{vec2 rx=dFdx(vBumpUV)*${size};vec2 ry=dFdy(vBumpUV)*${size};levelTexels=sqrt(max(dot(rx,rx),dot(ry,ry)));levelFine=smoothstep(${glsl(RELIEF_FINE[0])},${glsl(RELIEF_FINE[1])},levelTexels);}\n#endif\n` +
         `normalW=perturbNormal(TBN,mix(texture(levelNormals,vec3(vBumpUV+uvOffset,max(vLevelB.x,0.0))${bias}).xyz,vec3(0.5,0.5,1.0),step(vLevelB.x,-0.5)),vBumpInfos.y);`,
       // Shade lift: a share of the tint as emissive, added to the light before the colour texel multiplies it.
       '!vec3 emissiveColor=vEmissiveColor;': 'vec3 emissiveColor=vEmissiveColor+diffuseColor*vLevelB.w;',
