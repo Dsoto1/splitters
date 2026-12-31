@@ -549,7 +549,8 @@ of zombies (`sim/zombies.ts`).
   many are up at once (10 + 3 × wave, 3 more for every player after the first,
   64 at the most); the rest wait
   their turn. A wave is beaten when every zombie in it is down, then there is
-  a 12 s break.
+  a 12 s break, and everyone standing is **resupplied**: full health, full magazines, reserves topped up, grenades back
+  to the start's.
 - **The fallen** stay down until the next wave starts, then come back. When
   nobody is left standing the game is over ("Overrun on wave N") and a new
   one starts after the intermission. The HUD shows the wave, how many are
@@ -582,7 +583,7 @@ holds the rework. What follows is how it plays when it comes back.
 **It comes back as a choice of enemy, not as a mode** (Holdout; docs/design/2026-12-31-holdout.md, `sim/holdout.ts`).
 Zombies' rules can say who comes, `MatchRules.enemies`: absent, zombies; `soldiers`, everything below; `mixed`, Zombies'
 waves with soldiers among them from wave 2 (a tenth more of the wave each time, a third at most, 12 up at once, no heavies,
-each as tough as its own kind is by then, nothing resupplied). No screen offers either yet: `?offline=<map>&gamemode=core.zombies&enemies=soldiers&test=1`
+each as tough as its own kind is by then). No screen offers either yet: `?offline=<map>&gamemode=core.zombies&enemies=soldiers&test=1`
 plays them. The choice goes along to the next map and the next host (`hv` 10; an older successor goes on with zombies).
 
 Owner's request, 2026-11-29 (`shared/src/sim/horde.ts`, run by Zombies' wave director `sim/zombies.ts` with its own

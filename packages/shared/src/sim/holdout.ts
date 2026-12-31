@@ -18,8 +18,6 @@ export interface WaveKind {
   readonly soldiers: readonly NpcRole[];
   /** Who rises next in wave `n`, `soldiers` of them up now; `random` (0..1) is only asked where there is a choice. */
   role(n: number, soldiers: number, random: () => number): NpcRole;
-  /** A beaten wave gives everyone standing full health, ammo and the start's grenades. */
-  readonly resupply: boolean;
   /** The line at the end counts the side's kills too. */
   readonly tellKills: boolean;
 }
@@ -29,14 +27,14 @@ export const MIXED_SOLDIERS_MAX = 12;
 export const mixedSoldierShare = (n: number): number => (n < 2 ? 0 : Math.min(1 / 3, 0.1 * n));
 
 export const WAVE_KINDS: Record<WaveEnemies, WaveKind> = {
-  zombies: { tuning: ZOMBIE_TUNING, soldiers: [], role: () => 'zombie', resupply: false, tellKills: false },
-  soldiers: { tuning: HORDE_TUNING, soldiers: ['trooper', 'gunner', 'sniper', 'heavy'], role: (n, _up, random) => hordeRole(n, random()), resupply: true, tellKills: true },
+  zombies: { tuning: ZOMBIE_TUNING, soldiers: [], role: () => 'zombie', tellKills: false },
+  soldiers: { tuning: HORDE_TUNING, soldiers: ['trooper', 'gunner', 'sniper', 'heavy'], role: (n, _up, random) => hordeRole(n, random()), tellKills: true },
   // Zombies' waves with soldiers among them, but never the heavy with its launcher (hordeRole has it from wave 4).
   mixed: {
     tuning: ZOMBIE_TUNING,
     soldiers: ['trooper', 'gunner', 'sniper'],
     role: (n, up, random) => (up < MIXED_SOLDIERS_MAX && random() < mixedSoldierShare(n) ? hordeRole(Math.min(n, 3), random()) : 'zombie'),
-    resupply: false,
+   
     tellKills: false,
   },
 };

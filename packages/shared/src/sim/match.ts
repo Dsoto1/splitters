@@ -1734,9 +1734,7 @@ export class Match {
           const c = this.slots[slot];
           if (c && !c.alive) this.spawn(c);
         },
-        cleared: () => {
-          if (kind.resupply) this.resupplySide();
-        },
+        cleared: () => this.resupplySide(),
         emit: (ev) => this.pendingEvents.push(ev),
         defeat: () => this.endRound(null, 'defeat'),
         random: () => this.rng(),

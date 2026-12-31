@@ -42,8 +42,24 @@ describe('holdout', () => {
     expect([WAVE_KINDS.zombies.tuning.inWave(5, 4), WAVE_KINDS.zombies.tuning.firstBreak, WAVE_KINDS.zombies.tuning.breakSeconds]).toEqual([zombiesInWave(5, 4), 8, 12]);
     expect([WAVE_KINDS.soldiers.tuning.inWave(5, 4), WAVE_KINDS.soldiers.tuning.firstBreak, WAVE_KINDS.soldiers.tuning.breakSeconds]).toEqual([hordeInWave(5, 4), 10, 15]);
     expect([waveToughness('zombie', 6), waveToughness('sniper', 6)]).toEqual([zombieToughness(6), hordeToughness(6)]);
-    expect([WAVE_KINDS.zombies.resupply, WAVE_KINDS.soldiers.resupply, WAVE_KINDS.mixed.resupply]).toEqual([false, true, false]);
   });
+
+  it('a beaten wave makes everyone standing whole again, whoever came in it', () => {
+    for (const enemies of [undefined, 'soldiers', 'mixed'] as const) {
+      const m = new Match(sandgate(), { ...ZOMBIES, ...(enemies && { enemies }) }, 5);
+      const ann = m.addHuman('Ann')!;
+      ann.invulnerable = true;
+      const said: string[] = [];
+      for (let t = 0; t < 120 * TICK_RATE && !said.length; t++) {
+        for (const e of m.step()) if (e.e === 'msg' && /^Resupplied/.test(e.text)) said.push(e.text);
+        if (said.length) break;
+        ann.health = 40;
+        for (const w of ann.weapons.values()) w.mag = 1;
+        for (const c of m.actors()) if (c.npc && c.alive) (m as unknown as { kill(c: unknown, by: unknown, w: string): void }).kill(c, ann, 'core.rifle');
+      }
+      expect([enemies, said.length, ann.health, [...ann.weapons.values()].every((w) => w.mag === w.def.magazine)]).toEqual([enemies, 1, ann.maxHealth, true]);
+    }
+  }, 120_000);
 
   it('mixed: no soldiers in wave 1, up to a third of a later wave, no heavies, and never more than its most at once', () => {
     let i = 0;

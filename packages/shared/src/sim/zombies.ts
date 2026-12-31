@@ -24,7 +24,7 @@ export interface ZombieHost {
   sees(a: Vec3, b: Vec3): boolean;
   /** Raise one of wave `wave` at a spot, as tough as its kind is by then (sim/holdout.ts); returns its actor ID (or null when it couldn't be placed). */
   spawnZombie(pos: Vec3, wave: number): number | null;
-  /** A wave cleared (Horde: everyone standing is resupplied). */
+  /** A wave cleared: everyone standing is resupplied. */
   cleared?(wave: number): void;
   /** Where a living zombie is; null once it is down. */
   zombieAt(id: number): Vec3 | null;
