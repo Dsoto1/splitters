@@ -54,6 +54,8 @@ const OPEN = {
   'kit.seat.pew_rows': 10, // the kneeler, which one steps over
   'kit.seat.pew_pair': 10, // the kneeler
   'kit.seat.pew_pair_long': 10, // the kneeler
+  'kit.motor.crawler_crane': 25, // the boom, its ropes and its hook, 2.6 m up and higher: free of boxes as the old crane's were
+  'kit.motor.landing_craft': 11, // undersides a hand off the ground, thin benches: 1.8 % of the shots pass that the old craft stopped
   'kit.pipe.glass': 18, // the glass
   'kit.pipe.coolant': 27, // brackets: 0.7 % of the shots pass
   'kit.pipe.junction': 33, // brackets: 3 % of the shots pass
