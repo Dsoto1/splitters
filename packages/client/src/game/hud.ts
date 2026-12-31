@@ -71,6 +71,8 @@ const HAZARD_DEATHS: Record<string, string> = {
 };
 /** What the banner says while you are down, by mode (the round modes and Breakthrough: modeHud.ts sets it). */
 export const waitLabelOf = (mode: string): string => (mode === 'core.zombies' || mode === 'core.horde' ? 'Down: back at the next wave' : 'Respawning…');
+/** Whole seconds as m:ss (how long somebody stood, on the board). */
+const stood = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 /** In the modes of rounds. */
 export const OUT_THIS_ROUND = 'Out until the next round';
 /** The same for whoever came in during the round and has had no body yet. */
@@ -298,7 +300,7 @@ export class Hud {
   /** The match's mode, for the scoreboard: its objective column, and co-op as one list. */
   setBoardMode(mode: string): void {
     this.killsCol = killsColumn(mode);
-    this.objLabel = mode === 'core.ctf' || mode === 'core.forts' ? 'Caps' : mode === 'core.bomb' ? 'Bomb' : mode === 'core.hostage' ? 'Saves' : mode === 'core.breakthrough' ? 'Obj' : mode === 'core.lastman' ? 'Won' : null;
+    this.objLabel = mode === 'core.ctf' || mode === 'core.forts' ? 'Caps' : mode === 'core.bomb' ? 'Bomb' : mode === 'core.hostage' ? 'Saves' : mode === 'core.breakthrough' ? 'Obj' : mode === 'core.lastman' ? 'Won' : mode === 'turned' ? 'Stood' : null;
     this.coop = mode === 'core.coop' || mode === 'core.zombies' || mode === 'core.horde';
   }
 
@@ -2097,7 +2099,7 @@ export class Hud {
         k: s.k,
         a: s.a ?? 0,
         d: s.d,
-        obj: this.objLabel ? String(s.o ?? 0) : '',
+        obj: this.objLabel === 'Stood' ? stood(s.o ?? 0) : this.objLabel ? String(s.o ?? 0) : '',
         ping: p?.bot ? '–' : ping === undefined ? '' : String(ping),
         ...(squads ? { pts: String(s.p ?? 0) } : {}),
         leader: this.leaders.has(s.s),
@@ -2106,7 +2108,7 @@ export class Hud {
         ...(who !== 'bot' ? { hl: who, ...(tag ? { tag } : {}) } : {}),
       };
     };
-    const sorted = [...scores].sort((a, b) => (this.objLabel === 'Won' ? (b.o ?? 0) - (a.o ?? 0) : 0) || b.k - a.k || (b.o ?? 0) - (a.o ?? 0) || (b.a ?? 0) - (a.a ?? 0) || a.d - b.d || a.s - b.s);
+    const sorted = [...scores].sort((a, b) => (this.objLabel === 'Won' || this.objLabel === 'Stood' ? (b.o ?? 0) - (a.o ?? 0) : 0) || b.k - a.k || (b.o ?? 0) - (a.o ?? 0) || (b.a ?? 0) - (a.a ?? 0) || a.d - b.d || a.s - b.s);
     const clock = this.timer.textContent ? ` · ${this.timer.textContent} left` : '';
     const watching = [...this.roster.values()].filter((p) => p.sp).map((p) => p.name);
     const spectators = watching.length ? `Spectating: ${watching.join(', ')}` : '';

@@ -100,7 +100,8 @@ import {
   OBJECTIVE_STATES,
   mapFactions,
   mapTeams,
-  isTeamMode,
+  hasSides,
+  turnedOn,
   MODE_LABELS,
   NPC_ID_BASE,
   matchRankPoints,
@@ -1004,7 +1005,7 @@ export class GameSession {
     const short = (this.rules?.scoreLimit ?? 0) - 1;
     const rounds = mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage';
     a.mode({ overtime: !!md?.ft, wave: md?.zb ? md.zb[2] <= 0 : null, deciding: rounds && short > 0 && !!md && md.ts.length > 1 && md.ts.every((n) => n === short) }, now);
-    if (!mode || mode === 'core.coop' || mode === 'core.zombies' || mode === 'core.horde') return;
+    if (!mode || this.allied) return;
     a.clock(timeLeft, now);
     // (Rounds win it: the most kills are no lead.)
     if (mode === 'core.lastman') return;
@@ -2338,7 +2339,7 @@ export class GameSession {
   /** Who you may watch and whether the free camera is yours (spectatorCam.ts spectateRule). */
   private spectateRule(): SpectateRule {
     const local = this.opts.transport instanceof LocalTransport;
-    return spectateRule({ teamMode: !!this.rules && isTeamMode(this.rules.mode), pureSpectator: this.spectator, offline: local, runsMatch: local || this.hostState !== null });
+    return spectateRule({ teamMode: !!this.rules && hasSides(this.rules), pureSpectator: this.spectator, offline: local, runsMatch: local || this.hostState !== null });
   }
 
   /** Leave: when friends play in this hosted match, it ends for them too, so ask first. */
@@ -3367,7 +3368,7 @@ export class GameSession {
           if (this.lastRoster) this.hostPanel.setPeople(this.peopleIn(this.lastRoster), this.teamPeople(this.lastRoster));
         }
         // Options → Accessibility → Colour vision: the teams' colours as this player sees them (colourVision.ts).
-        const teams = isTeamMode(msg.rules.mode) ? visionTeams(matchTeams(loaded.map, msg.rules)) : null;
+        const teams = hasSides(msg.rules) ? visionTeams(matchTeams(loaded.map, msg.rules)) : null;
         this.teamIds = teams?.map((t) => t.id) ?? null;
         // Teams playing as one of the owner's identities wear its emblem as their symbol, its tag where space is tight.
         setTeamEmblems(teams ? msg.rules.teamEmblems : null);
@@ -3379,10 +3380,10 @@ export class GameSession {
         this.hud.switchTeam.pending = -1;
         this.teamsLocked = false;
         this.drawTeamButton();
-        this.hud.setBoardMode(msg.rules.mode);
+        this.hud.setBoardMode(turnedOn(msg.rules) ? 'turned' : msg.rules.mode);
         this.hud.setModeLabel(modeTitle(msg.rules));
         for (const h of [this.hud, ...this.others.map((o) => o.seat.hud)]) h.waitLabel = waitLabelOf(msg.rules.mode);
-        this.view.keepBodies = msg.rules.mode === 'core.zombies' || msg.rules.mode === 'core.horde';
+        this.view.keepBodies = waveEnemies(msg.rules) !== null;
         // Classes: the class screen opens as you join (and whenever you're down).
         this.classesOn = classesInPlay(msg.rules);
         this.input.classCount = this.classesOn ? CLASS_IDS.length : 0;
@@ -3487,7 +3488,7 @@ export class GameSession {
           this.matchFinds = [];
         }
         if (msg.rules.mode === 'core.lastman') this.modeHud = new ModeHud(this.hud, this.view, loaded.map, [], msg.rules.mode, () => this.slot, null, () => this.rules?.scoreLimit ?? 0);
-        else if (teams && (msg.rules.mode === 'core.ctf' || msg.rules.mode === 'core.forts' || msg.rules.mode === 'core.koth' || msg.rules.mode === 'core.elim' || msg.rules.mode === 'core.bomb' || msg.rules.mode === 'core.hostage' || msg.rules.mode === 'core.breakthrough')) this.modeHud = new ModeHud(this.hud, this.view, loaded.map, teams, msg.rules.mode, () => this.slot);
+        else if (teams && (turnedOn(msg.rules) || msg.rules.mode === 'core.ctf' || msg.rules.mode === 'core.forts' || msg.rules.mode === 'core.koth' || msg.rules.mode === 'core.elim' || msg.rules.mode === 'core.bomb' || msg.rules.mode === 'core.hostage' || msg.rules.mode === 'core.breakthrough')) this.modeHud = new ModeHud(this.hud, this.view, loaded.map, teams, msg.rules.mode, () => this.slot);
         if (this.modeHud) {
           this.modeHud.onHillHeld = (ours) => this.sfx.hillHeld(ours);
           this.modeHud.onHillContested = () => this.sfx.hillContested();
@@ -4354,7 +4355,7 @@ export class GameSession {
         if (this.rules && msg.rules.mode === this.rules.mode) {
           const before = this.map ? weaponSetInPlay(this.rules, this.map)?.id : undefined;
           this.rules = msg.rules;
-          this.view.keepBodies = msg.rules.mode === 'core.zombies' || msg.rules.mode === 'core.horde';
+          this.view.keepBodies = waveEnemies(msg.rules) !== null;
           // Another weapon set: its guns load now, before a pickup or your next life shows one mid-fight, and grenades
           // wear its looks from now on.
           if (this.map && weaponSetInPlay(msg.rules, this.map)?.id !== before) {
@@ -4867,7 +4868,7 @@ export class GameSession {
       quarter: () => this.quarter,
       spectateRule: (pureSpectator) => {
         const local = this.opts.transport instanceof LocalTransport;
-        return spectateRule({ teamMode: !!this.rules && isTeamMode(this.rules.mode), pureSpectator, offline: local, runsMatch: local || this.hostState !== null });
+        return spectateRule({ teamMode: !!this.rules && hasSides(this.rules), pureSpectator, offline: local, runsMatch: local || this.hostState !== null });
       },
     };
     this.others = boxes.map((box, k) => new SeatPlayer(k + 1, host, box, pads[k + 1]!));
@@ -5195,7 +5196,7 @@ export class GameSession {
 
   /** Everyone on one side against NPCs (co-op missions and Zombies). */
   private get allied(): boolean {
-    return this.rules?.mode === 'core.coop' || this.rules?.mode === 'core.zombies' || this.rules?.mode === 'core.horde';
+    return this.rules?.mode === 'core.coop' || (this.rules?.mode === 'core.zombies' && !turnedOn(this.rules)) || this.rules?.mode === 'core.horde';
   }
 
   /**

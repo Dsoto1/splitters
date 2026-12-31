@@ -50,6 +50,12 @@ export const MODE_LABELS: Record<GameMode, string> = {
 /** Modes played in teams (factions from mapTeams). */
 export const isTeamMode = (mode: string): boolean => mode === 'core.tdm' || mode === 'core.ctf' || mode === 'core.koth' || mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage' || mode === 'core.breakthrough' || mode === 'core.forts';
 
+/** Holdout where the fallen turn (MatchRules.fall; sim/modes/turned.ts): the living against those they lose, not waves. */
+export const turnedOn = (rules: Pick<MatchRules, 'mode' | 'fall'>): boolean => rules.mode === 'core.zombies' && rules.fall === 'turn';
+
+/** Does a match with these rules have sides (Match.teams)? Its mode's teams, or the living and the turned. */
+export const hasSides = (rules: Pick<MatchRules, 'mode' | 'fall'>): boolean => isTeamMode(rules.mode) || turnedOn(rules);
+
 /** Modes that are always exactly two teams (attack/defend, or one flag each). */
 export const isTwoTeamMode = (mode: string): boolean => mode === 'core.ctf' || mode === 'core.forts' || mode === 'core.bomb' || mode === 'core.hostage' || mode === 'core.breakthrough';
 
@@ -199,6 +205,8 @@ export interface MatchRules extends CombatRules {
   weapons?: 'normal' | 'spears' | 'discs';
   /** The waves of `core.zombies` (sim/holdout.ts): who comes. Absent (or from an older host): zombies. */
   enemies?: 'soldiers' | 'mixed';
+  /** `core.zombies`, when you fall: 'turn', you rise against those still living (sim/modes/turned.ts), and there are no waves. Absent: you wait for the next wave. */
+  fall?: 'turn';
   /** Classes (sim/classes.ts): everyone picks a class with its own loadout, health, speed and ability. */
   classes?: boolean;
   /** Classes: most players per team (all players in free-for-all) in any one class; 0 or absent = no limit. */

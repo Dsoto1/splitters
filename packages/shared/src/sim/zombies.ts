@@ -11,11 +11,15 @@ import { PLAYER, TICK_RATE } from './constants.ts';
  * nobody is left standing; the score is the wave reached.
  */
 
-/** What the director needs from the match. */
-export interface ZombieHost {
+/** A player those who rise come for. */
+export interface Prey {
+  pos: Vec3;
+  eye: Vec3;
+}
+
+/** What raising enemies out of sight, and noticing the lost among them, needs from the match (the waves', sim/modes/turned.ts's). */
+export interface RiseHost {
   readonly tick: number;
-  /** Every player and Player Bot, alive or not. */
-  players(): readonly { slot: number; alive: boolean; pos: Vec3; eye: Vec3; bot: boolean }[];
   /** Where zombies may come from: the map's NPC spawners first, then its spawn points, then open floor. */
   spawnSpots(): readonly Vec3[];
   /** Can one that rises here get to the players (Match.inPlay)? Asked for the place picked only. */
@@ -24,8 +28,6 @@ export interface ZombieHost {
   sees(a: Vec3, b: Vec3): boolean;
   /** Raise one of wave `wave` at a spot, as tough as its kind is by then (sim/holdout.ts); returns its actor ID (or null when it couldn't be placed). */
   spawnZombie(pos: Vec3, wave: number): number | null;
-  /** A wave cleared: everyone standing is resupplied. */
-  cleared?(wave: number): void;
   /** Where a living zombie is; null once it is down. */
   zombieAt(id: number): Vec3 | null;
   /**
@@ -35,12 +37,20 @@ export interface ZombieHost {
   fighting?(id: number): boolean;
   /** Take one that got lost off the field, with no kill for anybody. */
   takeAway(id: number): void;
+  random(): number;
+}
+
+/** What the director needs from the match. */
+export interface ZombieHost extends RiseHost {
+  /** Every player and Player Bot, alive or not. */
+  players(): readonly { slot: number; alive: boolean; pos: Vec3; eye: Vec3; bot: boolean }[];
+  /** A wave cleared: everyone standing is resupplied. */
+  cleared?(wave: number): void;
   /** Bring a fallen player back. */
   revive(slot: number): void;
   emit(ev: GameEvent): void;
   /** Everyone is down: the round ends in defeat. */
   defeat(): void;
-  random(): number;
 }
 
 /** Seconds before the first wave, and between waves. */
@@ -118,14 +128,71 @@ export const ZOMBIE_TUNING: WaveTuning = {
 /** How far a place is from the nearest of these players (a floor up or down counts double). */
 const nearest = (players: readonly { pos: Vec3 }[], s: Vec3): number => Math.min(...players.map((p) => horizontalDistance(p.pos, s) + Math.abs(p.pos.y - s.y) * 2));
 
+const inSight = (host: RiseHost, players: readonly Prey[], p: Vec3): boolean => players.some((x) => host.sees(x.eye, { x: p.x, y: p.y + PLAYER.eyeHeight, z: p.z }));
+
+/** Those up, by actor ID: how near each has come to a player, and since when no nearer. */
+export type Risen = Map<number, { near: number; since: number }>;
+
+/** Once a second: takes the lost among `up` (ZOMBIE_LOST_SECONDS) off the field, and says who they were. */
+export function takeLost(host: RiseHost, up: Risen, players: readonly Prey[]): number[] {
+  const lost: number[] = [];
+  if (!players.length) return lost;
+  const tick = host.tick;
+  for (const [id, z] of up) {
+    const at = host.zombieAt(id)!;
+    const near = nearest(players, at);
+    const by = players.some((p) => horizontalDistance(p.pos, at) < SPAWN_CLEAR && Math.abs(p.pos.y - at.y) < SAME_FLOOR);
+    if (near < z.near - 1 || host.fighting?.(id)) Object.assign(z, { near: Math.min(z.near, near), since: tick });
+    else if (by) z.since += TICK_RATE / 2;
+    if (tick - z.since < ZOMBIE_LOST_SECONDS * TICK_RATE) continue;
+    if (inSight(host, players, at)) Object.assign(z, { near, since: tick });
+    else {
+      host.takeAway(id);
+      lost.push(id);
+    }
+  }
+  return lost;
+}
+
+/**
+ * Where one rises: somewhere out of sight, not too close and not too far: a random pick among
+ * the good spots, else the farthest spot that is at least out of sight, else
+ * the farthest one. Only a spot in play; with none there, any.
+ */
+export function risePlace(host: RiseHost, players: readonly Prey[]): Vec3 | null {
+  const spots = host.spawnSpots();
+  if (!spots.length) return null;
+  // One by one, so only the places drawn are asked about.
+  const draw = (from: Vec3[]): Vec3 | null => {
+    while (from.length) {
+      const i = Math.floor(host.random() * from.length);
+      const s = from[i]!;
+      if (host.inPlay(s)) return s;
+      from[i] = from[from.length - 1]!;
+      from.pop();
+    }
+    return null;
+  };
+  if (!players.length) return draw([...spots]) ?? spots[0]!;
+  const near = (s: Vec3) => nearest(players, s);
+  const hidden = (s: Vec3) => !inSight(host, players, s);
+  const good = spots.filter((s) => {
+    const d = near(s);
+    return d >= SPAWN_CLEAR && d <= SPAWN_REACH && hidden(s);
+  });
+  const at = draw(good);
+  if (at) return at;
+  const byDistance = [...spots].sort((a, b) => near(b) - near(a));
+  return byDistance.find((s) => near(s) >= SPAWN_CLEAR && hidden(s) && host.inPlay(s)) ?? byDistance.find((s) => host.inPlay(s)) ?? byDistance[0]!;
+}
+
 export class ZombieSurvival {
   wave = 0;
   /** Best wave reached in this match (kept across games). */
   best = 0;
   private phase: 'break' | 'wave' = 'break';
   private toSpawn = 0;
-  /** Those up: how near each has come to a player, and since when no nearer. */
-  private readonly alive = new Map<number, { near: number; since: number }>();
+  private readonly alive: Risen = new Map();
   private breakUntil: number;
   private nextSpawn = 0;
   private over = false;
@@ -189,7 +256,7 @@ export class ZombieSurvival {
     if (tick % TICK_RATE === 0) this.findLost(players.filter((p) => p.alive));
     // Raise zombies up to the cap, a second or two apart (faster in later waves).
     if (this.toSpawn > 0 && this.alive.size < this.tuning.cap(this.wave, zombieHeadcount(players)) && tick >= this.nextSpawn) {
-      const at = this.pickSpot(players.filter((p) => p.alive));
+      const at = risePlace(this.host, players.filter((p) => p.alive));
       if (at) {
         const id = this.host.spawnZombie(at, this.wave);
         if (id !== null) {
@@ -202,27 +269,11 @@ export class ZombieSurvival {
   }
 
   /** Once a second: whoever is lost (ZOMBIE_LOST_SECONDS) goes back among those still to rise. */
-  private findLost(players: readonly { pos: Vec3; eye: Vec3 }[]): void {
-    if (!players.length) return;
-    const tick = this.host.tick;
-    for (const [id, z] of this.alive) {
-      const at = this.host.zombieAt(id)!;
-      const near = nearest(players, at);
-      const by = players.some((p) => horizontalDistance(p.pos, at) < SPAWN_CLEAR && Math.abs(p.pos.y - at.y) < SAME_FLOOR);
-      if (near < z.near - 1 || this.host.fighting?.(id)) Object.assign(z, { near: Math.min(z.near, near), since: tick });
-      else if (by) z.since += TICK_RATE / 2;
-      if (tick - z.since < ZOMBIE_LOST_SECONDS * TICK_RATE) continue;
-      if (this.inSight(players, at)) Object.assign(z, { near, since: tick });
-      else {
-        this.host.takeAway(id);
-        this.alive.delete(id);
-        this.toSpawn++;
-      }
+  private findLost(players: readonly Prey[]): void {
+    for (const id of takeLost(this.host, this.alive, players)) {
+      this.alive.delete(id);
+      this.toSpawn++;
     }
-  }
-
-  private inSight(players: readonly { eye: Vec3 }[], p: Vec3): boolean {
-    return players.some((x) => this.host.sees(x.eye, { x: p.x, y: p.y + PLAYER.eyeHeight, z: p.z }));
   }
 
   private startWave(players: number): void {
@@ -234,38 +285,6 @@ export class ZombieSurvival {
     for (const p of this.host.players()) if (!p.alive) this.host.revive(p.slot);
     this.host.emit({ e: 'msg', text: `Wave ${this.wave}`, secs: 3 });
     this.host.emit({ e: 'cue', cue: 'alarm' });
-  }
-
-  /**
-   * Somewhere out of sight, not too close and not too far: a random pick among
-   * the good spots, else the farthest spot that is at least out of sight, else
-   * the farthest one. Only a spot in play; with none there, any.
-   */
-  private pickSpot(players: readonly { pos: Vec3; eye: Vec3 }[]): Vec3 | null {
-    const spots = this.host.spawnSpots();
-    if (!spots.length) return null;
-    // One by one, so only the places drawn are asked about.
-    const draw = (from: Vec3[]): Vec3 | null => {
-      while (from.length) {
-        const i = Math.floor(this.host.random() * from.length);
-        const s = from[i]!;
-        if (this.host.inPlay(s)) return s;
-        from[i] = from[from.length - 1]!;
-        from.pop();
-      }
-      return null;
-    };
-    if (!players.length) return draw([...spots]) ?? spots[0]!;
-    const near = (s: Vec3) => nearest(players, s);
-    const hidden = (s: Vec3) => !this.inSight(players, s);
-    const good = spots.filter((s) => {
-      const d = near(s);
-      return d >= SPAWN_CLEAR && d <= SPAWN_REACH && hidden(s);
-    });
-    const at = draw(good);
-    if (at) return at;
-    const byDistance = [...spots].sort((a, b) => near(b) - near(a));
-    return byDistance.find((s) => near(s) >= SPAWN_CLEAR && hidden(s) && this.host.inPlay(s)) ?? byDistance.find((s) => this.host.inPlay(s)) ?? byDistance[0]!;
   }
 
   /** [wave, zombies left, seconds to the next wave, best wave]. */
