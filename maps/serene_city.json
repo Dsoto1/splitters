@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 66,
+  "formatVersion": 83,
   "metadata": {
     "id": "serene_city",
     "name": "Serene City",
@@ -35,11 +35,11 @@
     },
     "release": {
       "mapId": "m_kayba6lcrtjqmjy7",
-      "versionId": "v_zxkjao6s6fk3e3dk",
-      "revision": 3,
-      "contentHash": "sha256:bc219a4e2e965257426b74711a4e5fd97f1acc674c2b4f2d00c8806c17a31ee2",
-      "schemaVersion": 66,
-      "releasedAt": "2026-12-10T00:21:42.286Z"
+      "versionId": "v_dpxndbd6mrhvppmw",
+      "revision": 4,
+      "contentHash": "sha256:d6674c8661eab88b80110497109822319e0b97a5b000cbd5514a93633aad2e66",
+      "schemaVersion": 83,
+      "releasedAt": "2026-12-30T20:27:20.846Z"
     },
     "category": "future"
   },
@@ -7016,7 +7016,11 @@
       "yaw": 0,
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false,
+      "style": "gym",
+      "parts": {
+        "finish": "grey"
+      }
     },
     {
       "id": "prop_317",

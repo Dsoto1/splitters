@@ -1,0 +1,23 @@
+import { readFileSync } from 'node:fs'; const W='<tree>';
+const S:any=await import(W+'/packages/shared/src/index.ts'); const M:any=await import(W+'/packages/shared/src/match.ts'); await S.initPhysics(); await M.initNavigation();
+const map=S.loadMap(JSON.parse(readFileSync(W+'/maps/st_johns.json','utf8'))).map; for(const e of map.entities) if(e.kind==='door') e.auto=false;
+const doors=map.entities.map((e:any,i:number)=>({e,i})).filter((x:any)=>x.e.kind==='door');
+const m:any=new M.Match(map,{...S.DEFAULT_ELIM_RULES,startingWeapons:['core.knife'],startingGrenades:0,timeLimitSeconds:0},3); const team=m.mode.host.teams[0].id;
+for(let i=0;i<8;i++) m.addBot('b'+i,S.CORE_BOT_PROFILES[i%S.CORE_BOT_PROFILES.length],S.BOT_DIFFICULTIES.normal,true,{team});
+const bots=m.combatants(); let goal=new Map<any,any>(); m.mode.botGoal=(c:any)=>({pos:goal.get(c?.slot??c)??{x:0,y:0,z:0},radius:1,push:true});
+for(let t=0;t<30&&bots.some((c:any)=>!c.alive);t++) m.step();
+const sc=m.scenario; let ok=0; const bad:string[]=[]; let worst=0;
+for(const {e,i} of doors){ const d=sc.doors.get(i); d.open=0;d.target=0; 
+ const N=[Math.sin(e.yaw),Math.cos(e.yaw)], A=[Math.cos(e.yaw),-Math.sin(e.yaw)]; const P=(n:number,a:number)=>({x:e.position[0]+N[0]*n+A[0]*a,y:e.position[1]+.05,z:e.position[2]+N[1]*n+A[1]*a});
+ const reach=(a:any,b:any)=>{const p=m.nav.findPath(a,b); if(!p?.length) return Infinity; let L=0; for(let k=1;k<p.length;k++)L+=Math.hypot(p[k].x-p[k-1].x,p[k].z-p[k-1].z); const q=p.at(-1); return Math.hypot(q.x-b.x,q.z-b.z)<1&&Math.abs(q.y-b.y)<1.5?L:Infinity;};
+ // where four can stand on each side and walk straight through
+ const side=(s:number)=>{const o:any[]=[];for(const n of [1.8,2.4,3,3.6,4.2]) for(const a of [0,-.6,.6,-1.2,1.2]){const p=P(s*n,a); const L=reach(p,P(-s*1.6,0)); const q=m.nav.findPath(p,P(-s*1.6,0)); if(L<n+3.2&&q) o.push({...q[0]});if(o.length>=4) return o;} return o;};
+ const [f,b]=[side(1),side(-1)]; if(!f.length&&!b.length){bad.push(`${e.id} ${e.style}: no way through it for a bot`);continue;}
+ const starts=[...f.map(p=>[p,-1]),...b.map(p=>[p,1])] as [any,number][]; goal=new Map(); const act:any[]=[];
+ bots.forEach((c:any,k:number)=>{ const s=starts[k]; c.alive=true; c.health=100; if(!s){Object.assign(c.move.pos,{x:0,y:0.1,z:-100+k});goal.set(c.slot,{x:0,y:0.1,z:-100+k});return;} Object.assign(c.move.pos,s[0]); c.move.vel&&Object.assign(c.move.vel,{x:0,y:0,z:0}); goal.set(c.slot,P(s[1]*3.2,0)); act.push([c,s[1]]); });
+ let opened=0,shut=0; const thru=new Set(); let last=0; const still=new Map(); let stood=0;
+ for(let t=1;t<=12*S.TICK_RATE&&thru.size<act.length;t++){ for(const ev of m.step()) if(ev.e==='door'&&(ev.i===undefined||ev.i===i||ev.d===i)) ev.open?opened++:shut++;
+  for(const [c,s] of act){ if(!c.alive){continue;} const p=c.move.pos; const n=(p.x-e.position[0])*N[0]+(p.z-e.position[2])*N[1]; if(!thru.has(c.slot)&&n*s>.6){thru.add(c.slot);last=t/S.TICK_RATE;} const w=still.get(c.slot); if(!thru.has(c.slot)&&w&&Math.hypot(p.x-w.x,p.z-w.z)<.25){stood=Math.max(stood,(t-w.t)/S.TICK_RATE);} else still.set(c.slot,{x:p.x,z:p.z,t}); } }
+ worst=Math.max(worst,stood); const line=`${e.id} ${e.style??'sliding'}: ${f.length}+${b.length} sent, ${thru.size} through in ${last.toFixed(1)} s, opened ${opened} shut ${shut}, longest stand ${stood.toFixed(1)} s`; console.log(line); if(thru.size===act.length&&shut===0) ok++; else bad.push(line);
+}
+console.log('ok',ok,'of',doors.length,'longest stand',worst.toFixed(1)); bad.forEach(b=>console.log('BAD',b)); process.exit(0);

@@ -1,0 +1,40 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1168. The house at (58, 124): laying its brick walk into the ground had raised a wedge of lawn over the porch's paving, in front of the door. The walk lies on the lawn as it is now, the same way and width"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_0e638b7kov",
+   "point": "last",
+   "what": "the walk taken up"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_0e638b7kov",
+   "point": "last"
+  },
+  {
+   "op": "path",
+   "style": "brick",
+   "width": 1.8,
+   "lay": false,
+   "points": [
+    [
+     58,
+     121.7
+    ],
+    [
+     58,
+     106
+    ],
+    [
+     58,
+     89.9
+    ]
+   ],
+   "what": "and laid on top of the ground"
+  }
+ ]
+}

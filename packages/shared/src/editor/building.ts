@@ -409,6 +409,10 @@ export function canonicalEdgeKey(bays: ReadonlySet<string>, e: GridEdge): string
 export const edgeStyleOf = (e: BuildingEdge): { style: BuildingEdgeStyle; corner: boolean } => (typeof e === 'string' ? { style: e, corner: false } : { style: e.style, corner: e.anchor === 'corner' });
 /** (v66) The door set on an edge's card (its kind, lock, how it opens), if any. */
 export const edgeDoorOf = (e: BuildingEdge | undefined): BuildingDoor | undefined => (e && typeof e === 'object' ? e.door : undefined);
+/** What a new doorway's door is told: opened and shut by hand. (A doorway that says nothing opens as one walks up: all there were before 2026-12-30.) */
+export const HAND_DOOR: BuildingDoor = { press: true };
+/** Whether a doorway's door is just that: nothing chosen for it. */
+export const isPlainDoor = (d: BuildingDoor | undefined): boolean => !!d && d.press === true && Object.keys(d).length === 1;
 /** An edge's choice from its style, anchor and door: the plain style id when it has neither. */
 export function edgeChoice(style: BuildingEdgeStyle, corner: boolean, door?: BuildingDoor): BuildingEdge {
   const d = door && Object.keys(door).length ? door : undefined;

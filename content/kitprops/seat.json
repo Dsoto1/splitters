@@ -794,6 +794,61 @@
           }
         }
       ]
+    },
+    {
+      "id": "kit.seat.tiers_round",
+      "displayName": "Round Stone Tiers (30° section)",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (30 December 2026, the owner: seating bent round a fountain): three plain stone tiers to sit on, a slice of 30 degrees of a ring. The front of the first tier lies 6.6 m from the ring's centre, which is 7.61 m before the middle of the piece (+z, the way one sits looking); each tier is 75 cm deep and 40 cm high. Sections side by side, each turned 30 degrees round the same centre, meet without a gap, twelve make a full ring, and each closes its own ends."
+      },
+      "size": [
+        4.581,
+        1.2,
+        2.475
+      ],
+      "bounds": "within",
+      "surface": "stone",
+      "detail": "stone",
+      "generator": {
+        "kind": "roundtiers",
+        "at": 7.6125,
+        "from": 6.6,
+        "deep": 0.75,
+        "high": 0.4,
+        "count": 3,
+        "turn": 30
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 22
+        },
+        {
+          "distance": 70
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "grey",
+          "seed": 71451,
+          "look": {
+            "stone": "#b9b3a5"
+          }
+        },
+        {
+          "index": 1,
+          "name": "limestone",
+          "seed": 71452,
+          "look": {
+            "stone": "#c9c1ae"
+          }
+        }
+      ]
     }
   ]
 }

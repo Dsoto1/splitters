@@ -105,6 +105,17 @@ export function lastPadIndex(): number | null {
   return lastPad;
 }
 
+/** Each listener hears it; one that fails is reported as any error on the page, and the controllers go on being read. */
+function tell(listeners: ReadonlySet<(value: number, pad: number) => void>, value: number, pad: number): void {
+  for (const f of listeners) {
+    try {
+      f(value, pad);
+    } catch (e) {
+      reportError(e);
+    }
+  }
+}
+
 function poll(): void {
   const now = performance.now();
   const dt = Math.min(0.1, lastPoll ? (now - lastPoll) / 1000 : 0);
@@ -121,18 +132,19 @@ function poll(): void {
       setMode('pad');
       lastPad = pad.index;
     }
-    down.forEach((d, i) => {
-      if (d && !st.prev[i] && !(i >= PAD.up && i <= PAD.right)) for (const f of padListeners) f(i, pad.index);
-    });
+    const was = st.prev;
     st.prev = down;
+    down.forEach((d, i) => {
+      if (d && !was[i] && !(i >= PAD.up && i <= PAD.right)) tell(padListeners, i, pad.index);
+    });
     // The d-pad, else the left stick: one direction, repeating while held.
     const pressed = (b: number) => !!down[b];
     const dir: Dir | null = pressed(PAD.up) ? 'up' : pressed(PAD.down) ? 'down' : pressed(PAD.left) ? 'left' : pressed(PAD.right) ? 'right' : stickDir(pad.axes[0] ?? 0, pad.axes[1] ?? 0);
     const step = st.held.update(dir, now);
-    if (step) for (const f of padListeners) f(DIR_BUTTON[step], pad.index);
+    if (step) tell(padListeners, DIR_BUTTON[step], pad.index);
     // The right stick scrolls.
     const px = scrollStep(pad.axes[3] ?? 0, dt);
-    if (px) for (const f of scrollListeners) f(px, pad.index);
+    if (px) tell(scrollListeners, px, pad.index);
   }
   // A pad gone forgets what it held (one back at that index starts fresh).
   for (const i of [...pads.keys()]) if (!seen.has(i)) pads.delete(i);

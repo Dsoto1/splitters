@@ -191,7 +191,7 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 #menu .tt-design .d-tab small { margin-left: calc(var(--u) * 8); font: inherit; color: var(--d-cyan); }
 #menu .tt-design .d-tab.on { color: var(--d-cyan); background: linear-gradient(180deg, var(--d-navy), #0b2837); }
 #menu .tt-design .d-tab.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--u) * 3); background: var(--d-cyan); }
-#menu .tt-design .d-body { display: block; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: calc(var(--u) * 16) calc(var(--u) * 28) 0; scroll-padding: calc(var(--u) * 14) 0 calc(var(--u) * 34); }
+#menu .tt-design .d-body { display: block; flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: none; padding: calc(var(--u) * 16) calc(var(--u) * 28) 0; scroll-padding: calc(var(--u) * 14) 0 calc(var(--u) * 34); }
 /* More below than shows: a soft shade over the foot's line (light: the Rules tab's last drawn row ends right there, its lower line stays to be seen). */
 #menu .tt-design .d-body { position: relative; }
 #menu .tt-design .d-body::after { content: ''; display: none; position: sticky; bottom: 0; height: calc(var(--u) * 11); margin: calc(var(--u) * -11) calc(var(--u) * -28) 0; background: linear-gradient(180deg, rgba(13, 19, 32, 0), rgba(13, 19, 32, 0.5)); pointer-events: none; }
@@ -699,7 +699,7 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   #menu .tt-design .d-head .d-inner { height: 44px; padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); }
   #menu .tt-design .d-cols { column-gap: 12px; padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); }
   #menu .tt-design .d-cols { grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); }
-  #menu .tt-design .d-cols .d-left { display: block; overflow-y: auto; scrollbar-width: none; padding: 12px 0; }
+  #menu .tt-design .d-cols .d-left { display: block; overflow: hidden auto; scrollbar-width: none; padding: 12px 0; }
   #menu .tt-design .d-kicker { --d-bar: 4px; gap: 7px; font-size: 13.4px; }
   #menu .tt-design .d-kicker::before { width: 20px; height: 11px; margin-top: 0; }
   #menu .tt-design .d-titlerow { height: 46px; position: relative; }

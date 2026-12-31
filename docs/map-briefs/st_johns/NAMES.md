@@ -26,6 +26,8 @@ Only in the notes, never in the game: Millbrook Hall (the L-shaped hall south of
 Church Street), Lakeside Street and the lake past the east edge, Fallow Street past the west one, the river below the
 bluff.
 
+Since 30 December also MAJ CALDWICK, TAC OFFICER, on the plate by the officer's door in Aldergrove Hall.
+
 The names are made up for the map, taken from no school and no person. They are kept apart from the bot and character
 names (`packages/shared/src/content/botNames.ts`).
 

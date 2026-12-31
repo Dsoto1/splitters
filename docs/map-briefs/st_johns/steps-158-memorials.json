@@ -1,0 +1,329 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1158. The memorials (owner, 30 December): the four lawn memorials and the two outlying class stones come to the central green, in an arc south of the four that stand there; names and years as they were, graves and the honor court untouched. The bronze bird on a stone pad flush with the library's walk, facing those who arrive"
+  },
+  {
+   "op": "move",
+   "id": "prop_uh1hm4vmta",
+   "to": [
+    7,
+    -0.41,
+    -24.6
+   ],
+   "what": "the oak behind the arc, and what grows under it"
+  },
+  {
+   "op": "move",
+   "id": "prop_efmmvguuhm",
+   "to": [
+    7.75,
+    -0.4,
+    -24.1
+   ],
+   "what": "the oak behind the arc, and what grows under it"
+  },
+  {
+   "op": "move",
+   "id": "prop_3xdaxjftyx",
+   "to": [
+    6.5,
+    -0.4,
+    -23.85
+   ],
+   "what": "the oak behind the arc, and what grows under it"
+  },
+  {
+   "op": "move",
+   "id": "prop_skcjbo3f4i",
+   "to": [
+    6,
+    -0.4,
+    -24.85
+   ],
+   "what": "the oak behind the arc, and what grows under it"
+  },
+  {
+   "op": "move",
+   "id": "prop_gyou91jf1a",
+   "to": [
+    7.25,
+    -0.4,
+    -25.85
+   ],
+   "what": "the oak behind the arc, and what grows under it"
+  },
+  {
+   "op": "move",
+   "id": "prop_gq9qb4vbj0",
+   "to": [
+    -8,
+    -0.076,
+    -15.5
+   ],
+   "facing": 28.9,
+   "what": "the wreath from the churchyard"
+  },
+  {
+   "op": "move",
+   "id": "prop_gq9qb4vbj0",
+   "to": [
+    null,
+    -0.076,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_q88hxwpu3h",
+   "to": [
+    -2,
+    -0.165,
+    -18.5
+   ],
+   "facing": 17.5,
+   "what": "the class of 1958"
+  },
+  {
+   "op": "move",
+   "id": "prop_q88hxwpu3h",
+   "to": [
+    null,
+    -0.165,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_o3kxjjy1uv",
+   "to": [
+    4,
+    -0.35,
+    -20
+   ],
+   "facing": 5.8,
+   "what": "the open book from the south lawn"
+  },
+  {
+   "op": "move",
+   "id": "prop_o3kxjjy1uv",
+   "to": [
+    null,
+    -0.35,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_g0a8kb4j0o",
+   "to": [
+    10,
+    -0.415,
+    -20
+   ],
+   "facing": 354.2,
+   "what": "the open book from the east lawn"
+  },
+  {
+   "op": "move",
+   "id": "prop_g0a8kb4j0o",
+   "to": [
+    null,
+    -0.415,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_6ijda9c9sr",
+   "to": [
+    16,
+    -0.35,
+    -18.5
+   ],
+   "facing": 342.5,
+   "what": "the class of 1962"
+  },
+  {
+   "op": "move",
+   "id": "prop_6ijda9c9sr",
+   "to": [
+    null,
+    -0.35,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_1ed96deql4",
+   "to": [
+    22,
+    -0.286,
+    -15.5
+   ],
+   "facing": 331.1,
+   "what": "the parade marker, a wreath"
+  },
+  {
+   "op": "move",
+   "id": "prop_1ed96deql4",
+   "to": [
+    null,
+    -0.286,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_0zew450zmk",
+   "to": [
+    1,
+    -0.295,
+    -19.9
+   ],
+   "facing": 11.4,
+   "what": "a stone bench between them"
+  },
+  {
+   "op": "move",
+   "id": "prop_0zew450zmk",
+   "to": [
+    null,
+    -0.295,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_l138d5s8f9",
+   "to": [
+    7,
+    -0.405,
+    -20.8
+   ],
+   "facing": 0.0,
+   "what": "a stone bench between them"
+  },
+  {
+   "op": "move",
+   "id": "prop_l138d5s8f9",
+   "to": [
+    null,
+    -0.405,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_s5gepyo3qy",
+   "to": [
+    13,
+    -0.405,
+    -19.9
+   ],
+   "facing": 348.6,
+   "what": "a stone bench between them"
+  },
+  {
+   "op": "move",
+   "id": "prop_s5gepyo3qy",
+   "to": [
+    null,
+    -0.405,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_k694qbu8yw",
+   "to": [
+    13.711,
+    -0.36,
+    -19.875
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_2tmxfjs37r",
+   "to": [
+    18.701,
+    -0.36,
+    -18.275
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_aihfsua3od",
+   "to": [
+    14.404,
+    -0.36,
+    -19.423
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_6e589kb58e",
+   "to": [
+    17.832,
+    -0.36,
+    -18.656
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "place",
+   "what": "the bird's pad, flush with the walk",
+   "pick": "scenario:block:solid",
+   "x": -24.88,
+   "z": -41,
+   "pos": [
+    -24.88,
+    -0.37,
+    -41
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 2.24,
+    "Thickness": 0.3,
+    "Depth": 2.24
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "move",
+   "id": "prop_0afpuevjj3",
+   "to": [
+    -24.88,
+    -0.07,
+    -41
+   ],
+   "facing": 348,
+   "what": "the bronze bird, on it"
+  },
+  {
+   "op": "move",
+   "id": "prop_0afpuevjj3",
+   "to": [
+    null,
+    -0.07,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  }
+ ]
+}
