@@ -60,3 +60,5 @@ from the hall: 461 against 419, with single runs from 401 to 492.
 
 **For more than two** (30 in furniture, 86 loose): no prop more; 86 fewer. Things that think each tick would be 213 of 300. Not measured with more than two.
 Each bot today goes through every shut door by hand of the map; a change that looks only near it (the same matches, move for move) is on the private branch.
+
+**The code:** [camp-slimdoor.patch.txt](camp-slimdoor.patch.txt), the private branch's three commits whole, models too: `git am` on f95abf9404.
