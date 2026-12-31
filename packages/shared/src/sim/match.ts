@@ -108,7 +108,7 @@ import { nearestOnHull } from './emp.ts';
 import { Past, settle, type PastPlace } from './rewind.ts';
 import { PhysicsWorld, type ChassisBody, type GroundHeight } from './physics.ts';
 import { PropShotShapes, type PropMeshReader } from './propShotShapes.ts';
-import { newSuspension, stepSuspension, suspensionOf, suspensionSnapshot, type SuspensionSetup, type SuspensionState } from './suspension.ts';
+import { leaned, newSuspension, rollOnto, stepSuspension, suspensionOf, suspensionSnapshot, type SuspensionSetup, type SuspensionState } from './suspension.ts';
 import { newRigid, rigidOf, rigidSpeeds, rigidWire, rotate as rotateQ, stepRigid, tippedOver, yawPitchRoll, type RigidSetup, type RigidState } from './wheelPhysics.ts';
 import { groundAt, groundBase, terrainHeightAt } from '../map/terrain.ts';
 import { mapGroundBores, nearGroundCut, type GroundCut } from '../map/groundBore.ts';
@@ -138,7 +138,7 @@ import { IMPROMPTU_MIN_PLAYERS, SPAWN_DEATHS_KEPT, SpawnSides, leaderSpotSafe, s
 import { applyPortals, portalCarry, portalSegment } from './portals.ts';
 import { Encounters } from './encounters.ts';
 import { ZombieSurvival } from './zombies.ts';
-import { HORDE_TUNING, hordeRole } from './horde.ts';
+import { WAVE_KINDS, waveEnemies, waveToughness, type WaveEnemies } from './holdout.ts';
 import { roadHandling } from './road.ts';
 import { TrackDriver, type DrivenVehicle } from './trackDriver.ts';
 import { vehicleGuides, type Guide } from '../bots/guides.ts';
@@ -1501,7 +1501,8 @@ export class Match {
             ),
         })
       : null;
-    this.zombies = rules.mode === 'core.zombies' ? this.zombieDirector() : rules.mode === 'core.horde' ? this.hordeDirector() : null;
+    const enemies = waveEnemies(rules);
+    this.zombies = enemies ? this.waveDirector(enemies) : null;
     this.classes = classesInPlay(rules) ? this.classDirector() : null;
     this.roulette = rouletteOn(rules) ? this.rouletteDirector() : null;
   }
@@ -1686,55 +1687,13 @@ export class Match {
     return c?.alive ? c.move.pos : null;
   }
 
-  /** Zombies: the horde spawner the director raises zombies through, and its link to the match. */
-  private zombieDirector(): ZombieSurvival {
-    const horde = EncounterSchema.parse({ id: 'zombie_horde', kind: 'encounter', position: [0, 0, 0], yaw: 0, faction: mapFactions(this.map)[0]?.id ?? 'syndicate' });
-    let spots: Vec3[] | null = null;
-    const match = this;
-    return new ZombieSurvival({
-      get tick() {
-        return match.tick;
-      },
-      players: () => this.combatants().map((c) => ({ slot: c.slot, alive: c.alive, pos: c.move.pos, eye: { x: c.move.pos.x, y: c.move.pos.y + PLAYER.eyeHeight, z: c.move.pos.z }, bot: c.kind === 'bot' })),
-      spawnSpots: () =>
-        (spots ??= [
-          // The map's NPC spawners (their vents, hatches and burrows), its spawn points, then open floor all over.
-          ...this.map.entities.filter((e) => e.kind === 'encounter' || e.kind === 'spawn').map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] })),
-          ...this.dryPlaces(),
-        ]),
-      inPlay: (p) => this.inPlay(p, true),
-      sees: (a, b) => this.physics.lineOfSight(a, b),
-      spawnZombie: (pos, health, speed) => {
-        const id = this.spawnNpc(horde, 'zombie', pos, this.rng() * Math.PI * 2);
-        const c = id === null ? undefined : this.npcs.get(id);
-        if (!c) return null;
-        c.health = c.maxHealth = Math.round(c.maxHealth * health);
-        c.speedMul *= speed;
-        return id;
-      },
-      zombieAt: (id) => this.waveNpcAt(id),
-      takeAway: (id) => this.removeNpc(id),
-      revive: (slot) => {
-        const c = this.slots[slot];
-        if (c && !c.alive) this.spawn(c);
-      },
-      emit: (ev) => this.pendingEvents.push(ev),
-      defeat: () => this.endRound(null, 'defeat'),
-      random: () => this.rng(),
-    });
-  }
-
-  /** Open floor all over the map where a wave may rise: not under deep water. */
-  private dryPlaces(): readonly Vec3[] {
-    return this.liquids.length ? this.nav.places().filter((p) => !this.deepAt(p)) : this.nav.places();
-  }
-
   /**
-   * Horde (sim/horde.ts): Zombies' wave director with Horde's numbers, raising armed soldiers (the NPC roles' soldiers
-   * and their bot brains, the mix by wave: hordeRole) instead of zombies; a cleared wave resupplies everyone standing.
+   * The waves of Zombies and Horde (sim/holdout.ts): the spawner the director raises them through, and its link to the
+   * match. Soldiers are the NPC roles' own, with their bot brains.
    */
-  private hordeDirector(): ZombieSurvival {
-    const horde = EncounterSchema.parse({ id: 'horde_wave', kind: 'encounter', position: [0, 0, 0], yaw: 0, faction: mapFactions(this.map)[0]?.id ?? 'syndicate' });
+  private waveDirector(enemies: WaveEnemies): ZombieSurvival {
+    const kind = WAVE_KINDS[enemies];
+    const horde = EncounterSchema.parse({ id: enemies === 'soldiers' ? 'horde_wave' : 'zombie_horde', kind: 'encounter', position: [0, 0, 0], yaw: 0, faction: mapFactions(this.map)[0]?.id ?? 'syndicate' });
     let spots: Vec3[] | null = null;
     const match = this;
     return new ZombieSurvival(
@@ -1743,20 +1702,24 @@ export class Match {
           return match.tick;
         },
         players: () => this.combatants().map((c) => ({ slot: c.slot, alive: c.alive, pos: c.move.pos, eye: { x: c.move.pos.x, y: c.move.pos.y + PLAYER.eyeHeight, z: c.move.pos.z }, bot: c.kind === 'bot' })),
+        // The map's NPC spawners (their vents, hatches and burrows) and spawn points, then open floor all over.
         spawnSpots: () =>
           (spots ??= [
-            // The map's spawn points first (soldiers come in where a team would), then open floor all over.
-            ...this.map.entities.filter((e) => e.kind === 'spawn' || e.kind === 'encounter').map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] })),
+            ...this.map.entities.filter((e) => e.kind === 'encounter' || e.kind === 'spawn').map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] })),
             ...this.dryPlaces(),
           ]),
         inPlay: (p) => this.inPlay(p, true),
         sees: (a, b) => this.physics.lineOfSight(a, b),
-        spawnZombie: (pos, health, speed, wave) => {
-          const id = this.spawnNpc(horde, hordeRole(wave, this.rng()), pos, this.rng() * Math.PI * 2);
+        spawnZombie: (pos, wave) => {
+          let soldiers = 0;
+          for (const c of this.npcs.values()) if (c.alive && c.npc?.role !== 'zombie') soldiers++;
+          const role = kind.role(wave, soldiers, () => this.rng());
+          const id = this.spawnNpc(horde, role, pos, this.rng() * Math.PI * 2);
           const c = id === null ? undefined : this.npcs.get(id);
           if (!c) return null;
-          c.health = c.maxHealth = Math.round(c.maxHealth * health);
-          c.speedMul *= speed;
+          const tough = waveToughness(role, wave);
+          c.health = c.maxHealth = Math.round(c.maxHealth * tough.health);
+          c.speedMul *= tough.speed;
           return id;
         },
         zombieAt: (id) => this.waveNpcAt(id),
@@ -1766,31 +1729,42 @@ export class Match {
           if (c && !c.alive) this.spawn(c);
         },
         cleared: () => {
-          // The breather: everyone standing back to full health and ammo, grenades topped up to the start's.
-          for (const c of this.combatants()) {
-            if (!c.alive) continue;
-            c.health = c.maxHealth;
-            for (const w of c.weapons.values()) {
-              w.mag = w.def.magazine;
-              w.reserve = Math.max(w.reserve, w.def.reserveMax);
-            }
-            const kind = c.throwable?.kind ?? 'frag';
-            if (this.rules.startingGrenades > 0 && classCarries(c.cls, kind)) c.throwable = { kind, count: Math.max(c.throwable?.count ?? 0, Math.min(this.rules.startingGrenades, THROWABLE_DEFS[kind].max)) };
-          }
-          this.pendingEvents.push({ e: 'msg', text: 'Resupplied: health, ammo and grenades', secs: 3 });
+          if (kind.resupply) this.resupplySide();
         },
         emit: (ev) => this.pendingEvents.push(ev),
         defeat: () => this.endRound(null, 'defeat'),
         random: () => this.rng(),
       },
-      {
-        ...HORDE_TUNING,
-        overLine: (w) => {
-          const k = this.combatants().reduce((n, c) => n + c.kills, 0);
-          return `Overrun on wave ${w} · ${k} kill${k === 1 ? '' : 's'}`;
-        },
-      },
+      !kind.tellKills
+        ? kind.tuning
+        : {
+            ...kind.tuning,
+            overLine: (w) => {
+              const k = this.combatants().reduce((n, c) => n + c.kills, 0);
+              return `${kind.tuning.overLine(w)} · ${k} kill${k === 1 ? '' : 's'}`;
+            },
+          },
     );
+  }
+
+  /** The breather after a wave: everyone standing back to full health and ammo, grenades topped up to the start's. */
+  private resupplySide(): void {
+    for (const c of this.combatants()) {
+      if (!c.alive) continue;
+      c.health = c.maxHealth;
+      for (const w of c.weapons.values()) {
+        w.mag = w.def.magazine;
+        w.reserve = Math.max(w.reserve, w.def.reserveMax);
+      }
+      const kind = c.throwable?.kind ?? 'frag';
+      if (this.rules.startingGrenades > 0 && classCarries(c.cls, kind)) c.throwable = { kind, count: Math.max(c.throwable?.count ?? 0, Math.min(this.rules.startingGrenades, THROWABLE_DEFS[kind].max)) };
+    }
+    this.pendingEvents.push({ e: 'msg', text: 'Resupplied: health, ammo and grenades', secs: 3 });
+  }
+
+  /** Open floor all over the map where a wave may rise: not under deep water. */
+  private dryPlaces(): readonly Vec3[] {
+    return this.liquids.length ? this.nav.places().filter((p) => !this.deepAt(p)) : this.nav.places();
   }
 
   private factionList?: readonly Faction[];
@@ -7705,6 +7679,8 @@ export class Match {
       const d = rotateQ(m.rigid.q, { x: o[0], y: o[1], z: o[2] });
       return { x: m.pos.x + d.x, y: m.pos.y + d.y, z: m.pos.z + d.z };
     }
+    // On springs: where the body is, as it is drawn (sim/suspension.ts).
+    if (m.susp && m.alive) return mountToWorld({ x: m.pos.x, y: m.pos.y + m.susp.h, z: m.pos.z }, m.yaw, leaned(m.susp, o));
     return mountToWorld(m.pos, m.yaw, o);
   }
 
@@ -8612,8 +8588,6 @@ export class Match {
     const climbed = (moved.feet.y - startY) / dt;
     const afloat = line !== null && moved.feet.y <= line + 0.02;
     const wasAfloat = m.afloat;
-    const wasAirborne = m.airborne;
-    const fallSpeed = m.velY;
     m.afloat = afloat;
     if (afloat && !moved.grounded) {
       // On the water, not the bed or the shore: it rides the surface (a splash, never a hard landing).
@@ -8642,10 +8616,11 @@ export class Match {
       m.stall = 0;
     }
     m.pos = moved.feet;
-    if (m.susp) this.suspend(m, ticks, speedBefore, turn, right, wasAirborne && !m.airborne ? Math.max(0, -fallSpeed) : 0);
+    if (m.susp) this.suspend(m, ticks, speedBefore, turn, right, moved.feet.y - startY);
     const decay = (moved.grounded || afloat ? 0.9 : 0.99) ** ticks;
     m.push = { x: m.push.x * decay, z: m.push.z * decay };
-    this.physics.setBoxPose(m.body, { x: m.pos.x, y: m.pos.y + m.def.half[1], z: m.pos.z }, m.yaw);
+    // (The hull is hit where it is seen: at the height its springs hold it.)
+    this.physics.setBoxPose(m.body, { x: m.pos.x, y: m.pos.y + m.def.half[1] + (m.susp?.h ?? 0), z: m.pos.z }, m.yaw);
     if (m.pos.y < this.killY) {
       this.destroyMount(m, false);
       return;
@@ -8809,12 +8784,12 @@ export class Match {
    * parked and settled vehicles skip it (driveVehicle's parked early return, Match.farVehicle); past the tick's
    * ray budget a vehicle reuses the ground it found last tick on two ticks of three.
    */
-  private suspend(m: MountRt, ticks: number, speedBefore: number, turn: number, steer: number, landing: number): void {
+  private suspend(m: MountRt, ticks: number, speedBefore: number, turn: number, steer: number, rise: number): void {
     const s = m.susp!;
     const t = m.suspSetup!;
     // Moving two ticks at a time (empty and far from every player: nobody sees it): the body just sits level.
     if (ticks > 1) {
-      s.h = s.hv = s.p = s.pv = s.r = s.rv = s.steer = 0;
+      s.h = s.hv = s.p = s.pv = s.r = s.rv = s.steer = s.climb = 0;
       s.wheel.fill(0);
       s.contact = t.points.length;
       s.settled = true;
@@ -8825,10 +8800,10 @@ export class Match {
     const aLong = Math.max(-40, Math.min(40, (m.speed - speedBefore) / dt));
     const aLat = Math.max(-40, Math.min(40, (m.speed * turn) / dt));
     const grounded = !m.airborne;
-    // Nothing to do: settled, standing still, nothing landing. The body stays as it is.
-    if (s.settled && grounded && !landing && m.vel.x === 0 && m.vel.z === 0 && m.speed === 0 && steer === 0) return;
-    // Ground under each wheel (in the air the wheels just hang: no rays).
-    if (grounded && (this.suspensionRays < SUSPENSION_RAY_BUDGET || (this.tick + m.index) % 3 === 0)) {
+    // Nothing to do: settled, standing still on ground that stays. The body stays as it is.
+    if (s.settled && grounded && Math.abs(rise) < 1e-3 && m.vel.x === 0 && m.vel.z === 0 && m.speed === 0 && steer === 0) return;
+    // Ground under each wheel (in the air too: a hop off a kerb is lower than the wheels hang).
+    if (this.suspensionRays < SUSPENSION_RAY_BUDGET || (this.tick + m.index) % 3 === 0) {
       const sin = Math.sin(m.yaw);
       const cos = Math.cos(m.yaw);
       const top = t.hubY + 0.6;
@@ -8836,11 +8811,11 @@ export class Match {
       for (let i = 0; i < t.points.length; i++) {
         const [x, z] = t.points[i]!;
         const d = this.physics.groundBelow({ x: m.pos.x + x * cos + z * sin, y: m.pos.y + top, z: m.pos.z - x * sin + z * cos }, reach, m.body);
-        s.ground[i] = d === null ? null : top - d + VEHICLE_SKIN;
+        rollOnto(s, i, d === null ? null : top - d + VEHICLE_SKIN, rise, dt);
       }
       this.suspensionRays += t.points.length;
-    }
-    stepSuspension(s, t, dt, { grounded, aLong, aLat, landing, steer });
+    } else for (let i = 0; i < s.ground.length; i++) if (s.ground[i] !== null) s.ground[i]! -= rise;
+    stepSuspension(s, t, dt, { grounded, aLong, aLat, rise, steer });
   }
 
   /** Sentries turn toward the nearest enemy they can see and fire while lined up. */

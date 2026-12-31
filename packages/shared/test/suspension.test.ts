@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_JUMP, BUTTON_STEER_LOOK, BUTTON_USE, DEFAULT_DEATHMATCH_RULES, MOUNT_DEFS, initPhysics, newSuspension, stepSuspension, suspensionOf, type MapDocument, type MapEntity, type MatchRules, type PlayerInput } from '../src/index.ts';
+import { BUTTON_JUMP, BUTTON_STEER_LOOK, BUTTON_USE, DEFAULT_DEATHMATCH_RULES, MOUNT_DEFS, initPhysics, leaned, newSuspension, stepSuspension, suspensionOf, type MapDocument, type MapEntity, type MatchRules, type PlayerInput } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -244,6 +244,70 @@ describe('raycast suspension (sim/suspension.ts)', () => {
     expect(fast).toBeGreaterThan(slow * 1.5);
   });
 
+  it('a kerb is climbed by the springs, not by the driver, and a landing gives one short rebound (BUGGY-RIDE)', () => {
+    const w = MOUNT_DEFS as Record<string, (typeof MOUNT_DEFS)['gun_jeep']>;
+    for (const id of ['gun_jeep', 'supply_buggy', 'armored_rover', 'troop_truck']) {
+      // The body's own height in the world, tick by tick, over a 25 cm kerb at 10 m/s: its largest upright acceleration.
+      const d = drive(id, [block('kerb', 40, 16, [6, 0.25, 8])]);
+      const y: number[] = [];
+      let feet = 0;
+      for (let k = 0; k < 330; k++) {
+        const was = d.m.pos.y;
+        d.run(1, { forward: Math.min(1, 10 / w[id]!.vehicle!.maxSpeed) });
+        feet = Math.max(feet, d.m.pos.y - was);
+        y.push(d.m.pos.y + d.m.susp!.h);
+      }
+      let jolt = 0;
+      for (let k = 2; k < y.length; k++) jolt = Math.max(jolt, Math.abs(y[k]! - 2 * y[k - 1]! + y[k - 2]!) * 3600);
+      // The probe does go up in a tick or two (that is what the driver used to feel: 250 to 450 m/s²).
+      expect(feet, id).toBeGreaterThan(0.05);
+      expect(jolt, id).toBeGreaterThan(5);
+      expect(jolt, id).toBeLessThan(75);
+      // Dropped onto its wheels at 6 m/s: down, up past rest once by a little, and at rest within a second.
+      const t = suspensionOf(w[id]!)!;
+      const s = newSuspension(t);
+      const h: number[] = [];
+      for (let k = 0; k < 90; k++) {
+        const fall = k < 10 ? -0.1 : 0;
+        for (let i = 0; i < t.points.length; i++) s.ground[i] = k < 10 ? -(1 - (k + 1) * 0.1) : 0;
+        stepSuspension(s, t, 1 / 60, { grounded: k >= 10, aLong: 0, aLat: 0, rise: fall, steer: 0 });
+        h.push(s.h);
+      }
+      const low = h.indexOf(Math.min(...h));
+      expect(h[low], id).toBeLessThan(-0.08);
+      expect(Math.max(...h.slice(low)), id).toBeLessThan(0.1);
+      expect(Math.max(...h.slice(10 + 30).map(Math.abs)), id).toBeLessThan(0.05);
+    }
+  });
+
+  it('seats and hull are where the body is: nose, lean and height carry them', () => {
+    const p = leaned({ p: 0.2, r: 0 }, [0, 1, 2]);
+    expect(p[1]).toBeCloseTo(Math.cos(0.2) + 2 * Math.sin(0.2), 6);
+    expect(leaned({ p: 0, r: 0.2 }, [1, 0, 0])[1]).toBeCloseTo(-Math.sin(0.2), 6);
+    const d = drive('gun_jeep', [block('kerb', 40, 16, [6, 0.25, 8])]);
+    let most = 0;
+    for (let k = 0; k < 300; k++) {
+      d.run(1, { forward: 0.5 });
+      const s = d.m.susp!;
+      const [x, y, z] = leaned(s, MOUNT_DEFS.gun_jeep.seats[0]!.offset);
+      expect(d.c.move.pos.y).toBeCloseTo(d.m.pos.y + s.h + y, 6);
+      expect(Math.hypot(d.c.move.pos.x - d.m.pos.x, d.c.move.pos.z - d.m.pos.z)).toBeCloseTo(Math.hypot(x, z), 6);
+      most = Math.max(most, Math.abs(s.h));
+    }
+    expect(most).toBeGreaterThan(0.1);
+  });
+
+  it('afloat, with nothing under its wheels, the body lies level instead of dropping its nose as in a jump', () => {
+    const t = suspensionOf(MOUNT_DEFS.gun_jeep)!;
+    const s = newSuspension(t);
+    s.p = 0.2;
+    s.h = 0.2;
+    s.ground.fill(null);
+    for (let k = 0; k < 180; k++) stepSuspension(s, t, 1 / 60, { grounded: true, aLong: 0, aLat: 0, rise: 0, steer: 0 });
+    expect(Math.abs(s.p) + Math.abs(s.h)).toBeLessThan(0.01);
+    expect(s.contact).toBe(0);
+  });
+
   it('the springs alone ring down from any start and stay bounded', () => {
     const t = suspensionOf(MOUNT_DEFS.troop_buggy)!;
     const s = newSuspension(t);
@@ -251,7 +315,7 @@ describe('raycast suspension (sim/suspension.ts)', () => {
     s.p = 0.4;
     s.r = -0.4;
     s.hv = -6;
-    for (let k = 0; k < 600; k++) stepSuspension(s, t, 1 / 60, { grounded: true, aLong: 0, aLat: 0, landing: 0, steer: 0 });
+    for (let k = 0; k < 600; k++) stepSuspension(s, t, 1 / 60, { grounded: true, aLong: 0, aLat: 0, rise: 0, steer: 0 });
     expect(Math.abs(s.h) + Math.abs(s.p) + Math.abs(s.r)).toBeLessThan(0.005);
     expect(s.settled).toBe(true);
   });

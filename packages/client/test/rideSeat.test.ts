@@ -57,15 +57,29 @@ describe('seatHands: what the rider of a seat has in hand', () => {
 describe('rideFrame: the ride as the vehicle camera reads it', () => {
   const truck = MOUNT_DEFS.troop_truck!;
 
-  it("the driver's eye rides the model as drawn; the level eye is the pose's", () => {
+  /** The same place, to a hair (the sums go another way round). */
+  const same = (a: Vec3, b: Vec3) => {
+    for (const k of ['x', 'y', 'z'] as const) expect(a[k]).toBeCloseTo(b[k], 9);
+  };
+
+  it("the driver's eye rides the model as drawn; the level eye and the pivot take its height, not its nose or lean", () => {
     const r = ride(truck);
-    const bounced = { mountTilt: () => ({ pitch: 0.1, roll: -0.05 }), mountPoint: (_i: number, o: readonly [number, number, number]): Vec3 => ({ ...mountToWorld(r.shown.pos, r.shown.yaw, o), y: 9 }) };
+    // The body stands 0.3 m over the vehicle's feet (they just dropped off a kerb), its nose up.
+    const up = (o: readonly [number, number, number]): Vec3 => mountToWorld({ ...r.shown.pos, y: r.shown.pos.y + 0.3 + o[2] * 0.1 }, r.shown.yaw, o);
+    const bounced = { mountTilt: () => ({ pitch: 0.1, roll: -0.05 }), mountPoint: (_i: number, o: readonly [number, number, number]): Vec3 => up(o) };
     const f = rideFrame(r, 0, bounced, false);
-    expect(f).toMatchObject({ def: truck, index: 4, seat: 0, pos: r.shown.pos, yaw: r.shown.yaw, tilt: { pitch: 0.1, roll: -0.05 } });
-    expect(f.cockpitEye.y).toBe(9);
-    expect(f.levelEye).toEqual(mountToWorld(r.shown.pos, r.shown.yaw, cockpitEye(truck, 0)));
+    const pos = { ...r.shown.pos, y: r.shown.pos.y + 0.3 };
+    expect(f).toMatchObject({ def: truck, index: 4, seat: 0, pos, yaw: r.shown.yaw, tilt: { pitch: 0.1, roll: -0.05 } });
+    const eye = cockpitEye(truck, 0);
+    same(f.cockpitEye, up(eye));
+    same(f.levelEye!, mountToWorld(pos, r.shown.yaw, eye));
+    // A standing place at the back goes down with the tail, as the match has it (Match.seatFeet).
+    const at = truck.seats[4]!.offset;
+    same(rideFrame(r, 4, bounced, false).seatEye, { ...up(at), y: up(at).y + PLAYER.eyeHeight });
     // (The model not drawn yet: the level pose stands in.)
-    expect(rideFrame(r, 0, { mountTilt: () => ({ pitch: 0, roll: 0 }), mountPoint: () => null }, false).cockpitEye).toEqual(f.levelEye);
+    const bare = rideFrame(r, 0, { mountTilt: () => ({ pitch: 0, roll: 0 }), mountPoint: () => null }, false);
+    expect(bare.pos).toEqual(r.shown.pos);
+    expect(bare.cockpitEye).toEqual(bare.levelEye);
   });
 
   it('the pose drawn is the one read, not the last snapshot (a predicted vehicle is ahead of it)', () => {
@@ -73,7 +87,7 @@ describe('rideFrame: the ride as the vehicle camera reads it', () => {
     const f = rideFrame(r, 1, level(r), false);
     expect(f.pos).toEqual({ x: 3, y: 0.2, z: -4 });
     expect(f.yaw).toBe(1.1);
-    expect(f.seatEye).toEqual(mountToWorld(r.shown.pos, 1.1, cockpitEye(truck, 1)));
+    same(f.seatEye, mountToWorld(r.shown.pos, 1.1, cockpitEye(truck, 1)));
   });
 
   it('a real seat: a seated head over the cushion; a standing place: standing, or ducked where they stand', () => {
@@ -81,10 +95,10 @@ describe('rideFrame: the ride as the vehicle camera reads it', () => {
     // Seat 1 is a seat beside the driver; seats 2 to 5 are standing places on the bed.
     expect(truck.seats[1]!.seated).toBe(true);
     expect(truck.seats[2]!.seated).toBeFalsy();
-    expect(rideFrame(r, 1, level(r), true).seatEye).toEqual(mountToWorld(r.shown.pos, r.shown.yaw, cockpitEye(truck, 1)));
+    same(rideFrame(r, 1, level(r), true).seatEye, mountToWorld(r.shown.pos, r.shown.yaw, cockpitEye(truck, 1)));
     const feet = mountToWorld(r.shown.pos, r.shown.yaw, truck.seats[2]!.offset);
-    expect(rideFrame(r, 2, level(r), false).seatEye).toEqual({ x: feet.x, y: feet.y + PLAYER.eyeHeight, z: feet.z });
-    expect(rideFrame(r, 2, level(r), true).seatEye).toEqual({ x: feet.x, y: feet.y + STANCES[1].eye, z: feet.z });
+    same(rideFrame(r, 2, level(r), false).seatEye, { x: feet.x, y: feet.y + PLAYER.eyeHeight, z: feet.z });
+    same(rideFrame(r, 2, level(r), true).seatEye, { x: feet.x, y: feet.y + STANCES[1].eye, z: feet.z });
   });
 
   it("the Gun Buggy's gunner stands at the gun and may duck", () => {
