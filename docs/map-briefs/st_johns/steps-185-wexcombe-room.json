@@ -1,0 +1,10 @@
+{ "steps": [
+ {"op":"note","text":"SEED=1185. Wexcombe, upper east landing (owner, 31 December): the cadet room beside the sofa stood 54 cm back from the hall's wall. Its front is as thick as the next rooms' now and flush with them, door and trim forward with it, the long wall drawn out to meet it; the standard sink with its mirror on the left as you enter, where the next rooms have theirs"},
+ {"op":"delete","ids":["block_hyq089toqa","block_1koeom025j","block_2orsafut4l","block_xuhcwub4bh"],"what":"the long wall and the set-back front"},
+ {"op":"place","what":"the room's long wall, out to the hall","pick":"scenario:block:solid","x":72.65,"z":-79.65,"pos":[72.65,8,-79.65],"fields":{"Width":0.2,"Thickness":3.5,"Depth":6.3},"rowSelects":{"Material":"core.pbr_plaster_white"}},
+ {"op":"place","what":"its front, left of the door","pick":"scenario:block:solid","x":69.125,"z":-82.44,"pos":[69.125,8,-82.44],"fields":{"Width":1.25,"Thickness":3.5,"Depth":0.72},"rowSelects":{"Material":"core.pbr_plaster_white"}},
+ {"op":"place","what":"its front, right of the door","pick":"scenario:block:solid","x":71.9,"z":-82.44,"pos":[71.9,8,-82.44],"fields":{"Width":1.3,"Thickness":3.5,"Depth":0.72},"rowSelects":{"Material":"core.pbr_plaster_white"}},
+ {"op":"place","what":"over its door","pick":"scenario:block:solid","x":70.5,"z":-82.44,"pos":[70.5,10.6,-82.44],"fields":{"Width":1.5,"Thickness":0.9,"Depth":0.72},"rowSelects":{"Material":"core.pbr_plaster_white"}},
+ {"op":"move","id":"prop_ivhrtchhm5","to":[70.5,8,-82.07],"what":"the door with its frame, where the next rooms have theirs"},
+ {"op":"place","what":"the sink with its mirror","pick":"prop:kit.cabinet.sink_mirror","x":68.83,"z":-80.7,"pos":[68.83,8,-80.7],"facing":90}
+]}

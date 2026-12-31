@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_erp7mn6ki6a5lq3o",
-      "revision": 247,
-      "contentHash": "sha256:e9755b224a6a702696dce7437d5e9cda85a0a3baa22b228e60f74476fa7f46b8",
+      "versionId": "v_vhojxura6h4rp6ua",
+      "revision": 248,
+      "contentHash": "sha256:4f26938f89e3f53a17abf93418ae0d4b5df4a36aa86279a5c3fefc63c9fcb07b",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-31T19:51:53.062Z"
+      "releasedAt": "2026-12-31T19:52:02.580Z"
     },
     "category": "modern"
   },
@@ -31184,94 +31184,6 @@
       "tint": null
     },
     {
-      "id": "block_hyq089toqa",
-      "position": [
-        72.65,
-        8,
-        -79.38
-      ],
-      "kind": "block",
-      "size": [
-        0.2,
-        3.5,
-        5.76
-      ],
-      "yaw": 0,
-      "material": "core.pbr_plaster_white",
-      "tint": null,
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_1koeom025j",
-      "position": [
-        69.125,
-        8,
-        -82.16
-      ],
-      "kind": "block",
-      "size": [
-        1.25,
-        3.5,
-        0.2
-      ],
-      "yaw": 0,
-      "material": "core.pbr_plaster_white",
-      "tint": null,
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_2orsafut4l",
-      "position": [
-        71.9,
-        8,
-        -82.16
-      ],
-      "kind": "block",
-      "size": [
-        1.3,
-        3.5,
-        0.2
-      ],
-      "yaw": 0,
-      "material": "core.pbr_plaster_white",
-      "tint": null,
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_xuhcwub4bh",
-      "position": [
-        70.5,
-        10.6,
-        -82.16
-      ],
-      "kind": "block",
-      "size": [
-        1.5,
-        0.9,
-        0.2
-      ],
-      "yaw": 0,
-      "material": "core.pbr_plaster_white",
-      "tint": null,
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
       "id": "prop_4hqtvp8re2",
       "position": [
         70.5,
@@ -31290,7 +31202,7 @@
       "position": [
         70.5,
         8,
-        -81.49
+        -82.07
       ],
       "kind": "prop",
       "model": "kit.door.oak_slim_open",
@@ -38979,6 +38891,108 @@
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
       "health": 120
+    },
+    {
+      "id": "block_6p1w9c8t9u",
+      "position": [
+        72.65,
+        8,
+        -79.65
+      ],
+      "kind": "block",
+      "size": [
+        0.2,
+        3.5,
+        6.3
+      ],
+      "yaw": 0,
+      "material": "core.pbr_plaster_white",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_7g1n7r1ekk",
+      "position": [
+        69.125,
+        8,
+        -82.44
+      ],
+      "kind": "block",
+      "size": [
+        1.25,
+        3.5,
+        0.72
+      ],
+      "yaw": 0,
+      "material": "core.pbr_plaster_white",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_n6oeekahel",
+      "position": [
+        71.9,
+        8,
+        -82.44
+      ],
+      "kind": "block",
+      "size": [
+        1.3,
+        3.5,
+        0.72
+      ],
+      "yaw": 0,
+      "material": "core.pbr_plaster_white",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_7yhp6qede7",
+      "position": [
+        70.5,
+        10.6,
+        -82.44
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.9,
+        0.72
+      ],
+      "yaw": 0,
+      "material": "core.pbr_plaster_white",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_2pwehpcvfa",
+      "position": [
+        68.83,
+        8,
+        -80.7
+      ],
+      "kind": "prop",
+      "model": "kit.cabinet.sink_mirror",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
     }
   ],
   "factions": [],
