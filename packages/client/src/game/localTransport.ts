@@ -205,6 +205,11 @@ export class LocalTransport implements Transport {
     if (this.worker || this.inThread) this.toHost({ k: 'botdebug', on: !!onFrame });
   }
 
+  /** The map this match was started with, as the menu read it (communityMaps.ts mapFileOf). */
+  get startedMap(): MapDocument {
+    return this.map;
+  }
+
   /** A browser test's deterministic match (testMode.ts): offline only. */
   get testMode(): boolean {
     return !!this.opts.test;
