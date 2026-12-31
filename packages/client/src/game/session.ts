@@ -287,6 +287,7 @@ import { pickFile } from './communityPlays.ts';
 import { statusColor } from './arsenalVisuals.ts';
 import { InputState, saveMousePrefs } from './input.ts';
 import { saveSeatStickPrefs, type SeatStickPrefs } from './mousePrefs.ts';
+import { stickFeelOf } from './stickFeel.ts';
 import { loadGuests, newcomer, rememberSeatControls, rememberSeatPicks } from '../couchGuests.ts';
 import { ASSIST_CONE, aimAssistChoice, aimAssistIn, aimAssistPull, onTargetCone, saveSeatAimAssist, stickSlowdown } from './aimAssist.ts';
 import { CATEGORY_ACTIONS, hintKey, touchHints } from './keyBindings.ts';
@@ -1538,6 +1539,7 @@ export class GameSession {
     const padZoomVal = $('pad-zoom-val');
     const padDead = $('pad-dead') as HTMLInputElement;
     const padDeadVal = $('pad-dead-val');
+    const padFeel = $('pad-feel') as HTMLSelectElement;
     const invert = $('mouse-invert') as HTMLInputElement;
     const assist = $('aim-assist') as HTMLSelectElement;
     const assistLabel = $('aim-assist-label');
@@ -1559,12 +1561,13 @@ export class GameSession {
       padZoomVal.textContent = `${stick.padZoom.toFixed(2)}×`;
       padDead.value = String(stick.padDeadzone);
       padDeadVal.textContent = stick.padDeadzone.toFixed(2);
+      padFeel.value = stick.padFeel;
       invert.checked = stick.invertY;
     };
     this.showMouse = showMouse;
     showMouse();
     const mouseChanged = () => {
-      const stick: SeatStickPrefs = { padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, invertY: invert.checked };
+      const stick: SeatStickPrefs = { padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, padFeel: stickFeelOf(padFeel.value), invertY: invert.checked };
       const by = this.pauser();
       if (by) {
         by.seat.input.mouse = { ...by.seat.input.mouse, ...stick };
@@ -1581,6 +1584,7 @@ export class GameSession {
     sens.addEventListener('input', mouseChanged, { signal });
     zoomSens.addEventListener('input', mouseChanged, { signal });
     for (const r of [padLook, padZoom, padDead]) r.addEventListener('input', mouseChanged, { signal });
+    padFeel.addEventListener('change', mouseChanged, { signal });
     invert.addEventListener('change', mouseChanged, { signal });
     // The third-person camera's shoulder: each player's own too, whoever paused.
     const side = $('tp-shoulder') as HTMLSelectElement;

@@ -88,6 +88,13 @@ browser only like them): **Stick look** 0.2-3× (default 1), **Stick aim** 0.2-3
 sensitivity, through the same zoom scaling) and **Stick dead zone** 0.05-0.3 (default 0.15). They are apart from Mouse
 sensitivity, which no longer moves the stick. Invert look applies to the stick too.
 
+**Stick feel** (beside them; `game/stickFeel.ts`), Classic by default. **Classic:** the dead zone and a squared curve on each
+axis alone, 195 degrees a second at full tilt (up and down 136); a half turn takes 0.92 s, and pushed fully into a corner it
+turns 84 sideways and 59 up. **Quick:** the dead zone is round and the curve goes by the whole tilt, so the view goes the way
+the stick is pushed: 230 at full tilt (up and down 173), 163 and 122 in a corner; held right over to a side for 0.15 s it
+rises to 360 within 0.25 s, not while aiming and not pushed up or down. A half turn takes 0.60 s, aiming 0.78 s. The left
+stick is the same in both. In split screen each player's own, changed in their pause menu.
+
 **Hints follow the last input**: after a controller press, the HUD's use prompt ("RB Drive the Troop Buggy"), vehicle hints, tips and
 tutorial read the pad's button (`hintKey`, `PAD_HINTS` in `keyBindings.ts`; actions without a button show their key). On a touch screen, while a finger was used last, they name
 the on-screen button (`TOUCH_HINTS`, `touchHints`); a key, a mouse or a controller takes them over as it is used. The weapon

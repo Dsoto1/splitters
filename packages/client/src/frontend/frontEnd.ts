@@ -135,6 +135,7 @@ import { loadWeaponTable, weaponTableNow, type WeaponTable } from '../weaponTabl
 import { loadMousePrefs, saveMousePrefs } from '../game/mousePrefs.ts';
 import { loadShoulderPrefs, saveShoulderPrefs } from '../game/shoulder.ts';
 import { AIM_ASSIST_CHOICES, AIM_ASSIST_LABELS, aimAssistChoice } from '../game/aimAssist.ts';
+import { STICK_FEELS, STICK_FEEL_LABELS, stickFeelOf } from '../game/stickFeel.ts';
 import { isMenuKey, keyFor, keysFor } from '../game/keyBindings.ts';
 import { loadRelay, saveRelay } from '../game/relay.ts';
 import { loadSteerMode, saveSteerMode, type SteerMode } from '../game/steerMode.ts';
@@ -4327,10 +4328,11 @@ export class FrontEnd {
     const padZoomVal = el('output', { textContent: `${mouse.padZoom.toFixed(2)}×` });
     const padDead = el('input', { type: 'range', min: '0.05', max: '0.3', step: '0.01', value: String(mouse.padDeadzone) });
     const padDeadVal = el('output', { textContent: mouse.padDeadzone.toFixed(2) });
+    const padFeel = el('select', { id: 'opt-pad-feel' }, ...STICK_FEELS.map((f) => el('option', { value: f, textContent: STICK_FEEL_LABELS[f], selected: f === mouse.padFeel })));
     const invert = el('input', { type: 'checkbox', checked: mouse.invertY });
     const assist = el('select', { id: 'opt-aim-assist' }, ...AIM_ASSIST_CHOICES.map((l) => el('option', { value: l, textContent: AIM_ASSIST_LABELS[l], selected: l === mouse.aimAssist })));
     const mouseChanged = () => {
-      saveMousePrefs({ sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, invertY: invert.checked, aimAssist: aimAssistChoice(assist.value) });
+      saveMousePrefs({ sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, padFeel: stickFeelOf(padFeel.value), invertY: invert.checked, aimAssist: aimAssistChoice(assist.value) });
       sensVal.textContent = `${(Number(sens.value) || 1).toFixed(1)}×`;
       zoomSensVal.textContent = `${(Number(zoomSens.value) || 1).toFixed(2)}×`;
       padLookVal.textContent = `${(Number(padLook.value) || 1).toFixed(2)}×`;
@@ -4342,6 +4344,7 @@ export class FrontEnd {
     sens.addEventListener('input', mouseChanged);
     for (const r of [padLook, padZoom, padDead]) r.addEventListener('input', mouseChanged);
     zoomSens.addEventListener('input', mouseChanged);
+    padFeel.addEventListener('change', mouseChanged);
     invert.addEventListener('change', mouseChanged);
     assist.addEventListener('change', mouseChanged);
     // The third-person camera's shoulder (game/shoulder.ts): the first player's; the pause menu has each player's own.
@@ -4471,6 +4474,7 @@ export class FrontEnd {
         row('Mouse sensitivity', el('span', { class: 'opt-range' }, sens, sensVal)),
         row('Stick look', el('span', { class: 'opt-range' }, padLook, padLookVal), "The controller's right stick, apart from the mouse slider. 1.00× is the standard turn speed."),
         row('Stick aim', el('span', { class: 'opt-range' }, padZoom, padZoomVal), 'The right stick while aiming down the sights or through a scope; as Zoom sensitivity is for the mouse.'),
+        row('Stick feel', padFeel, 'Classic: as it always was. Quick: the view goes exactly the way you push, turns faster, and faster still while the stick is held right over to a side (not while aiming).'),
         row('Stick dead zone', el('span', { class: 'opt-range' }, padDead, padDeadVal), 'How far a stick must move before it counts. Raise it if the view drifts on its own.'),
         row('Zoom sensitivity', el('span', { class: 'opt-range' }, zoomSens, zoomSensVal), 'Look speed when aiming down the sights or through a scope. At 1.00× the view moves on screen just as it does in hip fire; lower is steadier, higher is quicker.'),
         row('Invert look', toggle(invert), 'Mouse up looks down.'),
