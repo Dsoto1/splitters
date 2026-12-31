@@ -1371,7 +1371,7 @@ export class FrontEnd {
       progress: myStoryProgress(),
       kept: this.storyKept,
       map: (key) => this.missionMap(key),
-      someone: (id) => ({ name: this.lookName(id), picture: this.portrait(id) }),
+      someone: (id) => ({ name: this.lookName(id), picture: () => this.portrait(id) }),
       most: deviceMaxPlayers(),
       skill: { now: quickSkill(quick), why: quickSkillNote(quick) },
       launch: (owner, map, skill) => this.launchStory(owner, map, skill),

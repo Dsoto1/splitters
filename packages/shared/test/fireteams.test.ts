@@ -37,7 +37,7 @@ import {
 } from '../src/index.ts';
 import { OPT_COVER, OPT_GOAL, OPT_NOISE, OPTIONS, bestChoice, scoreChoices, type ChoiceInput } from '../src/bots/choices.ts';
 import { BotFiller, CtfMode, Match, ctfSquadRoles, initNavigation, type Combatant } from '../src/match.ts';
-import { makeMap } from './helpers.ts';
+import { makeMap, wearPick } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
@@ -564,7 +564,8 @@ describe('Fireteams in a match', () => {
       play(match);
       for (const c of match.combatants()) if (c !== me) place(c, at(2, 22));
       // (One of ours, whose build is known: a narrow character would stand clear of the crosshair.)
-      const foe = match.combatants().find((c) => c.faction !== me.faction && c.look === LOOK.look)!;
+      const foe = match.combatants().find((c) => c.faction !== me.faction)!;
+      wearPick(match, foe, LOOK.look);
       place(me, at(30, 12));
       place(foe, at(40, 12 - side));
       say(match, me, 0, 1, Math.PI / 2, -0.05, buttons);

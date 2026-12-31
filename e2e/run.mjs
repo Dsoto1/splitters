@@ -36599,19 +36599,20 @@ async function slidepeekOnline(browser, errors, pic, { SPRINT, CROUCH, LEAN_R })
   // either would walk them off their spots.)
   start('pnpm', ['--filter', '@tiletrigger/server', 'start'], { PORT: String(port), BOT_FILL: '0', QUIET_STATS: '1', MAP_VOTE: '0', AFK_SECONDS: '0', MAP: fileURLToPath(new URL('../maps/void_yard.json', import.meta.url)), E2E_START_AT: JSON.stringify({ Alice: ALICE_AT, Bob: BOB_AT }) });
   await sleep(4000);
-  const join = async (name) => {
+  const join = async (name, look) => {
     const p = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
     livePages.add(p);
     p.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
-    // (A fixed, kept character for both: the roster's changes don't change the run.)
-    await p.goto(`${CLIENT}/?autojoin&name=${name}&look=core.dale&server=ws://127.0.0.1:${port}`);
+    // (A fixed, kept character for each, both of the standard build: the roster's changes don't change the run. Two, since
+    // nobody plays somebody else's: Bob, picking Alice's, would have one of the match's choosing.)
+    await p.goto(`${CLIENT}/?autojoin&name=${name}&look=${look}&server=ws://127.0.0.1:${port}`);
     await p.waitForFunction(() => window.__cs?.local, null, { timeout: T(30000) });
     await playWithoutMouse(p);
     await p.addStyleTag({ content: '#pause, #message { display: none !important; }' });
     return p;
   };
-  const alice = await join('Alice');
-  const bob = await join('Bob');
+  const alice = await join('Alice', 'core.dale');
+  const bob = await join('Bob', 'core.visitor');
   // (A countdown first: both in play and alive.)
   for (const p of [alice, bob]) await p.waitForFunction(() => window.__cs.phase() === 'playing' && window.__cs.local.alive, null, { timeout: T(60000) });
   // Both pages through the shader warm-up (GameView.prewarm), which a CPU-rendered page finishes in the background
