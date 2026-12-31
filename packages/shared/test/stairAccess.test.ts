@@ -10,13 +10,16 @@ import {
   TICK_RATE,
   applyCommand,
   buildMapGeometry,
+  builtInSetPieces,
   buildingAt,
   buildingChecks,
   buildingsOn,
   ceilingBays,
   checkSetPieceDefinition,
   coplanarOverlaps,
+  coplanarSpots,
   deriveBuilding,
+  expandSetPieces,
   initPhysics,
   invertCommand,
   loadMap,
@@ -41,7 +44,7 @@ import {
   type Vec3,
 } from '../src/index.ts';
 import { Match, NavWorld, initNavigation } from '../src/match.ts';
-import { structureDatum } from '../src/map/structureGround.ts';
+import { structureDatum, structureIssues } from '../src/map/structureGround.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
@@ -184,6 +187,21 @@ describe('Porch steps', () => {
       expect(porchStepsAt(run(up, porchStepsOutCommand(up, door)), door)).toBeNull();
       expect(porchStepsCommand(up, door, 0)).toMatchObject({ error: expect.stringContaining('already') });
     });
+
+  it('gives no warning of its own: not of ground through a floor it has not got, nor of faces nobody sees', () => {
+    // (A slope that lies over the flight's foot under its upper steps, and a theme whose walls wear a base course.)
+    const bare = blank(0.12);
+    const doc = house(1, { ...bare, classicStructure: { ...bare.classicStructure, theme: 'core.castle' } });
+    const up = run(doc, porchStepsCommand(doc, door, 0));
+    const pieces = new Map(buildingsOn(up).map((b) => [b.placement.piece, b.def]));
+    expect(structureIssues(up, pieces)).toEqual([]);
+    const spots = (d: MapDocument) => {
+      const e = expandSetPieces(d, builtInSetPieces());
+      return coplanarSpots(e.map, undefined, e.partOf).length;
+    };
+    expect(spots(doc)).toBe(0);
+    expect(spots(up)).toBe(0);
+  });
 
   it('says why where it cannot: level ground, too deep, no door, a plinth, something before it', () => {
     const flat = house();
