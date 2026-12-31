@@ -83,7 +83,7 @@ by themselves are as they were. Steps: `docs/map-briefs/<map>/steps-door-looks.j
 sliding steel; shut, nobody walks through and no shot goes through (24 rays from each side); open, one walks through from either side; open to every side it
 opens to, its leaves stand in nothing; somebody at any of 16 spots where the leaves swing, as it is opened or shut on them, is in no leaf afterwards and walks away.
 Bots, 12 v 12, today's in brackets: Manor, eight seeds, 44 minutes: 3,186 (2,947) walks through, 8 (6) stands of 5 s near a door. Grand Marquee,
-two seeds, eight minutes: 442 (616) walks, 0 (2) stands. (Taken before the crypt gates were turned to open to one side.) Dead Reel is a map
+eight seeds, 32 minutes: 1,714 (1,841) walks, 2 (4) stands; one seed alone gives 150 to 336 (154 to 462), so the difference is chance. (Taken before the crypt gates were turned to open to one side.) Dead Reel is a map
 against robots: no bot match.
 
 Pictures, today's left of each pair, from both sides shut and open: Hollowmere Manor [High](2026-12-30-doors-by-hand/hollowmere_manor-high.jpg),
