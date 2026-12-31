@@ -1,6 +1,7 @@
 import { coreMaterials, yawXZ, type MapEntity } from '@tiletrigger/shared';
 import type { GraphicsQuality } from './graphicsSettings.ts';
 import { ease } from './reduceFlashing.ts';
+import { eyeDistance, eyeOf, inTurn, type Eyes, type Point } from './viewSeats.ts';
 
 /**
  * Glowing surfaces light what's round them (docs/LOOK.md, "Light from glowing surfaces"; Look pass 1 item 5): the plan
@@ -253,7 +254,8 @@ export class GlowLightPlan {
   /** Day cycle: 0 by day, 1 at night (outdoor pieces dim by day; 1 with no cycle). */
   night = 1;
   private chosenAt = -Infinity;
-  private chosenFrom = { x: NaN, y: NaN, z: NaN };
+  /** Where each eye was then. */
+  private chosenFrom: Point[] = [];
   private chosen = new Set<number>();
 
   /** A new map's pieces: every lamp lets go and goes dark. */
@@ -269,31 +271,30 @@ export class GlowLightPlan {
   }
 
   /** The nearest pieces to `cam` (by distance less reach) within range, `cap` of them at most. */
-  nearest(cam: { x: number; y: number; z: number }, cap: number): Set<number> {
+  nearest(cam: Eyes, cap: number): Set<number> {
     const near: { i: number; d: number }[] = [];
     for (let i = 0; i < this.pieces.length; i++) {
       const p = this.pieces[i]!;
-      const d = Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) - p.reach;
+      const d = eyeDistance(cam, p) - p.reach;
       if (d <= GLOW_LIGHT.range) near.push({ i, d });
     }
     near.sort((a, b) => a.d - b.d);
-    return new Set(near.slice(0, cap).map((n) => n.i));
+    return new Set(inTurn(near, (n) => eyeOf(cam, this.pieces[n.i]!)).slice(0, cap).map((n) => n.i));
   }
 
   /**
    * One frame: the nearest pieces chosen again now and then, lamps given to them (`cap` at most, the pool kept at
    * `cap` lamps at least), each lamp's level eased. Returns how many lamps light something.
    */
-  update(cam: { x: number; y: number; z: number }, now: number, dt: number, cap: number, calm: boolean): number {
+  update(cam: Eyes, now: number, dt: number, cap: number, calm: boolean): number {
     while (this.lamps.length < cap) this.lamps.push({ piece: -1, out: 0, intensity: 0, peak: 0, x: 0, y: -1000, z: 0, reach: 1, r: 1, g: 1, b: 1 });
-    const f = this.chosenFrom;
-    const moved = !(Math.hypot(cam.x - f.x, cam.y - f.y, cam.z - f.z) < GLOW_LIGHT.moved);
+    const eyes = Array.isArray(cam) ? (cam as readonly Point[]) : [cam as Point];
+    const from = this.chosenFrom;
+    const moved = eyes.length !== from.length || eyes.some((e, i) => eyeDistance(from[i]!, e) >= GLOW_LIGHT.moved);
     if (moved || now - this.chosenAt >= GLOW_LIGHT.every) {
       this.chosen = this.nearest(cam, cap);
       this.chosenAt = now;
-      f.x = cam.x;
-      f.y = cam.y;
-      f.z = cam.z;
+      this.chosenFrom = eyes.map((e) => ({ x: e.x, y: e.y, z: e.z }));
     }
     // A lamp whose piece is no longer among the nearest lets it go and fades where it is.
     for (let i = 0; i < this.lamps.length; i++) {

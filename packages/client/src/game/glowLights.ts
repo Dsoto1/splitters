@@ -6,6 +6,7 @@ import { reduceFlashing } from './reduceFlashing.ts';
 import { loadGraphicsQuality } from './graphicsSettings.ts';
 import { perfOn } from './perfSwitches.ts';
 import { GLOW_LIGHT, GlowLightPlan, glowLampsWanted, type GlowPiece } from './glowLightPlan.ts';
+import type { Eyes } from './viewSeats.ts';
 
 /**
  * Glowing surfaces light what's round them (docs/LOOK.md, "Light from glowing surfaces"): the plan's steady lamps
@@ -52,7 +53,7 @@ export class GlowLights {
   }
 
   /** Each frame, beside the fires' update. */
-  update(cam: { x: number; y: number; z: number }): void {
+  update(cam: Eyes): void {
     const now = performance.now() / 1000;
     const dt = this.last < 0 ? 0 : Math.min(0.1, Math.max(0, now - this.last));
     this.last = now;

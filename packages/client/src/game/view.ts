@@ -267,7 +267,7 @@ import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type Pos
 import { perfOn } from './perfSwitches.ts';
 import { isTouchDevice } from '../touchDevice.ts';
 import { installViewsProbe, measuredViews, viewFov, viewRects, viewZoom } from './viewsProbe.ts';
-import { DEFAULT_MASK, cameraMask, hideMask, markerMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor, seatShadowCuts, withinSeatCut } from './viewSeats.ts';
+import { DEFAULT_MASK, cameraMask, eyeDistance, hideMask, markerMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor, seatShadowCuts, withinSeatCut, type Eyes } from './viewSeats.ts';
 import { type ViewBudget, squareWithin, viewBudget } from './viewBudget.ts';
 import { GLASS_CHUNK } from './glassVisuals.ts';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
@@ -1997,6 +1997,11 @@ export class GameView {
     eyes.length = this.seats.length;
     for (let i = 0; i < eyes.length; i++) eyes[i] = this.seats[i]!.camera.globalPosition;
     return eyes;
+  }
+
+  /** The places fires, lasting effects and lamps are measured from: the camera's, or with more seats every seat's. */
+  private worldEyes(): Eyes {
+    return this.seats.length === 1 ? this.camera.globalPosition : this.eyesNow();
   }
 
   /**
@@ -4114,13 +4119,14 @@ export class GameView {
     // The performance split (perfProbe.SYS): prop flames, effects, ragdolls; one boolean check each when off.
     const prof = perfProbe.on;
     let t = prof ? now : 0;
-    this.propFlames.want(this.camera.globalPosition);
+    const eyes = this.worldEyes();
+    this.propFlames.want(eyes);
     if (prof) t = perfProbe.add(SYS.flames, t);
     {
       // Effects out of the camera's view are ranked after the fixtures in it (lastingFx.ts).
-      // (Split screen: in any seat's view; ranked from the first seat's camera.)
+      // (Split screen: in any seat's view, ranked by the nearest seat's camera.)
       const planes = this.worldPlanes();
-      this.lasting.update(this.camera.globalPosition, planes.length ? (at, r) => inAnyView(planes, at.x, at.y, at.z, r) : undefined);
+      this.lasting.update(eyes, planes.length ? (at, r) => inAnyView(planes, at.x, at.y, at.z, r) : undefined);
     }
     if (prof) t = perfProbe.add(SYS.fx, t);
     this.propFlames.show();
@@ -4194,9 +4200,9 @@ export class GameView {
     }
     if (prof) t = perfProbe.add(SYS.ragdoll, t);
     this.blood.update(wall);
-    this.fires.update(this.camera.globalPosition);
-    this.flashLights.update(this.camera.globalPosition);
-    this.glowLights.update(this.camera.globalPosition);
+    this.fires.update(eyes);
+    this.flashLights.update(eyes);
+    this.glowLights.update(eyes);
     this.splats.update();
     this.blastMarks.update();
     if (prof) {
@@ -7157,7 +7163,7 @@ export class GameView {
   updatePickups(taken: ReadonlySet<string>, now: number, items: ReadonlyMap<string, string> | null): void {
     const dt = Math.min(0.1, Math.max(0, (now - this.pickupsAt) / 1000));
     this.pickupsAt = now;
-    const cam = this.camera.globalPosition;
+    const eyes = this.worldEyes();
     const calm = reduceFlashing();
     for (const [id, p] of this.pickups) {
       const want = items ? (items.get(id) ?? p.placed) : p.item;
@@ -7175,7 +7181,7 @@ export class GameView {
       // The glow on the floor under it while it waits (the nearest few; the rest look as they always did).
       const pos = p.root.position;
       const glowId = `loot:${id}`;
-      if (p.glowKey && !this.holdLootGlows && !taken.has(id) && (pos.x - cam.x) ** 2 + (p.baseY - cam.y) ** 2 + (pos.z - cam.z) ** 2 < LOOT_GLOW_RANGE ** 2) {
+      if (p.glowKey && !this.holdLootGlows && !taken.has(id) && eyeDistance(eyes, { x: pos.x, y: p.baseY, z: pos.z }) < LOOT_GLOW_RANGE) {
         p.glow = lootGlowLevel(p.glow, this.lasting.drawn(glowId), dt, calm);
         this.lasting.want(glowId, p.glowKey, { x: pos.x, y: p.baseY - PICKUP_HOVER + 0.02, z: pos.z }, { level: p.glow, steady: calm });
       } else p.glow = 0;
@@ -8973,7 +8979,7 @@ export class GameView {
     const fx = arcFx(source);
     const plain: Vec3[][] = [];
     let drawn = 0;
-    const cam = this.camera.globalPosition;
+    const eyes = this.worldEyes();
     for (let i = 0; i + 1 < pts.length; i++) {
       const a = pts[i]!;
       const b = pts[i + 1]!;
@@ -8983,7 +8989,7 @@ export class GameView {
       const ok =
         !!fx &&
         len > 0.2 &&
-        Math.hypot(cam.x - b.x, cam.y - b.y, cam.z - b.z) <= ACCENT_RANGE * 2 &&
+        eyeDistance(eyes, b) <= ACCENT_RANGE * 2 &&
         this.vfx.play(fx.zap.pack, fx.zap.effect, new Vector3(b.x, b.y, b.z), {
           scale: fx.zap.scale,
           up: d.scale(1 / Math.max(len, 1e-3)),

@@ -140,7 +140,7 @@
           "leader": 2
         }
       ],
-      "impostor": { "distance": 140, "size": 256 },
+      "impostor": { "distance": 140, "size": 256, "views": true },
       "variants": [
         { "index": 0, "name": "summer", "look": { "bark": "#5a4a40", "leaves": ["#2f4a2c", "#36522f", "#2a4227"], "jitter": 0.1 } },
         { "index": 1, "name": "snow", "look": { "bark": "#54463c", "leaves": ["#2c4429", "#334c2d", "#283e25"], "jitter": 0.1, "snow": 0.8 } },
