@@ -34,7 +34,7 @@ function page(others: number[] = []) {
     eventFx: { add: (run: () => void) => void waiting.push(run) },
     interp: { push: () => undefined, sample: () => new Map() },
     view: new Proxy({ landRound: round, shotVisual: round, projectileLand: (o: { victim: number | null; shield?: boolean }) => void drawn.push({ on: o.victim, shield: !!o.shield }),
-      chestOf: () => ({ x: 0, y: 1, z: 5 }), blood: { hit: blood }, bloodKind: () => null } as Record<string | symbol, unknown>, { get: (t, key) => (key in t ? t[key] : nothing) }),
+      chestOf: () => ({ x: 0, y: 1, z: 5 }), bleed: blood, bloodKind: () => null } as Record<string | symbol, unknown>, { get: (t, key) => (key in t ? t[key] : nothing) }),
   };
   const session = new Proxy(known, { get: (t, key) => (key in t ? t[key] : nothing) }) as unknown as { onMessage(m: unknown): void };
   let tick = 100;
