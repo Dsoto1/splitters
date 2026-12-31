@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: drag a road's point and the paths that end on it come along, in one undo step; hold Alt to move the road alone.
 - Open arched and pointed doors (the Chapel door, the Arched door) no longer stop shots in the empty air above their curve.
 - High graphics: the shading in corners is smooth on walls seen at a slant, so the pale seam along St. Jasper's upstairs corridors shimmers less, and trees have no dark rim against the sky.
 - MapMaker: doors in what you save as a set piece keep the kind you chose; before, a Blast door could come back as an Oak or a sliding one.

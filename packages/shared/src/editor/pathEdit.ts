@@ -99,6 +99,118 @@ export function pathEndJoin(paths: readonly MapPath[], path: MapPath, index: num
   return { on: to.on, at, end: to.end, path: stays ? put : path };
 }
 
+/** An end of a path that is joined to another (`on`), and where on that one: what it needs to come along when that one is moved (withFollowers). */
+export interface PathFollower {
+  id: string;
+  /** Which of its ends (1: its last). */
+  way: 1 | -1;
+  on: string;
+  /** Joined to that one's own end: which (its first or last point). Else the stretch between two of its points, and how far along that (0..1). */
+  to: { end: 'first' | 'last' } | { stretch: number; part: number };
+  /** Where the end is from there: along the way that one runs, and to its right, metres. (By its own end: east and north.) */
+  off: [number, number];
+}
+
+/** How far along a path each of its points is, and (a loop) where its first comes round again. */
+function pointsAlong(path: MapPath): number[] {
+  const g = pathGeometry(path);
+  const last = path.points.length - 1;
+  let s = 0;
+  const along = path.points.map((q, i) => (s = i === 0 ? 0 : i === last && !path.closed ? g.length : Math.max(s, g.nearest(q[0], q[2], 5)?.sample.s ?? s)));
+  return path.closed ? [...along, g.length] : along;
+}
+
+/**
+ * PATH-FOLLOW: the ends joined to path `id`, as the map is drawn (endJoin), those joined to these in their turn, and so
+ * on, nearest first. Work this out before the path is moved.
+ */
+export function pathFollowers(paths: readonly MapPath[], id: string): PathFollower[] {
+  const joins = pathJoins(paths);
+  const joined = new Map<string, { q: MapPath; way: 1 | -1; at: PathPoint; end: boolean }[]>();
+  for (const q of paths) {
+    if (q.closed || q.points.length < 2 || !pathDrawn(q)) continue;
+    for (const way of [-1, 1] as const) {
+      const to = endJoin(q, way, joins);
+      if (to && to.on.id !== q.id) joined.set(to.on.id, [...(joined.get(to.on.id) ?? []), { q, way, at: to.at, end: to.end }]);
+    }
+  }
+  const out: PathFollower[] = [];
+  const order = [id];
+  // (`order` grows as it is gone through: one that came along brings those that end on it. Each is settled once.)
+  for (let n = 0; n < order.length; n++) {
+    const on = paths.find((q) => q.id === order[n]);
+    if (!on) continue;
+    let along: number[] | null = null;
+    for (const { q, way, at, end } of joined.get(on.id) ?? []) {
+      const was = order.indexOf(q.id);
+      if (was >= 0 && was <= n) continue;
+      if (was < 0) order.push(q.id);
+      const [x, , z] = q.points[way > 0 ? q.points.length - 1 : 0]!;
+      if (end) {
+        const first = on.points[0]!;
+        out.push({ id: q.id, way, on: on.id, to: { end: at[0] === first[0] && at[2] === first[2] ? 'first' : 'last' }, off: [x - at[0], z - at[2]] });
+        continue;
+      }
+      const near = pathGeometry(on).nearest(x, z, on.width / 2 + Math.max(1, q.width / 2) + 3);
+      if (!near) continue;
+      const c = near.sample;
+      along ??= pointsAlong(on);
+      const past = along.findIndex((s) => s > c.s);
+      const stretch = past < 0 ? along.length - 2 : Math.max(0, past - 1);
+      const long = along[stretch + 1]! - along[stretch]!;
+      out.push({ id: q.id, way, on: on.id, to: { stretch, part: long > 1e-6 ? (c.s - along[stretch]!) / long : 0 }, off: [(x - c.x) * c.dx + (z - c.z) * c.dz, (x - c.x) * c.dz - (z - c.z) * c.dx] });
+    }
+  }
+  return out;
+}
+
+/** How far along a path from an end that is moved its points come along, in times as far as that end goes: less and less, so that its last metres keep their run and don't fold back on themselves. */
+const FOLLOW_FADE = 3;
+
+function withEndMoved(path: MapPath, index: number, dx: number, dz: number, terrain: TerrainData | null): MapPath {
+  const along = pointsAlong(path);
+  const reach = FOLLOW_FADE * hypot(dx, dz);
+  const other = path.points.length - 1 - index;
+  return {
+    ...path,
+    points: path.points.map((q, i) => {
+      const k = i === index ? 1 : i === other ? 0 : 1 - Math.abs(along[i]! - along[index]!) / reach;
+      return k > 0 ? trackPointAt(terrain, q[0] + dx * k, q[1], q[2] + dz * k) : q;
+    }),
+  };
+}
+
+/** The map's paths with `moved` in its place and its followers (pathFollowers, from before) at the same places of it as they were, on the ground. One whose place didn't move stays the path it was. */
+export function withFollowers(paths: readonly MapPath[], moved: MapPath, followers: readonly PathFollower[], terrain: TerrainData | null = null): MapPath[] {
+  const now = new Map(paths.map((q) => [q.id, q.id === moved.id ? moved : q] as const));
+  const went = new Set([moved.id]);
+  for (const f of followers) {
+    const [q, on] = [now.get(f.id)!, now.get(f.on)!];
+    if (!went.has(f.on)) continue;
+    const index = f.way > 0 ? q.points.length - 1 : 0;
+    const was = q.points[index]!;
+    let [x, z] = f.off;
+    if ('end' in f.to) {
+      const e = on.points[f.to.end === 'first' ? 0 : on.points.length - 1]!;
+      [x, z] = [e[0] + x, e[2] + z];
+    } else {
+      const along = pointsAlong(on);
+      const { stretch, part } = f.to;
+      const c = pathGeometry(on).at(along[stretch]! + (along[stretch + 1]! - along[stretch]!) * part);
+      [x, z] = [c.x + c.dx * f.off[0] + c.dz * f.off[1], c.z + c.dz * f.off[0] - c.dx * f.off[1]];
+      if (hypot(x - was[0], z - was[2]) >= 0.05) {
+        // One that stopped a little short of the edge goes onto it, where it is drawn: coming in at another slant, the same gap could be more than the join spans.
+        const side = Math.max(-on.width / 2, Math.min(on.width / 2, f.off[1]));
+        [x, z] = [x + c.dz * (side - f.off[1]), z - c.dx * (side - f.off[1])];
+      }
+    }
+    if (hypot(x - was[0], z - was[2]) < 0.05) continue;
+    now.set(q.id, withEndMoved(q, index, x - was[0], z - was[2], terrain));
+    went.add(q.id);
+  }
+  return paths.map((q) => now.get(q.id)!);
+}
+
 /** A path is never set shorter than this (m): two points this far apart still draw. */
 export const PATH_MIN_LENGTH = 2;
 const MAX_POINTS = 200;
