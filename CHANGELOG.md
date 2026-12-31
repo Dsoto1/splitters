@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's: fourteen blocks no longer draw an end nobody sees in the joint to their neighbour.
 - MapMaker: ▶ beside Ambience and Indoors in Map settings lets you hear the one chosen; MapMaker's music goes quiet meanwhile.
 - A match or a MapMaker Test on a big map with many breakable walls starts sooner.
 - MapMaker: when ground you raise takes a building up into something above it, MapMaker says so at once; before, only the Problems list did.
