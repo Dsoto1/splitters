@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: when you join while somebody plays your character, the health panel shows the character you play until yours is free, not the one you picked.
 - Fixed: after the host leaves and a friend carries the match on, bots have their own character's size, speed and health again. Some had another's for the rest of the match.
 - St. Jasper's Military Academy: open doors no longer end in a wall, a pew or a bookcase, and nobody gets stuck behind the basin in the gym's washroom.
 - St. Jasper's Military Academy: DeVarne Hall's four empty offices are furnished and can be entered: two clerks' desks, a store clerk, the dean and a counsellor. Their doors are shut at the start; open them by hand.
