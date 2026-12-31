@@ -13,14 +13,15 @@
 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
+import sharp from 'sharp';
 import { fileURLToPath } from 'node:url';
 import { check, shape, sq, tsInline } from './weapons.mjs';
 import { formatLock } from './lockfile.mjs';
 import { surfaceTypeIds } from './surface-types.mjs';
 import { barkTextures, leafAtlas, png, rockTextures } from './env/textures.mjs';
 import { writeModel } from './env/mesh.mjs';
-import { crossedImpostor } from './env/impostor.mjs';
+import { crossedImpostor, viewAtlas } from './env/impostor.mjs';
 import { broadleafMesh, broadleafShapes, broadleafSkeleton } from './env/tree.mjs';
 import { coniferMesh, coniferShapes, coniferSkeleton } from './env/conifer.mjs';
 import { eelgrassMesh, fernMesh, flowerMesh, grassMesh, leafPlantMesh, rosetteMesh, shrubMesh, shrubSkeleton } from './env/plants.mjs';
@@ -38,6 +39,9 @@ const LOCK = 'content/environment.lock.json';
 const OUT = 'packages/client/public/env';
 const SHARED = 'packages/shared/src/content/environment.generated.ts';
 const CLIENT = 'packages/client/src/content/environment.generated.ts';
+
+/** The far trees' views: a view's side and the empty rim round it (px), how many round the tree, and how far up from level each row looks (degrees). */
+const VIEWS = { cell: 128, rim: 3, yaws: 8, pitches: [0, 30, 65] };
 
 export const CATEGORIES = ['tree', 'plant', 'groundcover', 'rock', 'boulder', 'cliff', 'deadwood'];
 const KINDS = { broadleaf: 'tree', conifer: 'tree', palm: 'tree', banana: 'tree', cactus: 'tree', shrub: 'plant', hedge: 'plant', grass: 'groundcover', flower: 'groundcover', fern: 'groundcover', eelgrass: 'groundcover', rosette: 'groundcover', leafplant: 'plant', pebbles: 'rock', boulder: 'boulder', slab: 'boulder', outcrop: 'boulder', cliff: 'cliff', log: 'deadwood' };
@@ -72,7 +76,7 @@ export function validate(content, root = ROOT) {
       placement: obj({ maxSlopeDegrees: num, minSpacing: num, scale: tup(2) }),
       generator: obj({ kind: en(Object.keys(KINDS)), seed: int }),
       lods: arr(obj({ distance: num }), 1),
-      'impostor?': obj({ distance: num, size: int }),
+      'impostor?': obj({ distance: num, size: int, 'views?': bool }),
       'budget?': arr(int, 1),
       variants: arr(obj({ index: int, name: str, look: map(num) }), 1),
     });
@@ -126,6 +130,7 @@ export async function build(content, species) {
     'env.rock': { roughness: 0.88 },
     'env.grass': { doubleSided: true, roughness: 0.85 },
   };
+  const far = [];
   const sharedSpecies = [];
   const clientSpecies = [];
   for (const s of species) {
@@ -234,6 +239,19 @@ export async function build(content, species) {
         // The far stand-in: two crossed cards with pictures of the middle level (light, the same outline).
         const src = levels[Math.min(1, levels.length - 1)].parts.map(({ material, mesh }) => ({ mesh, texture: material === 'env.leaf' ? atlas.raw : material === 'env.rock' ? rock.raw : material === 'env.grass' ? null : bark.raw, alphaTest: material === 'env.leaf' }));
         const imp = crossedImpostor(src, s.impostor.size);
+        // The trial of far trees seen from many sides (`?fartrees=1`): pictures of their own, of the level they take over from.
+        if (s.impostor.views) {
+          const last = levels[levels.length - 1].parts.map(({ material, mesh }) => ({ mesh, texture: material === 'env.leaf' ? atlas.raw : bark.raw, alphaTest: material === 'env.leaf' }));
+          const views = viewAtlas(last, { ...VIEWS });
+          const base = `env/far/${family}.${name}.${v.name}`;
+          const pack = (pic, channels, opts) => sharp(pic.data, { raw: { width: pic.width, height: pic.height, channels } }).webp({ effort: 6, ...opts }).toBuffer();
+          const made = { [`${base}.webp`]: await pack(views.colour, 4, { quality: 80, alphaQuality: 90 }), [`${base}_n.webp`]: await pack(views.normal, 3, { quality: 80 }) };
+          for (const [path, buf] of Object.entries(made)) {
+            files.set(path, buf);
+            lockFiles.push({ file: path, sha256: sha(buf), bytes: buf.length, source: m.pack.id, src: `${s.id}#${v.name}`, generatorVersion: m.generatorVersion, assetVersion: s.assetVersion });
+          }
+          far.push({ file: `env/${family}.${name}.${v.name}.glb`, colour: `${base}.webp`, normal: `${base}_n.webp`, ...views.box });
+        }
         materials[`env.impostor.${family}.${name}.${v.name}`] = { alpha: 'MASK', cutoff: 0.5, doubleSided: true, roughness: 1, texture: png(imp.picture.data, imp.picture.width, imp.picture.height) };
         levels.push({ distance: s.impostor.distance, billboard: true, parts: [{ material: `env.impostor.${family}.${name}.${v.name}`, mesh: imp.mesh }] });
       }
@@ -276,7 +294,7 @@ export async function build(content, species) {
   }
   lockFiles.sort((a, b) => (a.file < b.file ? -1 : 1));
   const lock = formatLock({ $comment: 'Generated by tools/content/environment.mjs from content/environment.json and content/environment/*.json. Do not edit by hand.', generatorVersion: m.generatorVersion, coverage: Object.fromEntries(Object.entries(atlas.cards).map(([k, c]) => [k, c.coverage])), files: lockFiles });
-  return { files, lock, lockFiles, shared: renderShared(m, sharedSpecies), client: renderClient(clientSpecies), sharedSpecies, clientSpecies, atlas, report };
+  return { files, lock, lockFiles, shared: renderShared(m, sharedSpecies), client: renderClient(clientSpecies, far), sharedSpecies, clientSpecies, atlas, report };
 }
 
 function renderShared(m, list) {
@@ -294,7 +312,7 @@ function renderShared(m, list) {
   return `${L.join('\n')}\n`;
 }
 
-function renderClient(list) {
+function renderClient(list, far) {
   const L = [];
   L.push('// Generated by tools/content/environment.mjs from content/environment.json and content/environment/*.json. Do not edit by');
   L.push('// hand: edit the JSON and run `node tools/content/environment.mjs`.');
@@ -305,6 +323,12 @@ function renderClient(list) {
   L.push('/** Per species: where each level of detail starts (m, the last one the crossed-card stand-in when there is one), its triangles, and each variant\'s file. */');
   L.push('export const ENV_RENDER: readonly { id: string; category: string; role: string; lods: readonly number[]; triangles: readonly number[]; variants: readonly { index: number; name: string; file: string }[] }[] = [');
   for (const s of list) L.push(`  ${tsInline(s)},`);
+  L.push('];');
+  L.push('');
+  L.push('/** Far trees seen from many sides (environment/farTrees.ts): how their pictures are laid out, and each look\'s pictures and size. */');
+  L.push(`export const ENV_FAR_VIEWS = ${tsInline(VIEWS)} as const;`);
+  L.push('export const ENV_FAR: readonly { file: string; colour: string; normal: string; radius: number; half: number; middle: number }[] = [');
+  for (const f of far) L.push(`  ${tsInline(f)},`);
   L.push('];');
   return `${L.join('\n')}\n`;
 }
@@ -347,7 +371,7 @@ async function main() {
     const have = disk(join(OUT, '..', file));
     if (!have || !have.equals(buf)) stale.push(file);
   }
-  const shipped = existsSync(join(ROOT, OUT)) ? readdirSync(join(ROOT, OUT)).map((f) => `env/${f}`) : [];
+  const shipped = existsSync(join(ROOT, OUT)) ? readdirSync(join(ROOT, OUT), { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => relative(join(ROOT, OUT, '..'), join(f.parentPath, f.name))) : [];
   const extra = shipped.filter((f) => !out.files.has(f));
   for (const [rel, text] of [[LOCK, out.lock], [SHARED, out.shared], [CLIENT, out.client]]) if (disk(rel)?.toString() !== text) stale.push(rel);
   if (checkOnly) {
@@ -360,7 +384,7 @@ async function main() {
     console.log(`environment OK: ${species.length} species, ${out.files.size} files, byte-identical`);
     return;
   }
-  mkdirSync(join(ROOT, OUT), { recursive: true });
+  mkdirSync(join(ROOT, OUT, 'far'), { recursive: true });
   for (const [file, buf] of out.files) if (stale.includes(file)) writeFileSync(join(ROOT, 'packages/client/public', file), buf);
   for (const f of extra) rmSync(join(ROOT, 'packages/client/public', f));
   writeFileSync(join(ROOT, LOCK), out.lock);

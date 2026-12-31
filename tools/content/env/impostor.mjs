@@ -27,9 +27,10 @@ function sampler(tex) {
  * Draw `parts` ([{ mesh, texture, alphaTest }]) seen from `yaw` degrees round +Y (0: looking along -Z at the model's
  * front... i.e. from +Z) into width × height RGBA, fitted to `frame` [x0, y0, x1, y1] in view space (or the
  * meshes' bounds): at one scale, in the middle, or (`fill`) stretched each way to the picture's edges, for a card of the
- * frame's own shape. `background` fills empty pixels (else alpha 0).
+ * frame's own shape. `background` fills empty pixels (else alpha 0). `plain`: unlit; returns the linear colours, each pixel's normal
+ * in the model's own space and what was hit, as numbers.
  */
-export function render(parts, { width, height, yaw = 0, pitch = 0, frame = null, fill = false, sun = [0.4, 0.8, 0.45], ambient = 0.5, light = 0.65, background = null }) {
+export function render(parts, { width, height, yaw = 0, pitch = 0, frame = null, fill = false, sun = [0.4, 0.8, 0.45], ambient = 0.5, light = 0.65, background = null, plain = false }) {
   const cy = Math.cos((yaw * Math.PI) / 180);
   const sy = Math.sin((yaw * Math.PI) / 180);
   const cp = Math.cos((pitch * Math.PI) / 180);
@@ -60,6 +61,7 @@ export function render(parts, { width, height, yaw = 0, pitch = 0, frame = null,
   const oy = (height - (fy1 - fy0) * scaleY) / 2;
   const depth = new Float32Array(width * height).fill(-Infinity);
   const rgb = new Float32Array(width * height * 3);
+  const normal = plain ? new Float32Array(width * height * 3) : null;
   const sl = Math.hypot(...sun);
   const L = view(sun[0] / sl, sun[1] / sl, sun[2] / sl);
   for (const { mesh, texture, alphaTest } of parts) {
@@ -95,6 +97,13 @@ export function render(parts, { width, height, yaw = 0, pitch = 0, frame = null,
           const s = tex(at(mesh.UV, 0, 2), at(mesh.UV, 1, 2));
           if (alphaTest && s[3] < 0.5) continue;
           depth[i] = z;
+          if (plain) {
+            for (let k = 0; k < 3; k++) {
+              rgb[i * 3 + k] = at(mesh.C, k, 3) * s[k];
+              normal[i * 3 + k] = at(mesh.N, k, 3);
+            }
+            continue;
+          }
           let nx = w.reduce((a, ww, j) => a + ww * Nv[ids[j]][0], 0);
           let ny = w.reduce((a, ww, j) => a + ww * Nv[ids[j]][1], 0);
           let nz = w.reduce((a, ww, j) => a + ww * Nv[ids[j]][2], 0);
@@ -105,6 +114,7 @@ export function render(parts, { width, height, yaw = 0, pitch = 0, frame = null,
         }
     }
   }
+  if (plain) return { rgb, normal, hit: depth.map((d) => (d > -Infinity ? 1 : 0)) };
   const data = new Uint8Array(width * height * 4);
   for (let i = 0; i < width * height; i++) {
     const hit = depth[i] > -Infinity;
@@ -161,4 +171,107 @@ export function crossedImpostor(parts, size, colour = [1, 1, 1]) {
   quad([half, 0], [-half, 0], 0, 0.5);
   quad([0, -half], [0, half], 0.5, 1);
   return { mesh, picture: { data: pic, width: W * 2, height: size } };
+}
+
+/**
+ * A far tree seen from many sides (docs/verify/2026-12-31-far-trees): `yaws` views round it at each of `pitches` (degrees up from level),
+ * one row of the atlas a pitch, in two pictures of the same layout: `colour` (its own colours, unlit, sRGB; alpha is how much of
+ * the pixel the tree fills) and `normal` (its surface's direction in the model's own space, 0–255 for -1 to 1, half as wide and high).
+ * `cell` is a view's side in pixels, `rim` of them left empty round it. Colours and directions run on past the outline, so the
+ * smaller copies of the pictures take in no black. `box`: what a view shows, about the point `middle` metres up the
+ * trunk: `radius` metres to each side, and up and down cos(pitch) · `half` + sin(pitch) · `radius`.
+ */
+export function viewAtlas(parts, { cell = 128, yaws = 8, pitches = [0, 30, 65], rim = 3, samples = 4 } = {}) {
+  let radius = 0;
+  let y0 = Infinity;
+  let y1 = -Infinity;
+  for (const { mesh } of parts)
+    for (let i = 0; i < mesh.P.length; i += 3) {
+      radius = Math.max(radius, Math.hypot(mesh.P[i], mesh.P[i + 2]));
+      y0 = Math.min(y0, mesh.P[i + 1]);
+      y1 = Math.max(y1, mesh.P[i + 1]);
+    }
+  y0 = Math.max(0, y0);
+  const half = (y1 - y0) / 2;
+  const middle = (y0 + y1) / 2;
+  const inner = cell - 2 * rim;
+  const W = cell * yaws;
+  const H = cell * pitches.length;
+  const colour = new Uint8Array(W * H * 4);
+  const normal = new Uint8Array((W / 2) * (H / 2) * 3);
+  for (const [row, pitch] of pitches.entries()) {
+    const c = Math.cos((pitch * Math.PI) / 180);
+    const s = Math.sin((pitch * Math.PI) / 180);
+    const up = c * half + s * radius;
+    for (let col = 0; col < yaws; col++) {
+      const big = inner * samples;
+      const pic = render(parts, { width: big, height: big, yaw: (360 * col) / yaws, pitch, frame: [-radius, c * middle - up, radius, c * middle + up], fill: true, plain: true });
+      const cells = [cell, cell / 2].map((size) => {
+        // One pixel of the cell: the samples lying in it.
+        const sum = new Float32Array(size * size * 7);
+        const k = cell / size;
+        for (let y = 0; y < big; y++)
+          for (let x = 0; x < big; x++) {
+            const i = y * big + x;
+            if (!pic.hit[i]) continue;
+            const d = (Math.floor((y / samples + rim) / k) * size + Math.floor((x / samples + rim) / k)) * 7;
+            for (let n = 0; n < 3; n++) {
+              sum[d + n] += pic.rgb[i * 3 + n];
+              sum[d + 3 + n] += pic.normal[i * 3 + n];
+            }
+            sum[d + 6]++;
+          }
+        return { full: (samples * k) ** 2, sum, spread: spread(sum, size) };
+      });
+      for (let y = 0; y < cell; y++)
+        for (let x = 0; x < cell; x++) {
+          const d = ((row * cell + y) * W + col * cell + x) * 4;
+          const i = y * cell + x;
+          for (let n = 0; n < 3; n++) colour[d + n] = srgb(cells[0].spread[i * 6 + n]);
+          // (Never quite 0: the picture's packing throws away the colour of a pixel nobody sees.)
+          colour[d + 3] = Math.max(1, Math.round((255 * cells[0].sum[i * 7 + 6]) / cells[0].full));
+        }
+      const h = cell / 2;
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < h; x++) {
+          const d = ((row * h + y) * (W / 2) + col * h + x) * 3;
+          const v = [3, 4, 5].map((n) => cells[1].spread[(y * h + x) * 6 + n]);
+          const l = Math.hypot(...v) || 1;
+          for (let n = 0; n < 3; n++) normal[d + n] = Math.round(127.5 + (127.5 * v[n]) / l);
+        }
+    }
+  }
+  const round = (v) => Math.round(v * 1000) / 1000;
+  return { colour: { data: colour, width: W, height: H }, normal: { data: normal, width: W / 2, height: H / 2 }, box: { radius: round(radius), half: round(half), middle: round(middle) } };
+}
+
+/** A cell's mean colours and directions ([r, g, b, x, y, z] a pixel), carried outward from the outline until it is full. */
+function spread(sum, size) {
+  const out = new Float32Array(size * size * 6);
+  let have = new Uint8Array(size * size);
+  for (let i = 0; i < size * size; i++)
+    if (sum[i * 7 + 6]) {
+      have[i] = 1;
+      for (let n = 0; n < 6; n++) out[i * 6 + n] = sum[i * 7 + n] / sum[i * 7 + 6];
+    }
+  for (let round = 0; round < size && have.includes(0); round++) {
+    const next = have.slice();
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        const i = y * size + x;
+        if (have[i]) continue;
+        let n = 0;
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+          const [a, b] = [x + dx, y + dy];
+          if (a < 0 || b < 0 || a >= size || b >= size || !have[b * size + a]) continue;
+          n++;
+          for (let k = 0; k < 6; k++) out[i * 6 + k] += out[(b * size + a) * 6 + k];
+        }
+        if (!n) continue;
+        next[i] = 1;
+        for (let k = 0; k < 6; k++) out[i * 6 + k] /= n;
+      }
+    have = next;
+  }
+  return out;
 }
