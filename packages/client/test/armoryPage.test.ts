@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { CORE_LOOKS, getLook, getWeapon, type WeaponDefinition } from '@tiletrigger/shared';
 import { attachmentChoices, attachmentKey } from '@tiletrigger/shared/attachments';
 import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
@@ -606,6 +605,24 @@ describe('the Gunsmith', () => {
     expect(key('Escape')).toBe(false);
     expect(key('g', { repeat: true })).toBe(true);
     expect(away()).toEqual([false, false, true]);
+  });
+
+  it('closed, it is where one was: on its button when that opened it, else on the gun in the list, not the first one there', () => {
+    one('#armory-gunsmith').focus();
+    press(one('#armory-gunsmith'));
+    ui!.pad(PAD.b);
+    expect(page.activeElement?.id).toBe('armory-gunsmith');
+    const gun = all('.char-tile').find((e) => e.dataset.weapon === RIFLE)!;
+    const first = all('.char-tile')[0]!;
+    expect(first === gun).toBe(false);
+    // (As a browser has it: the list, hidden meanwhile, stands at its top again, the gun below what shows of it.)
+    Object.assign(one('.char-grid'), { clientHeight: 300, scrollHeight: 4000, scrollTop: 0 });
+    Object.assign(first, { offsetTop: 0, offsetHeight: 100 });
+    Object.assign(gun, { offsetTop: 2000, offsetHeight: 100 });
+    first.focus();
+    key('g');
+    ui!.pad(PAD.b);
+    expect(page.activeElement === gun).toBe(true);
   });
 
   it("says what the arrows do there, and on a slot its sight's name alone", () => {
