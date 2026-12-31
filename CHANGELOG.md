@@ -17,6 +17,7 @@ made only on a commit that passed CI on a check branch.
 - On a computer without a graphics card, the far ground no longer lies over half the picture when you start looking exactly along a map's axis.
 - Split screen: fires, smoke, torches and the light of shots and blasts near one player are drawn however far off player 1 is. They vanished for everyone once player 1 was some 70 m away.
 - MapMaker, Parts, Stairs and ladders: Roof access, a stair from the top floor to a flat roof with a small house and a door over it, and Porch steps, a few steps from the ground up to one door. Bots use both.
+- The fieldstone walls, gate piers, stone cairns, fountain corners and the guard post no longer flicker as much when you walk past far away.
 - St. Jasper's Military Academy: no more pale gap beside the spire of Lantern Hall's roof, and no dashed line where its rounded end meets the ridge.
 - Norman Shores: the six jet skis lie at their boathouses' gates, facing the lake; before, they pointed at their own jetty, and bots could get stuck there and jump into the water.
 - When you are shot, your own blood no longer hangs before your eyes as red balls and pale spheres. Other players still see it, and it still marks walls and floors.
