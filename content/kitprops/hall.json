@@ -2167,6 +2167,10 @@
     0.8,
     1.653
    ],
+   "breakable": {
+     "health": 40,
+     "debris": "#8a5a32"
+   },
    "surface": "wood",
    "detail": "wood",
    "generator": {
