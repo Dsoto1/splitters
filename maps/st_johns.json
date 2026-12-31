@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_oyeja2hvdgwhcu2h",
-      "revision": 242,
-      "contentHash": "sha256:94c328587603da02f963e2b785a62118cbb46ac28e0772845de12cba1105bced",
+      "versionId": "v_keyejjxbmhisd4i5",
+      "revision": 243,
+      "contentHash": "sha256:f7bc65c9d178bed345fca428bf993f7638ce52b1d8b81852f54df2614ce927de",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-31T16:14:02.444Z"
+      "releasedAt": "2026-12-31T16:44:48.606Z"
     },
     "category": "modern"
   },
@@ -43882,7 +43882,8 @@
         "options": {
           "rails": "metal",
           "front": "windows",
-          "endDoor": "arched"
+          "endDoor": "arched",
+          "overDoor": "wall"
         }
       }
     },
@@ -43903,7 +43904,8 @@
         ],
         "options": {
           "rails": "metal",
-          "front": "windows"
+          "front": "windows",
+          "overDoor": "wall"
         }
       }
     },
@@ -44640,7 +44642,8 @@
         },
         "options": {
           "rails": "metal",
-          "front": "arched"
+          "front": "arched",
+          "overDoor": "wall"
         }
       }
     },
@@ -46287,7 +46290,8 @@
         "options": {
           "rails": "metal",
           "front": "over_door",
-          "head": "cover_slits"
+          "head": "cover_slits",
+          "overDoor": "wall"
         }
       }
     },
