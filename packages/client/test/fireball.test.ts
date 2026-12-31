@@ -90,12 +90,14 @@ describe("a vehicle's blast", () => {
   it('and so do the embers of every other blast, in no more pieces', () => {
     const effects = new Map(['grenade', 'rocket', 'orb', 'disc', 'barrel', 'trap', 'air'].map((k) => [k, explosionFor(undefined, k, () => undefined)] as const));
     for (const [kind, fx] of effects) {
-      const { vfx } = world();
+      const { vfx, materials } = world();
       blast(vfx, fx);
       const p = (vfx as unknown as { playing: { emitters: Map<string, { sub?: { emitter: unknown } }>; started: Set<string> }[] }).playing[0]!;
       expect(p.emitters.has('BitsTrail'), kind).toBe(true);
       expect(p.emitters.get('Bits')!.sub?.emitter, kind).toBe(p.emitters.get('BitsTrail'));
       expect(p.started.has('BitsTrail'), kind).toBe(false);
+      // Soft, not cut out: hard grey flakes flew behind the embers.
+      expect(([...materials].find(([k]) => k.includes('/BitsTrail'))![1].shaderPath as { fragment: string }).fragment, kind).toBe('gv_smoke_trail_soft');
     }
   });
 

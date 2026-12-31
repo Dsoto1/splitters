@@ -1845,7 +1845,7 @@ PORTS.explosion_fireball = {
       outColor = mix(smoke, fire, smoothstep(0.04, 0.26, heat));`,
 };
 
-/** The embers' smoke trails of the same blast: as `smoke_trail`, but thin and soft where the pack's are cut out in one flat grey. */
+/** The smoke trails of a blast's embers: as `smoke_trail`, but thin and soft where the pack's are cut out in one flat grey. */
 PORTS.smoke_trail_soft = {
   uniforms: { tertiary_color: [0.13, 0.13, 0.13] },
   samplers: ['noise_texture'],
@@ -2063,7 +2063,8 @@ const FIREBALL_PORTS: Record<string, string> = { explosion_core: 'explosion_fire
 function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefined, billboardAlign: boolean, key: string, cache: Map<string, ShaderMaterial>, gain = 1, tint?: string, colors?: FxColors): ShaderMaterial | null {
   const packs = portName(set, String((mat.shader as Json | undefined)?.shader ?? ''));
   if (!packs) return null;
-  const portKey = (colors?.fireball && FIREBALL_PORTS[packs]) || packs;
+  // (An ember's trail is soft in every blast: cut out, as the pack has it, it flew behind the embers as hard grey flakes.)
+  const portKey = ((colors?.fireball || (packs === 'smoke_trail' && perfOn('embertrail'))) && FIREBALL_PORTS[packs]) || packs;
   const port = PORTS[portKey]!;
   const shaderName = shaderId(portKey);
   const hit = cache.get(key);
