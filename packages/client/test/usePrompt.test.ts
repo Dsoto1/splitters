@@ -125,6 +125,19 @@ describe('the use prompt', () => {
     expect(usePrompt(world({}, { [BUTTON]: [0, 0] }), player(1, [59, 0, 0], pad({ yaw })))).toEqual({ text: 'Not working', denied: true, useHere: true });
   });
 
+  it('a line that names its own buttons, or none, says so: no Use key goes in front of it', () => {
+    const w = world();
+    const up: [number, number, number] = [200, 30, 0];
+    for (const state of [{ chute: 1, grounded: false }, { chute: 2, grounded: false }, { chute: 0, grounded: false, velY: -20 }]) {
+      const p = player(0, up, {}, state);
+      Object.assign(p.local, { physics: { raycastWorld: () => null } });
+      const said = usePrompt(w, p);
+      expect(said.text, JSON.stringify(state)).toMatch(/parachute|glid/i);
+      expect(said.plain, said.text!).toBe(true);
+    }
+    expect(usePrompt(w, player(0, [2, 0, 0])).plain).toBeFalsy();
+  });
+
   it('hanging from a zipline or a parachute it names their own buttons', () => {
     const w = world();
     expect(usePrompt(w, player(0, [200, 30, 0], {}, { zip: 0, grounded: false })).text).toBe('Zipline: Space or E to let go');

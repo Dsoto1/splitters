@@ -644,7 +644,9 @@ weapons, health and speed. Classes replace character sizes' health and speed
 - **HUD.** Your class and its ability state sit over the vitals; the
   scoreboard shows everyone's class (`PlayerSnapshot.cl`); your own class
   and ability charge come in `PrivateState.cl` (which also lets the client
-  predict the Runner's double jump and class speeds).
+  predict the Runner's double jump and class speeds). By touch the Throw
+  button is the ability's, as G is: it names it and shows its recharge, with or
+  without a grenade in the hand.
 - **Bots** take whatever their team has fewest of (Rocketeer, Medic,
   Bulwark, Mechanic, Runner, Torch, Breacher, Marksman, Shade), within the
   limit. Mechanics build at the objective (or wherever they are after 10 s,

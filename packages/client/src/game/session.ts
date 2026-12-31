@@ -325,7 +325,7 @@ import type { Ear } from '../audio/ears.ts';
 import { topScorer } from '../audio/announcer.ts';
 import { ownLine, streakLine } from './ownLines.ts';
 import { RespawnWait } from './respawnWait.ts';
-import { statusLines } from './statusLines.ts';
+import { abilityButton, statusLines } from './statusLines.ts';
 import { streakLabel } from './streakLabel.ts';
 import { Dive } from './dive.ts';
 import { LowHealthWarning } from './lowHealth.ts';
@@ -5285,6 +5285,11 @@ export class GameSession {
   }
 
   /** Objectives, timers, the Use prompt and the objective marker. */
+  /** Whether the sentry this player built stands (Classes). */
+  private sentryUp(): boolean {
+    return !!this.mounts?.mounts.get(BUILT_MOUNT_BASE + this.slot)?.alive;
+  }
+
   /** Touch's context buttons (touchControls.ts): Use in reach of something, Reload when it would load, Throw with a grenade. */
   private touchContext(local: LocalPlayer): TouchContext {
     const alive = local.alive && !this.outOfPlay;
@@ -5296,7 +5301,7 @@ export class GameSession {
     const alt = trigger2 && def?.alt ? { word: altWord(def.alt.label), ...trigger2, ...(this.hud.emp.out ? { left: null } : {}) } : null;
     const mode = alive && !!def && !local.paired && fireModeCount(def) > 1;
     const reload = plant || (alive && !!def && (local.reloadTicks > 0 || local.canReload));
-    return { use: alive && (this.useHere || !!this.holdUse), reload, throw: alive && !this.seat && (local.throwable?.count ?? 0) > 0, plant, alt, mode };
+    return { use: alive && (this.useHere || !!this.holdUse), reload, throw: alive && !this.seat && (local.throwable?.count ?? 0) > 0, plant, alt, mode, ability: alive && !this.seat && this.classesOn ? abilityButton(this.myClass, this.sentryUp()) : null };
   }
 
   /** The match's world as a Use prompt needs it (usePrompt.ts), the same for every player on the screen; null before the map is in. */
@@ -5333,7 +5338,7 @@ export class GameSession {
     const myTeam = this.hud.team(this.slot)?.id ?? (this.rules?.mode === 'core.coop' ? 'players' : null);
     const use = usePrompt(this.useWorld()!, { local, slot: this.slot, yaw: this.input.yaw, pitch: this.input.pitch, team: myTeam, seat: this.seat, holding: !!this.holdUse, key: (a) => hintKey(a), moveKeys, vehicleView: (def) => this.vehicleCam.viewFor(def) });
     this.useHere = use.useHere;
-    this.hud.setPrompt(use.text, use.denied, use.hint);
+    this.hud.setPrompt(use.text, use.denied, use.hint, use.plain);
 
     // Marker for the first active objective that points at something.
     const marked = map.logic.objectives.find((o, i) => o.marker && OBJECTIVE_STATES[sc.objectives[i] ?? 0] === 'active');
@@ -6340,7 +6345,7 @@ export class GameSession {
       this.input.breathScope = !!local.weapon && (!!local.weapon.view.zoomFov || !!eyepieceOf(local.weapon, opticFor(local.weapon)));
       this.hud.setMessageMenu(this.input.msgMenu && this.rules?.emotes !== false, QUICK_MESSAGES);
       this.hud.setClassMenu(this.classesOn && this.input.classMenu, this.classesOn ? { current: this.myClass?.[0] ?? null, next: this.myClass?.[1] ?? null, full: this.classesFull(), fav: this.favClassIndex(), ...(seatPad(this.input.padChoice) ? { cursor: this.input.classCursor } : {}), pick: (i) => this.input.chooseClass(i) } : null);
-      this.hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, sentryUp: !!this.mounts?.mounts.get(BUILT_MOUNT_BASE + this.slot)?.alive, key: hintKey }));
+      this.hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, sentryUp: this.sentryUp(), key: (a) => (a === 'throw' && touchHints() ? '' : hintKey(a)) }));
       this.hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, streakLabel(this.streak, this.rules), local.power);
       // A spectator isn't waiting to respawn: no "Respawning…".
       this.hud.setCountMessage(this.respawnWait.text(this.input.respawnAsked, this.respawnIn, local.alive, now));

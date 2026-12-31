@@ -1,6 +1,8 @@
 import type { InputState } from './input.ts';
 import { TOUCH_LAYOUT_EVENT, applyTouchLayout, touchLayout } from './touchLayout.ts';
 
+const THROW_TITLE = 'Hold to aim a throw, let go to throw';
+
 /** What the context buttons need to know, once a frame (session.ts). */
 export interface TouchContext {
   /** Something to use in reach: a door, a button, a vehicle, an ammo box, a zipline (or getting out of a seat). */
@@ -13,6 +15,8 @@ export interface TouchContext {
   alt?: { word: string; left: number | null; ready: boolean; wait: number } | null;
   /** The gun in hand has more than one fire mode: the ammo panel is the button that switches it. */
   mode?: boolean;
+  /** The class has an ability (Classes), which takes Throw's button: its word, how far it is, and whether a tap would start (or end) it now; null: none. */
+  ability?: { word: string; state: string; ready: boolean } | null;
   /** A shield that plants is in hand with another weapon to hold: Reload plants it (the button reads Plant). */
   plant?: boolean;
 }
@@ -85,6 +89,8 @@ export class TouchControls {
   /** Over the ammo panel, as wide as it and at least a finger high: the fire mode. */
   private readonly modeBtn: HTMLButtonElement;
   private readonly panel = document.getElementById('ammo');
+  /** Throw, or the class's ability (Classes), as the throw button is on every device: what it does in a word, and how far it is. */
+  private readonly throwBtn: HTMLButtonElement;
   private note: HTMLDivElement | null = null;
   private noted = false;
 
@@ -119,7 +125,10 @@ export class TouchControls {
     const reload = btn('tc-reload', 'Reload', 'Reload');
     this.reloadBtn = reload;
     const use = btn('tc-use', 'Use', 'Use: vehicles, doors, pickups');
-    const thrw = btn('tc-throw', 'Throw', 'Hold to aim a throw, let go to throw');
+    const thrw = btn('tc-throw', '', THROW_TITLE);
+    thrw.append(document.createElement('span'), document.createElement('small'));
+    thrw.children[0]!.textContent = 'Throw';
+    this.throwBtn = thrw;
     this.altBtn = btn('tc-alt', '', 'Second trigger (drag to aim)');
     this.altBtn.append(document.createElement('span'), document.createElement('small'));
     this.modeBtn = btn('tc-mode', '', 'Switch the fire mode');
@@ -255,10 +264,8 @@ export class TouchControls {
           b.classList.add('on');
           this.input.virtualAction(action, true);
         },
-        up: (_e, cancelled) => {
+        up: () => {
           b.classList.remove('on');
-          // Throw throws on its lift: a touch called off calls the throw off instead.
-          if (cancelled && action === 'throw') this.input.cancelThrow();
           this.input.virtualAction(action, false);
         },
       });
@@ -266,7 +273,19 @@ export class TouchControls {
     holdKey(dodge, 'dodge');
     holdKey(reload, 'reload');
     holdKey(use, 'use');
-    holdKey(thrw, 'throw');
+    // (With a class that has an ability this is the ability's button, as G is: it says so, update.)
+    track(thrw, {
+      down: () => {
+        thrw.classList.add('on');
+        this.input.virtualAction('throw', true);
+      },
+      up: (_e, cancelled) => {
+        thrw.classList.remove('on');
+        // Throw throws on its lift: a touch called off calls the throw off instead.
+        if (cancelled) this.input.cancelThrow();
+        this.input.virtualAction('throw', false);
+      },
+    });
     holdKey(this.modeBtn, 'fireMode');
     // Aim holds the aim action while pressed: the input's own latch makes it a toggle when Aim is set to Toggle (combatPrefs.ts).
     track(this.aimBtn, {
@@ -474,6 +493,17 @@ export class TouchControls {
         if (count.textContent !== under) count.textContent = under;
         if (this.altBtn.classList.contains('out') === ready) this.altBtn.classList.toggle('out', !ready);
       }
+      const ability = ctx.ability ?? null;
+      const [does, far] = this.throwBtn.children as unknown as [HTMLElement, HTMLElement];
+      const word = ability?.word ?? 'Throw';
+      if (does.textContent !== word) {
+        does.textContent = word;
+        this.throwBtn.setAttribute('aria-label', ability ? `Class ability: ${word}` : THROW_TITLE);
+        this.throwBtn.classList.toggle('tc-ability', !!ability);
+      }
+      if (far.textContent !== (ability?.state ?? '')) far.textContent = ability?.state ?? '';
+      const waits = !!ability && !ability.ready;
+      if (this.throwBtn.classList.contains('out') !== waits) this.throwBtn.classList.toggle('out', waits);
       const mode = !!ctx.mode;
       if (this.modeBtn.hidden === mode) {
         this.modeBtn.hidden = !mode;
@@ -481,7 +511,7 @@ export class TouchControls {
         this.placeMode();
       }
       for (const c of this.context) {
-        if (ctx[c.key]) c.at = now;
+        if (ctx[c.key] || (c.key === 'throw' && ability)) c.at = now;
         const idle = now - c.at > CONTEXT_LINGER_MS && !c.btn.classList.contains('on');
         if (c.btn.classList.contains('tc-idle') !== idle) c.btn.classList.toggle('tc-idle', idle);
       }
