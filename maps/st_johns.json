@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_kghtnfekwkqmotmx",
-      "revision": 238,
-      "contentHash": "sha256:d2d5b5613b1c212128f62b41f46d49b7569fb0182d93d9e48fdfd39c5c6cb3bb",
+      "versionId": "v_vonzx4jp7x73mndp",
+      "revision": 239,
+      "contentHash": "sha256:a8d0ecb5157ec73beabe19e5bcd474646820d994b52568791e874c122e2bfa24",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-31T06:02:42.084Z"
+      "releasedAt": "2026-12-31T06:04:50.995Z"
     },
     "category": "modern"
   },
@@ -39929,6 +39929,56 @@
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
       "health": 120
+    },
+    {
+      "id": "block_jyus4vftu5",
+      "position": [
+        99.87,
+        4.55,
+        -57.75
+      ],
+      "kind": "block",
+      "size": [
+        0.26,
+        0.5,
+        0.22
+      ],
+      "yaw": 0,
+      "material": "core.paint_matte",
+      "tint": "#f1ede3",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "light_y0rxd3w42v",
+      "position": [
+        99.72,
+        4.75,
+        -57.75
+      ],
+      "kind": "light",
+      "yaw": -1.571,
+      "color": "#ffe0b0",
+      "intensity": 0.6,
+      "range": 8,
+      "fixture": "wall"
+    },
+    {
+      "id": "light_4yn207a4m2",
+      "position": [
+        130.1,
+        4.75,
+        -51.98
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#ffe0b0",
+      "intensity": 0.6,
+      "range": 8,
+      "fixture": "wall"
     }
   ],
   "factions": [],
