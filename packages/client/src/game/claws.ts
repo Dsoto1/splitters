@@ -23,6 +23,8 @@ const CLAWS = [
   { x: 0.045, y: 0.01, turn: 0.17, length: 0.098 },
 ] as const;
 const ROOT_Z = -0.078;
+/** The shared arms (two views, and arms-only first person) make a bigger fist than a character's own hand: the claws lie this much further out on it. */
+const GLOVE_REACH = 0.05;
 const THICK = 0.0062;
 const STEPS = 7;
 
@@ -39,7 +41,7 @@ function makeClaws(scene: Scene, name: string): Mesh {
   const claws = Mesh.MergeMeshes(parts, true)!;
   claws.name = name;
   const mat = new StandardMaterial(`${name}_mat`, scene);
-  mat.diffuseColor = new Color3(0.2, 0.17, 0.13);
+  mat.diffuseColor = new Color3(0.42, 0.36, 0.27);
   mat.specularColor = new Color3(0.22, 0.2, 0.16);
   mat.specularPower = 40;
   cloudReady(mat);
@@ -54,9 +56,10 @@ export class OwnClaws {
   private claws: Mesh | null = null;
   private on: TransformNode | null = null;
 
-  /** Each frame: `knife`, the model in hand of whoever has claws; null, no claws. */
-  update(scene: Scene, weapon: string | undefined, model: TransformNode | undefined, has: boolean): void {
+  /** Each frame: the weapon in hand and its model, whether its player has claws, and whether their own body's hand holds it (not the shared arms). */
+  update(scene: Scene, weapon: string | undefined, model: TransformNode | undefined, has: boolean, ownHand: boolean): void {
     const knife = has && weapon === TURNED_CLAWS ? (model ?? null) : null;
+    if (knife && this.claws) this.claws.position.z = ownHand ? 0 : GLOVE_REACH;
     if (knife === this.on) return;
     if (this.on && !this.on.isDisposed()) for (const m of this.on.getChildMeshes()) if (m !== this.claws) m.isVisible = true;
     this.on = knife;

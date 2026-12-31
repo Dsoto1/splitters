@@ -5396,7 +5396,7 @@ export class GameView {
     // A shield in hand is on your left arm (the shield arm, below): the right hand's slot is empty.
     const free = !!def?.offhand;
     this.viewRoot.setEnabled(!o.hidden && !!def && !free);
-    this.seat.claws.update(this.scene, this.viewWeapon, this.viewmodel, this.seat.clawed);
+    this.seat.claws.update(this.scene, this.viewWeapon, this.viewmodel, this.seat.clawed, !!this.fpBody);
     this.viewHidden = o.hidden || !def;
     // The second gun of a pair: up while the pair is in hand (not while a throwable is), away otherwise.
     const pair = def && o.pair && !this.throwHold?.node ? o.pair : null;
@@ -5449,7 +5449,11 @@ export class GameView {
     const { x, y: y0, z } = up > 0 ? pairPlace(def.view.viewOffset, up) : aim;
     // The gun's lens draws it larger about the view axis: it keeps its height on screen (the hands below it stay in
     // view) and goes out to the right with its size, so it reads larger and less upright (gunLens.ts).
-    const y = y0 / gunLens(def, ads);
+    // Claws, short beside a gun: in a split screen's wide view they keep their height on screen, not under its edge, and
+    // tip down by as much, so the fist is seen from as high above as in a whole one, its claws not hidden behind it.
+    const zoom = this.seat.clawed ? this.viewZoom : 1;
+    const y = y0 / gunLens(def, ads) / zoom;
+    const lower = zoom === 1 ? 0 : Math.atan2(-y0, z) - Math.atan2(-y, z);
     // One hand reloads a pair's gun: it dips out of view and comes back (pairView.ts), by itself.
     // One gun's reload is worked through its stages (reloadView.ts); a weapon without a grip to work it by dips as ever.
     const dip = pairReloadDip(o.reload);
@@ -5476,7 +5480,7 @@ export class GameView {
       y + Math.abs(Math.cos(this.bobPhase)) * 0.01 * bob - o.raise * 0.25 - drop,
       z - kick * (melee ? -0.25 : 0.06 * heavy) * (1 - ads * 0.5) - (worked?.back ?? 0),
     );
-    this.viewRoot.rotation.set(aim.pitch - kick * (melee ? -0.6 : 0.12 * heavy) + tip, aim.yaw + (melee ? kick * 0.5 : 0) + (worked?.yaw ?? 0), roll);
+    this.viewRoot.rotation.set(aim.pitch - lower - kick * (melee ? -0.6 : 0.12 * heavy) + tip, aim.yaw + (melee ? kick * 0.5 : 0) + (worked?.yaw ?? 0), roll);
     // The Swarm Launcher's own shove and its four lights (swarmHeld.ts: a picture only).
     if (def.id === 'core.swarm' && up === 0 && perfOn('swarmlook')) this.seat.swarmHeld.step(dt, this.viewRoot, this.viewmodel, { rounds: o.rounds ?? def.magazine, magazine: def.magazine, done: o.refill ?? null, kick: this.kickAmount, share: (still / picture) * (1 - ads * 0.5), calm: reduceFlashing(), seen: !o.hidden, at: performance.now() });
     if (isLongMelee(def) && up === 0) {

@@ -1,6 +1,6 @@
 /** Holdout where the fallen turn (sim/modes/turned.ts; docs/design/2026-12-31-holdout.md, "Turned"). */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CORE_BOT_PROFILES, DEFAULT_RULES, TICK_RATE, TURNED_BODY, TURNED_CLAWS, TURNED_CROWD, TURNED_JOIN_SECONDS, TURNED_SECONDS, ZOMBIE_LOOKS, hasSides, initPhysics, parseCheckpoint, turnedOn, waveEnemies, type GameEvent, type MapDocument, type MatchRules } from '../src/index.ts';
+import { CORE_BOT_PROFILES, DEFAULT_RULES, TICK_RATE, TURNED_BODY, TURNED_CLAWS, TURNED_CROWD, TURNED_JOIN_SECONDS, TURNED_SECONDS, ZOMBIE_LOOKS, RANK_POINTS, hasSides, initPhysics, matchRankPoints, parseCheckpoint, turnedOn, waveEnemies, type GameEvent, type MapDocument, type MatchRules } from '../src/index.ts';
 import { BotFiller, Match, initNavigation, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 import { EAST, loaded, twoRooms } from './kit20.ts';
@@ -203,7 +203,8 @@ describe('Turned', () => {
     m.keepLeaver('pk:a', who[0]!.slot);
     m.remove(who[0]!.slot);
     expect(m.leaver(['pk:a'])).toMatchObject({ look, team: 'turned' });
-    const theirs = who[1]!.look;
+    // (The one they picked, not the stand-in worn while somebody else played it.)
+    const theirs = who[1]!.ownLook ?? who[1]!.look;
     kill(who[1]!);
     run(4);
     m.keepLeaver('pk:b', who[1]!.slot);
@@ -258,6 +259,11 @@ describe('Turned', () => {
     for (const d of m.scenario.doors.values()) d.open = 1;
     m.shutIn.clear();
     expect([m.shutInWith(inside), m.shutInWith(outside)]).toEqual([false, false]);
+  });
+
+  it('a minute stood is worth a wave survived, not a play a second', () => {
+    expect([59, 60, 185].map((o) => matchRankPoints({ k: 0, o }, true))).toEqual([0, RANK_POINTS.wave, 3 * RANK_POINTS.wave]);
+    expect(matchRankPoints({ k: 2, o: 2 })).toBe(2 * RANK_POINTS.kill + 2 * RANK_POINTS.objective);
   });
 
   it('bots play both sides out: the living hold out or fall, and somebody wins', () => {

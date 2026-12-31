@@ -48,7 +48,6 @@ const PINNED: Record<string, number> = {
   'game/attachments.ts': 1,
   'game/bloodVisuals.ts': 2,
   'game/canopyVisuals.ts': 2,
-  'game/claws.ts': 1,
   'game/firstPersonBody.ts': 1,
   'game/flagVisuals.ts': 1,
   'game/glassVisuals.ts': 3,

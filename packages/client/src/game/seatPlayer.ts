@@ -360,8 +360,9 @@ export class SeatPlayer {
   /** The character the portrait in their HUD shows (a late portrait for an earlier body doesn't replace a newer one). */
   private portraitLook: string | null = null;
 
-  /** Their HUD's portrait is the character they play now: the couch screen's pick, or Random characters' next body. */
+  /** Their HUD's portrait and their own arms are the character they play now: the couch screen's pick, Random characters' next body, or a zombie's once they turned. */
   showLook(look: string): void {
+    this.wearArms(look);
     if (look === this.portraitLook) return;
     this.portraitLook = look;
     void this.host.portraitOf(look).then((src) => this.portraitLook === look && this.seat.hud.setPortrait(src), () => undefined);
@@ -420,7 +421,6 @@ export class SeatPlayer {
 
   roster(players: RosterEntry[]): void {
     this.seat.hud.setRoster(players);
-    // This seat's own arms in its view are its character's.
     const mine = players.find((p) => p.slot === this.slot);
     this.seat.hud.setAwayLine(mine?.bot ? awayLine('pad') : null);
     if (mine?.look) this.showLook(mine.look);
@@ -434,8 +434,11 @@ export class SeatPlayer {
       hud.showMessage(watching ? 'Spectating · Menu, then Join game, to play again' : 'You joined the game', 3);
       if (watching && this.seat.local) this.seat.local.alive = false;
     }
-    const look = mine?.look;
-    if (look === undefined || look === this.look) return;
+  }
+
+  /** This seat's own arms in its view are its character's. */
+  private wearArms(look: string): void {
+    if (look === this.look) return;
     this.look = look;
     const { view } = this.host;
     view.useSeat(this.index);
@@ -1141,7 +1144,7 @@ export class SeatPlayer {
    */
   private updateWheel(local: LocalPlayer, current: number): void {
     const input = this.seat.input;
-    input.canOpenWheel = local.alive && !this.spectator && !this.ride && local.inventory.size > 0;
+    input.canOpenWheel = local.alive && !this.spectator && !this.ride && !this.seat.hud.clawed && local.inventory.size > 0;
     input.inVehicle = local.alive && !!this.ride;
     if (input.wheelOpen && input.wheelKind === 'weapon' && !input.canOpenWheel) input.closeWheel(false);
     if (input.wheelOpen && input.wheelKind === 'weapon') {

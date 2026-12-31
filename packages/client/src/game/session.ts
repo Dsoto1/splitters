@@ -4170,7 +4170,7 @@ export class GameSession {
               // Your rank points this match (content/ranks.ts), carried with your career.
               const mine = this.scores.find((x) => x.s === this.slot);
               const waves = this.wavesSurvived();
-              const points = (mine ? matchRankPoints(mine) : 0) + (waves ?? 0) * RANK_POINTS.wave;
+              const points = (mine ? matchRankPoints(mine, !!this.rules && turnedOn(this.rules)) : 0) + (waves ?? 0) * RANK_POINTS.wave;
               const p = this.opts.career?.record(points ? { ...summary, points } : summary, waves, this.matchFinds);
               // The post-match screen takes over from the scoreboard for the intermission's last seconds (PROGRESS_SECS),
               // the board up for at least PROGRESS_BOARD_MS first.
@@ -5589,7 +5589,7 @@ export class GameSession {
    */
   private updateWheel(local: LocalPlayer, building: boolean): void {
     const input = this.input;
-    input.canOpenWheel = local.alive && !this.seat && !building && local.inventory.size > 0;
+    input.canOpenWheel = local.alive && !this.seat && !building && !this.hud.clawed && local.inventory.size > 0;
     input.inVehicle = local.alive && !!this.seat;
     if (input.wheelOpen && input.wheelKind === 'weapon' && !input.canOpenWheel) input.closeWheel(false);
     if (input.wheelOpen && input.wheelKind === 'weapon') {

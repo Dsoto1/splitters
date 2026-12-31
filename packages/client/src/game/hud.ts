@@ -437,7 +437,7 @@ export class Hud {
   updateRanks(scores: readonly ScoreEntry[], localSlot: number): void {
     if (!ranksOn()) return;
     this.ranks ??= new RankBook(() => this.rankPoints());
-    const up = this.ranks.update(this.roster, scores, localSlot, (slot) => (this.leaders.has(slot) ? 'team' : this.squadLeaders().has(slot) ? 'squad' : null));
+    const up = this.ranks.update(this.roster, scores, localSlot, (slot) => (this.leaders.has(slot) ? 'team' : this.squadLeaders().has(slot) ? 'squad' : null), this.objLabel === 'Stood');
     for (const slot of up) {
       this.feedRankUp(slot);
       this.onRankUp?.(slot);
