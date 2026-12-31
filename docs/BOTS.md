@@ -832,7 +832,9 @@ the causes, each fixed where it starts:
   (Iron Compound's gate was also broken for players: its two rules on one press, "open if shut" and "shut if open",
   both ran, since rules run in order. Fixed in MapMaker; validate-map and MapMaker now warn, `logic.undoes`.)
 - **Doors by hand** (`auto` off, and no rule opens or shuts it: `Scenario.handDoors`, December 2026). One stops no route:
-  a bot looks along the next 3 m of its way (`handDoorAhead`, only on maps with such a door shut), turns to it and opens it
+  a bot looks along the next 3 m of its way (`handDoorAhead`, only with such a door shut near it: the doors
+  are kept by square of the map, `Scenario.handDoors`, so a bot never goes through them all; what is shut to its side, the walls and the panes
+  each keep the box worked out as the round began), turns to it and opens it
   as it comes, without stopping. A bot's press only ever opens (`Scenario.use`, `opensOnly`): two pressing in the same tick,
   or one just after somebody else, would shut it again. Followers find it opening and walk on. Aiming at an enemy a bot
   doesn't turn away to a door until the door has held it on its way for 0.15 s (falling back through it), and neither does a runner; slow for a moment, as at a turn, it goes on aiming and firing. Locked doors, another team's and those the logic moves are as before: a button, another way

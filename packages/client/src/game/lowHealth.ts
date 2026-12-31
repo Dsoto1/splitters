@@ -59,20 +59,27 @@ export interface LowHealthFrame {
 /** The warning over time: eased toward what health asks for, a heartbeat clock running while it shows. */
 export class LowHealthWarning {
   level = 0;
+  /** How far the grey is yours alone to show, 0..1: 0 with two or more seats on the screen (`update`'s `shared`). */
+  private alone = 1;
   private at = 0;
   /** Seconds into the current beat (NaN: no beat running). */
   private phase = Number.NaN;
 
-  /** The frame at `now` (ms), at `share` of full health; `calm` with Reduce flashing on. */
-  update(now: number, share: number, alive: boolean, calm: boolean): LowHealthFrame {
+  /**
+   * The frame at `now` (ms), at `share` of full health; `calm` with Reduce flashing on. `shared`: two or more seats show
+   * this one picture, so nobody's health greys it (their own edge, pulse and heartbeat stay); it eases as a seat joins or leaves.
+   */
+  update(now: number, share: number, alive: boolean, calm: boolean, shared = false): LowHealthFrame {
     const dt = Math.min(0.1, Math.max(0, (now - (this.at || now)) / 1000));
     this.at = now;
     const want = alive ? lowHealthTarget(share) : 0;
     // Gone at once when you die or respawn (the death screen has its own look); otherwise eased.
     this.level = !alive ? 0 : ease(this.level, want, dt, 1 / (calm ? LOW_HEALTH.calmRise : LOW_HEALTH.rise), 1 / LOW_HEALTH.fall);
+    this.alone = ease(this.alone, shared ? 0 : 1, dt, 1 / (calm ? LOW_HEALTH.calmRise : LOW_HEALTH.rise), 1 / LOW_HEALTH.fall);
+    const saturation = -this.level * this.alone * LOW_HEALTH.desaturate;
     if (this.level < 0.01) {
       this.phase = Number.NaN;
-      return { level: this.level, edge: this.level * LOW_HEALTH.edge, saturation: -this.level * LOW_HEALTH.desaturate, pulse: 0, beat: false };
+      return { level: this.level, edge: this.level * LOW_HEALTH.edge, saturation, pulse: 0, beat: false };
     }
     const period = beatPeriod(this.level);
     let beat = false;
@@ -84,6 +91,6 @@ export class LowHealthWarning {
     const k = this.phase / 0.4;
     const bump = k < 1 ? Math.sin(Math.PI * k) ** 2 : 0;
     const pulse = bump * this.level * (calm ? 0.6 : 1);
-    return { level: this.level, edge: this.level * LOW_HEALTH.edge, saturation: -this.level * LOW_HEALTH.desaturate, pulse, beat };
+    return { level: this.level, edge: this.level * LOW_HEALTH.edge, saturation, pulse, beat };
   }
 }
