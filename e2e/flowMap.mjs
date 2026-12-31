@@ -389,7 +389,7 @@ const RULES = [
   // Placed props drawn in batches and merged squares, their levels of detail and the fades between them (the flicker
   // check's day scene walks up to a row of shop shelves and away: flashing5's `shelves` and `shelffade`).
   [/^packages\/client\/src\/game\/(propBatches|propFade|propLod|propMerge|kitOne)\.ts$/, [...MAP_FLOWS, 'scenery', 'setpieces', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/game\/(scenarioVisuals|scenarioState|pickupVisuals|propVisuals|canopyVisuals|cityVisuals|creatureAnimator|gait|torsoSurface|minimap|perfProbe)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'zombies', ...CHARACTER_FLOWS, ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2'], ['client']],
+  [/^packages\/client\/src\/game\/(scenarioVisuals|scenarioState|pickupVisuals|propVisuals|canopyVisuals|cityVisuals|creatureAnimator|gait|torsoSurface|minimap|planGround|perfProbe)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'zombies', ...CHARACTER_FLOWS, ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2'], ['client']],
   // A loose barrel giving way to who pushes it, for each player on the screen.
   [/^packages\/client\/src\/game\/barrelGive\.ts$/, ['offline', 'coverage', 'outpost', 'physicsfx', 'splitscreen6'], ['client']],
   // (The match's sounds: as the row above, and a second player's own sounds on a shared screen in `splitscreen8`.)

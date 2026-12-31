@@ -21,12 +21,36 @@ export function statusLines(o: { disc: readonly number[] | null; cls: readonly n
   const { ability } = CLASS_DEFS[CLASS_IDS[cl[0]!] ?? 'rocketeer'];
   const pct = cl[2]!;
   const active = cl[3] === 1;
-  const key = o.key('throw');
+  // (On a phone the ability has a button that says what it does: no key named, `key` gives ''.)
+  const name = o.key('throw');
+  const key = name && ` (${name})`;
   let says = '';
-  if (ability === 'sentry') says = o.sentryUp ? 'SENTRY UP' : pct >= 100 ? `SENTRY READY (${key})` : `SENTRY ${pct}%`;
-  else if (ability === 'overcharge') says = active ? 'OVERCHARGED' : pct >= 100 ? `OVERCHARGE READY (${key})` : `OVERCHARGE ${pct}%`;
-  else if (ability === 'cloak') says = active ? `CLOAKED ${pct}%` : `CLOAK ${pct}% (${key})`;
+  if (ability === 'sentry') says = o.sentryUp ? 'SENTRY UP' : pct >= 100 ? `SENTRY READY${key}` : `SENTRY ${pct}%`;
+  else if (ability === 'overcharge') says = active ? 'OVERCHARGED' : pct >= 100 ? `OVERCHARGE READY${key}` : `OVERCHARGE ${pct}%`;
+  else if (ability === 'cloak') says = active ? `CLOAKED ${pct}%` : `CLOAK ${pct}%${key}`;
   const next = cl[1] !== cl[0] ? ` → ${className(cl[1])} NEXT` : '';
   out.push({ text: `${className(cl[0])}${says ? ` · ${says}` : ''}${next}`, color: active ? '#ffd24a' : '#cfe8ff' });
   return out;
+}
+
+/**
+ * Touch's Throw button for a class with an ability (touchControls.ts): what it does in a word, how far it is as the line
+ * above says it, and whether a tap does it now (the host's own rule, shared sim/classes.ts useAbility); null for a class
+ * without one. The cloak ends with the same tap.
+ */
+export function abilityButton(cls: readonly number[] | null, sentryUp: boolean): { word: string; state: string; ready: boolean } | null {
+  if (!cls) return null;
+  const pct = cls[2]!;
+  const active = cls[3] === 1;
+  const charge = pct >= 100 ? 'ready' : `${pct}%`;
+  switch (CLASS_DEFS[CLASS_IDS[cls[0]!] ?? 'rocketeer'].ability) {
+    case 'sentry':
+      return { word: 'Sentry', state: sentryUp ? 'up' : charge, ready: pct >= 100 && !sentryUp };
+    case 'overcharge':
+      return { word: 'Overcharge', state: active ? 'on' : charge, ready: pct >= 100 };
+    case 'cloak':
+      return { word: active ? 'Uncloak' : 'Cloak', state: `${pct}%`, ready: active || pct > 20 };
+    default:
+      return null;
+  }
 }
