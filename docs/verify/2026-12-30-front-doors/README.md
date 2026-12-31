@@ -51,7 +51,7 @@ Four bots from each side at each of the 54: all eight through at every one. They
 - **A choice of the pieces:** *Room doors: Standing open / Opened by hand* on the Classroom Bay (2 doors), Classroom Entry Bay (1), Stair End Bay of three floors (3), Admin Entry Bay (2) and Barracks Centre (17 in all its forms). The Admin Bay has eight choices already, the most a piece may have in the map format, so there it is two more values of *Offices*. Standing open stays the first choice: other maps and saves are as they were (`packages/shared/test/roomDoors.test.ts`).
 - **On St. Jasper's:** classrooms 23, offices 14, Harlan Pryce's centre 14, stair ends 3. Each has the Dorm door's look; the four kinds of old leaf (plain, half-glazed, diamond panels, dark) are one kind of oak door now, dark ones walnut. Props 1,415 of 1,500 (54 fewer), kinds 118 of 120. Map format as before.
 - **In the wall:** each hangs in the middle of its wall. (Hung where the old frame stood, those in Harlan Pryce left a gap of 30 cm on the room side.) In walls 30 cm thick the oak lining stands out 10 cm on both sides, as at the working doors DeVarne had already.
-- **The swing** is clear at all 54: nothing one can bump into stands within 6 cm of the quarter circle a leaf sweeps.
+- **The swing:** corrected on 31 December. The first check left out furniture that can break and measured turned pieces as if unturned. Done again: 53 of the 54 had 6 cm or more; in one classroom (-5.7, 0, -74.7) a bookcase stood 3 cm from the open leaf. Nothing touched. Moved in step 172 (part 5).
 - **Shut on somebody:** 324 tries, a player standing in six places in the doorway or the swing of each door. Nobody was moved or ended up in a leaf; the door waits (it ended shut in 108, where nobody was in its way).
 - **Four bots from each side** at every door: 91 of 92; the third freezer 7 of 8, as before.
 - Saved, opened and saved again: the same byte for byte.
@@ -87,7 +87,7 @@ Not tried: players among the bots, other modes, a real graphics card.
 
 - **Four small offices that differ:** in the basement two clerks' desks with books and a filing cabinet, and a store clerk's room with keys, a map, files and shelves; on the upper floor the dean's (dark desk, two armchairs, red rug, trophy case, portrait) and a counsellor's (desk, sofa, blue rug, plant, picture). No new kind.
 - **Doors:** working ones, by hand, **shut at the start**. One more value of the Admin Bay's *Offices*: "Both by hand, the north one shut at the start" (`packages/shared/test/roomDoors.test.ts`).
-- **Way in:** inside, from each door to the far wall, at least 2.4 m is free (1.5 m asked). Nothing stands in a door's swing.
+- **Way in:** inside, from each door to the far wall, 2.4 m is free in three rooms and 1.9 m in the clerks' (1.5 m asked). Nothing stands in a door's swing.
 - **Four bots from each side:** 8 of 8 at all four doors. Over the whole map 95 of 96 doors; the third freezer 7 of 8, as before.
 - **Counts:** props 1,436 of 1,500 (21 more), kinds 117 of 120 (the old shut leaf is gone), solid blocks 2,846 of 3,000, lights 233 of 256. Saved, opened and saved again: the same byte for byte.
 
@@ -106,4 +106,29 @@ The most any one view gained: High 3 shut and 3 open, Low 5 shut and 2 open.
 - **Sight through the four shut doors,** hall to room at eye height: blocked before, blocked now.
 - **Shots:** the old shut leaf was 16 cm of wood, a working door is 8 cm. All 34 guns with an energy go through both; a round loses 80 now where it lost 160 (a pistol's round has 450). That comes from the door working, not from its look.
 
-Not tried: players among the bots, a whole match after this step, a real graphics card.
+
+## 5. What the leaves swung into, and the basin in the gym (step 172)
+
+Lane B found four leaves that end in something. All four were so, and measuring every door found three more close calls:
+
+| Door | Was | Now |
+|---|---|---|
+| Lantern Hall's side door (9.8, 0, 44.3) | 29 cm into the wall, over its window | two leaves (Oak entrance) |
+| Piano hall's west door (-91.8, -0.7, -126.1) | 31 cm into the wall | two leaves |
+| Red chapel's rear door (112, 2.4, -67.8) | 26 cm into a pew | two leaves |
+| Lantern Hall's cellar, double door (6.2, -4, 56) | 25 cm into a bookcase | bookcase 33 cm on |
+| Aldergrove Hall's front door (44.3, 0, 24) | its foot 4 cm into the paving slab | slab 15 cm out |
+| Piano hall's inner door (-76, -0.7, -127.8) | touched the serving line | serving line 10 cm on |
+| Classroom's study (-5.7, 0, -74.7) | 3 cm from a bookcase | both bookcases there about 23 cm on |
+
+![Before and now, High, the doors stood open for the picture](door-swings-high.jpg)
+
+The three single leaves were 3 m wide and turned past a right angle; the older Oak door can't be turned round or hung on its other side in a building's wall. The Oak entrance in the same opening has two leaves of 1.44 m that open away from people: way through, place and "by hand" stay.
+
+**The gym's washroom** (112.9, 0, 4.8): nobody walks into the gap between basin, wall and tower, but someone who falls in from the basin was caught, at 2 of 128 spots tried. The basin stands 40 cm nearer the tower: 214 spots tried, all walk out.
+
+**A test on the map:** `packages/shared/test/doorSwings.test.ts` turns every leaf of all 96 doors and wants 6 cm to every solid thing but its own wall, breakable furniture included. On the map before this step it names exactly these seven.
+
+Four bots from each side: as before, 8 of 8 at the five doors named above that bots were sent through again, 95 of 96 in all (the third freezer 7 of 8). Counts unchanged: props 1,436, kinds 117, solid blocks 2,846.
+
+Not tried: players among the bots, a whole match after these steps, draw calls after step 172, a real graphics card.
