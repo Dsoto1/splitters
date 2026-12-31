@@ -29,3 +29,7 @@
   #death-recap .dr-row { grid-template-columns: minmax(50px, 1fr) minmax(50px, 1fr) 0.8fr 30px; }
   #death-recap .dr-hits { display: none; }
 }
+/* A tablet has the height: over the watch buttons, clear of the wait's line. */
+@media (pointer: coarse) and (min-height: 521px) { #death-recap { top: auto; bottom: 120px; } }
+/* A narrow phone: clear of the next character on one side and the buttons on the other. */
+@media (max-height: 520px) and (max-width: 760px) { #death-recap { width: min(360px, calc(100vw - 380px)); } }

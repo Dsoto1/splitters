@@ -23,7 +23,7 @@ from it, and **Options → Controls** rebinds them.
 | | Second trigger (a melee weapon's is right mouse; the ammo panel names the key: `game/altHint.ts`) | Middle mouse (its V went to Dodge, 2026-11-25) |
 | | Quick melee | Side mouse button · Y |
 | | Reload (with the Riot Shield in hand: plant it as cover; the ammo panel shows the key) | R |
-| | Throw grenade or mine (hold to aim) | G (also the class ability) |
+| | Throw grenade or mine (hold to aim) | G (also the class ability; on a phone or tablet the Throw button then says Sentry, Overcharge or Cloak and how far it is) |
 | | Fire mode | U |
 | | Use, doors, get in or out (hold: resupply) | **F** (was E) |
 | | Respawn / class screen | K / L · , |
