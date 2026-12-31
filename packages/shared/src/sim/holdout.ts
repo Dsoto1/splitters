@@ -37,7 +37,6 @@ export const WAVE_KINDS: Record<WaveEnemies, WaveKind> = {
     tuning: ZOMBIE_TUNING,
     soldiers: ['trooper', 'gunner', 'sniper'],
     role: (n, players, up, random) => (up < mixedSoldiers(n, players) && random() < MIXED_SOLDIER_SHARE ? hordeRole(Math.min(n, 3), random()) : 'zombie'),
-   
     tellKills: false,
   },
 };
