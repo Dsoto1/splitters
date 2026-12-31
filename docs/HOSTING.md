@@ -316,6 +316,16 @@ and publishes it to GitHub Releases:
 | `vX.Y.Z` tag | `vX.Y.Z` | notes = its CHANGELOG section; the tag must match `packages/client/package.json` |
 | `check/**` | `check-builds` (prerelease) | for `--branch` testing; last 8 commits |
 
+`publish` expects GitHub to fail now and then (on 2026-12-31 one HTTP 500 left
+`main-latest` without `build.json` for an hour, and no box could have updated):
+calls are tried again, up to about 6 minutes in all; a file already there whole
+(same SHA-256) isn't sent twice; a file that changes goes up under another name
+first and then the two change names, so `build.json` is missing for one call, not
+for an upload; a late re-run of an older commit leaves the pointer with the newer
+one. The job ends green only when `build.json` and `SHA256SUMS`, read back from
+the release, name the right commit. If it ends red, run it again: it goes on from
+what is up. Tests: `tools/ci/test/clientPublish.test.mjs`.
+
 A `main` commit that already went green on a check branch isn't tested again:
 the release job publishes that check run's package (kept 14 days), so `main`
 ships the very bytes the check run tested (it builds again only if that
