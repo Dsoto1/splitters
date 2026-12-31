@@ -7773,6 +7773,18 @@ async function editorshellFlow(browser) {
     return { spawns, first, two, back: line() };
   });
   check(auto.first.value === 'auto' && (auto.spawns >= 2 ? /you and 3 bots \(Auto\)/ : /you alone \(Auto: the map has/).test(auto.first.line) && /you and 2 bots, skill/.test(auto.two) && auto.back === auto.first.line, `Play test's bots are on Auto, saying who plays; a number is used as it is (${JSON.stringify(auto)})`);
+  // Its size: Recommended, or Custom size for the next test alone (CUSTOM-SIZE); the way back is Recommended.
+  const sizeNow = () => page.evaluate(() => ({ custom: document.getElementById('ed-size-custom').getAttribute('aria-pressed') === 'true', count: !document.getElementById('ed-size-row').hidden, n: document.getElementById('ed-size-n').value, line: document.getElementById('ed-play-line').textContent }));
+  const mapWas = await page.evaluate(() => JSON.stringify(window.__editor.doc));
+  await page.click('#ed-size-custom');
+  await page.fill('#ed-size-n', '9');
+  await page.press('#ed-size-n', 'Enter');
+  await page.click('#ed-size-plus');
+  const sized = { set: await sizeNow() };
+  await page.click('#ed-size-rec');
+  sized.back = await sizeNow();
+  sized.map = (await page.evaluate(() => JSON.stringify(window.__editor.doc))) === mapWas;
+  check(sized.set.custom && sized.set.count && sized.set.n === '10' && /10 players, you \+ 9 bots.*For the next test only/.test(sized.set.line) && !sized.back.custom && !sized.back.count && sized.back.line === auto.first.line && sized.map, `Custom size sets the next Play test's players and says the total, Recommended goes back, the map is as it was (${JSON.stringify(sized)})`);
   await page.keyboard.press('Escape');
   const playClosed = await page.evaluate(() => document.getElementById('ed-play-menu').hidden);
   check(play.open && play.bots && play.skill && playClosed, `Play test's ▾ holds the bots and their skill, Esc closes it (${JSON.stringify(play)}, closed ${playClosed})`);
@@ -18024,6 +18036,13 @@ async function setupLimitsFlow(browser) {
   await page.evaluate(() => document.getElementById('arcade-team-count-plus').click());
   const three = await page.evaluate(() => JSON.parse(localStorage.getItem('cs.arcade')).teams?.join());
   check(perTeam.teams === '5,5' && perTeam.on === null && perTeam.per === '5' && three === '5,5,5', `the Per team stepper sets every team's size and Teams adds one at that size (${JSON.stringify({ perTeam, three })})`);
+  // Recommended and Custom size: three teams of five are a size of your own; Recommended is the map's own again, and the total says who plays.
+  const sizing = () => page.evaluate(() => ({ total: document.getElementById('setup-total').textContent, own: document.getElementById('setup-size-custom').getAttribute('aria-pressed') === 'true', teams: window.__front.setup.teams?.join() ?? null }));
+  const ownSize = await sizing();
+  await page.evaluate(() => document.getElementById('setup-size-recommended').click());
+  const again = { ...(await sizing()), pick: await page.evaluate(() => !!document.querySelector('#setup-sizes .size-chip.pick.on')) };
+  check(ownSize.own && ownSize.total === '15 players · 14 bots' && !again.own && again.pick && again.teams === null, `Match Setup says the real total; Recommended brings the map's own size back (${JSON.stringify({ ownSize, again })})`);
+  await preset('32v32');
   await preset('pick');
   const twelve = await read();
   await preset('32v32');
@@ -35218,10 +35237,10 @@ async function firstlaunchFlow(browser) {
  * Horde put away, Capture the Flag in Quick Play (owner, 2026-11-30: "DM and TDM, CTF are our bread and butter"; Horde
  * is hidden until it's reworked, shared sim/rules.ts HIDDEN_MODES). Quick Play offers Team Deathmatch, Deathmatch and
  * Capture the Flag, in that order, and no Horde; Capture the Flag starts a CTF match on a map of its list, two teams.
- * A saved Match setup that asks for Horde opens on Team Deathmatch, and no picker (Match setup's modes, Filter maps)
- * lists Horde. Horde's sim still runs through the test hook (?offline=…&gamemode=core.horde&test=1): you and bot
+ * A saved Match setup that asks for Horde opens on Zombies, and no picker (Match setup's modes, Filter maps)
+ * lists Horde. Its soldiers still come through the test hook (?offline=…&gamemode=core.zombies&enemies=soldiers&test=1): you and bot
  * squadmates on one side, the HUD counts down to the first wave, armed soldiers come; everyone down ends it with the
- * wave reached and the side's kills. An old link without the test switch plays Team Deathmatch. Then on a phone held
+ * wave reached and the side's kills. An old link without the test switch plays Zombies. Then on a phone held
  * sideways: Quick Play with its three modes fits. HORDE_PICS=<dir>: pictures.
  */
 async function hordeFlow(browser) {
@@ -35262,7 +35281,7 @@ async function hordeFlow(browser) {
     await context.close();
   }
 
-  // A saved Match setup that asks for Horde: Team Deathmatch instead; no picker lists Horde.
+  // A saved Match setup that asks for Horde: Zombies instead; no picker lists Horde.
   {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     const page = await context.newPage();
@@ -35283,7 +35302,7 @@ async function hordeFlow(browser) {
     await page.waitForSelector('#mode-browser[open] #arcade-mode-tdm', { timeout: T(30000) });
     const setup = await page.evaluate(() => ({ mode: window.__front.setup?.mode, map: window.__front.setup?.map, chips: [...document.querySelectorAll('#arcade-modes [data-mode]')].map((b) => b.dataset.mode), horde: !!document.getElementById('arcade-mode-horde') }));
     await page.click('#modes-back');
-    check(setup.mode === 'core.tdm' && setup.map === 'sandgate' && !setup.horde && !setup.chips.includes('core.horde') && setup.chips.includes('core.zombies'), `a saved setup asking for Horde opens Match setup on Team Deathmatch, and Horde isn't among the modes (${JSON.stringify(setup)})`);
+    check(setup.mode === 'core.zombies' && setup.map === 'sandgate' && !setup.horde && !setup.chips.includes('core.horde') && setup.chips.includes('core.zombies'), `a saved setup asking for Horde opens Match setup on Zombies, and Horde isn't among the modes (${JSON.stringify(setup)})`);
     await page.click('#map-filter');
     await page.waitForSelector('#map-filter-dialog[open]', { timeout: T(10000) });
     const filter = await page.$$eval('#map-filter-dialog input[data-mode]', (bs) => bs.map((b) => b.dataset.mode));
@@ -35291,23 +35310,23 @@ async function hordeFlow(browser) {
     await context.close();
   }
 
-  // Horde's sim, through the test hook: still whole.
+  // Waves of soldiers, through the test hook: still whole.
   {
     const label = 'test hook';
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     const page = await context.newPage();
     livePages.add(page);
     page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
-    await page.goto(`${CLIENT}/?test=1&name=Tester&offline=sandgate&gamemode=core.horde`);
-    const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__cs.rules().mode === 'core.horde', null, { timeout: T(120000) }).then(() => true, () => false);
+    await page.goto(`${CLIENT}/?test=1&name=Tester&offline=sandgate&gamemode=core.zombies&enemies=soldiers`);
+    const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__cs.rules().enemies === 'soldiers', null, { timeout: T(120000) }).then(() => true, () => false);
     const side = playing ? await sim(page, (m, me) => ({ mine: me.faction, mates: m.combatants().filter((c) => c.kind === 'bot' && c.faction === me.faction).length })) : null;
-    check(playing && side?.mine === 'players' && side.mates >= 1, `${label}: Horde starts, you and bot squadmates on one side (${JSON.stringify({ playing, side })})`);
+    check(playing && side?.mine === 'players' && side.mates >= 1, `${label}: soldiers' waves start, you and bot squadmates on one side (${JSON.stringify({ playing, side })})`);
     if (playing) {
       await playWithoutMouse(page);
       // The first wave: armed soldiers on the other side.
       const wave = await simWait(page, (m) => m.zombies?.wave >= 1 && m.actors().some((c) => c.npc && c.alive), null, T(60000));
       const soldiers = await sim(page, (m) => m.actors().filter((c) => c.npc && c.alive).map((c) => c.npc.role));
-      const hud = await page.waitForFunction(() => /Horde · wave 1/.test(document.body.textContent), null, { timeout: T(20000) }).then(() => true, () => false);
+      const hud = await page.waitForFunction(() => /Zombies · wave 1/.test(document.body.textContent), null, { timeout: T(20000) }).then(() => true, () => false);
       check(wave && soldiers.length > 0 && soldiers.every((r) => ['trooper', 'gunner', 'sniper', 'heavy'].includes(r)) && hud, `${label}: the first wave comes, armed soldiers, the HUD counting it (${JSON.stringify(soldiers)}, ${hud})`);
       if (pics) await page.screenshot({ path: `${pics}/horde-wave.png` });
       // Everyone on the side down: overrun, the wave and the kills.
@@ -35317,10 +35336,10 @@ async function hordeFlow(browser) {
       const over = await page.waitForFunction(() => /Overrun on wave 1 · \d+ kills?/.test(document.body.textContent), null, { timeout: T(30000) }).then(() => true, () => false);
       check(over, `${label}: everyone down ends it: overrun on the wave reached, with the side's kills`);
     }
-    // An old link (no test switch) that asks for Horde plays Team Deathmatch.
-    await page.goto(`${CLIENT}/?name=Tester&offline=sandgate&gamemode=core.horde`);
-    const tdm = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.rules?.()?.mode, null, { timeout: T(120000) }).then((h) => h.jsonValue(), () => null);
-    check(tdm === 'core.tdm', `an old link asking for Horde plays Team Deathmatch (${tdm})`);
+    // An old link (no test switch) that asks for Horde plays Zombies, and nobody gets soldiers from one.
+    await page.goto(`${CLIENT}/?name=Tester&offline=sandgate&gamemode=core.horde&enemies=soldiers`);
+    const old = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && JSON.stringify([window.__cs.rules?.()?.mode, window.__cs.rules?.()?.enemies ?? '']), null, { timeout: T(120000) }).then((h) => h.jsonValue(), () => null);
+    check(old === '["core.zombies",""]', `an old link asking for Horde plays Zombies (${old})`);
     await context.close();
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);

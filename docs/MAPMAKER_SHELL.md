@@ -42,7 +42,7 @@ One **File** button in place of the six file buttons (`fileMenu.ts`); the items 
 ## Test leaves the workspace bar
 
 - The workspace tabs are Build, Props, Gameplay, Logic, Environment and Paths.
-- **▶ Play test** (F5) and **▶ Here** (Shift+F5) stay on the top bar; Play test's **▾** holds the bots and their skill.
+- **▶ Play test** (F5) and **▶ Here** (Shift+F5) stay on the top bar; Play test's **▾** holds its size (Recommended: the map's saved teams, or you and the bots picked; Custom size: so many per team, or in all, for the next test only, `playTestSize.ts`), the bots and their skill.
 - **Bot test** is View → Bot test (and the tool bar's ⋯ menu); **Plan view** is View → Plan view, K, the ⋯ menu and
   the Plan button on the level strip.
 - **Measure** is on Build's and Gameplay's tool bars, **Notes** and Bot hints on Gameplay's (a bar stays at ten tools for a laptop); every tool is also in the ⋯ menu.

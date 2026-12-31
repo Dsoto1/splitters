@@ -238,6 +238,14 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 #menu .tt-design .d-chip .lock-badge { position: static; gap: calc(var(--u) * 6); padding: 0; background: none; color: var(--d-amber); font: inherit; letter-spacing: inherit; }
 #menu .tt-design .d-chip .lock-badge .padlock { width: calc(var(--u) * 18); height: calc(var(--u) * 18); }
 #menu .tt-design .d-chip .lock-badge .lock-hint { display: block; }
+/* Recommended or Custom size (CUSTOM-SIZE): a row under the heading, half the width each; with room, on the heading's own line. */
+#menu .tt-design .d-chips.d-size { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 6.8); margin-top: calc(var(--u) * 12); }
+@media (min-width: 1100px) and (min-height: 560px) and (pointer: fine) {
+  #menu .tt-design .s-size { display: flex; align-items: center; gap: calc(var(--u) * 14); margin-top: calc(var(--u) * 14); }
+  #menu .tt-design .s-size > .s-teams { flex: 1; margin-top: 0; }
+  #menu .tt-design .s-size > .d-size { flex: none; margin-top: 0; }
+  #menu .tt-design .s-size .d-chip { height: calc(var(--u) * 38); min-height: 0; font-size: calc(var(--u) * 18); }
+}
 #menu .tt-design .d-chips.six { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: calc(var(--u) * 6.8); margin-top: calc(var(--u) * 14.5); }
 /* (Hundredths count in a row of chips: at 1024 x 576 they decide on which pixel each one's edge falls. Same for the gaps, the key caps and SPECTATE's box.) */
 #menu .tt-design .d-chip { display: block; text-align: center; height: max(var(--d-hit), calc(var(--u) * 45 + var(--d-hair) * 2)); margin: calc(var(--d-hair) * -1); padding: 0 calc(var(--u) * 20.11 + var(--d-hair)) 0 calc(var(--u) * 20.1 + var(--d-hair)); font: 700 calc(var(--u) * 20.2) / 1 var(--d-cond); letter-spacing: 0.046em; text-transform: uppercase; color: #bcc9dd; background: #101e2f; box-shadow: inset 0 0 0 1px rgb(88 103 124 / var(--d-line)); white-space: nowrap; }

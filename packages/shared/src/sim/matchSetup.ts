@@ -6,7 +6,7 @@ import { lastManRounds } from './modes/lastMan.ts';
 import { MAX_TEAMS, mapTeams } from './npc.ts';
 import { COMBAT_RULE_KEYS } from './combatKeys.ts';
 import type { CombatRules } from './combatRules.ts';
-import { AIM_ASSIST_RULES, BREAKTHROUGH_POOL, BREAKTHROUGH_POOL_MAX, BREAKTHROUGH_SECTOR_SECONDS, DEFAULT_RULES, MENU_MODES, MODE_LABELS, SCORE_LIMIT_MAX, isGameMode, isHiddenMode, isTeamMode, isTwoTeamMode, mapCanRun, type AimAssistRule, type GameMode, type MatchRules } from './rules.ts';
+import { AIM_ASSIST_RULES, BREAKTHROUGH_POOL, BREAKTHROUGH_POOL_MAX, BREAKTHROUGH_SECTOR_SECONDS, DEFAULT_RULES, MENU_MODES, MODE_LABELS, SCORE_LIMIT_MAX, isGameMode, isTeamMode, isTwoTeamMode, mapCanRun, offeredMode, type AimAssistRule, type GameMode, type MatchRules } from './rules.ts';
 import { IMPROMPTU_MIN_PLAYERS, SPAWN_SHARE } from './spawns.ts';
 import { botSetInUse, validateBotSet, type BotSet } from './botSet.ts';
 import { validBotCast } from '../content/botThemes.ts';
@@ -860,8 +860,8 @@ export function setupFit(setup: MatchSetup, map: MapDocument, o: { deviceMax: nu
     const where = sided ? ` (${sided} on the teams' sides, ${spawns.length - sided} shared)` : '';
     if (players > spawns.length) {
       const extra = players >= IMPROMPTU_MIN_PLAYERS ? ' The match adds spawn points of its own on open ground.' : '';
-      items.push({ topic: 'spawns', level: 'warn', text: `${players} players, ${spawns.length} spawn points${where}: spawns will be shared, so players may appear close together.${extra}` });
-    } else items.push({ topic: 'spawns', level: 'ok', text: `${spawns.length} spawn points${where} for ${players} players: one each.` });
+      items.push({ topic: 'spawns', level: 'warn', text: `${players} players, ${spawns.length} spawn point${spawns.length === 1 ? '' : 's'}${where}: spawns will be shared, so players may appear close together.${extra}` });
+    } else items.push({ topic: 'spawns', level: 'ok', text: `${spawns.length} spawn point${spawns.length === 1 ? '' : 's'}${where} for ${players} players: one each.` });
   }
   if (family === 'teams') {
     const sides = mapTeams(map, sizes.length);
@@ -998,8 +998,8 @@ export function normalizeSetup(raw: unknown, modes?: readonly GameMode[]): Match
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
   if (typeof o.map !== 'string' || !o.map) return null;
-  // A mode put away until it's reworked (HIDDEN_MODES: Horde) comes back as Team Deathmatch.
-  const asked = typeof o.mode === 'string' && isGameMode(o.mode) ? (isHiddenMode(o.mode) ? 'core.tdm' : o.mode) : null;
+  // A mode put away until it's reworked (HIDDEN_MODES: Horde) comes back as the one in its place.
+  const asked = typeof o.mode === 'string' && isGameMode(o.mode) ? offeredMode(o.mode) : null;
   let mode: GameMode = asked ?? (modes?.[0] ?? 'core.deathmatch');
   if (modes?.length && !modes.includes(mode)) mode = modes[0]!;
   const out = { ...(o as unknown as MatchSetup), mode };

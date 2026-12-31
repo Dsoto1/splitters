@@ -22,8 +22,8 @@ export interface ZombieHost {
   inPlay(p: Vec3): boolean;
   /** Is there a clear line between two points? */
   sees(a: Vec3, b: Vec3): boolean;
-  /** Raise a zombie (Horde: a soldier) at a spot for wave `wave`; returns its actor ID (or null when it couldn't be placed). */
-  spawnZombie(pos: Vec3, health: number, speed: number, wave: number): number | null;
+  /** Raise one of wave `wave` at a spot, as tough as its kind is by then (sim/holdout.ts); returns its actor ID (or null when it couldn't be placed). */
+  spawnZombie(pos: Vec3, wave: number): number | null;
   /** A wave cleared (Horde: everyone standing is resupplied). */
   cleared?(wave: number): void;
   /** Where a living zombie is; null once it is down. */
@@ -86,12 +86,11 @@ export function zombieToughness(n: number): { health: number; speed: number } {
 
 /**
  * A wave game's numbers (Zombies' are ZOMBIE_TUNING; Horde's in sim/horde.ts): enemies in a wave and up at once for
- * a headcount (zombieHeadcount), their toughness, the breaks, how fast they arrive, and the line when it's over.
+ * a headcount (zombieHeadcount), the breaks, how fast they arrive, and the line when it's over.
  */
 export interface WaveTuning {
   inWave(n: number, players: number): number;
   cap(n: number, players: number): number;
-  toughness(n: number): { health: number; speed: number };
   firstBreak: number;
   breakSeconds: number;
   /** Seconds between arrivals in wave `n`. */
@@ -103,7 +102,6 @@ export interface WaveTuning {
 export const ZOMBIE_TUNING: WaveTuning = {
   inWave: zombiesInWave,
   cap: zombieCap,
-  toughness: zombieToughness,
   firstBreak: ZOMBIE_FIRST_BREAK_SECONDS,
   breakSeconds: ZOMBIE_BREAK_SECONDS,
   spawnEvery: (n) => Math.max(0.35, 1.6 - 0.1 * n),
@@ -186,8 +184,7 @@ export class ZombieSurvival {
     if (this.toSpawn > 0 && this.alive.size < this.tuning.cap(this.wave, zombieHeadcount(players)) && tick >= this.nextSpawn) {
       const at = this.pickSpot(players.filter((p) => p.alive));
       if (at) {
-        const t = this.tuning.toughness(this.wave);
-        const id = this.host.spawnZombie(at, t.health, t.speed, this.wave);
+        const id = this.host.spawnZombie(at, this.wave);
         if (id !== null) {
           this.alive.set(id, { near: Infinity, since: tick });
           this.toSpawn--;

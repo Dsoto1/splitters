@@ -79,6 +79,7 @@ import {
   type MatchSetup,
   type TeamAssign,
   getLook,
+  mapPickTeams,
   mapTeams,
   WEAPON_CATEGORIES,
   type GameMode,
@@ -1846,6 +1847,9 @@ export class FrontEnd {
   }
 
   /** The most players this device runs, and how its limit is named ("24 per team is this computer's limit"). */
+  /** The map and mode on which Custom size was pressed, before its size differs from the recommended one. */
+  private customSize: string | null = null;
+
   private device(): { max: number; name: string } {
     if (this.pause) return { max: this.pause.max, name: 'this match' };
     return { max: deviceMaxPlayers(), name: couchSeats() > 2 ? 'three or four on one screen' : isTouchDevice() ? 'this device' : 'this computer' };
@@ -2580,6 +2584,28 @@ export class FrontEnd {
           pieces: () => teamPieces(editing),
         }
       : null;
+    // Recommended or a size of your own (CUSTOM-SIZE): Recommended is the map's own teams, or its players without teams, and the way back to it.
+    const best = Math.max(here, Math.min(cap.max, pickPlayers));
+    const own = team ? mapPickTeams(map, s.mode, cap.max) : null;
+    const atBest = own ? sizes.join() === own.join() : players === best;
+    const size = {
+      custom: !atBest || this.customSize === `${s.map} ${s.mode}`,
+      words: own ? (own.length <= 4 ? own.join('v') : `${own.length} teams of ${own[0]}`) : `${best} players`,
+      recommend: () => {
+        this.customSize = null;
+        if (atBest) return this.refreshSetup();
+        if (own) this.evenTeams = own.every((n) => n === own[0]);
+        this.change((x) => {
+          if (!own) return void (x.bots = best - 1);
+          delete x.teams;
+          if (x.playerTeam !== undefined && x.playerTeam >= own.length) x.playerTeam = own.length - 1;
+        });
+      },
+      customise: () => {
+        this.customSize = `${s.map} ${s.mode}`;
+        this.refreshSetup();
+      },
+    };
     const word = coop ? 'squadmate' : 'bot';
     const bots = Math.max(0, players - here);
     const solo = team
@@ -2690,7 +2716,7 @@ export class FrontEnd {
     return {
       current, map, s, team, coop, forts, players, here, sizes, cap, most, fit, length, ends, goal, stopped: this.stopped,
       description: map.metadata.description || current.blurb, made, facts, toggleFit, fitBlock, fixFit: fixLayout, graphics,
-      modes, variants, win, limitsLine, suggested, sizeRow, sixSizes, party,
+      modes, variants, win, limitsLine, suggested, sizeRow, sixSizes, party, size,
       teams, solo, playlist,
       extras, arsenal, botRules, live, changed, reset, modeRows, timeRowOff, combat: { changed: combatSet, rows: combatBox, ready: combatReady },
       bots: {

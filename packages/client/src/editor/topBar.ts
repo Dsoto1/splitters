@@ -1,4 +1,6 @@
-import { AUTO_BOTS, playTestBots, playTestWho } from './playTestBots.ts';
+import { AUTO_BOTS, playTestWho } from './playTestBots.ts';
+import { customRange, customSize, recommendedSize, sizeWarning, sizeWords, type PlayTestSize, type TestDevice } from './playTestSize.ts';
+import { deviceMaxPlayers, isTouchDevice } from '../touchDevice.ts';
 import { keepViewPref, readViewPrefs } from './viewPrefs.ts';
 import { emptySelection } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
@@ -10,6 +12,9 @@ const HISTORY_SHOWN = 20;
 /** Whether the level strip is folded (this browser only). */
 const LEVELS_FOLD_KEY = 'tiletrigger.editor.levelsFolded';
 import { importMapFile } from './storage.ts';
+
+/** What this device runs, and what a warning calls it. */
+const testDevice = (): TestDevice => ({ max: deviceMaxPlayers(), name: isTouchDevice() ? 'this device' : 'this computer' });
 
 /** The top bar: file buttons, the title (it opens Map settings), workspace tabs, snap, the TEST bots and skill, the level strip's buttons (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5; the View menu, the tool bar and the status bar have modules of their own since UI Phase 1). */
 export class TopBar {
@@ -142,11 +147,33 @@ export class TopBar {
     const line = () => {
       const bots = $<HTMLSelectElement>('ed-bots');
       const skill = $<HTMLSelectElement>('ed-skill');
-      const spawns = this.app.doc.entities.filter((e) => e.kind === 'spawn').length;
-      const who = playTestWho(bots.value, spawns);
+      const doc = this.app.doc;
+      const spawns = doc.entities.filter((e) => e.kind === 'spawn').length;
+      const size = this.testSize();
+      const custom = this.sizeCustom;
+      // (Without teams, Recommended is the bots picked, and Auto says why.)
+      const who = custom || size.teams ? sizeWords(size) : playTestWho(bots.value, spawns);
       const level = (skill.selectedOptions[0]?.textContent ?? '').replace('Skill: ', '').toLowerCase();
-      $('ed-play-line').textContent = `▶ Play test (F5): ${who}${playTestBots(bots.value, spawns) ? `, skill ${level}` : ''}`;
-      btn.title = `Play test's bots: ${bots.selectedOptions[0]?.textContent ?? ''}, ${skill.selectedOptions[0]?.textContent ?? ''}`;
+      $('ed-play-line').textContent = `▶ Play test (F5): ${who}${size.players > 1 ? `, skill ${level}` : ''}${custom ? '. For the next test only.' : ''}`;
+      const warning = custom ? sizeWarning(doc, size, testDevice()) : null;
+      $('ed-play-warn').textContent = warning ?? '';
+      $('ed-play-warn').hidden = !warning;
+      const range = customRange(doc, bots.value, testDevice());
+      $('ed-size-rec').setAttribute('aria-pressed', String(!custom));
+      $('ed-size-custom').setAttribute('aria-pressed', String(custom));
+      $('ed-size-row').hidden = !custom;
+      $('ed-size-label').textContent = range.label;
+      const count = $<HTMLInputElement>('ed-size-n');
+      count.min = String(range.min);
+      count.max = String(range.max);
+      const now = this.custom?.count ?? range.start;
+      count.value = String(now);
+      $<HTMLButtonElement>('ed-size-minus').disabled = now <= range.min;
+      $<HTMLButtonElement>('ed-size-plus').disabled = now >= range.max;
+      // The bots picked count only where the map has no teams and the size isn't set here.
+      $('ed-bots-field').hidden = custom || !!size.teams;
+      btn.title = `Play test: ${custom || size.teams ? sizeWords(size) : (bots.selectedOptions[0]?.textContent ?? '')}, ${skill.selectedOptions[0]?.textContent ?? ''}`;
+      btn.classList.toggle('on', custom);
     };
     const outside = (e: PointerEvent) => {
       if (!menu.contains(e.target as Node) && !btn.contains(e.target as Node)) close();
@@ -176,9 +203,46 @@ export class TopBar {
       menu.style.left = `${Math.max(4, Math.min(innerWidth - menu.offsetWidth - 4, r.right - menu.offsetWidth))}px`;
       document.addEventListener('pointerdown', outside, true);
       document.addEventListener('keydown', onKey, true);
-      $<HTMLSelectElement>('ed-bots').focus();
+      $(this.sizeCustom ? 'ed-size-custom' : 'ed-size-rec').focus();
     });
     for (const id of ['ed-bots', 'ed-skill']) $(id).addEventListener('change', line);
+    const set = (count: number | null) => {
+      const { min, max } = customRange(this.app.doc, $<HTMLSelectElement>('ed-bots').value, testDevice());
+      this.custom = count === null ? null : { map: this.app.doc.metadata.id, count: Math.max(min, Math.min(max, Math.round(count) || min)) };
+      line();
+    };
+    const at = () => this.custom?.count ?? customRange(this.app.doc, $<HTMLSelectElement>('ed-bots').value, testDevice()).start;
+    $('ed-size-rec').addEventListener('click', () => set(null));
+    $('ed-size-custom').addEventListener('click', () => {
+      if (!this.sizeCustom) set(at());
+      $('ed-size-plus').focus();
+    });
+    $('ed-size-minus').addEventListener('click', () => set(at() - 1));
+    $('ed-size-plus').addEventListener('click', () => set(at() + 1));
+    $('ed-size-n').addEventListener('change', () => set(Number($<HTMLInputElement>('ed-size-n').value)));
+    this.line = line;
+  }
+
+  /** The next Play test's own size, and the map it was set on; null: the recommended one. */
+  private custom: { map: string; count: number } | null = null;
+  private line: () => void = () => undefined;
+
+  /** Whether the next Play test has a size of its own (one set on another map doesn't count here). */
+  get sizeCustom(): boolean {
+    return this.custom?.map === this.app.doc.metadata.id;
+  }
+
+  /** How large the next Play test is (playTestSize.ts). */
+  testSize(): PlayTestSize {
+    const { doc } = this.app;
+    return this.sizeCustom ? customSize(doc, this.custom!.count, testDevice()) : recommendedSize(doc, $<HTMLSelectElement>('ed-bots').value);
+  }
+
+  /** A Play test has begun: the size was for that one, and the next is the recommended again. */
+  sizeUsed(): void {
+    if (!this.custom) return;
+    this.custom = null;
+    this.line();
   }
 
   /**

@@ -1236,6 +1236,18 @@ body:has(#ed-copies-ask) #ed-tip { display: none; }
 .ed-play-menu { position: fixed; z-index: 60; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; min-width: 220px; background: var(--ed-panel, #141a26); border: 1px solid var(--ed-line, #2a3446); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
 .ed-play-menu[hidden] { display: none; }
 .ed-play-menu .ed-dialog-field select { width: 100%; }
+/* Its size: Recommended or Custom size (playTestSize.ts), and how many. */
+.ed-play-size { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.ed-play-size button { min-height: 32px; text-align: center; }
+.ed-play-size button[aria-pressed='true'] { border-color: var(--cyan); color: var(--cyan); }
+.ed-play-count { display: flex; align-items: center; gap: 4px; }
+.ed-play-count[hidden] { display: none; }
+.ed-play-count label { flex: 1; }
+.ed-play-count button { width: 40px; min-height: 32px; text-align: center; font-size: 16px; }
+.ed-play-count input { width: 56px; min-height: 32px; text-align: center; font-variant-numeric: tabular-nums; appearance: textfield; -moz-appearance: textfield; }
+.ed-play-count input::-webkit-inner-spin-button { display: none; }
+html.touch :is(.ed-play-size button, .ed-play-count :is(button, input)) { min-height: 44px; }
+#ed-play-more.on { box-shadow: inset 0 -3px 0 var(--warning); }
 /* The bay under the pointer in the status bar ("Bay C4"). */
 #ed-bay { color: #3ee08a; font-variant-numeric: tabular-nums; min-width: 4.5em; }
 
@@ -1286,7 +1298,8 @@ button#ed-bld-why.on { border-color: rgba(120, 190, 255, 0.9); }
 
 /* Play test's ▾ menu: its line wraps instead of stretching the menu. */
 .ed-play-menu { max-width: 340px; }
-.ed-play-menu #ed-play-line { white-space: normal; }
+.ed-play-menu #ed-play-line { white-space: normal; margin: 0; color: var(--text); font-size: 12px; }
+.ed-play-menu #ed-play-warn { margin: 0; }
 
 /* Prop groups (Dress → Props; propGroupTools.ts): the save dialog's plan, and no empty grid under a group's note. */
 .ed-pg-plan { display: flex; justify-content: center; margin: 6px 0; padding: 8px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); background: rgba(255, 255, 255, 0.03); }

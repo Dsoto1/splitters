@@ -8749,21 +8749,21 @@ export class GameView {
   }
 
   /** Per vehicle with server suspension: the drawn (eased) body and wheels, the wheels' roll, and when it was drawn. */
-  private sprung = new Map<number, { h: number; p: number; r: number; steer: number; wheel: number[]; t: number }>();
+  private sprung = new Map<number, { p: number; r: number; steer: number; wheel: number[]; t: number }>();
 
   /**
    * The body as the simulation's raycast suspension holds it (snapshot `ms`: height, pitch, roll, steering and each
-   * wheel's spring), eased toward the latest values like the pose is (nothing here reads frame-to-frame movement).
+   * wheel's spring), eased toward the latest values like the pose is (nothing here reads frame-to-frame movement). Its
+   * height is the pose's own (ClientMount.rideY).
    */
   private suspendSprung(m: ClientMount, node: TransformNode, pose: GameView['mountPose']): void {
     const now = performance.now();
     const want = m.susp!;
     let st = this.sprung.get(m.index);
-    if (!st) this.sprung.set(m.index, (st = { h: want.h, p: want.p, r: want.r, steer: want.steer, wheel: [...want.wheel], t: now }));
+    if (!st) this.sprung.set(m.index, (st = { p: want.p, r: want.r, steer: want.steer, wheel: [...want.wheel], t: now }));
     const dt = Math.min(0.1, Math.max(0.001, (now - st.t) / 1000));
     st.t = now;
     const k = Math.min(1, dt * 18);
-    st.h += (want.h - st.h) * k;
     // The short way round (a rigid vehicle rolling over goes from +π to -π).
     st.p += Math.atan2(Math.sin(want.p - st.p), Math.cos(want.p - st.p)) * k;
     st.r += Math.atan2(Math.sin(want.r - st.r), Math.cos(want.r - st.r)) * k;
@@ -8772,7 +8772,7 @@ export class GameView {
     // Babylon: rotation.x + is nose down, rotation.z + lifts the right side.
     pose.nose = -st.p;
     pose.lean = -st.r;
-    pose.y += st.h;
+    pose.y = m.rideY;
     this.turnWheels(m, node, dt, st);
   }
 
