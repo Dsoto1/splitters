@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- High graphics: the shading in corners is smooth on walls seen at a slant, so the pale seam along St. Jasper's upstairs corridors shimmers less, and trees have no dark rim against the sky.
 - MapMaker: doors in what you save as a set piece keep the kind you chose; before, a Blast door could come back as an Oak or a sliding one.
 - MapMaker: the list of sides for walls that wear trim shows the sides they are marked on, not always both.
 - MapMaker: a set piece with walls marked to wear its style's trim keeps the marks when you save it as another set piece, and says before you explode it that the trim goes.
