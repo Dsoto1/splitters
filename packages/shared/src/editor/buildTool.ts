@@ -1106,6 +1106,8 @@ const ON_ROOF = /^(-?\d+):(parapet|roof|plinth):/;
  */
 function roofPart(roof: BuildingData['roof'], q: BlockPart, last: boolean): string {
   const role = (q.material as { role: string }).role;
+  // (A dome's differ by their place alone: so one saved as a heap of squares hands its paint on by height.)
+  if (roof === 'cone') return role;
   const sloped = !!(q.pitch || q.roll);
   if (role === 'stone' && (roof === 'gable' || roof === 'lean_to')) return sloped ? 'lining' : roof === 'lean_to' && Math.min(q.size[0], q.size[2]) === ROOF_STRIP ? 'strip' : 'course';
   if (roof === 'hip' && role === 'trim' && sloped) return 'board';
@@ -1181,9 +1183,9 @@ function roofsKept(building: BuildingData, b: PlacedBuilding, others: readonly D
   const stood: DressedRoofs[] = [{ b, paint: building.paint, hide: building.hide }, ...others];
   if (!stood.some((s) => [...Object.keys(s.paint ?? {}), ...(s.hide ?? [])].some((at) => ON_ROOF.test(at)))) return building;
   // (Another kind of roof tried on: what is held stays as it is, for the way back, which is made by today's rules: a hip's
-  // counted by older ones is given their numbers first.)
+  // or a dome's counted by older ones is given their numbers first.)
   const { roof } = b.def.building;
-  if (building.roof !== roof) return roof === 'hip' && rulesAgeOf(b.def) > 1 ? { ...roofsKept({ ...building, roof }, b, others), roof: building.roof } : building;
+  if (building.roof !== roof) return (roof === 'hip' && rulesAgeOf(b.def) > 2) || (roof === 'cone' && rulesAgeOf(b.def) > 0) ? { ...roofsKept({ ...building, roof }, b, others), roof: building.roof } : building;
   const base = stood.some((s) => [...Object.keys(s.paint ?? {}), ...(s.hide ?? [])].some((at) => at.includes(':plinth:')));
   // (By the rules its parts were made by: only what stood there, under the numbers it had.)
   const was = stood.flatMap((s) => roofsOf(s.b.placement, s.b.def, s.b.def.building, base, rulesAgeOf(s.b.def)).map((r) => ({ ...r, s })));
@@ -1199,9 +1201,10 @@ function roofsKept(building: BuildingData, b: PlacedBuilding, others: readonly D
     const there = was.filter((o) => o.on === r.on && over(o) > 0.5).sort((o, q) => over(q) - over(o));
     for (const q of r.parts) {
       // (How high it is counts first. Where the ridge turned, the south slope goes on as the west one, the north slope as the east one.)
-      const far = ({ place }: typeof q) => {
+      // (Of parts in one place, a dome's cap, each is its own.)
+      const far = ({ at, place }: typeof q) => {
         const [x, z, high] = place.map((v, k) => v - q.place[k]!) as [number, number, number];
-        return 99 * Math.abs(high) + Math.hypot(x, z) + Math.abs(x + z) / 100;
+        return 99 * Math.abs(high) + Math.hypot(x, z) + Math.abs(x + z) / 100 + (at === q.at ? 0 : 1e-9);
       };
       const had = there.flatMap(({ s, parts }) => {
         const own = parts.some((w) => w.kind === q.kind);

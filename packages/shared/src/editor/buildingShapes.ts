@@ -131,19 +131,19 @@ export function roofRise(kind: 'gable' | 'hip' | 'lean_to' | 'cone', r: PlanRect
 /**
  * A roof of the solid wedge over one rectangle of a storey's roofed bays, standing on its roof slab's top at `base`:
  * gable (the ridge along the longer side), hip (sloped on all four sides; a square one is a pyramid), lean-to (one
- * slope across the shorter span, rising to the north or east side) or cone (drawn as a stepped dome on the rect's
+ * slope across the shorter span, rising to the north or east side) or cone (a dome on the rect's
  * middle). Everything stays inside the rect (what collides stays in the piece's footprint).
  *
  * `older` (building.ts deriveStored): a gable or a lean-to as it was made until 2026-12-24, without the lining under its
  * skin and without the last strip of a lean-to's high wall (one saw right through the roof under the boards, by a step
  * beside each course of the fill, and along a lean-to's whole high side); a hip as it was made until 2026-12-25, in four
  * strips a side as wide as the slope is at their lower edge, whose corners stood out over the slope beside them like the
- * teeth of a saw, by a metre on a house 8 m deep.
+ * teeth of a saw, by a metre on a house 8 m deep; a dome as it was made until 2026-12-31 (starDome).
  */
 export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: PlanRect, base: number, older = false): BlockPart[] {
   // (A centimetre in from the outline: rounding to the millimetre never takes a corner out of the footprint.)
   const r: PlanRect = { x0: outer.x0 + 0.01, x1: outer.x1 - 0.01, z0: outer.z0 + 0.01, z1: outer.z1 - 0.01 };
-  if (kind === 'cone') return dome(r, base);
+  if (kind === 'cone') return older ? starDome(r, base) : dome(r, base);
   const out: BlockPart[] = [];
   // u: along the ridge (the longer side), v: across it (the slope). `x` ridges run along x.
   const alongX = r.x1 - r.x0 >= r.z1 - r.z0;
@@ -381,8 +381,48 @@ export function boardEnds(q: BlockPart, roof: 'gable' | 'lean_to' | 'hip'): Bloc
   return [at(-1, mid - tall), ...(roof === 'lean_to' ? [at(1, mid + tall - high)] : [])];
 }
 
-/** A stepped dome on a rect's middle: courses of four squares turned by an eighth of a turn each, a finial on top. */
+/** A dome's rings of tilted panels: how many a ring, where the rings begin and end on its curve (degrees up from the foot), their thickness (m). */
+const DOME = { small: 8, large: 12, rings: [0, 36, 70], thick: 0.4, cap: 0.5, from: 2.5 } as const;
+
+/**
+ * A dome on a rect's middle (DOME-STARS): two rings of tilted panels, a flat cap in as many corners that closes them, a
+ * finial on top. Each panel is as wide as its ring is at the foot, so at its head it laps over the ones beside it by a few
+ * centimetres and no joint stands open.
+ */
 function dome(r: PlanRect, base: number): BlockPart[] {
+  const cx = (r.x0 + r.x1) / 2;
+  const cz = (r.z0 + r.z1) / 2;
+  const rise = roofRise('cone', r);
+  const m = rise > DOME.from ? DOME.large : DOME.small;
+  const half = Math.PI / m;
+  // (The corners of the lowest ring stand 10 cm inside the rect.)
+  const rad = (Math.min(r.x1 - r.x0, r.z1 - r.z0) / 2 - 0.1) * Math.cos(half);
+  const top = Math.sin((DOME.rings[2] * Math.PI) / 180);
+  const [foot, middle, head] = DOME.rings.map((deg) => [rad * Math.cos((deg * Math.PI) / 180), base + (rise * Math.sin((deg * Math.PI) / 180)) / top] as const) as [readonly [number, number], readonly [number, number], readonly [number, number]];
+  const out: BlockPart[] = [];
+  for (const [[r0, y0], [r1, y1]] of [[foot, middle], [middle, head]] as const) {
+    const long = Math.hypot(r0 - r1, y1 - y0);
+    const slope = Math.atan2(y1 - y0, r0 - r1);
+    // Its middle, half its thickness in from the slope.
+    const away = (r0 + r1) / 2 - (Math.sin(slope) * DOME.thick) / 2;
+    const y = (y0 + y1) / 2 - (Math.cos(slope) * DOME.thick) / 2;
+    // (A block tilts by 45° at most: a steeper panel is an upright one leaning in.)
+    const steep = slope > Math.PI / 4;
+    const [h, d] = steep ? [long, DOME.thick] : [DOME.thick, long];
+    const pitch = r3(steep ? slope - Math.PI / 2 : slope);
+    for (let q = 0; q < m; q++) {
+      const yaw = 2 * half * q;
+      out.push(block(cx - Math.sin(yaw) * away, y - h / 2, cz - Math.cos(yaw) * away, 2 * r0 * Math.tan(half), h, d, 'roof', { pitch, ...(q ? { yaw: r3(yaw) } : {}) }));
+    }
+  }
+  // (Bars through the middle, each as wide as one side: together a flat with a side at every panel's head.)
+  for (let q = 0; q < m / 2; q++) out.push(block(cx, head[1] - DOME.cap, cz, 2 * head[0] * Math.tan(half), DOME.cap, 2 * head[0], 'roof', q ? { yaw: r3(2 * half * q) } : {}));
+  out.push(block(cx, base + rise, cz, 0.3, 0.5, 0.3, 'trim'));
+  return out;
+}
+
+/** A dome as it was made until 2026-12-31 (roofShape's `older`), a heap of stars: courses of four squares turned by an eighth of a turn each, a finial on top. */
+function starDome(r: PlanRect, base: number): BlockPart[] {
   const out: BlockPart[] = [];
   const cx = (r.x0 + r.x1) / 2;
   const cz = (r.z0 + r.z1) / 2;

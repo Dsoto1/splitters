@@ -34,7 +34,7 @@ const room = (bay: [number, number], side: Side, style: 'door' | 'door_arched' |
   return buildingsOn(doc)[0]!.def.building;
 };
 /** The opening's middle, and how far it is from its bay's (m, away from the nearer corner of the room). */
-const openingOf = (b: BuildingData, side: Side, age: 0 | 1 = 0): { off: number; at: [number, number] } => {
+const openingOf = (b: BuildingData, side: Side, age: 0 | 2 = 0): { off: number; at: [number, number] } => {
   const d = deriveBuilding(b, undefined, age);
   const q = d.parts.find((p) => p.kind === 'block' && p.doorways?.length);
   if (q?.kind !== 'block') throw new Error('no opening');
@@ -66,16 +66,16 @@ describe('a door in a corner bay', () => {
 
   it('a building made by the older rule is read by it, doors where they were, until its next edit', () => {
     const b = room([2, 2], 'S');
-    expect([openingOf(b, 'S', 1).off, openingOf(b, 'S').off]).toEqual([0, openingOf(room([2, 2], 'W'), 'W').off]);
+    expect([openingOf(b, 'S', 2).off, openingOf(b, 'S').off]).toEqual([0, openingOf(room([2, 2], 'W'), 'W').off]);
     let doc = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 4, y1: 4 }, 0));
     doc = run(doc, openingCommand(doc, { bay: [2, 2], side: 'S' }, 0, 'door'));
     const def = doc.setPieceDefs![0]!;
-    const old: MapDocument = { ...doc, setPieceDefs: [{ ...def, parts: deriveBuilding(b, undefined, 1).parts }] };
-    expect([rulesAgeOf(old.setPieceDefs![0]!), rulesAgeOf(def)]).toEqual([1, 0]);
+    const old: MapDocument = { ...doc, setPieceDefs: [{ ...def, parts: deriveBuilding(b, undefined, 2).parts }] };
+    expect([rulesAgeOf(old.setPieceDefs![0]!), rulesAgeOf(def)]).toEqual([2, 0]);
     expect(derivationOf(old.setPieceDefs![0]!)!.parts).toEqual(old.setPieceDefs![0]!.parts);
     // Where both rules make the same parts, they are today's.
     const plain = room([3, 2], 'S');
-    expect(rulesAgeOf({ building: plain, parts: deriveBuilding(plain, undefined, 1).parts })).toBe(0);
+    expect(rulesAgeOf({ building: plain, parts: deriveBuilding(plain, undefined, 2).parts })).toBe(0);
     const edited = run(old, stairCommand(old, 4, 4, 0, 'ladder'));
     expect(rulesAgeOf(edited.setPieceDefs![0]!)).toBe(0);
     expect(openingOf(edited.setPieceDefs![0]!.building!, 'S').off).toBeGreaterThan(0.2);
@@ -88,7 +88,7 @@ describe('a door in a corner bay', () => {
       doc = run(doc, stairCommand(doc, 2, 3, 0, 'straight', 'N'));
       const b: BuildingData = { ...buildingsOn(doc)[0]!.def.building, roof };
       expect(b.storeys[0]!.stairs, roof).toHaveLength(1);
-      expect(deriveBuilding(b, undefined, 1).parts, roof).toEqual(deriveBuilding(b).parts);
+      expect(deriveBuilding(b, undefined, 2).parts, roof).toEqual(deriveBuilding(b).parts);
     }
   });
 });
