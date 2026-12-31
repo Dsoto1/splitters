@@ -503,7 +503,7 @@ yours over that line, and whoever is tapped comes whole over it. The two taps of
 | A window taller than 16 : 9 | The list gets the height; the stage stays at the top and its dusk goes on down to the footer. |
 | Another size while the page is up (F11, a turned phone) | Other rows, the same place in the list: the one shown stays where they were in it if they were in view, else the first portrait that was. |
 | Under 1024 px wide, with a mouse | Letters 11 px or more, but in the header and the footer. From 1024 on they are as drawn. |
-| A touch screen | Everything to press at least 44 px high (the two turn signs 40 across), lettering 12 px or more. Beside the list a drag turns the figure and the page doesn't scroll with it; on the phone's page a finger across turns, up or down scrolls. |
+| A touch screen | Everything to press at least 44 px high (the two turn signs are drawn 40 across and take 44), lettering 12 px or more. Beside the list a drag turns the figure and the page doesn't scroll with it; on the phone's page a finger across turns, up or down scrolls. |
 
 **A painting for another look:** its hand-off as a pack, its file's sha256 and crops in `content/character-art.json`, then `node tools/content/character-art.mjs <folder with the paintings>`
 (its head says where they are; a look whose painting isn't in the folder keeps its pictures) and the content build. The figure, the words and the ten-across list follow by
@@ -1012,4 +1012,7 @@ Home, Characters, Match Setup with Change Mode, Story, the Armory (battle axe, a
 | A short section name under the Armory's list | 30 px wide | 44 |
 | Match Setup at 844 × 390 | the maps slip 4 px sideways, the settings 6 | they stay |
 
-Between 40 and 44 px, as decided before: the turn signs (40 to 42), the modes' row and the steppers under it (40 on its side, 42 upright), None under the bot types (42).
+The turn signs of Characters and the Armory are drawn as before (40 to 42) and take 44 of a finger.
+Back from Profile: to the page that opened it (Match Setup, Story, Characters, the Armory, Options, Home), on its player button or Options' link; opened from the Collection and the other way round, Back leads out and not round. Options opens from Home alone.
+
+Between 40 and 44 px, as decided before: the modes' row and the steppers under it (40 on its side, 42 upright), None under the bot types (42).

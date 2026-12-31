@@ -432,11 +432,11 @@ export interface FrontEndHooks {
 
 type ScreenId = 'home' | 'story' | 'play' | 'characters' | 'online' | 'options' | 'profile' | 'armory' | 'couch';
 /** Each as Back to it says it. */
-const SCREEN_NAMES: Record<ScreenId, string> = { home: 'the main menu', story: 'Story', profile: 'your profile', online: 'Online', options: 'Options', play: 'Custom match', characters: 'the main menu', armory: 'the main menu', couch: 'the main menu' };
+const SCREEN_NAMES: Record<ScreenId, string> = { home: 'the main menu', story: 'Story', profile: 'your profile', online: 'Online', options: 'Options', play: 'Custom match', characters: 'Characters', armory: 'the Armory', couch: 'the main menu' };
 /** Where the menu is, and what of it stands only in memory: for the game loaded anew (menuAgain.ts). */
 interface MenuPlace {
   screen: ScreenId;
-  /** Where the Collection was opened from. */
+  /** Where the Collection was opened from (Profile's own is in `own`). */
   from: ScreenId;
   own: object;
   characters: object;
@@ -613,6 +613,8 @@ export class FrontEnd {
   look: string;
   /** Where the Collection (Character Select, the Armory) was opened from: Back and Choose return there. */
   private charFrom: ScreenId = 'home';
+  /** Where Profile was opened from (a header's player button, Options): Back returns there. */
+  private profileFrom: ScreenId = 'home';
   /** The character shown on Character Select (clicked, not yet chosen): `look` changes only when it's confirmed. */
   private previewed: string | null = null;
   /** Character Select's search (this visit) and its Favourites only: the page writes them. */
@@ -800,7 +802,9 @@ export class FrontEnd {
     // The character shown stays while you switch Character Select's tabs; leaving (or coming back) shows your own.
     if (this.screen !== 'characters' || screen !== 'characters') this.previewed = null;
     // Back (and Choose) in the Collection return to the screen that opened it; Character Select's search starts empty.
-    if (inCollection(screen) && !inCollection(this.screen)) this.charFrom = this.screen;
+    // Profile the same. Neither forgets its own way back where the other was opened from it: Back never goes round between the two.
+    if (inCollection(screen) && !inCollection(this.screen) && !(this.screen === 'profile' && inCollection(this.profileFrom))) this.charFrom = this.screen;
+    if (screen === 'profile' && this.screen !== 'profile' && !(inCollection(this.screen) && this.charFrom === 'profile')) this.profileFrom = this.screen;
     if (screen === 'characters' && this.screen !== 'characters') Object.assign(this.charKept, { query: '', recent: false });
     // Leaving Match Setup, its page goes with the screen (M01b: the pointers held the last one; the pause menu's setup
     // draws into its own root).
@@ -880,9 +884,16 @@ export class FrontEnd {
     return groups;
   }
 
-  /** Where Back goes from this screen (for its tooltip): the main menu, or the screen that opened the Collection. */
+  /** Where Back goes from this screen: the main menu, or the screen that opened the Collection, Profile or the couch screen. */
+  private backTo(): ScreenId {
+    if (inCollection(this.screen)) return this.charFrom;
+    if (this.screen === 'profile') return this.profileFrom;
+    return this.screen === 'couch' && this.couchFrom === 'play' ? 'play' : 'home';
+  }
+
+  /** That screen's name, for Back's tooltip. */
   private backTarget(): string {
-    return SCREEN_NAMES[inCollection(this.screen) ? this.charFrom : 'home'];
+    return SCREEN_NAMES[this.backTo()];
   }
 
   /** The screen's title with Back before it (top left: back where you came from, as Esc does). */
@@ -893,11 +904,13 @@ export class FrontEnd {
     return el('div', { class: 'screen-head' }, back, el('h2', { innerHTML: title }), ...extra);
   }
 
-  /** Back one level: every screen is one step from the main menu, and the Collection from where it was opened. */
+  /** Back one level: to where this screen was opened from. */
   private back(): void {
-    if (inCollection(this.screen)) this.go(this.charFrom);
-    else if (this.screen === 'couch' && this.couchFrom === 'play') this.go('play');
-    else if (this.screen !== 'home') this.go('home');
+    if (this.screen === 'home') return;
+    const profile = this.screen === 'profile';
+    this.go(this.backTo());
+    // (Back from Profile: on what opened it, who plays in the header or Options' link. Home sees to its own.)
+    if (profile) document.getElementById(this.screen === 'options' ? 'options-edit-name' : 'screen-player')?.focus({ preventScroll: true });
   }
 
   /** Q / E (LB / RB): the next or previous mode, section of characters or weapons, or Options section. */
@@ -1153,13 +1166,13 @@ export class FrontEnd {
    * options are saved as they change.
    */
   private place(): MenuPlace {
-    if (this.screen === 'play' || this.charFrom === 'play') this.saveSetup();
-    const { optionsTab, setupTab, mapTab, mapCat, mapQuery, evenTeams, hostOnline, watching, armoryShow, armoryGunsmith } = this;
+    if ([this.screen, this.charFrom, this.profileFrom].includes('play')) this.saveSetup();
+    const { optionsTab, setupTab, mapTab, mapCat, mapQuery, evenTeams, hostOnline, watching, armoryShow, armoryGunsmith, profileFrom } = this;
     const seats = couchSeats();
     return {
       screen: this.screen,
       from: this.charFrom,
-      own: { optionsTab, setupTab, mapTab, mapCat, mapQuery, evenTeams, hostOnline, watching, armoryShow, armoryGunsmith },
+      own: { optionsTab, setupTab, mapTab, mapCat, mapQuery, evenTeams, hostOnline, watching, armoryShow, armoryGunsmith, profileFrom },
       characters: this.charKept,
       armory: this.armoryKept,
       story: this.storyKept,
@@ -1180,6 +1193,8 @@ export class FrontEnd {
     }
     // (Into the Collection from where it was opened: Back leads there.)
     if (inCollection(screen)) this.screen = from;
+    // (Profile the same; one opened from the Collection leads on from there.)
+    if (screen === 'profile') Object.assign(this, { screen: this.profileFrom, charFrom: from });
     if (screen === 'story') return this.openStory();
     this.go(screen);
     if (modes) this.changeMode();

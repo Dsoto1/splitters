@@ -133,6 +133,52 @@ it('back from Characters or the Armory it is on the card that opened them; come 
   }
 });
 
+it('Back from Profile leads to the page that opened it, on what opened it there, and never round and round with the Collection', () => {
+  const was = page.getElementById;
+  page.getElementById = ((id: string) => body.querySelector(`#${id}`)) as never;
+  // (Of each page only what opens Profile there.)
+  const opener = (screen: string) => (screen === 'home' ? [] : [Object.assign(new El('button'), { id: screen === 'options' ? 'options-edit-name' : 'screen-player' })]);
+  const f = Object.assign(Object.create(front), {
+    charKept: {}, charFrom: 'home', profileFrom: 'home', couchFrom: 'menu', screen: 'home',
+    build: (screen: string) => {
+      const root = new El('div');
+      root.append(...opener(screen));
+      return root;
+    },
+  }) as { screen: string; go(s: string): void; back(): void; backTarget(): string };
+  const backs = (n: number) => Array.from({ length: n }, () => (f.back(), f.screen));
+  try {
+    for (const [from, name, id] of [['play', 'Custom match', 'screen-player'], ['story', 'Story', 'screen-player'], ['characters', 'Characters', 'screen-player'], ['armory', 'the Armory', 'screen-player'], ['options', 'Options', 'options-edit-name']] as const) {
+      f.go('home');
+      f.go(from);
+      f.go('profile');
+      // (Drawn again as the account's profile arrives.)
+      f.go('profile');
+      expect(f.backTarget().toLowerCase()).toBe(name.toLowerCase());
+      page.activeElement = null;
+      expect(backs(1)).toEqual([from]);
+      expect((page.activeElement as El | null)?.id).toBe(id);
+      expect(backs(1)).toEqual(['home']);
+    }
+    for (const [way, back] of [
+      [['play', 'profile', 'characters', 'profile'], ['play', 'home', 'home']],
+      [['play', 'profile', 'armory'], ['profile', 'play', 'home']],
+      [['characters', 'profile', 'armory'], ['home', 'home', 'home']],
+    ] as const) {
+      f.go('home');
+      for (const screen of way) f.go(screen);
+      expect(backs(3)).toEqual(back);
+    }
+  } finally {
+    page.getElementById = was;
+  }
+});
+
+it('a finger has 44 px on the signs that turn a character or a weapon', () => {
+  const css = readFileSync(new URL('../src/frontend/design/collection.css', import.meta.url), 'utf8');
+  expect(/html\.touch #menu \.tt-design \.spin-btn::after \{[^}]*\}/.exec(css)![0]).toContain('width: max(100%, 44px); height: max(100%, 44px);');
+});
+
 it('neither the settings nor the maps beside them can be pulled sideways', () => {
   // (A box that scrolls one way scrolls the other too as soon as something reaches out of it, a link's place for a finger say.)
   const css = readFileSync(new URL('../src/frontend/design/menuDesign.css', import.meta.url), 'utf8');
