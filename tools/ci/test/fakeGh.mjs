@@ -3,7 +3,8 @@
 // assets; `line`: the commits of main in order), the assets' bytes, and `log`: a line per call that changed or read
 // something, each ending with whether build.json was up after it.
 // Faults: state.faults, a list of { on: <regular expression on the call's line>, times, after, starter }: that call answers
-// HTTP 500, before doing its work or (after) once it is done; starter: an upload leaves its broken-off asset behind.
+// HTTP 500, before doing its work or (after) once it is done; starter: an upload leaves its broken-off asset behind;
+// kill: the whole job stops dead there (SIGKILL to its process group); garble: a read answers, with one digit changed.
 import { createHash } from 'node:crypto';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -29,8 +30,13 @@ function call(name, work, extra) {
   const f = st.faults.find((x) => x.times > 0 && new RegExp(x.on).test(name));
   if (!f) return work();
   f.times--;
+  if (f.garble) return work(true);
   if (f.after) work();
   else if (f.starter) extra?.();
+  if (f.kill) {
+    writeFileSync(file, JSON.stringify(st));
+    process.kill(0, 'SIGKILL');
+  }
   end(1, `HTTP 500 (https://api.github.com/${name})`);
 }
 const add = (r, path, state = 'uploaded') => {
@@ -76,7 +82,10 @@ if (argv[0] === 'api') {
     const r = st.releases.find((x) => x.assets.some((a) => a.id === Number(m[1])));
     const a = r?.assets.find((x) => x.id === Number(m[1]));
     if (!a) { line = `${method} asset`; missing(); }
-    if (method === 'GET') call(`READ ${a.name}`, () => process.stdout.write(readFileSync(join(root, `bytes-${a.id}`))));
+    if (method === 'GET') call(`READ ${a.name}`, (garble) => {
+      const text = readFileSync(join(root, `bytes-${a.id}`), 'utf8');
+      process.stdout.write(garble ? text.replace(/[0-9a-f](?=  tiletrigger|",?\n  "size")/, (d) => (d === '0' ? '1' : '0')) : text);
+    });
     else if (method === 'DELETE') call(`DELETE ${a.name}`, () => drop(r, a.id));
     else {
       const to = opt('-f').slice(5);

@@ -193,27 +193,44 @@ pointer_commit() { # release-id commit: which commit main-latest should name aft
   echo "$best"
 }
 
+names_it() { # folder commit asset-list: the folder's build.json and SHA256SUMS are that commit's, down to the digests
+  local name="tiletrigger-client-$2" up
+  [ "$(json_field "$1/build.json" sha 2>/dev/null)" = "$2" ] && [ "$(wc -l < "$1/SHA256SUMS")" = 2 ] || return 1
+  # build.json is the very file SHA256SUMS lists, and the tarball it lists is the one on the release.
+  grep -qxF "$(sha256sum < "$1/build.json" | cut -d' ' -f1)  $name.json" "$1/SHA256SUMS" || return 1
+  up="$(awk -F'\t' -v n="$name.tar.gz" '$1 == n && $4 == "uploaded" { print $5 }' <<<"$3")"
+  [ "$up" = - ] || grep -qxF "${up#sha256:}  $name.tar.gz" "$1/SHA256SUMS"
+}
+
+# The two names change one after the other, SHA256SUMS first. Stopped in between, SHA256SUMS is a commit ahead and
+# build.json still names the one before, whose files are all there: that is what a box installs, since no updater reads
+# SHA256SUMS (it reads build.json, then that commit's own .sha256). The next publishing puts both right.
 point_to() { # tag release-id commit out: SHA256SUMS and build.json name that commit (they are its .sha256 and .json); checked
   local tag="$1" rid="$2" sha="$3" out="$4" name="tiletrigger-client-$3" dir list id n x
-  dir="$(mktemp -d)"
-  if [ "$sha" = "$GITHUB_SHA" ]; then cp "$out/$name.json" "$out/$name.sha256" "$dir/"
+  dir="$(mktemp -d)"; mkdir "$dir/back"
+  list="$(assets_of "$rid")" || return 1
+  if [ "$sha" = "$GITHUB_SHA" ]; then cp "$out/$name.json" "$dir/build.json"; cp "$out/$name.sha256" "$dir/SHA256SUMS"
   else
-    list="$(assets_of "$rid")" || return 1
-    for x in json sha256; do
-      id="$(asset_id "$list" "$name.$x")"
-      { [ -n "$id" ] && asset_text "$id" > "$dir/$name.$x"; } || { echo "client-release: can't read $name.$x from $tag" >&2; return 1; }
+    for x in json:build.json sha256:SHA256SUMS; do
+      id="$(asset_id "$list" "$name.${x%:*}")"
+      { [ -n "$id" ] && asset_text "$id" > "$dir/${x#*:}"; } || { echo "client-release: can't read $name.${x%:*} from $tag" >&2; return 1; }
     done
   fi
-  mv "$dir/$name.json" "$dir/build.json"; mv "$dir/$name.sha256" "$dir/SHA256SUMS"
+  names_it "$dir" "$sha" "$list" || { echo "client-release: the files of $sha on $tag don't belong together: the pointer was left alone" >&2; return 1; }
   send "$tag" "$rid" "$dir/SHA256SUMS" SHA256SUMS || return 1
   send "$tag" "$rid" "$dir/build.json" build.json || return 1
-  # The last look: read back from GitHub, not taken from what the calls above said.
+  # The last look: both read back from GitHub, not taken from what the calls above said, and compared whole.
   for ((n = 1; ; n++)); do
-    if list="$(assets_of "$rid")" && [ "$(pointed_at "$list" || true)" = "$sha" ] && id="$(asset_id "$list" SHA256SUMS)" && [ -n "$id" ] && asset_text "$id" > "$dir/back" \
-      && [ "$(grep -cE "^[0-9a-f]{64}  $name\.(tar\.gz|json)\$" "$dir/back")" = 2 ] && [ "$(wc -l < "$dir/back")" = 2 ]; then rm -rf "${dir:?}"; return 0; fi
+    if list="$(assets_of "$rid")"; then
+      for x in SHA256SUMS build.json; do
+        id="$(asset_id "$list" "$x")"
+        { [ -n "$id" ] && asset_text "$id" > "$dir/back/$x"; } || : > "$dir/back/$x"
+      done
+      if cmp -s "$dir/SHA256SUMS" "$dir/back/SHA256SUMS" && cmp -s "$dir/build.json" "$dir/back/build.json" && names_it "$dir/back" "$sha" "$list"; then rm -rf "${dir:?}"; return 0; fi
+    fi
     again "$n" || break
   done
-  echo "client-release: build.json and SHA256SUMS on $tag don't both name $sha" >&2
+  echo "client-release: build.json and SHA256SUMS on $tag, read back, aren't both those of $sha" >&2
   return 1
 }
 

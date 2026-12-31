@@ -323,8 +323,16 @@ calls are tried again, up to about 6 minutes in all; a file already there whole
 first and then the two change names, so `build.json` is missing for one call, not
 for an upload; a late re-run of an older commit leaves the pointer with the newer
 one. The job ends green only when `build.json` and `SHA256SUMS`, read back from
-the release, name the right commit. If it ends red, run it again: it goes on from
-what is up. Tests: `tools/ci/test/clientPublish.test.mjs`.
+the release and compared whole, digests included, are the right commit's. If it
+ends red, run it again: it goes on from what is up.
+
+The two change one after the other, `SHA256SUMS` first. If the job is lost in
+between, `SHA256SUMS` is a commit ahead and a box still installs the build before,
+whole: no updater reads `SHA256SUMS`, only `build.json` and then that commit's own
+files. If it is lost between `build.json`'s two renames, there is no `build.json`:
+the updater says nothing is published and leaves the site alone. The next
+publishing (that job again, or the next commit's) puts both right. Tests:
+`tools/ci/test/clientPublish.test.mjs` and `clientPublishStopped.test.mjs`.
 
 A `main` commit that already went green on a check branch isn't tested again:
 the release job publishes that check run's package (kept 14 days), so `main`

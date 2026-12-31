@@ -1,75 +1,10 @@
 // client-release.sh publish against a stand-in GitHub that fails now and then (fakeGh.mjs). What the box needs is
 // main-latest's build.json: on 2026-12-31 one HTTP 500 left the release without it for an hour (run 52924301822).
-import { execFile, execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { execFile } from 'node:child_process';
+import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-
-const root = new URL('../../../', import.meta.url).pathname;
-const script = process.env.CLIENT_RELEASE_SH ?? join(root, 'tools/ci/client-release.sh');
-const version = JSON.parse(readFileSync(join(root, 'packages/client/package.json'), 'utf8')).version;
-vi.setConfig({ testTimeout: 60_000 }); // a publishing here is some 35 small processes, 1 to 2 s
-const tmp = mkdtempSync(join(tmpdir(), 'tt-publish-'));
-const gh = join(tmp, 'gh');
-const bin = join(tmp, 'bin');
-const sha = (c) => c.repeat(40);
-const own = (c) => ['json', 'sha256', 'sigstore.json', 'tar.gz'].map((x) => `tiletrigger-client-${sha(c)}.${x}`);
-afterAll(() => rmSync(tmp, { recursive: true, force: true }));
-
-beforeAll(() => {
-  mkdirSync(bin);
-  writeFileSync(join(bin, 'gh'), `#!/bin/sh\nexec "${process.execPath}" "${join(root, 'tools/ci/test/fakeGh.mjs')}" "$@"\n`);
-  chmodSync(join(bin, 'gh'), 0o755);
-  // Packages of three commits, a before b before c on main.
-  for (const c of ['a', 'b', 'c']) {
-    const dist = join(tmp, `dist-${c}`);
-    mkdirSync(dist);
-    writeFileSync(join(dist, 'index.html'), `<p>${c}</p>`);
-    execFileSync('bash', [script, 'package', dist, join(tmp, c)], { cwd: root, stdio: 'pipe', env: { ...process.env, SHA: sha(c), SOURCE_DATE_EPOCH: '1700000000' } });
-    writeFileSync(join(tmp, c, `tiletrigger-client-${sha(c)}.sigstore.json`), `{"signed":"${c}"}`);
-  }
-});
-const state = () => JSON.parse(readFileSync(join(gh, 'state.json'), 'utf8'));
-const change = (f) => { const s = state(); f(s); writeFileSync(join(gh, 'state.json'), JSON.stringify(s)); };
-beforeEach(() => {
-  rmSync(gh, { recursive: true, force: true });
-  mkdirSync(gh);
-  // The version is released already, except where a test says otherwise.
-  writeFileSync(join(gh, 'state.json'), JSON.stringify({ id: 100, clock: 0, line: ['a', 'b', 'c'].map(sha), faults: [], releases: [{ id: 1, tag: `v${version}`, target: sha('9'), assets: [{ id: 2, name: 'build.json', size: 1, state: 'uploaded', digest: 'sha256:0', created_at: '2020' }] }] }));
-});
-const fault = (...faults) => change((s) => { s.faults = faults.map((f) => ({ times: 1, ...f })); });
-const envFor = (c, env = {}) => {
-  const e = { ...process.env, PATH: `${bin}:${process.env.PATH}`, FAKE_GH: gh, GITHUB_REPOSITORY: 'o/r', GITHUB_REF: 'refs/heads/main', GITHUB_SHA: sha(c), GH_PAUSE: '0', ...env };
-  delete e.GITHUB_STEP_SUMMARY;
-  return e;
-};
-const publish = (c, env) => {
-  const r = spawnSync('bash', [script, 'publish', join(tmp, c)], { cwd: root, env: envFor(c, env), encoding: 'utf8' });
-  return { ok: r.status === 0, text: r.stdout + r.stderr };
-};
-/** These commits published one after the other, all well (kept, so each test doesn't publish them again). */
-const published = (...commits) => {
-  const kept = join(tmp, `gh-${commits.join('')}`);
-  if (!existsSync(kept)) {
-    for (const c of commits) if (!publish(c).ok) throw new Error(`publishing ${c} failed`);
-    cpSync(gh, kept, { recursive: true });
-  } else {
-    rmSync(gh, { recursive: true });
-    cpSync(kept, gh, { recursive: true });
-  }
-};
-const assets = (tag = 'main-latest') => state().releases.find((r) => r.tag === tag)?.assets ?? [];
-const names = (tag) => assets(tag).map((a) => a.name).sort();
-const text = (name, tag) => { const a = assets(tag).find((x) => x.name === name && x.state === 'uploaded'); return a && readFileSync(join(gh, `bytes-${a.id}`), 'utf8'); };
-const log = () => (existsSync(join(gh, 'log')) ? readFileSync(join(gh, 'log'), 'utf8').trim().split('\n') : []);
-/** The release is right for this commit: its four files, both pointers its own, nothing left over from a swap. */
-const right = (c, also = []) => {
-  expect(names()).toEqual([...own(c), ...also.flatMap(own), 'SHA256SUMS', 'build.json'].sort());
-  expect(assets().every((a) => a.state === 'uploaded')).toBe(true);
-  expect(text('build.json')).toBe(readFileSync(join(tmp, c, `tiletrigger-client-${sha(c)}.json`), 'utf8'));
-  expect(text('SHA256SUMS')).toBe(readFileSync(join(tmp, c, `tiletrigger-client-${sha(c)}.sha256`), 'utf8'));
-};
+import { describe, expect, it } from 'vitest';
+import { root, script, version, tmp, sha, own, state, change, fault, envFor, publish, published, names, text, log, right } from './publishRig.mjs';
 
 describe('publishing when all goes well', () => {
   it('puts up a commit and points at it, then the next one', () => {
