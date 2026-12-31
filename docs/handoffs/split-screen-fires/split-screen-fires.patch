@@ -1,28 +1,29 @@
-From 1df4961fd78398b59b9b7af5430d10241b8ea1d0 Mon Sep 17 00:00:00 2001
+From 2fe24682f93a8650c4903b2eb0d10825341cfecd Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Thu, 31 Dec 2026 11:12:53 +0000
-Subject: [PATCH] Split screen: fires, lasting effects and lamps are measured
- from the nearest player's eye, not player 1's
+Date: Thu, 31 Dec 2026 11:58:42 +0000
+Subject: [PATCH 1/2] Split screen: fires, lasting effects and lamps are
+ measured from the nearest player's eye, not player 1's
 
-Past 70 m from player 1 nobody had a fire that player 2 stood beside. Burning patches and smoke, prop flames, lasting effects and both light pools (view.ts worldEyes, viewSeats.ts eyeDistance). The numbers drawn at once are unchanged.
+Past 70 m from player 1 nobody had a fire that player 2 stood beside. Burning patches and smoke, prop flames, lasting effects and both light pools (view.ts worldEyes, viewSeats.ts eyeDistance). As many are drawn at once as before; each player's nearest gets a place in turn (inTurn), so one among many fires doesn't leave another without.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
 ---
- CHANGELOG.md                               |  1 +
- docs/SPLIT_SCREEN.md                       |  6 ++
- e2e/run.mjs                                | 19 ++++-
- packages/client/src/game/flashLightPlan.ts |  5 +-
- packages/client/src/game/flashLights.ts    |  3 +-
- packages/client/src/game/glowLightPlan.ts  | 19 ++---
- packages/client/src/game/glowLights.ts     |  3 +-
- packages/client/src/game/lastingFx.ts      |  5 +-
- packages/client/src/game/patchFire.ts      | 15 ++--
- packages/client/src/game/propFlames.ts     | 10 +--
- packages/client/src/game/view.ts           | 20 +++--
- packages/client/src/game/viewSeats.ts      | 14 +++-
- packages/client/test/worldEyes.test.ts     | 89 ++++++++++++++++++++++
- 13 files changed, 172 insertions(+), 37 deletions(-)
+ CHANGELOG.md                               |   1 +
+ docs/SPLIT_SCREEN.md                       |   8 +
+ e2e/run.mjs                                |  22 ++-
+ packages/client/src/game/fireSpread.ts     |  10 +-
+ packages/client/src/game/flashLightPlan.ts |   7 +-
+ packages/client/src/game/flashLights.ts    |   3 +-
+ packages/client/src/game/glowLightPlan.ts  |  21 +--
+ packages/client/src/game/glowLights.ts     |   3 +-
+ packages/client/src/game/lastingFx.ts      |   9 +-
+ packages/client/src/game/patchFire.ts      |  22 +--
+ packages/client/src/game/propFlames.ts     |  10 +-
+ packages/client/src/game/view.ts           |  20 ++-
+ packages/client/src/game/viewSeats.ts      |  37 ++++-
+ packages/client/test/worldEyes.test.ts     | 175 +++++++++++++++++++++
+ 14 files changed, 301 insertions(+), 47 deletions(-)
  create mode 100644 packages/client/test/worldEyes.test.ts
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
@@ -38,24 +39,26 @@ index 403c5774e4..76e8b3a4e9 100644
  - Bots call in an airstrike they have earned when an enemy is in reach, instead of holding it until they fall, and stay clear of its bombs.
  - Classes: a cloaked Shade with an airstrike in hand can uncloak with G again; the next press calls the airstrike. An airstrike that arrives just as you press G for your ability is no longer thrown by that press.
 diff --git a/docs/SPLIT_SCREEN.md b/docs/SPLIT_SCREEN.md
-index 092a33c448..386528afc2 100644
+index 092a33c448..65660af4ff 100644
 --- a/docs/SPLIT_SCREEN.md
 +++ b/docs/SPLIT_SCREEN.md
-@@ -469,6 +469,12 @@ No code is changed by this document. For whoever builds it:
+@@ -469,6 +469,14 @@ No code is changed by this document. For whoever builds it:
  | Cameras | one `FreeCamera`; `activeCameras` only for photos | a camera per seat with a viewport; layer masks so a gun and a first-person body show only in their own view |
  | Shadows, post | `Atmosphere` made for one camera | shared shadow map over the seats; post effects per view from the table |
  
 +**What is near any player is near (2026-12-31).** Burning patches and drifting smoke (`patchFire.ts`), prop flames, lasting
 +effects (`lastingFx.ts`), the lamps of shots and blasts and those of glowing surfaces measure from the nearest seat's eye
 +(`view.ts` `worldEyes`, `viewSeats.ts` `eyeDistance`). They measured from the first seat's, so past 70 m from player 1 nobody had
-+a fire that player 2 stood beside. How many are drawn at once hasn't changed: the seats share the places, nearest to anyone first.
++a fire that player 2 stood beside. How many are drawn at once hasn't changed: each seat's nearest gets a place in
++turn, then its second nearest (`inTurn`), so one player among many fires doesn't leave another without. With fewer places than
++seats (Low: 2 burning patches; Medium: 1 fire light) the nearest to anyone go first.
 +Checks: `worldEyes.test.ts`, and the last one in the e2e flow `spliteyes`.
 +
  **Shadows at High, two seats (`wip/split-screen-shadows`, 2026-12-13).** High's three cascades are fitted to one camera, so the second player's view had no shadows nearby (the owner's split-screen test on St. Jasper's). Now each further seat gets its own cascaded shadow map, fitted to its own camera (`Atmosphere.seatCascades`; Babylon picks a light's map by the camera being drawn). It draws the same casters as the first map, already sorted once a frame by the nearest seat, without the first map's static cache. Its own render list is a placeholder of one empty mesh, never drawn: Babylon gives a material its shadow code only from a map whose list isn't empty, so with no list a mesh first drawn in the second view went without shadows in both views (the first picture of the fix showed it). The cost is one more shadow pass, about 3 ms a frame on the owner's M1 Pro; Medium's one box map already covers every seat and is unchanged. Test: `packages/client/test/seatCascades.test.ts`.
  
  **Lamps in a split view (`wip/split-screen-shadows`, 2026-12-13).** Babylon's clustered lamps find a pixel's tile of the lamp mask from where it sits on the whole canvas, but the mask is drawn for one camera's view. In the top view (WebGL counts rows up from the bottom of the canvas) pixels read the wrong rows of tiles: lamps lit the wrong rectangles of walls and floors, dark blocks with lit ones beside them that slid as the player looked up and down (the owner's St. Jasper's dorm pictures, every floor, High). Now, on WebGL 2, the lamps' tile scale comes from the viewport being drawn, and the view's corner in tiles goes in the fourth slot of the lamps' uniform (unused by the GLSL lamp functions); both GLSL lamp functions take it off the tile (`clusteredLights.ts`, `lampsPerView`). And the mask is drawn over its whole texture for each camera (`ignoreCameraViewport`, as Babylon's own depth renderer does): it kept the camera's half-screen viewport, so a view's mask went into half of a texture whose lamp layers are stacked one above another, and lamps read the wrong layers (the hard-edged blocks). A full-screen view sends 0 and lights exactly as before. Checked with both players at the same eye on Halcyon Station (lamps only, eight directions): the two halves light alike; before, the top half was dark or blocky. WebGPU (opt-in) uses that slot and is unchanged: its split view still has the fault. Tests: `packages/client/test/lampsPerView.test.ts` (it fails if a Babylon upgrade changes the line the patch replaces), and the e2e flow `splitlamps`: on Halcyon Station (two layers of the mask), bots held, only the lamps lighting, the first player put at the second's eye, each half of the screen must be as bright as the other in four directions. Before the fix the halves came out 48.7 and 5.6, 75.3 and 15.5 (0-255); with it within about 6. The flicker check can't stand in for it: a moment in its lit tunnel recorded the same numbers before and after the fix (the tunnel's lamps light it end to end, so lamps lighting where another lamp reaches look alike; the owner's dorm has separate rooms).
 diff --git a/e2e/run.mjs b/e2e/run.mjs
-index c43fb6be60..341ab06fb6 100644
+index c43fb6be60..0b4fba8a42 100644
 --- a/e2e/run.mjs
 +++ b/e2e/run.mjs
 @@ -29750,7 +29750,7 @@ async function splitscreen6Flow(browser) {
@@ -67,12 +70,12 @@ index c43fb6be60..341ab06fb6 100644
   */
  async function spliteyesFlow(browser) {
    const { context, page, errs, second, put, look, noBodies } = await splitRide(browser, 'cedar_lane', { stepped: true, size: { width: 640, height: 360 } });
-@@ -29819,6 +29819,23 @@ async function spliteyesFlow(browser) {
+@@ -29819,6 +29819,26 @@ async function spliteyesFlow(browser) {
      !!eyes && eyes.n === 1 && !!lifted && ratio(lifted) > ratio(alike) * 1.1 && Math.abs(lifted.top - alike.top) <= 3 + 0.05 * alike.top && Math.abs(between - eyes.plain) < 1e-6 && eyeErrors.length === 0,
      `each view has its own eye adaptation: the second player's lift brightens only their view, the first's stays, and between frames the exposure is the first player's (${JSON.stringify({ eyes, alike, lifted, between, eyeErrors })})`,
    );
 +
-+  // A fire beside the second player, the first 90 m off (straight up): drawn, as it is measured from the nearest player's eye
++  // A fire beside the second player, the first far off (put 90 m up): drawn, as it is measured from the nearest player's eye
 +  // (it was measured from the first's, and past 70 m from them nobody had it).
 +  await put(null, [at[0], at[1] + 90, at[2]]);
 +  const fire = await page.evaluate(() => {
@@ -81,24 +84,60 @@ index c43fb6be60..341ab06fb6 100644
 +    const e = v.seats[1].camera.globalPosition;
 +    const p = { x: e.x + 2, y: e.y - 1.5, z: e.z };
 +    v.fires.start('spliteyes', { splat: 0, middle: p, radius: 1, from: p, left: 30 });
++    // (More fires beside the first player than there are places: they don't take the second's.)
++    const o = v.seats[0].camera.globalPosition;
++    for (let i = 0; i < 8; i++) { const q = { x: o.x + 1 + i * 0.1, y: o.y - 1.5, z: o.z }; v.fires.start(`first${i}`, { splat: 0, middle: q, radius: 1, from: q, left: 30 }); }
 +    for (let i = 0; i < 12; i++) window.__frameClock.step(50);
 +    const off = v.seats.map((s) => +Math.hypot(s.camera.globalPosition.x - p.x, s.camera.globalPosition.y - p.y, s.camera.globalPosition.z - p.z).toFixed(1));
-+    const r = { off, drawn: v.fires.stats.drawn, flames: v.fires.stats.flames };
++    const r = { off, theirs: v.fires.drawnLast.has('spliteyes'), drawn: v.fires.stats.drawn, flames: v.fires.stats.flames };
 +    v.fires.clear();
 +    return r;
 +  });
-+  check(fire.off[0] > 70 && fire.off[1] < 10 && fire.drawn === 1 && fire.flames > 0, `a fire beside the second player is drawn with the first far off (${JSON.stringify(fire)})`);
++  check(fire.off[0] > 70 && fire.off[1] < 10 && fire.theirs && fire.drawn > 1 && fire.drawn < 9 && fire.flames > 0, `a fire beside the second player is drawn with the first far off among fires of their own (${JSON.stringify(fire)})`);
    check(errs.length === 0, `each view's eye adaptation: no page errors (${errs.join('; ')})`);
    await context.close();
  }
+diff --git a/packages/client/src/game/fireSpread.ts b/packages/client/src/game/fireSpread.ts
+index a27eb443f2..197423f845 100644
+--- a/packages/client/src/game/fireSpread.ts
++++ b/packages/client/src/game/fireSpread.ts
+@@ -13,6 +13,7 @@
+  *   on under 1 Hz and a few per cent), never a flicker.
+  */
+ import { seeded, type SplatShape } from './splatShapes.ts';
++import { inTurn } from './viewSeats.ts';
+ 
+ /** A spot in a patch's texture space (u, v 0..1, as the decal's texture coordinates) and its thickness there. */
+ export interface ShapeSite {
+@@ -164,15 +165,16 @@ export const HOLD = 0.8;
+ 
+ /**
+  * Which fires get flames this frame (the `cap` nearest drawn, the others glow only): indices into `distances`, nearest
+- * first. Fires past `range` never do.
++ * first (on a split screen each player's in turn: `seat`, whom a fire is nearest to). Fires past `range` never do.
+  */
+-export function firesDrawn(distances: readonly number[], cap: number, range: number, kept?: (i: number) => boolean): number[] {
++export function firesDrawn(distances: readonly number[], cap: number, range: number, kept?: (i: number) => boolean, seat: (i: number) => number = () => 0): number[] {
+   // Those drawn last frame count a little nearer (HOLD): two fires about as far off no longer trade the last place
+   // back and forth as the camera moves, each popping in and out.
+-  return distances
++  const near = distances
+     .map((d, i) => ({ d, i, r: kept?.(i) ? d * HOLD : d }))
+     .filter((x) => x.d <= range)
+-    .sort((a, b) => a.r - b.r)
++    .sort((a, b) => a.r - b.r);
++  return inTurn(near, (x) => seat(x.i))
+     .slice(0, Math.max(0, cap))
+     .map((x) => x.i);
+ }
 diff --git a/packages/client/src/game/flashLightPlan.ts b/packages/client/src/game/flashLightPlan.ts
-index dfb243c7b7..51c5cfe4b6 100644
+index dfb243c7b7..d2de9f7eb3 100644
 --- a/packages/client/src/game/flashLightPlan.ts
 +++ b/packages/client/src/game/flashLightPlan.ts
 @@ -1,5 +1,6 @@
  import type { GraphicsQuality } from './graphicsSettings.ts';
  import { ease } from './reduceFlashing.ts';
-+import { eyeDistance, type Eyes } from './viewSeats.ts';
++import { eyeDistance, eyeOf, inTurn, type Eyes } from './viewSeats.ts';
  
  /**
   * Muzzle flashes and explosions light the world (docs/LOOK.md, "Light from shots and blasts"; Look pass 1 item 4): the
@@ -111,7 +150,7 @@ index dfb243c7b7..51c5cfe4b6 100644
      const c = FLASH_LIGHT.calm;
      for (const s of this.sources.values()) {
        const t = now - s.at;
-@@ -145,7 +146,7 @@ export class FlashLightPlan {
+@@ -145,11 +146,11 @@ export class FlashLightPlan {
      const near: { s: FlashSource; d: number }[] = [];
      for (const s of this.sources.values()) {
        if (s.level <= 0.002) continue;
@@ -120,6 +159,11 @@ index dfb243c7b7..51c5cfe4b6 100644
        if (d <= range2) near.push({ s, d });
      }
      near.sort((a, b) => a.d - b.d);
+-    const chosen = new Set(near.slice(0, cap).map((n) => n.s.key));
++    const chosen = new Set(inTurn(near, (n) => eyeOf(cam, n.s)).slice(0, cap).map((n) => n.s.key));
+     // A lamp whose source went (or fell out of the nearest) lets it go and fades where it is.
+     for (const l of this.lamps) if (l.source && !chosen.has(l.source)) l.source = null;
+     for (const key of chosen) {
 diff --git a/packages/client/src/game/flashLights.ts b/packages/client/src/game/flashLights.ts
 index b90fa8fa8f..21e5c1d656 100644
 --- a/packages/client/src/game/flashLights.ts
@@ -142,14 +186,14 @@ index b90fa8fa8f..21e5c1d656 100644
      const dt = this.last < 0 ? 0 : Math.min(0.1, Math.max(0, now - this.last));
      this.last = now;
 diff --git a/packages/client/src/game/glowLightPlan.ts b/packages/client/src/game/glowLightPlan.ts
-index 668a34281f..aafd764724 100644
+index 668a34281f..b23cffe3c4 100644
 --- a/packages/client/src/game/glowLightPlan.ts
 +++ b/packages/client/src/game/glowLightPlan.ts
 @@ -1,6 +1,7 @@
  import { coreMaterials, yawXZ, type MapEntity } from '@tiletrigger/shared';
  import type { GraphicsQuality } from './graphicsSettings.ts';
  import { ease } from './reduceFlashing.ts';
-+import { eyeDistance, type Eyes, type Point } from './viewSeats.ts';
++import { eyeDistance, eyeOf, inTurn, type Eyes, type Point } from './viewSeats.ts';
  
  /**
   * Glowing surfaces light what's round them (docs/LOOK.md, "Light from glowing surfaces"; Look pass 1 item 5): the plan
@@ -163,7 +207,7 @@ index 668a34281f..aafd764724 100644
    private chosen = new Set<number>();
  
    /** A new map's pieces: every lamp lets go and goes dark. */
-@@ -269,11 +271,11 @@ export class GlowLightPlan {
+@@ -269,31 +271,30 @@ export class GlowLightPlan {
    }
  
    /** The nearest pieces to `cam` (by distance less reach) within range, `cap` of them at most. */
@@ -177,7 +221,11 @@ index 668a34281f..aafd764724 100644
        if (d <= GLOW_LIGHT.range) near.push({ i, d });
      }
      near.sort((a, b) => a.d - b.d);
-@@ -284,16 +286,15 @@ export class GlowLightPlan {
+-    return new Set(near.slice(0, cap).map((n) => n.i));
++    return new Set(inTurn(near, (n) => eyeOf(cam, this.pieces[n.i]!)).slice(0, cap).map((n) => n.i));
+   }
+ 
+   /**
     * One frame: the nearest pieces chosen again now and then, lamps given to them (`cap` at most, the pool kept at
     * `cap` lamps at least), each lamp's level eased. Returns how many lamps light something.
     */
@@ -221,14 +269,14 @@ index 62d27c4241..19f9b97e22 100644
      const dt = this.last < 0 ? 0 : Math.min(0.1, Math.max(0, now - this.last));
      this.last = now;
 diff --git a/packages/client/src/game/lastingFx.ts b/packages/client/src/game/lastingFx.ts
-index 149db5304f..8a53b7e056 100644
+index 149db5304f..5a4605591e 100644
 --- a/packages/client/src/game/lastingFx.ts
 +++ b/packages/client/src/game/lastingFx.ts
 @@ -2,6 +2,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
  import type { Vec3 } from '@tiletrigger/shared';
  import type { GodotVfx, VfxHandle } from './godotVfx.ts';
  import { lastingFx } from './fxMap.ts';
-+import { eyeDistance, type Eyes } from './viewSeats.ts';
++import { eyeDistance, eyeOf, inTurn, type Eyes } from './viewSeats.ts';
  
  /** How a lasting effect is placed this frame. */
  export interface LastingPlace {
@@ -241,24 +289,35 @@ index 149db5304f..8a53b7e056 100644
      const now = performance.now();
      for (const [id, w] of this.wants) {
        if (now - w.seen > KEEP_MS && w.seen < this.updated) {
-@@ -156,7 +157,7 @@ export class LastingFx {
+@@ -155,8 +156,9 @@ export class LastingFx {
+     this.updated = now;
      this.fresh.clear();
      // Nearest first; the far ones and the ones no longer wanted give their places up first.
-     const order = [...this.wants.values()]
+-    const order = [...this.wants.values()]
 -      .map((w) => ({ w, d: Math.hypot(w.at.x - cam.x, w.at.y - cam.y, w.at.z - cam.z) }))
++    // (On a split screen each player's in turn within a tier, so one among many fires doesn't leave another without.)
++    const ranked = [...this.wants.values()]
 +      .map((w) => ({ w, d: eyeDistance(cam, w.at) }))
        .filter((x) => x.d <= Math.min(RANGE, x.w.place.range ?? RANGE))
        // Three tiers, nearest first within each. The effects of the moment (fire, gas, a charge ball, a shield) come
        // first: they say something is happening. Then the map's fixtures that matter to play (a portal's swirl, a jump
+@@ -176,6 +178,7 @@ export class LastingFx {
+         return { ...x, d, tier: seen ? RANK_IN_VIEW[tier]! : RANK_OUT_OF_VIEW[tier]! };
+       })
+       .sort((a, b) => a.tier - b.tier || a.d - b.d);
++    const order = inTurn(ranked, (x) => eyeOf(cam, x.w.at), (x) => x.tier);
+     const room = this.vfx.loopRoom + this.live.size;
+     // Pickup glows take at most LOOT_SHARE of the places, however many pickups are near.
+     const lootRoom = Math.floor(room * LOOT_SHARE);
 diff --git a/packages/client/src/game/patchFire.ts b/packages/client/src/game/patchFire.ts
-index 33659a118a..ecd380030f 100644
+index 33659a118a..46c436560a 100644
 --- a/packages/client/src/game/patchFire.ts
 +++ b/packages/client/src/game/patchFire.ts
 @@ -34,6 +34,7 @@ import {
    swell,
  } from './fireSpread.ts';
  import { emberFar, emberSheet, type Embers } from './emberGlow.ts';
-+import { eyeDistance, type Eyes } from './viewSeats.ts';
++import { eyeDistance, eyeOf, inTurn, type Eyes } from './viewSeats.ts';
  
  /**
   * Burning patches (owner, 2026-12-05: "oil drops look good, but the fire/ignite part doesnt, can we update that to
@@ -273,15 +332,17 @@ index 33659a118a..ecd380030f 100644
      // (`?perfoff=firelights`: at the first fire, as before.)
      if (this.lightsReady) this.makeLights(FIRE.light.pool[this.quality ?? loadGraphicsQuality()], true);
      if (!this.fires.size && !this.drifts.size && !this.lights.some((l) => l.level > 0.001)) return;
-@@ -516,7 +517,7 @@ export class PatchFires {
+@@ -516,8 +517,8 @@ export class PatchFires {
      const calm = reduceFlashing();
      const quality = this.quality ?? loadGraphicsQuality();
      const list = [...this.fires.values()];
 -    const dist = list.map((f) => Math.hypot(f.middle.x - cam.x, f.middle.y - cam.y, f.middle.z - cam.z));
+-    const drawn = new Set(firesDrawn(dist.map((d, i) => (list[i]!.ended === null ? d : d + 1e-3)), FIRE.cap[quality], FIRE.lod.range, (i) => this.drawnLast.has(list[i]!.key)).map((i) => list[i]!.key));
 +    const dist = list.map((f) => eyeDistance(cam, f.middle));
-     const drawn = new Set(firesDrawn(dist.map((d, i) => (list[i]!.ended === null ? d : d + 1e-3)), FIRE.cap[quality], FIRE.lod.range, (i) => this.drawnLast.has(list[i]!.key)).map((i) => list[i]!.key));
++    const drawn = new Set(firesDrawn(dist.map((d, i) => (list[i]!.ended === null ? d : d + 1e-3)), FIRE.cap[quality], FIRE.lod.range, (i) => this.drawnLast.has(list[i]!.key), (i) => eyeOf(cam, list[i]!.middle)).map((i) => list[i]!.key));
      this.drawnLast = drawn;
      // This frame's cards, in lists kept from frame to frame (no new arrays a frame: big battles step 4).
+     const fl = this.flList.reset();
 @@ -548,14 +549,14 @@ export class PatchFires {
        if (f.ended !== null && !f.puffs.length && !f.embers.length && (now - f.ended) / 1000 > 0.5) this.fires.delete(f.key);
      }
@@ -295,7 +356,7 @@ index 33659a118a..ecd380030f 100644
      this.draw(fl, co, sm, em, calm);
      const lits: Lit[] = [...list, ...[...this.drifts.values()].filter((d) => d.heat > 0)];
 -    this.light(lits, lits.map((f) => Math.hypot(f.middle.x - cam.x, f.middle.y - cam.y, f.middle.z - cam.z)), quality, calm, dt, now);
-+    this.light(lits, lits.map((f) => eyeDistance(cam, f.middle)), quality, calm, dt, now);
++    this.light(lits, lits.map((f) => eyeDistance(cam, f.middle)), cam, quality, calm, dt, now);
      const ms = performance.now() - t0;
      Object.assign(this.stats, { fires: this.fires.size, drawn: drawn.size, flames: nf, puffs: np, embers: ne, ms: this.stats.ms + ms, maxMs: Math.max(this.stats.maxMs, ms), frames: this.stats.frames + 1 });
    }
@@ -317,6 +378,20 @@ index 33659a118a..ecd380030f 100644
        const k = Math.max(0, Math.min(1, (dc - size * 0.5) / (size * 0.7 + 1.5)));
        const a2 = a * k * k * (3 - 2 * k) * on;
        if (a2 < 0.004) continue;
+@@ -976,10 +977,11 @@ export class PatchFires {
+   }
+ 
+   /** The warm lights: the pool (by graphics quality) on the nearest fires, each swelling slowly, eased in and out. */
+-  private light(list: readonly Lit[], dist: readonly number[], quality: GraphicsQuality, calm: boolean, dt: number, now: number): void {
++  private light(list: readonly Lit[], dist: readonly number[], cam: Eyes, quality: GraphicsQuality, calm: boolean, dt: number, now: number): void {
+     const pool = FIRE.light.pool[quality];
+     if (!pool) return;
+-    const lit = list.map((f, i) => ({ f, d: dist[i]! })).filter((x) => x.f.ended === null && x.d < FIRE.lod.range).sort((a, b) => a.d - b.d).slice(0, pool);
++    const near = list.map((f, i) => ({ f, d: dist[i]! })).filter((x) => x.f.ended === null && x.d < FIRE.lod.range).sort((a, b) => a.d - b.d);
++    const lit = inTurn(near, (x) => eyeOf(cam, x.f.middle)).slice(0, pool);
+     this.makeLights(pool, lit.length > 0);
+     for (const l of this.lights) {
+       const keep = lit.find((x) => x.f.key === l.fire);
 diff --git a/packages/client/src/game/propFlames.ts b/packages/client/src/game/propFlames.ts
 index f9b72e8150..052ab3bd45 100644
 --- a/packages/client/src/game/propFlames.ts
@@ -407,10 +482,10 @@ index 630b2664b8..a6aa981594 100644
      this.blastMarks.update();
      if (prof) {
 diff --git a/packages/client/src/game/viewSeats.ts b/packages/client/src/game/viewSeats.ts
-index 8c3ad1be6f..b67162627f 100644
+index 8c3ad1be6f..1847cd444e 100644
 --- a/packages/client/src/game/viewSeats.ts
 +++ b/packages/client/src/game/viewSeats.ts
-@@ -65,12 +65,24 @@ export function seatBoxes(n: number, side = false): { x: number; y: number; w: n
+@@ -65,12 +65,47 @@ export function seatBoxes(n: number, side = false): { x: number; y: number; w: n
    return viewRects(seatCountFor(n), side).map((v) => ({ x: v.x, y: 1 - v.y - v.height, w: v.width, h: v.height }));
  }
  
@@ -433,19 +508,45 @@ index 8c3ad1be6f..b67162627f 100644
 +  return d;
 +}
 +
++/** Which player `at` is nearest to (0 with one). */
++export function eyeOf(eyes: Eyes, at: Point): number {
++  return Array.isArray(eyes) ? nearestEye(eyes as readonly Point[], at.x, at.y, at.z) : 0;
++}
++
++/**
++ * Who gets a place when there are fewer places than things: `sorted` (best first) again, each player's in turn: the best of
++ * every player's (`seat`: whom it is nearest to), then their second best. So one player among many fires doesn't take every
++ * place from another with one. `tier`: a lower one still comes whole before the next. With one player the order is as given.
++ */
++export function inTurn<T>(sorted: readonly T[], seat: (t: T) => number, tier: (t: T) => number = () => 0): T[] {
++  const taken = new Map<string, number>();
++  return sorted
++    .map((t, i) => {
++      const k = `${tier(t)}:${seat(t)}`;
++      const turn = taken.get(k) ?? 0;
++      taken.set(k, turn + 1);
++      return { t, i, tier: tier(t), turn };
++    })
++    .sort((a, b) => a.tier - b.tier || a.turn - b.turn || a.i - b.i)
++    .map((x) => x.t);
++}
++
  /** The index of the point of `eyes` nearest (`x`, `y`, `z`); 0 with one or none. */
  export function nearestEye(eyes: readonly Point[], x: number, y: number, z: number): number {
    let best = 0;
 diff --git a/packages/client/test/worldEyes.test.ts b/packages/client/test/worldEyes.test.ts
 new file mode 100644
-index 0000000000..dce9a1d04d
+index 0000000000..a4623c95dc
 --- /dev/null
 +++ b/packages/client/test/worldEyes.test.ts
-@@ -0,0 +1,89 @@
-+import { afterEach, describe, expect, it } from 'vitest';
+@@ -0,0 +1,175 @@
++import { afterEach, describe, expect, it, vi } from 'vitest';
 +import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 +import { Scene } from '@babylonjs/core/scene';
 +import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
++import { ClusteredLightContainer } from '@babylonjs/core/Lights/Clustered/clusteredLightContainer';
++import type { Light } from '@babylonjs/core/Lights/light';
++import type { PointLight } from '@babylonjs/core/Lights/pointLight';
 +import { FIRE, PatchFires } from '../src/game/patchFire.ts';
 +import { PropFlames } from '../src/game/propFlames.ts';
 +import { LastingFx } from '../src/game/lastingFx.ts';
@@ -462,14 +563,20 @@ index 0000000000..dce9a1d04d
 +const FAR = { x: 200, y: 1.7, z: 0 };
 +const NEAR = { x: 5, y: 1.7, z: 0 };
 +const AT = { x: 0, y: 0, z: 0 };
-+/** Seen by player 2 beside it, whichever player that is; not when both are far off. */
++/** Seen when any player is beside it, whichever that is; not when all are far off. */
 +const CASES = [
 +  { name: 'player 1 beside it', eyes: [NEAR, FAR], seen: true },
 +  { name: 'player 2 beside it', eyes: [FAR, NEAR], seen: true },
++  { name: 'both beside it', eyes: [NEAR, { ...NEAR, z: 2 }], seen: true },
++  { name: 'player 3 of 3 beside it', eyes: [FAR, { ...FAR, z: 90 }, NEAR], seen: true },
++  { name: 'player 4 of 4 beside it', eyes: [FAR, { ...FAR, z: 90 }, { ...FAR, z: -90 }, NEAR], seen: true },
 +  { name: 'both far off', eyes: [FAR, { ...FAR, z: 30 }], seen: false },
 +];
 +const engines: NullEngine[] = [];
-+afterEach(() => engines.splice(0).forEach((e) => e.dispose()));
++afterEach(() => {
++  vi.restoreAllMocks();
++  engines.splice(0).forEach((e) => e.dispose());
++});
 +const newScene = () => {
 +  const engine = new NullEngine();
 +  engines.push(engine);
@@ -516,6 +623,83 @@ index 0000000000..dce9a1d04d
 +  });
 +});
 +
++/**
++ * Players far apart, each by fires of their own: player 1 among many, the others with one each, a little farther from them.
++ * The places are as many as ever; one player's many don't take them all.
++ */
++describe.each([2, 3, 4])('places are shared between %i players', (n) => {
++  const eyes = Array.from({ length: n }, (_, i) => ({ x: i * 300, y: 1.7, z: 0 }));
++  const many = Array.from({ length: 12 }, (_, i) => ({ x: Math.sin(i) * 3, y: 0, z: Math.cos(i) * 3 }));
++  const own = eyes.slice(1).map((e) => ({ x: e.x + 9, y: 0, z: 0 }));
++  const all = [...many, ...own];
++  /** The things given a place, by index: the count is `cap`, and everyone's own is in it. */
++  const fair = (got: readonly number[], cap: number) => {
++    expect(new Set(got).size).toBe(got.length);
++    expect(got).toHaveLength(cap);
++    for (let i = 0; i < own.length; i++) expect(got).toContain(many.length + i);
++    expect(got.some((i) => i < many.length)).toBe(true);
++  };
++
++  it('burning patches and their lights', () => {
++    const quality = n === 2 ? 'high' : 'medium';
++    const fires = new PatchFires(newScene(), { burn: () => {} } as unknown as Splats);
++    fires.quality = quality;
++    all.forEach((at, i) => fires.start(`${i}`, { splat: 0, middle: at, radius: 1, from: at, left: 60 }));
++    fires.update(eyes);
++    const drawn = [...(fires as unknown as { drawnLast: Set<string> }).drawnLast].map(Number);
++    fair(drawn, FIRE.cap[quality]);
++  });
++
++  it('lasting effects', () => {
++    const h = { move() {}, setLevel() {}, setOpen() {}, stop() {}, done: false };
++    let live = 0;
++    const fx = new LastingFx({ get loopRoom() { return 4 - live; }, start: () => (live++, h) } as unknown as GodotVfx);
++    all.forEach((at, i) => fx.want(`${i}`, 'flame.torch', at));
++    fx.update(eyes);
++    fair(all.map((_, i) => i).filter((i) => fx.drawn(`${i}`)), 4);
++  });
++
++  it("shots' lamps", () => {
++    const plan = new FlashLightPlan();
++    for (const at of all) plan.blast(at.x, at.y, at.z, 4, 0);
++    plan.update(eyes, 0.02, 0.02, 4, false);
++    fair(plan.lamps.filter((l) => l.source).map((l) => all.findIndex((at) => at.x === l.x && at.z === l.z)), 4);
++  });
++
++  it("glowing surfaces' lamps", () => {
++    const plan = new GlowLightPlan();
++    plan.setPieces(all.map((at) => ({ ...at, r: 1, g: 1, b: 1, intensity: 1.5, reach: 4, outdoor: false })));
++    fair([...plan.nearest(eyes, 4)], 4);
++  });
++});
++
++it('two players by the same fires: the nearest to either, each once, as many as before', () => {
++  const eyes = [NEAR, { ...NEAR, z: 1 }];
++  const plan = new GlowLightPlan();
++  plan.setPieces([1, 2, 3, 4, 5, 6].map((d) => ({ x: NEAR.x + d, y: 1.7, z: 0.4, r: 1, g: 1, b: 1, intensity: 1.5, reach: 4, outdoor: false })));
++  expect([...plan.nearest(eyes, 4)].sort()).toEqual([0, 1, 2, 3]);
++});
++
++it('on High two players by different fires far apart have a light each', () => {
++  vi.spyOn(ClusteredLightContainer, 'IsLightSupported').mockReturnValue(true);
++  const scene = newScene();
++  const fires = new PatchFires(scene, { burn: () => {} } as unknown as Splats);
++  fires.quality = 'high';
++  const held: Light[] = [];
++  const host = { isDisposed: () => false, addLight: (l: Light) => void held.push(l) } as unknown as ClusteredLightContainer;
++  fires.lightHost = () => host;
++  for (let i = 0; i < 6; i++) fires.start(`a${i}`, { splat: 0, middle: { x: 2 + i * 0.1, y: 0, z: 0 }, radius: 1, from: AT, left: 60 });
++  fires.start('b', { splat: 0, middle: { x: 209, y: 0, z: 0 }, radius: 1, from: AT, left: 60 });
++  fires.update([{ x: 0, y: 1.7, z: 0 }, FAR]);
++  expect(held.map((l) => Math.round((l as PointLight).position.x)).sort((a, b) => a - b)).toEqual([2, 209]);
++});
++
++it('one player alone: nearest first, as ever', () => {
++  const plan = new GlowLightPlan();
++  plan.setPieces([9, 3, 6, 1].map((x) => ({ x, y: 0, z: 0, r: 1, g: 1, b: 1, intensity: 1.5, reach: 4, outdoor: false })));
++  expect([...plan.nearest(AT, 3)]).toEqual([3, 1, 2]);
++});
++
 +it('glow lamps choose again as soon as any player has moved', () => {
 +  const plan = new GlowLightPlan();
 +  plan.setPieces([{ x: 0, y: 0, z: 0, r: 1, g: 1, b: 1, intensity: 1.5, reach: 4, outdoor: false }]);
@@ -530,6 +714,147 @@ index 0000000000..dce9a1d04d
 +  expect(eyeDistance({ x: 3, y: 4, z: 0 }, AT)).toBe(5);
 +  expect(eyeDistance([{ x: 3, y: 4, z: 0 }], AT)).toBe(5);
 +  expect(FIRE.lod.range).toBe(70);
++});
+-- 
+2.43.0
+
+
+From 90cab312ca1be3feee4ae757d9a2edc8d491e060 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 12:02:30 +0000
+Subject: [PATCH 2/2] Split screen: a pickup's glow and lightning's sparks go
+ by the nearest player too
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
+---
+ packages/client/src/game/view.ts           | 10 ++--
+ packages/client/test/pickupsDealt.test.ts  |  1 +
+ packages/client/test/worldEyesView.test.ts | 55 ++++++++++++++++++++++
+ 3 files changed, 61 insertions(+), 5 deletions(-)
+ create mode 100644 packages/client/test/worldEyesView.test.ts
+
+diff --git a/packages/client/src/game/view.ts b/packages/client/src/game/view.ts
+index a6aa981594..90acd77ccf 100644
+--- a/packages/client/src/game/view.ts
++++ b/packages/client/src/game/view.ts
+@@ -267,7 +267,7 @@ import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type Pos
+ import { perfOn } from './perfSwitches.ts';
+ import { isTouchDevice } from '../touchDevice.ts';
+ import { installViewsProbe, measuredViews, viewFov, viewRects, viewZoom } from './viewsProbe.ts';
+-import { DEFAULT_MASK, cameraMask, hideMask, markerMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor, seatShadowCuts, withinSeatCut, type Eyes } from './viewSeats.ts';
++import { DEFAULT_MASK, cameraMask, eyeDistance, hideMask, markerMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor, seatShadowCuts, withinSeatCut, type Eyes } from './viewSeats.ts';
+ import { type ViewBudget, squareWithin, viewBudget } from './viewBudget.ts';
+ import { GLASS_CHUNK } from './glassVisuals.ts';
+ import type { Camera } from '@babylonjs/core/Cameras/camera';
+@@ -7163,7 +7163,7 @@ export class GameView {
+   updatePickups(taken: ReadonlySet<string>, now: number, items: ReadonlyMap<string, string> | null): void {
+     const dt = Math.min(0.1, Math.max(0, (now - this.pickupsAt) / 1000));
+     this.pickupsAt = now;
+-    const cam = this.camera.globalPosition;
++    const eyes = this.worldEyes();
+     const calm = reduceFlashing();
+     for (const [id, p] of this.pickups) {
+       const want = items ? (items.get(id) ?? p.placed) : p.item;
+@@ -7181,7 +7181,7 @@ export class GameView {
+       // The glow on the floor under it while it waits (the nearest few; the rest look as they always did).
+       const pos = p.root.position;
+       const glowId = `loot:${id}`;
+-      if (p.glowKey && !this.holdLootGlows && !taken.has(id) && (pos.x - cam.x) ** 2 + (p.baseY - cam.y) ** 2 + (pos.z - cam.z) ** 2 < LOOT_GLOW_RANGE ** 2) {
++      if (p.glowKey && !this.holdLootGlows && !taken.has(id) && eyeDistance(eyes, { x: pos.x, y: p.baseY, z: pos.z }) < LOOT_GLOW_RANGE) {
+         p.glow = lootGlowLevel(p.glow, this.lasting.drawn(glowId), dt, calm);
+         this.lasting.want(glowId, p.glowKey, { x: pos.x, y: p.baseY - PICKUP_HOVER + 0.02, z: pos.z }, { level: p.glow, steady: calm });
+       } else p.glow = 0;
+@@ -8979,7 +8979,7 @@ export class GameView {
+     const fx = arcFx(source);
+     const plain: Vec3[][] = [];
+     let drawn = 0;
+-    const cam = this.camera.globalPosition;
++    const eyes = this.worldEyes();
+     for (let i = 0; i + 1 < pts.length; i++) {
+       const a = pts[i]!;
+       const b = pts[i + 1]!;
+@@ -8989,7 +8989,7 @@ export class GameView {
+       const ok =
+         !!fx &&
+         len > 0.2 &&
+-        Math.hypot(cam.x - b.x, cam.y - b.y, cam.z - b.z) <= ACCENT_RANGE * 2 &&
++        eyeDistance(eyes, b) <= ACCENT_RANGE * 2 &&
+         this.vfx.play(fx.zap.pack, fx.zap.effect, new Vector3(b.x, b.y, b.z), {
+           scale: fx.zap.scale,
+           up: d.scale(1 / Math.max(len, 1e-3)),
+diff --git a/packages/client/test/pickupsDealt.test.ts b/packages/client/test/pickupsDealt.test.ts
+index 51e2cd1ee3..3f8a1cb5bf 100644
+--- a/packages/client/test/pickupsDealt.test.ts
++++ b/packages/client/test/pickupsDealt.test.ts
+@@ -56,6 +56,7 @@ function view(m: MapDocument, rules: MatchRules) {
+     scene: { value: scene },
+     models: { value: models },
+     camera: { value: { globalPosition: new Vector3(0, 0, 0) } },
++    seats: { value: [{ camera: { globalPosition: new Vector3(0, 0, 0) } }] },
+     pickups: { value: new Map() },
+     lasting: { value: { drawn: () => false, want: () => undefined } },
+     setLook: { value: matchWeaponSet(rules, m) },
+diff --git a/packages/client/test/worldEyesView.test.ts b/packages/client/test/worldEyesView.test.ts
+new file mode 100644
+index 0000000000..2481438968
+--- /dev/null
++++ b/packages/client/test/worldEyesView.test.ts
+@@ -0,0 +1,55 @@
++import { afterEach, describe, expect, it, vi } from 'vitest';
++import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
++import { Scene } from '@babylonjs/core/scene';
++import { Vector3 } from '@babylonjs/core/Maths/math.vector';
++import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
++import '@babylonjs/core/Meshes/instancedMesh';
++import { GameView } from '../src/game/view.ts';
++import * as reduce from '../src/game/reduceFlashing.ts';
++
++/** On a split screen a pickup's glow and lightning's sparks go by the nearest player's eye (they went by player 1's). */
++vi.mock('../src/game/reduceFlashing.ts', async (real) => ({ ...(await real<typeof reduce>()), reduceFlashing: vi.fn(() => true) }));
++const FAR = new Vector3(200, 1.7, 0);
++const NEAR = new Vector3(5, 1.7, 0);
++const CASES = [
++  { name: 'one player beside it', eyes: [NEAR], seen: true },
++  { name: 'one player far off', eyes: [FAR], seen: false },
++  { name: 'player 2 beside it, player 1 far off', eyes: [FAR, NEAR], seen: true },
++  { name: 'player 4 beside it, the others far off', eyes: [FAR, FAR, FAR, NEAR], seen: true },
++  { name: 'both far off', eyes: [FAR, FAR], seen: false },
++];
++const engines: NullEngine[] = [];
++afterEach(() => {
++  vi.mocked(reduce.reduceFlashing).mockReturnValue(true);
++  engines.splice(0).forEach((e) => e.dispose());
++});
++
++describe.each(CASES)('$name', ({ eyes, seen }) => {
++  function view(more: Record<string, unknown>) {
++    const engine = new NullEngine();
++    engines.push(engine);
++    const scene = new Scene(engine);
++    const v = Object.create(GameView.prototype) as GameView;
++    const seats = eyes.map((at) => ({ camera: { globalPosition: at } }));
++    const all = { scene, seats, seat: seats[0], eyePoints: [], ...more };
++    Object.defineProperties(v, Object.fromEntries(Object.entries(all).map(([k, value]) => [k, { value, writable: true }])));
++    return { v, scene };
++  }
++
++  it("a pickup's glow", () => {
++    const want = vi.fn();
++    const pickups = new Map<string, unknown>();
++    const { v, scene } = view({ pickups, lasting: { drawn: () => false, want }, pickupBatch: null, pickupsAt: 0, placeLootOutline: () => {} });
++    pickups.set('p', { item: 'a', placed: 'a', glowKey: 'loot.common', glow: 0, baseY: 1, phase: 0, root: new TransformNode('p', scene) });
++    v.updatePickups(new Set(), 100, null);
++    expect(want).toHaveBeenCalledTimes(seen ? 1 : 0);
++  });
++
++  it("lightning's sparks", () => {
++    vi.mocked(reduce.reduceFlashing).mockReturnValue(false);
++    const play = vi.fn(() => true);
++    const { v } = view({ vfx: { play }, effects: [], accent: () => {} });
++    v.addArc([{ x: -2, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }], '#88aaff', 'default');
++    expect(play).toHaveBeenCalledTimes(seen ? 1 : 0);
++  });
 +});
 -- 
 2.43.0
