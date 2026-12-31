@@ -33,6 +33,7 @@ made only on a commit that passed CI on a check branch.
 - Oak double doors on every map: no more light dots along the top of the leaves, where one could see through the joints. St. Jasper's: the great chapel's rear arch has no lit notches between its stones.
 - St. Jasper's Military Academy: the walks beside the health center reach its two side doors.
 - St. Jasper's Military Academy: a wall lamp by the red chapel's front door and one by its north east door, lit from dusk to dawn.
+- St. Jasper's Military Academy: a wall lamp beside each side door of the health center, lit from dusk to dawn.
 - St. Jasper's Military Academy: the last seven doors of the older oak kind are the oak double doors of the other halls; the paving before Aldergrove Hall is whole again, and doorsteps join four doors to their paths.
 - The first glint of a sniper's scope in a match no longer costs a moment: it is made ready while the match loads.
 - Map cards: on the small plan, houses on hills have their walls, floors and furniture (Iron Coast, Sunken Kingdom, Shingle Point and 13 more maps); before, they were pale empty squares.
