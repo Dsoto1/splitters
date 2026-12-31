@@ -46,7 +46,7 @@ The last column's extra 0.2 ms came on every seed: bots look again at what they 
 | Low, loose, from the room | 112 | 110 | 192 / 207 / 225 | 186 / 202 / 227 |
 | Low, cadet, from the hall | 134 | 135 | 199 / 218 / 320 | 198 / 215 / 278 |
 | Low, cadet, from the room | 222 | 228 | 300 / 325 / 372 | 296 / 312 / 348 |
-| High, two players, four views | 382 to 472 by view | up to 20 more | 628 to 764 (middle) | 621 to 761 |
+| High, two players, four views | 289 to 472 by view | up to 20 more | 628 to 764 (middle) | 621 to 761 |
 | Low, two players, four views | 256 to 455 by view | up to 24 more | 357 to 429 (middle) | 347 to 461 |
 
 Where fewer are drawn now, the match had moved on. No view is slower beyond what two runs of the same differ by, but for one: Low, two players, the loose door
