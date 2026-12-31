@@ -2,6 +2,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Vec3 } from '@tiletrigger/shared';
 import type { GodotVfx, VfxHandle } from './godotVfx.ts';
 import { lastingFx } from './fxMap.ts';
+import { eyeDistance, eyeOf, inTurn, type Eyes } from './viewSeats.ts';
 
 /** How a lasting effect is placed this frame. */
 export interface LastingPlace {
@@ -143,7 +144,7 @@ export class LastingFx {
    * ranks what the camera can't see after everything it can: a flame trap behind the camera or off to the side no
    * longer takes a pad's, a portal's or a pickup's place on Low (4 places). Without it everything counts as seen.
    */
-  update(cam: Vec3, inView?: (at: Vec3, radius: number) => boolean): void {
+  update(cam: Eyes, inView?: (at: Vec3, radius: number) => boolean): void {
     const now = performance.now();
     for (const [id, w] of this.wants) {
       if (now - w.seen > KEEP_MS && w.seen < this.updated) {
@@ -155,8 +156,9 @@ export class LastingFx {
     this.updated = now;
     this.fresh.clear();
     // Nearest first; the far ones and the ones no longer wanted give their places up first.
-    const order = [...this.wants.values()]
-      .map((w) => ({ w, d: Math.hypot(w.at.x - cam.x, w.at.y - cam.y, w.at.z - cam.z) }))
+    // (On a split screen each player's in turn within a tier, so one among many fires doesn't leave another without.)
+    const ranked = [...this.wants.values()]
+      .map((w) => ({ w, d: eyeDistance(cam, w.at) }))
       .filter((x) => x.d <= Math.min(RANGE, x.w.place.range ?? RANGE))
       // Three tiers, nearest first within each. The effects of the moment (fire, gas, a charge ball, a shield) come
       // first: they say something is happening. Then the map's fixtures that matter to play (a portal's swirl, a jump
@@ -176,6 +178,7 @@ export class LastingFx {
         return { ...x, d, tier: seen ? RANK_IN_VIEW[tier]! : RANK_OUT_OF_VIEW[tier]! };
       })
       .sort((a, b) => a.tier - b.tier || a.d - b.d);
+    const order = inTurn(ranked, (x) => eyeOf(cam, x.w.at), (x) => x.tier);
     const room = this.vfx.loopRoom + this.live.size;
     // Pickup glows take at most LOOT_SHARE of the places, however many pickups are near.
     const lootRoom = Math.floor(room * LOOT_SHARE);

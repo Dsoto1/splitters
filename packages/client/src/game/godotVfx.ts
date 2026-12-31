@@ -18,7 +18,7 @@ import { GOVERN_NEAR, farBlastAmount, farBlastShare, governed, governedStride, g
 import { Frustum } from '@babylonjs/core/Maths/math.frustum';
 import { Plane } from '@babylonjs/core/Maths/math.plane';
 import { perfOn } from './perfSwitches.ts';
-import { SMOKE_EFFECTS, hidesShading } from './shadingVeil.ts';
+import { SMOKE_EFFECTS, fireHidesShading, hidesShading, isFireEffect } from './shadingVeil.ts';
 
 /**
  * Plays Binbun's hit and explosion effects (CC0 Godot 4 packs; the full editions, content/vfx.json). The packs
@@ -2023,7 +2023,9 @@ function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefine
   else if (port.blend === 'mix' || port.near) m.alphaMode = Constants.ALPHA_COMBINE;
   // Solid cut-outs write depth, except a blast's: a card at the camera hid everything behind it.
   if (port.blend !== 'cut' || port.near) m.disableDepthWrite = true;
-  if (SMOKE_EFFECTS.has(key.split('/', 2).join('/'))) hidesShading(m);
+  const effect = key.split('/', 2).join('/');
+  if (SMOKE_EFFECTS.has(effect)) hidesShading(m);
+  else if (isFireEffect(effect)) fireHidesShading(m);
   const tinted = tint ? hexColor(tint) : null;
   const param = (k: string): unknown => {
     // An effect's own colours put in place of the pack's (content/vfx.json `colors`).

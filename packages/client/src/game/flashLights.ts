@@ -7,6 +7,7 @@ import { reduceFlashing } from './reduceFlashing.ts';
 import { loadGraphicsQuality } from './graphicsSettings.ts';
 import { perfOn } from './perfSwitches.ts';
 import { FLASH_LIGHT, FlashLightPlan, lampsWanted } from './flashLightPlan.ts';
+import type { Eyes } from './viewSeats.ts';
 
 /**
  * Muzzle flashes and explosions light the world (docs/LOOK.md, "Light from shots and blasts"): the plan's lamps
@@ -64,7 +65,7 @@ export class FlashLights {
   }
 
   /** Each frame, beside the fires' update. */
-  update(cam: { x: number; y: number; z: number }): void {
+  update(cam: Eyes): void {
     const now = performance.now() / 1000;
     const dt = this.last < 0 ? 0 : Math.min(0.1, Math.max(0, now - this.last));
     this.last = now;
