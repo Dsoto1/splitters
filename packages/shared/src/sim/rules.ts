@@ -14,11 +14,14 @@ export const GAME_MODES: readonly GameMode[] = ['core.deathmatch', 'core.roulett
  * Modes put away until they're reworked (owner, 2026-11-30: Horde "is hardly built out at all, practically unplayable";
  * docs/QUEUE.md, "Parked"). Their sim code and tests stay, but no picker offers them: maps don't list them
  * (playableModes), Quick Play, Match setup, hosting, the map browser and rotations leave them out, and a saved setup,
- * playlist or old link that asks for one gets a normal mode instead.
+ * playlist or old link that asks for one gets another instead (offeredMode).
  */
 export const HIDDEN_MODES: readonly GameMode[] = ['core.horde'];
 
 export const isHiddenMode = (mode: string): boolean => (HIDDEN_MODES as readonly string[]).includes(mode);
+
+/** The mode an old setup, playlist or link plays now: Horde is Holdout (sim/holdout.ts), so it plays Zombies until soldiers are offered. */
+export const offeredMode = (mode: GameMode): GameMode => (isHiddenMode(mode) ? 'core.zombies' : mode);
 
 /** A mode a player can pick (a game mode, not put away). */
 export const isMenuMode = (mode: string): mode is GameMode => isGameMode(mode) && !isHiddenMode(mode);
@@ -194,6 +197,8 @@ export interface MatchRules extends CombatRules {
    * weapon, ammo or grenade pickups.
    */
   weapons?: 'normal' | 'spears' | 'discs';
+  /** The waves of `core.zombies` (sim/holdout.ts): who comes. Absent (or from an older host): zombies. */
+  enemies?: 'soldiers' | 'mixed';
   /** Classes (sim/classes.ts): everyone picks a class with its own loadout, health, speed and ability. */
   classes?: boolean;
   /** Classes: most players per team (all players in free-for-all) in any one class; 0 or absent = no limit. */

@@ -45,7 +45,7 @@
       "squat": 0.004,
       "lean": 0.0045,
       "tumble": 1.4,
-      "land": 0.5,
+      "rise": 3,
       "maxTilt": 0.45,
       "steer": 0.6
     },
