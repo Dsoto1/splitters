@@ -1,0 +1,7 @@
+{
+ "steps": [
+  {"op": "note", "text": "SEED=1173. The dean's bare desk in DeVarne is the Officer's Desk with its Chair in the dark look: lamp, blotter, books; one prop in place of a desk and an armchair"},
+  {"op": "hide", "id": "setpiece_w8iuxq0kyb", "parts": [64, 65, 66, 67, 127, 128, 129, 130, 134, 135]},
+  {"op": "place", "pick": "prop:kit.school.desk_chair", "x": 48.5, "z": -54.1, "pos": [48.5, 4, -54.1], "facing": 180, "rowSelects": {"Variant": 2}, "what": "the dean's desk, laid out for work"}
+ ]
+}
