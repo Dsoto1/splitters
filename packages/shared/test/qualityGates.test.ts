@@ -45,8 +45,9 @@ describe('map tiers', () => {
     const made = loadMap(text, undefined, { forEditing: true });
     expect(made.ok).toBe(true);
     if (made.ok) expect(failed(made.map, (g) => g === 'budgets')).toEqual([]);
-    // As played: every gate and every count too, but the size. Nobody saves the played map as a file laid out line by
-    // line; it travels in a joining player's welcome as plain JSON, and that must fit (validateMap refuses it as well).
+    // As played: every gate and every count too, but the size. No official map is saved or sent as played and laid out
+    // line by line (a community map's file for the Picks is); it travels in a joining player's welcome as plain JSON,
+    // and that must fit (validateMap refuses it as well).
     expect(failed(loaded.map, (g) => g !== 'budgets')).toEqual([]);
     const counts = countBudgets(loaded.map);
     expect(BUDGET_ROWS.filter((r) => r.id !== 'size' && counts[r.id] > r.max).map((r) => `${r.label}: ${counts[r.id]} of ${r.max}`)).toEqual([]);

@@ -54,6 +54,12 @@ export interface WallTrimPiece {
 
 /** Each face's outward direction in the block's own frame, and whether it runs along x. */
 const FACES: Readonly<Record<WallFace, { n: readonly [number, number]; alongX: boolean }>> = { front: { n: [0, 1], alongX: true }, back: { n: [0, -1], alongX: true }, right: { n: [1, 0], alongX: false }, left: { n: [-1, 0], alongX: false } };
+/** The faces a wall's mark names, once its block is another one that stands as `way` turns its directions (map/setPieces.ts placedWallFaces): the same sides of it. */
+export const facesTurned = (faces: readonly WallFace[], way: (n: readonly [number, number]) => readonly [number, number]): WallFace[] =>
+  faces.map((f) => {
+    const [x, z] = way(FACES[f].n);
+    return (Object.keys(FACES) as WallFace[]).reduce((a, b) => (FACES[b].n[0] * x + FACES[b].n[1] * z > FACES[a].n[0] * x + FACES[a].n[1] * z ? b : a));
+  });
 const SIDES_OF: Readonly<Record<WallFace, readonly [WallFace, WallFace]>> = { front: ['left', 'right'], back: ['left', 'right'], right: ['back', 'front'], left: ['back', 'front'] };
 
 /** The trim of every marked wall of a piece as `trim` gives it, `max` boxes at most. `shown`: whether a part is in this copy (its options, left-out parts). */

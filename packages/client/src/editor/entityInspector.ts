@@ -24,6 +24,7 @@ import {
   DOOR_STYLE_LABELS,
   blockTakesDoorways,
   fitDoor,
+  openerLogicCommand,
   ELECTRIC_FENCE,
   ENCOUNTER_ENTRANCES,
   entityLabel,
@@ -71,6 +72,7 @@ import {
   WEAPON_CATEGORIES,
   WEAPON_CATEGORY_LABELS,
   yawStep,
+  type EditCommand,
   type AirCraft,
   type AirdropMode,
   type DoorStyle,
@@ -269,10 +271,11 @@ export class EntityInspector {
       }
       case 'door': {
         // Doors that fit themselves: a new look re-cuts the wall's doorway to match it, as one undo step.
-        const refit = (label: string, door: typeof e) => {
+        const refit = (label: string, door: typeof e, logic: EditCommand | null = null) => {
           const fit = fitDoor(doc, door);
           const set = { kind: 'updateEntities' as const, before: [e], after: [fit.door] };
-          return this.app.run(label, fit.commands.length ? { kind: 'batch', commands: [set, ...fit.commands] } : set);
+          const more = [...fit.commands, ...(logic ? [logic] : [])];
+          return this.app.run(label, more.length ? { kind: 'batch', commands: [set, ...more] } : set);
         };
         {
           const sel = document.createElement('select');
@@ -282,7 +285,9 @@ export class EntityInspector {
           sel.value = was;
           const look = (value: string) => {
             const { kind: s = 'sliding', opener } = kindChosen(value, was, e.auto);
-            refit('Set look', { ...e, ...(opener ? { auto: opener.kind === 'near' } : {}), style: s === 'sliding' ? undefined : s, size: oneSize(s) ? undefined : e.size, parts: partsKept(e.parts, s) });
+            // (Chosen for what opens it, it is a button's no more: the rule the wall's card wrote goes, and its lock, as there.)
+            const logic = opener ? openerLogicCommand(doc, e.id, null) : null;
+            refit('Set look', { ...e, ...(opener ? { auto: opener.kind === 'near', ...(logic ? { locked: false } : {}) } : {}), style: s === 'sliding' ? undefined : s, size: oneSize(s) ? undefined : e.size, parts: partsKept(e.parts, s) }, logic);
           };
           sel.addEventListener('change', () => look(sel.value));
           el.append(doorPictures(this.app, e.style, doorwayOf(e.style, e.size, e.parts), look));
