@@ -463,6 +463,8 @@ export interface Arm {
   thumbs: TransformNode[];
   /** The hand joint's rest rotation (as the body was built): its twist on the forearm is measured from it (shareTwist). */
   handRest?: Quaternion;
+  /** Its fist's turn on a front handle, kept from pose to pose (fistArm). */
+  fist?: FistHeld;
 }
 
 /** A character's animation gate: while `skip` is set its clips are not evaluated (see CharacterAnimator.stepAt). */
@@ -3398,12 +3400,14 @@ export class CharacterAnimator {
           : guardY === null
             ? palmOnGrip(arms.l, point(gripped.pos, gripped.rot, support), scale, grip.style === 'long')
             : palmUnder(arms.l, point(gripped.pos, gripped.rot, [support[0], guardY + (tune?.supportLong?.[1] ?? 0), support[2]]), scale);
-        solveArm(space, arms.l, supportPalm, pos(arms.l.upper).subtract(outward.scale(0.1)).add(down.scale(0.4)), w);
+        const elbowL = pos(arms.l.upper).subtract(outward.scale(0.1)).add(down.scale(0.4));
+        const eased = post ? fistArm(space, arms.l, by, post, offGun, scale, supportPalm, elbowL, w) : FIST_SQUARE;
+        if (!post) solveArm(space, arms.l, supportPalm, elbowL, w);
         if (grip.style === 'long') shareTwist(arms.l, w);
         const at = support;
         if (post) {
-          this.curl(space, arms.l, w * (tune?.curlL ?? 1), () => point(gripped!.pos, gripped!.rot, at), () => fistWrap(post, by, offGun));
-          pointThumb(space, arms.l, gunDir(by, FIST.thumb), w);
+          this.curl(space, arms.l, w * (tune?.curlL ?? 1), () => point(gripped!.pos, gripped!.rot, at), () => fistWrap(post, by, offGun, eased));
+          pointThumb(space, arms.l, gunDir(by, spun(FIST.thumb, eased.spin)), w);
         } else {
           this.curl(space, arms.l, w * supportCurl(grip) * (tune?.curlL ?? 1), () => point(gripped!.pos, gripped!.rot, at));
           if (grip.haft) pointThumb(space, arms.l, haftFist(by, 'l').thumb, w);
@@ -4189,7 +4193,9 @@ export class CharacterAnimator {
     else if (grip.haft) pointThumb(space, arms.r, haftFist(gun, 'r').thumb, w);
     if (supportAt && grip.support) {
       const elbowL = pos(arms.l.upper).subtract(outward.scale(0.1 * scale)).add(down.scale(0.4 * scale));
-      solveArm(space, arms.l, supportAt, elbowL, w);
+      const eased = post ? fistArm(space, arms.l, gun, post, offPost, scale, supportAt, elbowL, w, working) : null;
+      if (eased) supportAt = eased.at;
+      if (!post) solveArm(space, arms.l, supportAt, elbowL, w);
       // The support palm's skin on the shooting fingers' tips, wherever that hand's size closed them round the grip:
       // left short of them, they poked out between the palm and the grip as jagged shards (owner, 2026-12-06).
       if (cups && (off2?.away ?? 0) < 1) {
@@ -4202,12 +4208,12 @@ export class CharacterAnimator {
       if (grip.style === 'long') shareTwist(arms.l, w, this.ch.grip?.forearmL);
       // A pistol's support fingers close round the front of the shooting hand's, no further, its thumb forward along
       // the frame.
-      const cupAt = pistol ? { at: off(grip.support, PISTOL.supportWrap), out: gun.right, front: { at: off(grip.support, PISTOL.supportFront), dir: gun.ahead } } : post ? fistWrap(post, gun, offPost) : undefined;
+      const cupAt = pistol ? { at: off(grip.support, PISTOL.supportWrap), out: gun.right, front: { at: off(grip.support, PISTOL.supportFront), dir: gun.ahead } } : post ? fistWrap(post, gun, offPost, eased ?? FIST_SQUARE) : undefined;
       const palmAt = supportAt;
       this.unTorn(pistol, arms.l, 'l', () => {
         closeHand(space, arms.l, cupAt ? w : w * supportCurl(grip), palmAt.add(palmSideWorld(arms.l).scale(arms.l.gripOffset * scale)), cupAt);
         if (pistol) pointThumb(space, arms.l, gunDir(gun, PISTOL.thumbL), w);
-        else if (post) pointThumb(space, arms.l, gunDir(gun, FIST.thumb), w);
+        else if (post) pointThumb(space, arms.l, gunDir(gun, spun(FIST.thumb, eased?.spin ?? 0)), w);
         else if (grip.haft) pointThumb(space, arms.l, haftFist(gun, 'l').thumb, w);
       });
     } else if (this.fp && solo) {
@@ -4315,6 +4321,11 @@ export class SkeletonSpace {
     freshWorld(n);
     n.getWorldMatrix().multiplyToRef(this.toSpace, IN_SPACE).decompose(undefined, to);
     return to;
+  }
+
+  /** A world direction in this space (unit), written into `to`. */
+  way(world: Vector3, to: Vector3): Vector3 {
+    return Vector3.TransformNormalToRef(world, this.toSpace, to).normalize();
   }
 
   /** Set a joint's rotation in this space (blended by `weight` from its current pose). */
@@ -5151,8 +5162,8 @@ function cupHand(space: SkeletonSpace, arm: Arm, weapon: Matrix, weight: number)
 /** How long (s) an axe's swing takes in both hands, third person (first person's: meleeView SWING_SECONDS). */
 export const HAFT_SWING_SECONDS = 0.5;
 
-/** What a hand closes round (closeHand): until the middle fingertip is past the plane through `at` facing `out`, and no further ahead than `front`. */
-type HandWrap = { at: Vector3; out: Vector3; front?: { at: Vector3; dir: Vector3 } };
+/** What a hand closes round (closeHand): until the middle fingertip is past the plane through `at` facing `out`, and no further ahead than `front`; the fingers no further off square to `line` than FIST_HANG. */
+type HandWrap = { at: Vector3; out: Vector3; front?: { at: Vector3; dir: Vector3 }; line?: Vector3 };
 
 /**
  * A support hand round a long gun's front handle (WeaponHold.foregrip; owner, 2026-12-30: the hand cupped the handguard
@@ -5177,6 +5188,41 @@ export function backToReach(from: Vector3, to: Vector3, barrel: Vector3, reach: 
   return Math.max(0, along - Math.sqrt(Math.max(0, reach * reach - beside)));
 }
 
+/** A fist on a front handle turned toward its forearm: round the handle, and tipped in the palm's plane (radians). */
+interface FistTurn {
+  spin: number;
+  tip: number;
+}
+const FIST_SQUARE: FistTurn = { spin: 0, tip: 0 };
+/** The turn a fist has (`next`: the one its forearm asks for, `then`: when it was last turned, ms), the handle it is for, and where its palm went. */
+interface FistHeld extends FistTurn {
+  post: Foregrip;
+  next: FistTurn;
+  then: number;
+  at: Vector3;
+}
+/**
+ * Its wrist bends this far off the forearm (radians) before the fist turns, and how far it turns at most: round the
+ * handle either way (a fist holds a post from any side), and tipped up or down on it.
+ */
+const FIST_EASY = 0.85;
+const FIST_SPIN = [-0.35, 1.05] as const;
+const FIST_TIP = [-0.4, 0.5] as const;
+
+/** A direction or offset in the gun's axes, turned `spin` round its up. */
+function spun(v: readonly number[], spin: number): readonly number[] {
+  if (!spin) return v;
+  const c = Math.cos(spin);
+  const s = Math.sin(spin);
+  return [v[0]! * c + v[2]! * s, v[1]!, v[2]! * c - v[0]! * s];
+}
+
+/** The handle's half thickness across and along a fist turned `spin` round it. */
+const fistHalf = (post: Foregrip, spin: number): [number, number] => [
+  Math.hypot(post.half[0] * Math.cos(spin), post.half[1] * Math.sin(spin)),
+  Math.hypot(post.half[1] * Math.cos(spin), post.half[0] * Math.sin(spin)),
+];
+
 /** Turn a support hand onto a front handle: palm in from the gun's left, the knuckle line down the handle's lean. */
 function fistHand(space: SkeletonSpace, arm: Arm, weapon: Matrix, post: Foregrip, weight: number): void {
   const gun = gunAxes(weapon);
@@ -5184,15 +5230,163 @@ function fistHand(space: SkeletonSpace, arm: Arm, weapon: Matrix, post: Foregrip
   alignKnuckles(space, arm, rakedLine(gun, post.lean), weight);
 }
 
+const NO_OFF: readonly number[] = [0, 0, 0];
 /** Where its palm goes: off the handle's middle by the hand's thickness, its knuckles at the front left corner. `off`: a point (right, up, ahead; m) from the handle's middle. */
-function fistPalm(arm: Arm, post: Foregrip, off: (by: readonly number[]) => Vector3, scale: number): Vector3 {
-  const knuckles = off([-post.half[0] - FIST.finger, 0, post.half[1] * FIST.ahead]);
-  return seated(arm, seated(arm, palmOnGrip(arm, off([0, 0, 0]), scale), knuckles), knuckles, true);
+function fistPalm(arm: Arm, post: Foregrip, off: (by: readonly number[]) => Vector3, scale: number, by: FistTurn = FIST_SQUARE): Vector3 {
+  const half = fistHalf(post, by.spin);
+  const knuckles = off(spun([-half[0] - FIST.finger, 0, half[1] * FIST.ahead], by.spin));
+  return seated(arm, palmOnGrip(arm, off(NO_OFF), scale), knuckles, true);
 }
 
 /** ...and what its fingers close round: the handle's front, to its right side. */
-function fistWrap(post: Foregrip, gun: { right: Vector3; ahead: Vector3 }, off: (by: readonly number[]) => Vector3): HandWrap {
-  return { at: off([post.half[0], 0, 0]), out: gun.right, front: { at: off([0, 0, post.half[1] + FIST.finger]), dir: gun.ahead } };
+function fistWrap(post: Foregrip, gun: { right: Vector3; up: Vector3; ahead: Vector3 }, off: (by: readonly number[]) => Vector3, by: FistTurn = FIST_SQUARE): HandWrap {
+  const half = fistHalf(post, by.spin);
+  return {
+    at: off(spun([half[0], 0, 0], by.spin)),
+    out: gunDir(gun, spun([1, 0, 0], by.spin)),
+    front: { at: off(spun([0, 0, half[1] + FIST.finger], by.spin)), dir: gunDir(gun, spun([0, 0, 1], by.spin)) },
+    line: rakedLine(gun, post.lean),
+  };
+}
+
+/**
+ * How far a fist on a handle turns toward its forearm: a wrist bent past FIST_EASY gives up the rest. Held square to
+ * the gun whatever way the arm came, a short, thick or low arm's wrist broke over it: bent past 70 degrees on 56 of 246
+ * looks with the Submachine Gun, 110 on the worst (docs/verify/2026-12-31-grips-roster). `along`: the hand's line, held
+ * square. Written into `to`.
+ */
+export function fistToward(along: Vector3, forearm: Vector3, gun: { right: Vector3; up: Vector3; ahead: Vector3 }, to: FistTurn = { spin: 0, tip: 0 }): FistTurn {
+  to.spin = to.tip = 0;
+  const la = along.length();
+  const lf = forearm.length();
+  if (la < 1e-6 || lf < 1e-6) return to;
+  const bent = Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(along, forearm) / (la * lf))));
+  if (bent <= FIST_EASY) return to;
+  const a = Math.sin(FIST_EASY) / la;
+  const f = Math.sin(bent - FIST_EASY) / lf;
+  const [ax, ay, az] = [Vector3.Dot(along, gun.right), Vector3.Dot(along, gun.up), Vector3.Dot(along, gun.ahead)];
+  const x = ax * a + Vector3.Dot(forearm, gun.right) * f;
+  const y = ay * a + Vector3.Dot(forearm, gun.up) * f;
+  const z = az * a + Vector3.Dot(forearm, gun.ahead) * f;
+  to.spin = Math.max(FIST_SPIN[0], Math.min(FIST_SPIN[1], Math.atan2(x, z) - Math.atan2(ax, az)));
+  to.tip = Math.max(FIST_TIP[0], Math.min(FIST_TIP[1], Math.atan2(y, Math.hypot(x, z)) - Math.atan2(ay, Math.hypot(ax, az))));
+  return to;
+}
+
+/** A fist's frame turned `by` (palm, fingers), in the skeleton's space. */
+function fistFrame(space: SkeletonSpace, gun: { right: Vector3; up: Vector3; ahead: Vector3 }, by: FistTurn, to: Quaternion): Quaternion {
+  const c = Math.cos(by.spin);
+  const s = Math.sin(by.spin);
+  const ct = Math.cos(by.tip);
+  const y = gun.right.scaleToRef(c, FIST_V[0]!);
+  gun.ahead.scaleAndAddToRef(-s, y);
+  const z = gun.up.scaleToRef(Math.sin(by.tip), FIST_V[1]!);
+  gun.right.scaleAndAddToRef(ct * s, z);
+  gun.ahead.scaleAndAddToRef(ct * c, z);
+  space.way(y, y);
+  space.way(z, z);
+  return Quaternion.RotationQuaternionFromAxisToRef(Vector3.CrossToRef(y, z, FIST_V[2]!), y, z, to);
+}
+/** What a fist's turn is worked out in, written over each time (as TURN). */
+const FIST_V = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
+const FIST_Q = [new Quaternion(), new Quaternion(), new Quaternion(), new Quaternion(), new Quaternion()];
+
+/**
+ * An arm whose hand is a fist for a front handle (fistHand) brought to it (`palmAt`, by fistPalm; the elbow toward
+ * `pole`), the fist turned on it as far as its wrist needs (fistToward). The turn is the arm's own, kept from pose to
+ * pose: each pose eases it toward the one the last pose's forearm asked for (easeTurn), and solves the arm once, as a
+ * hand that needs none does. Only a handle just taken hold of is solved a few times over, till the turn and the forearm agree (the wrist
+ * goes round the handle with the fist). `moved`: where a hand on its way off the gun is, for its place on it.
+ */
+function fistArm(
+  space: SkeletonSpace,
+  arm: Arm,
+  gun: { right: Vector3; up: Vector3; ahead: Vector3 },
+  post: Foregrip,
+  off: (by: readonly number[]) => Vector3,
+  scale: number,
+  palmAt: Vector3,
+  pole: Vector3,
+  weight: number,
+  moved?: (on: Vector3) => Vector3,
+): FistHeld {
+  const fresh = arm.fist?.post !== post;
+  const held = fresh ? (arm.fist = { post, spin: 0, tip: 0, next: { spin: 0, tip: 0 }, then: 0, at: palmAt }) : arm.fist!;
+  const along = FIST_V[3]!.copyFrom(handAxes(arm).along);
+  const [upper, lower, square, turned, back] = FIST_Q as [Quaternion, Quaternion, Quaternion, Quaternion, Quaternion];
+  if (fresh) {
+    space.rot(arm.upper, upper);
+    space.rot(arm.lower, lower);
+  }
+  space.rot(arm.hand, square);
+  const now = performance.now();
+  const dt = Math.max(0, Math.min(0.1, (now - held.then) / 1000));
+  held.then = now;
+  for (let k = fresh ? 0 : FIST_ROUNDS; k <= FIST_ROUNDS; k++) {
+    if (fresh && k > 0) {
+      if (!held.next.spin && !held.next.tip && !held.spin && !held.tip) break;
+      space.setRot(arm.upper, upper, 1);
+      space.setRot(arm.lower, lower, 1);
+      space.setRot(arm.hand, square, 1);
+    }
+    held.spin = fresh ? held.next.spin : easeTurn(held.spin, held.next.spin, dt);
+    held.tip = fresh ? held.next.tip : easeTurn(held.tip, held.next.tip, dt);
+    held.at = palmAt;
+    if (held.spin || held.tip) {
+      fistFrame(space, gun, held, turned).multiplyToRef(Quaternion.InverseToRef(fistFrame(space, gun, FIST_SQUARE, back), back), turned);
+      // (Sooner gone than the hand leaves the gun: its way off it, a reload's, is no quicker than a square fist's.)
+      if (weight < 1) Quaternion.SlerpToRef(NO_TURN, turned, weight * weight * weight, turned);
+      space.setRot(arm.hand, turned.multiplyToRef(square, turned), 1);
+      held.at = fistPalm(arm, post, off, scale, held);
+      if (moved) held.at = moved(held.at);
+    }
+    solveArm(space, arm, held.at, pole, weight);
+    // (A hand let go of the gun, a reload's, keeps its fist's turn for when it comes back.)
+    if (weight < 0.5 && !fresh) break;
+    freshWorld(arm.lower);
+    freshWorld(arm.hand);
+    fistToward(along, arm.hand.getAbsolutePosition().subtractToRef(arm.lower.getAbsolutePosition(), FIST_V[0]!), gun, held.next);
+  }
+  return held;
+}
+/**
+ * A fist's turn eased toward `to`: the forearm swings with every step, crouch and shot, and a fist that followed it at
+ * once twitched on the handle, up to 17 degrees in a frame.
+ */
+function easeTurn(from: number, to: number, dt: number): number {
+  const by = (to - from) * (1 - Math.exp(-dt * FIST_EASE));
+  const most = FIST_RATE * dt;
+  return Math.abs(to - from) < 1e-3 ? to : from + Math.max(-most, Math.min(most, by));
+}
+/** How quickly it eases (per second), and the fastest it turns (radians a second). */
+const FIST_EASE = 10;
+const FIST_RATE = 1.2;
+/** How often a fist's turn and its arm are worked out over again when it takes hold of a handle. */
+const FIST_ROUNDS = 4;
+
+/** The furthest a finger round a handle hangs down (or stands up) it (radians)... */
+const FIST_HANG = 0.35;
+/** ...a closed finger past that levelled at its knuckle: some rigs' ring and little fingers bend sideways, and hung open beside the handle. */
+function levelFingers(space: SkeletonSpace, arm: Arm, line: Vector3, weight: number): void {
+  const way = FIST_V[0]!;
+  let down: Vector3 | null = null;
+  for (const c of arm.fingers) {
+    if (c.length < 2) continue;
+    // (Most hang square enough: seen in the world, without anything made.)
+    freshWorld(c[0]!);
+    freshWorld(c[c.length - 1]!);
+    c[c.length - 1]!.getAbsolutePosition().subtractToRef(c[0]!.getAbsolutePosition(), way);
+    if (Math.abs(Vector3.Dot(way, line)) <= Math.sin(FIST_HANG) * way.length() * line.length()) continue;
+    down ??= space.way(line, new Vector3());
+    const d = space.pos(c[c.length - 1]!).subtract(space.pos(c[0]!));
+    if (d.lengthSquared() < 1e-12) continue;
+    d.normalize();
+    const hang = Math.asin(Math.max(-1, Math.min(1, Vector3.Dot(d, down))));
+    const flat = d.subtract(down.scale(Vector3.Dot(d, down)));
+    if (Math.abs(hang) <= FIST_HANG || flat.lengthSquared() < 1e-6) continue;
+    const to = flat.normalize().scale(Math.cos(FIST_HANG)).add(down.scale(Math.sin(FIST_HANG) * Math.sign(hang)));
+    space.setRot(c[0]!, turn(d, to).multiply(space.rot(c[0]!)), weight);
+  }
 }
 
 /** A proper (unmirrored) world frame for a hand, from its knuckles: +Z along the fingers. */
@@ -5276,6 +5470,7 @@ function closeHand(space: SkeletonSpace, arm: Arm, weight: number, onto?: Vector
   // A measured hand closes as far as it was found able to (not at all if it is rigid or already a fist).
   weight *= arm.curl * curlShare;
   if (weight <= 0) return;
+  const asked = Math.min(1, weight);
   const wrist = space.pos(arm.hand);
   const forward = space.pos(arm.knuckle).subtract(wrist).normalize();
   const across = space.pos(arm.index).subtract(space.pos(arm.pinky)).normalize();
@@ -5304,7 +5499,10 @@ function closeHand(space: SkeletonSpace, arm: Arm, weight: number, onto?: Vector
     const best = wrapClose(middle.map((j) => space.pos(j)), across, curl, { at, out, front }, sign, weight);
     sign = best.s;
     weight = best.t;
-    if (weight <= 0) return;
+    if (weight <= 0) {
+      if (wrap.line) levelFingers(space, arm, wrap.line, asked);
+      return;
+    }
   } else if (onto && middle && middle.length) {
     const target = space.point(onto);
     const knuckle = space.pos(middle[0]!);
@@ -5319,6 +5517,7 @@ function closeHand(space: SkeletonSpace, arm: Arm, weight: number, onto?: Vector
         space.setRot(joint, q.multiply(space.rot(joint)), 1);
       });
     }
+    if (wrap.line) levelFingers(space, arm, wrap.line, asked);
     return;
   }
   // Round a handguard or a long gun's grip: each joint closes TO its share of the curl, counted from straight, not by
@@ -5481,11 +5680,13 @@ export function holdWith(space: SkeletonSpace, arms: HoldingArms, weapon: Transf
   solveArm(space, arms.r, gripAt, arms.r.upper.getAbsolutePosition().add(outward.scale((0.35 + out) * scale)).add(down.scale((0.3 + drop) * scale)), weight);
   closeHand(space, arms.r, weight * (tune?.curlR ?? 1), point(gripPoint));
   if (supportAt && supportPoint) {
-    solveArm(space, arms.l, supportAt, arms.l.upper.getAbsolutePosition().subtract(outward.scale(0.1 * scale)).add(down.scale(0.4 * scale)), weight);
+    const elbowL = arms.l.upper.getAbsolutePosition().subtract(outward.scale(0.1 * scale)).add(down.scale(0.4 * scale));
+    const eased = post ? fistArm(space, arms.l, gun, post, offPost, scale, supportAt, elbowL, weight) : FIST_SQUARE;
+    if (!post) solveArm(space, arms.l, supportAt, elbowL, weight);
     if (grip.style === 'long') shareTwist(arms.l, weight);
     if (post) {
-      closeHand(space, arms.l, weight * (tune?.curlL ?? 1), point(supportPoint), fistWrap(post, gun, offPost));
-      pointThumb(space, arms.l, gunDir(gun, FIST.thumb), weight);
+      closeHand(space, arms.l, weight * (tune?.curlL ?? 1), point(supportPoint), fistWrap(post, gun, offPost, eased));
+      pointThumb(space, arms.l, gunDir(gun, spun(FIST.thumb, eased.spin)), weight);
     } else closeHand(space, arms.l, weight * supportCurl(grip) * (tune?.curlL ?? 1), point(supportPoint));
   }
 }
