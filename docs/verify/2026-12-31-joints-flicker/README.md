@@ -1,6 +1,6 @@
 # JOINTS-FLICKER: thin stone joints from 55 m on (31 December)
 
-Measured in the game itself, with trial shaders and trial models served to the measuring page only. No code and no model is changed.
+Measured in the game itself, with trial shaders and trial models served to the measuring page only. Then built as recommended: see "Built", at the end.
 
 ## How it was measured
 
@@ -44,5 +44,37 @@ stones' mean colour. The other pieces, left alone, measured the same as before (
 - The middle model is in use at 45 m on the pier and at 66 m on the wall; at 35 and 55 m the near one still is, unchanged. A scope keeps the near one.
 - 0.62 is what our laid stone walls have (`tools/content/kit/laidstone.mjs`). On the pier it comes out paler than the near model.
 - **Recommended: 0.42.** The black bars at 45 m are gone, and the pier keeps the near model's tone.
-- It would be one line in `fieldFace` (`tools/content/kit/grounds.mjs`), a kit test and a content rebuild: no triangle, draw or collision changes. The
-  other pieces built with `fieldFace` (cairn, class beds and so on) would get it too and need their pictures looked at.
+
+## Built (the lead's go, 31 December)
+
+`jointTone` in `tools/content/kit/grounds.mjs`: on the middle model the colour between the stones is 0.42 of the stones' mean, unless the mortar
+is lighter than that anyway. Near and far models, triangles and collision are unchanged. Test: `tools/content/test/kitprops.test.mjs`, "near-black
+joints"; it failed on the old code.
+
+Ten pieces use it: fieldstone wall (4 m, 2 m), parking row, gate pier (plain, with lamp), cairn (plain, with arch), both fountain corners, guard
+post. The class beds and the island bed don't (an earlier version of this page named the beds).
+
+The walk again on the shipped models (12 / 25 / 40 of 255):
+
+| | before | now |
+|---|---|---|
+| Fieldstone wall, 56 m, High | 8.18 / 6.28 / 3.62 | 8.00 / 5.66 / 1.87 |
+| Fieldstone wall, 66 m, High | 7.25 / 5.52 / 2.94 | 7.10 / 4.96 / 1.40 |
+| Fieldstone wall, 56 m, Low | 9.23 / 2.28 / 0.93 | 6.57 / 1.74 / 0.83 |
+| Gate pier, 56 m, High | 4.95 / 3.60 / 2.58 | 4.56 / 3.28 / 1.68 |
+| Gate pier, 56 m, Low | 4.41 / 1.23 / 0.50 | 3.38 / 1.11 / 0.47 |
+
+(The pier gains less than in the trial: its trial joints were mixed with the pale cap's colour too, so they were lighter.)
+
+Each piece just before and just after its model changes, today and new, at a player's own view, enlarged:
+
+![High](all-high.png)
+
+![Low](all-low.png)
+
+The two fountain corners show their seats' backs there, so the new models from the wall's side as well (High left, Low right):
+
+![Fountain corners](fountains.png)
+
+No piece turns pale or washed out as it changes, so none is left at the old value. The other colour variants (limestone, grey) are covered by the test, not
+by pictures.
