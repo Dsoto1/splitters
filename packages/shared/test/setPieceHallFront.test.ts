@@ -61,7 +61,7 @@ describe('the hall front with its porch between turret and tower', () => {
 describe('setpiece.window_heads', () => {
   it('stands over a two-floor dorm bay, both floors, and adds looks only', () => {
     const bays = [0, 1].map((z) => placed(`bay_${z}`, 'setpiece.dorm_bay', [0, 0, z], {}));
-    for (const [sides, count] of [['both', 4], ['lower_south', 3], ['north', 2]] as const) {
+    for (const [sides, count] of [['both', 4], ['lower_south', 3], ['north', 2], ['upper_south', 3]] as const) {
       const [bare, dressed] = [lawn(bays), lawn([...bays, placed('heads', 'setpiece.window_heads', [0, 0, 2], { sides })])];
       expect(buildMapGeometry(dressed).map(key).sort(), sides).toEqual(buildMapGeometry(bare).map(key).sort());
       const was = new Set(buildMapDecor(bare).map(key));
@@ -69,6 +69,8 @@ describe('setpiece.window_heads', () => {
       // Two windows a side and floor, fifteen boxes each.
       expect(own, sides).toHaveLength(count * 2 * 15);
       expect(Math.max(...own.map((b) => b.max[1])), sides).toBeLessThan(7.6);
+      // (Over a way in, nothing hangs on its floor.)
+      if (sides === 'upper_south') expect(own.filter((b) => b.max[1] < 4 && b.max[2] < 0)).toEqual([]);
     }
   });
 });
