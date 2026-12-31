@@ -5,6 +5,7 @@ import type { ArcadeMap } from '../frontEnd.ts';
 import { shippedCardPicture, shippedPicture } from '../mapThumbs.ts';
 import { nextInDirection, type Dir } from '../padNav.ts';
 import { el } from '../setupControls.ts';
+import { wavesOffered } from '../waves.ts';
 import { modeName, modeWords } from './modeFamilies.ts';
 import { modeSign } from './modeSigns.ts';
 import { counted, footer, header, kicker, lowBar, sign, signButton, title, type HeaderOptions } from './parts.ts';
@@ -65,6 +66,10 @@ export const MODES: readonly ModeCard[] = [
   { mode: 'core.roulette', group: 'arcade', map: 'crossroads', more: true, line: 'A new character every life. Every kill scores; the most points wins.' },
   { mode: 'core.discs', group: 'arcade', map: 'sushi_belt_sumo', more: true, line: 'Knock rivals into the void with bouncing discs. The most knock-offs wins.' },
 ];
+
+/** What its card says: Zombies' with its two choices, while they are tried (waves.ts). */
+export const lineOf = (m: ModeCard, offered = wavesOffered()): string =>
+  offered && m.mode === 'core.zombies' ? 'Hold out against zombies, soldiers or both. Or turn when you fall, and hunt the rest. Choose which in Match Setup.' : m.line;
 
 /**
  * The map to play `card`'s mode on: the one picked where it plays the mode; else the one on the mode's picture, else the first
@@ -194,7 +199,7 @@ export function modeBrowser(o: ModeBrowserOptions): ModeBrowser {
       ...(full ? [o.about(at.mode), ...(maps.length <= NAMED ? [`Played on ${maps.join(', ')}.`] : [])] : []),
       ...(lock ? [`${lock} Joining a match playing it works.`] : !map ? ['No map here plays it.'] : map !== o.map ? [`${o.map.metadata.name} doesn’t play it. The match moves to ${map.metadata.name}, with that map’s own settings.`] : []),
     ];
-    words.replaceChildren(el('p', { textContent: at.line }), ...lines.map((l) => el('p', { class: 'd-note d-say' }, ...counted(l))));
+    words.replaceChildren(el('p', { textContent: lineOf(at) }), ...lines.map((l) => el('p', { class: 'd-note d-say' }, ...counted(l))));
     words.scrollTop = 0;
     cut();
   };
