@@ -15,7 +15,7 @@ North classroom wall of bay 1 on the ground floor, bay 2 on the top floor, bay 4
 | Each alone, then all three | Each breaks while the other two stand; each copy with one mark has one breakable wall |
 | The rest stays whole | Not one ray changed beside the bay that broke, 10 m each way. Entrance, tower, stair ends, buttresses, floors and the opposite front aren't marked |
 | Both faces, glass, trim | One ragged hole through plaster and fieldstone, about half of the wall's face, 2.6 to 3 m high from the floor. Windows, frames and sills go with it; buttresses, the wall over the hole and the pennants on it stay |
-| Player | Walks out through all three and drops to the lawn. On the top floor, at one end, he can climb the radiator and knock his head on a ragged stone; half a metre aside he is out |
+| Player | Walks out through all three and drops to the ground. On the top floor, at one end, one can climb the radiator and knock one's head on a ragged stone; a step aside the way is clear |
 | Sight and shots | At eye height as before (the windows let sight through already). At knee height the wall no longer covers you |
 | Host and guest | 9,680 rays at each wall, whole, broken and next round: no difference, a guest who joins late too. Two physics worlds fed by the match's own state, not two real pages |
 | Next round | Wall and all four panes back |
@@ -23,7 +23,7 @@ North classroom wall of bay 1 on the ground floor, bay 2 on the top floor, bay 4
 | Limit | 3 of 64 |
 | Loading | A Test from MapMaker, three runs each in turn: Low 42.7 to 44.7 s original, 42.7 to 43.3 s copy; High 49.9 to 59.3 and 48.1 to 53.1 s. No difference (software drawing, so only the comparison counts) |
 
-**The breaking frame.** The code that swaps the wall takes 2 to 11 ms. On Low the worst frame after a break was 5 to 58 ms longer than usual; the same blasts on the original gave up to 22 ms. On High the **first** break of a match took 190 to 290 ms more in all five runs, later ones mostly under 60 ms. Four frames of 0.5 to 1.5 s came up as well, two of them before any blast, so I don't count them as the wall's.
+**The breaking frame.** The code that swaps the wall takes 2 to 11 ms. On Low the worst frame after a break was 5 to 58 ms longer than usual; the same blasts on the original gave up to 22 ms. On High the **first** break of a match took 190 to 290 ms more in all six runs, later ones mostly under 60 ms. Five frames of 0.5 to 1.5 s came up as well, two of them before any blast, so I don't count them as the wall's.
 
 **Why the first one.** Standing breakable walls are merged into the shadow shape of the whole map. When the first goes, all of that is made again, and the still shadows are drawn again (about 400 more draws for a frame or two, at every break). Props that can break are kept out of it by a mark; these walls don't have it. `first-break-shadow.patch` gives it to them: the first break then took at most 78 ms more in three runs, without the extra draws, for about 25 draws more in every frame. It holds for every breakable wall on any map. Not landed; the shadows weren't compared side by side.
 
