@@ -38,7 +38,7 @@ export function schemas() {
   });
   const armour = obj({ 'surface?': str, 'sealed?': bool, 'bullets?': num, 'blasts?': num, 'melee?': num });
   const suspension = obj({
-    'wheels?': arr(tup(2), 1), 'hub?': num, travel: num, bump: num, freq: num, damping: num, squat: num, lean: num, tumble: num, land: num,
+    'wheels?': arr(tup(2), 1), 'hub?': num, travel: num, bump: num, freq: num, damping: num, squat: num, lean: num, tumble: num, rise: num,
     maxTilt: num, steer: num,
   });
   const rigid = obj({

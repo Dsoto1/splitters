@@ -26,7 +26,7 @@ const mount = (index: number, def: MountDef, o: Partial<ClientMount> = {}): Clie
   ({
     index, def, model: def.id, pos: { x: 0, y: 0, z: 0 }, yaw: 0, aimYaw: 0, aimPitch: 0, health: 100, alive: true, wreck: false, burning: false, off: false, charging: 0, arcing: false,
     wreckGoneAt: 0, seats: def.seats.map(() => -1), supply: 0, tint: null, shown: { pos: { x: index * 10, y: 1, z: 5 }, yaw: 0.7, aimYaw: 0.7, aimPitch: 0 }, vel: { x: 0, y: 0, z: 0 }, spin: 0, tick: 0, at: 0,
-    body: {}, susp: null, ...o,
+    body: {}, susp: null, rideY: 0, ridden: 0, lift: 0, ...o,
   }) as unknown as ClientMount;
 
 function world() {
@@ -79,7 +79,7 @@ describe('a parked vehicle', () => {
   it('is worked out once, not in every picture: body, wheels, turret, gun and hulk', () => {
     const w = world();
     const springs = { h: 0.12, p: 0.05, r: -0.03, steer: 0.2, wheel: [0.02, 0, 0, 0] };
-    const things = [mount(1, CAR, { susp: springs }), mount(2, TANK, { susp: springs }), mount(3, GUN), mount(4, CAR, { alive: false, wreck: true })];
+    const things = [mount(1, CAR, { susp: springs, rideY: 1.12 }), mount(2, TANK, { susp: springs, rideY: 1.12 }), mount(3, GUN), mount(4, CAR, { alive: false, wreck: true })];
     w.run(things, 1);
     expect(w.run(things, 300)).toEqual([]);
     // And stands as its springs have it.

@@ -542,6 +542,7 @@ export class SeatPlayer {
     v.fade(dt);
     const pose = v.pose(this.acc / TICK_DT);
     m.shown.pos = pose.pos;
+    m.rideY = m.ridden = pose.pos.y;
     m.shown.yaw = pose.yaw;
     m.susp = { h: 0, p: pose.pitch, r: pose.roll, steer: pose.steer, wheel: pose.comp };
   }
