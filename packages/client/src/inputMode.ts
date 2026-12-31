@@ -29,6 +29,8 @@ let polling = false;
 const pads = new Map<number, { prev: boolean[]; held: DirRepeat }>();
 /** The pad pressed or moved last (its index), or null: none yet. */
 let lastPad: number | null = null;
+/** A finger was used last, not a key, a mouse or a controller (so it starts: a phone's page may never hear anything else). */
+let finger = true;
 
 export function inputMode(): InputMode {
   return mode;
@@ -53,6 +55,15 @@ export const hintModeFor = (last: InputMode, first: PadChoice): InputMode => (fi
  */
 export function hintMode(): InputMode {
   return hintModeFor(mode, firstPad);
+}
+
+/**
+ * Whether the first player's in-game hints may name the buttons on the screen: a finger was used last. Only means
+ * something on a device that has those buttons (keyBindings.ts `touchHints`); a finger on the glass takes the hints back
+ * from a controller (`mode`), a key or a mouse takes them from the finger.
+ */
+export function fingerLast(): boolean {
+  return finger && hintMode() !== 'pad';
 }
 
 function setMode(m: InputMode): void {
@@ -148,6 +159,19 @@ export function installInputMode(): void {
   window.addEventListener('keydown', kbm, { capture: true, passive: true });
   // (Those keys alone: the keyboard on the screen sends the others too.)
   window.addEventListener('keydown', (e) => /^(Tab|Arrow)/.test(e.key ?? '') && (document.documentElement.dataset.keys = ''), { capture: true, passive: true });
+  // Whose hand it was: a pointer says so (a tap's own late `mousedown` doesn't, and the on-screen controls hold it back).
+  // Typing in a field isn't playing: the keyboard on the screen sends keys too.
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.pointerType !== 'touch' && e.pointerType !== 'mouse') return;
+      finger = e.pointerType === 'touch';
+      setMode('kbm');
+    },
+    { capture: true, passive: true },
+  );
+  window.addEventListener('keydown', (e) => void ((e.target as HTMLElement | null)?.matches?.('input, textarea, [contenteditable]') || (finger = false)), { capture: true, passive: true });
+  window.addEventListener('wheel', () => void (finger = false), { capture: true, passive: true });
   window.addEventListener('mousedown', kbm, { capture: true, passive: true });
   window.addEventListener('wheel', kbm, { capture: true, passive: true });
   window.addEventListener('gamepadconnected', startPolling);
