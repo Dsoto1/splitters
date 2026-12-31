@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_ycg3cq274oufei7w",
-      "revision": 245,
-      "contentHash": "sha256:dc7ac6f77835eb6b82ce520d3256245065d6ef56b6692013e61896c44509da24",
+      "versionId": "v_jqnotxasyoafy7y5",
+      "revision": 246,
+      "contentHash": "sha256:c3dcbab582608d52a91bdd971522a6efe9f84ca6ebc6cb2940310df8d4d1dc9a",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-31T17:51:15.844Z"
+      "releasedAt": "2026-12-31T17:51:35.244Z"
     },
     "category": "modern"
   },
@@ -45754,7 +45754,8 @@
         "options": {
           "entry": "street",
           "fit": "matches",
-          "depth": "ends"
+          "depth": "ends",
+          "gallery": "stair"
         }
       }
     },
@@ -45909,7 +45910,8 @@
           68
         ],
         "options": {
-          "ways": "doors"
+          "ways": "doors",
+          "rail": "gap"
         }
       }
     },

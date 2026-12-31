@@ -1,4 +1,4 @@
-# St. Jasper's: the wall by Harlan Pryce (step 181), memorials and benches (182)
+# St. Jasper's: the wall by Harlan Pryce (step 181), memorials and benches (182), the pool's stair (183)
 
 31 December, wishes of the owner (17:09 UTC).
 
@@ -29,6 +29,22 @@
   the dirt track; one at the bend of the brick path, looking over the lawn.
 - Moved only: no piece came or went. Names, years and bases as they were. Parade field, eagle, churchyard and Heritage Court untouched.
 - **Bots:** 96 of 96 with the usual body and 96 of 96 with the largest, over twelve routes both ways.
+
+## Step 183: from the pool to the gallery
+
+![Before and now, High and Low](4-pool.jpg)
+
+- **Stair:** ten rises of 25 cm along the blank brick wall, from the deck by the shallow end (1.5 m) to a level landing at the gallery's height (4 m), then
+  through a gap of 2 m at the end of the oak half wall. White tiles with the pool's dark red step edges, a black handrail and middle rail.
+- **In MapMaker:** Pool Hall has a choice "Stair to the gallery", Pool Locker Wing "Gallery's half wall". Both leave a saved map as it was.
+- 2 m wide. At 1.5 m the bots' map left it out: it keeps 80 cm from every wall and drop.
+- **Room:** 2 m or more over every step. Past the foot the north deck is 3.2 m deep and dry; beside the stair 0.9 m of deck stays, and the largest body
+  walks it both ways.
+- **The lane flags** at that end stand 2.9 m further along the pool, with both poles, for one pole stood in that strip.
+- Seats, steps out of the water, ladder, outside stair and the way to the gym are as they were.
+- **A person's walk** with no jump, usual and largest body: up in 2.6 and 2.8 s, down in 2.4 and 2.5 s. The rails hold on the stair and on the landing.
+- **Bots** both ways: deck to gallery 12.5 m, 54 m before; out of the water and up; to the outside stair; to the gym; 64 of 64 for each size.
+- **Test:** `packages/shared/test/poolGalleryStair.test.ts`.
 
 ## Counts
 
