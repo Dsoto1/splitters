@@ -34,6 +34,7 @@ import {
   swell,
 } from './fireSpread.ts';
 import { emberFar, emberSheet, type Embers } from './emberGlow.ts';
+import { eyeDistance, eyeOf, inTurn, type Eyes } from './viewSeats.ts';
 
 /**
  * Burning patches (owner, 2026-12-05: "oil drops look good, but the fire/ignite part doesnt, can we update that to
@@ -504,8 +505,8 @@ export class PatchFires {
     this.lightHostUsed = null;
   }
 
-  /** Draw every fire this frame: `cam` the camera's position. */
-  update(cam: { x: number; y: number; z: number }): void {
+  /** Draw every fire this frame: `cam` the camera's position, or every player's on a split screen (the nearest counts). */
+  update(cam: Eyes): void {
     // (`?perfoff=firelights`: at the first fire, as before.)
     if (this.lightsReady) this.makeLights(FIRE.light.pool[this.quality ?? loadGraphicsQuality()], true);
     if (!this.fires.size && !this.drifts.size && !this.lights.some((l) => l.level > 0.001)) return;
@@ -516,8 +517,8 @@ export class PatchFires {
     const calm = reduceFlashing();
     const quality = this.quality ?? loadGraphicsQuality();
     const list = [...this.fires.values()];
-    const dist = list.map((f) => Math.hypot(f.middle.x - cam.x, f.middle.y - cam.y, f.middle.z - cam.z));
-    const drawn = new Set(firesDrawn(dist.map((d, i) => (list[i]!.ended === null ? d : d + 1e-3)), FIRE.cap[quality], FIRE.lod.range, (i) => this.drawnLast.has(list[i]!.key)).map((i) => list[i]!.key));
+    const dist = list.map((f) => eyeDistance(cam, f.middle));
+    const drawn = new Set(firesDrawn(dist.map((d, i) => (list[i]!.ended === null ? d : d + 1e-3)), FIRE.cap[quality], FIRE.lod.range, (i) => this.drawnLast.has(list[i]!.key), (i) => eyeOf(cam, list[i]!.middle)).map((i) => list[i]!.key));
     this.drawnLast = drawn;
     // This frame's cards, in lists kept from frame to frame (no new arrays a frame: big battles step 4).
     const fl = this.flList.reset();
@@ -548,14 +549,14 @@ export class PatchFires {
       if (f.ended !== null && !f.puffs.length && !f.embers.length && (now - f.ended) / 1000 > 0.5) this.fires.delete(f.key);
     }
     for (const d of this.drifts.values()) {
-      const dd = Math.hypot(d.middle.x - cam.x, d.middle.y - cam.y, d.middle.z - cam.z);
+      const dd = eyeDistance(cam, d.middle);
       // Thinning out over the last 10 m of the range, not gone at once at its edge.
       np += this.drifted(d, Math.max(0, Math.min(1, (FIRE.lod.range - dd) / 10)), dt, now, calm, sm, cam);
       if (!d.puffs.length && (now - d.born) / 1000 > Math.max(d.seconds, d.heat)) this.drifts.delete(d.key);
     }
     this.draw(fl, co, sm, em, calm);
     const lits: Lit[] = [...list, ...[...this.drifts.values()].filter((d) => d.heat > 0)];
-    this.light(lits, lits.map((f) => Math.hypot(f.middle.x - cam.x, f.middle.y - cam.y, f.middle.z - cam.z)), quality, calm, dt, now);
+    this.light(lits, lits.map((f) => eyeDistance(cam, f.middle)), cam, quality, calm, dt, now);
     const ms = performance.now() - t0;
     Object.assign(this.stats, { fires: this.fires.size, drawn: drawn.size, flames: nf, puffs: np, embers: ne, ms: this.stats.ms + ms, maxMs: Math.max(this.stats.maxMs, ms), frames: this.stats.frames + 1 });
   }
@@ -679,7 +680,7 @@ export class PatchFires {
   }
 
   /** A blast's plume or dust ring this frame (puffs into the smoke cards); `on` 0 past the distance drawn. */
-  private drifted(d: Drift, on: number, dt: number, now: number, calm: boolean, out: CardList, cam: { x: number; y: number; z: number }): number {
+  private drifted(d: Drift, on: number, dt: number, now: number, calm: boolean, out: CardList, cam: Eyes): number {
     const age = (now - d.born) / 1000;
     // Its fire under it: up over a few frames (calm: eased over 0.4 s), down over its `heat` s.
     const want = d.heat > 0 && age < d.heat ? 1 - age / d.heat : 0;
@@ -723,7 +724,7 @@ export class PatchFires {
       const a = d.alpha * Math.min(1, p.age / (d.kind !== 'plume' ? 0.08 : 0.15)) * (1 - p.age) ** 1.4;
       // A big puff thins out as the camera comes into it (the shader's own near fade is for small cards): from inside
       // a blast's smoke the view stays clear (the view's haze darkens it a little instead: blastHaze.ts).
-      const dc = Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z);
+      const dc = eyeDistance(cam, p);
       const k = Math.max(0, Math.min(1, (dc - size * 0.5) / (size * 0.7 + 1.5)));
       const a2 = a * k * k * (3 - 2 * k) * on;
       if (a2 < 0.004) continue;
@@ -976,10 +977,11 @@ export class PatchFires {
   }
 
   /** The warm lights: the pool (by graphics quality) on the nearest fires, each swelling slowly, eased in and out. */
-  private light(list: readonly Lit[], dist: readonly number[], quality: GraphicsQuality, calm: boolean, dt: number, now: number): void {
+  private light(list: readonly Lit[], dist: readonly number[], cam: Eyes, quality: GraphicsQuality, calm: boolean, dt: number, now: number): void {
     const pool = FIRE.light.pool[quality];
     if (!pool) return;
-    const lit = list.map((f, i) => ({ f, d: dist[i]! })).filter((x) => x.f.ended === null && x.d < FIRE.lod.range).sort((a, b) => a.d - b.d).slice(0, pool);
+    const near = list.map((f, i) => ({ f, d: dist[i]! })).filter((x) => x.f.ended === null && x.d < FIRE.lod.range).sort((a, b) => a.d - b.d);
+    const lit = inTurn(near, (x) => eyeOf(cam, x.f.middle)).slice(0, pool);
     this.makeLights(pool, lit.length > 0);
     for (const l of this.lights) {
       const keep = lit.find((x) => x.f.key === l.fire);

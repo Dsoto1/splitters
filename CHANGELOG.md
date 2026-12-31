@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Split screen: fires, smoke, torches and the light of shots and blasts near one player are drawn however far off player 1 is. They vanished for everyone once player 1 was some 70 m away.
 - A server's admin is no longer offered a time limit for Fort Wars, which plays to its score.
 - Bots call in an airstrike they have earned when an enemy is in reach, instead of holding it until they fall, and stay clear of its bombs.
 - Classes: a cloaked Shade with an airstrike in hand can uncloak with G again; the next press calls the airstrike. An airstrike that arrives just as you press G for your ability is no longer thrown by that press.

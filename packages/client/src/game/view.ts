@@ -267,7 +267,7 @@ import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type Pos
 import { perfOn } from './perfSwitches.ts';
 import { isTouchDevice } from '../touchDevice.ts';
 import { installViewsProbe, measuredViews, viewFov, viewRects, viewZoom } from './viewsProbe.ts';
-import { DEFAULT_MASK, cameraMask, hideMask, markerMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor, seatShadowCuts, withinSeatCut } from './viewSeats.ts';
+import { DEFAULT_MASK, cameraMask, hideMask, markerMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor, seatShadowCuts, withinSeatCut, type Eyes } from './viewSeats.ts';
 import { type ViewBudget, squareWithin, viewBudget } from './viewBudget.ts';
 import { GLASS_CHUNK } from './glassVisuals.ts';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
@@ -1997,6 +1997,11 @@ export class GameView {
     eyes.length = this.seats.length;
     for (let i = 0; i < eyes.length; i++) eyes[i] = this.seats[i]!.camera.globalPosition;
     return eyes;
+  }
+
+  /** The places fires, lasting effects and lamps are measured from: the camera's, or with more seats every seat's. */
+  private worldEyes(): Eyes {
+    return this.seats.length === 1 ? this.camera.globalPosition : this.eyesNow();
   }
 
   /**
@@ -4114,13 +4119,14 @@ export class GameView {
     // The performance split (perfProbe.SYS): prop flames, effects, ragdolls; one boolean check each when off.
     const prof = perfProbe.on;
     let t = prof ? now : 0;
-    this.propFlames.want(this.camera.globalPosition);
+    const eyes = this.worldEyes();
+    this.propFlames.want(eyes);
     if (prof) t = perfProbe.add(SYS.flames, t);
     {
       // Effects out of the camera's view are ranked after the fixtures in it (lastingFx.ts).
-      // (Split screen: in any seat's view; ranked from the first seat's camera.)
+      // (Split screen: in any seat's view, ranked by the nearest seat's camera.)
       const planes = this.worldPlanes();
-      this.lasting.update(this.camera.globalPosition, planes.length ? (at, r) => inAnyView(planes, at.x, at.y, at.z, r) : undefined);
+      this.lasting.update(eyes, planes.length ? (at, r) => inAnyView(planes, at.x, at.y, at.z, r) : undefined);
     }
     if (prof) t = perfProbe.add(SYS.fx, t);
     this.propFlames.show();
@@ -4194,9 +4200,9 @@ export class GameView {
     }
     if (prof) t = perfProbe.add(SYS.ragdoll, t);
     this.blood.update(wall);
-    this.fires.update(this.camera.globalPosition);
-    this.flashLights.update(this.camera.globalPosition);
-    this.glowLights.update(this.camera.globalPosition);
+    this.fires.update(eyes);
+    this.flashLights.update(eyes);
+    this.glowLights.update(eyes);
     this.splats.update();
     this.blastMarks.update();
     if (prof) {
