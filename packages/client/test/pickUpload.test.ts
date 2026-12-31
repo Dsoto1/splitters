@@ -76,7 +76,11 @@ const reloaded = async (m: { id: { contentHash: string } }, status: string) => {
 
 describe('the file sent for a Community Pick', () => {
   it('a big map: indented as played it is over the limit, its file is taken, the same version, also after the hub starts again', async () => {
-    const m = hosted('st_johns', 'bigone');
+    // (The campus is about as big as the limit, now over it, now under: more of its own pickups keep it over.)
+    const m = hosted('st_johns', 'bigone', (raw) => {
+      const one = raw.entities.find((e: { kind: string }) => e.kind === 'pickup');
+      for (let i = 0; i < 400; i++) raw.entities.push({ ...one, id: `more_${i}`.padEnd(64, 'x') });
+    });
     const old = serializeMap(m.played);
     const file = pickFile(m.id.contentHash, m.text, m.played)!;
     expect(Buffer.byteLength(old)).toBeGreaterThan(RESOURCE_BUDGETS.mapBytes);

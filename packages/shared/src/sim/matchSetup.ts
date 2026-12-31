@@ -860,8 +860,8 @@ export function setupFit(setup: MatchSetup, map: MapDocument, o: { deviceMax: nu
     const where = sided ? ` (${sided} on the teams' sides, ${spawns.length - sided} shared)` : '';
     if (players > spawns.length) {
       const extra = players >= IMPROMPTU_MIN_PLAYERS ? ' The match adds spawn points of its own on open ground.' : '';
-      items.push({ topic: 'spawns', level: 'warn', text: `${players} players, ${spawns.length} spawn points${where}: spawns will be shared, so players may appear close together.${extra}` });
-    } else items.push({ topic: 'spawns', level: 'ok', text: `${spawns.length} spawn points${where} for ${players} players: one each.` });
+      items.push({ topic: 'spawns', level: 'warn', text: `${players} players, ${spawns.length} spawn point${spawns.length === 1 ? '' : 's'}${where}: spawns will be shared, so players may appear close together.${extra}` });
+    } else items.push({ topic: 'spawns', level: 'ok', text: `${spawns.length} spawn point${spawns.length === 1 ? '' : 's'}${where} for ${players} players: one each.` });
   }
   if (family === 'teams') {
     const sides = mapTeams(map, sizes.length);
