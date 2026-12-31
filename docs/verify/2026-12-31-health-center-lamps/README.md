@@ -1,6 +1,6 @@
 # St. Jasper's health center: two lamps, and the white edges on Low (31 December)
 
-## Two wall lamps (step 177)
+## Two wall lamps (step 178)
 
 One beside each side door, on the right as one comes in: the same wall lamp as at the red chapel's doors (step 176). They stand
 0.8 m clear of the door frames, 2.35 m up, in the open, so they rest by day and are lit from dusk to dawn. 237 lights of 256.
