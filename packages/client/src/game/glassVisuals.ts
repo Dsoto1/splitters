@@ -56,11 +56,48 @@ export const GLASS_LOOK = {
   toned: { middle: 0.17, opaque: 0.42, mirror: 0.55 },
   linear: { middle: 0.05, opaque: 0.05, mirror: 0.2 },
 } as const;
-/** The share of GLASS_ALPHA bulletproof glass has in its middle once it is cracked all over: about a third then. */
-const CRACKED = 1.02;
+/**
+ * Bulletproof glass cracked all over: the share of GLASS_ALPHA its middle has then (`cover`), and how white it is, times its
+ * own colour (`white`), by day and in dim light (dayLight). Low and Medium cover a third. High mixes the pane in before the
+ * picture is toned, where white hides far more, so it covers a fifth and is as white as a white wall in the same light: it
+ * leaves as much of what is behind it as Low does, at every step of cracking, and its rim, solid by then, doesn't glow. At
+ * night the picture is lifted, and white outshone the lit walls: there it is duller than its own colour on every quality.
+ */
+export const CRACKED = {
+  toned: { cover: { day: 1.02, dim: 1.02 }, white: { day: 1.5, dim: 0.75 } },
+  linear: { cover: { day: 0.65, dim: 0.95 }, white: { day: 1, dim: 0.75 } },
+} as const;
+/** High doesn't bleach the pane's blue-green as Low does (GLASS.tint): red up a little, blue down. */
+const BLEACH: readonly [number, number, number] = [1.05, 0.99, 0.98];
+/** Sky light and sunlight together: at and under the first it is night to a cracked pane, from the second on day. */
+const DIM_LIGHT = 0.85;
+const DAY_LIGHT = 1.1;
+
+/**
+ * 0 in dim light (night, late dusk) to 1 by day, by the scene's own lights; 1 where there is no sky light. Under the moon,
+ * the one blue light, always 0: in a room without lamps the sky light is raised (indoorFill.ts), and is still the night's.
+ */
+export function dayLight(scene: Scene): number {
+  const sky = scene.getLightByName('hemi');
+  const sun = scene.getLightByName('sun');
+  if (!sky) return 1;
+  const c = sun?.diffuse;
+  const all = sky.intensity + (c ? sun.intensity * (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) : 0);
+  const moon = c ? clamp01((c.b - c.r - 0.1) / 0.2) : 0;
+  return clamp01((all - DIM_LIGHT) / (DAY_LIGHT - DIM_LIGHT)) * (1 - moon);
+}
+const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
+
+/** A bulletproof pane's colour and cover, times a whole one's, cracked `c` of the way (0 whole, 1 all over) in this light. */
+export function crackedLook(kind: 'toned' | 'linear', c: number, day: number): [r: number, g: number, b: number, cover: number] {
+  const { cover, white } = CRACKED[kind];
+  const lit = (k: 0 | 1 | 2) => 1 + c * ((white.dim + (white.day - white.dim) * day) * (kind === 'linear' ? BLEACH[k] : 1) - 1);
+  return [lit(0), lit(1), lit(2), 1 + c * ((cover.dim + (cover.day - cover.dim) * day) / GLASS_LOOK[kind].middle - 1)];
+}
 
 /** GLASS_LOOK's for a scene (High tones its picture as a pass of its own). */
-export const glassLook = (scene: Scene): (typeof GLASS_LOOK)['toned' | 'linear'] => GLASS_LOOK[scene.imageProcessingConfiguration.applyByPostProcess ? 'linear' : 'toned'];
+export const glassLook = (scene: Scene): (typeof GLASS_LOOK)['toned' | 'linear'] => GLASS_LOOK[mixing(scene)];
+const mixing = (scene: Scene): 'toned' | 'linear' => (scene.imageProcessingConfiguration.applyByPostProcess ? 'linear' : 'toned');
 
 /** The shared glass material for a tint (one per tint per scene). */
 export function glassMaterial(scene: Scene, tint: string = GLASS.tint): StandardMaterial {
@@ -283,6 +320,9 @@ export class GlassVisuals {
   private barShade: BarSet[] = [];
   private readonly barsDirty = new Set<BarSet>();
   private cracks: CrackSheet | null = null;
+  /** The light the cracked panes are drawn for (dayLight), and whether any pane here can crack. */
+  private day = 1;
+  private cracking = false;
 
   constructor(private readonly scene: Scene) {}
 
@@ -305,6 +345,7 @@ export class GlassVisuals {
       });
     }
     if (!looks.length) return;
+    this.cracking = looks.some((l) => l.kind === 'reinforced');
     // Group by tint and 32 m square.
     const groups = new Map<string, PaneLook[]>();
     for (const l of looks) {
@@ -421,9 +462,9 @@ export class GlassVisuals {
     const at = new Vector3(b.center.x, b.center.y, b.center.z);
     Matrix.ComposeToRef(gone ? Vector3.ZeroReadOnly : new Vector3(b.half.x * 2, b.half.y * 2, b.half.z * 2), q, at, tmp);
     tmp.copyToArray(p.chunk.matrices, p.slot * 16);
-    // Bulletproof glass frosts as it cracks: whiter and more opaque.
+    // Bulletproof glass frosts as it cracks.
     const c = gone || p.kind !== 'reinforced' ? 0 : glassCracks(health);
-    p.chunk.colors.set([1 + c * 0.5, 1 + c * 0.5, 1 + c * 0.5, 1 + c * (CRACKED / glassLook(this.scene).middle - 1)], p.slot * 4);
+    p.chunk.colors.set(crackedLook(mixing(this.scene), c, this.day), p.slot * 4);
     // Its sash bars go with the glass and come back with it.
     p.bars?.forEach((bar, i) => {
       const [set, k] = p.barSlots[i]!;
@@ -452,10 +493,20 @@ export class GlassVisuals {
     const barsDirty = this.barsDirty;
     barsDirty.clear();
     let frames = false;
+    // Day turning into night: the cracked panes follow, in steps too small to see.
+    const day = this.cracking ? dayLight(this.scene) : 1;
+    const turned = Math.abs(day - this.day) > 0.02 || (day !== this.day && (day === 0 || day === 1));
+    if (turned) this.day = day;
     for (const p of this.panes) {
       const s = states.get(p.index);
       const health = s ? s[0] : p.start;
-      if (health === p.shown) continue;
+      if (health === p.shown) {
+        if (turned && p.kind === 'reinforced' && health > 0 && health < 100) {
+          this.write(p, health);
+          dirty.add(p.chunk);
+        }
+        continue;
+      }
       // Whole again (a new round, a respawn) or gone: its cracks go with it.
       if (health <= 0 || health >= 100) this.clearCracks(p.index);
       p.shown = health;

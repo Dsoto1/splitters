@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
+import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { MapDocument, MapEntity } from '@tiletrigger/shared';
 import type { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
-import { GlassVisuals, glassMaterial } from '../src/game/glassVisuals.ts';
+import { GLASS_ALPHA, GLASS_LOOK, GlassVisuals, glassMaterial } from '../src/game/glassVisuals.ts';
 import { isHidingShading } from '../src/game/shadingVeil.ts';
 import { makeMap } from '../../shared/test/helpers.ts';
 
@@ -56,14 +60,8 @@ describe('glass visuals', () => {
     expect(cover(1, 32)).toBeLessThan(0.02);
     expect(low.opacityFresnelParameters!.leftColor.r).toBeCloseTo(0.42);
     expect(high.opacityFresnelParameters!.leftColor.r).toBeLessThan(0.1);
-    // The rim as ever, and bulletproof glass cracked all over still a third white.
+    // The rim as ever.
     expect(cover(1, 0)).toBeCloseTo(cover(0, 0), 2);
-    const g = new GlassVisuals(s);
-    const map = glassMap();
-    g.build(map);
-    const b2 = map.entities.findIndex((e) => e.id === 'b2');
-    g.apply(new Map([[b2, [1, 0]]]));
-    expect(instance(g, b2).alpha * cover(1, 32)).toBeGreaterThan(0.29);
   });
 
   it('instances every pane in a few meshes, one per 32 m square, with one shared material', () => {
@@ -104,6 +102,70 @@ describe('glass visuals', () => {
     const b2 = map.entities.findIndex((e) => e.id === 'b2');
     g.apply(new Map([[b2, [1, 0]]]));
     expect(instance(g, b2).alpha * at(32, 32)).toBeGreaterThan(0.3);
+  });
+
+  /** The lights a map's sky makes (backdrop.ts applyLighting): sky, sun, the sun's colour. */
+  const NOON = [0.68, 1.2, '#fff4e0'] as const;
+  const NIGHT = [0.48, 0.48, '#9fb8ff'] as const;
+  /** One bulletproof pane in this light on High or on Low: its colour and cover, cracked `c` of the way. */
+  function cracked(high: boolean, light: readonly [number, number, string]) {
+    const s = scene();
+    if (high) s.imageProcessingConfiguration.applyByPostProcess = true;
+    const [sky, sun] = [new HemisphericLight('hemi', new Vector3(0, 1, 0), s), new DirectionalLight('sun', new Vector3(0, -1, 0), s)];
+    const lit = (l: readonly [number, number, string]) => ([sky.intensity, sun.intensity, sun.diffuse] = [l[0], l[1], Color3.FromHexString(l[2])]);
+    lit(light);
+    const map = glassMap();
+    const g = new GlassVisuals(s);
+    g.build(map);
+    const i = map.entities.findIndex((e) => e.id === 'b2');
+    const pane = (g as unknown as Inside).panes.find((q) => q.index === i)!;
+    const at = (c: number) => {
+      g.apply(new Map([[i, [100 - c * 99.9, 0]]]));
+      return [...pane.chunk.colors.slice(pane.slot * 4, pane.slot * 4 + 4)] as [number, number, number, number];
+    };
+    return { at, lit, sky };
+  }
+  /** What Low leaves of the contrast behind a pane, whole, a quarter, half, three quarters and all over cracked: measured in pictures (docs/verify/2026-12-31-cracked-glass), the mean of three views at noon and at night. */
+  const STEPS = [0, 0.25, 0.5, 0.75, 1] as const;
+  const LOW_LEAVES = [0.79, 0.67, 0.57, 0.47, 0.39] as const;
+  /** How bright linear light is on the screen (0 to 1), and back: the 2.2nd root, the bright end rolled off as the tone map does. */
+  const toned = (x: number) => ((1.6 * x) / (1 + 0.6 * x)) ** (1 / 2.2);
+  const linear = (d: number) => d ** 2.2 / (1.6 - 0.6 * d ** 2.2);
+  /** The same on High, worked out: a pane's two faces mixed into linear light, over something dark and something light, then toned. In the pictures it is as much (within 0.08). */
+  function highLeaves(light: readonly [number, number, string], c: number): number {
+    const [, white, , cover] = cracked(true, light).at(c);
+    const a = Math.min(1, GLASS_ALPHA * GLASS_LOOK.linear.middle * cover);
+    const through = (d: number) => {
+      let x = linear(d);
+      for (let face = 0; face < 2; face++) x = a * (0.75 * white) ** 2.2 + (1 - a) * x;
+      return toned(x);
+    };
+    return (through(0.8) - through(0.2)) / 0.6;
+  }
+
+  it('cracked bulletproof glass hides no more on High than on Low: at every step, by day and at night', () => {
+    for (const light of [NOON, NIGHT]) {
+      STEPS.forEach((c, i) => expect(Math.abs(highLeaves(light, c) - LOW_LEAVES[i]!), `${light === NOON ? 'noon' : 'night'}, cracked ${c}: ${highLeaves(light, c).toFixed(2)}`).toBeLessThan(0.11));
+      // Low covers what it did: a third.
+      expect(cracked(false, light).at(1)[3]).toBeCloseTo(1.02 / 0.17, 1);
+    }
+  });
+
+  it("a cracked pane's white follows the hour, also while nobody shoots at it, and a room's raised sky light is no day; whole panes stay as they are", () => {
+    for (const high of [false, true]) {
+      const p = cracked(high, NOON);
+      const day = p.at(1);
+      expect(day[1]).toBeGreaterThan(0.95);
+      p.lit(NIGHT);
+      expect(Math.max(...p.at(1).slice(0, 3))).toBeLessThan(0.8);
+      p.sky.intensity = 0.96;
+      expect(Math.max(...p.at(1).slice(0, 3))).toBeLessThan(0.8);
+      p.lit(NOON);
+      expect(p.at(1)).toEqual(day);
+      for (const light of [NOON, NIGHT]) expect(cracked(high, light).at(0)).toEqual([1, 1, 1, 1]);
+      // (The dullest day is day.)
+      expect(cracked(high, [0.76, 0.4, '#e8ecf0']).at(1)[1]).toBeGreaterThan(0.95);
+    }
   });
 
   it('cracks where a round stops on a pane, frosts bulletproof glass, and forgets both when the pane is whole again', () => {
