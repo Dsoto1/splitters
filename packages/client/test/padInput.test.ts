@@ -461,6 +461,32 @@ describe('controller: Menu pauses, View shows the scores, the stick has its own 
     expect(await turn({ padDeadzone: 0.3 }, [0, 0, 0.2, 0])).toBe(0);
   });
 
+  it("Roulette's death screen: the d-pad goes along the cards, A takes one, X rerolls", async () => {
+    const { ROULETTE_SAY_PICK, ROULETTE_SAY_REROLL } = await import('@tiletrigger/shared');
+    const input = await make();
+    const [A, X, LEFT, RIGHT] = [0, 2, 14, 15];
+    const press = (b: number) => (tick(input, b), tick(input), input.sample().say);
+    input.spectating = true;
+    expect([press(A), press(X)]).toEqual([undefined, undefined]);
+    input.roulettePick = 3;
+    input.rouletteReroll = true;
+    // (Pressed as they come up: it was a jump.)
+    expect(press(A)).toBeUndefined();
+    for (let i = 0; i < 32; i++) tick(input);
+    expect(press(RIGHT)).toBeUndefined();
+    expect(input.rouletteCursor).toBe(1);
+    expect(press(X)).toBe(ROULETTE_SAY_REROLL);
+    press(LEFT);
+    press(LEFT);
+    expect(input.rouletteCursor).toBe(2);
+    expect(press(A)).toBe(ROULETTE_SAY_PICK + 2);
+    // Taken: the next offer begins at the first card again.
+    input.roulettePick = 0;
+    tick(input);
+    expect(input.rouletteCursor).toBe(0);
+    input.dispose();
+  });
+
   it('Stick feel: Classic unless Quick is chosen; Quick turns the way the stick is pushed, and speeds up at the rim but not with LT held', async () => {
     const { loadMousePrefs, saveMousePrefs } = await import('../src/game/mousePrefs.ts');
     expect(loadMousePrefs().padFeel).toBe('classic');

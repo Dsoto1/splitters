@@ -48,6 +48,9 @@ const PAD_PRONE_MS = 400;
 /** R3 held this long on a controller switches the fire mode (a tap is the camera). */
 const PAD_MODE_MS = 400;
 
+/** A on a controller takes none of Roulette's cards until they have been up this long. */
+const PAD_CARDS_MS = 500;
+
 /** Standard-mapping gamepad buttons. */
 const PAD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, back: 8, start: 9, l3: 10, r3: 11, up: 12, down: 13, left: 14, right: 15 } as const;
 
@@ -986,9 +989,30 @@ export class InputState {
       this.onMenu?.();
       document.exitPointerLock?.();
     }
+    // Roulette's death screen: the d-pad goes along the cards, A takes one, X spends a reroll token (rouletteHud.ts). The
+    // rest of the buttons watch the others meanwhile, as before.
+    // (Not in the cards' first half second: whoever dies jumping would have taken one unread.)
+    if (this.roulettePick) {
+      const n = this.roulettePick;
+      this.rouletteSince ??= now;
+      const step = Number(pressed(PAD.right)) - Number(pressed(PAD.left));
+      this.rouletteCursor = (this.rouletteCursor + step + n) % n;
+      if (pressed(PAD.a) && now - this.rouletteSince >= PAD_CARDS_MS) {
+        this.chooseRoulette(ROULETTE_SAY_PICK + this.rouletteCursor);
+        this.padPicked = true;
+      }
+    } else {
+      this.rouletteCursor = 0;
+      this.rouletteSince = null;
+    }
+    if (this.rouletteReroll && pressed(PAD.x)) {
+      this.chooseRoulette(ROULETTE_SAY_REROLL);
+      p.prev = down;
+      return;
+    }
     // The class screen up (Classes): the d-pad moves over the classes, A picks, B puts it away; nothing else of the
     // buttons plays meanwhile (the sticks still move and look).
-    if (this.classMenu && this.classCount) {
+    if (this.classMenu && this.classCount && !this.roulettePick) {
       const n = this.classCount;
       if (pressed(PAD.left) || pressed(PAD.up)) this.classCursor = (this.classCursor - 1 + n) % n;
       if (pressed(PAD.right) || pressed(PAD.down)) this.classCursor = (this.classCursor + 1) % n;
@@ -1235,6 +1259,10 @@ export class InputState {
   /** Roulette's death screen (rouletteHud.ts): cards of a streak pick on offer (1-3 choose), and a reroll token to spend (R). */
   roulettePick = 0;
   rouletteReroll = false;
+  /** The card a controller's d-pad is on (0 the first). */
+  rouletteCursor = 0;
+  /** Since when the controller has had cards to pick from (padClock), or null: none are up. */
+  private rouletteSince: number | null = null;
 
   /** Roulette: pick a card or spend a reroll token (ROULETTE_SAY_*), sent with the next input (the pointer may be free: a click on a card). */
   chooseRoulette(say: number): void {
