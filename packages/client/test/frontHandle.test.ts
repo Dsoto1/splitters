@@ -3,7 +3,7 @@
  * the magazine): a fist round the handle in every attachment kind that is one, and round a gun's own (the Submachine Gun's).
  * A rig of plain joints (no measured frame), the gun placed where the arms reach.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -110,6 +110,35 @@ describe('the support hand on a front handle', () => {
     // Never past its ends, however the arm comes.
     const back = fistToward(ahead, new Vector3(0.1, 0, -1), gun);
     expect(back.spin).toBeLessThanOrEqual(1.05);
+  });
+
+  it('the fist keeps its turn from pose to pose: a forearm that jumps does not jerk the hand on the handle', () => {
+    const hold = getWeapon('core.smg').view.hold;
+    const b = body();
+    const gun = new TransformNode('gun', b.scene);
+    const arms = (b.anim as unknown as { arms: { r: Arm; l: Arm } }).arms;
+    const pose = (x: number, y: number, z: number) => {
+      gun.position.set(x, y, z);
+      holdGun(new SkeletonSpace(b.root), arms, gun, hold, 1, 1);
+      for (const n of b.joints.values()) n.computeWorldMatrix(true);
+      return b.joints.get('hand_l')!.absoluteRotationQuaternion.clone();
+    };
+    const turned = (p: Quaternion, q: Quaternion) => (2 * Math.acos(Math.min(1, Math.abs(Quaternion.Dot(p, q)))) * 180) / Math.PI;
+    let now = 1000;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    let last = pose(0.05, 1.2, 0.24);
+    let most = 0;
+    for (let i = 0; i < 60; i++) {
+      now += 1000 / 60;
+      const next = pose(0.05, 1.55, 0.05);
+      most = Math.max(most, turned(last, next));
+      last = next;
+    }
+    clock.mockRestore();
+    expect(most).toBeLessThan(2);
+    // ...and it gets there: as far turned as a fist that has just taken hold.
+    expect(arms.l.fist!.tip + arms.l.fist!.spin).toBeCloseTo(arms.l.fist!.next.tip + arms.l.fist!.next.spin, 2);
+    expect(Math.abs(arms.l.fist!.tip) + Math.abs(arms.l.fist!.spin)).toBeGreaterThan(0.1);
   });
 
   it('fingers a rig bends sideways are levelled round the handle, not left hanging down it', () => {

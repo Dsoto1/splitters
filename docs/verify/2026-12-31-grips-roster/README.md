@@ -27,6 +27,29 @@ Looks whose wrist bends more than 70 degrees (in brackets: more than 60), of 246
 The worst was the Axolotl with the Submachine Gun, 110 degrees; now 43. No arm is too short for its handle and no elbow
 bends the wrong way, before or after. The bare rifle's hold is not touched.
 
+## Cost and steadiness
+
+The fist's turn is kept on the arm from pose to pose and eased (`fistArm`, `easeTurn`), so the arm is solved once a pose, as
+before. A pose's after-clip work on the Axolotl and Dale, before and after (best of three runs, 1,500 poses each; memory
+thrown away a pose):
+
+| | Submachine Gun, time | memory | bare rifle, time | memory |
+| --- | --- | --- | --- | --- |
+| Axolotl | 182 to 192 us | 63 to 67 KB | 174 to 162 us | 49 to 50 KB |
+| Dale | 174 to 186 us | 68 to 71 KB | 148 to 146 us | 45 to 45 KB |
+
+(The first version threw away 79 and 81 KB with the Submachine Gun. Time varies by some 10 % between runs.)
+
+Six bent looks with the Submachine Gun through standing, walking, strafing, running, sprinting, crouching and looking up and
+down, every frame at 60 a second, seen by others and as own full body. A square fist never turned on the gun. The first
+version turned up to 17 degrees on it in one frame; now 1.6 at most. A fast look up and down moves the hand 6.2 degrees a
+frame by itself and 7.3 with the fist's turn. While it catches up in such a look a wrist can be bent past 70 for a moment
+(95 on the worst, 120 before). A second after a pose no look is over 70 with the Submachine Gun or the Titan Grip.
+
+A reload, Axolotl with the Submachine Gun: the hand leaves and comes back in the same frames as before.
+
+![A reload, before and after](reload.jpg)
+
 ## Left as they are
 
 - Brickman, Wind-up Bot, Zen Capybara: hands that can't close (blocks, a boxing glove, a paw). They cover the handle.
