@@ -1,0 +1,12 @@
+{"map":"bunker_cross","seed":1,"bots":3,"wave":2,"min":5,"ended":false,"raised":45,"lost":2,"reached":44,"dormant":0,"ms":1.18,"who":[{"role":"zombie","wave":1,"up":50.983333333333334,"from":[42,4,-8.2],"at":[33.2,0,6.1],"player":[24,0,-24],"d":31,"walked":88,"dormant":0,"goal":false,"sawEver":false,"tgt":0},{"role":"zombie","wave":1,"up":38.983333333333334,"from":[48.4,4,-2.7],"at":[35.1,0,5.2],"player":[24,0,-24],"d":31,"walked":89,"dormant":0,"goal":false,"sawEver":false,"tgt":0}]}
+{"map":"bunker_cross","seed":2,"bots":3,"wave":2,"min":5,"ended":false,"raised":43,"lost":0,"reached":41,"dormant":0,"ms":1.62,"who":[]}
+{"map":"canyon","seed":1,"bots":3,"wave":2,"min":5,"ended":false,"raised":43,"lost":0,"reached":34,"dormant":0,"ms":1.95,"who":[]}
+{"map":"canyon","seed":2,"bots":3,"wave":3,"min":5,"ended":false,"raised":75,"lost":0,"reached":62,"dormant":0,"ms":1.61,"who":[]}
+{"map":"crossroads","seed":1,"bots":3,"wave":2,"min":5,"ended":false,"raised":43,"lost":0,"reached":40,"dormant":0,"ms":1.1,"who":[]}
+{"map":"crossroads","seed":2,"bots":3,"wave":2,"min":5,"ended":false,"raised":43,"lost":0,"reached":41,"dormant":0,"ms":0.87,"who":[]}
+{"map":"frost_basin","seed":1,"bots":3,"wave":2,"min":5,"ended":false,"raised":43,"lost":0,"reached":43,"dormant":0.09,"ms":2.75,"who":[]}
+{"map":"frost_basin","seed":2,"bots":3,"wave":2,"min":5,"ended":false,"raised":43,"lost":0,"reached":41,"dormant":0.04,"ms":2,"who":[]}
+{"map":"halcyon_station","seed":1,"bots":3,"wave":3,"min":5,"ended":false,"raised":73,"lost":0,"reached":73,"dormant":0,"ms":1.69,"who":[]}
+{"map":"halcyon_station","seed":2,"bots":3,"wave":2,"min":5,"ended":false,"raised":43,"lost":0,"reached":43,"dormant":0,"ms":0.79,"who":[]}
+{"map":"sandgate","seed":1,"bots":3,"wave":3,"min":5,"ended":false,"raised":74,"lost":0,"reached":65,"dormant":0,"ms":1.34,"who":[]}
+{"map":"sandgate","seed":2,"bots":3,"wave":3,"min":5,"ended":false,"raised":71,"lost":0,"reached":70,"dormant":0,"ms":1.7,"who":[]}

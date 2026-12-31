@@ -1,0 +1,30 @@
+// @ts-nocheck
+import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
+import { it, beforeAll } from 'vitest';
+import { CORE_BOT_PROFILES, DEFAULT_RULES, HORDE_MAPS, TICK_RATE, initPhysics, loadMap, horizontalDistance } from '../src/index.ts';
+import { Match, initNavigation } from '../src/match.ts';
+beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
+const E = process.env, S = '/tmp/claude-0/s/760057505053/scratchpad/lost/';
+const tag = E.TAG ?? 'now', maps = (E.MAPS ?? HORDE_MAPS.join(',')).split(','), seeds = (E.SEEDS ?? '1,2').split(',').map(Number), bots = (E.BOTS ?? '1,4').split(',').map(Number), kind = E.KIND ?? 'soldiers', MAX = Number(E.MAX ?? 300);
+for (const map of maps) it(map, () => {
+  const file = `${S}${tag}-${map}.jsonl`; writeFileSync(file, '');
+  const r = loadMap(readFileSync(new URL(`../../../maps/${map}.json`, import.meta.url), 'utf8')); if (!r.ok) throw new Error(map);
+  for (const seed of seeds) for (const nb of bots) {
+    const m = new Match(r.map, { ...DEFAULT_RULES['core.zombies'], ...(kind === 'zombies' ? {} : { enemies: kind }) }, seed);
+    for (let i = 0; i < nb; i++) m.addBot(`Bot ${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]);
+    if (E.HUMAN) m.addHuman('Ann').invulnerable = true;
+    const seen = new Map(); let raised = 0, lost = [], reached = 0, t0 = performance.now(), ticks = 0, dorm = 0, all = 0;
+    const host = m.zombies.host, take = host.takeAway;
+    host.takeAway = (id) => { const s = seen.get(id), c = m.npcs.get(id); const ps = m.combatants().filter((p) => p.alive); const p = ps.sort((a, b) => horizontalDistance(a.move.pos, c.move.pos) - horizontalDistance(b.move.pos, c.move.pos))[0];
+      const at = { ...c.move.pos }, tr = s.trail.slice(-30); let walked = 0; for (let i = 1; i < tr.length; i++) walked += horizontalDistance(tr[i], tr[i - 1]);
+      lost.push({ role: c.npc.role, wave: m.zombies.wave, up: ticks / 60 - s.t, from: [s.from.x, s.from.y, s.from.z].map((v) => +v.toFixed(1)), at: [at.x, at.y, at.z].map((v) => +v.toFixed(1)), player: [p.move.pos.x, p.move.pos.y, p.move.pos.z].map((v) => +v.toFixed(1)), d: +horizontalDistance(p.move.pos, at).toFixed(0), walked: +walked.toFixed(0), dormant: +(s.d.slice(-30).filter(Boolean).length / 30).toFixed(2), goal: s.goal, sawEver: !!c.bot.lastSeen, tgt: s.tgt, log: s.log }); take(id); };
+    while (ticks < MAX * TICK_RATE) {
+      const ev = m.step(); ticks++;
+      if (ticks % 60 === 0) { const ps = m.combatants().filter((p) => p.alive);
+        for (const c of m.npcs.values()) if (c.alive) { let s = seen.get(c.slot); if (!s) { raised++; seen.set(c.slot, (s = { from: { ...c.move.pos }, t: ticks / 60, trail: [], d: [], tgt: 0 })); }
+          const d = Math.min(...ps.map((p) => horizontalDistance(p.move.pos, c.move.pos))); const sleep = c.npc.role !== 'zombie' && !c.bot.lastSeen && d >= 70; all++; if (sleep) dorm++; s.d.push(sleep); if (E.TRACE) { const np = ps.sort((a, b) => horizontalDistance(a.move.pos, c.move.pos) - horizontalDistance(b.move.pos, c.move.pos))[0]; const path = np && m.nav.findPath(c.move.pos, np.move.pos); (s.log ??= []).push([ticks / 60, ...[c.move.pos.x, c.move.pos.y, c.move.pos.z].map((v) => +v.toFixed(0)), '|', ...(np ? [np.move.pos.x, np.move.pos.y, np.move.pos.z].map((v) => +v.toFixed(0)) : []), 'near', +(m.zombies.alive.get(c.slot)?.near ?? 0).toFixed(0), 'path', path ? +path.reduce((n, q, i) => n + (i ? Math.hypot(q.x - path[i-1].x, q.y - path[i-1].y, q.z - path[i-1].z) : 0), 0).toFixed(0) : null, c.bot.lastSeen ? 'sees' : '', c.bot.activity ?? c.bot.state ?? ''].join(' ')); } s.trail.push({ ...c.move.pos }); if (c.bot.lastSeen) s.tgt++; s.goal = !!m.encounters.goalFor(c.slot); if (d < 16 && !s.r) { s.r = 1; reached++; } } }
+      if (ev.some((e) => e.e === 'round_end')) break;
+    }
+    appendFileSync(file, JSON.stringify({ map, seed, bots: nb, wave: m.zombies.wave, min: +(ticks / 3600).toFixed(1), ended: ticks < MAX * TICK_RATE, raised, lost: lost.length, reached, dormant: +(dorm / Math.max(1, all)).toFixed(2), ms: +((performance.now() - t0) / ticks).toFixed(2), who: lost }) + '\n');
+  }
+}, 900000);

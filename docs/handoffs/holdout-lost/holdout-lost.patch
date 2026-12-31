@@ -1,0 +1,182 @@
+diff --git a/packages/shared/src/sim/match.ts b/packages/shared/src/sim/match.ts
+index 9d0203ea07..722569027b 100644
+--- a/packages/shared/src/sim/match.ts
++++ b/packages/shared/src/sim/match.ts
+@@ -1032,6 +1032,8 @@ function* carriedDefs(c: { weapons: Map<number, { def: WeaponDefinition }> }): I
+ 
+ /** How long a page's word on its hands holds (it says one every second: sim/inputs.ts `sp`); after that the view counts. */
+ const HAND_SAID_TICKS = 5 * TICK_RATE;
++/** A wave's soldier that fired this lately is in a fight, not lost (ZombieHost.fighting). */
++const SOLDIER_FIGHT_TICKS = 5 * TICK_RATE;
+ 
+ export class Match {
+   readonly geometry: WorldBox[];
+@@ -1723,6 +1725,10 @@ export class Match {
+           return id;
+         },
+         zombieAt: (id) => this.waveNpcAt(id),
++        fighting: (id) => {
++          const c = this.npcs.get(id);
++          return !!c && this.waveSoldier(c) && match.tick - (this.lastShot.get(id) ?? -Infinity) < SOLDIER_FIGHT_TICKS;
++        },
+         takeAway: (id) => this.removeNpc(id),
+         revive: (slot) => {
+           const c = this.slots[slot];
+@@ -3666,9 +3672,9 @@ export class Match {
+       const aware = this.mode && !c.npc ? this.mode.botAwareness(c) : Infinity;
+       const npc = c.npc;
+       // Dormant NPCs (no enemy within earshot of the squad's area) skip thinking entirely.
+-      // Zombies always know where the living are.
++      // Zombies always know where the living are, and a wave's soldiers come for them from wherever they rose.
+       const shambler = npc?.role === 'zombie';
+-      if (npc && !shambler && c.alive && !c.bot.lastSeen && !this.encounters.roaming(c.slot) && !hostiles.some((o) => horizontalDistance(o.move.pos, c.move.pos) < 70)) {
++      if (npc && !shambler && !this.waveSoldier(c) && c.alive && !c.bot.lastSeen && !this.encounters.roaming(c.slot) && !hostiles.some((o) => horizontalDistance(o.move.pos, c.move.pos) < 70)) {
+         c.queue.push({ seq: c.lastSeq + 1, forward: 0, right: 0, yaw: c.yaw, pitch: c.pitch, buttons: 0 });
+         continue;
+       }
+@@ -3984,7 +3990,7 @@ export class Match {
+ 
+   private botGoalOf(c: Combatant, hostiles: Combatant[], zombies: boolean, coop: boolean): { pos: Vec3; radius: number } | null {
+     const npc = c.npc;
+-    if (npc) return npc.role === 'zombie' ? this.nearestGoal(c, hostiles, 1.5) : this.encounters.goalFor(c.slot);
++    if (npc) return npc.role === 'zombie' ? this.nearestGoal(c, hostiles, 1.5) : this.waveSoldier(c) ? this.waveOrder(c, hostiles) : this.encounters.goalFor(c.slot);
+     // Fireteams: a squad member does what its squad was told (its leader's order, following its leader), unless it
+     // carries the objective (a flag, the bomb: what keeps a carrier out of vehicles), which it takes where it goes.
+     const told = this.fireteamGoal(c);
+@@ -4295,6 +4301,23 @@ export class Match {
+     return best ? { pos: best, radius } : null;
+   }
+ 
++  /**
++   * A soldier of a wave (sim/holdout.ts): nobody's squad, so the encounters have no orders for it. Without any it roamed
++   * between the starts, or slept with nobody within 70 m, until it was taken for lost (HOLDOUT-LOST).
++   */
++  private waveSoldier(c: Combatant): boolean {
++    return !!this.zombies && !!c.npc && c.npc.role !== 'zombie' && this.encounters.encounterOf(c.slot) === undefined;
++  }
++
++  /**
++   * Where it goes: for the nearest of the players, whatever it hears on the way (OrderGoal.push), until it has one in its
++   * sights; then it fights as its role does.
++   */
++  private waveOrder(c: Combatant, hostiles: Combatant[]): OrderGoal | null {
++    const g = this.nearestGoal(c, hostiles, 2);
++    return g && c.bot!.target === null ? { ...g, push: true } : g;
++  }
++
+   /** Zombies: Player Bots stay with the humans and let the horde come to them; alone, they go hunting. */
+   private holdOutGoal(c: Combatant, hostiles: Combatant[]): { pos: Vec3; radius: number } | null {
+     const human = this.nearestGoal(c, this.combatants().filter((o) => o.kind === 'human' && o.alive), 5);
+diff --git a/packages/shared/src/sim/zombies.ts b/packages/shared/src/sim/zombies.ts
+index 4a3fb54e44..6a0daf1df2 100644
+--- a/packages/shared/src/sim/zombies.ts
++++ b/packages/shared/src/sim/zombies.ts
+@@ -28,6 +28,11 @@ export interface ZombieHost {
+   cleared?(wave: number): void;
+   /** Where a living zombie is; null once it is down. */
+   zombieAt(id: number): Vec3 | null;
++  /**
++   * Is it in a fight (a soldier who fired a moment ago)? It trades shots from cover and comes no nearer, but it isn't
++   * lost. Zombies have to come close: never.
++   */
++  fighting?(id: number): boolean;
+   /** Take one that got lost off the field, with no kill for anybody. */
+   takeAway(id: number): void;
+   /** Bring a fallen player back. */
+@@ -48,8 +53,9 @@ const SPAWN_REACH = 70;
+ /** Further up or down than this, a player isn't on their floor: near is no longer with them. */
+ const SAME_FLOOR = 2.5;
+ /**
+- * One that comes no nearer to anybody for this long, out of everybody's sight and further than SPAWN_CLEAR (or a floor
+- * up or down), is lost (stuck, or on ground it can't leave): it rises again elsewhere, so a wave can always be beaten.
++ * One that comes no nearer to anybody for this long and isn't in a fight (soldiers: ZombieHost.fighting), out of
++ * everybody's sight and further than SPAWN_CLEAR (or a floor up or down), is lost (stuck, or on ground it can't leave):
++ * it rises again elsewhere, so a wave can always be beaten.
+  */
+ export const ZOMBIE_LOST_SECONDS = 30;
+ /** After a change of host in a wave, the first of those left rises this much later (s): everyone has time to reconnect. */
+@@ -202,7 +208,7 @@ export class ZombieSurvival {
+       const at = this.host.zombieAt(id)!;
+       const near = nearest(players, at);
+       const by = players.some((p) => horizontalDistance(p.pos, at) < SPAWN_CLEAR && Math.abs(p.pos.y - at.y) < SAME_FLOOR);
+-      if (near < z.near - 1 || by) Object.assign(z, { near: Math.min(z.near, near), since: tick });
++      if (near < z.near - 1 || by || this.host.fighting?.(id)) Object.assign(z, { near: Math.min(z.near, near), since: tick });
+       if (tick - z.since < ZOMBIE_LOST_SECONDS * TICK_RATE) continue;
+       if (this.inSight(players, at)) Object.assign(z, { near, since: tick });
+       else {
+diff --git a/packages/shared/test/holdout.test.ts b/packages/shared/test/holdout.test.ts
+index aa7fdf690c..3ec3bd5ff6 100644
+--- a/packages/shared/test/holdout.test.ts
++++ b/packages/shared/test/holdout.test.ts
+@@ -1,6 +1,6 @@
+ import { readFileSync } from 'node:fs';
+ import { beforeAll, describe, expect, it } from 'vitest';
+-import { CORE_BOT_PROFILES, DEFAULT_RULES, MIXED_SOLDIERS_MAX, TICK_RATE, WAVE_KINDS, hordeInWave, hordeToughness, initPhysics, loadMap, waveEnemies, waveToughness, zombieToughness, zombiesInWave, type MatchRules } from '../src/index.ts';
++import { CORE_BOT_PROFILES, DEFAULT_RULES, MIXED_SOLDIERS_MAX, TICK_RATE, WAVE_KINDS, ZOMBIE_LOST_SECONDS, ZombieSurvival, hordeInWave, hordeToughness, initPhysics, loadMap, waveEnemies, waveToughness, zombieToughness, zombiesInWave, type MatchRules } from '../src/index.ts';
+ import { Match, initNavigation } from '../src/match.ts';
+ 
+ beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
+@@ -71,4 +71,63 @@ describe('holdout', () => {
+     expect([...roles].some((r) => r !== 'zombie')).toBe(true);
+     expect(roles).not.toContain('heavy');
+   }, 120_000);
++
++  it('a soldier who rises far from everybody comes for the players, by itself and past any noise', () => {
++    const r = loadMap(readFileSync(new URL('../../../maps/crossroads.json', import.meta.url), 'utf8'));
++    if (!r.ok) throw new Error('crossroads did not load');
++    const m = new Match(r.map, { ...ZOMBIES, enemies: 'soldiers' }, 1);
++    const ann = m.addHuman('Ann')!;
++    ann.invulnerable = true;
++    let one = m.actors().find((c) => c.npc);
++    for (let t = 0; t < 20 * TICK_RATE && !one; t++) {
++      m.step();
++      one = m.actors().find((c) => c.npc);
++    }
++    const off = (p: { x: number; z: number }) => Math.hypot(p.x - ann.move.pos.x, p.z - ann.move.pos.z);
++    // Further than anybody's earshot (70 m), where it used to stand still, and nothing seen yet.
++    const places = m.nav.mainPlaces();
++    ann.move = { pos: { ...places.reduce((a, b) => (b.x + b.z < a.x + a.z ? b : a)) }, velY: 0, grounded: true };
++    const far = places.reduce((a, b) => (off(b) > off(a) ? b : a));
++    expect(off(far)).toBeGreaterThan(72);
++    one!.move = { pos: { ...far }, velY: 0, grounded: true };
++    const from = off(far);
++    let nearest = from;
++    for (let t = 0; t < 25 * TICK_RATE && one!.alive; t++) {
++      m.step();
++      nearest = Math.min(nearest, off(one!.move.pos));
++    }
++    expect(nearest).toBeLessThan(from - 30);
++  }, 120_000);
++
++  it('who comes no nearer for long is lost and rises again, but not while it is in a fight', () => {
++    const gone: number[] = [];
++    let tick = 0;
++    let fires = true;
++    const me = { slot: 0, alive: true, pos: { x: 0, y: 0, z: 0 }, eye: { x: 0, y: 1.6, z: 0 }, bot: false };
++    const waves = new ZombieSurvival({
++      get tick() {
++        return tick;
++      },
++      players: () => [me],
++      spawnSpots: () => [{ x: 30, y: 0, z: 0 }],
++      inPlay: () => true,
++      sees: () => false,
++      spawnZombie: () => 7,
++      zombieAt: () => ({ x: 30, y: 0, z: 0 }),
++      fighting: () => fires,
++      takeAway: (id) => void gone.push(id),
++      revive: () => {},
++      emit: () => {},
++      defeat: () => {},
++      random: () => 0,
++    });
++    const play = (seconds: number) => {
++      for (let t = 0; t < seconds * TICK_RATE; t++, tick++) waves.step();
++    };
++    play(60);
++    expect(gone).toEqual([]);
++    fires = false;
++    play(ZOMBIE_LOST_SECONDS + 2);
++    expect(gone.length).toBeGreaterThan(0);
++  });
+ });

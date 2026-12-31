@@ -1,0 +1,12 @@
+{"map":"bunker_cross","seed":1,"bots":3,"wave":2,"min":5,"ended":false,"raised":45,"lost":2,"reached":44,"dormant":0,"ms":1.24,"who":[{"role":"zombie","wave":1,"up":50.983333333333334,"from":[42,4,-8.2],"at":[33.2,0,6.1],"player":[24,0,-24],"d":31,"walked":88,"dormant":0,"goal":false,"sawEver":false,"tgt":0},{"role":"zombie","wave":1,"up":38.983333333333334,"from":[48.4,4,-2.7],"at":[35.1,0,5.2],"player":[24,0,-24],"d":31,"walked":89,"dormant":0,"goal":false,"sawEver":false,"tgt":0}]}
+{"map":"bunker_cross","seed":2,"bots":3,"wave":2,"min":5,"ended":false,"raised":43,"lost":0,"reached":41,"dormant":0,"ms":1.79,"who":[]}
+{"map":"canyon","seed":1,"bots":3,"wave":3,"min":5,"ended":false,"raised":75,"lost":0,"reached":56,"dormant":0,"ms":1.99,"who":[]}
+{"map":"canyon","seed":2,"bots":3,"wave":3,"min":5,"ended":false,"raised":75,"lost":0,"reached":64,"dormant":0,"ms":2.02,"who":[]}
+{"map":"crossroads","seed":1,"bots":3,"wave":2,"min":5,"ended":false,"raised":43,"lost":0,"reached":40,"dormant":0,"ms":0.77,"who":[]}
+{"map":"crossroads","seed":2,"bots":3,"wave":2,"min":5,"ended":false,"raised":43,"lost":0,"reached":40,"dormant":0,"ms":1.03,"who":[]}
+{"map":"frost_basin","seed":1,"bots":3,"wave":2,"min":5,"ended":false,"raised":43,"lost":0,"reached":43,"dormant":0.06,"ms":2.83,"who":[]}
+{"map":"frost_basin","seed":2,"bots":3,"wave":2,"min":5,"ended":false,"raised":43,"lost":0,"reached":41,"dormant":0.04,"ms":2.08,"who":[]}
+{"map":"halcyon_station","seed":1,"bots":3,"wave":3,"min":5,"ended":false,"raised":72,"lost":1,"reached":72,"dormant":0,"ms":1.99,"who":[{"role":"sniper","wave":3,"up":36.98333333333332,"from":[-14.2,0,0.7],"at":[-5.5,0,-11],"player":[17,0,-8.5],"d":23,"walked":28,"dormant":0,"goal":false,"sawEver":true,"tgt":29}]}
+{"map":"halcyon_station","seed":2,"bots":3,"wave":3,"min":5,"ended":false,"raised":73,"lost":0,"reached":73,"dormant":0,"ms":1.41,"who":[]}
+{"map":"sandgate","seed":1,"bots":3,"wave":3,"min":5,"ended":false,"raised":76,"lost":1,"reached":72,"dormant":0,"ms":1.59,"who":[{"role":"trooper","wave":3,"up":44.98333333333335,"from":[24.9,0,64.9],"at":[37.7,0,21.4],"player":[42,0,-2],"d":24,"walked":47,"dormant":0,"goal":false,"sawEver":true,"tgt":35}]}
+{"map":"sandgate","seed":2,"bots":3,"wave":3,"min":5,"ended":false,"raised":71,"lost":0,"reached":70,"dormant":0,"ms":1.76,"who":[]}
