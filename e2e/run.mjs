@@ -2840,7 +2840,7 @@ async function editorTourChecks(browser) {
   await frames(page, 3);
   await clickAt(14, 0, 0.3);
   t = await tour();
-  check(t.step === 'spawn' && t.lit.includes('ed-entities-btn') && (await page.evaluate(() => (window.__editor.doc.setPieceDefs ?? []).some((d) => Object.values(d.building?.storeys[0]?.edges ?? {}).includes('door')))), `a door in its south wall moves on to the spawn, the Gameplay tab lit (${JSON.stringify(t)})`);
+  check(t.step === 'spawn' && t.lit.includes('ed-entities-btn') && (await page.evaluate(() => (window.__editor.doc.setPieceDefs ?? []).some((d) => Object.values(d.building?.storeys[0]?.edges ?? {}).some((v) => (v.style ?? v) === 'door')))), `a door in its south wall moves on to the spawn, the Gameplay tab lit (${JSON.stringify(t)})`);
   await shot('tour-4-spawn-mode');
   await page.click('#ed-modes [data-ws="entities"]');
   await frames(page, 2);
