@@ -7773,6 +7773,18 @@ async function editorshellFlow(browser) {
     return { spawns, first, two, back: line() };
   });
   check(auto.first.value === 'auto' && (auto.spawns >= 2 ? /you and 3 bots \(Auto\)/ : /you alone \(Auto: the map has/).test(auto.first.line) && /you and 2 bots, skill/.test(auto.two) && auto.back === auto.first.line, `Play test's bots are on Auto, saying who plays; a number is used as it is (${JSON.stringify(auto)})`);
+  // Its size: Recommended, or Custom size for the next test alone (CUSTOM-SIZE); the way back is Recommended.
+  const sizeNow = () => page.evaluate(() => ({ custom: document.getElementById('ed-size-custom').getAttribute('aria-pressed') === 'true', count: !document.getElementById('ed-size-row').hidden, n: document.getElementById('ed-size-n').value, line: document.getElementById('ed-play-line').textContent }));
+  const mapWas = await page.evaluate(() => JSON.stringify(window.__editor.doc));
+  await page.click('#ed-size-custom');
+  await page.fill('#ed-size-n', '9');
+  await page.press('#ed-size-n', 'Enter');
+  await page.click('#ed-size-plus');
+  const sized = { set: await sizeNow() };
+  await page.click('#ed-size-rec');
+  sized.back = await sizeNow();
+  sized.map = (await page.evaluate(() => JSON.stringify(window.__editor.doc))) === mapWas;
+  check(sized.set.custom && sized.set.count && sized.set.n === '10' && /10 players, you \+ 9 bots.*For the next test only/.test(sized.set.line) && !sized.back.custom && !sized.back.count && sized.back.line === auto.first.line && sized.map, `Custom size sets the next Play test's players and says the total, Recommended goes back, the map is as it was (${JSON.stringify(sized)})`);
   await page.keyboard.press('Escape');
   const playClosed = await page.evaluate(() => document.getElementById('ed-play-menu').hidden);
   check(play.open && play.bots && play.skill && playClosed, `Play test's ▾ holds the bots and their skill, Esc closes it (${JSON.stringify(play)}, closed ${playClosed})`);
@@ -18024,6 +18036,13 @@ async function setupLimitsFlow(browser) {
   await page.evaluate(() => document.getElementById('arcade-team-count-plus').click());
   const three = await page.evaluate(() => JSON.parse(localStorage.getItem('cs.arcade')).teams?.join());
   check(perTeam.teams === '5,5' && perTeam.on === null && perTeam.per === '5' && three === '5,5,5', `the Per team stepper sets every team's size and Teams adds one at that size (${JSON.stringify({ perTeam, three })})`);
+  // Recommended and Custom size: three teams of five are a size of your own; Recommended is the map's own again, and the total says who plays.
+  const sizing = () => page.evaluate(() => ({ total: document.getElementById('setup-total').textContent, own: document.getElementById('setup-size-custom').getAttribute('aria-pressed') === 'true', teams: window.__front.setup.teams?.join() ?? null }));
+  const ownSize = await sizing();
+  await page.evaluate(() => document.getElementById('setup-size-recommended').click());
+  const again = { ...(await sizing()), pick: await page.evaluate(() => !!document.querySelector('#setup-sizes .size-chip.pick.on')) };
+  check(ownSize.own && ownSize.total === '15 players · 14 bots' && !again.own && again.pick && again.teams === null, `Match Setup says the real total; Recommended brings the map's own size back (${JSON.stringify({ ownSize, again })})`);
+  await preset('32v32');
   await preset('pick');
   const twelve = await read();
   await preset('32v32');

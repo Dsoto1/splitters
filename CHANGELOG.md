@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Match Setup: "Recommended" and "Custom size" stand beside the players, with the real total of people and bots; Recommended brings the map's own size back.
+- MapMaker: Play Test's ▾ menu has "Custom size", so many per team or in all, up to what your device runs, for the next test only. Your map keeps its numbers.
 - MapMaker: a building's Dome roof is round, of tilted panels; before, it was a heap of stepped stars. Domes you saved stay as they are until you next edit their building.
 - St. Jasper's: fourteen blocks no longer draw an end nobody sees in the joint to their neighbour.
 - MapMaker: ▶ beside Ambience and Indoors in Map settings lets you hear the one chosen; MapMaker's music goes quiet meanwhile.
