@@ -37,7 +37,7 @@ one tick has no true size.
 - Bottoming out, share of the ticks on the kerbs: Gun Buggy 8 %, Supply Buggy 15 %, Rover 7 %, Truck 12 %; Troop Buggy 6 %.
 - All stay on their line (5 cm at most in the Canyon; Troop Buggy 51 cm), keep their speed, and take no damage.
 
-So the kerbs are the worst: 10 to 11 times the yardstick at the driver's eye, on rough ground 4 to 5 times.
+So the kerbs are the worst: 10 to 12 times the yardstick at the driver's eye (largest values), on rough ground 4 to 6 times.
 
 ## Two cures, both tried roughly on the bench only
 
@@ -53,7 +53,7 @@ Body, largest / 95th percentile:
 | Armored Rover | 47 / 22 | 153 / 35 | 12 / 10 | 19 / 10 | 64 / 43 | 213 / 35 |
 | Troop Truck | 57 / 32 | 133 / 41 | 16 / 13 | 22 / 12 | 256 / 51 | 252 / 44 |
 
-B is as good as A on rough ground. On kerbs and landings it is about 2 to 3 times better than today, and not yet as good as A: what
+B is as good as A on rough ground. On kerbs and landings it is 2 to 3.5 times better than today (largest values), and not yet as good as A: what
 is left comes from the body hitting its largest tilt and the springs' end stop, which progressive springs should soften (not tried).
 
 What each does to the driving (B changes none of it):
