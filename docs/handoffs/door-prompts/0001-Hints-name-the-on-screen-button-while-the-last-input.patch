@@ -1,0 +1,303 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 01:32:31 +0000
+Subject: [PATCH 1/2] Hints name the on-screen button while the last input was
+ the touch screen
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
+---
+ CHANGELOG.md                            |  1 +
+ docs/CONTROLS.md                        |  3 +-
+ packages/client/src/game/keyBindings.ts | 26 ++++++++----
+ packages/client/src/game/rouletteHud.ts |  6 +--
+ packages/client/src/game/session.ts     |  9 ++--
+ packages/client/src/inputMode.ts        | 24 +++++++++++
+ packages/client/src/style.css           |  2 +
+ packages/client/test/hintKey.test.ts    | 55 +++++++++++++++++++++++++
+ 8 files changed, 110 insertions(+), 16 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index c5866f8bcb..8ec6b7ca85 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
+ made only on a commit that passed CI on a check branch.
+ 
+ ## Unreleased
++- Phones and tablets: the hints in a match name the button on the screen (USE, Jump, Throw) while you play by touch; a tablet's keyboard or controller gets its own keys back as soon as you use it.
+ - Characters: Historical is now Icons of History (the 20 real people, oldest first) and Warriors of Time (24); every section says how many you have unlocked, with Unlocked only, Recently unlocked and Random favourite, and Billy and Suzy FunFun lead to each other.
+ - Match Setup: Deathmatch and Elimination each offer Free-for-All and Teams on one line, and changing the layout keeps you in the same game. Last Man Standing is now listed as Elimination, Free-for-All.
+ - St. Jasper's Military Academy: at Aldergrove Hall's north arch the deep slot beside the stair is closed by a wall, and the pale stones of the arch sit without gaps.
+diff --git a/docs/CONTROLS.md b/docs/CONTROLS.md
+index f6fed12f6a..2898961629 100644
+--- a/docs/CONTROLS.md
++++ b/docs/CONTROLS.md
+@@ -89,7 +89,8 @@ sensitivity, through the same zoom scaling) and **Stick dead zone** 0.05-0.3 (de
+ sensitivity, which no longer moves the stick. Invert look applies to the stick too.
+ 
+ **Hints follow the last input**: after a controller press, the HUD's use prompt ("RB Drive the Troop Buggy"), vehicle hints, tips and
+-tutorial read the pad's button (`hintKey`, `PAD_HINTS` in `keyBindings.ts`; actions without a button show their key). The weapon
++tutorial read the pad's button (`hintKey`, `PAD_HINTS` in `keyBindings.ts`; actions without a button show their key). On a touch screen, while a finger was used last, they name
++the on-screen button (`TOUCH_HINTS`, `touchHints`); a key, a mouse or a controller takes them over as it is used. The weapon
+ panel's own hints (fire mode, planting a shield) show no key where the controller has no button, and in split screen each
+ view's go by that player's controller (`Hud.keyOf`).
+ 
+diff --git a/packages/client/src/game/keyBindings.ts b/packages/client/src/game/keyBindings.ts
+index fbdce86c2c..905aae1fb9 100644
+--- a/packages/client/src/game/keyBindings.ts
++++ b/packages/client/src/game/keyBindings.ts
+@@ -1,5 +1,5 @@
+ import { keysShape } from '@tiletrigger/shared';
+-import { hintMode } from '../inputMode.ts';
++import { fingerLast, hintMode } from '../inputMode.ts';
+ import { isTouchDevice } from '../touchDevice.ts';
+ 
+ /**
+@@ -374,19 +374,29 @@ export const PAD_HINTS: Readonly<Record<string, string>> = {
+ };
+ 
+ /**
+- * What an in-game hint shows the first player for an action: the controller's button when their last input was a
+- * controller, else its key (inputMode.ts `hintMode`: another player's controller doesn't count).
++ * The on-screen buttons by the words on them (touchControls.ts); an action not here has none. The pad's middle is Jump,
++ * in a vehicle too.
++ */
++const TOUCH_HINTS: Readonly<Record<string, string>> = {
++  use: 'Use', jump: 'Jump', vehicleUp: 'Jump', fire: 'Fire', aim: 'Aim', reload: 'Reload', throw: 'Throw', melee: 'Melee', dodge: 'Dodge', ping: 'Ping', joinGame: 'Join', specCamera: 'Camera', specPrev: '◀', specNext: '▶',
++  forward: 'Pad up', back: 'Pad down', left: 'Pad left', right: 'Pad right',
++};
++
++/** Whether hints name the on-screen buttons: there are some, and a finger was used last (a tablet's keyboard, mouse or controller takes them over as it is used). */
++export const touchHints = (): boolean => isTouchDevice() && fingerLast();
++
++/**
++ * What an in-game hint shows the first player for an action: the button on the screen while they play by touch, the
++ * controller's when their last input was a controller, else its key (inputMode.ts `hintMode`: another player's controller
++ * doesn't count).
+  */
+ export function hintKey(action: string, b: Bindings = bindings()): string {
+-  return (hintMode() === 'pad' && PAD_HINTS[action]) || keyFor(action, b);
++  return (touchHints() ? TOUCH_HINTS[action] : hintMode() === 'pad' && PAD_HINTS[action]) || keyFor(action, b);
+ }
+ 
+-/** The on-screen buttons (touchControls.ts), for the readouts below. */
+-const TOUCH_HINTS: Readonly<Record<string, string>> = { aim: 'Aim', reload: 'Reload', throw: 'Throw' };
+-
+ /** The same for a readout that stands there all the time: '' for a controller or a touch screen without a button for it (a key would be no use). */
+ export function ownKey(action: string): string {
+-  return hintMode() === 'pad' ? (PAD_HINTS[action] ?? '') : isTouchDevice() ? (TOUCH_HINTS[action] ?? '') : keyFor(action);
++  return hintMode() === 'pad' ? (PAD_HINTS[action] ?? '') : touchHints() ? (TOUCH_HINTS[action] ?? '') : keyFor(action);
+ }
+ 
+ /** Both keys of an action, "F · Left Alt". */
+diff --git a/packages/client/src/game/rouletteHud.ts b/packages/client/src/game/rouletteHud.ts
+index ff07233b29..4c3788e8c2 100644
+--- a/packages/client/src/game/rouletteHud.ts
++++ b/packages/client/src/game/rouletteHud.ts
+@@ -16,7 +16,7 @@ import {
+   type RoulettePrivate,
+ } from '@tiletrigger/shared';
+ import type { Hud } from './hud.ts';
+-import { hintKey } from './keyBindings.ts';
++import { hintKey, touchHints } from './keyBindings.ts';
+ import type { InputState } from './input.ts';
+ import { reduceFlashing } from './reduceFlashing.ts';
+ import { CappedTimer } from './cappedTimer.ts';
+@@ -171,7 +171,7 @@ export class RouletteHud {
+       const key = `${look}|${tokens}|${chosen ? 1 : 0}`;
+       if (this.next.dataset.key !== key) {
+         this.next.dataset.key = key;
+-        this.next.innerHTML = `<small>${chosen ? 'You chose' : 'Next up'}</small><b>${escapeHtml(d.name)}</b><span>${escapeHtml(d.line)}</span>${tokens > 0 && !chosen ? `<button type="button" class="rl-reroll" id="rl-reroll">${escapeHtml(hintKey('reload'))}: reroll <small>(${tokens} ${tokens === 1 ? 'token' : 'tokens'})</small></button>` : ''}`;
++        this.next.innerHTML = `<small>${chosen ? 'You chose' : 'Next up'}</small><b>${escapeHtml(d.name)}</b><span>${escapeHtml(d.line)}</span>${tokens > 0 && !chosen ? `<button type="button" class="rl-reroll" id="rl-reroll">${touchHints() ? 'Reroll' : `${escapeHtml(hintKey('reload'))}: reroll`} <small>(${tokens} ${tokens === 1 ? 'token' : 'tokens'})</small></button>` : ''}`;
+         this.next.querySelector('button')?.addEventListener('click', () => this.input.chooseRoulette(ROULETTE_SAY_REROLL));
+       }
+       this.next.hidden = false;
+@@ -200,7 +200,7 @@ export class RouletteHud {
+       void this.portraitOf?.(look).then((src) => (img.src = src), () => undefined);
+       row.append(b);
+     });
+-    this.pick.append(row, Object.assign(document.createElement('p'), { textContent: `Press 1, 2 or 3 (or click)${tokens > 0 ? ` · ${hintKey('reload')}: reroll the three` : ''}. The first if you don't choose.` }));
++    this.pick.append(row, Object.assign(document.createElement('p'), { textContent: `${touchHints() ? 'Tap a card' : `Press 1, 2 or 3 (or click)${tokens > 0 ? ` · ${hintKey('reload')}: reroll the three` : ''}`}. The first if you don't choose.` }));
+     this.pick.hidden = false;
+   }
+ 
+diff --git a/packages/client/src/game/session.ts b/packages/client/src/game/session.ts
+index aa420f236e..27903e3f71 100644
+--- a/packages/client/src/game/session.ts
++++ b/packages/client/src/game/session.ts
+@@ -289,7 +289,7 @@ import { InputState, saveMousePrefs } from './input.ts';
+ import { saveSeatStickPrefs, type SeatStickPrefs } from './mousePrefs.ts';
+ import { loadGuests, newcomer, rememberSeatControls, rememberSeatPicks } from '../couchGuests.ts';
+ import { ASSIST_CONE, aimAssistChoice, aimAssistIn, aimAssistPull, onTargetCone, saveSeatAimAssist, stickSlowdown } from './aimAssist.ts';
+-import { CATEGORY_ACTIONS, hintKey } from './keyBindings.ts';
++import { CATEGORY_ACTIONS, hintKey, touchHints } from './keyBindings.ts';
+ 
+ import { TouchControls, type TouchContext } from './touchControls.ts';
+ import { CategoryWheel, WeaponWheel, wheelEntries } from './weaponWheel.ts';
+@@ -366,6 +366,7 @@ const weaponDef = (id: string) => CORE_WEAPONS[id];
+ 
+ /** The four move keys as a hint reads them ("WASD"). */
+ const moveKeys = (): string => {
++  if (touchHints()) return 'the pad';
+   const k = ['forward', 'left', 'back', 'right'].map((a) => hintKey(a));
+   return k.every((x) => x.length === 1) ? k.join('') : k.join('/');
+ };
+@@ -2303,7 +2304,7 @@ export class GameSession {
+     this.hideRecap();
+     this.specCam.reset();
+     if (on && this.local) this.local.alive = false;
+-    this.hud.showMessage(on ? `Spectating · ${hintKey('joinGame')} to join the game` : 'You joined the game', 3);
++    this.hud.showMessage(on ? `Spectating · ${touchHints() ? 'tap Join' : hintKey('joinGame')} to join the game` : 'You joined the game', 3);
+     this.drawSpectateButton();
+   }
+ 
+@@ -5386,7 +5387,7 @@ export class GameSession {
+     }
+     this.hud.setKillCam(null);
+     const list = followable(poses, this.slot, rule, (s) => this.hud.team(s)?.id, NPC_ID_BASE);
+-    const touch = isTouchDevice() && hintMode() !== 'pad';
++    const touch = touchHints();
+     const hint = (free: boolean) => watchHint({ free, more: list.length > 1, freeCam: rule.freeCam, joins: this.spectator, touch, key: hintKey, move: moveKeys() });
+     if (picks.toggle && rule.freeCam) {
+       const from = this.view.cameraPosition();
+@@ -5699,7 +5700,7 @@ export class GameSession {
+         const first = this.squadLed === null;
+         this.squadLed = ev.sq ?? null;
+         this.squadOrder = 'follow';
+-        if (first) this.hud.showMessage(`You lead a fireteam of ${ev.n ?? 0} · hold ${hintKey('quickMessage')} for orders`, 4);
++        if (first) this.hud.showMessage(`You lead a fireteam of ${ev.n ?? 0} · ${touchHints() ? 'tap Orders to command them' : `hold ${hintKey('quickMessage')} for orders`}`, 4);
+       } else if (ev.from === this.slot) this.squadLed = this.squadOrder = null;
+     } else if (ev.a === 'order' && kind) {
+       // (Spread out / Stay tight keeps the squad's order: only its spacing changes.)
+diff --git a/packages/client/src/inputMode.ts b/packages/client/src/inputMode.ts
+index 5924fa5d8d..da11989dd6 100644
+--- a/packages/client/src/inputMode.ts
++++ b/packages/client/src/inputMode.ts
+@@ -29,6 +29,8 @@ let polling = false;
+ const pads = new Map<number, { prev: boolean[]; held: DirRepeat }>();
+ /** The pad pressed or moved last (its index), or null: none yet. */
+ let lastPad: number | null = null;
++/** A finger was used last, not a key, a mouse or a controller (so it starts: a phone's page may never hear anything else). */
++let finger = true;
+ 
+ export function inputMode(): InputMode {
+   return mode;
+@@ -55,6 +57,15 @@ export function hintMode(): InputMode {
+   return hintModeFor(mode, firstPad);
+ }
+ 
++/**
++ * Whether the first player's in-game hints may name the buttons on the screen: a finger was used last. Only means
++ * something on a device that has those buttons (keyBindings.ts `touchHints`); a finger on the glass takes the hints back
++ * from a controller (`mode`), a key or a mouse takes them from the finger.
++ */
++export function fingerLast(): boolean {
++  return finger && hintMode() !== 'pad';
++}
++
+ function setMode(m: InputMode): void {
+   if (m === mode) return;
+   mode = m;
+@@ -148,6 +159,19 @@ export function installInputMode(): void {
+   window.addEventListener('keydown', kbm, { capture: true, passive: true });
+   // (Those keys alone: the keyboard on the screen sends the others too.)
+   window.addEventListener('keydown', (e) => /^(Tab|Arrow)/.test(e.key ?? '') && (document.documentElement.dataset.keys = ''), { capture: true, passive: true });
++  // Whose hand it was: a pointer says so (a tap's own late `mousedown` doesn't, and the on-screen controls hold it back).
++  // Typing in a field isn't playing: the keyboard on the screen sends keys too.
++  window.addEventListener(
++    'pointerdown',
++    (e) => {
++      if (e.pointerType !== 'touch' && e.pointerType !== 'mouse') return;
++      finger = e.pointerType === 'touch';
++      setMode('kbm');
++    },
++    { capture: true, passive: true },
++  );
++  window.addEventListener('keydown', (e) => void ((e.target as HTMLElement | null)?.matches?.('input, textarea, [contenteditable]') || (finger = false)), { capture: true, passive: true });
++  window.addEventListener('wheel', () => void (finger = false), { capture: true, passive: true });
+   window.addEventListener('mousedown', kbm, { capture: true, passive: true });
+   window.addEventListener('wheel', kbm, { capture: true, passive: true });
+   window.addEventListener('gamepadconnected', startPolling);
+diff --git a/packages/client/src/style.css b/packages/client/src/style.css
+index bdd8334c85..087f873f00 100644
+--- a/packages/client/src/style.css
++++ b/packages/client/src/style.css
+@@ -1359,6 +1359,8 @@ html.touch .sb-box .sb-long { display: none; }
+ @media (max-width: 760px), (max-height: 520px) { #captions { bottom: auto; top: 58%; } #captions .cap { font-size: 14px; padding: 2px 9px; } }
+ #prompt { position: absolute; left: 50%; top: calc(50% + 34px); transform: translateX(-50%); font-weight: 600; color: #fff; text-shadow: 0 0 2px rgba(0, 0, 0, 0.95), 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.6); white-space: nowrap; }
+ #prompt:not(:empty) { padding: 2px 10px; border-radius: 6px; background: rgba(6, 10, 18, 0.42); }
++/* (A button on the screen as it reads there.) */
++html.touch #prompt kbd { text-transform: uppercase; }
+ #prompt kbd { display: inline-block; min-width: 18px; height: auto; padding: 0 5px; margin-right: 6px; border: 1px solid #7dff9a; border-radius: 4px; background: rgba(8, 22, 12, 0.88); color: #7dff9a; font: inherit; text-align: center; text-shadow: none; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), 0 1px 4px rgba(0, 0, 0, 0.6); }
+ #prompt.denied { color: #ffb3b3; }
+ #prompt .prompt-hint { margin-left: 14px; opacity: 0.9; font-weight: 500; }
+diff --git a/packages/client/test/hintKey.test.ts b/packages/client/test/hintKey.test.ts
+index 8c9a162bd5..079b9273ff 100644
+--- a/packages/client/test/hintKey.test.ts
++++ b/packages/client/test/hintKey.test.ts
+@@ -27,6 +27,61 @@ describe('hintKey', () => {
+     vi.doUnmock('../src/touchDevice.ts');
+   });
+ 
++  it('a touch screen: the prompts name its own buttons while a finger was used last; a keyboard, a mouse or a controller takes them over at once', async () => {
++    vi.resetModules();
++    vi.doMock('../src/touchDevice.ts', () => ({ isTouchDevice: () => touch }));
++    let touch = true;
++    const page = new EventTarget();
++    const pad = { connected: true, mapping: 'standard', index: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false })) };
++    let frame = () => {};
++    vi.stubGlobal('navigator', { getGamepads: () => [pad] });
++    vi.stubGlobal('window', page);
++    vi.stubGlobal('document', { documentElement: { dataset: {} } });
++    vi.stubGlobal('requestAnimationFrame', (f: () => void) => void (frame = f));
++    const { installInputMode } = await import('../src/inputMode.ts');
++    const { hintKey, ownKey } = await import('../src/game/keyBindings.ts');
++    installInputMode();
++    const on = (type: string, more: object = {}, target?: object) => {
++      const e = Object.assign(new Event(type), more);
++      if (target) Object.defineProperty(e, 'target', { value: target });
++      page.dispatchEvent(e);
++    };
++    const tap = () => (on('pointerdown', { pointerType: 'touch' }), on('mousedown'));
++    const shown = () => ['use', 'jump', 'reload'].map((a) => hintKey(a));
++    const buttons = ['Use', 'Jump', 'Reload'];
++    const keys = ['F', 'Space', 'R'];
++    // Before anything is touched, and after a tap (whose own late mousedown is no mouse).
++    expect(shown()).toEqual(buttons);
++    tap();
++    expect(shown()).toEqual(buttons);
++    // No button on the screen for it: the key.
++    expect([hintKey('lastWeapon'), ownKey('lastWeapon')]).toEqual(['X', '']);
++    // A keyboard on a tablet, its mouse, its trackpad; then the glass again.
++    for (const by of [() => on('keydown', { key: 'f' }), () => on('pointerdown', { pointerType: 'mouse' }), () => on('wheel')]) {
++      by();
++      expect(shown()).toEqual(keys);
++      expect(ownKey('reload')).toBe('R');
++      tap();
++      expect(shown()).toEqual(buttons);
++    }
++    // Typing a chat line on the screen's own keyboard isn't playing with keys.
++    on('keydown', { key: 'a' }, { matches: () => true });
++    expect(shown()).toEqual(buttons);
++    // A controller, and the glass after it (the on-screen controls hold the tap's mousedown back).
++    pad.buttons[5] = { pressed: true };
++    frame();
++    pad.buttons[5] = { pressed: false };
++    frame();
++    expect(shown()).toEqual(['RB', 'A', 'X']);
++    on('pointerdown', { pointerType: 'touch' });
++    expect(shown()).toEqual(buttons);
++    // A laptop with a touch screen has no buttons on it: its keys, whatever was touched.
++    touch = false;
++    expect(shown()).toEqual(keys);
++    vi.unstubAllGlobals();
++    vi.doUnmock('../src/touchDevice.ts');
++  });
++
+   it('goes by the first player\'s own device: another player\'s controller does not turn their hints into buttons', async () => {
+     vi.resetModules();
+     const { hintModeFor, hintMode, setFirstPad } = await import('../src/inputMode.ts');
+-- 
+2.43.0
+

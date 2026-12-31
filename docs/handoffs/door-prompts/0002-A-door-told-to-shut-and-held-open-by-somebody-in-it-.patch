@@ -1,0 +1,172 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 01:32:32 +0000
+Subject: [PATCH 2/2] A door told to shut and held open by somebody in it: the
+ prompt says Keep open
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
+---
+ CHANGELOG.md                              |  1 +
+ packages/client/src/game/scenarioState.ts |  5 ++
+ packages/client/src/game/usePrompt.ts     |  3 +-
+ packages/client/test/doorsHeard.test.ts   | 63 +++++++++++++++++++++--
+ packages/client/test/usePrompt.test.ts    |  2 +-
+ 5 files changed, 68 insertions(+), 6 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8ec6b7ca85..383b97f77f 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
+ made only on a commit that passed CI on a check branch.
+ 
+ ## Unreleased
++- Doors: at a door told to shut that somebody in the doorway holds open, the prompt says Keep open, which is what the next press does.
+ - Phones and tablets: the hints in a match name the button on the screen (USE, Jump, Throw) while you play by touch; a tablet's keyboard or controller gets its own keys back as soon as you use it.
+ - Characters: Historical is now Icons of History (the 20 real people, oldest first) and Warriors of Time (24); every section says how many you have unlocked, with Unlocked only, Recently unlocked and Random favourite, and Billy and Suzy FunFun lead to each other.
+ - Match Setup: Deathmatch and Elimination each offer Free-for-All and Teams on one line, and changing the layout keeps you in the same game. Last Man Standing is now listed as Elimination, Free-for-All.
+diff --git a/packages/client/src/game/scenarioState.ts b/packages/client/src/game/scenarioState.ts
+index 7ddcd59aa1..39c43a6eca 100644
+--- a/packages/client/src/game/scenarioState.ts
++++ b/packages/client/src/game/scenarioState.ts
+@@ -269,6 +269,11 @@ export class ScenarioState {
+     return this.doorWay.get(i) ?? (this.entities.get(i)?.[0] ?? 0) > 50;
+   }
+ 
++  /** Whether door `i` was told to shut and still stands open, for somebody in its doorway: Use then calls the shutting off. */
++  doorWaits(i: number): boolean {
++    return this.toShut.has(i);
++  }
++
+   state(i: number): readonly [number, number] | undefined {
+     return this.entities.get(i);
+   }
+diff --git a/packages/client/src/game/usePrompt.ts b/packages/client/src/game/usePrompt.ts
+index 4641cab42d..6f0610131a 100644
+--- a/packages/client/src/game/usePrompt.ts
++++ b/packages/client/src/game/usePrompt.ts
+@@ -107,7 +107,8 @@ export function usePrompt(w: UseWorld, p: UsePlayer): UsePromptLine {
+   if (e?.kind === 'door') {
+     const locked = sc.state(target!)?.[1] ?? 0;
+     // (What Use will do: by the way it was set going, not how far it got.)
+-    return line(locked ? 'Locked' : sc.doorOpens(target!) ? 'Close' : 'Open', locked === 1);
++    // (Told to shut and held open by somebody in it: Use lets it stay.)
++    return line(locked ? 'Locked' : sc.doorOpens(target!) ? 'Close' : sc.doorWaits(target!) ? 'Keep open' : 'Open', locked === 1);
+   }
+   return line(null);
+ }
+diff --git a/packages/client/test/doorsHeard.test.ts b/packages/client/test/doorsHeard.test.ts
+index eacde15d56..f078186435 100644
+--- a/packages/client/test/doorsHeard.test.ts
++++ b/packages/client/test/doorsHeard.test.ts
+@@ -1,15 +1,16 @@
+ // What a door says and sounds like (MODULAR-DOORS): the prompt is what Use will do, a door is heard to shut when it
+ // begins to, not while somebody still holds it open, and every style has sounds of its own material.
+ import { beforeAll, describe, expect, it } from 'vitest';
+-import { DOOR_STYLES, PhysicsWorld, buildMapGeometry, initPhysics, type MapDocument } from '@tiletrigger/shared';
+-import { button, loaded, twoRooms } from '../../shared/test/kit20.ts';
++import { BUTTON_USE, DOOR_STYLES, PhysicsWorld, TICK_RATE, buildMapGeometry, initPhysics, type MapDocument } from '@tiletrigger/shared';
++import { initNavigation } from '../../shared/src/match.ts';
++import { button, loaded, start, twoRooms } from '../../shared/test/kit20.ts';
+ import { SOUNDS } from '../src/audio/audio.ts';
+ import { DOOR_SOUNDS, doorSound, doorSoundIds } from '../src/game/doorSounds.ts';
+ import { ScenarioState } from '../src/game/scenarioState.ts';
+ import { SessionAudio } from '../src/game/sessionAudio.ts';
+ import { usePrompt, type UsePlayer } from '../src/game/usePrompt.ts';
+ 
+-beforeAll(() => initPhysics());
++beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
+ const map = loaded(twoRooms([{ id: 'door_1', kind: 'door', style: 'oak', position: [4, 0, 0], yaw: 0, auto: false, locked: false, startOpen: false }, button('button_1', [2, 0, -3])]));
+ const DOOR = map.entities.findIndex((e) => e.kind === 'door');
+ const BUTTON = map.entities.findIndex((e) => e.kind === 'button');
+@@ -41,11 +42,19 @@ describe('the prompt at a door by hand', () => {
+     expect(says()).toBe('Open');
+   });
+ 
+-  it('held open by somebody in it: Use opens it again, so it says Open', () => {
++  it('told to shut and held open by somebody in it: Use calls that off, so it says Keep open, until it begins to shut', () => {
+     const { msg, says } = setup();
+     msg(100, true);
+     msg(100, false);
++    expect(says()).toBe('Keep open');
++    msg(100);
++    expect(says()).toBe('Keep open');
++    msg(97);
+     expect(says()).toBe('Open');
++    msg(100, true);
++    msg(100, false);
++    msg(100, true);
++    expect(says()).toBe('Close');
+   });
+ 
+   it('for whoever joined while it moved: by the way it goes', () => {
+@@ -58,6 +67,52 @@ describe('the prompt at a door by hand', () => {
+   });
+ });
+ 
++describe('a match of two, from what it sends', () => {
++  it('while somebody stands in the doorway both read Keep open, on the host and as a guest; a door that shuts at once never says it', () => {
++    const d = start(map);
++    const other = d.match.addHuman('guest')!;
++    const pages = [d.me, other].map((p) => ({ p, sc: new ScenarioState(map, new PhysicsWorld(buildMapGeometry(map))) }));
++    const said: string[] = [];
++    let heard = d.events.length;
++    /** The presser stands before the door, the other further off or in its doorway. */
++    let otherZ = 2.4;
++    /** One tick, sent as the network sends it: what is where, then what happened. */
++    const tick = (buttons = 0) => {
++      // (Held where they stand: two so near push each other along.)
++      d.place(4, 0, 1.5, Math.PI);
++      other.move = { pos: { x: 4.2, y: 0, z: otherZ }, velY: 0, grounded: true };
++      other.yaw = Math.PI;
++      d.input({ buttons });
++      const msg = JSON.parse(JSON.stringify(d.match.snapshot(d.events.slice(heard)))) as ReturnType<typeof d.match.snapshot>;
++      heard = d.events.length;
++      const now = pages.map(({ p, sc }) => {
++        sc.apply(msg.sc);
++        for (const ev of msg.ev) if (ev.e === 'door') sc.doorSet(ev.i, !!ev.open);
++        const { pos } = p.move;
++        const local = { alive: true, state: { pos, grounded: true, velY: 0 }, eye: { x: pos.x, y: pos.y + 1.6, z: pos.z }, ziplines: [], team: () => 0 };
++        return usePrompt({ map, scenario: sc, tipped: () => false } as never, { local, slot: p.slot, yaw: p.yaw, pitch: 0, team: null, seat: null, holding: false, key: (a: string) => a, moveKeys: () => '' } as unknown as UsePlayer).text;
++      });
++      said.push(now.join(' | '));
++    };
++    const run = (n: number) => {
++      for (let i = 0; i < n; i++) tick();
++      return said.at(-1);
++    };
++    const press = () => (tick(BUTTON_USE), run(TICK_RATE));
++    expect(run(2)).toBe('Open | Open');
++    expect(press()).toBe('Close | Close');
++    expect(press()).toBe('Open | Open');
++    expect(said.some((x) => x.includes('Keep'))).toBe(false);
++    expect(press()).toBe('Close | Close');
++    otherZ = 0.7;
++    expect(press()).toBe('Keep open | Keep open');
++    expect(press()).toBe('Close | Close');
++    expect(press()).toBe('Keep open | Keep open');
++    otherZ = 2.4;
++    expect(run(TICK_RATE)).toBe('Open | Open');
++  });
++});
++
+ describe('a door heard', () => {
+   it('shuts once: as it is told to, or, held open, when it begins to; not when it was opened again first', () => {
+     const { shut, msg } = setup();
+diff --git a/packages/client/test/usePrompt.test.ts b/packages/client/test/usePrompt.test.ts
+index 9a455ac689..0a345a6c14 100644
+--- a/packages/client/test/usePrompt.test.ts
++++ b/packages/client/test/usePrompt.test.ts
+@@ -27,7 +27,7 @@ function world(over: Partial<UseWorld> = {}, doors: Record<number, readonly [num
+   const mounts = new MountState(map, physics);
+   return {
+     map,
+-    scenario: { usable: (i: number) => i === DOOR || i === BUTTON, state: (i: number) => doors[i], doorOpens: (i: number) => (doors[i]?.[0] ?? 0) > 50 } as never,
++    scenario: { usable: (i: number) => i === DOOR || i === BUTTON, state: (i: number) => doors[i], doorOpens: (i: number) => (doors[i]?.[0] ?? 0) > 50, doorWaits: () => false } as never,
+     mounts,
+     tipped: () => false,
+     ...over,
+-- 
+2.43.0
+
