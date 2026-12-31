@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's: the curved wall west of Harlan Pryce Hall is one capped stone wall, stepping down the slope, with no gaps to see or shoot through.
 - St. Jasper's: upstairs on Aldergrove Hall's lawn front are six ordinary dorm rooms now with sash windows under brick arches, in place of a bedroom for four, a common room and an office.
 - St. Jasper's: four stair windows that had the stair's own steps right behind them are solid stone now.
 - MapMaker: a building's Dome roof is round, of tilted panels; before, it was a heap of stepped stars. Domes you saved stay as they are until you next edit their building.

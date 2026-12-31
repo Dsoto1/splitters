@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_keyejjxbmhisd4i5",
-      "revision": 243,
-      "contentHash": "sha256:f7bc65c9d178bed345fca428bf993f7638ce52b1d8b81852f54df2614ce927de",
+      "versionId": "v_wauhqtwwsxqzlzco",
+      "revision": 244,
+      "contentHash": "sha256:14612627c3c69c052a4361a524a9cb5c1d9685bca86cb9bc0ca7f82943b88832",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-31T16:44:48.606Z"
+      "releasedAt": "2026-12-31T17:14:55.987Z"
     },
     "category": "modern"
   },
@@ -4786,96 +4786,6 @@
       "yaw": 2.094,
       "scale": 0.75,
       "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_0sag0luw3t",
-      "position": [
-        -128.5,
-        -0.84,
-        -55.5
-      ],
-      "kind": "prop",
-      "model": "kit.wall.stone",
-      "yaw": 0.698,
-      "scale": 1,
-      "solid": true,
-      "variant": 2,
-      "tint": null
-    },
-    {
-      "id": "prop_4tw978dgz3",
-      "position": [
-        -127,
-        -0.75,
-        -56.5
-      ],
-      "kind": "prop",
-      "model": "kit.wall.stone",
-      "yaw": 0.419,
-      "scale": 1,
-      "solid": true,
-      "variant": 2,
-      "tint": null
-    },
-    {
-      "id": "prop_58q7mf5eb8",
-      "position": [
-        -125,
-        -0.64,
-        -57
-      ],
-      "kind": "prop",
-      "model": "kit.wall.stone",
-      "yaw": 0.14,
-      "scale": 1,
-      "solid": true,
-      "variant": 2,
-      "tint": null
-    },
-    {
-      "id": "prop_3459ewaolt",
-      "position": [
-        -123,
-        -0.46,
-        -57
-      ],
-      "kind": "prop",
-      "model": "kit.wall.stone",
-      "yaw": -0.14,
-      "scale": 1,
-      "solid": true,
-      "variant": 2,
-      "tint": null
-    },
-    {
-      "id": "prop_zzt4gpx8uz",
-      "position": [
-        -121,
-        -0.3,
-        -56.5
-      ],
-      "kind": "prop",
-      "model": "kit.wall.stone",
-      "yaw": -0.419,
-      "scale": 1,
-      "solid": true,
-      "variant": 2,
-      "tint": null
-    },
-    {
-      "id": "prop_7mfvzrvurk",
-      "position": [
-        -119.5,
-        -0.3,
-        -55.5
-      ],
-      "kind": "prop",
-      "model": "kit.wall.stone",
-      "yaw": -0.698,
-      "scale": 1,
-      "solid": true,
-      "variant": 2,
       "tint": null
     },
     {
@@ -39979,6 +39889,314 @@
       "intensity": 0.6,
       "range": 8,
       "fixture": "wall"
+    },
+    {
+      "id": "block_gda93j9c58",
+      "position": [
+        -119.02,
+        -0.42,
+        -55.619
+      ],
+      "kind": "block",
+      "size": [
+        1.991,
+        1.38,
+        0.44
+      ],
+      "yaw": -0.564,
+      "material": "core.pbr_collegiate_rubble",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_5mu5xul9wk",
+      "position": [
+        -119.02,
+        0.96,
+        -55.619
+      ],
+      "kind": "block",
+      "size": [
+        2.004,
+        0.1,
+        0.56
+      ],
+      "yaw": -0.564,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_iuu9soi4bo",
+      "position": [
+        -120.756,
+        -0.55,
+        -56.459
+      ],
+      "kind": "block",
+      "size": [
+        1.991,
+        1.43,
+        0.44
+      ],
+      "yaw": -0.338,
+      "material": "core.pbr_collegiate_rubble",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_u5zjvlhumm",
+      "position": [
+        -120.756,
+        0.88,
+        -56.459
+      ],
+      "kind": "block",
+      "size": [
+        2.004,
+        0.1,
+        0.56
+      ],
+      "yaw": -0.338,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_l4dm247jvo",
+      "position": [
+        -122.636,
+        -0.75,
+        -56.891
+      ],
+      "kind": "block",
+      "size": [
+        1.991,
+        1.53,
+        0.44
+      ],
+      "yaw": -0.113,
+      "material": "core.pbr_collegiate_rubble",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_ksaaz9tovt",
+      "position": [
+        -122.636,
+        0.78,
+        -56.891
+      ],
+      "kind": "block",
+      "size": [
+        2.004,
+        0.1,
+        0.56
+      ],
+      "yaw": -0.113,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_ohpvcw30i3",
+      "position": [
+        -124.564,
+        -0.92,
+        -56.891
+      ],
+      "kind": "block",
+      "size": [
+        1.991,
+        1.56,
+        0.44
+      ],
+      "yaw": 0.113,
+      "material": "core.pbr_collegiate_rubble",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_7m0fg3hfv1",
+      "position": [
+        -124.564,
+        0.64,
+        -56.891
+      ],
+      "kind": "block",
+      "size": [
+        2.004,
+        0.1,
+        0.56
+      ],
+      "yaw": 0.113,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_8x35jugb83",
+      "position": [
+        -126.444,
+        -1.05,
+        -56.459
+      ],
+      "kind": "block",
+      "size": [
+        1.991,
+        1.55,
+        0.44
+      ],
+      "yaw": 0.338,
+      "material": "core.pbr_collegiate_rubble",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_6vejtc4ssx",
+      "position": [
+        -126.444,
+        0.5,
+        -56.459
+      ],
+      "kind": "block",
+      "size": [
+        2.004,
+        0.1,
+        0.56
+      ],
+      "yaw": 0.338,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_kgwpa0o3s1",
+      "position": [
+        -128.18,
+        -1.12,
+        -55.619
+      ],
+      "kind": "block",
+      "size": [
+        1.991,
+        1.48,
+        0.44
+      ],
+      "yaw": 0.564,
+      "material": "core.pbr_collegiate_rubble",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_vmlad7hdq4",
+      "position": [
+        -128.18,
+        0.36,
+        -55.619
+      ],
+      "kind": "block",
+      "size": [
+        2.004,
+        0.1,
+        0.56
+      ],
+      "yaw": 0.564,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_yafqgx1x66",
+      "position": [
+        -129,
+        -1.15,
+        -55.1
+      ],
+      "kind": "block",
+      "size": [
+        0.9,
+        1.87,
+        0.9
+      ],
+      "yaw": 0,
+      "material": "core.pbr_collegiate_rubble",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_op3y7w61en",
+      "position": [
+        -129,
+        0.72,
+        -55.1
+      ],
+      "kind": "block",
+      "size": [
+        1.02,
+        0.14,
+        1.02
+      ],
+      "yaw": 0,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
     }
   ],
   "factions": [],
