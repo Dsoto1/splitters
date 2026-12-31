@@ -6493,7 +6493,8 @@ export class GameSession {
         const npc = this.npcLook(id);
         // About half of each squad uses the female mannequin.
         if (npc?.creature) return npc.size === 1 ? { creature: npc.creature } : { creature: npc.creature, size: npc.size };
-        if (npc?.look) return npc.scale === 1 ? { look: npc.look } : { look: npc.look, size: npc.scale };
+        // (A zombie has its claws, not the knife it strikes with.)
+        if (npc?.look) return { look: npc.look, ...(npc.scale === 1 ? {} : { size: npc.scale }), ...(npc.zombie ? { bare: true } : {}) };
         if (npc) return { npc: { color: npc.color, scale: npc.scale, female: id % 2 === 1, ...(npc.zombie ? { zombie: true } : {}) } };
         const role = npcLookRole(this.looks.get(id));
         if (role && NPC_ROLE_SPECS[role].creature && isCreature(role)) return { creature: role, armed: true };
