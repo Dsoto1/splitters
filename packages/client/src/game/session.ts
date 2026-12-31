@@ -87,6 +87,8 @@ import {
   isCreature,
   zombieLook,
   ZOMBIE_LOOKS,
+  waveEnemies,
+  waveLook,
   matchPhysics,
   combatRulesOf,
   matchTeams,
@@ -4489,8 +4491,12 @@ export class GameSession {
     jobs.push(this.view.characters.preload({ npc: { color: '#888888', scale: 1, female: true } }));
     // The zombies' six characters, loaded before the first wave: a zombie whose model was still on its way was a
     // capsule, and one shot in that state dropped like a box (owner, 2026-11-12).
-    const zombies = rules.mode === 'core.zombies' || map.entities.some((e) => e.kind === 'encounter' && (e.roster?.zombie ?? 0) > 0);
+    const waves = waveEnemies(rules);
+    const zombies = waves === 'zombies' || waves === 'mixed' || map.entities.some((e) => e.kind === 'encounter' && (e.roster?.zombie ?? 0) > 0);
     if (zombies) for (const look of ZOMBIE_LOOKS) jobs.push(this.view.characters.preload({ look }));
+    // Soldiers in the waves likewise (sim/holdout.ts; none in any other match).
+    const soldiers = NPC_ROLES.filter((role) => waveLook(rules, role));
+    for (const role of soldiers) jobs.push(this.view.characters.preload({ look: waveLook(rules, role)! }));
     // NPCs drawn as a creature original's look (goblins, boglurkers…) in this map's encounters.
     for (const role of NPC_ROLES) {
       const look = NPC_ROLE_SPECS[role].look;
@@ -4514,6 +4520,7 @@ export class GameSession {
     };
     if (set) for (const look of new Set([...this.looks.values(), ...this.rlUpcoming])) for (const id of thematicLoadout(look) ?? []) gun(id);
     if (classesInPlay(rules)) for (const c of Object.values(CLASS_DEFS)) for (const id of c.weapons) gun(id);
+    for (const role of soldiers) gun(NPC_ROLE_SPECS[role].weapon);
     // Your starting guns' sharper copies for your own hands (Medium, High: View.sharpenViewmodel) come in with the
     // loading screen, as you hold them at once; a gun picked up later fetches its own then.
     for (const id of spawnGuns) {
@@ -4564,7 +4571,7 @@ export class GameSession {
     for (const m of models) jobs.push(this.view.models.load(m).catch(() => undefined));
     // Every shader the match will need (a character of each look, every effect), built before the start:
     // the first sight of a model or an effect mid-fight otherwise stalled on it (GameView.prewarm).
-    const looks: AvatarSpec[] = [...new Set([...this.looks.values(), ...this.rlUpcoming, ...(zombies ? ZOMBIE_LOOKS : [])])].map((look) => ({ look }));
+    const looks: AvatarSpec[] = [...new Set([...this.looks.values(), ...this.rlUpcoming, ...(zombies ? ZOMBIE_LOOKS : []), ...soldiers.map((role) => waveLook(rules, role)!)])].map((look) => ({ look }));
     // The mannequin NPCs (an encounter's troopers, gunners, heavies; Hostage Rescue's hostages), both the male and the
     // female (half of each squad): never anyone's look, so their bodies weren't warmed, and the first one seen past the
     // low-detail distance built its program in the fight (e2e warmvariants, the training range's encounter).
@@ -5285,8 +5292,9 @@ export class GameSession {
     // Every zombie wears one of the roster's zombie characters on the soldiers' rig, so it dies as a ragdoll.
     if (role === 'zombie') return { color: '#76866a', scale: info.size, size: info.size, label: 'Zombie', zombie: true, look: zombieLook(id) };
     const spec = NPC_ROLE_SPECS[role];
-    // The creature originals wear their own character look.
-    return { color: faction?.color ?? '#d04a3a', scale: spec.scale * info.size, size: info.size, label: `${faction?.name ?? 'Enemy'} ${spec.label}`, ...(isCreature(role) ? { creature: role } : {}), ...(spec.look ? { look: spec.look } : {}) };
+    // The creature originals wear their own character look, a wave's soldiers the one it gives them.
+    const look = (this.rules && waveLook(this.rules, role)) ?? spec.look;
+    return { color: faction?.color ?? '#d04a3a', scale: spec.scale * info.size, size: info.size, label: `${faction?.name ?? 'Enemy'} ${spec.label}`, ...(isCreature(role) ? { creature: role } : {}), ...(look ? { look } : {}) };
   }
 
   /** Objectives, timers, the Use prompt and the objective marker. */

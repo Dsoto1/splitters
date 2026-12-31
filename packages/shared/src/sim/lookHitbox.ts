@@ -48,9 +48,10 @@ export function creatureSkinScale(box: LookHitbox): number {
   return s;
 }
 
-/** An NPC's shapes and scale (before its encounter size) as the client draws it (session.ts npcLook). */
-export function npcHitbox(role: NpcRole, id: number): { box: LookHitbox; scale: number } {
+/** An NPC's shapes and scale (before its encounter size) as the client draws it (session.ts npcLook); `wears`: the look a wave gives it (holdout.ts waveLook). */
+export function npcHitbox(role: NpcRole, id: number, wears?: string): { box: LookHitbox; scale: number } {
   const spec = NPC_ROLE_SPECS[role];
+  if (wears) return { box: lookHitbox(wears).box, scale: spec.scale };
   if (role === 'zombie') return { box: MEASURED_HITBOXES['base:zombie'] ?? FALLBACK(), scale: 1 };
   if (isCreature(role) && CREATURE_SPECS[role]) return { box: MEASURED_HITBOXES[`creature:${role}`] ?? FALLBACK(), scale: 1 };
   if (spec.look) return { box: lookHitbox(spec.look).box, scale: spec.scale };
