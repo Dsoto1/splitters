@@ -4,9 +4,9 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { PhysicsWorld, PropShotShapes, boxSpan, buildMapGeometry, glbShotMesh, initPhysics, propShotFiles, type MapDocument, type MapEntity, type ShotMesh, type Vec3 } from '../src/index.ts';
+import { PhysicsWorld, PropShotShapes, boxSpan, buildMapGeometry, flameMaterials, glbShotMesh, initPhysics, propShotFiles, type MapDocument, type MapEntity, type ShotMesh, type Vec3 } from '../src/index.ts';
 import { Match } from '../src/match.ts';
-import { getProp } from '../src/content/props.ts';
+import { CORE_PROPS, getProp } from '../src/content/props.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(async () => {
@@ -230,5 +230,43 @@ describe('the match takes the shapes from its reader', () => {
     expect(down.dist).toBeGreaterThanOrEqual(5 - 0.8 - 1e-3);
     expect(down.dist).toBeLessThan(5);
     real.destroy();
+  });
+});
+
+describe('open flames', () => {
+  const read = (file: string): Uint8Array => new Uint8Array(readFileSync(fileURLToPath(new URL(`../../client/public/${file}`, import.meta.url))));
+  const FIRES = CORE_PROPS.filter((p) => p.collision && p.flame?.hide?.length);
+
+  it('a shot flies through every fire prop\'s flame, and still stops on what is solid', () => {
+    expect(FIRES.length).toBeGreaterThan(10);
+    for (const def of FIRES) {
+      const map = makeMap([]);
+      map.entities.push({ id: 'fire', kind: 'prop', model: def.id, position: [0, 0, 0], yaw: 0, scale: 1, solid: true, tint: null });
+      const all = glbShotMesh(read(def.file))!;
+      const solid = glbShotMesh(read(def.file), flameMaterials(def.file))!;
+      expect(solid.indices.length, def.id).toBeLessThan(all.indices.length);
+      const shapes = PropShotShapes.build(map, read);
+      expect(shapes.missing, def.id).toEqual([]);
+      expect(shapes.triangles, def.id).toBe(solid.indices.length / 3);
+      shapes.free();
+    }
+  });
+
+  it('over the burn barrel\'s rim there is fire to see and nothing to hit', () => {
+    const map = makeMap([]);
+    map.entities.push({ id: 'fire', kind: 'prop', model: 'prop.burn_barrel', position: [0, 0, 0], yaw: 0, scale: 1, solid: true, tint: null });
+    const physics = new PhysicsWorld(buildMapGeometry(map));
+    const shapes = PropShotShapes.build(map, read);
+    physics.usePropShots(shapes, map);
+    const past = (y: number): boolean => (physics.raycastHit({ x: -3, y, z: 0.013 }, { x: 1, y: 0, z: 0 }, 6)?.dist ?? 99) > 5;
+    expect(past(0.93)).toBe(true);
+    expect(past(0.4)).toBe(false);
+    physics.clearPropShots();
+    shapes.free();
+  });
+
+  it('a model without a flame of its own keeps every triangle', () => {
+    expect(flameMaterials(FILE)).toEqual([]);
+    expect(flameMaterials(getProp('prop.sd_brazier')!.file)).toEqual([]);
   });
 });

@@ -909,6 +909,20 @@ describe('a controller', () => {
     expect(asked.equip).not.toHaveBeenCalled();
   });
 
+  it('goes on in Recently unlocked when the one shown is not among them, or nobody is', () => {
+    // (Their tile, away with its section, measures nothing in a browser: it passed for one in view, and the ring's first step there failed.)
+    for (const [recent, first] of [[[QUARTZ], QUARTZ], [[], 'char-tab-armory']] as const) {
+      open({ recent });
+      press(one('#char-eras'));
+      press(one('#char-section-recent'));
+      layOut();
+      Object.assign(tile(BALAM), { offsetTop: 0, offsetHeight: 0 });
+      Object.assign(one('#char-tab-armory'), { spot: { left: 55, top: 240, width: 100, height: 40 } });
+      one('#char-eras').focus();
+      expect(go(PAD.up)).toEqual([first]);
+    }
+  });
+
   it('turns them, goes from section to section, opens the list of them, stars; the page scrolls under the right stick', () => {
     layOut();
     go(PAD.rt, PAD.lt);

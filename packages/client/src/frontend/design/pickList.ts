@@ -132,6 +132,12 @@ const GLIDE_MS = 260;
 /** The list's own margin round the tiles (px, collection.css): room for the focus ring. */
 const EDGE = 4;
 
+/**
+ * Where the ring begins in the list: on the one shown (`on`) if they are listed and in view, else on the first that is. The one shown may be
+ * out of the list (Recently unlocked without them): their tile, away with its section, measures 0 and would pass for one in view.
+ */
+export const standsAt = <T>(on: T | undefined, listed: readonly T[], inView: (t: T) => boolean): T | undefined => (on && listed.includes(on) && inView(on) ? on : listed.find(inView));
+
 /** The favourites, kept in this browser. */
 function favourites(key: string): string[] {
   try {
@@ -522,10 +528,7 @@ export function pickList(o: PickListOptions): PickList {
   };
   const inside = (t: Tile) => t.box.offsetTop >= box.scrollTop - 2 && t.box.offsetTop + t.box.offsetHeight <= box.scrollTop + box.clientHeight + 2;
   /** The one shown, if it is in view, else the first that is. */
-  const inSight = (): Tile | undefined => {
-    const on = tiles.get(tileOf(shown));
-    return on && !on.box.hidden && inside(on) ? on : listed().find(inside);
-  };
+  const inSight = (): Tile | undefined => standsAt(tiles.get(tileOf(shown)), listed(), inside);
   /**
    * Left and right: the one before or after, on across the end of a row or a section. Up and down: the nearest one in the row over or
    * under it, in this section or the next.
@@ -565,7 +568,8 @@ export function pickList(o: PickListOptions): PickList {
   const sizes = new ResizeObserver(() => {
     if (box.clientWidth === width) return;
     width = box.clientWidth;
-    if (stay) {
+    // (That one may be out of the list since: narrowed to nobody, or to the recently unlocked.)
+    if (stay && listed().includes(stay.t)) {
       stop();
       box.scrollTop = stay.t.box.offsetTop - stay.down;
       reveal(stay.t);

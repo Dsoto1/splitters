@@ -159,6 +159,7 @@ export function armoryPage(o: ArmoryOptions): ArmoryPage {
   // ---------------------------------------------------------------- the Gunsmith
 
   let smithing = false;
+  let byButton = false;
   const open: { slot: GunsmithSlot['id'] | null } = { slot: null };
   const smith = el('section', { class: 'a-smith', id: 'gunsmith', ariaLabel: 'Gunsmith', hidden: true });
   main.insertBefore(smith, card.box);
@@ -191,6 +192,7 @@ export function armoryPage(o: ArmoryOptions): ArmoryPage {
   };
   const openGunsmith = (): boolean => {
     if (smithing || !hasGunsmith(getWeapon(shown)) || lock(shown)) return false;
+    byButton = document.activeElement?.id === 'armory-gunsmith';
     drawSmith();
     setSmith(true);
     smith.querySelector<HTMLElement>('.gunsmith-slot.on')?.focus({ preventScroll: true });
@@ -200,6 +202,12 @@ export function armoryPage(o: ArmoryOptions): ArmoryPage {
     if (!smithing) return;
     setSmith(false);
     smith.replaceChildren();
+    // (Back on the button that opened it; opened by its key or from another page, on the gun in the list, which stood hidden and is at its top again.)
+    const button = byButton ? document.getElementById('armory-gunsmith') : null;
+    button?.focus({ preventScroll: true });
+    button?.scrollIntoView({ block: 'nearest' });
+    if (button) return;
+    list.bring();
     list.move(0, 0);
   };
   /** Left and right through the places, up and down through what goes there, on down to what stands under the stage and back up. */

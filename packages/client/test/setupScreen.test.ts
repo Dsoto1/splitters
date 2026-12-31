@@ -72,7 +72,7 @@ beforeAll(async () => {
     body,
     footer: { dataset: {} },
     footerHints: new El('div'),
-    live: { scene: { setLook: none, setShot: none, cover: none, setLoadBar: none } },
+    live: { scene: { setLook: none, setShot: none, cover: none, setLoadBar: none, resetSpin: none } },
     starting: { leave: none },
     screenGone: new AbortController(),
     followSkill: none,
@@ -113,6 +113,76 @@ it('the card says who you play as by the short name they have in Characters, in 
   // (A second word on a line of its own was gone without a sign: "Cyber", on a phone. A name that has no room ends in dots.)
   const css = readFileSync(new URL('../src/frontend/design/menuDesign.css', import.meta.url), 'utf8');
   expect(/#menu \.tt-design \.d-char b \{ display: block;[^}]*\}/.exec(css)![0]).toMatch(/text-overflow: ellipsis; white-space: nowrap;/);
+});
+
+it('back from Characters or the Armory it is on the card that opened them; come to from Home, on nothing yet', () => {
+  const was = page.getElementById;
+  page.getElementById = ((id: string) => body.querySelector(`#${id}`)) as never;
+  try {
+    page.activeElement = null;
+    front.go('play');
+    expect((page.activeElement as El | null)?.id).not.toBe('setup-character');
+    for (const screen of ['characters', 'armory']) {
+      page.activeElement = null;
+      Object.assign(front, { screen });
+      front.go('play');
+      expect((page.activeElement as El | null)?.id).toBe('setup-character');
+    }
+  } finally {
+    page.getElementById = was;
+  }
+});
+
+it('Back from Profile leads to the page that opened it, on what opened it there, and never round and round with the Collection', () => {
+  const was = page.getElementById;
+  page.getElementById = ((id: string) => body.querySelector(`#${id}`)) as never;
+  // (Of each page only what opens Profile there.)
+  const opener = (screen: string) => (screen === 'home' ? [] : [Object.assign(new El('button'), { id: screen === 'options' ? 'options-edit-name' : 'screen-player' })]);
+  const f = Object.assign(Object.create(front), {
+    charKept: {}, charFrom: 'home', profileFrom: 'home', couchFrom: 'menu', screen: 'home',
+    build: (screen: string) => {
+      const root = new El('div');
+      root.append(...opener(screen));
+      return root;
+    },
+  }) as { screen: string; go(s: string): void; back(): void; backTarget(): string };
+  const backs = (n: number) => Array.from({ length: n }, () => (f.back(), f.screen));
+  try {
+    for (const [from, name, id] of [['play', 'Custom match', 'screen-player'], ['story', 'Story', 'screen-player'], ['characters', 'Characters', 'screen-player'], ['armory', 'the Armory', 'screen-player'], ['options', 'Options', 'options-edit-name']] as const) {
+      f.go('home');
+      f.go(from);
+      f.go('profile');
+      // (Drawn again as the account's profile arrives.)
+      f.go('profile');
+      expect(f.backTarget().toLowerCase()).toBe(name.toLowerCase());
+      page.activeElement = null;
+      expect(backs(1)).toEqual([from]);
+      expect((page.activeElement as El | null)?.id).toBe(id);
+      expect(backs(1)).toEqual(['home']);
+    }
+    for (const [way, back] of [
+      [['play', 'profile', 'characters', 'profile'], ['play', 'home', 'home']],
+      [['play', 'profile', 'armory'], ['profile', 'play', 'home']],
+      [['characters', 'profile', 'armory'], ['home', 'home', 'home']],
+    ] as const) {
+      f.go('home');
+      for (const screen of way) f.go(screen);
+      expect(backs(3)).toEqual(back);
+    }
+  } finally {
+    page.getElementById = was;
+  }
+});
+
+it('a finger has 44 px on the signs that turn a character or a weapon', () => {
+  const css = readFileSync(new URL('../src/frontend/design/collection.css', import.meta.url), 'utf8');
+  expect(/html\.touch #menu \.tt-design \.spin-btn::after \{[^}]*\}/.exec(css)![0]).toContain('width: max(100%, 44px); height: max(100%, 44px);');
+});
+
+it('neither the settings nor the maps beside them can be pulled sideways', () => {
+  // (A box that scrolls one way scrolls the other too as soon as something reaches out of it, a link's place for a finger say.)
+  const css = readFileSync(new URL('../src/frontend/design/menuDesign.css', import.meta.url), 'utf8');
+  for (const rule of [/#menu \.tt-design \.d-body \{[^}]*\}/, /#menu \.tt-design \.d-cols \.d-left \{ display: block;[^}]*\}/]) expect(rule.exec(css)![0]).toContain('overflow: hidden auto;');
 });
 
 it("the map's sheet follows the window's size while it is open, not after its screen went from under it", () => {

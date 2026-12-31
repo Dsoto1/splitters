@@ -1,6 +1,7 @@
 import type { AssetContainer } from '@babylonjs/core/assetContainer';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { flameMaterials } from '@tiletrigger/shared';
 import { offerPropMesh } from './propShotMeshes.ts';
 import type { ModelLibrary } from '../content/models.ts';
 
@@ -25,15 +26,18 @@ export function tapPropModels(models: ModelLibrary): void {
 
 /**
  * A prop or kit model the renderer loaded (`path` relative to the public folder): its level-0 triangles in its frame
- * as drawn (Babylon's import mirrors glTF, as the game draws it), for bullets' shot shapes (game/propShotMeshes.ts).
+ * as drawn (Babylon's import mirrors glTF, as the game draws it), for bullets' shot shapes (game/propShotMeshes.ts), without its
+ * open flame, as a server reads it (shared `flameMaterials`).
  */
 function offerPropModel(path: string, container: AssetContainer): void {
   if (!/^(props|kit)\//.test(path)) return;
   const positions: number[] = [];
   const indices: number[] = [];
+  const flame = flameMaterials(path);
   try {
     for (const m of container.meshes) {
       if (!(m instanceof Mesh) || !m.getTotalVertices() || !m.getIndices()) continue;
+      if (m.material && flame.includes(m.material.name)) continue;
       m.computeWorldMatrix(true);
       const d = VertexData.ExtractFromMesh(m, true, true);
       d.transform(m.getWorldMatrix());
