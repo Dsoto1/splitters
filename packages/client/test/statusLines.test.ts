@@ -1,6 +1,6 @@
 import { CLASS_IDS, DISC_POWERS } from '@tiletrigger/shared';
 import { describe, expect, it } from 'vitest';
-import { statusLines } from '../src/game/statusLines.ts';
+import { abilityButton, statusLines } from '../src/game/statusLines.ts';
 
 const cls = (id: string, next = id, pct = 0, active = 0) => [CLASS_IDS.indexOf(id as (typeof CLASS_IDS)[number]), CLASS_IDS.indexOf(next as (typeof CLASS_IDS)[number]), pct, active];
 const says = (o: Partial<Parameters<typeof statusLines>[0]>) => statusLines({ disc: null, cls: null, sentryUp: false, key: () => 'LB', ...o }).map((l) => l.text);
@@ -30,5 +30,27 @@ describe('a power disc and a class on the status line (every player on the scree
     expect(says({ cls: cls('runner', 'medic') })).toEqual(['RUNNER → MEDIC NEXT']);
     const color = (active: number) => statusLines({ disc: null, cls: cls('shade', 'shade', 60, active), sentryUp: false, key: () => '' })[0]!.color;
     expect(color(1)).not.toBe(color(0));
+  });
+
+  it('names no key where there is none: a phone has a button for the ability', () => {
+    expect(says({ cls: cls('mechanic', 'mechanic', 100), key: () => '' })).toEqual(['MECHANIC · SENTRY READY']);
+    expect(says({ cls: cls('shade', 'shade', 60), key: () => '' })).toEqual(['SHADE · CLOAK 60%']);
+  });
+
+  it("that button says what the ability does and how far it is, ready when the host would take it", () => {
+    const b = (id: Parameters<typeof cls>[0], pct = 100, active = 0, up = false) => {
+      const got = abilityButton(cls(id, id, pct, active), up);
+      return got && [got.word, got.state, got.ready];
+    };
+    expect(b('mechanic', 40)).toEqual(['Sentry', '40%', false]);
+    expect(b('mechanic')).toEqual(['Sentry', 'ready', true]);
+    expect(b('mechanic', 0, 0, true)).toEqual(['Sentry', 'up', false]);
+    expect(b('medic', 99)).toEqual(['Overcharge', '99%', false]);
+    expect(b('medic', 0, 1)).toEqual(['Overcharge', 'on', false]);
+    expect(b('shade', 60)).toEqual(['Cloak', '60%', true]);
+    expect(b('shade', 10)).toEqual(['Cloak', '10%', false]);
+    expect(b('shade', 10, 1)).toEqual(['Uncloak', '10%', true]);
+    expect(b('runner')).toBeNull();
+    expect(abilityButton(null, false)).toBeNull();
   });
 });
