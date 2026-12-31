@@ -65,10 +65,45 @@ export function seatBoxes(n: number, side = false): { x: number; y: number; w: n
   return viewRects(seatCountFor(n), side).map((v) => ({ x: v.x, y: 1 - v.y - v.height, w: v.width, h: v.height }));
 }
 
-interface Point {
+/** A place in the world. */
+export interface Point {
   x: number;
   y: number;
   z: number;
+}
+
+/** One player's eye, or everyone's on a split screen. */
+export type Eyes = Point | readonly Point[];
+
+/** How far `at` is from the nearest of `eyes` (m): what is near any player on the screen is near. */
+export function eyeDistance(eyes: Eyes, at: Point): number {
+  if (!Array.isArray(eyes)) return Math.hypot(at.x - (eyes as Point).x, at.y - (eyes as Point).y, at.z - (eyes as Point).z);
+  let d = Infinity;
+  for (const e of eyes as readonly Point[]) d = Math.min(d, Math.hypot(at.x - e.x, at.y - e.y, at.z - e.z));
+  return d;
+}
+
+/** Which player `at` is nearest to (0 with one). */
+export function eyeOf(eyes: Eyes, at: Point): number {
+  return Array.isArray(eyes) ? nearestEye(eyes as readonly Point[], at.x, at.y, at.z) : 0;
+}
+
+/**
+ * Who gets a place when there are fewer places than things: `sorted` (best first) again, each player's in turn: the best of
+ * every player's (`seat`: whom it is nearest to), then their second best. So one player among many fires doesn't take every
+ * place from another with one. `tier`: a lower one still comes whole before the next. With one player the order is as given.
+ */
+export function inTurn<T>(sorted: readonly T[], seat: (t: T) => number, tier: (t: T) => number = () => 0): T[] {
+  const taken = new Map<string, number>();
+  return sorted
+    .map((t, i) => {
+      const k = `${tier(t)}:${seat(t)}`;
+      const turn = taken.get(k) ?? 0;
+      taken.set(k, turn + 1);
+      return { t, i, tier: tier(t), turn };
+    })
+    .sort((a, b) => a.tier - b.tier || a.turn - b.turn || a.i - b.i)
+    .map((x) => x.t);
 }
 
 /** The index of the point of `eyes` nearest (`x`, `y`, `z`); 0 with one or none. */

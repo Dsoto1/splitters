@@ -1,5 +1,6 @@
 import type { GraphicsQuality } from './graphicsSettings.ts';
 import { ease } from './reduceFlashing.ts';
+import { eyeDistance, eyeOf, inTurn, type Eyes } from './viewSeats.ts';
 
 /**
  * Muzzle flashes and explosions light the world (docs/LOOK.md, "Light from shots and blasts"; Look pass 1 item 4): the
@@ -126,7 +127,7 @@ export class FlashLightPlan {
    * One frame: levels moved on, the nearest sources to the camera given lamps (`cap` of them at most, the pool kept at
    * `cap` lamps at least), each lamp's brightness. Returns how many lamps light something.
    */
-  update(cam: { x: number; y: number; z: number }, now: number, dt: number, cap: number, calm: boolean): number {
+  update(cam: Eyes, now: number, dt: number, cap: number, calm: boolean): number {
     const c = FLASH_LIGHT.calm;
     for (const s of this.sources.values()) {
       const t = now - s.at;
@@ -145,11 +146,11 @@ export class FlashLightPlan {
     const near: { s: FlashSource; d: number }[] = [];
     for (const s of this.sources.values()) {
       if (s.level <= 0.002) continue;
-      const d = (s.x - cam.x) ** 2 + (s.y - cam.y) ** 2 + (s.z - cam.z) ** 2;
+      const d = eyeDistance(cam, s) ** 2;
       if (d <= range2) near.push({ s, d });
     }
     near.sort((a, b) => a.d - b.d);
-    const chosen = new Set(near.slice(0, cap).map((n) => n.s.key));
+    const chosen = new Set(inTurn(near, (n) => eyeOf(cam, n.s)).slice(0, cap).map((n) => n.s.key));
     // A lamp whose source went (or fell out of the nearest) lets it go and fades where it is.
     for (const l of this.lamps) if (l.source && !chosen.has(l.source)) l.source = null;
     for (const key of chosen) {
