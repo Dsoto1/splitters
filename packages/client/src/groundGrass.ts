@@ -27,20 +27,17 @@ export function groundGrassAsked(): boolean {
 /** Whether this ground is drawn so. */
 export const groundGrassOn = (t: Pick<TerrainData, 'groundTheme'> | null | undefined, on = groundGrassAsked()): boolean => !!t && on && groundBase(t) === LAWN;
 
-const K = ((globalThis as { __gg?: Record<string, number> }).__gg ?? {}) as Record<string, number>;
-const k = (name: string, value: number): number => K[name] ?? value;
-
 /** How a tuft of the carpet stands against today's size, and a taller one. */
-export const CARPET = { wide: k('cw', 0.7), high: k('ch', 0.55) } as const;
-export const TALLER = { wide: k('tw', 0.85), high: k('th', 0.95) } as const;
+export const CARPET = { wide: 0.7, high: 0.6 } as const;
+export const TALLER = { wide: 0.85, high: 0.95 } as const;
 
 /** Metres a repeat of the lawn's picture (its own: 3). */
-export const LAWN_SCALE = k('scale', 2.2);
+export const LAWN_SCALE = 2.2;
 /** How far the picture is pushed out of line (m). */
-const WARP = k('warp', 0.45);
+const WARP = 0.45;
 /** How much lighter or darker, and how much drier or greener, at the most (shares of the colour). */
-const SHADE = k('shade', 0.3);
-const DRY = k('dry', 0.3);
+const SHADE = 0.27;
+const DRY = 0.38;
 /** The outermost metres of the ground go back to the plain lawn, which the land past the border is drawn in. */
 const RIM = 20;
 
@@ -85,11 +82,11 @@ export const ragged = (x: number, z: number): number => hills(x, z, 1.7, 7) * 0.
 /** A trail's cover at `d` metres from the edge of one `width` wide: none at the edge, whole a little way in, by a wandering line. */
 export const trailCover = (d: number, width: number, x: number, z: number): number => {
   if (d <= 1e-4) return 0;
-  const by = Math.min(1, width / 3);
+  const by = Math.min(1, width / 2.4);
   const v = Math.max(0, Math.min(1, (d - TRAIL_WANDER * by * (1 + ragged(x, z))) / (TRAIL_FADE * by)));
   return v * v * (3 - 2 * v);
 };
-const TRAIL_WANDER = k('wander', 0.16);
-const TRAIL_FADE = k('tfade', 0.6);
+const TRAIL_WANDER = 0.16;
+const TRAIL_FADE = 0.6;
 /** A trail's columns are this far apart (m), so that its fade has corners to lie on. */
 export const TRAIL_COLUMN = 0.3;

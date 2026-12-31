@@ -198,6 +198,8 @@ function trailFades(mesh: Mesh, width: number, scale: number): void {
   }
   mesh.setVerticesData('color', colours, false, 4);
   mesh.hasVertexAlpha = true;
+  // (Nor a shadow: it would lie dark on the grass that shows through at its edge.)
+  mesh.metadata = { castsNoShadow: true };
   // Under the marks that are laid on the ground (splatDecals.ts: 0 and 1).
   mesh.alphaIndex = -1;
 }
@@ -299,11 +301,14 @@ export function mergePathMeshes(meshes: readonly Mesh[], limit = 0): Mesh[] {
       out.push(...list);
       continue;
     }
+    // (Read before it goes: Babylon clears a mesh's metadata with it.)
+    const { hasVertexAlpha, alphaIndex, metadata } = first;
     for (const m of list) m.dispose();
     one.name = `${first.name}_merged`;
     one.material = mat;
-    one.hasVertexAlpha = first.hasVertexAlpha;
-    one.alphaIndex = first.alphaIndex;
+    one.hasVertexAlpha = hasVertexAlpha;
+    one.alphaIndex = alphaIndex;
+    if (metadata) one.metadata = metadata as object;
     one.isPickable = false;
     one.freezeWorldMatrix();
     tellCopies(one, () => boxes);
