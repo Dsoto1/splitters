@@ -105,7 +105,7 @@ describe("your own capsule in the page's collision world", () => {
     const hud = new Proxy({}, { get: () => () => undefined, set: () => true });
     const made = () => new LocalPlayer(physics);
     // (The seat as the session keeps it: `seated` gives it a place, or takes it back.)
-    const seat = { seat: { slot: -1, local: null as LocalPlayer | null, hud }, host: { makeLocal: made }, states: new Map(), bodies: new Map() };
+    const seat = { seat: { slot: -1, local: null as LocalPlayer | null, hud }, host: { makeLocal: made, nameNpcs() {} }, states: new Map(), bodies: new Map() };
     const seated = (slot: number) => {
       try {
         SeatPlayer.prototype.seated.call(seat as unknown as SeatPlayer, slot, null, '', '');

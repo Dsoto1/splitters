@@ -87,6 +87,7 @@ import {
   ZOMBIE_LOOKS,
   waveEnemies,
   waveLook,
+  waveTitle,
   matchPhysics,
   combatRulesOf,
   matchTeams,
@@ -5235,8 +5236,7 @@ export class GameSession {
     if (!zb) return;
     const [wave, left, wait, best] = zb;
     const record = best > wave ? ` · best ${best}` : '';
-    // (Horde runs on the same wave director: its own name on the line.)
-    const name = this.rules?.mode === 'core.horde' ? 'Horde' : 'Zombies';
+    const name = this.rules ? waveTitle(this.rules) : 'Zombies';
     this.hud.setModeLabel(wave === 0 ? `${name} · first wave in ${wait}s` : wait > 0 ? `${name} · wave ${wave + 1} in ${wait}s${record}` : `${name} · wave ${wave} · ${left} left${record}`);
   }
 

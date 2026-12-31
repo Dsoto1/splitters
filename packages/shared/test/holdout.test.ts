@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CORE_BOT_PROFILES, DEFAULT_RULES, MIXED_SOLDIERS_MAX, PICKABLE_LOOKS, SOLDIER_LOOKS, TICK_RATE, WAVE_KINDS, ZOMBIE_LOST_SECONDS, ZombieSurvival, hordeInWave, hordeToughness, initPhysics, loadMap, mixedSoldiers, waveEnemies, waveLook, waveToughness, zombieToughness, zombiesInWave, type MatchRules } from '../src/index.ts';
+import { CORE_BOT_PROFILES, DEFAULT_RULES, MIXED_SOLDIERS_MAX, PICKABLE_LOOKS, SOLDIER_LOOKS, TICK_RATE, WAVE_KINDS, ZOMBIE_LOST_SECONDS, ZombieSurvival, hordeInWave, hordeToughness, initPhysics, loadMap, mixedSoldiers, waveEnemies, waveLook, waveTitle, waveToughness, zombieToughness, zombiesInWave, type MatchRules } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
 import { lookHitbox } from '../src/sim/lookHitbox.ts';
 
@@ -34,6 +34,9 @@ describe('holdout', () => {
     expect(waveEnemies({ ...ZOMBIES, enemies: 'soldiers' })).toBe('soldiers');
     expect(waveEnemies({ ...ZOMBIES, enemies: 'mixed' })).toBe('mixed');
     expect(waveEnemies({ ...ZOMBIES, enemies: 'ghosts' as never })).toBe('zombies');
+    // (The line over the match names who comes.)
+    const titles = [ZOMBIES, { ...ZOMBIES, enemies: 'soldiers' as const }, { ...ZOMBIES, enemies: 'mixed' as const }, { ...ZOMBIES, enemies: 'ghosts' as never }, DEFAULT_RULES['core.horde']];
+    expect(titles.map(waveTitle)).toEqual(['Zombies', 'Soldiers', 'Mixed', 'Zombies', 'Horde']);
     expect(waveEnemies(DEFAULT_RULES['core.horde'])).toBe('soldiers');
     expect(waveEnemies({ ...DEFAULT_RULES['core.tdm'], enemies: 'soldiers' })).toBeNull();
   });

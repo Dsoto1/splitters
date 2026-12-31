@@ -52,6 +52,13 @@ export function waveEnemies(rules: Pick<MatchRules, 'mode' | 'enemies' | 'fall'>
   return rules.enemies === 'soldiers' || rules.enemies === 'mixed' ? rules.enemies : 'zombies';
 }
 
+/** What the line over the match calls the waves: by who comes, as the menu names them (Horde by its old id keeps its name). */
+export function waveTitle(rules: Pick<MatchRules, 'mode' | 'enemies' | 'fall'>): string {
+  if (rules.mode === 'core.horde') return 'Horde';
+  const enemies = waveEnemies(rules);
+  return enemies === 'soldiers' ? 'Soldiers' : enemies === 'mixed' ? 'Mixed' : 'Zombies';
+}
+
 /**
  * What the waves' soldiers wear: characters of our own on the players' rig, so they fall as players do (owner, 2026-11-30, on
  * Horde's: "use dummy skins"). One for each role, told apart from afar; none is of a real army. Soldiers a map places itself
