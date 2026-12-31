@@ -17,7 +17,7 @@ function drawing() {
   const puff = vi.fn();
   const view = Object.create(GameView.prototype) as GameView;
   Object.assign(view, {
-    physics: null, movingRagdolls: () => [], restingBodyOnRay: () => null, avatars: new Map(), bloodKind: () => null, accent: () => {}, landsDrawn: 0,
+    physics: null, movingRagdolls: () => [], restingBodyOnRay: () => null, avatars: new Map(), seats: [{}], bloodKind: () => null, accent: () => {}, landsDrawn: 0,
     blood: { hit: blood }, impacts: { wallImpact: strike, puff },
   });
   return { view, blood, strike, puff };
