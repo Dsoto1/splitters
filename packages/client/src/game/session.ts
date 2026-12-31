@@ -161,7 +161,6 @@ import {
   type RotationCommand,
   type RotationLookup,
   mapIdentity,
-  serializeMap,
   WEAPONS_BY_SLOT,
   parseVoteState,
   pickVoteOptions,
@@ -283,7 +282,8 @@ import { loadCard, sendVouch } from '../profile.ts';
 import { LobbyAdvertiser, builtHub, hubAddress, hubSetting } from './hub.ts';
 import { myRegion } from '../profile.ts';
 import { currentAccount } from '../account.ts';
-import { sendPlayReport } from '../communityMaps.ts';
+import { mapFileOf, sendPlayReport } from '../communityMaps.ts';
+import { pickFile } from './communityPlays.ts';
 import { statusColor } from './arsenalVisuals.ts';
 import { InputState, saveMousePrefs } from './input.ts';
 import { saveSeatStickPrefs, type SeatStickPrefs } from './mousePrefs.ts';
@@ -3096,7 +3096,7 @@ export class GameSession {
     const map = this.map;
     const report = local.plays.report(code, id.contentHash, me ? { sub: me.sub, since: this.listedSince } : null);
     this.listedSince = undefined;
-    void sendPlayReport(report, () => serializeMap(map), closing);
+    void sendPlayReport(report, () => pickFile(id.contentHash, mapFileOf(local.startedMap), map), closing);
   }
 
   /**
