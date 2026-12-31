@@ -80,6 +80,8 @@ Two versions of the bookcase with the same shelves: brown leather only, and oxbl
 
 ## Shorter balustrades and a post
 
+![Lengths, joints, corner and ends, High and Low](balustrade-lengths.jpg)
+
 | Piece | Size | Triangles near / middle / far | File |
 |---|---|---|---|
 | `kit.manor.balustrade_2m` | 2 × 1 × 0.2 m | 732 / 396 / 144 | 75 KB |
@@ -90,3 +92,7 @@ Two versions of the bookcase with the same shelves: brown leather only, and oxbl
 - **The post** goes with its middle on a length's end. It is a little stouter and 10 cm higher, and takes the half post into itself. One piece serves as free end, corner and junction.
 - **Shots** (rays, 1 cm apart): 69 % pass between the balusters of the 4 m and 2 m lengths, 64 % through the 1 m; none through the hand rail, the foot rail, a joint or a post.
 - **On foot:** rails stop a player; nobody catches on a joint or a post walking along them.
+- **Looked at** (sheet above): near, along the rail and from 27 m, High and Low. No gap and no double post. Stills can't show flicker; the test covers that the whole post stands clear of the half post it covers. Walnut and dark wood; oak and white are not pictured.
+- **Tests:** the kit-prop tests (40), with a new one that every length ends in the same half post on all three levels and that the whole post is wider than it, and 78 more on props and the coverage map.
+
+**Patch:** [balustrade-lengths.patch](balustrade-lengths.patch), built on lane B's round (1bcf8b19c, since landed) and it applies on `main` 573d82893 as it is. Sources only: run `node tools/content/kitprops.mjs` and `node tools/content/prop-contacts.mjs` after it, as for the windows. All older pieces come out byte for byte the same. The provenance list and the palette's pictures aren't made yet.
