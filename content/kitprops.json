@@ -69,9 +69,11 @@
       "palm": 170000, "fieldgun": 150000, "chainpad": 200000,
       "flatwagon": 170000,
       "locomotive": 320000, "passenger": 255000, "hopperwagon": 187000, "containercar": 231000, "tankcar": 218000, "diesel": 256000, "metrocar": 207000, "lightwagon": 164000,
-      "storagetank": 200000, "watertower": 200000, "armytruck": 200000
+      "storagetank": 200000, "watertower": 200000, "armytruck": 200000,
+      "cargocase": 245000, "switchcabinet": 175000, "smithbench": 235000, "tiledwell": 268000
     },
     "triangles": {
+      "cargocase": [2600, 900, 80], "switchcabinet": [2200, 920, 40], "smithbench": [2400, 980, 300], "jerrycan": [980, 580, 170], "tiledwell": [3150, 850, 400],
       "litwindow": [760, 360, 180],
       "cragface": [1100, 420, 60], "cragend": [1100, 420, 150], "cragboulder": [180, 90, 40],
       "boxtruck": [1800, 560, 330],

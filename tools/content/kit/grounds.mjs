@@ -32,6 +32,21 @@ function stoneTone(r, look) {
   return scale3(c, 1 + r.range(-1, 1) * (look.jitter ?? 0.1));
 }
 
+/** The joints' share of the stones' mean colour on the middle model (JOINTS-FLICKER, docs/verify/2026-12-31-joints-flicker). */
+export const FAR_JOINT = 0.42;
+
+/**
+ * The colour between the stones. On the middle model the joints are thinner than a pixel, and near black they flickered as
+ * one walked past: a shade darker than the stones there, unless the mortar is lighter than that anyway.
+ */
+export function jointTone(look, level) {
+  const mortar = hex(look.mortar ?? '#4a4640');
+  if (level !== 1) return mortar;
+  const stones = (look.stones ?? ['#8d877c']).map(hex);
+  const joint = [0, 1, 2].map((k) => (stones.reduce((s, c) => s + c[k], 0) / stones.length) * FAR_JOINT);
+  return joint[0] + joint[1] + joint[2] > mortar[0] + mortar[1] + mortar[2] ? joint : mortar;
+}
+
 /**
  * Fieldstone laid on a face. The face is a trapezoid: `at(s, t)` gives its point at s ∈ [−1, 1] across and t ∈ [0, 1]
  * up; `n` is its outward normal. Rows `row` m high ([min, max]), stones `wide` m ([min, max]); `H` the face's height,
@@ -39,7 +54,7 @@ function stoneTone(r, look) {
  * 2: the ground only.
  */
 function fieldFace(m, r, look, { at, n, H, W, row = [0.26, 0.4], wide = [0.3, 0.6], proud = 0.04, level, skip, behind }) {
-  const mortar = scale3(hex(look.mortar ?? '#4a4640'), 1);
+  const mortar = jointTone(look, level);
   const a = at(-1, 0);
   const b = at(1, 0);
   const c = at(1, 1);
@@ -496,7 +511,7 @@ export function fieldWallMesh(seed, size, g, look, level) {
   ].filter((_, k) => k < 2 || !g.ends || g.ends[k === 2 ? 1 : 0]);
   for (const [at, n, W] of faces) fieldFace(m, r, look, { at, n, H: y1, W: () => W, row: g.row ?? [0.2, 0.32], wide: g.wide ?? [0.25, 0.5], level });
   // The cap: flat stones edge to edge, each its own tone and a few millimetres of height, over a dark bed.
-  box(m, [xa, y1 - 0.01, za], [xb, y1 + 0.01, zb], hex(look.mortar ?? '#4a4640'), ['ny', ...(g.ends && !g.ends[0] ? ['nx'] : []), ...(g.ends && !g.ends[1] ? ['px'] : [])]);
+  box(m, [xa, y1 - 0.01, za], [xb, y1 + 0.01, zb], jointTone(look, level), ['ny', ...(g.ends && !g.ends[0] ? ['nx'] : []), ...(g.ends && !g.ends[1] ? ['px'] : [])]);
   let x = -X;
   while (x < X - 0.01) {
     const sw = Math.min(X - x, r.range(0.35, 0.7));
