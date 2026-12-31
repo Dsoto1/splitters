@@ -26,7 +26,8 @@ describe('publishing when all goes well', () => {
 });
 
 describe('one HTTP 500, wherever it falls', () => {
-  it('the publishing gets there by itself', async () => {
+  // Some twenty whole publishings, 40 s on a free machine and near twice that on a busy one: a time limit of its own.
+  it('the publishing gets there by itself', { timeout: 240_000 }, async () => {
     published('a');
     const base = join(tmp, 'gh-a');
     const before = log().length;
