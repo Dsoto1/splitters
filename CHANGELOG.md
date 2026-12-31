@@ -26,6 +26,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: a set piece with walls marked to wear its style's trim keeps the marks when you save it as another set piece, and says before you explode it that the trim goes.
 - MapMaker: a door that a button opened, changed to a Sensor door on a room tile's wall or on the door's own card, now opens by itself and the button lets go of it; before, the button's rule stayed.
 - Matches with bots on maps with many doors and windows, such as St. Jasper's, take about a tenth less computing.
+- Characters: a hand on a foregrip or the Submachine Gun's front handle no longer has a broken-looking wrist or fingers hanging down beside it; the fist turns round the handle to suit the arm.
 - Phones and tablets: in Classes the Mechanic, Medic and Shade always have a button for their Sentry, Overcharge or Cloak, with its recharge on it, and the class screen's cards can be tapped.
 - Phones and tablets: in Roulette, Reroll can be tapped, and when you are down the damage list, your next character, Reroll and the watch buttons no longer cover one another; the streak pick has the screen to itself.
 - Parachute and gliding lines no longer start with the Use key, which has nothing to do with them.
