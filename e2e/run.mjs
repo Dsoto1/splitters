@@ -23796,7 +23796,7 @@ const FLASHING_FALL = {
 const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint', 'portal09'] },
-  flashing3: { night: ['firefall', 'rain', 'snow', 'loot', 'fixtures', 'stormown', 'swarm'] },
+  flashing3: { night: ['firefall', 'rain', 'snow', 'loot', 'fixtures', 'stormown', 'swarm', 'wreck'] },
   // (flashing10 to flashing13 since 2026-12-19 (FLAKES.md CI03): flashing3's twelve night moments ran 495 and 790 s
   // on CI, flashing4 406 and 536 s, flashing 324 and 418 s (runs 50460852984, 50479023166), over a shard's 400 s a
   // flow; their moments moved, unchanged, into flows of 200-250 s of moments on the slower of those runs. pairtp went
@@ -25290,6 +25290,33 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       seen: () => sim(page, (m) => m.cookOffs.length),
       // Still going off at the end of the 2 s recording (it lasts 2.6 s).
       sees: (_on, left) => left > 0,
+    },
+    {
+      // A vehicle blowing up (view.ts vehicleExplosion; docs/LOOK.md, "A vehicle's blast"): its ball of fire, the ring, the
+      // sparks and the smoke, told by the match's own event for a destroyed one. The brightest single blast in the game.
+      name: 'wreck',
+      label: 'two vehicles blowing up at night, 5 m and 7 m in front of the camera, 0.9 s apart',
+      weapon: 'core.arc_caster',
+      me: [0, 0, 8],
+      look: aim([0, 0, 8], [0, 1, 13]),
+      bots: [],
+      before: () =>
+        page.evaluate(() => {
+          const v = window.__cs.view;
+          window.__wrecks = { blasts: 0, played: 0 };
+          if (window.__wreckBlast) return;
+          window.__wreckBlast = v.vehicleExplosion;
+          v.vehicleExplosion = (...a) => {
+            window.__wrecks.blasts++;
+            window.__wreckBlast.apply(v, a);
+            window.__wrecks.played += [...v.vfx.playing].filter((p) => [...p.emitters.values()].some((e) => /Core#.*f/.test(e.mesh.material?.name ?? ''))).length ? 1 : 0;
+          };
+        }),
+      after: () => page.evaluate(() => (delete window.__cs.view.vehicleExplosion, delete window.__wreckBlast)),
+      at: Object.fromEntries([[4, [0, 0.9, 13]], [22, [1.5, 0.9, 15]]].map(([f, at]) => [f, () => sim(page, (m, _me, at) => m.pendingEvents.push({ e: 'explode', s: -1, p: at, r: 5, m: 0 }), at)])),
+      seen: () => page.evaluate(() => ({ ...window.__wrecks })),
+      // Both, each with its ball of fire.
+      sees: (_on, s) => s.blasts === 2 && s.played === 2,
     },
     {
       name: 'muzzle',

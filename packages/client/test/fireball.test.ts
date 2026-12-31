@@ -7,6 +7,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { GodotVfx } from '../src/game/godotVfx.ts';
 import { explosionFor, fireballColors } from '../src/game/fxMap.ts';
+import { GameView } from '../src/game/view.ts';
 import { isHidingShading } from '../src/game/shadingVeil.ts';
 
 /**
@@ -70,5 +71,26 @@ describe("a vehicle's blast", () => {
     expect(core().sort()).toEqual(['gv_explosion_core', 'gv_explosion_fireball']);
     end!();
     expect(vfx.count).toBe(0);
+  });
+
+  it('has no plain glowing balls over it, and has them where the pack does not play', () => {
+    // They hid the fire behind flat white and yellow: 30 % of the screen nearly white from 5 m away on Medium.
+    const balls = (played: boolean) => {
+      const nothing = () => undefined;
+      const view = {
+        scene: new Scene(engine),
+        effects: [] as { mesh: { name: string } }[],
+        blastFx: () => played,
+        blastStrength: () => 1,
+        debris: nothing,
+        blastMarks: { blast: nothing },
+        flashLights: { blast: nothing },
+        impacts: { sparkBurst: nothing, puff: nothing },
+      };
+      GameView.prototype.vehicleExplosion.call(view as unknown as GameView, { x: 0, y: 0, z: 0 }, 5);
+      return view.effects.map((e) => e.mesh.name).filter((n) => n !== 'boomRing');
+    };
+    expect(balls(true)).toEqual([]);
+    expect(balls(false).length).toBeGreaterThanOrEqual(7);
   });
 });

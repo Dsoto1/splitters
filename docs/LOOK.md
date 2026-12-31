@@ -646,9 +646,12 @@ props) reflected nothing, and the guns' metal parts a painted gradient in the li
 ## A vehicle's blast (godotVfx.ts explosion_fireball)
 
 - The pack's core is a sphere in one flat white, cut out hard: 5 m from a wreck it covered 44 % of the screen nearly white
-  (Reduce flashing off, noon), then broke into flat white ribbons. A blast whose colours in content/vfx.json say
+  (Reduce flashing off, noon), then broke into flat white ribbons; plain glowing balls lay over it, flat white and yellow. A blast whose colours in content/vfx.json say
   `fireball` draws it as fire: a small white heart gone within a tenth of a second, yellow and orange round it, a red rim
   that goes over into smoke, an edge that fades, holes as it dies. Same sphere, same noise, same number of draws.
+- The plain balls (view.ts `vehicleExplosion`) are drawn only where the pack's blast doesn't play: eight draws less (seven
+  with Reduce flashing on). The whole blast at 5 m, nearly white at its most: 12.4 % before and 0 after on High, 30.4 % and
+  0.5 % on Medium. The flicker check's moment is `wreck`.
 - Close by the ball is smaller than the pack's, so that its front is not thinned out by `NEAR_FADE` (a fighter behind it
   stays hidden); from 12 m on it has the pack's size. Seen from inside, its far side is thin.
 - All of it takes its cover out of High's corner shading (`hidesShading`), so nobody shows through as a dark figure.
@@ -1428,7 +1431,7 @@ the scenes its moments need:
 |---|---|---|
 | `flashing` | arc, fence, blast | |
 | `flashing2` | muzzle, pair, jackpot, fight, rankup, glint | |
-| `flashing3` | rain, snow, loot, fixtures, stormown (your own Stormvolt, all three bolts of each burst), swarm (the Swarm Launcher's volleys: the tubes' flames, the rockets, their blasts) | |
+| `flashing3` | rain, snow, loot, fixtures, stormown (your own Stormvolt, all three bolts of each burst), swarm (the Swarm Launcher's volleys: the tubes' flames, the rockets, their blasts), wreck (two vehicles blowing up) | |
 | `flashing4` | blood, alarm, goostream, areas | scope, clouds, cloudsun |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
 | `flashing6` | | clouds, cloudsun, noticed, repulsion, inverter, without uniform buffers (a Mac Chrome user agent) |
