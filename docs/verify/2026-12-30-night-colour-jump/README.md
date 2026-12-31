@@ -7,6 +7,11 @@ low-health grey wrote -12 plus its own part, every frame. Each wiped out the oth
   one step: 4 jumps in 10 s.
 - **Medium and High, day running:** the sky wrote last in every frame, so low health never greyed the picture.
 
+**How often it happens: in nearly every match.** A map's day runs by default (24 minutes a day); of the repo's 90 maps only the 6 with
+a space sky stand still. Test pages and automated runs hold the day still, which is why no picture or test showed it. So on Medium and
+High the low-health grey was lost on 84 of 90 maps, at any hour. On Low the jump comes wherever the sky has a part of its own:
+night, storm, sunset and dusk clearest, a clear noon not at all.
+
 **The cure.** One place adds both parts (`skyGradeView.ts`). A match shows the sky's part only where the day runs smoothly, on Medium
 and High. Everything else looks as it did, the lead's choice of 30 December: no sky that stands still changes on any level, and a
 running night on Low keeps the look it has most of the time.
@@ -24,7 +29,8 @@ All from the player's own eyes at a start of Riot Junction (24, 1.6, 104), a nig
 - `running-night.jpg`: Low and High, today and now.
 - `medium-and-two-seats.jpg`: Medium, today and now; and two seats on one screen.
 - `standing-for-later.jpg`: **not built in.** What a standing night and a storm (Razor Edge, (-24, 1.6, -16)) would look like on High
-  with the sky's part shown. 16 of the repo's maps have a standing night and 5 a storm; no match has ever shown their sky's part.
+  with the sky's part shown. In a match a sky stands still only if the host or the map turns the day cycle off, so this look is already
+  what Medium and High show in most matches.
 
 ## Flicker check of the running night
 
@@ -42,8 +48,9 @@ Riot Junction, 30 frames a second, measured by the game's own check (`e2e/flicke
 ## Two seats, a match's end and the next one (Medium, night running)
 
 - The first player at 5 health: -82. The second at 5: -37. Only the first seat's health greys the shared picture, so a healthy
-  second player sees grey with them (bottom left of `medium-and-two-seats.jpg`). That is how it already is under every other sky; on a
-  running night on Medium and High it is new, as nobody saw the grey there. The second player's own low health shows by their dark edge
+  second player sees grey with them (bottom left of `medium-and-two-seats.jpg`). That is how it already is on Low and with the day held
+  still; with
+  a running day on Medium and High, so in most matches there, it is new, as nobody saw the grey. The second player's own low health shows by their dark edge
   and pulse, as before.
 - The match ended with the first player at 5 health. The next one began with full health and the grey easing away.
 - In all of it the setting never moved more than 2.5 in a frame (of 50 ms).
