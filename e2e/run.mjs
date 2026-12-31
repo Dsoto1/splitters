@@ -12129,7 +12129,8 @@ async function editorSetPieceChecks(browser) {
   check(moved.x === 3 && moved.y === 1 && back.x === 2 && back.y === 1, `dragging it moves it a cell; one undo puts it back (${moved.x},${moved.y} → ${back.x},${back.y})`);
   // An override: hide a part (the inspector's parts list), in one undo step.
   await page.click('#ed-inspector .ed-sp-parts input[data-part="2"]');
-  check(JSON.stringify((await doc()).setPieces[0].overrides) === '{"hide":[2]}', 'unticking a part hides it on this placement');
+  const hides = (await doc()).setPieces[0].overrides;
+  check(JSON.stringify(hides.hide) === '[2]' && JSON.stringify(Object.keys(hides).sort()) === '["hide","options"]' && JSON.stringify(hides.options) === '{"doorsOpen":"hand"}', `unticking a part hides it on this placement, and its doors stay by hand (${JSON.stringify(hides)})`);
   await page.keyboard.press('Control+KeyZ');
 
   // Explode to tiles: its parts become ordinary pieces, selected; one undo brings the set piece back.
