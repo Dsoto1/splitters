@@ -34,7 +34,8 @@ export interface MissionMap {
 /** Someone a mission unlocks. */
 export interface Someone {
   name: string;
-  picture: Promise<string>;
+  /** Asked for only where it is shown: a look without a portrait of its own is drawn for it (portraits.ts). */
+  picture(): Promise<string>;
 }
 
 /** What stays as it was for as long as the menu is open: where one was, what one picked. */
@@ -162,7 +163,7 @@ export function atlas(o: AtlasOptions): AtlasPage {
     const why = kept.skill === null && o.skill.why ? [el('p', { class: 't-why', textContent: o.skill.why })] : [];
     const who = m.unlocks.map((id) => o.someone(id));
     const prize = who.length
-      ? [el('div', { class: `t-prize${m.state === 'done' ? ' won' : ''}${who.length > 2 ? ' many' : ''}` }, el('span', { class: 't-faces' }, ...who.slice(0, 3).map((w) => portrait(w.picture))), el('span', {}, el('small', { textContent: m.state === 'done' ? 'Unlocked' : 'Win on any difficulty' }), el('b', { textContent: who.map((w) => w.name).join(', ') })))]
+      ? [el('div', { class: `t-prize${m.state === 'done' ? ' won' : ''}${who.length > 2 ? ' many' : ''}` }, el('span', { class: 't-faces' }, ...who.slice(0, 3).map((w) => portrait(w.picture()))), el('span', {}, el('small', { textContent: m.state === 'done' ? 'Unlocked' : 'Win on any difficulty' }), el('b', { textContent: who.map((w) => w.name).join(', ') })))]
       : [];
     const real = start(m, `story-launch-${m.map}`);
     panel.replaceChildren(

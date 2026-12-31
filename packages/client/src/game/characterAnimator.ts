@@ -356,6 +356,11 @@ const SUPPORT_BEND = 0.96;
 const STOCK_PULL_MOST = 0.08;
 /** ...and with a front handle to hold (WeaponHold.foregrip), which the hand can't slide back from. */
 const STOCK_PULL_HANDLE = 0.18;
+/** ...and the share of its bones' length that arm straightens to. */
+const HANDLE_STRAIGHT = 0.99;
+/** ...how much of that may go across the body to a handle beside it, and the furthest (model m) the stock comes in along the chest for the rest. */
+const HANDLE_BESIDE = 0.97;
+const STOCK_IN_HANDLE = 0.1;
 /**
  * First person: where each shoulder sits in the view's space (m: beside, below and a little behind the eye; x is
  * the right shoulder's, the left mirrors it), how far it may come forward toward a point on the gun the arm can't
@@ -3325,10 +3330,34 @@ export class CharacterAnimator {
           kept.shift = shift;
         }
         const short = Vector3.Distance(shoulderL, on(slid(shift))) - reachL;
-        if (short > 0) pocket.subtractInPlace(barrel.scale(Math.min(short, pull * scale)));
+        // (A fist on a handle stands the hand square to the arm, so its wrist is what has to get there: an arm whose palm
+        // seemed to reach left the Axolotl's fist 6 cm beside the Submachine Gun's handle; lane B, 2026-12-30. The hand is
+        // turned again first: the collarbone's roll carried it off.)
+        const post = grip.foregrip;
+        let drawn = Math.max(0, short);
+        if (post) {
+          const kickM = Matrix.FromQuaternionToRef(kicked, new Matrix());
+          fistHand(space, arms.l, kickM, post, this.ik);
+          const by = gunAxes(kickM);
+          const palmTo = fistPalm(arms.l, post, (d) => on(grip.support!).add(by.right.scale(d[0]! * gs)).add(by.up.scale(d[1]! * gs)).add(by.ahead.scale(d[2]! * gs)), scale);
+          const wristTo = palmTo.subtract(palmWorld(arms.l).subtract(pos(arms.l.hand)));
+          const lower = pos(arms.l.lower);
+          const reach = (Vector3.Distance(shoulderL, lower) + Vector3.Distance(lower, pos(arms.l.hand))) * HANDLE_STRAIGHT;
+          // (Arms shorter than the chest is wide don't get there however far back the gun comes: it comes in toward them.)
+          const to = wristTo.subtract(shoulderL);
+          const beside = to.subtract(barrel.scale(Vector3.Dot(to, barrel)));
+          const inBy = Math.min(beside.length() - reach * HANDLE_BESIDE, STOCK_IN_HANDLE * scale);
+          if (inBy > 0) {
+            const by = beside.normalize().scale(-inBy);
+            pocket.addInPlace(by);
+            wristTo.addInPlace(by);
+          }
+          drawn = Math.max(0, Vector3.Distance(shoulderL, on(slid(shift))) - reachL, backToReach(shoulderL, wristTo, barrel, reach));
+        }
+        if (drawn > 0) pocket.subtractInPlace(barrel.scale(Math.min(drawn, pull * scale)));
         support = slid(shift);
         if (guard) guardY = guard.at(shift);
-        this.supportHold = { slid: shift, back: guard?.back ?? null, under: guardY, short: Math.max(0, short - pull * scale) / scale };
+        this.supportHold = { slid: shift, back: guard?.back ?? null, under: guardY, short: Math.max(0, drawn - pull * scale) / scale };
       }
       gripped = { rot: aim, pos: pocket.subtract(new Vector3(...grip.shoulder).scale(gs).applyRotationQuaternion(aim)) };
       // (A long gun's muzzle rises about the stock in the shoulder's pocket.)
@@ -4066,14 +4095,19 @@ export class CharacterAnimator {
     /** The off hand's point, on its way off the gun (offHand). */
     const working = (on: Vector3): Vector3 => (off2 ? Vector3.Lerp(on, off(grip.grip, off2.hand), off2.away) : on);
     const view = this.ch.root.parent as TransformNode | null;
+    /** How much further (world) than FP_SHOULDER_REACH the support shoulder comes, for an arm still short of the handguard (slide). */
+    let further = 0;
     /** The support palm slid back along the handguard for a short arm, never onto the magazine (owner, 2026-12-30: full body, it held the Assault Rifle's). */
     const slide = (at: Vector3, shoulder: Vector3, reach: number): Vector3 => {
       const guard = grip.style === 'long' ? guardOf(weapon, grip, grip.grip[2] + SUPPORT_MIN_AHEAD) : null;
       const most = guard ? Math.max(0, guard.clear < guard.back ? Math.min(guard.clear, FP_SLIDE_MOST) : guard.clear) : Infinity;
       let to = slideSupport(arms.l, grip, grip.support!, at, shoulder, reach, point, scale, most);
-      // (On toward the magazine only when the straight arm, its shoulder as far forward as it goes, still falls short.)
+      // (Further than FP_SLIDE_MOST only when the straight arm, its shoulder as far forward as it goes, still falls short; and
+      // where a magazine is behind the handguard the hand stops before it all the same, the shoulder making up the rest:
+      // Axolotl's, Space Marine's, Octobuddy's and Croakley's still lay on it, full body; lane B, 2026-12-30.)
       const furthest = armReach(arms.l.upper, arms.l.lower, arms.l.hand, arms.l.palm) * FP_STRAIGHT + FP_SHOULDER_REACH * (this.fp ? 1 : (view?.absoluteScaling.x ?? 1));
-      if (Vector3.Distance(shoulder, to) > furthest) to = slideSupport(arms.l, grip, grip.support!, at, shoulder, furthest, point, scale);
+      if (Vector3.Distance(shoulder, to) > furthest) to = slideSupport(arms.l, grip, grip.support!, at, shoulder, furthest, point, scale, guard && guard.clear < guard.back ? Math.max(0, guard.clear) : Infinity);
+      further = Math.max(0, Vector3.Distance(shoulder, to) - furthest);
       this.supportHold = { slid: Vector3.Dot(at.subtract(to), gun.ahead) / unit, back: guard ? most : null, under: null, short: 0 };
       return to;
     };
@@ -4101,7 +4135,7 @@ export class CharacterAnimator {
         const d = Vector3.Distance(s0, target);
         const want = armReach(arm.upper, arm.lower, arm.hand, arm.palm) * FP_BEND;
         if (!clav || d <= want) continue;
-        const desired = s0.add(target.subtract(s0).normalize().scale(Math.min(d - want, shift)));
+        const desired = s0.add(target.subtract(s0).normalize().scale(Math.min(d - want, arm === arms.l ? shift + further : shift)));
         const c = pos(clav);
         const v0 = s0.subtract(c);
         const v1 = desired.subtract(c);
@@ -4119,7 +4153,7 @@ export class CharacterAnimator {
         if (Vector3.Distance(pos(arm.upper), desired) > Vector3.Distance(s0, desired)) turn(-2 * angle);
       }
       placeShoulder(arms.r, pos(arms.r.upper), gripAt, shift);
-      if (supportAt) placeShoulder(arms.l, pos(arms.l.upper), supportAt, shift);
+      if (supportAt) placeShoulder(arms.l, pos(arms.l.upper), supportAt, shift + further);
     } else if (view) {
       freshWorld(view);
       const vm = view.getWorldMatrix();
@@ -4134,7 +4168,7 @@ export class CharacterAnimator {
         supportAt = working(post ? supportAt : slide(supportAt, s, reachL));
       }
       placeShoulder(arms.r, anchor(1), gripAt, shift);
-      placeShoulder(arms.l, anchor(-1), supportAt, shift);
+      placeShoulder(arms.l, anchor(-1), supportAt, shift + further);
     }
     space.setRot(arms.r.hand, handsOn.r, 1);
     if (grip.support) space.setRot(arms.l.hand, handsOn.l, 1);
@@ -5134,6 +5168,14 @@ const FIST = {
   finger: 0.009,
   thumb: [0.6, 0.1, 0.8] as readonly number[],
 };
+
+/** How far (world) a point at `to` has to come back along `barrel` to be within `reach` of `from` (as near as it gets, where it never is). */
+export function backToReach(from: Vector3, to: Vector3, barrel: Vector3, reach: number): number {
+  const d = to.subtract(from);
+  const along = Vector3.Dot(d, barrel);
+  const beside = d.lengthSquared() - along * along;
+  return Math.max(0, along - Math.sqrt(Math.max(0, reach * reach - beside)));
+}
 
 /** Turn a support hand onto a front handle: palm in from the gun's left, the knuckle line down the handle's lean. */
 function fistHand(space: SkeletonSpace, arm: Arm, weapon: Matrix, post: Foregrip, weight: number): void {
