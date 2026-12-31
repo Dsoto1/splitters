@@ -278,7 +278,8 @@ export function withStructureGround(t: TerrainData, placements: readonly SetPiec
 /** How far the ground as made comes up over a copy's datum inside its ground storey (m; 0 when it doesn't). */
 export function groundThroughFloor(t: TerrainData, p: Placed, def: Built): number {
   const datum = structureDatum(p);
-  const rects = structureFootprint(p, def).ground;
+  // (Where a bay has no floor there is none to come through: porch steps stand in the ground.)
+  const rects = groundStorey(def.building).flatMap((st) => rectsOf(p, def, st.noFloor?.length ? st.bays.filter((k) => !st.noFloor!.includes(k)) : st.bays));
   const s = t.spacing;
   let most = 0;
   for (const [x0, z0, x1, z1] of rects) {

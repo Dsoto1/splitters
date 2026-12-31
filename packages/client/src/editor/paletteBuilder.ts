@@ -870,6 +870,7 @@ export class PaletteBuilder {
       stair: icon('<path d="M10 44h8v-7h8v-7h8v-7h8v-7h6v28H10z" fill="#cfd6e4"/>'),
       ceiling: icon('<rect x="8" y="12" width="40" height="7" fill="#cfd6e4"/><path d="M12 19v26M44 19v26" stroke="#5f6b80" stroke-width="2" stroke-dasharray="3 3"/>'),
       roof: icon('<rect x="8" y="22" width="40" height="7" fill="#c9a27a"/><rect x="8" y="15" width="4" height="7" fill="#cfd6e4"/><rect x="44" y="15" width="4" height="7" fill="#cfd6e4"/><path d="M12 29v16M44 29v16" stroke="#5f6b80" stroke-width="2" stroke-dasharray="3 3"/>'),
+      roofway: icon('<path d="M6 46h7v-6h7v-6h7v-6h7v18z" fill="#cfd6e4"/><path d="M24 24v-14h20v14" fill="none" stroke="#c9a27a" stroke-width="4"/><path d="M36 24h14" stroke="#c9a27a" stroke-width="4"/>'),
       ladder: icon('<path d="M18 8v40M38 8v40M18 16h20M18 26h20M18 36h20" stroke="#cfd6e4" stroke-width="4" fill="none"/>'),
       deck: icon('<rect x="8" y="20" width="40" height="6" fill="#c9a27a"/><path d="M12 26v20M44 26v20" stroke="#cfd6e4" stroke-width="3"/><path d="M8 12h40M8 12v8M48 12v8" stroke="#8fa0b8" stroke-width="2" fill="none"/>'),
       passage: icon('<path d="M8 46h6v-6h6v-6h6v-6h6v-6h6v-6h6v-6h12v36z" fill="#cfd6e4"/><path d="M36 46v-14a6 6 0 0 1 12 0v14z" fill="#2a3040"/>'),
@@ -916,7 +917,7 @@ export class PaletteBuilder {
       const label = style === 'open' ? 'Leave open' : EDGE_STYLE_LABELS[style];
       card(openings, `buildopen:${style}`, label, edgeIcon(style === 'open' ? 'open' : style), style === 'open' ? 'Leave open: an outer wall taken out (a railing comes in phase 2 where there is a drop)' : `Opening: ${label} in a wall (on open ground its wall stands with it)`, 'opening door window arch building parts', () => ({ ...last(), part: 'opening', style }));
     }
-    const stairs = this.app.palette.group($('ed-parts'), 'parts:stairs', 'Stairs and ladders', { note: 'Click a bay: it climbs one storey and the floor above opens over it. R turns it.' });
+    const stairs = this.app.palette.group($('ed-parts'), 'parts:stairs', 'Stairs and ladders', { note: 'Click a bay: it climbs one storey and the floor above opens over it. R turns it. Porch steps: click a door.' });
     card(stairs, 'buildstair:straight', 'Stair', PART_ICONS.stair!, 'Stair: click a bay: a straight flight over it and the next bay up one storey (R turns it); the floor above opens over it', 'stair stairs flight building parts way up', () => ({ ...last(), part: 'stair', stair: 'straight' }));
     // (MapMaker 2b) Fitted stairs: each in its socket, arriving where its shape leads.
     card(stairs, 'buildstair:l', 'L stair', PART_ICONS.stair!, 'L stair: click a bay: up it and the next, a landing, then right across the bay beside (3 bays); arrives right of its top (R turns it)', 'l stair stairs quarter turn landing building parts way up', () => ({ ...last(), part: 'stair', stair: 'l' }));
@@ -924,6 +925,9 @@ export class PaletteBuilder {
     card(stairs, 'buildstair:spiral', 'Spiral stair', PART_ICONS.stair!, 'Spiral stair: click a bay: three quarters of a turn round a newel in 2 × 2 bays, stepped onto from the bay right of it and arriving over that bay (R turns it)', 'spiral stair stairs winding newel tower building parts way up', () => ({ ...last(), part: 'stair', stair: 'spiral' }));
     card(stairs, 'buildstair:ramp', 'Ramp', PART_ICONS.stair!, 'Ramp: click a bay: a slope up it and the next bay, one storey (R turns it); the floor above opens over it', 'ramp slope incline building parts way up', () => ({ ...last(), part: 'stair', stair: 'ramp' }));
     card(stairs, 'buildstair:ladder', 'Ladder', PART_ICONS.ladder!, 'Ladder: click a bay: a ladder up one storey (R turns it); the floor above opens over it', 'ladder building parts way up', () => ({ ...last(), part: 'stair', stair: 'ladder' }));
+    // The two ways the owner's "more stair options" had left (12 December): out onto a flat roof, and up to one door from the ground.
+    card(stairs, 'buildstair:roof', 'Roof access', PART_ICONS.roofway!, 'Roof access: click a bay on the top floor: a stair to the flat roof, its opening walled and roofed, with a door onto the roof (R turns it)', 'roof access stair stairs hatch bulkhead penthouse building parts way up', () => ({ ...last(), part: 'stair', stair: 'roof' }));
+    card(stairs, 'buildstair:porch', 'Porch steps', PART_ICONS.steps!, 'Porch steps: click a door, an arch or an open side that stands above the ground: a few steps up to it, 2 m at most (Shift+click takes them out). A whole house raised: Plinth on its card', 'porch steps stoop doorstep door entrance ground building parts way up', () => ({ ...last(), part: 'stair', stair: 'porch' }));
     // (v75) Decks and steps: a bay's own floor raised to a height (a lookout, a stage, a scaffold's planks), and the
     // flights between heights.
     const decks = this.app.palette.group($('ed-parts'), 'parts:decks', 'Decks and steps', { note: 'A deck is a bay’s own floor raised over the level’s: drag bays. Steps climb to the deck beside them: click a bay, R turns them.' });

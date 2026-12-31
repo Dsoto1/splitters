@@ -16,16 +16,17 @@ import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { ADAPT_RULES, BlockEntity, DOOR_STYLE_LABELS, SET_PIECE_ROLES, type MapEntity, type AdaptRule, type BuildingData, type BuildingDeck, type BuildingFloorHole, type FloorQuarter, FLOOR_QUARTERS, type SetPieceRoleValues, type SurfaceStyle, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type SetPieceRole, type TilePlacement } from '../map/schema.ts';
 import { doorwayOf, oneSize } from '../map/doorMakes.ts';
 import { buildingChecks } from './adapting.ts';
-import { LADDER_MAX_STOREYS, LONG_STAIRS, SIDE_EXIT_STAIRS, STACKING_STAIRS, TURNING_STAIRS, WIDE_STAIRS, sameExitKinds, stairApproach, stairExits, wellBays as wellBaysOf, wideExit } from './buildingShapes.ts';
+import { LADDER_MAX_STOREYS, LONG_STAIRS, SIDE_EXIT_STAIRS, STACKING_STAIRS, TURNING_STAIRS, WIDE_STAIRS, sameExitKinds, stairApproach, stairExits, stairTopBay, wellBays as wellBaysOf, wideExit } from './buildingShapes.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { DECK_HEIGHTS, type SeatKind } from '../map/schema.ts';
-import { STEPS_MAX_RISE, buildingRefusal, pairsCut, windowsRefusal } from './building.ts';
+import { DECK, STEPS_MAX_RISE, buildingRefusal, pairsCut, windowsRefusal } from './building.ts';
 import { ROOF_STRIP, STOREY, type BlockPart } from './buildingShapes.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { hangsThere, supportBoxes } from '../map/settle.ts';
 import { seatAt, structureDatum } from '../map/structureGround.ts';
+import { terrainHeightAt } from '../map/terrain.ts';
 import { PLAYER } from '../sim/constants.ts';
-import { BAY, HAND_DOOR, OPPOSITE, PLINTH_HEIGHTS, shiftBuilding, bayCell, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, storeyStyled, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingEdge, openingRefusal, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, rulesAgeOf, sortRecord, stairBays, stairwells, type GridEdge, type RulesAge } from './building.ts';
+import { BAY, HAND_DOOR, OPPOSITE, PLINTH_HEIGHTS, shiftBuilding, bayCell, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, storeyStyled, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingEdge, openingRefusal, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, rulesAgeOf, sortRecord, stairArrival, stairBays, stairwells, type GridEdge, type RulesAge } from './building.ts';
 import { edgeKind, pieceAsItStands } from './buildingJoins.ts';
 import { heldAlike, holding, holdsOwn, isAddress, ownBuilding, pieceWith, placesChanged, putEdge, withoutHeld, withoutOwnAt, withoutSame, type Places } from './ownChanges.ts';
 import { inTheEarth } from './groundFloor.ts';
@@ -1865,6 +1866,168 @@ function outsideLadder(doc: MapDocument, bx: number, by: number, level: number, 
     if (k === storeys && style === 'wall') return { error: `It would arrive at a wall on ${levelName(level + k)}: drag it up to the roof, or open that side there first (a ladder steps off onto a roof, a balcony or an open deck)` };
   }
   return { ok: true };
+}
+
+/** The stairs that go up to a roof, in the order they are tried where a click leaves the kind open (Roof access). */
+export const ROOF_STAIRS: readonly BuildingStair['kind'][] = ['straight', 'u', 'l'];
+
+/**
+ * Roof access (owner, 2026-12-12: "more stair options"): a way up from the top floor to a flat roof. A stair at map bay
+ * (bx, by), its opening in the roof housed: walls and a roof of its own round it, and a door straight onto the roof where
+ * the stair arrives. (A stair alone reaches a roof too, with its opening left bare and a landing floor of its own.) All of it ordinary parts of the building: each is then changed or
+ * erased on its own. `kind`: that stair; absent, the first of ROOF_STAIRS that fits there.
+ */
+export function roofAccessCommand(doc: MapDocument, bx: number, by: number, level: number, dir?: Side, library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string; kind?: BuildingStair['kind']; options?: StairOptions } = {}): Result<{ command: EditCommand; placement: string; dir: Side; stair: BuildingStair['kind']; blocked?: boolean }> {
+  const hit = buildingAt(doc, bx, by, level, library);
+  if (!hit) return mirroredRefusal(doc, [[bx, by]], level, library) ?? { error: 'Click inside a building, on its top floor' };
+  const roof = hit.b.def.building.roof;
+  if (roof !== 'flat') return { error: roof === 'none' ? 'This building has no roof to come out on: set its Roof to Flat on its card' : 'Its roof slopes: a stair comes out only on a flat one (Roof on its card)' };
+  let why: { error: string } | null = null;
+  for (const kind of opts.kind ? [opts.kind] : ROOF_STAIRS) {
+    const r = roofStair(doc, bx, by, level, kind, dir, library, opts);
+    if (!('error' in r)) return r;
+    why ??= r;
+  }
+  return why!;
+}
+
+function roofStair(doc: MapDocument, bx: number, by: number, level: number, kind: BuildingStair['kind'], dir: Side | undefined, library: SetPieceLibrary, opts: { inPlace?: string; options?: StairOptions }): Result<{ command: EditCommand; placement: string; dir: Side; stair: BuildingStair['kind']; blocked?: boolean }> {
+  const before = buildingAt(doc, bx, by, level, library)!;
+  const upper = new Set(before.b.def.building.storeys.find((q) => q.z === before.storey.z + 1)?.bays ?? []);
+  const first = stairCommand(doc, bx, by, level, kind, dir, library, { inPlace: opts.inPlace, options: opts.options });
+  if ('error' in first) return first;
+  const after = applyCommand(doc, first.command);
+  const b = buildingsOn(after, library).find((x) => x.placement.id === first.placement);
+  if (!b) return { error: 'The building moved' };
+  const building = cloneBuilding(b.def.building);
+  const from = building.storeys.find((q) => q.z === before.storey.z)!;
+  const key = bayKey(before.bay[0], before.bay[1]);
+  const stair = from.stairs!.find((q) => q.bay === key)!;
+  const up = storeyFor(building, from.z + 1);
+  const well = new Set(wellBaysOf(stair).map(([x, y]) => bayKey(x, y)));
+  const arrival = stairArrival(building, from.z, stair);
+  if (!arrival) return { error: 'It has no roof to step off onto there: turn it (R)' };
+  const wide = wideExit(stair);
+  const landing = new Set([arrival, ...(wide ? [bayKey(wide[0], wide[1])] : [])]);
+  if ([...well, ...landing].some((k) => upper.has(k))) return { error: `There is a floor over this already (${levelName(level + 1)}): click on the top floor, or use Stair` };
+  // It steps off onto the roof itself: the landing Stair brings is taken out again, and the roof is whole there.
+  const bays = up.bays.filter((k) => !landing.has(k));
+  const set = new Set(bays);
+  const edges = rekeyEdges(set, up.edges);
+  let door = false;
+  for (const k of well) {
+    const [x, y] = parseBay(k);
+    for (const side of SIDES) {
+      const n = bayKey(x + SIDE_DIRS[side][0], y + SIDE_DIRS[side][1]);
+      if (well.has(n)) continue;
+      const g = gridEdgeOf(x, y, side);
+      const e = canonicalEdgeKey(set, g)!;
+      // The door: where the stair leads off its top. Round the rest walls (an outer side's is there by itself).
+      if (landing.has(n) && leadsOff(stair, k, n)) {
+        edges[e] = edgeChoice('door', false, HAND_DOOR);
+        door = true;
+      } else if (isOutline(set, g)) delete edges[e];
+      else edges[e] = 'wall';
+    }
+  }
+  if (!door) return { error: 'It has no roof to step off onto there: turn it (R)' };
+  up.bays = bays;
+  up.edges = sortRecord(edges);
+  const r = writeBuilding(after, b, building, library);
+  if ('error' in r) return r;
+  return { command: { kind: 'batch', commands: [first.command, r.command] }, placement: r.placement, dir: first.dir, stair: kind, ...(first.blocked ? { blocked: true } : {}) };
+}
+
+/** Whether a stair steps off its top from bay `k` of its opening onto bay `n` (as wellRails has it: from its top bay, else its first beside it). */
+function leadsOff(stair: BuildingStair, k: string, n: string): boolean {
+  const next = (q: string): boolean => SIDES.some((s) => { const [x, y] = parseBay(q); return bayKey(x + SIDE_DIRS[s][0], y + SIDE_DIRS[s][1]) === n; });
+  const from = [bayKey(...stairTopBay(stair)), ...stairBays(stair).map(([x, y]) => bayKey(x, y))];
+  const main = from.find(next);
+  if (k === main) return true;
+  // (Two bays wide: its right column's top too.)
+  const w = wideExit(stair);
+  return !!w && bayKey(w[0], w[1]) === n && next(k);
+}
+
+/** What a flight of porch steps is called, and how its map placement is known again. */
+export const PORCH_STEPS = 'Porch steps';
+/** Under this much (m) a floor needs no steps from the ground: a body walks up it. */
+const PORCH_LEAST = 0.3;
+
+/** The porch steps outside a map bay edge of a building (`e`: the building's bay and side), or null. */
+export function porchStepsAt(doc: MapDocument, e: MapEdge, library: SetPieceLibrary = builtInSetPieces()): PlacedBuilding | null {
+  const [x, y] = [e.bay[0] + SIDE_DIRS[e.side][0], e.bay[1] + SIDE_DIRS[e.side][1]];
+  return buildingsOn(doc, library).find((b) => {
+    const st = b.def.building.storeys[0]!;
+    const d = st.decks?.[0];
+    if (b.def.building.storeys.length > 1 || st.bays.length > 1 || !d?.steps || b.def.displayName !== PORCH_STEPS) return false;
+    const [mx, my] = toMap(b.placement, ...parseBay(d.bay));
+    return mx === x && my === y && sideToMap(b.placement, d.steps.dir) === OPPOSITE[e.side];
+  }) ?? null;
+}
+
+/**
+ * Porch steps (owner, 2026-12-12: "more stair options"): a few steps from the ground up to a door, an arch or an open side
+ * of a building whose floor stands above the ground there: on a slope, or a copy placed higher (a whole house raised has
+ * its plinth's steps). A flight as Steps draws it (risers of 0.25 m, the bay wide), 2 m at most, as high as the ground at
+ * its foot asks; what lies deeper than the ground is in the ground. A small structure of its own beside the building: its
+ * floor's height is not the ground's, so it can't be a part of it.
+ */
+export function porchStepsCommand(doc: MapDocument, e: MapEdge, level: number, library: SetPieceLibrary = builtInSetPieces()): Result<{ command: EditCommand; placement: string; height: number }> {
+  const inside = buildingAt(doc, e.bay[0], e.bay[1], level, library);
+  if (!inside) return mirroredRefusal(doc, [e.bay], level, library) ?? { error: 'Click a door in a building’s outer wall' };
+  const [fx, fy] = inside.bay;
+  const g = gridEdgeOf(fx, fy, sideToFrame(inside.b.placement, e.side));
+  const set = new Set(inside.storey.bays);
+  if (!isOutline(set, g)) return { error: 'Click a door in an outer wall: this one stands inside the building' };
+  if (!passable(edgeAt(inside.storey, set, g).style)) return { error: 'No way through this wall: a door, an arch or an open side first (Opening)' };
+  if (inside.storey.noFloor?.includes(bayKey(fx, fy))) return { error: 'No floor behind this side: a Floor first' };
+  if (inside.b.def.building.plinth && inside.storey.z === 0) return { error: 'This building stands on a plinth: it has its steps already' };
+  if (porchStepsAt(doc, e, library)) return { error: 'These steps stand here already' };
+  const [ox, oy] = [e.bay[0] + SIDE_DIRS[e.side][0], e.bay[1] + SIDE_DIRS[e.side][1]];
+  if (buildingAt(doc, ox, oy, level, library)) return { error: 'A building stands before this door' };
+  const floor = structureDatum(inside.b.placement) + inside.storey.z * STOREY;
+  const t = doc.terrain;
+  if (!t) return { error: 'No ground on this map: steps come up from the ground (Steps climbs between floors)' };
+  // The ground across the flight, `u` metres out from the wall.
+  const [cx, cz] = [ox * BAY - BAY / 2, oy * BAY - BAY / 2];
+  const [dx, dz] = SIDE_DIRS[e.side];
+  const groundAt = (u: number): number[] =>
+    [-BAY / 2 + 0.05, -BAY / 4, 0, BAY / 4, BAY / 2 - 0.05].map((v) => terrainHeightAt(t, cx + dx * (u - BAY / 2) + dz * v, cz + dz * (u - BAY / 2) + dx * v)).filter((h): h is number => h !== null);
+  const near = groundAt(0.25);
+  if (!near.length) return { error: 'No ground before this door' };
+  if (floor - Math.min(...near) < PORCH_LEAST) return { error: 'The ground lies level with this door: it needs no steps' };
+  let height: number | null = null;
+  for (let h = 0.5; h <= STEPS_MAX_RISE; h += 0.5) {
+    const foot = groundAt(Math.min(BAY, (h / DECK.rise) * DECK.tread));
+    if (foot.length && floor - h <= Math.min(...foot) + 0.02) {
+      height = h;
+      break;
+    }
+  }
+  if (height === null) return { error: `The ground lies more than ${STEPS_MAX_RISE} m under this door: too high for porch steps (a Stair outside, or raise the ground)` };
+  const [ax, ay] = [Math.floor(ox / 2), Math.floor(oy / 2)];
+  const [bx, by] = [ox - 2 * ax, oy - 2 * ay];
+  const own = inside.b.def.building;
+  const open = Object.fromEntries(SIDES.map((s) => [canonicalEdgeKey(new Set(['0,0']), gridEdgeOf(0, 0, s))!, 'open' as BuildingEdge]));
+  const building: BuildingData = {
+    roof: 'none',
+    ...(own.style ? { style: own.style } : {}),
+    ...(own.roles ? { roles: own.roles } : {}),
+    storeys: [tidyStorey({ z: 0, bays: ['0,0'], edges: sortRecord(open), noFloor: ['0,0'], decks: [{ bay: '0,0', height, steps: { from: 0, dir: OPPOSITE[e.side] } }] })],
+  };
+  const id = uniqueDefId(doc, 'local.building');
+  const def = buildingDefinition(id, PORCH_STEPS, building);
+  const { pack } = inside.b.placement;
+  const placement: SetPiecePlacement = seatAt({ id: newId('bld'), piece: id, x: ax, y: ay, z: 0, rotation: 0 as Rotation, mirror: false, ...(bx || by ? { bay: [bx, by] as [number, number] } : {}), ...(pack ? { pack } : {}), seat: { mode: 'free' as const } }, floor - height);
+  const r = commandFor(doc, def, [], [placement], library);
+  return 'error' in r ? r : { command: r.command, placement: placement.id, height };
+}
+
+/** The porch steps at a door taken out (Shift+click with Porch steps). */
+export function porchStepsOutCommand(doc: MapDocument, e: MapEdge, library: SetPieceLibrary = builtInSetPieces()): Result {
+  const b = porchStepsAt(doc, e, library);
+  return b ? removeBuilding(doc, b) : { error: 'No porch steps at this door' };
 }
 
 /**

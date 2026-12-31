@@ -1008,6 +1008,8 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
             const inBay = steps && out ? ([out[0], out[1], inBay0[2]] as typeof inBay0) : inBay0;
             if (steps && out) stepCells.set([Math.floor(out[0] / 2), Math.floor(out[1] / 2)].join(), [Math.floor(out[0] / 2), Math.floor(out[1] / 2)]);
             const cell: [number, number] = [Math.floor(inBay[0] / 2), Math.floor(inBay[1] / 2)];
+            // (A door onto the building's own roof, over a cell of its own, is no way out of it.)
+            if (out && onOwnRoof(b, st.z, out, inBay[2], cell)) continue;
             const key = `${cell.join()},${st.z}:${inBay[2]}`;
             const prev = ports.get(key);
             if (!prev || (prev.kind === 'opening' && kind === 'door')) ports.set(key, { side: inBay[2], cell, level: st.z, kind });
@@ -1593,12 +1595,26 @@ function flooredOn(st: BuildingStorey | undefined, well: ReadonlySet<string> | u
   return !!st && st.bays.includes(k) && !(st.noFloor ?? []).includes(k) && !(well?.has(k) ?? false);
 }
 
-/** The bay a stair arrives in on the storey above its top (frame): the first of its exits with a floor there; null: none. */
-export function stairArrival(b: Pick<BuildingData, 'storeys'>, from: number, s: NonNullable<BuildingStorey['stairs']>[number]): string | null {
+/** Whether a way out of storey `z` over bay `out` leads onto the building itself: a storey below holds that bay, and the cell it faces is one of the building's. */
+function onOwnRoof(b: Pick<BuildingData, 'storeys'>, z: number, out: readonly [number, number, ...unknown[]], side: Side, cell: readonly [number, number]): boolean {
+  if (!b.storeys.some((q) => q.z < z && q.bays.includes(bayKey(out[0], out[1])))) return false;
+  const [cx, cy] = [cell[0] + SIDE_DIRS[side][0], cell[1] + SIDE_DIRS[side][1]];
+  return b.storeys.some((q) => q.bays.some((k) => { const [x, y] = parseBay(k); return Math.floor(x / 2) === cx && Math.floor(y / 2) === cy; }));
+}
+
+/**
+ * The bay a stair arrives in on the storey above its top (frame): the first of its exits with a floor there, else (Roof
+ * access) with the building's flat roof there; null: none.
+ */
+export function stairArrival(b: Pick<BuildingData, 'storeys'> & { roof?: BuildingData['roof'] }, from: number, s: NonNullable<BuildingStorey['stairs']>[number]): string | null {
   const top = from + (s.storeys ?? 1);
   const st = b.storeys.find((q) => q.z === top);
   const well = stairwells(b).get(top);
   for (const [x, y] of stairExits(s)) if (flooredOn(st, well, bayKey(x, y))) return bayKey(x, y);
+  const under = b.storeys.find((q) => q.z === top - 1);
+  if (b.roof !== 'flat' || !st || !under) return null;
+  const roofed = ceilingBays(under, new Set(under.bays));
+  for (const [x, y] of stairExits(s)) if (roofed.has(bayKey(x, y)) && !st.bays.includes(bayKey(x, y))) return bayKey(x, y);
   return null;
 }
 
