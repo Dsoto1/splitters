@@ -3,7 +3,7 @@
 // (the navigation audit and a bots-only match are pnpm quality-gates' and the all-maps test's).
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CARD_CLEAR_AHEAD, MAP_FORMAT_VERSION, isRetiredMap, loadMap, mapGates, mapTier, newMapDocument, serializeMap } from '../src/index.ts';
+import { BUDGET_ROWS, CARD_CLEAR_AHEAD, MAP_FORMAT_VERSION, RESOURCE_BUDGETS, countBudgets, isRetiredMap, loadMap, mapGates, mapTier, newMapDocument, serializeMap } from '../src/index.ts';
 
 const MAPS = new URL('../../../maps/', import.meta.url);
 const ids = readdirSync(MAPS).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort();
@@ -36,9 +36,20 @@ describe('map tiers', () => {
   });
 
   it.each(ids.filter((id) => !isRetiredMap(id)))('%s: a core map passes its gates', (id) => {
-    const loaded = loadMap(readFileSync(new URL(`${id}.json`, MAPS), 'utf8'));
+    const text = readFileSync(new URL(`${id}.json`, MAPS), 'utf8');
+    const loaded = loadMap(text);
     expect(loaded.ok).toBe(true);
     if (!loaded.ok || loaded.map.metadata.testOnly || mapTier(loaded.map.metadata) !== 'core') return;
-    expect(mapGates(loaded.map).filter((g) => !g.pass).map((g) => `${g.label}: ${g.note}`)).toEqual([]);
+    const failed = (doc: typeof loaded.map, of: (id: string) => boolean) => mapGates(doc).filter((g) => !g.pass && of(g.id)).map((g) => `${g.label}: ${g.note}`);
+    // Its budgets as made, as MapMaker counts them: its size is the file's own.
+    const made = loadMap(text, undefined, { forEditing: true });
+    expect(made.ok).toBe(true);
+    if (made.ok) expect(failed(made.map, (g) => g === 'budgets')).toEqual([]);
+    // As played: every gate and every count too, but the size. Nobody saves the played map as a file laid out line by
+    // line; it travels in a joining player's welcome as plain JSON, and that must fit (validateMap refuses it as well).
+    expect(failed(loaded.map, (g) => g !== 'budgets')).toEqual([]);
+    const counts = countBudgets(loaded.map);
+    expect(BUDGET_ROWS.filter((r) => r.id !== 'size' && counts[r.id] > r.max).map((r) => `${r.label}: ${counts[r.id]} of ${r.max}`)).toEqual([]);
+    expect(Buffer.byteLength(JSON.stringify(loaded.map))).toBeLessThanOrEqual(RESOURCE_BUDGETS.mapBytes);
   });
 });

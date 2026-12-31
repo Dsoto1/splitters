@@ -7,6 +7,14 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- A server's admin is no longer offered a time limit for Fort Wars, which plays to its score.
+- Bots call in an airstrike they have earned when an enemy is in reach, instead of holding it until they fall, and stay clear of its bombs.
+- Classes: a cloaked Shade with an airstrike in hand can uncloak with G again; the next press calls the airstrike. An airstrike that arrives just as you press G for your ability is no longer thrown by that press.
+- Bots no longer stand under a thrown spear or disc stuck too high in a wall to reach, or walk to one they have no use for.
+- Classes: a Mechanic, Medic or Shade leaves grenades and mines for teammates (G is their ability, so they could never throw them), and an airstrike from a kill streak can now be called in with G before the ability is back.
+- Oak double doors on every map: no more light dots along the top of the leaves, where one could see through the joints. St. Jasper's: the great chapel's rear arch has no lit notches between its stones.
+- St. Jasper's Military Academy: a wall lamp by the red chapel's front door and one by its north east door, lit from dusk to dawn.
+- St. Jasper's Military Academy: the last seven doors of the older oak kind are the oak double doors of the other halls; the paving before Aldergrove Hall is whole again, and doorsteps join four doors to their paths.
 - The first glint of a sniper's scope in a match no longer costs a moment: it is made ready while the match loads.
 - Phones and tablets: in Classes the Mechanic, Medic and Shade always have a button for their Sentry, Overcharge or Cloak, with its recharge on it, and the class screen's cards can be tapped.
 - Phones and tablets: in Roulette, Reroll can be tapped, and when you are down the damage list, your next character, Reroll and the watch buttons no longer cover one another; the streak pick has the screen to itself.
@@ -14,6 +22,7 @@ made only on a commit that passed CI on a check branch.
 - The minimap and the M map show buildings that stand on a hill, as they do on flat ground: 17 maps gain houses, walls and floors that were missing (Iron Coast, Shingle Point, Sunken Kingdom, the red chapel of St. Jasper's).
 - St. Jasper's Military Academy: no more thin bright lines on Aldergrove Hall's round turret.
 - St. Jasper's Military Academy: DeVarne Hall's basement has a plaster ceiling instead of one that looked black.
+- Matches with bots on maps with many doors and windows, such as St. Jasper's, take about a tenth less computing.
 - Doors: at a door told to shut that somebody in the doorway holds open, the prompt says Keep open, which is what the next press does.
 - Phones and tablets: the hints in a match name the button on the screen (USE, Jump, Throw) while you play by touch; a tablet's keyboard or controller gets its own keys back as soon as you use it.
 - Characters by controller: Recently unlocked no longer stops the controller for good, and an empty list no longer blocks the way up from the row under it.

@@ -1,0 +1,291 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1175. Doorsteps (the walk of the campus at night, 31 December). The paving before Aldergrove Hall is whole again: step 172 had moved one slab off the door's leaf and left 15 cm of grass behind it. The last seven doors of the older Oak kind are the Oak entrance's two leaves. Four doors whose dark floor edge showed over the path get a stone in front, and three stone landings reach their doors"
+  },
+  {
+   "op": "door",
+   "edge": [
+    2,
+    13,
+    "N"
+   ],
+   "level": 0,
+   "kind": "entrance",
+   "opens": "press",
+   "what": "Lantern Hall, inside"
+  },
+  {
+   "op": "door",
+   "edge": [
+    32,
+    -13,
+    "N"
+   ],
+   "level": 0,
+   "kind": "entrance",
+   "opens": "press",
+   "what": "the red chapel's north east door; outwards only, the platform stands behind it",
+   "parts": {
+    "into": "front"
+   }
+  },
+  {
+   "op": "door",
+   "edge": [
+    -8,
+    -34,
+    "E"
+   ],
+   "level": 0,
+   "kind": "entrance",
+   "opens": "press",
+   "what": "the health center's east door"
+  },
+  {
+   "op": "door",
+   "edge": [
+    -11,
+    -33,
+    "E"
+   ],
+   "level": 0,
+   "kind": "entrance",
+   "opens": "press",
+   "what": "the health center's west door"
+  },
+  {
+   "op": "door",
+   "edge": [
+    -21,
+    -36,
+    "N"
+   ],
+   "level": -1,
+   "kind": "entrance",
+   "opens": "press",
+   "what": "the student hall's south door"
+  },
+  {
+   "op": "door",
+   "edge": [
+    -19,
+    -32,
+    "N"
+   ],
+   "level": -1,
+   "kind": "entrance",
+   "opens": "press",
+   "what": "the student hall's south east door"
+  },
+  {
+   "op": "door",
+   "edge": [
+    39,
+    -32,
+    "E"
+   ],
+   "level": -2,
+   "kind": "entrance",
+   "opens": "press",
+   "what": "the post office"
+  },
+  {
+   "op": "set",
+   "id": "block_6fdjapoahq",
+   "fields": {
+    "Width": 1.35
+   },
+   "what": "Aldergrove Hall's lower slab, 15 cm longer"
+  },
+  {
+   "op": "move",
+   "id": "block_6fdjapoahq",
+   "to": [
+    43.325,
+    -0.1,
+    24
+   ],
+   "what": "towards its door"
+  },
+  {
+   "op": "move",
+   "id": "block_6fdjapoahq",
+   "to": [
+    null,
+    -0.1,
+    null
+   ],
+   "what": "and at its height"
+  },
+  {
+   "op": "set",
+   "id": "block_e640e7rjr7",
+   "fields": {
+    "Width": 2.88
+   },
+   "what": "Wexcombe's east landing, 28 cm longer"
+  },
+  {
+   "op": "move",
+   "id": "block_e640e7rjr7",
+   "to": [
+    77.46,
+    -0.4,
+    -88
+   ],
+   "what": "towards its door"
+  },
+  {
+   "op": "move",
+   "id": "block_e640e7rjr7",
+   "to": [
+    null,
+    -0.4,
+    null
+   ],
+   "what": "and at its height"
+  },
+  {
+   "op": "set",
+   "id": "block_iz9keqfqwa",
+   "fields": {
+    "Width": 2.78
+   },
+   "what": "Harlan Pryce's landing, 18 cm longer"
+  },
+  {
+   "op": "move",
+   "id": "block_iz9keqfqwa",
+   "to": [
+    -45.41,
+    -0.3,
+    -72
+   ],
+   "what": "towards its door"
+  },
+  {
+   "op": "move",
+   "id": "block_iz9keqfqwa",
+   "to": [
+    null,
+    -0.3,
+    null
+   ],
+   "what": "and at its height"
+  },
+  {
+   "op": "set",
+   "id": "block_cs4dt1mgmj",
+   "fields": {
+    "Depth": 2.68
+   },
+   "what": "the health center's landing, 8 cm longer"
+  },
+  {
+   "op": "move",
+   "id": "block_cs4dt1mgmj",
+   "to": [
+    -54,
+    -0.03,
+    -138.64
+   ],
+   "what": "towards its door"
+  },
+  {
+   "op": "move",
+   "id": "block_cs4dt1mgmj",
+   "to": [
+    null,
+    -0.03,
+    null
+   ],
+   "what": "and at its height"
+  },
+  {
+   "op": "place",
+   "what": "a doorstep of stone: the student hall's front door",
+   "pick": "scenario:block:solid",
+   "x": -86,
+   "z": -111.7,
+   "pos": [
+    -86,
+    -0.97,
+    -111.7
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 3.6,
+    "Thickness": 0.3,
+    "Depth": 0.6
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a doorstep of stone: the student hall's second front door",
+   "pick": "scenario:block:solid",
+   "x": -76,
+   "z": -111.7,
+   "pos": [
+    -76,
+    -0.97,
+    -111.7
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 3.6,
+    "Thickness": 0.3,
+    "Depth": 0.6
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a doorstep of stone: the red chapel's north door",
+   "pick": "scenario:block:solid",
+   "x": 112,
+   "z": -51.7,
+   "pos": [
+    112,
+    1.96,
+    -51.7
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 3.6,
+    "Thickness": 0.42,
+    "Depth": 0.6
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a doorstep of stone: the red chapel's north east door",
+   "pick": "scenario:block:solid",
+   "x": 128,
+   "z": -51.7,
+   "pos": [
+    128,
+    1.96,
+    -51.7
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 3.6,
+    "Thickness": 0.42,
+    "Depth": 0.6
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  }
+ ]
+}

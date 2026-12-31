@@ -1,6 +1,6 @@
 import { CLASS_IDS, DISC_POWERS } from '@tiletrigger/shared';
 import { describe, expect, it } from 'vitest';
-import { abilityButton, statusLines } from '../src/game/statusLines.ts';
+import { abilityButton, endsCloak, statusLines } from '../src/game/statusLines.ts';
 
 const cls = (id: string, next = id, pct = 0, active = 0) => [CLASS_IDS.indexOf(id as (typeof CLASS_IDS)[number]), CLASS_IDS.indexOf(next as (typeof CLASS_IDS)[number]), pct, active];
 const says = (o: Partial<Parameters<typeof statusLines>[0]>) => statusLines({ disc: null, cls: null, sentryUp: false, key: () => 'LB', ...o }).map((l) => l.text);
@@ -35,6 +35,23 @@ describe('a power disc and a class on the status line (every player on the scree
   it('names no key where there is none: a phone has a button for the ability', () => {
     expect(says({ cls: cls('mechanic', 'mechanic', 100), key: () => '' })).toEqual(['MECHANIC · SENTRY READY']);
     expect(says({ cls: cls('shade', 'shade', 60), key: () => '' })).toEqual(['SHADE · CLOAK 60%']);
+  });
+
+  it('an airstrike in hand has the button of the ability until it is thrown', () => {
+    expect(says({ cls: cls('mechanic', 'mechanic', 100), airstrike: true })).toEqual(['MECHANIC · SENTRY READY · AIRSTRIKE (LB)']);
+    expect(says({ cls: cls('shade', 'shade', 60), airstrike: true, key: () => '' })).toEqual(['SHADE · CLOAK 60% · AIRSTRIKE']);
+    expect(says({ cls: cls('medic', 'medic', 0, 1), airstrike: true })).toEqual(['MEDIC · OVERCHARGED · AIRSTRIKE (LB)']);
+    expect(says({ cls: cls('runner'), airstrike: true })).toEqual(['RUNNER']);
+    for (const id of ['mechanic', 'medic', 'shade'] as const) expect(abilityButton(cls(id, id, 10), false, true)).toEqual({ word: 'Airstrike', state: 'ready', ready: true });
+    expect(abilityButton(cls('runner'), false, true)).toBeNull();
+  });
+
+  it('but while a cloak runs, the button ends that first and says so', () => {
+    const cloaked = cls('shade', 'shade', 60, 1);
+    expect(says({ cls: cloaked, airstrike: true })).toEqual(['SHADE · CLOAKED 60% · UNCLOAK (LB), THEN AIRSTRIKE']);
+    expect(says({ cls: cloaked, airstrike: true, key: () => '' })).toEqual(['SHADE · CLOAKED 60% · UNCLOAK, THEN AIRSTRIKE']);
+    expect(abilityButton(cloaked, false, true)).toEqual({ word: 'Uncloak', state: '60%', ready: true });
+    expect([endsCloak(cloaked), endsCloak(cls('shade', 'shade', 60)), endsCloak(cls('medic', 'medic', 0, 1)), endsCloak(null)]).toEqual([true, false, false, false]);
   });
 
   it("that button says what the ability does and how far it is, ready when the host would take it", () => {
