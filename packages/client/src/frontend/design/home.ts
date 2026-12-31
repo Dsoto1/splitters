@@ -71,8 +71,8 @@ export interface HomeArt {
 
 export interface HomeOptions {
   entries: readonly HomeEntry[];
-  /** Which one is lit, kept while the menu is open. */
-  kept: { at: number };
+  /** Which one is lit, kept while the menu is open; `on`: Options or who plays, while the focus is there: Back from their pages comes to them again. */
+  kept: { at: number; on?: string };
   /** The painting behind it all. */
   art: HomeArt;
   player(): PlayerOptions;
@@ -152,6 +152,7 @@ export function home(o: HomeOptions): HomePage {
   const offered = (i: number): boolean => o.entries[i]!.shown?.() ?? true;
   const light = (i: number) => {
     kept.at = i;
+    kept.on = undefined;
     buttons.forEach((b, j) => b.classList.toggle('on', j === i));
   };
   /** To an entry, over those that aren't offered here, round at the ends. */
@@ -203,7 +204,9 @@ export function home(o: HomeOptions): HomePage {
     const enter = o.signIn();
     const signin = enter ? [link('Sign in', enter, { id: 'sign-in' })] : [];
     if (signin[0]) signin[0].dataset.tip = 'Optional: a ToshiroPlay account (Google) gets you a username. Playing never needs one.';
-    return el('div', { class: 'h-corner' }, ...signin, signButton('cog', 'Options (O, controller Menu)', () => o.options(), 'nav-options'), who);
+    const options = signButton('cog', 'Options (O, controller Menu)', () => o.options(), 'nav-options');
+    for (const b of [options, who]) b.addEventListener('focus', () => (kept.on = b.id));
+    return el('div', { class: 'h-corner' }, ...signin, options, who);
   };
 
   const direct = el(
@@ -310,13 +313,16 @@ export function home(o: HomeOptions): HomePage {
     if (!offered(kept.at)) goTo(kept.at + 1, 1);
   };
   buttons.forEach((b, i) => (b.hidden = !offered(i)));
+  const { on } = kept;
   light(kept.at);
+  kept.on = on;
   drawQuick(o.quick.open);
 
   /** To what stands next in a direction, whatever it is (the controller's d-pad). */
   const walk = (dir: Dir) => {
     const at = root.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
-    const can = [...root.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')].filter(shows);
+    // (Privacy is a link.)
+    const can = [...root.querySelectorAll<HTMLElement>('button:not(:disabled), a')].filter(shows);
     const from = at?.getBoundingClientRect();
     const i = from ? nextInDirection(from, can.map((b) => b.getBoundingClientRect()), dir) : null;
     const to = i === null ? null : can[i]!;
@@ -382,7 +388,7 @@ export function home(o: HomeOptions): HomePage {
       page.focus();
     },
     focus() {
-      const to = root.classList.contains('picking') ? (choices().find((b) => b.id === o.quick.first()) ?? choices()[0]) : buttons[kept.at];
+      const to = root.classList.contains('picking') ? (choices().find((b) => b.id === o.quick.first()) ?? choices()[0]) : ((kept.on ? root.querySelector<HTMLElement>(`#${kept.on}`) : null) ?? buttons[kept.at]);
       to?.focus({ preventScroll: true });
     },
   };

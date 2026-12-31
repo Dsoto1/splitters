@@ -569,7 +569,7 @@ const hintButton = (id: string, keys: HTMLElement[], label: string, title: strin
 export class FrontEnd {
   private screen: ScreenId = 'home';
   /** The main menu's entry that is lit, kept while the page is. */
-  private readonly homeKept = { at: 0 };
+  private readonly homeKept: { at: number; on?: string } = { at: 0 };
   /** The main menu while it is up (design/home.ts). */
   private homePage: HomePage | null = null;
   private readonly body = el('div', { class: 'screens' });
