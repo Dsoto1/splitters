@@ -1,5 +1,5 @@
 import { toastMs } from './toastTime';
-import { playTestBots } from './playTestBots.ts';
+import { testRules } from './playTestSize.ts';
 import { PaneMemory } from './editorModes.ts';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import {
@@ -72,6 +72,7 @@ import {
   type EditCommand,
   type GlassKind,
   type MapDocument,
+  type MatchRules,
   type PlacementCheck,
   type Rotation,
   type Selection,
@@ -164,6 +165,8 @@ export interface TestRequest {
   map: MapDocument;
   botFill: number;
   difficulty: 'easy' | 'normal' | 'hard';
+  /** A size of this test's own (playTestSize.ts); absent: the map's rules. */
+  rules?: MatchRules;
   /** Play from here: you start at this spot (feet), facing this way, not at a spawn point. */
   startAt?: { pos: [number, number, number]; yaw: number; pitch: number };
   /** The navigation check's navmesh (MapChecks.prebuilt): the match takes it if it was built from this map. */
@@ -1434,12 +1437,11 @@ export class EditorApp {
       this.toast(`Fix ${errors.length} error${errors.length > 1 ? 's' : ''} before testing: ${this.checks.say(errors[0]!)}`, true);
       return;
     }
-    const botCount = playTestBots($<HTMLSelectElement>('ed-bots').value, this.doc.entities.filter((e) => e.kind === 'spawn').length);
     const difficulty = $<HTMLSelectElement>('ed-skill').value as TestRequest['difficulty'];
-    // Team maps fill every team to its size; otherwise the bots chosen in the top bar.
-    const main = this.doc.metadata.supportedModes[0] ?? '';
-    const teams = isTeamMode(main) ? (main === 'core.ctf' ? (this.doc.teamSetup?.sizes.slice(0, 2) ?? [4, 4]) : this.doc.teamSetup?.sizes) : undefined;
-    const fill = teams ? Math.min(32, teams.reduce((a, b) => a + b, 0)) : botCount + 1;
+    // Team maps fill every team to its size; otherwise the bots chosen in the top bar. Or the size set for this test alone.
+    const size = this.topBar.testSize();
+    const rules = this.topBar.sizeCustom ? testRules(this.doc, size) : undefined;
+    this.topBar.sizeUsed();
     // As played: paths laid into the ground, terrain under the floors (what loadMap gives every match). Not loadMap
     // itself: the checks validated the map after the edit (a map with errors isn't tested) and the match validates it
     // again as it loads; and without its release block, whose check hashes the whole map (twice once edited): a Test
@@ -1457,7 +1459,7 @@ export class EditorApp {
     this.checks.pause();
     // The level the check's worker drew of this very map: the match takes it (levelDrawing.ts).
     handLevel(this.checks.level?.doc === this.doc ? this.checks.level : null);
-    this.host.startTest({ map: played, botFill: fill, difficulty, ...(startAt ? { startAt } : {}), nav });
+    this.host.startTest({ map: played, botFill: size.players, difficulty, ...(rules ? { rules } : {}), ...(startAt ? { startAt } : {}), nav });
   }
 
   /**
