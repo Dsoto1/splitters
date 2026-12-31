@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Indoors, walls close to a lamp keep the lamp's colour and look alike from bay to bay, instead of turning flat white.
 - St. Jasper's Military Academy: no more thin bright lines on Aldergrove Hall's round turret.
 - St. Jasper's Military Academy: DeVarne Hall's basement has a plaster ceiling instead of one that looked black.
 - Doors: at a door told to shut that somebody in the doorway holds open, the prompt says Keep open, which is what the next press does.

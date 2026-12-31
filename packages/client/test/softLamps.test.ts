@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultPixelShader } from '@babylonjs/core/Shaders/default.fragment';
 import { lightFragment } from '@babylonjs/core/Shaders/ShadersInclude/lightFragment';
-import { LAMP_CODE, LAMP_KNEE, softLamp } from '../src/levelMerge.ts';
+import { LAMP_CODE, LAMP_KNEE, softLight } from '../src/levelMerge.ts';
 
 describe('lamps near a wall', () => {
   it("finds each of its places in Babylon's text", () => {
@@ -11,19 +11,15 @@ describe('lamps near a wall', () => {
     expect(hits).toEqual([2, 1, 1]);
   });
 
-  it('leaves dim lamps alone, never passes the room left, and keeps growing', () => {
-    expect(softLamp(0.3, 0.8)).toBe(0.3);
-    expect(softLamp(LAMP_KNEE * 0.8, 0.8)).toBeCloseTo(0.6);
+  it('leaves dim light alone, never passes full light, and keeps growing', () => {
+    expect(softLight(0.3)).toBe(0.3);
+    expect(softLight(LAMP_KNEE)).toBe(LAMP_KNEE);
     let last = 0;
-    for (let lamp = 0.05; lamp < 2; lamp += 0.05) {
-      const now = softLamp(lamp, 0.8);
+    for (let most = 0.05; most < 4; most += 0.05) {
+      const now = softLight(most);
       expect(now).toBeGreaterThan(last);
-      expect(now).toBeLessThan(0.8);
+      expect(now).toBeLessThan(1);
       last = now;
     }
-  });
-
-  it('adds next to nothing where the day alone fills the light', () => {
-    expect(softLamp(3, 0)).toBeLessThanOrEqual(1e-3);
   });
 });

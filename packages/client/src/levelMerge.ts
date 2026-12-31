@@ -44,31 +44,33 @@ export function levelMipBias(devicePixelRatio: number, renderRatio: number): num
 }
 
 /**
- * Lamps run into full light softly (docs/LOOK.md, "Lamps near a wall"). The material cuts the summed light at 1, each
- * colour by itself: close to a lamp all three pass it, so a wall lost the lamp's colour and its own grain and turned flat
- * white, with a hard edge to the next bay. Here the lamps' share of the light has the room the sun, sky and shade lift
- * leave under 1: up to `LAMP_KNEE` of it nothing changes, past that it nears the limit without reaching it, the three
- * colours together, so the light keeps its colour. Where the day alone fills the room, lamps add nothing (as before).
+ * Light near a lamp runs into full light softly (docs/LOOK.md, "Lamps near a wall"). The material cuts the summed light
+ * at 1, each colour by itself: close to a lamp all three pass it, so a wall lost the lamp's colour and its own grain and
+ * turned flat white, with a hard edge to the next bay. Here, where lamps light it, the three colours are brought down
+ * together: up to `LAMP_KNEE` nothing changes, past that the strongest nears 1 without reaching it. Day and lamps are
+ * taken together (the lamps alone left patches where the sun comes in: docs/perf/2026-12-31-lamp-soft-limit). A place no
+ * lamp reaches is cut as before; `LAMP_SHARE` of lamp light is where the soft limit holds in full.
  */
-export const LAMP_KNEE = 0.75;
+export const LAMP_KNEE = 0.8;
+export const LAMP_SHARE = 0.3;
 
-/** What a lamp's strongest colour `lamp` comes to with `room` left under full light: the shader's own sum, for the test. */
-export function softLamp(lamp: number, room: number): number {
-  const knee = LAMP_KNEE * room;
-  if (lamp <= knee) return lamp;
-  const rest = Math.max(room - knee, 1e-3);
-  return knee + rest * (1 - Math.exp((knee - lamp) / rest));
+/** What the strongest colour of a light `most` comes to: the shader's own sum, for the test. */
+export function softLight(most: number): number {
+  return most <= LAMP_KNEE ? most : 1 - (1 - LAMP_KNEE) * Math.exp((LAMP_KNEE - most) / (1 - LAMP_KNEE));
 }
 
+const KNEE = LAMP_KNEE.toFixed(2);
+const REST = (1 - LAMP_KNEE).toFixed(2);
 /** The shader's pieces: Babylon's own lines (lightFragment, default.fragment), told apart by `LEVELLAMPS`. */
 export const LAMP_CODE: Record<string, string> = {
   '!(info=computeClusteredLighting\\([^;]*;)': '$1\n#ifdef LEVELLAMPS\nlevelLamps+=info.diffuse;\n#endif\n',
   '!(vec3 diffuseBase=vec3\\(0\\.,0\\.,0\\.\\);)': '$1\n#ifdef LEVELLAMPS\nvec3 levelLamps=vec3(0.);\n#endif\n',
   '!vec3 finalDiffuse=clamp\\(diffuseBase\\*diffuseColor\\+emissiveColor\\+vAmbientColor,0\\.0,1\\.0\\)\\*baseColor\\.rgb;':
-    `\n#ifdef LEVELLAMPS\nvec3 levelLit=levelLamps*diffuseColor;vec3 levelDay=diffuseBase*diffuseColor-levelLit+emissiveColor+vAmbientColor;` +
-    `float levelRoom=max(0.,1.-max(levelDay.r,max(levelDay.g,levelDay.b)));float levelMost=max(levelLit.r,max(levelLit.g,levelLit.b));float levelKnee=${LAMP_KNEE.toFixed(2)}*levelRoom;` +
-    `if(levelMost>levelKnee){float rest=max(levelRoom-levelKnee,1e-3);levelLit*=(levelKnee+rest*(1.-exp((levelKnee-levelMost)/rest)))/levelMost;}\n` +
-    `vec3 finalDiffuse=clamp(levelDay+levelLit,0.0,1.0)*baseColor.rgb;\n#else\nvec3 finalDiffuse=clamp(diffuseBase*diffuseColor+emissiveColor+vAmbientColor,0.0,1.0)*baseColor.rgb;\n#endif\n`,
+    `vec3 levelLight=diffuseBase*diffuseColor+emissiveColor+vAmbientColor;\n#ifdef LEVELLAMPS\n` +
+    `float levelMost=max(levelLight.r,max(levelLight.g,levelLight.b));\n` +
+    `if(levelMost>${KNEE}){vec3 lit=levelLamps*diffuseColor;` +
+    `levelLight=mix(clamp(levelLight,0.0,1.0),levelLight*((1.-${REST}*exp((${KNEE}-levelMost)/${REST}))/levelMost),smoothstep(0.,${LAMP_SHARE.toFixed(2)},max(lit.r,max(lit.g,lit.b))));}\n` +
+    `#endif\nvec3 finalDiffuse=clamp(levelLight,0.0,1.0)*baseColor.rgb;`,
 };
 
 /** Merged level meshes are cut into squares this big (m): the whole level in view is a few draws, and far parts cull. */
@@ -110,7 +112,7 @@ export class LevelArrayPlugin extends MaterialPluginBase {
     super(material, 'LevelArray', 200, { LEVELARRAY: false, LEVELLAMPS: false }, true, true);
   }
 
-  /** Lamps run into full light softly (above); `?perfoff=softlamps` cuts them at 1. */
+  /** Light near lamps runs into full light softly (above); `?perfoff=softlamps` cuts it at 1. */
   softLamps = perfOn('softlamps');
 
   override getClassName(): string {

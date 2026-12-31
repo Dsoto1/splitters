@@ -285,6 +285,15 @@ each shelf by itself and never what shows between two of them; saved as `prop-fa
 to full detail at a sprint (`prop-fade-walk-fade.png`; with `E2E_FLASH_QUERY=&perfoff=propfade`, the swap as it was:
 `prop-fade-walk-swap.png`).
 
+## Lamps near a wall (`softLight`, packages/client/src/levelMerge.ts)
+
+The level's material cuts the summed light at 1, each colour by itself. Close to a lamp all three passed it, so the wall
+lost the lamp's colour and its own grain: flat white, with a hard edge to the next bay, or a green rim round a warm lamp where
+one colour was cut before the others. On the merged level, where a lamp lights it, the three colours are now brought down
+together: up to 0.8 (`LAMP_KNEE`) nothing changes, past that the strongest nears full light without reaching it. Where no
+lamp reaches, daylight is cut as before. Every setting that draws lamps has it (a phone on Low draws none).
+`?perfoff=softlamps` shows it as it was. Numbers and pictures: docs/perf/2026-12-31-lamp-soft-limit.
+
 ## No flicker: glass and texture shimmer
 
 - **Glass** writes no depth (glassVisuals.ts `glassMaterial`). Panes are drawn in 32 m chunks sorted by distance; with
