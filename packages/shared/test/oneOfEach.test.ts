@@ -295,6 +295,68 @@ describe('one of each character at a time', () => {
     expect(other.ownLook).toBe('core.knight');
   });
 
+  it('who comes back to a kept place with another pick has it from their next life, by the same ranks', () => {
+    const m = new Match(yard(), { ...DEFAULT_RULES['core.deathmatch'], scoreLimit: 0 }, 9);
+    const bots = new BotFiller(m);
+    const b = bots.join('B', 'core.dale', 12)!;
+    const other = bots.join('O', 'core.visitor', 12)!;
+    everyoneIn(m);
+    const again = (look?: string) => {
+      bots.hold(b.slot, 'dropped', 'key-b', 12);
+      const was = b.look;
+      expect(bots.reclaim('key-b', 'B', look)).toBe(b);
+      // Never in the middle of a life.
+      expect(b.look).toBe(was);
+    };
+    const life = (c: Combatant) => (kill(m, c, null), spawn(m, c), c.look);
+    // A free one: theirs at the next spawn, and nothing said of somebody who plays it.
+    const free = CORE_LOOKS.find((l) => l.id === lookBase(l.id) && !m.combatants().some((c) => lookBase(c.look) === l.id))!.id;
+    again(free);
+    expect(told(m, b)).toEqual([]);
+    expect(life(b)).toBe(free);
+    // The same pick, or a page that says none: as it was.
+    again(free);
+    again();
+    expect(b.ownLook).toBeUndefined();
+    expect(life(b)).toBe(free);
+    // A bot's: once the bot has been down and back.
+    const bot = m.combatants().find((c) => c.kind === 'bot')!;
+    const its = lookBase(bot.look);
+    again(its);
+    expect(told(m, b)).toHaveLength(1);
+    expect(lookBase(life(b))).not.toBe(its);
+    expect(lookBase(life(bot))).not.toBe(its);
+    expect(life(b)).toBe(its);
+    // A person's: theirs still, until they go.
+    again('core.visitor');
+    expect(life(b)).not.toBe('core.visitor');
+    expect(life(other)).toBe('core.visitor');
+    // Changed back to what they are: nothing waits any more.
+    again(b.look);
+    expect(b.ownLook).toBeUndefined();
+    again('core.visitor');
+    bots.leave(other.slot, 12);
+    expect(life(b)).toBe('core.visitor');
+    expect(pairs(m)).toEqual([]);
+  });
+
+  it('a new pick on coming back is kept while the match deals the characters', () => {
+    const m = new Match(yard(), { ...DEFAULT_RULES['core.deathmatch'], randomCharacters: true }, 9);
+    const bots = new BotFiller(m);
+    const b = bots.join('B', 'core.dale', 8)!;
+    everyoneIn(m);
+    const dealt = b.look;
+    bots.hold(b.slot, 'dropped', 'key-b', 8);
+    bots.reclaim('key-b', 'B', 'core.knight');
+    expect([b.look, b.ownLook]).toEqual([dealt, 'core.knight']);
+    m.setRules({ randomCharacters: false });
+    // (Whoever was dealt it gives way as ever.)
+    for (const c of m.combatants()) if (c.kind === 'bot' && lookBase(c.look) === 'core.knight') kill(m, c, null);
+    kill(m, b, null);
+    spawn(m, b);
+    expect(b.look).toBe('core.knight');
+  });
+
   it('watching in a match that deals the characters does not lose the pick', () => {
     const m = new Match(yard(), { ...DEFAULT_RULES['core.deathmatch'], randomCharacters: true }, 9);
     const a = m.addHuman('A', 'core.knight')!;

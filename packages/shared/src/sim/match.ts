@@ -2262,7 +2262,7 @@ export class Match {
 
   /** Says to a person who plays another character than they picked why that is: as they join, or once their client has loaded (ready). */
   private tellStandIn(c: Combatant): void {
-    if (c.kind !== 'human' || this.dealsLooks || c.ownLook === undefined || c.look === c.ownLook) return;
+    if (c.kind !== 'human' || this.dealsLooks || c.ownLook === undefined || c.look === c.ownLook || this.mayWear(c, c.ownLook)) return;
     this.pendingEvents.push({ e: 'msg', text: `Somebody plays ${getLook(c.ownLook).name}: you are ${getLook(c.look).name} until a spawn finds them free`, secs: 5, s: c.slot });
   }
 
@@ -2277,6 +2277,18 @@ export class Match {
     this.applyBodySize(c);
     // (Roulette: a tiny roll of the life it began here stays.)
     if (!c.cls) this.roulette?.shrink(c);
+  }
+
+  /**
+   * A person back in their place with `look` as their pick: another than they had is theirs from
+   * the start of their next life, once it is free (relookOnSpawn). Nobody changes in the middle of one.
+   */
+  pickAnew(c: Combatant, look: string | undefined): void {
+    if (look === undefined) return;
+    const next = validLookId(look);
+    if (next === (c.ownLook ?? c.look)) return;
+    c.pick = 'own';
+    c.ownLook = next === c.look && !this.dealsLooks ? undefined : next;
   }
 
   /** How a random bot is named for a look (BotFiller): it takes a name for the character it changes to. */
@@ -11793,11 +11805,12 @@ export class BotFiller {
     return mine;
   }
 
-  /** A new connection takes back the place held for `key` (a dropped player reconnecting). Null when none is held. */
-  reclaim(key: string, name: string): Combatant | null {
+  /** A new connection takes back the place held for `key` (a dropped player reconnecting), `look` its pick now (Match.pickAnew). Null when none is held. */
+  reclaim(key: string, name: string, look?: string): Combatant | null {
     const c = this.match.combatants().find((x) => x.away && x.away.key === key);
     if (!c) return null;
     this.warned.delete(c.slot);
+    this.match.pickAnew(c, look);
     return this.match.comeBack(c.slot, name);
   }
 
