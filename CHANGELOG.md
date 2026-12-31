@@ -16,10 +16,13 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: when ground you raise takes a building up into something above it, MapMaker says so at once; before, only the Problems list did.
 - MapMaker: paint lands on the surface you see where a floor and the finish on it lie at one height (the Tomb Corridor, the Imperial Tunnel and others); before, it could go under the finish, unseen.
 - MapMaker: drag a road's point and the paths that end on it come along, in one undo step; hold Alt to move the road alone.
+- On a computer without a graphics card, the far ground no longer lies over half the picture when you start looking exactly along a map's axis.
 - Split screen: fires, smoke, torches and the light of shots and blasts near one player are drawn however far off player 1 is. They vanished for everyone once player 1 was some 70 m away.
 - MapMaker, Parts, Stairs and ladders: Roof access, a stair from the top floor to a flat roof with a small house and a door over it, and Porch steps, a few steps from the ground up to one door. Bots use both.
 - St. Jasper's Military Academy: no more pale gap beside the spire of Lantern Hall's roof, and no dashed line where its rounded end meets the ridge.
 - Norman Shores: the six jet skis lie at their boathouses' gates, facing the lake; before, they pointed at their own jetty, and bots could get stuck there and jump into the water.
+- When you are shot, your own blood no longer hangs before your eyes as red balls and pale spheres. Other players still see it, and it still marks walls and floors.
+- Your own big maps, and those with ready-made buildings or basements, can become Community Picks: what the host's page sent for them was refused.
 - A server's admin is no longer offered a time limit for Fort Wars, which plays to its score.
 - Bots call in an airstrike they have earned when an enemy is in reach, instead of holding it until they fall, and stay clear of its bombs.
 - Classes: a cloaked Shade with an airstrike in hand can uncloak with G again; the next press calls the airstrike. An airstrike that arrives just as you press G for your ability is no longer thrown by that press.

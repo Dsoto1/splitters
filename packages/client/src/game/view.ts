@@ -452,6 +452,12 @@ const OPTIC_MASK = 'opticMask';
 export const DEFAULT_FOV = 1.35;
 /** Where a player's picture starts (m ahead of the camera). */
 const NEAR = 0.1;
+/**
+ * How far aside of its place the eye is drawn from (m). Eyes stand on whole millimetres, starts on whole metres looking exactly
+ * along an axis, and the ground's and the walls' corners lie on the same lines: exactly beside the picture, where a software
+ * renderer draws a triangle wrongly (docs/LOOK.md, "The sky's shape"). A fraction of a millimetre, and none ever does.
+ */
+const EYE_ASIDE = { x: 0.0004, z: 0.0002 };
 
 /** What a debris body or an effect moves: a mesh, or a thin instance of a shared batch placed like one (thinBatch.ts). */
 type Placed = Pick<Mesh, 'position' | 'scaling' | 'rotationQuaternion' | 'dispose'>;
@@ -3787,7 +3793,7 @@ export class GameView {
       return null;
     }
     if (o.victim !== null) {
-      this.blood.hit(o.to, dir, o.zone === 1 ? o.strength * 1.8 : o.strength, this.bloodKind(o.victim));
+      this.bleed(o.victim, o.to, dir, o.zone === 1 ? o.strength * 1.8 : o.strength);
       this.accent(impactStyle('flesh').accent, o.to);
       return null;
     }
@@ -3860,7 +3866,7 @@ export class GameView {
     if (o.victim !== null) {
       if (style.body.blood > 0) {
         if (o.shield) this.shieldStrike(o.victim, o.to, dir, style.body.blood);
-        else this.blood.hit(o.to, dir, style.body.blood, this.bloodKind(o.victim));
+        else this.bleed(o.victim, o.to, dir, style.body.blood);
       }
       const g = style.body.glow;
       if (g) this.impacts.puff(o.to, g.hex, g.size, g.life, g.rise, g.glow);
@@ -3958,6 +3964,18 @@ export class GameView {
   /** What a slot's character bleeds (its look's `blood`; null: the map's, or nobody drawn there). */
   bloodKind(slot: number): BloodKind | null {
     return this.avatars.get(slot)?.blood ?? null;
+  }
+
+  /** `slot` is hit at `at` and bleeds along `dir`: in every view but its own from its own eyes, where the mist and drops, half a metre off, were balls across the picture. */
+  bleed(slot: number, at: Vec3, dir: Vec3, strength: number): void {
+    this.blood.hit(at, dir, strength, this.bloodKind(slot), this.bloodMask(slot));
+  }
+
+  /** The views that draw `slot`'s blood: those that draw its body (all of them in third person and once it is dead). */
+  private bloodMask(slot: number): number {
+    const a = this.avatars.get(slot);
+    if (this.seats.length > 1) return (a?.ownSeat ?? -1) >= 0 ? hideMask(a!.ownSeat!) : DEFAULT_MASK;
+    return a?.hiddenSelf ? 0 : DEFAULT_MASK;
   }
 
   /** When each blood effect last played (performance.now ms), for Reduce flashing's one a second. */
@@ -4377,7 +4395,7 @@ export class GameView {
 
   /** `behind`: on foot behind your own body, beside something or with room round the camera: where the picture starts (sim/thirdPerson.ts thirdPersonNear). */
   setCamera(eye: Vec3, yaw: number, pitch: number, fov: number, roll = 0, behind?: 'close' | 'open'): void {
-    this.camera.position.set(eye.x, eye.y, eye.z);
+    this.camera.position.set(eye.x + EYE_ASIDE.x, eye.y, eye.z + EYE_ASIDE.z);
     this.steadyEye.pos.set(eye.x, eye.y, eye.z);
     this.steadyEye.yaw = yaw;
     this.steadyEye.pitch = pitch;

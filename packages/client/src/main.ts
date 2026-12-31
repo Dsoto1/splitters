@@ -32,7 +32,7 @@ import { MAP_INDEX, builtInMapJson, loadBuiltInMap, type MapIndexEntry } from '.
 import { loadMapContent } from './mapContentLoader.ts';
 import { loadWeaponTable } from './weaponTableLoader.ts';
 import { publishedMaps, type PublishedEntry } from './publishedMaps.ts';
-import { communityPicks, pickMapText } from './communityMaps.ts';
+import { communityPicks, pickMapText, rememberMapFile } from './communityMaps.ts';
 import { PLAYLISTS, addToSuite, inSuite } from './playlists.ts';
 import { installFullscreenKeys } from './fullscreen.ts';
 import { crashContext, installCrashReports, reportBreak, watchGlContext } from './crashReport.ts';
@@ -272,6 +272,7 @@ function ownMaps(): ArcadeMap[] {
       const [text, { loadMap }] = await Promise.all([openLocalMaps().then((m) => m.readLocalMap(e.id)), loadMapContent()]);
       const r = text ? loadMap(text) : null;
       if (!r?.ok) throw new Error(`your map "${e.name}" failed to load`);
+      rememberMapFile(r.map, text!);
       return r.map;
     }),
   );
@@ -286,6 +287,7 @@ function pickEntry(p: CommunityPick): ArcadeMap {
       const [text, { loadMap }] = await Promise.all([pickMapText(p.contentHash), loadMapContent()]);
       const r = loadMap(text);
       if (!r.ok) throw new Error(`the Community Pick "${p.name}" failed to load`);
+      rememberMapFile(r.map, text);
       entry.map = r.map;
       return r.map;
     },

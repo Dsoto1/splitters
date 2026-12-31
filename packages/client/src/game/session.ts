@@ -161,7 +161,6 @@ import {
   type RotationCommand,
   type RotationLookup,
   mapIdentity,
-  serializeMap,
   WEAPONS_BY_SLOT,
   parseVoteState,
   pickVoteOptions,
@@ -283,7 +282,8 @@ import { loadCard, sendVouch } from '../profile.ts';
 import { LobbyAdvertiser, builtHub, hubAddress, hubSetting } from './hub.ts';
 import { myRegion } from '../profile.ts';
 import { currentAccount } from '../account.ts';
-import { sendPlayReport } from '../communityMaps.ts';
+import { mapFileOf, sendPlayReport } from '../communityMaps.ts';
+import { pickFile } from './communityPlays.ts';
 import { statusColor } from './arsenalVisuals.ts';
 import { InputState, saveMousePrefs } from './input.ts';
 import { saveSeatStickPrefs, type SeatStickPrefs } from './mousePrefs.ts';
@@ -3096,7 +3096,7 @@ export class GameSession {
     const map = this.map;
     const report = local.plays.report(code, id.contentHash, me ? { sub: me.sub, since: this.listedSince } : null);
     this.listedSince = undefined;
-    void sendPlayReport(report, () => serializeMap(map), closing);
+    void sendPlayReport(report, () => pickFile(id.contentHash, mapFileOf(local.startedMap), map), closing);
   }
 
   /**
@@ -4014,7 +4014,7 @@ export class GameSession {
               const bleeds = cuts(ev, this.guarded);
               const victim = ev.hit!;
               this.eventFx.add(() => {
-                if (bleeds) this.view.blood.hit(at, dir, 1.4, this.view.bloodKind(victim));
+                if (bleeds) this.view.bleed(victim, at, dir, 1.4);
                 this.view.hitFx(at, 'melee');
               }, at, true);
               this.view.pushPlayer(ev.hit!, { x: dir.x * 4, y: 1.5, z: dir.z * 4 });
