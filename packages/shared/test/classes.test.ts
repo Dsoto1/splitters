@@ -258,6 +258,115 @@ describe('Classes', () => {
     expect((match.playerSnapshots().find((p) => p.s === a.slot)?.fx ?? 0) & FX_CLOAK).toBe(0);
   });
 
+  describe('no grenades for a class whose G is its ability (classCarries)', () => {
+    const three = ['mechanic', 'medic', 'shade'] as const;
+    /** The yard with a pickup of `item` in its middle. */
+    const withPickup = (item: string): MapDocument => {
+      const map = yard();
+      map.entities.push({ id: 'lying', kind: 'pickup', item, position: [20, 0, 8], yaw: 0 } as unknown as MapDocument['entities'][number]);
+      return map;
+    };
+    const give = (p: Combatant, kind: 'airstrike' | 'frag') => (p.throwable = { kind, count: 1 });
+    const throwNow = (s: ReturnType<typeof setup>, p: Combatant) => {
+      s.held.set(p, { yaw: p.yaw, pitch: 0, buttons: BUTTON_THROW });
+      s.step(1);
+      s.held.delete(p);
+    };
+
+    it.each(['core.grenades', 'core.mines', 'core.sandbags'])('they leave %s lying; anyone else takes it', (item) => {
+      const s = setup(tdm, withPickup(item));
+      for (const id of three) {
+        s.pick(s.a, id);
+        s.put(s.a, 20, 8);
+        s.step(3);
+        expect([id, s.a.throwable]).toEqual([id, null]);
+      }
+      expect(s.events.some((e) => e.e === 'pickup')).toBe(false);
+      s.put(s.a, 10, 4);
+      s.pick(s.mate, 'runner');
+      s.put(s.mate, 20, 8);
+      s.step(3);
+      expect(s.mate.throwable?.count).toBeGreaterThan(0);
+    });
+
+    it('an airstrike they earned is called in with G, and the ability is back after it', () => {
+      for (const id of three) {
+        const s = setup();
+        s.pick(s.a, id);
+        s.a.cls!.charge = 1;
+        s.put(s.a, 10, 4, Math.PI / 2);
+        const reward = s.match as unknown as { streakReward: (c: Combatant) => void };
+        s.a.streak = 9;
+        reward.streakReward(s.a);
+        expect(s.a.throwable).toEqual({ kind: 'airstrike', count: 1 });
+        throwNow(s, s.a);
+        expect([id, s.a.throwable, s.a.cls!.activeUntil, s.a.cls!.charge]).toEqual([id, null, 0, 1]);
+        expect(s.events.filter((e) => e.e === 'throw')).toHaveLength(1);
+        s.step(2);
+        throwNow(s, s.a);
+        // (The ability this time: a sentry stands, an overcharge or a cloak runs.)
+        const used = id === 'mechanic' ? s.match.mountSnapshots().some((m) => m[0] === BUILT_MOUNT_BASE + s.a.slot) : s.match.privateState(s.a.slot)?.cl?.[3] === 1;
+        expect([id, used]).toEqual([id, true]);
+        expect(s.events.filter((e) => e.e === 'throw')).toHaveLength(1);
+      }
+    });
+
+    it('a new class starts with its own throwables: none of the old one stay in the hand', () => {
+      const s = setup();
+      s.pick(s.a, 'rocketeer');
+      expect(s.a.throwable?.kind).toBe('frag');
+      s.pick(s.a, 'mechanic');
+      expect(s.a.throwable).toBeNull();
+      s.pick(s.a, 'breacher');
+      expect(s.a.throwable).toEqual({ kind: 'mine', count: 3 });
+      give(s.a, 'airstrike');
+      s.pick(s.a, 'shade');
+      expect(s.a.throwable).toBeNull();
+    });
+
+    it('nothing else puts one in their hand: a resupply, a bag or a box that comes back, a record from before', () => {
+      const s = setup();
+      const m = s.match as unknown as { resupplySpawnThrowable: (c: Combatant) => string | null; coverBack: (c: Combatant, gun: number) => void };
+      s.pick(s.a, 'runner');
+      expect(m.resupplySpawnThrowable(s.a)).toBe('frag');
+      give(s.a, 'frag');
+      const record = s.match.checkpointPlayers(() => null, null).find((p) => p.name === s.a.name)!;
+      s.pick(s.a, 'medic');
+      expect(m.resupplySpawnThrowable(s.a)).toBeNull();
+      m.coverBack(s.a, 0);
+      expect(s.a.throwable).toBeNull();
+      s.match.restoreCombatant(s.a, { ...record, team: null });
+      expect([s.a.cls!.id, s.a.throwable]).toEqual(['medic', null]);
+    });
+
+    it('a bot of theirs is shown no grenades to fetch or restock; one with an airstrike keeps it for its own aim', () => {
+      const s = setup(tdm, withPickup('core.grenades'));
+      const bot = s.match.addBot('bot', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal)!;
+      const seen: { pickups: number; throwable: unknown }[] = [];
+      const think = bot.bot!.think.bind(bot.bot!);
+      bot.bot!.think = (view) => {
+        seen.push({ pickups: view.pickups.filter((p) => p.item.effect.kind === 'throwable').length, throwable: view.throwable });
+        const input = think(view);
+        return { ...input, buttons: input.buttons & ~BUTTON_THROW };
+      };
+      s.step(3);
+      const as = (id: ClassId) => {
+        Object.assign(bot.cls!, { id, next: id, charge: 1, activeUntil: 0, readyAt: 0, spawnTick: -1e6 });
+        bot.throwable = null;
+        seen.length = 0;
+        s.step(4);
+        return seen.at(-1);
+      };
+      expect(as('runner')).toEqual({ pickups: 1, throwable: null });
+      for (const id of three) expect(as(id)).toEqual({ pickups: 0, throwable: undefined });
+      Object.assign(bot.cls!, { id: 'mechanic', next: 'mechanic', charge: 1, readyAt: 0 });
+      s.match.mountSnapshots();
+      give(bot, 'airstrike');
+      s.step(60 * 3);
+      expect(bot.throwable).toEqual({ kind: 'airstrike', count: 1 });
+    });
+  });
+
   it('bots take a balanced mix of classes and play a CTF round on Twin Spires with them', () => {
     const r = loadMap(readFileSync(new URL('../../../maps/twin_spires.json', import.meta.url), 'utf8'));
     if (!r.ok) throw new Error('twin_spires failed to load');

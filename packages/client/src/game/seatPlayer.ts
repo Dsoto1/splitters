@@ -1077,7 +1077,7 @@ export class SeatPlayer {
     hud.setFireMode(local.alive && !handsBusy && !onGun ? modeShown : null, pairMode ? 2 : local.weapon ? fireModeCount(local.weapon) : 1);
     hud.setThrowable(local.throwable, local.alive);
     // (The first player's lines, session.ts: what runs out for them, their streak, their power disc and their class.)
-    hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, sentryUp: !!host.mounts()?.get(BUILT_MOUNT_BASE + this.slot)?.alive, key: padKey }));
+    hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, airstrike: local.throwable?.kind === 'airstrike', sentryUp: !!host.mounts()?.get(BUILT_MOUNT_BASE + this.slot)?.alive, key: padKey }));
     hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, streakLabel(this.streak, host.rules()), local.power);
     hud.setCountMessage(this.respawnWait.text(input.respawnAsked, this.respawnIn, local.alive, now));
     input.respawnAsked = false;

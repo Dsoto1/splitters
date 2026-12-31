@@ -87,6 +87,13 @@ export function pickBotClass(taken: readonly ClassId[], limit: number | undefine
   return best;
 }
 
+/**
+ * Whether a class may hold a throwable of this kind. G is the ability of a Mechanic, Medic or Shade instead of a grenade,
+ * so none that lies about or is handed out goes in their hand (it stays for a teammate); only the airstrike does, which
+ * a kill streak earns: G calls it in, then is the ability again (useAbility).
+ */
+export const classCarries = (cls: Pick<ClassState, 'id'> | null | undefined, kind: ThrowableKind): boolean => kind === 'airstrike' || !cls || !CLASS_DEFS[cls.id].ability;
+
 /** A player's class: what they play now, what they asked for next, and their ability's state. */
 export interface ClassState {
   id: ClassId;
@@ -232,11 +239,11 @@ export class ClassPlay {
     return (this.overcharged.get(c.slot) ?? 0) > this.host.tick;
   }
 
-  /** G: the class's ability, when it has one (true: G was used for it, so no grenade). */
+  /** G: the class's ability, when it has one (true: G was used for it, so no grenade). An airstrike in hand goes first. */
   useAbility(c: Combatant): boolean {
     const def = this.def(c);
     const st = c.cls;
-    if (!def?.ability || !st) return false;
+    if (!def?.ability || !st || c.throwable?.kind === 'airstrike') return false;
     const tick = this.host.tick;
     if (tick < st.readyAt) return true;
     st.readyAt = tick + Math.round(TICK_RATE * 0.4);
@@ -386,16 +393,18 @@ export class ClassPlay {
     if (!st || !c.alive || !c.bot || c.mount) return;
     const state = c.bot.state;
     const fighting = state === 'engage' || state === 'cover';
+    // (An airstrike in hand is thrown where the bot aims one, by its own plan: not let go here for the ability.)
+    const press = c.throwable?.kind === 'airstrike' ? 0 : BUTTON_THROW;
     switch (st.id) {
       case 'mechanic': {
         // At the objective, in a fight, or once it has been on its way a while: anywhere is better than nowhere.
         const near = !goal || horizontalDistance(goal.pos, c.move.pos) < goal.radius + 8;
         const alive = this.host.tick - st.spawnTick;
-        if (st.charge >= 1 && !this.host.sentryOf(c.slot) && c.move.grounded && alive > TICK_RATE * 2 && (near || fighting || alive > TICK_RATE * 10)) input.buttons |= BUTTON_THROW;
+        if (st.charge >= 1 && !this.host.sentryOf(c.slot) && c.move.grounded && alive > TICK_RATE * 2 && (near || fighting || alive > TICK_RATE * 10)) input.buttons |= press;
         break;
       }
       case 'medic': {
-        if (st.charge >= 1 && (fighting || c.health < c.maxHealth * 0.5)) input.buttons |= BUTTON_THROW;
+        if (st.charge >= 1 && (fighting || c.health < c.maxHealth * 0.5)) input.buttons |= press;
         const patient = this.bestPatient(c, 9);
         if (!patient || patient.health >= patient.maxHealth || (fighting && patient.health > patient.maxHealth * 0.5)) break;
         const eye = { x: c.move.pos.x, y: c.move.pos.y + PLAYER.eyeHeight * c.size, z: c.move.pos.z };
@@ -409,7 +418,7 @@ export class ClassPlay {
         break;
       }
       case 'shade':
-        if (!this.cloaked(c) && st.charge >= 0.9 && (state === 'roam' || state === 'advance' || state === 'chase' || state === 'investigate')) input.buttons |= BUTTON_THROW;
+        if (!this.cloaked(c) && st.charge >= 0.9 && (state === 'roam' || state === 'advance' || state === 'chase' || state === 'investigate')) input.buttons |= press;
         break;
     }
   }

@@ -37,6 +37,14 @@ describe('a power disc and a class on the status line (every player on the scree
     expect(says({ cls: cls('shade', 'shade', 60), key: () => '' })).toEqual(['SHADE · CLOAK 60%']);
   });
 
+  it('an airstrike in hand has the button of the ability until it is thrown', () => {
+    expect(says({ cls: cls('mechanic', 'mechanic', 100), airstrike: true })).toEqual(['MECHANIC · SENTRY READY · AIRSTRIKE (LB)']);
+    expect(says({ cls: cls('shade', 'shade', 60, 1), airstrike: true, key: () => '' })).toEqual(['SHADE · CLOAKED 60% · AIRSTRIKE']);
+    expect(says({ cls: cls('runner'), airstrike: true })).toEqual(['RUNNER']);
+    for (const id of ['mechanic', 'medic', 'shade'] as const) expect(abilityButton(cls(id, id, 10), false, true)).toEqual({ word: 'Airstrike', state: 'ready', ready: true });
+    expect(abilityButton(cls('runner'), false, true)).toBeNull();
+  });
+
   it("that button says what the ability does and how far it is, ready when the host would take it", () => {
     const b = (id: Parameters<typeof cls>[0], pct = 100, active = 0, up = false) => {
       const got = abilityButton(cls(id, id, pct, active), up);

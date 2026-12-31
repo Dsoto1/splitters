@@ -628,7 +628,12 @@ weapons, health and speed. Classes replace character sizes' health and speed
   so it works over every transport.
 - **Limits.** `MatchRules.classLimit` caps players per team in one class
   (Arcade: Max 1 / Max 2). Full classes are dimmed on the class screen.
-- **Abilities (G, instead of a grenade).**
+- **Abilities (G, instead of a grenade).** These three carry no grenades or
+  mines: they leave the pickups lying for teammates (bots don't walk to them),
+  and a resupply gives them none. A kill streak's airstrike is theirs all the
+  same: while they hold it G calls it in (the class line and the phone's button
+  say so), then G is the ability again. A class starts with its own throwables
+  only: whatever the class before held is gone, an airstrike too.
   - Mechanic: builds the map's **sentry gun** mount on the floor ahead
     (one per Mechanic; kills are the Mechanic's). It is also a
     **dispenser**: teammates within 3.5 m get 10 HP/s and ammo each second.
