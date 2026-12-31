@@ -350,7 +350,7 @@ describe('Breakthrough: whoever is out stays out with the next host', () => {
 
 // ------------------------------------------------------------------------------------ Zombies and Horde: the wave
 
-describe.each(['core.zombies', 'core.horde'] as const)('%s: the wave goes on with the next host', (mode) => {
+describe.each([['core.zombies', undefined], ['core.zombies', 'soldiers'], ['core.zombies', 'mixed'], ['core.horde', undefined]] as const)('%s, enemies %s: the wave goes on with the next host', (mode, kind) => {
   const yard = () => yards(mode, 5, 5, [[4, 0, 4], [8, 0, 4], [12, 0, 4]]);
   const enemies = (h: Hosting) => h.m.actors().filter((c) => c.npc && c.alive);
   const said = (ev: GameEvent[], text: string | RegExp) => ev.filter((e) => e.e === 'msg' && (typeof text === 'string' ? e.text === text : text.test(e.text))).length;
@@ -372,7 +372,7 @@ describe.each(['core.zombies', 'core.horde'] as const)('%s: the wave goes on wit
   /** Ann (hosting), Bea and Cid, whom nothing hurts, in wave `n` with `left` to beat, three of them up. */
   const inWave = (n: number, left: number, rules: Partial<MatchRules> = {}): Hosting => {
     const map = yard();
-    const m = new Match(map, { ...DEFAULT_RULES[mode], ...rules }, SEED);
+    const m = new Match(map, { ...DEFAULT_RULES[mode], ...(kind ? { enemies: kind } : {}), ...rules }, SEED);
     for (const name of ['Ann', 'Bea', 'Cid']) m.addHuman(name)!.invulnerable = true;
     const h = { map, m, bots: new BotFiller(m), fill: 3, me: who(m, 'Ann') };
     const z = m.zombies!;
@@ -394,7 +394,7 @@ describe.each(['core.zombies', 'core.horde'] as const)('%s: the wave goes on wit
     const old = inWave(9, 7);
     kill(old.m, who(old.m, 'Cid'));
     const next = takeOver(old.map, recordOf(old, 'Bea').cp, { age: 2 });
-    expect([waveOf(next), up(next)]).toEqual([[9, 9, 7, 0], ['Ann', 'Bea']]);
+    expect([waveOf(next), up(next), next.m.rules.enemies]).toEqual([[9, 9, 7, 0], ['Ann', 'Bea'], kind]);
     const ev = run(next.m, 5 * TICK_RATE - 1);
     expect(enemies(next)).toHaveLength(0);
     ev.push(...run(next.m, 1));
@@ -459,7 +459,7 @@ describe.each(['core.zombies', 'core.horde'] as const)('%s: the wave goes on wit
     const { cp } = recordOf(inWave(9, 7), 'Bea');
     const { zo: _zo, c: _c, ...older } = cp;
     const next = takeOver(yard(), older);
-    const fresh = new Match(yard(), DEFAULT_RULES[mode], SEED);
+    const fresh = new Match(yard(), next.m.rules, SEED);
     expect(waveOf(next)).toEqual([0, 0, 0, fresh.zombies!.breakSeconds]);
   });
 

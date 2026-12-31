@@ -34,12 +34,12 @@ describe('horde', () => {
     expect(playerCap('core.horde', map, 96).max).toBe(8);
   });
 
-  it('a saved setup or playlist that asks for Horde gets a normal mode', () => {
+  it('a saved setup or playlist that asks for Horde gets the mode in its place', () => {
     const map = sandgate();
-    expect(normalizeSetup({ map: 'sandgate', mode: 'core.horde', bots: 3 }, playableModes(map))!.mode).toBe('core.tdm');
-    expect(normalizeSetup({ map: 'sandgate', mode: 'core.horde', bots: 3 })!.mode).toBe('core.tdm');
+    expect(normalizeSetup({ map: 'sandgate', mode: 'core.horde', bots: 3 }, playableModes(map))!.mode).toBe('core.zombies');
+    expect(normalizeSetup({ map: 'sandgate', mode: 'core.horde', bots: 3 })!.mode).toBe('core.zombies');
     const p = parsePlaylist({ format: 'tiletrigger.playlist', id: 'old_list', name: 'Old list', maps: [{ map: 'sandgate', mode: 'core.horde' }, { map: 'canyon', mode: 'core.tdm' }] })!;
-    expect(p.maps).toEqual([{ map: 'sandgate' }, { map: 'canyon', mode: 'core.tdm' }]);
+    expect(p.maps).toEqual([{ map: 'sandgate', mode: 'core.zombies' }, { map: 'canyon', mode: 'core.tdm' }]);
   });
 
   it('a wave of soldiers that fight; cleared, a breather with everyone resupplied; the next wave bigger; overrun, the wave and the kills', () => {
