@@ -19,8 +19,9 @@ the same from the other side; and once more from the first. Automatic doors open
 
 - **Shut, a door by hand stops one:** tried at each, walking against it.
 - **Sides:** doors by hand that open away from people went to the other side when opened from there, and back again: each of them. Those made to open one way
-  did (Maple Court's painted ones, Sandfall's oak ones, Flatpack's entrance, the crypt gates). Hollowmere's five hall doors did too, but for one opening of
-  each of two (west to east and back were too close together for them to have shut: a door on its way keeps its side); in the simulation, shut in between, all five are right.
+  did (Maple Court's painted ones, Sandfall's oak ones, Flatpack's entrance, the crypt gates). Hollowmere's five hall doors open by themselves: three went
+  to the right side each time, the east and the north-west one twice of three. A door still shutting keeps its side, and I can't show that those two had shut;
+  in the simulation, shut in between, all five are right each time.
 - **Second try:** Grand Marquee's first front door wasn't shut once, with the player 3.9 m off, out of reach; Flatpack's second exit opened, but the player slid along
   the wall beside it. Alone, both passed at once. A gate at Sandfall needed a second press.
 - **Nothing left in an opening:** in the simulation a body walked through all 400 doors of all maps, both ways. Two older blast doors open onto a drop one can't
