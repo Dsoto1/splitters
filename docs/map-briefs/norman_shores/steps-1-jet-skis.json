@@ -1,0 +1,134 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "The six jet skis of the boathouses lie at their boathouse's open gate, facing the lake. They lay at the jetty behind it, pointing straight at its head 1.5 m off, in the corner between jetty, boathouse and shore: whoever drove off ran into it, and a bot whose way led past the jetty found no way out and got off into the lake (seen at (48, 20) and (32, 84), 26 December)"
+  },
+  {
+   "op": "move",
+   "id": "mount_376",
+   "to": [
+    -26.2,
+    -1.1,
+    -79
+   ],
+   "facing": 45,
+   "what": "to the boathouse's gate, outward"
+  },
+  {
+   "op": "move",
+   "id": "mount_376",
+   "to": [
+    null,
+    -1.1,
+    null
+   ],
+   "what": "and at its height"
+  },
+  {
+   "op": "move",
+   "id": "mount_378",
+   "to": [
+    -26.2,
+    -1.1,
+    -7
+   ],
+   "facing": 45,
+   "what": "to the boathouse's gate, outward"
+  },
+  {
+   "op": "move",
+   "id": "mount_378",
+   "to": [
+    null,
+    -1.1,
+    null
+   ],
+   "what": "and at its height"
+  },
+  {
+   "op": "move",
+   "id": "mount_380",
+   "to": [
+    -10.2,
+    -1.1,
+    81
+   ],
+   "facing": 45,
+   "what": "to the boathouse's gate, outward"
+  },
+  {
+   "op": "move",
+   "id": "mount_380",
+   "to": [
+    null,
+    -1.1,
+    null
+   ],
+   "what": "and at its height"
+  },
+  {
+   "op": "move",
+   "id": "mount_382",
+   "to": [
+    18.2,
+    -1.1,
+    -79
+   ],
+   "facing": 315,
+   "what": "to the boathouse's gate, outward"
+  },
+  {
+   "op": "move",
+   "id": "mount_382",
+   "to": [
+    null,
+    -1.1,
+    null
+   ],
+   "what": "and at its height"
+  },
+  {
+   "op": "move",
+   "id": "mount_384",
+   "to": [
+    34.2,
+    -1.1,
+    17
+   ],
+   "facing": 315,
+   "what": "to the boathouse's gate, outward"
+  },
+  {
+   "op": "move",
+   "id": "mount_384",
+   "to": [
+    null,
+    -1.1,
+    null
+   ],
+   "what": "and at its height"
+  },
+  {
+   "op": "move",
+   "id": "mount_386",
+   "to": [
+    18.2,
+    -1.1,
+    81
+   ],
+   "facing": 315,
+   "what": "to the boathouse's gate, outward"
+  },
+  {
+   "op": "move",
+   "id": "mount_386",
+   "to": [
+    null,
+    -1.1,
+    null
+   ],
+   "what": "and at its height"
+  }
+ ]
+}
