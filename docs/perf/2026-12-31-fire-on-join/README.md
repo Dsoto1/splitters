@@ -17,7 +17,7 @@ Four pictures of the same frozen moment in one page load of the join: as main (t
 | patch, corner | 8,821 / 8,905 / 8,943 / 9,017 | 3,278 / 3,343 / 3,493 / 3,507 |
 | patch, fighter | 10,307 / 10,349 / 10,239 / 10,339 | 4,342 / 4,387 / 4,226 / 4,265 |
 
-Both together is within 60 pixels (0.6 %) of the two single changes added up. The small rise before a corner is the flames' own outline: the fires' change makes them brighter against the wall.
+Both together is within 60 pixels (at most 0.6 % more, 1.5 % fewer) of the two single changes added up. The small rise before a corner is the flames' own outline: the fires' change makes them brighter against the wall.
 
 Two things seen on the way:
 - One night run had 125 pixels off by up to 10 in the turned picture. They lie along the moon's shadow edge on the wall and floor, none in the fire; a second run had none. Not traced further.
