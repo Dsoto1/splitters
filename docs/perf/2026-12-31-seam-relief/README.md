@@ -31,7 +31,18 @@ sooner and ends later (0.2 to 2.5 texels a pixel, 0.5 to 5 over the lamp's heigh
   trial: 56 and 60), 70 and 83 % fewer in a pan (76 and 85).
 - A plain wall straight on: from 1 m and 6 m no pixel by more than 2; from 3 m 0.05 % by more than 6.
 - Also tried: a wider fade that ends later still (0.25 to 3, 1 to 8) keeps 62 % of the jumps; with 70 % strength, 78 %. Left.
-- The four other maps were not drawn again with it; it changes less than the first trial did.
+
+**The four other maps again** (`sheet-softer.jpg`; High, same places as below, on f26e435a68 with main 65b7f1e84c in it):
+
+| Map | pixels changed by more than 6 | first trial | jumps over 6 in a glide | brightness |
+|---|---|---|---|---|
+| Riot Junction | 0 to 4.5 % | 0 to 6.8 % | 91,952 to 50,655; 96,903 to 58,277 | at most 0.8 % darker |
+| Norman Shores | 3.0 to 10.0 % | 4.2 to 12.8 % | 178,780 to 113,868; 176,059 to 111,708 | at most 0.2 % darker |
+| Hollowmere Manor | 0 to 0.9 % | 0 to 1.6 % | 45,790 to 42,237; 72,201 to 69,541 | at most 0.2 % either way |
+| Bunker Cross | 0 to 0.5 % | 0.1 to 0.8 % | 15,607 to 14,397; 16,179 to 14,741 | the same |
+
+To the eye: far plaster ceilings are still clearly smoother than today, Riot Junction's shop almost without grain; stone, brick, planks and floors look as before.
+Medium and Low were not drawn again. On the same commit: types clean, all 6,381 client unit tests and the flow `flashing` green.
 
 ## St. Jasper's
 
