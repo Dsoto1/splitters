@@ -1,0 +1,62 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1174. DeVarne's basement: the ceiling in the upper floors' white plaster (the lead, 31 December); it was dark walnut no lamp shines at, black at every hour. It is the underside of the ground floor's rooms"
+  },
+  {
+   "op": "paint",
+   "id": "setpiece_ka6c1w4v2q",
+   "part": 0,
+   "surface": "underside",
+   "scope": "part",
+   "material": "core.pbr_plaster_white",
+   "what": "ceiling below"
+  },
+  {
+   "op": "paint",
+   "id": "setpiece_ka6c1w4v2q",
+   "part": 1,
+   "surface": "underside",
+   "scope": "part",
+   "material": "core.pbr_plaster_white",
+   "what": "ceiling below"
+  },
+  {
+   "op": "paint",
+   "id": "setpiece_crm2m21nqd",
+   "part": 0,
+   "surface": "underside",
+   "scope": "part",
+   "material": "core.pbr_plaster_white",
+   "what": "ceiling below"
+  },
+  {
+   "op": "paint",
+   "id": "setpiece_crm2m21nqd",
+   "part": 1,
+   "surface": "underside",
+   "scope": "part",
+   "material": "core.pbr_plaster_white",
+   "what": "ceiling below"
+  },
+  {
+   "op": "paint",
+   "id": "setpiece_9cshnpy6uq",
+   "part": 0,
+   "surface": "underside",
+   "scope": "part",
+   "material": "core.pbr_plaster_white",
+   "what": "ceiling below"
+  },
+  {
+   "op": "paint",
+   "id": "setpiece_9cshnpy6uq",
+   "part": 1,
+   "surface": "underside",
+   "scope": "part",
+   "material": "core.pbr_plaster_white",
+   "what": "ceiling below"
+  }
+ ]
+}

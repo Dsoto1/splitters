@@ -1,18 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { buildMapGeometry, doorHeight, doorMotion, doorWidth, leafBox, loadMap, propBoxes, type MapEntity } from '../src/index.ts';
+import { blockBoxes, buildMapGeometry, doorHeight, doorMotion, doorWidth, leafBox, loadMap, propBoxes, type MapEntity } from '../src/index.ts';
 
 /**
  * No leaf on St. Jasper's swings into anything (the lead, 31 December 2026, after lane B found one in a wall, one in a pew and one in a
  * bookcase): every door that swings, from a seventh open to wide open, both ways where it opens away from people, keeps 6 cm from every
- * solid thing but the wall it hangs in. Breakable furniture counts (it isn't in the map's fixed geometry), and a turned box is turned.
+ * solid thing but the wall it hangs in. Breakable furniture and blocks count (they aren't in the map's fixed geometry), and a turned box is turned.
  */
 type Door = Extract<MapEntity, { kind: 'door' }>;
 const CLEAR = 0.06;
 const loaded = loadMap(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8'));
 if (!loaded.ok) throw new Error('the map does not load');
 const { map } = loaded;
-const boxes = [...buildMapGeometry(map), ...propBoxes(map, true)].map((b) => {
+const boxes = [...buildMapGeometry(map), ...propBoxes(map, true), ...blockBoxes(map, true)].map((b) => {
   const yaw = b.yaw ?? 0;
   return { id: b.sourceId ?? '', low: b.min[1], high: b.max[1], x: (b.min[0] + b.max[0]) / 2, z: (b.min[2] + b.max[2]) / 2, a: (b.max[0] - b.min[0]) / 2, b: (b.max[2] - b.min[2]) / 2, c: Math.cos(yaw), s: Math.sin(yaw) };
 });
