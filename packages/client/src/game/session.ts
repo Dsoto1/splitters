@@ -5341,7 +5341,7 @@ export class GameSession {
     // Use prompt: get out, get in, or the button or door in front of the player (usePrompt.ts: one rule for every
     // player on the screen).
     const myTeam = this.hud.team(this.slot)?.id ?? (this.rules?.mode === 'core.coop' ? 'players' : null);
-    const use = usePrompt(this.useWorld()!, { local, slot: this.slot, yaw: this.input.yaw, pitch: this.input.pitch, team: myTeam, seat: this.seat, holding: !!this.holdUse, key: (a) => hintKey(a), moveKeys, vehicleView: (def) => this.vehicleCam.viewFor(def) });
+    const use = usePrompt(this.useWorld()!, { local, slot: this.slot, yaw: this.input.yaw, pitch: this.input.pitch, team: myTeam, seat: this.seat, holding: !!this.holdUse, key: (a) => hintKey(a), moveKeys, pad: hintMode() === 'pad', vehicleView: (def) => this.vehicleCam.viewFor(def) });
     this.useHere = use.useHere;
     this.hud.setPrompt(use.text, use.denied, use.hint, use.plain);
 
@@ -5426,7 +5426,7 @@ export class GameSession {
     this.hud.setKillCam(null);
     const list = followable(poses, this.slot, rule, (s) => this.hud.team(s)?.id, NPC_ID_BASE);
     const touch = touchHints();
-    const hint = (free: boolean) => watchHint({ free, more: list.length > 1, freeCam: rule.freeCam, joins: this.spectator, touch, key: hintKey, move: moveKeys() });
+    const hint = (free: boolean) => watchHint({ free, more: list.length > 1, freeCam: rule.freeCam, joins: this.spectator, touch, pad: hintMode() === 'pad', key: hintKey, move: moveKeys() });
     if (picks.toggle && rule.freeCam) {
       const from = this.view.cameraPosition();
       if (!this.specCam.free) {

@@ -1113,7 +1113,7 @@ export class SeatPlayer {
     // Their Use prompt (usePrompt.ts: the first player's rule, from their own place, aim, team and seat) and the
     // ring of a hold to use.
     const world = out ? null : host.useWorld();
-    const use = world ? usePrompt(world, { local, slot: this.slot, yaw: input.yaw, pitch: input.pitch, team: hud.team(this.slot)?.id ?? (host.rules()?.mode === 'core.coop' ? 'players' : null), seat: this.ride, holding: !!this.holdUse, key: this.padKey, moveKeys: () => 'the left stick', vehicleView: (def) => this.vehicleCam.viewFor(def) }) : null;
+    const use = world ? usePrompt(world, { local, slot: this.slot, yaw: input.yaw, pitch: input.pitch, team: hud.team(this.slot)?.id ?? (host.rules()?.mode === 'core.coop' ? 'players' : null), seat: this.ride, holding: !!this.holdUse, key: this.padKey, moveKeys: () => 'the left stick', pad: true, vehicleView: (def) => this.vehicleCam.viewFor(def) }) : null;
     hud.setPrompt(use?.text ?? null, use?.denied, use?.hint, use?.plain);
     const h = local.alive && !out ? this.holdUse : null;
     hud.setHold(h ? HOLD_LABEL[h.kind] : null, h ? Math.min(1, (h.done + ((clock - h.at) / 1000) * TICK_RATE) / h.total) : 0);

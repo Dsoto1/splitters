@@ -40,6 +40,8 @@ export interface UsePlayer {
   key(action: string): string;
   /** The move keys as a hint reads them ("WASD", "the left stick"). */
   moveKeys(): string;
+  /** They play with a controller: the canopy's line is a short one (it would lie over the health in split screen). */
+  readonly pad?: boolean;
   /** Driving: which view their vehicle camera has of this vehicle (the hint offers the other), where they have one. */
   vehicleView?(def: MountDef): VehicleView;
 }
@@ -104,6 +106,7 @@ export function usePrompt(w: UseWorld, p: UsePlayer): UsePromptLine {
   if (alive && !local.state.grounded && !local.state.chute && local.state.velY < -CHUTE.armSpeed && local.jetFuel === null && heightAboveGround(local.physics, feet, CHUTE.minHeight) === null) {
     return { ...line(local.glider ? `Open your glider (${p.key('jump')})` : `Open your parachute (${p.key('jump')})`), plain: true };
   }
+  if (local.state.chute && p.pad) return { ...line(local.state.chute === CHUTE_GLIDER ? `Glider: left stick · ${p.key('crouch')}: let go` : `Left stick: steer · ${p.key('crouch')}: cut away`), plain: true };
   if (local.state.chute) return { ...line(local.state.chute === CHUTE_GLIDER ? `Gliding: ${p.key('forward')} faster, ${p.key('back')} slower, ${p.key('crouch')} to let go` : `Parachute: steer with ${p.moveKeys()}, ${p.key('crouch')} to cut away`), plain: true };
   if (e?.kind === 'button') return line(sc.state(target!)?.[0] === 0 ? 'Not working' : e.label || 'Press', sc.state(target!)?.[0] === 0);
   if (e?.kind === 'door') {

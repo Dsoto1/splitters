@@ -46,7 +46,7 @@ function player(slot: number, at: readonly [number, number, number], over: Parti
   const local = { alive: true, state: { pos, grounded: true, velY: 0, ...state }, eye: { x: pos.x, y: pos.y + PLAYER.eyeHeight, z: pos.z }, ziplines: [], team: () => 0, weapon: null, jetFuel: null, glider: false, physics: null };
   return { local: local as never, slot, yaw: 0, pitch: 0, team: null, seat: null, holding: false, key: (a) => KEYS[a] ?? a, moveKeys: () => 'WASD', ...over };
 }
-const pad = (over: Partial<UsePlayer> = {}): Partial<UsePlayer> => ({ key: (a) => PAD[a] ?? a, moveKeys: () => 'the left stick', ...over });
+const pad = (over: Partial<UsePlayer> = {}): Partial<UsePlayer> => ({ key: (a) => PAD[a] ?? a, moveKeys: () => 'the left stick', pad: true, ...over });
 
 describe('the use prompt', () => {
   it('is each player\'s own: beside the buggy it offers the driver\'s seat, across the yard nothing', () => {
@@ -143,7 +143,8 @@ describe('the use prompt', () => {
     expect(usePrompt(w, player(0, [200, 30, 0], {}, { zip: 0, grounded: false })).text).toBe('Zipline: Space or E to let go');
     expect(usePrompt(w, player(1, [200, 30, 0], pad(), { zip: 0, grounded: false })).text).toBe('Zipline: A or RB to let go');
     expect(usePrompt(w, player(0, [200, 30, 0], {}, { chute: 1, grounded: false })).text).toBe('Parachute: steer with WASD, C to cut away');
-    expect(usePrompt(w, player(1, [200, 30, 0], pad(), { chute: 1, grounded: false })).text).toBe('Parachute: steer with the left stick, B to cut away');
+    expect(usePrompt(w, player(1, [200, 30, 0], pad(), { chute: 1, grounded: false })).text).toBe('Left stick: steer · B: cut away');
+    expect(usePrompt(w, player(1, [200, 30, 0], pad(), { chute: 2, grounded: false })).text).toBe('Glider: left stick · B: let go');
   });
 
   it('a player who is down gets no prompt, wherever they fell', () => {
