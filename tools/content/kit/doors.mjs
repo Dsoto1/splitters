@@ -264,6 +264,9 @@ function entrance(m, ctx) {
   field(m, -X + st, X - st, 0, 0.22, z, tone(wood, 4));
   field(m, -X + st, X - st, h - 0.16, h, z, tone(wood, 5));
   slopes(m, -X + st, X - st, 0.22, h - 0.16, z, 0.012, inner, tone(scale3(wood, 0.55), 6));
+  // A board inside the leaf, behind the grooves and 3 cm past the panel all round: the leaf is hollow, and without it one saw through the
+  // grooves' open ends and the hairlines round the panel (a row of light dots under the top rail).
+  if (fine) field(m, -X + st - 0.03, X - st + 0.03, 0.19, h - 0.13, z - 0.029, scale3(wood, 0.4));
   if (fine) planks(m, -X + st + 0.012, X - st - 0.012, 0.232, h - 0.172, inner, 6, wood, tone);
   else field(m, -X + st + 0.012, X - st - 0.012, 0.232, h - 0.172, inner, tone(wood, 20));
   bare(m, () => {
