@@ -1023,6 +1023,9 @@ barrels and boxes first; fences and walls, then containers, come next.
   `pipebend.mjs` (the smooth quarter bend with a flange at each end, in the big valve's bore and flange, `kit.pipebend.*`: a prop
   turns about the upright only, so one bend stands here three times, from the floor, upwards and level;
   with it the straight pipe, 4 m and 2 m, and the hand-wheel valve stand),
+  `crag.mjs` (a rock wall in pieces, `kit.crag.*`, 4 m or 8 m high: upright cracks first, each column broken across at heights of its own; a face stands every 8 m
+  along and the next one on its top, forms and heights join in any order; a corner's middle is where the two walls' middle lines cross, 6.6 m from the next face
+  either way; every wall box is the full height, so no ledge can be climbed),
   `messhall.mjs` (the mess hall's pieces, St. Jasper's step 7d: "The mess hall's kit" below),
   `dome.mjs` (the Desert City dome kit: "The dome kit" below), `academy.mjs` (the dormitory pieces: the Oak Door
   in its frame, shut, ajar and open as three families, since a family has one collision; the desk with a hutch; the
@@ -1569,7 +1572,7 @@ no map's sun turns it; the spokes crowd on the lit half, where the clouds are. I
 
 #### The manor
 
-`content/kitprops/manor.json`, drawn by `tools/content/kit/manor.mjs` (30 December 2026): a pointed window one sees through, a balustrade, a wall bookcase as high as a storey (flat back at -Z, one binding in three is pale so that dark clothes stand out), a ladder to lean on it, a great chandelier, a longcase clock and a pair of curtains tied back. `grainUp` turns the wood's grain on upright parts.
+`content/kitprops/manor.json`, drawn by `tools/content/kit/manor.mjs` (30 December 2026): a pointed window one sees through, a balustrade, a wall bookcase as high as a storey (flat back at -Z, one binding in three is pale so that dark clothes stand out), a ladder to lean on it, a great chandelier, a longcase clock and a pair of curtains tied back. `grainUp` turns the wood's grain on upright parts. The two lit windows (`litwindow`) stand on a closed wall: their glass is `panes`, each corner carrying its own share of the light, so the glow is brightest in the middle and the whole window is one draw.
 
 #### The rainforest
 
