@@ -3787,7 +3787,7 @@ export class GameView {
       return null;
     }
     if (o.victim !== null) {
-      this.blood.hit(o.to, dir, o.zone === 1 ? o.strength * 1.8 : o.strength, this.bloodKind(o.victim));
+      this.bleed(o.victim, o.to, dir, o.zone === 1 ? o.strength * 1.8 : o.strength);
       this.accent(impactStyle('flesh').accent, o.to);
       return null;
     }
@@ -3860,7 +3860,7 @@ export class GameView {
     if (o.victim !== null) {
       if (style.body.blood > 0) {
         if (o.shield) this.shieldStrike(o.victim, o.to, dir, style.body.blood);
-        else this.blood.hit(o.to, dir, style.body.blood, this.bloodKind(o.victim));
+        else this.bleed(o.victim, o.to, dir, style.body.blood);
       }
       const g = style.body.glow;
       if (g) this.impacts.puff(o.to, g.hex, g.size, g.life, g.rise, g.glow);
@@ -3958,6 +3958,18 @@ export class GameView {
   /** What a slot's character bleeds (its look's `blood`; null: the map's, or nobody drawn there). */
   bloodKind(slot: number): BloodKind | null {
     return this.avatars.get(slot)?.blood ?? null;
+  }
+
+  /** `slot` is hit at `at` and bleeds along `dir`: in every view but its own from its own eyes, where the mist and drops, half a metre off, were balls across the picture. */
+  bleed(slot: number, at: Vec3, dir: Vec3, strength: number): void {
+    this.blood.hit(at, dir, strength, this.bloodKind(slot), this.bloodMask(slot));
+  }
+
+  /** The views that draw `slot`'s blood: those that draw its body (all of them in third person and once it is dead). */
+  private bloodMask(slot: number): number {
+    const a = this.avatars.get(slot);
+    if (this.seats.length > 1) return (a?.ownSeat ?? -1) >= 0 ? hideMask(a!.ownSeat!) : DEFAULT_MASK;
+    return a?.hiddenSelf ? 0 : DEFAULT_MASK;
   }
 
   /** When each blood effect last played (performance.now ms), for Reduce flashing's one a second. */

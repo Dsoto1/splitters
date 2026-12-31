@@ -4014,7 +4014,7 @@ export class GameSession {
               const bleeds = cuts(ev, this.guarded);
               const victim = ev.hit!;
               this.eventFx.add(() => {
-                if (bleeds) this.view.blood.hit(at, dir, 1.4, this.view.bloodKind(victim));
+                if (bleeds) this.view.bleed(victim, at, dir, 1.4);
                 this.view.hitFx(at, 'melee');
               }, at, true);
               this.view.pushPlayer(ev.hit!, { x: dir.x * 4, y: 1.5, z: dir.z * 4 });
