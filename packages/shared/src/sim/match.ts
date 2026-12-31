@@ -1311,6 +1311,7 @@ export class Match {
       .map((e) => ({ pos: { x: e.position[0], y: e.position[1], z: e.position[2] }, yaw: e.yaw, team: e.faction }));
     const solid: FacingRay = (o, d, max) => this.physics.raycastWorld(o, d, max);
     const walled = this.spawnPoints.filter((sp) => looksAtWall(sp.pos, sp.yaw, solid));
+    const discs = rules.weapons === 'discs' || rules.startingWeapons.includes(ARENA_DISC) || map.entities.some((e) => e.kind === 'pickup' && e.item === 'core.weapon_arena_disc');
     this.pickups = [];
     for (const e of map.entities) {
       if (e.kind !== 'pickup') continue;
@@ -1323,6 +1324,9 @@ export class Match {
       }
       const p: PickupState = { id: e.id, item, placed: item, pool: null, rolls: 0, entity: { item: e.item, random: e.random, keepFixed: e.keepFixed }, pos: { x: e.position[0], y: e.position[1], z: e.position[2] }, respawnTicks: Math.round((e.respawnSeconds ?? item.respawnSeconds) * TICK_RATE), availableAt: 0, enabled: true };
       if (item.effect.kind === 'powerup' && powerupOff(rules, item.effect.powerup)) p.ruledOut = true;
+      // Nor anything lies about that nobody could take: other weapons, ammo and grenades under Spears only or in Disc Arena, disc powers where nobody throws discs.
+      const kind = item.effect.kind;
+      if ((restrictedWeapons(rules) && (kind === 'weapon' || kind === 'ammo' || kind === 'throwable')) || (kind === 'disc' && !discs)) p.ruledOut = true;
       this.pickups.push(p);
     }
     this.repool();
