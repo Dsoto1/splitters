@@ -1160,7 +1160,8 @@ function hallTowerFront(): TileDefinition {
 
   // The turret on the hall's corner (it takes in the last stepped buttress of the side wall): sixteen sides of a ring; under the porch's roof only its outer half, behind that the porch's own wall.
   const ring = (r0: number, r1: number, y0: number, y1: number, kind: 'wall' | 'trim', keep: (x: number, z: number) => boolean = () => true) => {
-    const [side, w, deep] = [Math.PI / 8, 2 * r1 * Math.tan(Math.PI / 16) + 0.004, r1 - r0];
+    // (Each side as wide as its place, to the outer corner: any wider and its end stands out past the next one, a hairline that catches the sun. Behind the corner they overlap.)
+    const [side, w, deep] = [Math.PI / 8, 2 * r1 * Math.tan(Math.PI / 16), r1 - r0];
     for (let i = 0; i < 16; i++) {
       const q = i * side;
       const [x, z] = [U.x + Math.cos(q) * (r1 - deep / 2), U.z + Math.sin(q) * (r1 - deep / 2)];
