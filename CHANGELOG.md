@@ -25,6 +25,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: Dyed Cloth also comes with a pale toothed band near its foot, in indigo, madder red and weld yellow.
 - Bots no longer walk up to a secret bookcase or sliding wall that has shut, on maps with 14 or more glass panes.
 - MapMaker: two lit windows for closed walls, one square and one tall and pointed: a stone frame, lead bars and amber glass that glows at night.
+- MapMaker: the wooden balustrade also comes 2 m and 1 m long, with a whole post for its ends and corners.
 - MapMaker: two pieces for jungle maps. The Buttressed Root stands round any tree, or alone as a hollow stump. The Temple Panel is a carved wall panel with a serpent or a sun, painted or in plain stone.
 - MapMaker: the Far Planet, a blue planet to stand past the edge of a map in space, with clouds, a dark side and a bright rim.
 - Bots on their last magazine head for an ammo box within reach instead of wandering past it, and no longer stop at every box for a pistol, a gun still a third full, or with an enemy just out of sight.
