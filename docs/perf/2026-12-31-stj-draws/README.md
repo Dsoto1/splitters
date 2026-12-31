@@ -33,6 +33,9 @@ Today's build once on High. No people, effects or marks in it; in the owner's fi
 
 ## What it is worth
 
+**Corrected 13:27 UTC 12-31:** by the recording of 16:27 UTC 12-29 a draw costs about 0.025 ms, not 0.012. So read 0.4 ms for the 14.5 draws, and about
+0.3 for the door cure (docs/perf/2026-12-31-page-parts on `wip/lights-once`). The text below and the short version above have the older price.
+
 In the owner's recording of 29 December, 02:59 UTC, drawing took 6.4 ms for 514 draws: 0.012 ms each. So 14.5 draws are about 0.2 ms, and all
 door draws together the same. That is under 1 % of a picture at 38.7 FPS. A guess from a mean, not a measurement of these draws.
 
