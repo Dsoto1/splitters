@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_jqnotxasyoafy7y5",
-      "revision": 246,
-      "contentHash": "sha256:c3dcbab582608d52a91bdd971522a6efe9f84ca6ebc6cb2940310df8d4d1dc9a",
+      "versionId": "v_erp7mn6ki6a5lq3o",
+      "revision": 247,
+      "contentHash": "sha256:e9755b224a6a702696dce7437d5e9cda85a0a3baa22b228e60f74476fa7f46b8",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-31T17:51:35.244Z"
+      "releasedAt": "2026-12-31T19:51:53.062Z"
     },
     "category": "modern"
   },
@@ -2705,7 +2705,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 5.1,
-      "scale": 1.55,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -2733,7 +2733,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 4.97,
-      "scale": 1.8,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -2775,7 +2775,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 4.04,
-      "scale": 1.67,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -13691,20 +13691,6 @@
       "health": 120
     },
     {
-      "id": "prop_rvpzinqhib",
-      "position": [
-        -136.25,
-        -0.04,
-        -67.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 0.785,
-      "scale": 1.15,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "prop_75jgmlkri4",
       "position": [
         -136.25,
@@ -13714,7 +13700,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.618,
-      "scale": 1.25,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -13728,7 +13714,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.094,
-      "scale": 1.2,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -13742,7 +13728,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.047,
-      "scale": 1.1,
+      "scale": 1.58,
       "solid": true,
       "tint": null
     },
@@ -13756,7 +13742,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.262,
-      "scale": 1.3,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -13770,7 +13756,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.88,
-      "scale": 1.3,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -13784,7 +13770,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.833,
-      "scale": 1.15,
+      "scale": 1.46,
       "solid": true,
       "tint": null
     },
@@ -13798,7 +13784,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.309,
-      "scale": 1.25,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -13812,7 +13798,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.524,
-      "scale": 1.35,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -13826,7 +13812,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.356,
-      "scale": 1.3,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -13840,7 +13826,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.094,
-      "scale": 1.1,
+      "scale": 1.57,
       "solid": true,
       "tint": null
     },
@@ -14190,7 +14176,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.618,
-      "scale": 1.25,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -14204,7 +14190,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.833,
-      "scale": 1.28,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -14218,7 +14204,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.618,
-      "scale": 1.16,
+      "scale": 1.49,
       "solid": true,
       "tint": null
     },
@@ -14232,7 +14218,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.094,
-      "scale": 1.2,
+      "scale": 1.58,
       "solid": true,
       "tint": null
     },
@@ -14246,7 +14232,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.262,
-      "scale": 1.23,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -14260,21 +14246,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.309,
-      "scale": 1.1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_jzzrxcz01p",
-      "position": [
-        -103.75,
-        0.06,
-        -85.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -0.785,
-      "scale": 1.06,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -14288,21 +14260,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.618,
-      "scale": 1.11,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_0576h2q095",
-      "position": [
-        -92.75,
-        0.06,
-        -85.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 1.571,
-      "scale": 1.01,
+      "scale": 1.47,
       "solid": true,
       "tint": null
     },
@@ -14316,7 +14274,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.88,
-      "scale": 1.03,
+      "scale": 1.47,
       "solid": true,
       "tint": null
     },
@@ -14330,7 +14288,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.262,
-      "scale": 1.09,
+      "scale": 1.55,
       "solid": true,
       "tint": null
     },
@@ -14596,21 +14554,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.309,
-      "scale": 1.1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_cj52ljrgug",
-      "position": [
-        -33.75,
-        0.07,
-        -85.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 1.571,
-      "scale": 1.23,
+      "scale": 1.52,
       "solid": true,
       "tint": null
     },
@@ -14624,7 +14568,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.094,
-      "scale": 1,
+      "scale": 1.41,
       "solid": true,
       "tint": null
     },
@@ -14638,35 +14582,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.524,
-      "scale": 1.03,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_a1n546294e",
-      "position": [
-        -17.75,
-        0.07,
-        -85.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 1.833,
-      "scale": 1.31,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_3t9k1brnxt",
-      "position": [
-        -13,
-        0.07,
-        -85.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 2.618,
-      "scale": 1.15,
+      "scale": 1.5,
       "solid": true,
       "tint": null
     },
@@ -14680,7 +14596,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.524,
-      "scale": 1.13,
+      "scale": 1.59,
       "solid": true,
       "tint": null
     },
@@ -14694,7 +14610,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.571,
-      "scale": 1.15,
+      "scale": 1.59,
       "solid": true,
       "tint": null
     },
@@ -14708,7 +14624,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.309,
-      "scale": 1.09,
+      "scale": 1.43,
       "solid": true,
       "tint": null
     },
@@ -14722,7 +14638,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.047,
-      "scale": 1.19,
+      "scale": 1.57,
       "solid": true,
       "tint": null
     },
@@ -14736,7 +14652,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.571,
-      "scale": 1.21,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -14750,7 +14666,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 3.142,
-      "scale": 1.07,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -14764,7 +14680,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.309,
-      "scale": 1.27,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -14946,7 +14862,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.833,
-      "scale": 1.28,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -14960,7 +14876,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0,
-      "scale": 1.34,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -14974,7 +14890,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.356,
-      "scale": 1.27,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -14988,7 +14904,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.356,
-      "scale": 1.12,
+      "scale": 1.45,
       "solid": true,
       "tint": null
     },
@@ -15002,7 +14918,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.618,
-      "scale": 1.16,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -15016,7 +14932,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.88,
-      "scale": 1.27,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -15030,7 +14946,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.356,
-      "scale": 1.13,
+      "scale": 1.46,
       "solid": true,
       "tint": null
     },
@@ -15105,20 +15021,6 @@
       "tint": null
     },
     {
-      "id": "prop_lop4kicwyw",
-      "position": [
-        -97,
-        0.06,
-        -66.75
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -2.618,
-      "scale": 1.17,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "prop_yrlv5mwugc",
       "position": [
         -95,
@@ -15128,7 +15030,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.047,
-      "scale": 1.23,
+      "scale": 1.55,
       "solid": true,
       "tint": null
     },
@@ -15142,21 +15044,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.524,
-      "scale": 1.01,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_qs83az0pwc",
-      "position": [
-        -90,
-        0.06,
-        -66.75
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 0.785,
-      "scale": 1.2,
+      "scale": 1.43,
       "solid": true,
       "tint": null
     },
@@ -15226,7 +15114,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.88,
-      "scale": 1.27,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -15240,21 +15128,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.524,
-      "scale": 1.16,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_o0p97zs63h",
-      "position": [
-        -74.75,
-        0.06,
-        -71.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -1.309,
-      "scale": 1.06,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -15301,20 +15175,6 @@
       "tint": null
     },
     {
-      "id": "prop_vks2wvr6jl",
-      "position": [
-        -34.75,
-        0.08,
-        -53.75
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -1.309,
-      "scale": 1.2,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "prop_zlo96orqrn",
       "position": [
         -35.75,
@@ -15324,7 +15184,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.047,
-      "scale": 1.32,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -15338,7 +15198,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.618,
-      "scale": 1.23,
+      "scale": 1.55,
       "solid": true,
       "tint": null
     },
@@ -15352,7 +15212,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.094,
-      "scale": 1.13,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -15408,7 +15268,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.785,
-      "scale": 1.07,
+      "scale": 1.41,
       "solid": true,
       "tint": null
     },
@@ -15422,7 +15282,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 3.142,
-      "scale": 1.32,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -15436,7 +15296,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.524,
-      "scale": 1.14,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -15450,7 +15310,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.047,
-      "scale": 1.15,
+      "scale": 1.58,
       "solid": true,
       "tint": null
     },
@@ -15590,7 +15450,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.262,
-      "scale": 1.32,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -15604,7 +15464,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.785,
-      "scale": 1.08,
+      "scale": 1.43,
       "solid": true,
       "tint": null
     },
@@ -15618,21 +15478,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.833,
-      "scale": 1.31,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_ol0akjhy42",
-      "position": [
-        -53.25,
-        0.16,
-        -49.75
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 3.142,
-      "scale": 1.04,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -15646,7 +15492,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.094,
-      "scale": 1.03,
+      "scale": 1.45,
       "solid": true,
       "tint": null
     },
@@ -15660,7 +15506,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.309,
-      "scale": 1.3,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -15674,7 +15520,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.833,
-      "scale": 1.02,
+      "scale": 1.49,
       "solid": true,
       "tint": null
     },
@@ -15688,7 +15534,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.094,
-      "scale": 1.09,
+      "scale": 1.5,
       "solid": true,
       "tint": null
     },
@@ -15744,21 +15590,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.88,
-      "scale": 1.05,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_q8ipmh9t5p",
-      "position": [
-        42.5,
-        0.41,
-        -27.5
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -2.094,
-      "scale": 1.29,
+      "scale": 1.41,
       "solid": true,
       "tint": null
     },
@@ -15772,7 +15604,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.356,
-      "scale": 1.32,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -15968,21 +15800,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.262,
-      "scale": 1.06,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_tln73t6fmc",
-      "position": [
-        53.25,
-        0.5,
-        -63.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 1.309,
-      "scale": 1.24,
+      "scale": 1.38,
       "solid": true,
       "tint": null
     },
@@ -15996,21 +15814,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.094,
-      "scale": 1.32,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_4t2o7zstrq",
-      "position": [
-        53.25,
-        0.5,
-        -57.75
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -1.833,
-      "scale": 1.1,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -16024,7 +15828,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.524,
-      "scale": 1.3,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -16038,7 +15842,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.356,
-      "scale": 1.12,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -16052,7 +15856,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.047,
-      "scale": 1.19,
+      "scale": 1.53,
       "solid": true,
       "tint": null
     },
@@ -16066,7 +15870,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0,
-      "scale": 1.31,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -16080,7 +15884,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.047,
-      "scale": 1.1,
+      "scale": 1.39,
       "solid": true,
       "tint": null
     },
@@ -16094,7 +15898,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.356,
-      "scale": 1.02,
+      "scale": 1.47,
       "solid": true,
       "tint": null
     },
@@ -16108,7 +15912,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.094,
-      "scale": 1.28,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -16122,21 +15926,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.094,
-      "scale": 1.33,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_xis6ybri16",
-      "position": [
-        53,
-        0.41,
-        -67.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 0.785,
-      "scale": 1.29,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -16150,7 +15940,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.262,
-      "scale": 1.13,
+      "scale": 1.42,
       "solid": true,
       "tint": null
     },
@@ -16197,20 +15987,6 @@
       "tint": null
     },
     {
-      "id": "prop_6pcxv9vdvb",
-      "position": [
-        53.25,
-        0.01,
-        -73.5
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -2.356,
-      "scale": 1.32,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "prop_547g9wmlk6",
       "position": [
         53.25,
@@ -16220,7 +15996,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.785,
-      "scale": 1.2,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -16360,7 +16136,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.833,
-      "scale": 1.11,
+      "scale": 1.57,
       "solid": true,
       "tint": null
     },
@@ -16374,21 +16150,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.094,
-      "scale": 1.03,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_cyau6ftnxe",
-      "position": [
-        67.25,
-        0.1,
-        -74.75
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 2.094,
-      "scale": 1.3,
+      "scale": 1.41,
       "solid": true,
       "tint": null
     },
@@ -16402,7 +16164,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.047,
-      "scale": 1.07,
+      "scale": 1.35,
       "solid": true,
       "tint": null
     },
@@ -16416,21 +16178,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.618,
-      "scale": 1.19,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_lpaxu538wv",
-      "position": [
-        76,
-        0.01,
-        -75
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 3.142,
-      "scale": 1.13,
+      "scale": 1.52,
       "solid": true,
       "tint": null
     },
@@ -16528,7 +16276,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.524,
-      "scale": 1.09,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -16542,21 +16290,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.571,
-      "scale": 1.12,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_xk1eczu4zu",
-      "position": [
-        43,
-        0.17,
-        12.5
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 0,
-      "scale": 1.12,
+      "scale": 1.48,
       "solid": true,
       "tint": null
     },
@@ -16612,7 +16346,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.833,
-      "scale": 1.04,
+      "scale": 1.51,
       "solid": true,
       "tint": null
     },
@@ -16626,7 +16360,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.785,
-      "scale": 1.23,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -16682,7 +16416,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.094,
-      "scale": 1.08,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -16696,7 +16430,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.094,
-      "scale": 1.19,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -16962,21 +16696,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.785,
-      "scale": 1.31,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_n6aoj6daj0",
-      "position": [
-        61.25,
-        0.08,
-        1
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 2.356,
-      "scale": 1.16,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -16990,7 +16710,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.571,
-      "scale": 1.11,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -17004,7 +16724,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.262,
-      "scale": 1.17,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -17018,7 +16738,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.262,
-      "scale": 1.35,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -17032,7 +16752,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.262,
-      "scale": 1.04,
+      "scale": 1.56,
       "solid": true,
       "tint": null
     },
@@ -17046,21 +16766,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.047,
-      "scale": 1.21,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_vgfookzko4",
-      "position": [
-        61.25,
-        -0.11,
-        16.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -2.356,
-      "scale": 1,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -17074,7 +16780,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.833,
-      "scale": 1.31,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -17088,21 +16794,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.309,
-      "scale": 1.24,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_h65ldgrv7q",
-      "position": [
-        61.25,
-        -0.08,
-        24.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -0.785,
-      "scale": 1.1,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -17116,21 +16808,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.833,
-      "scale": 1.25,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_j8maqq88qn",
-      "position": [
-        61.25,
-        0.16,
-        30
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -1.571,
-      "scale": 1.14,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -17144,7 +16822,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 3.142,
-      "scale": 1.26,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -17158,7 +16836,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.833,
-      "scale": 1.31,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -17172,7 +16850,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.88,
-      "scale": 1.18,
+      "scale": 1.57,
       "solid": true,
       "tint": null
     },
@@ -17186,7 +16864,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.571,
-      "scale": 1.33,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -17466,7 +17144,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0,
-      "scale": 1.05,
+      "scale": 1.37,
       "solid": true,
       "tint": null
     },
@@ -17480,7 +17158,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.88,
-      "scale": 1.24,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -17494,21 +17172,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.571,
-      "scale": 1.14,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_ykkygpt0ts",
-      "position": [
-        124.75,
-        0.23,
-        2.75
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -1.571,
-      "scale": 1.14,
+      "scale": 1.46,
       "solid": true,
       "tint": null
     },
@@ -17522,7 +17186,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.88,
-      "scale": 1.15,
+      "scale": 1.56,
       "solid": true,
       "tint": null
     },
@@ -17536,21 +17200,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.356,
-      "scale": 1.27,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_0cvdm8ps2y",
-      "position": [
-        130.75,
-        0.23,
-        2.75
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 0.785,
-      "scale": 1.23,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -17564,7 +17214,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.618,
-      "scale": 1.15,
+      "scale": 1.59,
       "solid": true,
       "tint": null
     },
@@ -17578,7 +17228,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.094,
-      "scale": 1.28,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -17592,35 +17242,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.309,
-      "scale": 1.11,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_z6aklcsw2p",
-      "position": [
-        139.5,
-        0.23,
-        2.75
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 1.833,
-      "scale": 1.21,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_l04zxboimp",
-      "position": [
-        141.5,
-        0.23,
-        2.75
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -0.524,
-      "scale": 1.25,
+      "scale": 1.43,
       "solid": true,
       "tint": null
     },
@@ -17634,7 +17256,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.88,
-      "scale": 1.16,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -17648,7 +17270,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.618,
-      "scale": 1.1,
+      "scale": 1.39,
       "solid": true,
       "tint": null
     },
@@ -17662,7 +17284,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.047,
-      "scale": 1.25,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -17676,7 +17298,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0,
-      "scale": 1.27,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -17690,7 +17312,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.047,
-      "scale": 1.16,
+      "scale": 1.53,
       "solid": true,
       "tint": null
     },
@@ -17704,7 +17326,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.047,
-      "scale": 1.07,
+      "scale": 1.36,
       "solid": true,
       "tint": null
     },
@@ -17718,7 +17340,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.618,
-      "scale": 1.15,
+      "scale": 1.53,
       "solid": true,
       "tint": null
     },
@@ -17732,7 +17354,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.356,
-      "scale": 1.28,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -17746,7 +17368,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.571,
-      "scale": 1.09,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -17830,7 +17452,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.262,
-      "scale": 1.05,
+      "scale": 1.36,
       "solid": true,
       "tint": null
     },
@@ -17844,7 +17466,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.047,
-      "scale": 1.13,
+      "scale": 1.58,
       "solid": true,
       "tint": null
     },
@@ -17858,7 +17480,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.094,
-      "scale": 1.1,
+      "scale": 1.51,
       "solid": true,
       "tint": null
     },
@@ -18166,7 +17788,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.785,
-      "scale": 1.11,
+      "scale": 1.51,
       "solid": true,
       "tint": null
     },
@@ -18180,35 +17802,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.571,
-      "scale": 1.23,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_y7dy7tqldm",
-      "position": [
-        115.5,
-        0.23,
-        29.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -0.524,
-      "scale": 1.2,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_4f52inxqdi",
-      "position": [
-        117.5,
-        0.23,
-        29.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 1.309,
-      "scale": 1.09,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -18222,7 +17816,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 3.142,
-      "scale": 1.12,
+      "scale": 1.41,
       "solid": true,
       "tint": null
     },
@@ -18236,7 +17830,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.262,
-      "scale": 1.16,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -18250,7 +17844,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0,
-      "scale": 1.04,
+      "scale": 1.32,
       "solid": true,
       "tint": null
     },
@@ -18264,7 +17858,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.571,
-      "scale": 1.3,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -18278,21 +17872,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.524,
-      "scale": 1.16,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_i4v67lmvfj",
-      "position": [
-        130,
-        0.23,
-        29.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 1.571,
-      "scale": 1.08,
+      "scale": 1.53,
       "solid": true,
       "tint": null
     },
@@ -18306,7 +17886,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.262,
-      "scale": 1.33,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -18320,7 +17900,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.356,
-      "scale": 1.11,
+      "scale": 1.39,
       "solid": true,
       "tint": null
     },
@@ -18334,7 +17914,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.356,
-      "scale": 1.35,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -18348,7 +17928,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.047,
-      "scale": 1.06,
+      "scale": 1.44,
       "solid": true,
       "tint": null
     },
@@ -18362,7 +17942,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.785,
-      "scale": 1.3,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -18376,7 +17956,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.524,
-      "scale": 1.08,
+      "scale": 1.5,
       "solid": true,
       "tint": null
     },
@@ -18390,7 +17970,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.356,
-      "scale": 1.31,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -18404,7 +17984,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.047,
-      "scale": 1.01,
+      "scale": 1.26,
       "solid": true,
       "tint": null
     },
@@ -18418,21 +17998,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.356,
-      "scale": 1.14,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_8gj3sxx63l",
-      "position": [
-        151.5,
-        -0.04,
-        29.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 0.524,
-      "scale": 1.15,
+      "scale": 1.57,
       "solid": true,
       "tint": null
     },
@@ -18633,62 +18199,6 @@
       "tint": null
     },
     {
-      "id": "prop_bdjjtedwj2",
-      "position": [
-        181.25,
-        0.26,
-        7.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 2.356,
-      "scale": 1.1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_jahnqog0kb",
-      "position": [
-        181.25,
-        0.26,
-        9.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -2.094,
-      "scale": 1.34,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_vi4878hvac",
-      "position": [
-        181.25,
-        0.26,
-        11.5
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -2.88,
-      "scale": 1.33,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_6338buiqi8",
-      "position": [
-        181.25,
-        0.26,
-        13.75
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 0.785,
-      "scale": 1.04,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "prop_h9ra6najcn",
       "position": [
         181.25,
@@ -18698,7 +18208,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.88,
-      "scale": 1.04,
+      "scale": 1.45,
       "solid": true,
       "tint": null
     },
@@ -18712,7 +18222,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.309,
-      "scale": 1.31,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -18726,7 +18236,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.094,
-      "scale": 1.25,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -18740,7 +18250,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.88,
-      "scale": 1.25,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -18754,7 +18264,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.785,
-      "scale": 1.35,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -18768,7 +18278,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.833,
-      "scale": 1.21,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -18782,7 +18292,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.094,
-      "scale": 1.17,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -18796,21 +18306,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.047,
-      "scale": 1.19,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_xsicw18yv7",
-      "position": [
-        181.25,
-        0.26,
-        31.75
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 1.309,
-      "scale": 1.09,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -18839,20 +18335,6 @@
       "model": "env.shrub.broadleaf",
       "yaw": 0.262,
       "scale": 0.54,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_eq7384hmwe",
-      "position": [
-        -117.25,
-        0.06,
-        -65.75
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -2.356,
-      "scale": 1.09,
       "solid": true,
       "tint": null
     },
@@ -18894,7 +18376,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.524,
-      "scale": 1.01,
+      "scale": 1.51,
       "solid": true,
       "tint": null
     },
@@ -18964,7 +18446,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.618,
-      "scale": 1.23,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -18978,7 +18460,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.88,
-      "scale": 1.19,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -18992,7 +18474,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.262,
-      "scale": 1.2,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -19076,7 +18558,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.524,
-      "scale": 1.29,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -19090,7 +18572,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0,
-      "scale": 1.32,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -19104,21 +18586,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.571,
-      "scale": 1.23,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_urvshx514e",
-      "position": [
-        -41.75,
-        -0.03,
-        -61.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 0.262,
-      "scale": 1.22,
+      "scale": 1.58,
       "solid": true,
       "tint": null
     },
@@ -19160,7 +18628,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.785,
-      "scale": 1.04,
+      "scale": 1.5,
       "solid": true,
       "tint": null
     },
@@ -19305,20 +18773,6 @@
       "tint": null
     },
     {
-      "id": "prop_aehawy7c20",
-      "position": [
-        159,
-        0.26,
-        37.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 2.094,
-      "scale": 1.05,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "prop_q0e8apijkm",
       "position": [
         161,
@@ -19328,7 +18782,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.356,
-      "scale": 1.02,
+      "scale": 1.43,
       "solid": true,
       "tint": null
     },
@@ -19342,7 +18796,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.785,
-      "scale": 1.06,
+      "scale": 1.51,
       "solid": true,
       "tint": null
     },
@@ -19356,7 +18810,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.618,
-      "scale": 1.02,
+      "scale": 1.32,
       "solid": true,
       "tint": null
     },
@@ -19370,21 +18824,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.524,
-      "scale": 1.29,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_wf2cpavn0i",
-      "position": [
-        169.25,
-        0.26,
-        37.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 2.356,
-      "scale": 1.1,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -19398,7 +18838,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.88,
-      "scale": 1.05,
+      "scale": 1.41,
       "solid": true,
       "tint": null
     },
@@ -19412,21 +18852,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.785,
-      "scale": 1.02,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_uuyzzvg82q",
-      "position": [
-        175.75,
-        0.26,
-        37.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -0.262,
-      "scale": 1.17,
+      "scale": 1.53,
       "solid": true,
       "tint": null
     },
@@ -21311,34 +20737,6 @@
       "model": "env.shrub.broadleaf",
       "yaw": -1.309,
       "scale": 0.56,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_peenqtxb9y",
-      "position": [
-        160,
-        0.23,
-        2.75
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 1.047,
-      "scale": 1.15,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_k75qvl4rke",
-      "position": [
-        161.75,
-        0.23,
-        2.75
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -2.618,
-      "scale": 1.05,
       "solid": true,
       "tint": null
     },
@@ -26477,7 +25875,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.618,
-      "scale": 1.33,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -26491,7 +25889,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.262,
-      "scale": 1.27,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -26505,7 +25903,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.785,
-      "scale": 1.32,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -26519,7 +25917,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.88,
-      "scale": 1.39,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -26561,21 +25959,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.356,
-      "scale": 1.13,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_2eh1gqpxl8",
-      "position": [
-        -144,
-        -1.48,
-        76.5
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 2.88,
-      "scale": 1.32,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -26589,21 +25973,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.571,
-      "scale": 1.26,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_a9egk2spof",
-      "position": [
-        -144.25,
-        -1.5,
-        76.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 2.618,
-      "scale": 1.13,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -26645,7 +26015,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.785,
-      "scale": 1.3,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -26659,7 +26029,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.88,
-      "scale": 1.4,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -26673,7 +26043,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.309,
-      "scale": 0.96,
+      "scale": 1.37,
       "solid": true,
       "tint": null
     },
@@ -26687,7 +26057,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.833,
-      "scale": 1.17,
+      "scale": 1.55,
       "solid": true,
       "tint": null
     },
@@ -26729,49 +26099,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.309,
-      "scale": 1.09,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_276h9usar2",
-      "position": [
-        -133,
-        -1.39,
-        77
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -0.785,
-      "scale": 1.27,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_30nn2bnrtn",
-      "position": [
-        -132.75,
-        -1.39,
-        77
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -2.88,
-      "scale": 1.23,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_po9y76hx1l",
-      "position": [
-        -133,
-        -1.39,
-        76
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 0.262,
-      "scale": 1.3,
+      "scale": 1.39,
       "solid": true,
       "tint": null
     },
@@ -26813,7 +26141,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.833,
-      "scale": 1.21,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -26827,7 +26155,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.524,
-      "scale": 1.14,
+      "scale": 1.44,
       "solid": true,
       "tint": null
     },
@@ -26841,7 +26169,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0,
-      "scale": 1.39,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -26855,7 +26183,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.047,
-      "scale": 1.13,
+      "scale": 1.57,
       "solid": true,
       "tint": null
     },
@@ -26897,7 +26225,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.047,
-      "scale": 1.08,
+      "scale": 1.43,
       "solid": true,
       "tint": null
     },
@@ -26911,7 +26239,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.88,
-      "scale": 1.29,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -26925,7 +26253,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0,
-      "scale": 1.2,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -26939,7 +26267,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.262,
-      "scale": 1.4,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -26981,7 +26309,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.524,
-      "scale": 1.21,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -26995,21 +26323,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.309,
-      "scale": 1.08,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_4qrpx07wts",
-      "position": [
-        -175.75,
-        -1.53,
-        81.5
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 1.833,
-      "scale": 1.19,
+      "scale": 1.49,
       "solid": true,
       "tint": null
     },
@@ -27023,7 +26337,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.785,
-      "scale": 1.28,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -27065,7 +26379,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.833,
-      "scale": 1.06,
+      "scale": 1.38,
       "solid": true,
       "tint": null
     },
@@ -27079,21 +26393,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.047,
-      "scale": 1.03,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_u315mwo4r4",
-      "position": [
-        -182,
-        -1.64,
-        66.75
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 0.524,
-      "scale": 1.21,
+      "scale": 1.32,
       "solid": true,
       "tint": null
     },
@@ -27121,7 +26421,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.094,
-      "scale": 1.05,
+      "scale": 1.48,
       "solid": true,
       "tint": null
     },
@@ -27135,7 +26435,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.833,
-      "scale": 1.25,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -27149,7 +26449,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.356,
-      "scale": 1.12,
+      "scale": 1.46,
       "solid": true,
       "tint": null
     },
@@ -27177,7 +26477,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.047,
-      "scale": 1.22,
+      "scale": 1.56,
       "solid": true,
       "tint": null
     },
@@ -27191,7 +26491,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.833,
-      "scale": 1.32,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -27205,7 +26505,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.309,
-      "scale": 1.12,
+      "scale": 1.55,
       "solid": true,
       "tint": null
     },
@@ -27233,21 +26533,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.785,
-      "scale": 1.13,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_xtgf9jqcgd",
-      "position": [
-        -175.25,
-        -1.53,
-        76.75
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -0.524,
-      "scale": 1.27,
+      "scale": 1.51,
       "solid": true,
       "tint": null
     },
@@ -27261,7 +26547,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.356,
-      "scale": 0.99,
+      "scale": 1.4,
       "solid": true,
       "tint": null
     },
@@ -27289,21 +26575,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.524,
-      "scale": 1.22,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_snzvn2qxwn",
-      "position": [
-        -179,
-        -1.56,
-        76.5
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 0.785,
-      "scale": 0.98,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -27317,7 +26589,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.524,
-      "scale": 1.39,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -28387,35 +27659,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.88,
-      "scale": 1.07,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_76lxa5myxc",
-      "position": [
-        -142,
-        -0.02,
-        -67.5
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -2.356,
-      "scale": 1.16,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_74bormnyhd",
-      "position": [
-        -148,
-        -0.02,
-        -76.5
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 1.047,
-      "scale": 1.04,
+      "scale": 1.39,
       "solid": true,
       "tint": null
     },
@@ -28429,7 +27673,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.094,
-      "scale": 1.07,
+      "scale": 1.39,
       "solid": true,
       "tint": null
     },
@@ -28443,7 +27687,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.571,
-      "scale": 1.17,
+      "scale": 1.59,
       "solid": true,
       "tint": null
     },
@@ -28457,21 +27701,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.094,
-      "scale": 1.18,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_9clt4hmrae",
-      "position": [
-        -140.75,
-        0.06,
-        -79
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 1.309,
-      "scale": 1.19,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -29409,20 +28639,6 @@
       "tint": null
     },
     {
-      "id": "prop_bo3rnzpn7a",
-      "position": [
-        -32.11,
-        0.03,
-        -66.85
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 1.134,
-      "scale": 0.66,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "prop_w80dj0xatz",
       "position": [
         -30.98,
@@ -29446,7 +28662,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.461,
-      "scale": 0.52,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -29474,7 +28690,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.489,
-      "scale": 0.54,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -29502,7 +28718,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.641,
-      "scale": 0.53,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -29521,20 +28737,6 @@
       "tint": null
     },
     {
-      "id": "prop_2qqu3fq21m",
-      "position": [
-        -24.16,
-        0.03,
-        -66.85
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -1.745,
-      "scale": 0.62,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "prop_hhvapyro3n",
       "position": [
         -23.12,
@@ -29545,20 +28747,6 @@
       "model": "env.shrub.broadleaf",
       "yaw": -3.072,
       "scale": 0.51,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_6roadesilu",
-      "position": [
-        -22.18,
-        0.03,
-        -66.85
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -2.094,
-      "scale": 0.67,
       "solid": true,
       "tint": null
     },
@@ -29586,7 +28774,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.67,
-      "scale": 0.62,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -29628,7 +28816,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.902,
-      "scale": 0.51,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -29656,7 +28844,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.14,
-      "scale": 0.61,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -29671,20 +28859,6 @@
       "model": "env.shrub.broadleaf",
       "yaw": -2.374,
       "scale": 0.58,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_v562py51jq",
-      "position": [
-        -7.93,
-        0.03,
-        -66.85
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -0.908,
-      "scale": 0.53,
       "solid": true,
       "tint": null
     },
@@ -29712,7 +28886,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.635,
-      "scale": 0.61,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -29740,7 +28914,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.995,
-      "scale": 0.55,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -29755,20 +28929,6 @@
       "model": "env.shrub.broadleaf",
       "yaw": 0.052,
       "scale": 0.51,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_j8opggaabi",
-      "position": [
-        -2.08,
-        0.03,
-        -66.85
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -2.304,
-      "scale": 0.54,
       "solid": true,
       "tint": null
     },
@@ -29796,7 +28956,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.484,
-      "scale": 0.67,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -29824,7 +28984,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -3.054,
-      "scale": 0.5,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -29969,20 +29129,6 @@
       "tint": null
     },
     {
-      "id": "prop_px47yum4ob",
-      "position": [
-        -17.5,
-        0.42,
-        -39.5
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -2.217,
-      "scale": 0.76,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "prop_2jujiv4bt5",
       "position": [
         -18.5,
@@ -29992,7 +29138,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.745,
-      "scale": 0.58,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -30006,7 +29152,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.234,
-      "scale": 0.65,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -30034,7 +29180,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.182,
-      "scale": 0.65,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -30048,7 +29194,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.593,
-      "scale": 0.59,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -30062,7 +29208,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.449,
-      "scale": 0.59,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -30090,7 +29236,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.803,
-      "scale": 0.63,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -30104,7 +29250,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.88,
-      "scale": 0.55,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -30118,7 +29264,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.304,
-      "scale": 0.73,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -30146,35 +29292,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 2.915,
-      "scale": 0.8,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_3u51eb0wph",
-      "position": [
-        12.25,
-        -0.35,
-        -52
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -2.862,
-      "scale": 0.7,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_t8j494n2jh",
-      "position": [
-        11.25,
-        -0.4,
-        -53
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 2.496,
-      "scale": 0.78,
+      "scale": 1.17,
       "solid": true,
       "tint": null
     },
@@ -30189,48 +29307,6 @@
       "model": "env.shrub.broadleaf",
       "yaw": 1.676,
       "scale": 0.45,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_3xdaxjftyx",
-      "position": [
-        6.5,
-        -0.43,
-        -23.85
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -2.217,
-      "scale": 0.58,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_skcjbo3f4i",
-      "position": [
-        6,
-        -0.44,
-        -24.85
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 1.187,
-      "scale": 0.71,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_gyou91jf1a",
-      "position": [
-        7.25,
-        -0.45,
-        -25.85
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -1.763,
-      "scale": 0.58,
       "solid": true,
       "tint": null
     },
@@ -30258,7 +29334,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.925,
-      "scale": 0.78,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -30272,7 +29348,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.164,
-      "scale": 0.57,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -30286,7 +29362,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -0.157,
-      "scale": 0.72,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -34349,48 +33425,6 @@
       "tint": null
     },
     {
-      "id": "prop_j0x8swd6j3",
-      "position": [
-        -22.42,
-        -0.033,
-        2.25
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 3.117,
-      "scale": 0.8,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_zoar509kye",
-      "position": [
-        -22.94,
-        -0.014,
-        3.14
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": -2.119,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_02g6w1aioz",
-      "position": [
-        -24.35,
-        0.005,
-        3.31
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 0.325,
-      "scale": 0.9,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "prop_g0f4hmlrq7",
       "position": [
         -25.64,
@@ -34400,21 +33434,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.072,
-      "scale": 1.1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_ajony93c0g",
-      "position": [
-        -25.91,
-        -0.024,
-        1.57
-      ],
-      "kind": "prop",
-      "model": "env.grass.clump",
-      "yaw": 2.07,
-      "scale": 0.75,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -34498,7 +33518,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.15,
-      "scale": 0.9,
+      "scale": 1.28,
       "solid": true,
       "tint": null
     },
@@ -34512,7 +33532,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.721,
-      "scale": 1,
+      "scale": 1.33,
       "solid": true,
       "tint": null
     },
@@ -34694,7 +33714,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.918,
-      "scale": 0.8,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -34708,7 +33728,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -1.347,
-      "scale": 1,
+      "scale": 1.31,
       "solid": true,
       "tint": null
     },
@@ -34792,7 +33812,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 0.524,
-      "scale": 0.9,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -34806,7 +33826,7 @@
       "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.92,
-      "scale": 1,
+      "scale": 1.39,
       "solid": true,
       "tint": null
     },
@@ -38201,7 +37221,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -2.705,
-      "scale": 0.83,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -38215,7 +37235,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 0.297,
-      "scale": 0.94,
+      "scale": 1.29,
       "solid": true,
       "tint": null
     },
@@ -38229,7 +37249,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 0.506,
-      "scale": 0.87,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -38243,7 +37263,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 2.635,
-      "scale": 1.01,
+      "scale": 1.45,
       "solid": true,
       "tint": null
     },
@@ -38257,7 +37277,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 2.059,
-      "scale": 1.18,
+      "scale": 1.49,
       "solid": true,
       "tint": null
     },
@@ -38271,7 +37291,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.297,
-      "scale": 1.01,
+      "scale": 1.26,
       "solid": true,
       "tint": null
     },
@@ -38285,49 +37305,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 0.244,
-      "scale": 1.14,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_f7h4utz8sk",
-      "position": [
-        -101.5,
-        -0.19,
-        -55.5
-      ],
-      "kind": "prop",
-      "model": "env.grass.tall",
-      "yaw": -1.1,
-      "scale": 1.11,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_8kydwi9uz5",
-      "position": [
-        -100,
-        -0.19,
-        -55.5
-      ],
-      "kind": "prop",
-      "model": "env.grass.tall",
-      "yaw": 0.384,
-      "scale": 0.87,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_pvns66j77a",
-      "position": [
-        -99,
-        -0.19,
-        -55.5
-      ],
-      "kind": "prop",
-      "model": "env.grass.tall",
-      "yaw": -0.471,
-      "scale": 1.03,
+      "scale": 1.55,
       "solid": true,
       "tint": null
     },
@@ -38341,21 +37319,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 2.251,
-      "scale": 0.93,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_r5ge3sosc0",
-      "position": [
-        -124,
-        -0.65,
-        -56
-      ],
-      "kind": "prop",
-      "model": "env.grass.tall",
-      "yaw": -1.449,
-      "scale": 1.21,
+      "scale": 1.33,
       "solid": true,
       "tint": null
     },
@@ -38369,21 +37333,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -3.089,
-      "scale": 0.93,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_g9pw6mu3gy",
-      "position": [
-        -122,
-        -0.45,
-        -56
-      ],
-      "kind": "prop",
-      "model": "env.grass.tall",
-      "yaw": -0.332,
-      "scale": 1.09,
+      "scale": 1.32,
       "solid": true,
       "tint": null
     },
@@ -38397,7 +37347,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -2.269,
-      "scale": 0.81,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -38411,7 +37361,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.611,
-      "scale": 0.93,
+      "scale": 1.36,
       "solid": true,
       "tint": null
     },
@@ -38425,35 +37375,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 1.309,
-      "scale": 1.11,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_nl2n16p05r",
-      "position": [
-        -125.75,
-        -0.07,
-        -86
-      ],
-      "kind": "prop",
-      "model": "env.grass.tall",
-      "yaw": 0.419,
-      "scale": 1.12,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_misqbwdlq5",
-      "position": [
-        -122.25,
-        -0.07,
-        -86
-      ],
-      "kind": "prop",
-      "model": "env.grass.tall",
-      "yaw": -0.436,
-      "scale": 1.22,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -38467,7 +37389,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -1.431,
-      "scale": 1.24,
+      "scale": 1.56,
       "solid": true,
       "tint": null
     },
@@ -38481,7 +37403,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 2.339,
-      "scale": 1.16,
+      "scale": 1.48,
       "solid": true,
       "tint": null
     },
@@ -38495,7 +37417,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 1.047,
-      "scale": 1.08,
+      "scale": 1.38,
       "solid": true,
       "tint": null
     },
@@ -38509,7 +37431,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 1.571,
-      "scale": 1.19,
+      "scale": 1.53,
       "solid": true,
       "tint": null
     },
@@ -38523,21 +37445,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -1.815,
-      "scale": 0.9,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_ct549agln7",
-      "position": [
-        -98.75,
-        -0.07,
-        -86
-      ],
-      "kind": "prop",
-      "model": "env.grass.tall",
-      "yaw": -1.92,
-      "scale": 1.12,
+      "scale": 1.29,
       "solid": true,
       "tint": null
     },
@@ -38551,21 +37459,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 2.321,
-      "scale": 0.83,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_2xz26l0jee",
-      "position": [
-        -92.5,
-        -0.07,
-        -86
-      ],
-      "kind": "prop",
-      "model": "env.grass.tall",
-      "yaw": 0.541,
-      "scale": 1.16,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -38579,7 +37473,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -2.426,
-      "scale": 0.88,
+      "scale": 1.31,
       "solid": true,
       "tint": null
     },
@@ -38593,21 +37487,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 2.897,
-      "scale": 0.83,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_5okipazm52",
-      "position": [
-        -80,
-        -0.07,
-        -86
-      ],
-      "kind": "prop",
-      "model": "env.grass.tall",
-      "yaw": 1.92,
-      "scale": 0.8,
+      "scale": 1.17,
       "solid": true,
       "tint": null
     },
@@ -38621,7 +37501,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.262,
-      "scale": 0.94,
+      "scale": 1.4,
       "solid": true,
       "tint": null
     },
@@ -38635,7 +37515,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -1.222,
-      "scale": 0.87,
+      "scale": 1.27,
       "solid": true,
       "tint": null
     },
@@ -38649,7 +37529,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -1.326,
-      "scale": 0.92,
+      "scale": 1.29,
       "solid": true,
       "tint": null
     },
@@ -38663,7 +37543,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.524,
-      "scale": 1.22,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -38677,7 +37557,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 0.332,
-      "scale": 1.12,
+      "scale": 1.57,
       "solid": true,
       "tint": null
     },
@@ -38691,21 +37571,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -1.606,
-      "scale": 1.16,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_fl6m0pjl2a",
-      "position": [
-        -17,
-        -0.02,
-        -86
-      ],
-      "kind": "prop",
-      "model": "env.grass.tall",
-      "yaw": 2.862,
-      "scale": 0.87,
+      "scale": 1.49,
       "solid": true,
       "tint": null
     },
@@ -38719,35 +37585,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -3.054,
-      "scale": 0.84,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_rjhs69yrt7",
-      "position": [
-        -11,
-        -0.02,
-        -86
-      ],
-      "kind": "prop",
-      "model": "env.grass.tall",
-      "yaw": 2.025,
-      "scale": 0.88,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_1kb5jfydpc",
-      "position": [
-        -5.5,
-        -0.02,
-        -86
-      ],
-      "kind": "prop",
-      "model": "env.grass.tall",
-      "yaw": 2.618,
-      "scale": 1.09,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -38761,7 +37599,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 1.152,
-      "scale": 0.81,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -38775,7 +37613,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.017,
-      "scale": 0.96,
+      "scale": 1.27,
       "solid": true,
       "tint": null
     },
@@ -38789,7 +37627,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 1.187,
-      "scale": 0.84,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -38803,21 +37641,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.384,
-      "scale": 1.16,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_ta681jre8f",
-      "position": [
-        132.25,
-        0.12,
-        2
-      ],
-      "kind": "prop",
-      "model": "env.grass.tall",
-      "yaw": 1.047,
-      "scale": 0.82,
+      "scale": 1.49,
       "solid": true,
       "tint": null
     },
@@ -38831,21 +37655,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -2.042,
-      "scale": 0.92,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_s7m460vhdq",
-      "position": [
-        141.5,
-        0.13,
-        2
-      ],
-      "kind": "prop",
-      "model": "env.grass.tall",
-      "yaw": -0.384,
-      "scale": 1.22,
+      "scale": 1.19,
       "solid": true,
       "tint": null
     },
@@ -38859,7 +37669,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -1.885,
-      "scale": 0.82,
+      "scale": 1.18,
       "solid": true,
       "tint": null
     },
@@ -38873,21 +37683,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 0.087,
-      "scale": 0.9,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_9lyh32xmr7",
-      "position": [
-        154.5,
-        0.13,
-        2
-      ],
-      "kind": "prop",
-      "model": "env.grass.tall",
-      "yaw": -0.122,
-      "scale": 1.01,
+      "scale": 1.23,
       "solid": true,
       "tint": null
     },
@@ -38901,7 +37697,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 2.356,
-      "scale": 0.81,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -38915,7 +37711,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -1.955,
-      "scale": 1.2,
+      "scale": 1.55,
       "solid": true,
       "tint": null
     },
@@ -38929,7 +37725,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 0.262,
-      "scale": 1.12,
+      "scale": 1.53,
       "solid": true,
       "tint": null
     },
@@ -38943,7 +37739,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 0.803,
-      "scale": 0.85,
+      "scale": 1.15,
       "solid": true,
       "tint": null
     },
@@ -38957,21 +37753,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.733,
-      "scale": 1.08,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_2auf4055q9",
-      "position": [
-        130.5,
-        0.15,
-        30
-      ],
-      "kind": "prop",
-      "model": "env.grass.tall",
-      "yaw": 2.164,
-      "scale": 0.83,
+      "scale": 1.42,
       "solid": true,
       "tint": null
     },
@@ -38985,7 +37767,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 2.932,
-      "scale": 0.95,
+      "scale": 1.39,
       "solid": true,
       "tint": null
     },
@@ -38999,7 +37781,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.297,
-      "scale": 0.93,
+      "scale": 1.28,
       "solid": true,
       "tint": null
     },
@@ -39013,7 +37795,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.96,
-      "scale": 1.11,
+      "scale": 1.56,
       "solid": true,
       "tint": null
     },
@@ -39027,7 +37809,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 0.628,
-      "scale": 0.89,
+      "scale": 1.2,
       "solid": true,
       "tint": null
     },
@@ -39041,7 +37823,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": 1.414,
-      "scale": 1.2,
+      "scale": 1.6,
       "solid": true,
       "tint": null
     },
@@ -39055,7 +37837,7 @@
       "kind": "prop",
       "model": "env.grass.tall",
       "yaw": -0.768,
-      "scale": 1.09,
+      "scale": 1.57,
       "solid": true,
       "tint": null
     },
@@ -40522,24 +39304,24 @@
       2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 2, 2, 1, 1, 1, 1, 1, 0, 0, 2, 2, 2, 2, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 2, 2, 2, 2, 2, 2, 2, 3, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 2, 0, 0, 2, 1, 1, 1, 1, 0, 0, 2, 2, 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2,
       2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 2, 1, 1, 1, 1, 1, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 2, 2, 1, 1, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 2, 0, 0, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 2, 2, 1, 1, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2,
       2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 2, 2, 0, 0, 3, 3, 0, 0, 2, 2, 2, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 2, 2, 0, 0, 2, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 0, 0, 1, 1, 1, 0, 0, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 2, 2, 0, 0, 2, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 0, 2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 0, 0, 1, 1, 1, 0, 0, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
       2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 0, 0, 0, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 0, 2, 2, 2, 2, 2, 2, 2, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 1, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
       2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 1, 3, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, 2, 2, 2, 2, 2, 2, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 3, 3, 1, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 1, 1, 3, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 1, 3, 3, 1, 1, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 1, 1, 1, 0, 0, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 1, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 2, 3, 3, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 1, 1, 0, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 3, 3, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 1, 1, 3, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 1, 3, 3, 1, 1, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 1, 1, 1, 0, 0, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 0, 2, 1, 1, 2, 2, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 1, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1, 0, 2, 1, 1, 1, 1, 2, 3, 3, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 1, 1, 0, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 0, 1, 1, 1, 1, 1, 0, 0, 2, 1, 3, 3, 2, 0, 0, 1, 1, 1, 1, 1, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 0, 1, 2, 2, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
       2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 1, 1, 1, 1, 1, 2, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 1, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 1, 1, 0, 2, 2, 1, 2, 2, 0, 0, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 0, 0, 0, 2, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 1, 0, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 1, 2, 1, 1, 1, 1, 0, 2, 2, 2, 2, 1, 0, 0, 2, 2, 1, 2, 2, 0, 0, 1, 1, 2, 2, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 0, 2, 2, 2, 2, 2, 0, 0, 0, 2, 1, 1, 1, 0, 0, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 1, 0, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 2, 1, 1, 1, 1, 0, 0, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
       2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 0, 0, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 0, 1, 2, 2, 2, 2, 0, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 1, 1, 1, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 0, 1, 2, 2, 2, 2, 0, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 2, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 0, 0, 1, 1, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 0, 0, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
       2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 0, 0, 1, 1, 1, 3, 1, 2, 2, 2, 2, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
       2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 0, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 0, 0, 1, 1, 3, 3, 2, 2, 2, 2, 2, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
       2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 0, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 2, 1, 0, 0, 2, 2, 3, 3, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,

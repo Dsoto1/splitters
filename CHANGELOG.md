@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's: fewer, fuller tufts of grass at walls and trees, and the lawn before each memorial is clear, so its names can be read.
 - St. Jasper's: a stair in the pool hall leads from the shallow end up to the spectators' gallery. MapMaker: Pool Hall has it as a choice (Stair to the gallery), Pool Locker Wing the gap for it (Gallery's half wall).
 - St. Jasper's: the class stones stand evenly along the main brick walk, four a side; the memorials on the green each have a lawn of their own by a path, and the benches stand in the shade.
 - St. Jasper's: the curved wall west of Harlan Pryce Hall is one capped stone wall, stepping down the slope, with no gaps to see or shoot through.
