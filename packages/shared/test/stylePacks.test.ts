@@ -361,7 +361,7 @@ describe('Style Pack gameplay pieces', () => {
     const [saloon] = place('door:saloon');
     const [vault] = place('door:vault');
     expect(blast).toMatchObject({ kind: 'door', style: 'blast', auto: false });
-    expect(saloon).toMatchObject({ kind: 'door', style: 'saloon', auto: true });
+    expect(saloon).toMatchObject({ kind: 'door', style: 'saloon', auto: false });
     expect(vault).toMatchObject({ kind: 'door', style: 'vault', locked: true });
     expect(place('light:alarm')[0]).toMatchObject({ kind: 'light', off: true, color: '#ff3020' });
     expect(place('block:barrier')[0]).toMatchObject({ kind: 'block', behaviour: 'breakable', material: 'core.pbr_bunker_panels' });

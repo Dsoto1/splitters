@@ -4920,7 +4920,7 @@ async function editorbuildFlow(browser) {
     const door = await page.evaluate(() => {
       const ed = window.__editor;
       const p = (ed.doc.setPieces ?? []).find((s) => s.x >= 5);
-      return Object.values(ed.pieceDef(p.piece)?.building?.storeys[0]?.edges ?? {}).filter((v) => v === 'door').length;
+      return Object.values(ed.pieceDef(p.piece)?.building?.storeys[0]?.edges ?? {}).filter((v) => (v.style ?? v) === 'door').length;
     });
     check(door === 1 && /builds the wall/.test(card), `the door is stored once, its wall built with it (${door}, ${card})`);
     if (shots) await shot('joined');
@@ -8837,7 +8837,21 @@ async function editorwallsFlow(browser) {
   await settle();
   let doors = await played();
   const oak = doors.find((d) => d.style === 'oak');
-  check(!!oak && /_d1$/.test(oak.id) && oak.auto, `Kind: the derived door is an oak door, its id from its ref (${JSON.stringify(doors)})`);
+  check(!!oak && /_d1$/.test(oak.id) && !oak.auto, `Kind: the derived door is an oak door, opened by hand as every new one, its id from its ref (${JSON.stringify(doors)})`);
+  // The sensor door: a kind that opens by itself; another kind in its place is opened by hand again.
+  await page.selectOption('#ed-wall-door-kind', 'sensor');
+  await settle();
+  doors = await played();
+  check(doors.some((d) => d.id === oak.id && d.auto && d.style === 'sliding') && (await page.inputValue('#ed-wall-door-kind')) === 'sensor' && (await page.inputValue('#ed-wall-door-opens')) === 'near', `Sensor door: a sliding door that opens by itself (${JSON.stringify(doors)})`);
+  await shot('after-sensor-door');
+  await page.selectOption('#ed-wall-door-kind', 'oak');
+  await settle();
+  doors = await played();
+  check(doors.some((d) => d.id === oak.id && !d.auto && d.style === 'oak') && (await page.inputValue('#ed-wall-door-opens')) === 'press', `an oak door in its place is opened by hand (${JSON.stringify(doors)})`);
+  await page.selectOption('#ed-wall-door-opens', 'near');
+  await settle();
+  doors = await played();
+  check(doors.some((d) => d.id === oak.id && d.auto && d.style === 'oak'), `Opened by walking up: it opens by itself (${JSON.stringify(doors)})`);
   await page.selectOption('#ed-wall-door-opens', 'press');
   await settle();
   doors = await played();
@@ -12115,7 +12129,8 @@ async function editorSetPieceChecks(browser) {
   check(moved.x === 3 && moved.y === 1 && back.x === 2 && back.y === 1, `dragging it moves it a cell; one undo puts it back (${moved.x},${moved.y} → ${back.x},${back.y})`);
   // An override: hide a part (the inspector's parts list), in one undo step.
   await page.click('#ed-inspector .ed-sp-parts input[data-part="2"]');
-  check(JSON.stringify((await doc()).setPieces[0].overrides) === '{"hide":[2]}', 'unticking a part hides it on this placement');
+  const hides = (await doc()).setPieces[0].overrides;
+  check(JSON.stringify(hides.hide) === '[2]' && JSON.stringify(Object.keys(hides).sort()) === '["hide","options"]' && JSON.stringify(hides.options) === '{"doorsOpen":"hand"}', `unticking a part hides it on this placement, and its doors stay by hand (${JSON.stringify(hides)})`);
   await page.keyboard.press('Control+KeyZ');
 
   // Explode to tiles: its parts become ordinary pieces, selected; one undo brings the set piece back.
@@ -12131,6 +12146,26 @@ async function editorSetPieceChecks(browser) {
   await page.keyboard.press('Control+KeyZ');
   const unexploded = counts(await doc());
   check(exploded.pieces === 0 && exploded.tiles > before.tiles && exSel.tiles.every((id) => id.startsWith(`sp_${gate.id}_`)) && exSel.tiles.length + exSel.entities.length === exploded.tiles + exploded.entities - before.tiles - before.entities && JSON.stringify(unexploded) === JSON.stringify(before), `Explode to tiles makes its parts ordinary pieces, selected; one undo puts it back (${JSON.stringify({ before, exploded, unexploded })})`);
+
+  // A hall front in another stone: the inspector says what loose parts can't keep before Explode is pressed, the message says it after; in rubble, neither.
+  await page.evaluate(() => window.__editor.run('Hall', { kind: 'addSetPieces', setPieces: [{ id: 'hall', piece: 'setpiece.dorm_bay', x: 12, y: 12, z: 0, rotation: 0, mirror: false, pack: 'collegiate', overrides: { options: { stone: 'buff' } } }] }));
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: ['hall'] }));
+  await settle();
+  const warned = await page.evaluate(() => document.getElementById('ed-sp-parts-lose')?.textContent ?? '');
+  await shot('explode-warns');
+  await page.click('#ed-sp-explode');
+  await settle();
+  const told = await page.textContent('#ed-toast');
+  await page.keyboard.press('Control+KeyZ');
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: ['hall'] }));
+  await settle();
+  await page.selectOption('#ed-sp-insp-opt-stone', { index: 0 });
+  await settle();
+  const plain = await page.evaluate(() => !!document.getElementById('ed-sp-parts-lose'));
+  await page.keyboard.press('Control+KeyZ');
+  await page.keyboard.press('Control+KeyZ');
+  const gone = !(await doc()).setPieces.some((p) => p.id === 'hall');
+  check(/goes back from buff limestone to rubble/.test(warned) && /goes back from buff limestone to rubble/.test(told) && !plain && gone, `a hall's stone: the inspector warns before Explode (${warned}), the message says it after, and in rubble it says nothing`);
 
   // Save selection as set piece: a box drag over the starter room; named; in My set pieces; exported, deleted, imported.
   await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));

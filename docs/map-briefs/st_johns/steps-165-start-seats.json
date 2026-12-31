@@ -1,0 +1,176 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1165. Two short stone seats with a back, one beside each start at the parade field's road side (2895 and 2896): a player who crouches as they start is shot at from about as many places as when the thick walls stood (the lead, 30 December)"
+  },
+  {
+   "op": "place",
+   "what": "a back beside start 2895",
+   "pick": "scenario:block:solid",
+   "x": -175.3,
+   "z": 24.0,
+   "pos": [
+    -175.3,
+    -1.32,
+    24.0
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 3.4,
+    "Thickness": 1.25,
+    "Depth": 0.36
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cap",
+   "pick": "scenario:block:solid",
+   "x": -175.3,
+   "z": 24.0,
+   "pos": [
+    -175.3,
+    -0.07,
+    24.0
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 3.48,
+    "Thickness": 0.1,
+    "Depth": 0.46
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its seat",
+   "pick": "scenario:block:solid",
+   "x": -175.3,
+   "z": 23.55,
+   "pos": [
+    -175.3,
+    -1.32,
+    23.55
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 3.4,
+    "Thickness": 0.55,
+    "Depth": 0.54
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the seat's cap",
+   "pick": "scenario:block:solid",
+   "x": -175.3,
+   "z": 23.54,
+   "pos": [
+    -175.3,
+    -0.77,
+    23.54
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 3.48,
+    "Thickness": 0.1,
+    "Depth": 0.6
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a back beside start 2896",
+   "pick": "scenario:block:solid",
+   "x": -176.1,
+   "z": -25.8,
+   "pos": [
+    -176.1,
+    -1.32,
+    -25.8
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 3.4,
+    "Thickness": 1.25,
+    "Depth": 0.36
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cap",
+   "pick": "scenario:block:solid",
+   "x": -176.1,
+   "z": -25.8,
+   "pos": [
+    -176.1,
+    -0.07,
+    -25.8
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 3.48,
+    "Thickness": 0.1,
+    "Depth": 0.46
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its seat",
+   "pick": "scenario:block:solid",
+   "x": -176.1,
+   "z": -25.35,
+   "pos": [
+    -176.1,
+    -1.32,
+    -25.35
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 3.4,
+    "Thickness": 0.55,
+    "Depth": 0.54
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the seat's cap",
+   "pick": "scenario:block:solid",
+   "x": -176.1,
+   "z": -25.34,
+   "pos": [
+    -176.1,
+    -0.77,
+    -25.34
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 3.48,
+    "Thickness": 0.1,
+    "Depth": 0.6
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  }
+ ]
+}

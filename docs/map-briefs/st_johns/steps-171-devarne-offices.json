@@ -1,0 +1,248 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1171. DeVarne's four shut offices are rooms in use (the owner: every accessible room must look equipped for its purpose): in the basement two clerks' desks and a store clerk's office, on the upper floor the dean's and a counsellor's. Their doors work by hand and are shut at the start, so the corridors play as they did"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_p14lhym3jh",
+   "name": "north",
+   "value": "registrar"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_p14lhym3jh",
+   "name": "offices",
+   "value": "north_shut"
+  },
+  {
+   "op": "hide",
+   "id": "setpiece_p14lhym3jh",
+   "parts": [
+    87,
+    88,
+    117,
+    118,
+    119,
+    120,
+    123
+   ]
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.school.desk_chair",
+   "x": 49.3,
+   "z": -61.8,
+   "pos": [
+    49.3,
+    -4,
+    -61.8
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.school.desk_chair",
+   "x": 47.3,
+   "z": -61.8,
+   "pos": [
+    47.3,
+    -4,
+    -61.8
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "option",
+   "id": "setpiece_brqcimfk71",
+   "name": "north",
+   "value": "duty"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_brqcimfk71",
+   "name": "offices",
+   "value": "north_shut"
+  },
+  {
+   "op": "hide",
+   "id": "setpiece_brqcimfk71",
+   "parts": [
+    161,
+    162,
+    165,
+    167,
+    168
+   ]
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.school.desk_chair",
+   "x": 48.0,
+   "z": -46.8,
+   "pos": [
+    48.0,
+    -4,
+    -46.8
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 2
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.bookcase.wide",
+   "x": 51.1,
+   "z": -48,
+   "pos": [
+    51.1,
+    -4,
+    -48
+   ],
+   "facing": 270,
+   "rowSelects": {
+    "Variant": 3
+   }
+  },
+  {
+   "op": "option",
+   "id": "setpiece_w8iuxq0kyb",
+   "name": "north",
+   "value": "commandant"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_w8iuxq0kyb",
+   "name": "offices",
+   "value": "north_shut"
+  },
+  {
+   "op": "hide",
+   "id": "setpiece_w8iuxq0kyb",
+   "parts": [
+    64,
+    65,
+    66,
+    67,
+    129,
+    130,
+    134,
+    135
+   ]
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.sofa.armchair",
+   "x": 48.5,
+   "z": -55.65,
+   "pos": [
+    48.5,
+    4,
+    -55.65
+   ],
+   "facing": 0,
+   "rowSelects": {
+    "Variant": 3
+   }
+  },
+  {
+   "op": "option",
+   "id": "setpiece_fy2ntlhscm",
+   "name": "offices",
+   "value": "north_shut"
+  },
+  {
+   "op": "hide",
+   "id": "setpiece_fy2ntlhscm",
+   "parts": [
+    21,
+    22,
+    87,
+    88
+   ]
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.school.desk_chair",
+   "x": 48.9,
+   "z": -38.4,
+   "pos": [
+    48.9,
+    4,
+    -38.4
+   ],
+   "facing": 270,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.library.rug",
+   "x": 47.2,
+   "z": -38.4,
+   "pos": [
+    47.2,
+    4,
+    -38.4
+   ],
+   "facing": 270,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.sofa.two_seat",
+   "x": 47.2,
+   "z": -36.5,
+   "pos": [
+    47.2,
+    4,
+    -36.5
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 3
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.school.pictures",
+   "x": 49.25,
+   "z": -43.91,
+   "pos": [
+    49.25,
+    5.46,
+    -43.91
+   ],
+   "facing": 0,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.plant.potted",
+   "x": 51.05,
+   "z": -40.75,
+   "pos": [
+    51.05,
+    4,
+    -40.75
+   ],
+   "facing": 270,
+   "rowSelects": {
+    "Variant": 1
+   }
+  }
+ ]
+}

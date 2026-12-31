@@ -329,7 +329,7 @@ describe('fitted stairs', () => {
     expect(buildingChecks(only(doc).def.building).map((c) => c.message)).toEqual([expect.stringContaining('Level 1: 16 bays can’t be walked to')]);
     doc = run(doc, openingCommand(doc, { bay: [5, 4], side: 'E' }, 1, 'door'));
     const b = only(doc);
-    expect(up().edges).toMatchObject({ '3,0:E': 'wall', '3,1:E': 'wall', '3,2:E': 'door' });
+    expect(up().edges).toMatchObject({ '3,0:E': 'wall', '3,1:E': 'wall', '3,2:E': { style: 'door', door: { press: true } } });
     expect(buildingChecks(b.def.building)).toEqual([]);
     expect(checkSetPieceDefinition(b.def)).toEqual([]);
     const map = played(doc);

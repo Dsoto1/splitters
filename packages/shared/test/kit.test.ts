@@ -30,7 +30,7 @@ const STANDS_OUT: Record<string, number> = {
   'gothic.roof_tower': 0.62, 'gothic.roof_stair_cover': 0.6, 'gothic.roof_stair_cover_slits': 0.6, 'gothic.hall_tower_front': 0.98,
 };
 /** Unlisted tiles that are looks on a hall's walls, with nothing to stand on. */
-const LOOKS_ONLY = new Set(['gothic.window_heads', 'gothic.window_heads_below']);
+const LOOKS_ONLY = new Set(['gothic.window_heads', 'gothic.window_heads_below', 'gothic.window_heads_above']);
 
 describe('building kit', () => {
   it('every tile builds in every rotation, inside its own cells, with somewhere to stand', () => {

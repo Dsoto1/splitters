@@ -239,6 +239,9 @@ of C4", the storey) and its cover ("full: bullets stop"), and the wall gets a st
   door, Window, Arch, Slit, Gap. A tile's side has the tile edge styles (Auto says what it resolves to) and Glass.
 - **Its door** (a doorway only): **Kind** (from the building's look, or a door style), **Opened by** (Walking up, Pressing
   E, Locked: a rule opens it, or a button on the map), **Starts open**, and "Logic names it: Door in Building (north side of L19)" (the name in the rules' door lists; its id on hover).
+  A new door is opened and shut by hand (*Pressing Use*; owner, 2026-12-30); a door there already opens as it did: a doorway that says nothing
+  opens as one walks up. A built-in piece with doors has the choice **Doors** (*Open by themselves*, what every copy says that says nothing;
+  *By hand*, which a new copy is given). A piece's sliding, blast and vault doors open by themselves either way.
   - A building's doorway keeps its door in the wall's edge (`BuildingEdge.door`: kind, locked, startOpen, press, team and
     a `ref`), so moving, joining and resizing a building carry it. The door part gets the id `sp_<placement>_d<ref>`,
     kept across edits, so logic (Open door, Close door, Toggle door) can name it; the logic panel's door list offers

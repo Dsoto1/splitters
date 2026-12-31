@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 50,
+  "formatVersion": 83,
   "metadata": {
     "id": "dustwater",
     "name": "Dustwater",
@@ -21,22 +21,13 @@
     ],
     "release": {
       "mapId": "m_esvroo7gpgf4ar7j",
-      "versionId": "v_3qqynje2o4zvruln",
-      "revision": 2,
-      "contentHash": "sha256:c30e3fe56b27c4236202f224211b1764f38147d02f81d20f04b8372d00ab7b9d",
-      "schemaVersion": 50,
-      "releasedAt": "2026-11-23T16:16:58.664Z"
+      "versionId": "v_6ldlzpmvndp5zn3a",
+      "revision": 3,
+      "contentHash": "sha256:9d38fb2405a491781ba5ce1a46fe50cf9bc607765c551204adeed0cbdbd4f861",
+      "schemaVersion": 83,
+      "releasedAt": "2026-12-30T20:07:10.041Z"
     },
-    "categories": [
-      {
-        "category": "temporal",
-        "tag": "industrial"
-      },
-      {
-        "category": "environmental",
-        "tag": "desert"
-      }
-    ]
+    "category": "historic"
   },
   "classicStructure": {
     "cellSize": 8,
@@ -782,7 +773,7 @@
       "style": "saloon",
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false
     },
     {
       "id": "vault_door",

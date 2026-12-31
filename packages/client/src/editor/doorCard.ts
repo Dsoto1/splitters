@@ -40,6 +40,22 @@ export function doorKinds(sel: HTMLSelectElement, offered: (s: DoorStyle) => boo
     for (const s of styles) if (offered(s)) group.append(new Option(DOOR_STYLE_LABELS[s], s));
     sel.append(group);
   }
+  // (Every other door is opened by hand unless its card says otherwise: owner, 2026-12-30.)
+  if (!offered('sliding')) return;
+  const group = document.createElement('optgroup');
+  group.label = 'Opens by itself';
+  group.append(new Option('Sensor door (sliding steel)', SENSOR_DOOR));
+  sel.append(group);
+}
+
+/** In the list of kinds: the sliding steel door that opens as one comes close. No kind of its own on the map: `sliding`, opened by walking up. */
+export const SENSOR_DOOR = 'sensor';
+/** What the list of kinds shows for a door. */
+export const kindShown = (style: DoorStyle | undefined, near: boolean): DoorStyle | typeof SENSOR_DOOR | undefined => (style === 'sliding' && near ? SENSOR_DOOR : style);
+/** A kind chosen in the list: the door's kind, and what opens it from then on where the choice settles that (a sensor door: itself; one that takes a sensor door's place: a hand). */
+export function kindChosen(value: string, was: string, near: boolean): { kind: DoorStyle | undefined; opener: { kind: 'near' } | { kind: 'press' } | undefined } {
+  if (value === SENSOR_DOOR) return { kind: 'sliding', opener: { kind: 'near' } };
+  return { kind: (value || undefined) as DoorStyle | undefined, opener: was === SENSOR_DOOR && near ? { kind: 'press' } : undefined };
 }
 
 /** The doors made of parts as pictures, those that fit the doorway there is first; a click hangs one. */
@@ -112,7 +128,7 @@ export function doorPartsRows(door: { style?: DoorStyle; parts?: DoorParts }, ya
     box.append(row(label, sel));
   };
   const way = facing(yaw);
-  choice('finish', 'Finish', DOOR_FINISHES.filter((f) => make.finishes[f]), make.finishes[now.finish] ? now.finish : make.parts.finish);
+  choice('finish', 'Finish', DOOR_FINISHES.filter((f) => make.finishes[f]), make.finishes[now.finish] ? now.finish : make.parts.finish, (v) => (v === 'sand' && make.finishes.white ? 'Frosted glass' : word(v)));
   if (make.pointed) choice('top', 'Top', ['round', 'pointed'], now.top ?? 'round');
   choice('handle', 'Handle', DOOR_HANDLES, now.handle);
   choice('hinges', 'Hinges', DOOR_HINGES, now.hinges);

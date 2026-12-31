@@ -424,7 +424,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
     gameplay: ['block:lattice', 'door:oak', 'door:portcullis', 'mover:portcullis', 'ladder', 'block:planks', 'boards', 'crate', 'barrel', 'light:wall', 'portal', 'trap:spikes', 'trap:crusher', 'trap:flames', 'block:crumble', 'block:trapdoor', 'mover:slider', 'water:water', 'button', 'light:brazier', 'zone', 'ladder'],
     gameplayNotes: {
       'block:lattice': 'Lattice screen: a carved cedar mashrabiya across a window or a gap; shoot it to pieces, back after 30 s',
-      'door:oak': 'Oak door: a house door that swings open as anyone comes close (lock it for logic)',
+      'door:oak': 'Oak door: a house door one opens and shuts by hand (lock it for logic)',
       'door:portcullis': 'Portcullis: the iron gate in the City Gate passage (E at the gate, or a button and a rule)',
       'mover:portcullis': 'Portcullis gate: a grille block that a rule raises (Send mover)',
       'block:planks': 'Breakable planks: board up a shop front or a window',
@@ -476,7 +476,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
     facades: ['timber_frame', 'village_plaster'],
     gameplay: ['door:oak', 'door:arched', 'door:portcullis', 'mover:portcullis', 'mover:drawbridge', 'block:wattle', 'block:planks', 'block:old_planks', 'boards', 'crate', 'barrel', 'button', 'ladder', 'light:brazier', 'light:wall', 'light:candle', 'water:water', 'zone', 'glass'],
     gameplayNotes: {
-      'door:oak': 'Oak door: an iron-bound plank door that swings open as anyone comes close (lock it for logic)',
+      'door:oak': 'Oak door: an iron-bound plank door one opens and shuts by hand (lock it for logic)',
       'door:arched': 'Arched door: a round-headed oak double door; it cuts an arched doorway in the wall it goes in',
       'door:portcullis': 'Portcullis: the iron grille in the Town Gate passage (E at the gate, or a button and a rule)',
       'mover:portcullis': 'Portcullis gate: a grille block that a rule raises (Send mover)',

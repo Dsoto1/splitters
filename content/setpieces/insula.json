@@ -15,6 +15,7 @@
         { "side": "S", "cell": [1,0], "level": 0, "kind": "door" },
         { "side": "S", "cell": [2,0], "level": 0, "kind": "opening" }
       ],
+      "options": [{ "name": "doorsOpen", "label": "Doors", "choices": [{ "value": "near", "label": "Open by themselves", "blurb": "As one walks up to them." }, { "value": "hand", "label": "By hand", "blurb": "Use opens them and shuts them again." }] }],
       "parts": [
         { "kind": "tile", "tile": "core.room", "x": 0, "y": 0, "z": 0, "rotation": 0, "edges": { "0,0,0:E": "wall", "0,0,0:N": "wall", "0,0,0:S": "wide", "0,0,0:W": "wall" }, "surfaces": { "floor": { "role": "paving" }, "walls": { "role": "stone" }, "solids": { "role": "stone" }, "trim": { "role": "trim" }, "roof": { "role": "roof" } }, "options": { "facade": { "role": "facade" } }},
         { "kind": "tile", "tile": "core.room", "x": 1, "y": 0, "z": 0, "rotation": 0, "edges": { "0,0,0:E": "wall", "0,0,0:N": "door", "0,0,0:S": "door", "0,0,0:W": "wall" }, "surfaces": { "floor": { "role": "paving" }, "walls": { "role": "stone" }, "solids": { "role": "stone" }, "trim": { "role": "trim" }, "roof": { "role": "roof" } }, "options": { "facade": { "role": "facade" } }},
@@ -67,6 +68,7 @@
         { "side": "S", "cell": [2,0], "level": 0, "kind": "opening" },
         { "side": "W", "cell": [0,0], "level": 0, "kind": "opening" }
       ],
+      "options": [{ "name": "doorsOpen", "label": "Doors", "choices": [{ "value": "near", "label": "Open by themselves", "blurb": "As one walks up to them." }, { "value": "hand", "label": "By hand", "blurb": "Use opens them and shuts them again." }] }],
       "parts": [
         { "kind": "tile", "tile": "core.room", "x": 0, "y": 0, "z": 0, "rotation": 0, "edges": { "0,0,0:E": "wall", "0,0,0:N": "wall", "0,0,0:S": "wide", "0,0,0:W": "wide" }, "surfaces": { "floor": { "role": "paving" }, "walls": { "role": "stone" }, "solids": { "role": "stone" }, "trim": { "role": "trim" }, "roof": { "role": "roof" } }, "options": { "facade": { "role": "facade" } }},
         { "kind": "tile", "tile": "core.room", "x": 1, "y": 0, "z": 0, "rotation": 0, "edges": { "0,0,0:E": "wall", "0,0,0:N": "door", "0,0,0:S": "door", "0,0,0:W": "wall" }, "surfaces": { "floor": { "role": "paving" }, "walls": { "role": "stone" }, "solids": { "role": "stone" }, "trim": { "role": "trim" }, "roof": { "role": "roof" } }, "options": { "facade": { "role": "facade" } }},
@@ -119,6 +121,7 @@
         { "side": "S", "cell": [1,0], "level": 0, "kind": "door" },
         { "side": "S", "cell": [2,0], "level": 0, "kind": "opening" }
       ],
+      "options": [{ "name": "doorsOpen", "label": "Doors", "choices": [{ "value": "near", "label": "Open by themselves", "blurb": "As one walks up to them." }, { "value": "hand", "label": "By hand", "blurb": "Use opens them and shuts them again." }] }],
       "parts": [
         { "kind": "tile", "tile": "core.room", "x": 0, "y": 0, "z": 0, "rotation": 0, "edges": { "0,0,0:E": "wall", "0,0,0:N": "wall", "0,0,0:S": "wide", "0,0,0:W": "wall" }, "surfaces": { "floor": { "role": "paving" }, "walls": { "role": "stone" }, "solids": { "role": "stone" }, "trim": { "role": "trim" }, "roof": { "role": "roof" } }, "options": { "facade": { "role": "facade" } }},
         { "kind": "tile", "tile": "core.room", "x": 1, "y": 0, "z": 0, "rotation": 0, "edges": { "0,0,0:E": "wall", "0,0,0:N": "door", "0,0,0:S": "door", "0,0,0:W": "wall" }, "surfaces": { "floor": { "role": "paving" }, "walls": { "role": "stone" }, "solids": { "role": "stone" }, "trim": { "role": "trim" }, "roof": { "role": "roof" } }, "options": { "facade": { "role": "facade" } }},
