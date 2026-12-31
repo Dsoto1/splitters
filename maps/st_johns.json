@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_ux6jay5cy3y2uhfl",
-      "revision": 241,
-      "contentHash": "sha256:a9e53fd5617228fe65e36b542dfab8a35bb1782f7d6bd8fee63fe1af17d4cb7b",
+      "versionId": "v_keyejjxbmhisd4i5",
+      "revision": 243,
+      "contentHash": "sha256:f7bc65c9d178bed345fca428bf993f7638ce52b1d8b81852f54df2614ce927de",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-31T12:56:54.784Z"
+      "releasedAt": "2026-12-31T16:44:48.606Z"
     },
     "category": "modern"
   },
@@ -31646,34 +31646,6 @@
       "tint": null
     },
     {
-      "id": "prop_dv5ra1pe39",
-      "position": [
-        45.75,
-        4,
-        11.52
-      ],
-      "kind": "prop",
-      "model": "kit.school.desk_chair",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_lxq0pbujtc",
-      "position": [
-        45.75,
-        4,
-        4.48
-      ],
-      "kind": "prop",
-      "model": "kit.school.desk_chair",
-      "yaw": 3.142,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "prop_a92g0pw2dp",
       "position": [
         38.7,
@@ -43813,9 +43785,9 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set_door",
-          "south": "cadets_four",
           "stone": "buff",
-          "shut": "wall"
+          "shut": "wall",
+          "washstands": "paired"
         }
       }
     },
@@ -43838,7 +43810,6 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set_door",
-          "south": "officers",
           "washstands": "paired",
           "stone": "buff"
         }
@@ -43888,7 +43859,6 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set_door",
-          "south": "common",
           "washstands": "paired",
           "stone": "buff"
         }
@@ -43912,7 +43882,8 @@
         "options": {
           "rails": "metal",
           "front": "windows",
-          "endDoor": "arched"
+          "endDoor": "arched",
+          "overDoor": "wall"
         }
       }
     },
@@ -43933,7 +43904,8 @@
         ],
         "options": {
           "rails": "metal",
-          "front": "windows"
+          "front": "windows",
+          "overDoor": "wall"
         }
       }
     },
@@ -44670,7 +44642,8 @@
         },
         "options": {
           "rails": "metal",
-          "front": "arched"
+          "front": "arched",
+          "overDoor": "wall"
         }
       }
     },
@@ -46317,7 +46290,8 @@
         "options": {
           "rails": "metal",
           "front": "over_door",
-          "head": "cover_slits"
+          "head": "cover_slits",
+          "overDoor": "wall"
         }
       }
     },
@@ -46363,7 +46337,6 @@
       "mirror": false,
       "overrides": {
         "options": {
-          "sides": "lower_south",
           "north": "upper"
         }
       }
@@ -46375,12 +46348,7 @@
       "y": 2,
       "z": 2,
       "rotation": 1,
-      "mirror": false,
-      "overrides": {
-        "options": {
-          "sides": "lower_south"
-        }
-      }
+      "mirror": false
     },
     {
       "id": "setpiece_pxaod0uwjl",
@@ -46392,7 +46360,7 @@
       "mirror": false,
       "overrides": {
         "options": {
-          "sides": "north",
+          "sides": "upper_south",
           "north": "lower"
         }
       }
