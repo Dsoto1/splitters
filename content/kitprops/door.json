@@ -1119,6 +1119,18 @@
             "jitter": 0.06,
             "grime": 0.22
           }
+        },
+        {
+          "index": 3,
+          "name": "sand",
+          "seed": 79508,
+          "look": {
+            "wood": "#80552f",
+            "brass": "#b48a3a",
+            "glass": "#aebfc0",
+            "jitter": 0.06,
+            "grime": 0.22
+          }
         }
       ]
     },
@@ -1180,6 +1192,16 @@
           "seed": 79506,
           "look": {
             "paint": "#436a52",
+            "brass": "#a9863f",
+            "grime": 0.18
+          }
+        },
+        {
+          "index": 3,
+          "name": "red",
+          "seed": 79507,
+          "look": {
+            "paint": "#a3281f",
             "brass": "#a9863f",
             "grime": 0.18
           }

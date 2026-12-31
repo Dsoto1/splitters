@@ -128,8 +128,8 @@ for (const [piece, { parts, rooms, walls }] of Object.entries(PIECES)) {
       // Every part from before stands at its number, and the new ones come after them.
       const def = library.pieces.get(piece)!;
       // (The bedroom for four, a look of the south room, is furnished with the same set: it isn't one of the lighter choices.)
-      // (Nor is what One piece a room, its open door with it brings: tested below; nor the corner bay's other layout.)
-      const lighter = def.parts.map((p) => (p.when?.south === 'cadets_four' || p.when?.furniture === 'set_door' || p.when?.corner === 'washroom' ? false : p.kind === 'prop' ? p.model === 'kit.room.cadet' && p.mirrorModel === 'kit.room.cadet_mirrored' : p.kind === 'tile' && p.tile === 'core.room_pair'));
+      // (Nor is what One piece a room, its open door with it brings: tested below; nor the corner bay's other layout, nor a solid wall outside the shut rooms.)
+      const lighter = def.parts.map((p) => (p.when?.south === 'cadets_four' || p.when?.furniture === 'set_door' || p.when?.corner === 'washroom' || p.when?.shut === 'wall' ? false : p.kind === 'prop' ? p.model === 'kit.room.cadet' && p.mirrorModel === 'kit.room.cadet_mirrored' : p.kind === 'tile' && p.tile === 'core.room_pair'));
       const added = lighter.filter(Boolean).length;
       expect(added).toBeGreaterThan(0);
       // (What a later choice brings stands behind those.)
@@ -242,9 +242,9 @@ for (const [piece, pairs] of Object.entries(PAIRED)) {
     }
     // A map that hasn't asked keeps them one by one, at their old numbers; the pairs are the piece's last parts.
     expect(props(bay(piece, {})).some((p) => p.model === 'kit.room.sink_pair')).toBe(false);
-    // (Behind them only what One piece a room, its open door with it, One piece for two rooms, the corner bay's other layout and the entry bay's round door bring.)
-    const later = new Set(['set_door', 'set_pair', 'washroom', 'round']);
-    const last = library.pieces.get(piece)!.parts.filter((p) => ![p.when?.furniture, p.when?.corner, p.when?.wayIn].some((v) => typeof v === 'string' && later.has(v))).map((p) => p.kind === 'prop' && p.model === 'kit.room.sink_pair');
+    // (Behind them only what One piece a room, its open door with it, One piece for two rooms, the corner bay's other layout the entry bay's round door and the solid wall outside the shut rooms bring.)
+    const later = new Set(['set_door', 'set_pair', 'washroom', 'round', 'wall']);
+    const last = library.pieces.get(piece)!.parts.filter((p) => ![p.when?.furniture, p.when?.corner, p.when?.wayIn, p.when?.shut].some((v) => typeof v === 'string' && later.has(v))).map((p) => p.kind === 'prop' && p.model === 'kit.room.sink_pair');
     expect(last.lastIndexOf(false)).toBe(last.length - pairs - 1);
   });
 }
@@ -308,7 +308,9 @@ describe('Two Small Rooms (core.room_pair)', () => {
 
   for (const [piece, { walls }] of Object.entries(PIECES).filter(([, p]) => p.walls)) {
     it(`${piece}: one click on the hall's wall in MapMaker paints the hall and its doorways, not the rooms behind`, () => {
-      const pairs = library.pieces.get(piece)!.parts.flatMap((p, i) => (p.kind === 'tile' && p.tile === 'core.room_pair' ? [i] : []));
+      // (The closed bay has its shut rooms twice, with windows and with a solid wall: painted alike, so that the look stays when one changes them.)
+      const both = library.pieces.get(piece)!.parts.flatMap((p, i) => (p.kind === 'tile' && p.tile === 'core.room_pair' ? [{ i, wall: p.when?.shut === 'wall' }] : []));
+      const pairs = both.filter((p) => !p.wall).map((p) => p.i);
       expect(pairs).toHaveLength(walls / 5);
       const plain = placed(piece, { roomDoors: 'slim_room', furniture: 'set' });
       const expansion = expandSetPieces(plain, library);
@@ -316,7 +318,7 @@ describe('Two Small Rooms (core.room_pair)', () => {
       const target = structurePaintTarget(plain, expansion, library, { box: skin, normal: [0, 0, 1] });
       expect(target).toMatchObject({ kind: 'part', index: pairs[0], slot: 'solids' });
       const after = applyCommand(plain, structurePaintCommand(plain, target as StructureTarget, CREAM, 'surface', 'piece'));
-      expect(after.setPieces![0]!.overrides!.paint).toEqual(Object.fromEntries(pairs.map((i) => [String(i), { solids: { ...CREAM } }])));
+      expect(after.setPieces![0]!.overrides!.paint).toEqual(Object.fromEntries(both.map(({ i }) => [String(i), { solids: { ...CREAM } }])));
       const painted = expandSetPieces(after, library).map;
       // What stands there stays as it is, wood, stone and plaster (a round's way through it with it).
       expect(buildMapGeometry(painted)).toEqual(buildMapGeometry(expansion.map));

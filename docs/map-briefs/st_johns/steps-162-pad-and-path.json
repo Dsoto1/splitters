@@ -1,0 +1,136 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1162. Two corrections (the lead, 30 December): the eagle's pad flush against the walk, on level lawn, nothing over the bricks; the Lantern Hall's path meets the landing squarely"
+  },
+  {
+   "op": "flatten",
+   "points": [
+    [
+     -24.6,
+     -39.5
+    ],
+    [
+     -24.6,
+     -41
+    ],
+    [
+     -25,
+     -43
+    ],
+    [
+     -25,
+     -43
+    ],
+    [
+     -25,
+     -43
+    ],
+    [
+     -25,
+     -43
+    ]
+   ],
+   "radius": 5,
+   "y": -0.28,
+   "hold": 6000,
+   "what": "the lawn about the eagle level with the walk, eased out"
+  },
+  {
+   "op": "set",
+   "id": "block_1b0rpvywb0",
+   "fields": {
+    "Width": 1.9,
+    "Depth": 2.3,
+    "Thickness": 0.3
+   },
+   "what": "the pad's long side along the walk"
+  },
+  {
+   "op": "move",
+   "id": "block_1b0rpvywb0",
+   "to": [
+    -24.9,
+    -0.485,
+    -41.25
+   ],
+   "what": "its edge at the bricks"
+  },
+  {
+   "op": "move",
+   "id": "prop_0afpuevjj3",
+   "to": [
+    -24.9,
+    null,
+    -41.25
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_0afpuevjj3",
+   "to": [
+    null,
+    -0.185,
+    null
+   ],
+   "what": "the bird on it"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_q6sqzt4jqy",
+   "point": "last",
+   "what": "the hall's path taken up"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_q6sqzt4jqy",
+   "point": "last",
+   "what": "the hall's path taken up"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_q6sqzt4jqy",
+   "point": "last",
+   "what": "the hall's path taken up"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_q6sqzt4jqy",
+   "point": "last",
+   "what": "the hall's path taken up"
+  },
+  {
+   "op": "path",
+   "what": "and laid so that it meets the landing squarely",
+   "style": "brick",
+   "width": 2.4,
+   "points": [
+    [
+     -44,
+     -28.2
+    ],
+    [
+     -44,
+     -25.8
+    ],
+    [
+     -42.2,
+     -23.6
+    ],
+    [
+     -38.5,
+     -23.1
+    ],
+    [
+     -33.5,
+     -23.9
+    ],
+    [
+     -28.2,
+     -24.8
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+[
+  {"op": "set", "id": "sp_setpiece_3crg1e10ma_153", "door": {"opens": "press"}, "what": "The sixteen street doors, iron-bound oak: opened and shut by hand (owner, 30 December 2026: ordinary doors by hand)"},
+  {"op": "set", "id": "sp_setpiece_3crg1e10ma_164", "door": {"opens": "press"}},
+  {"op": "set", "id": "sp_setpiece_3crg1e10ma_184", "door": {"opens": "press"}},
+  {"op": "set", "id": "sp_setpiece_3crg1e10ma_203", "door": {"opens": "press"}},
+  {"op": "set", "id": "sp_setpiece_3crg1e10ma_223", "door": {"opens": "press"}},
+  {"op": "set", "id": "sp_setpiece_3crg1e10ma_242", "door": {"opens": "press"}},
+  {"op": "set", "id": "sp_setpiece_3crg1e10ma_253", "door": {"opens": "press"}},
+  {"op": "set", "id": "sp_setpiece_3crg1e10ma_273", "door": {"opens": "press"}},
+  {"op": "set", "id": "sp_setpiece_1m4pym3suz_156", "door": {"opens": "press"}},
+  {"op": "set", "id": "sp_setpiece_1m4pym3suz_176", "door": {"opens": "press"}},
+  {"op": "set", "id": "sp_setpiece_1m4pym3suz_195", "door": {"opens": "press"}},
+  {"op": "set", "id": "sp_setpiece_1m4pym3suz_214", "door": {"opens": "press"}},
+  {"op": "set", "id": "sp_setpiece_1m4pym3suz_233", "door": {"opens": "press"}},
+  {"op": "set", "id": "sp_setpiece_1m4pym3suz_244", "door": {"opens": "press"}},
+  {"op": "set", "id": "sp_setpiece_1m4pym3suz_263", "door": {"opens": "press"}},
+  {"op": "set", "id": "sp_setpiece_1m4pym3suz_282", "door": {"opens": "press"}}
+]

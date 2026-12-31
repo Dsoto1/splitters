@@ -1,0 +1,822 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1158. The parade field's walls become low seats of capped stone (owner, 30 December): 0.45 m high in runs of 8 m with ways through between them, a back of 1.1 m only on short pieces, and a hedge of 1.5 m behind the two seats by the start points"
+  },
+  {
+   "op": "delete",
+   "ids": [
+    "block_051",
+    "block_052",
+    "block_053",
+    "block_054",
+    "block_055",
+    "block_056",
+    "block_057",
+    "block_058"
+   ],
+   "what": "the old walls, 2.5 to 3 m thick and 1.3 m high"
+  },
+  {
+   "op": "place",
+   "what": "west side, north half: a seat",
+   "pick": "scenario:block:solid",
+   "x": -184.192,
+   "z": 13.98,
+   "pos": [
+    -184.192,
+    -1.29,
+    13.98
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 0.56,
+    "Thickness": 0.57,
+    "Depth": 8
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cap",
+   "pick": "scenario:block:solid",
+   "x": -184.192,
+   "z": 13.98,
+   "pos": [
+    -184.192,
+    -0.72,
+    13.98
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 0.64,
+    "Thickness": 0.1,
+    "Depth": 8.08
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "west side, north half: a seat",
+   "pick": "scenario:block:solid",
+   "x": -184.0,
+   "z": 24.98,
+   "pos": [
+    -184.0,
+    -1.29,
+    24.98
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 0.56,
+    "Thickness": 0.57,
+    "Depth": 8
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cap",
+   "pick": "scenario:block:solid",
+   "x": -184.0,
+   "z": 24.98,
+   "pos": [
+    -184.0,
+    -0.72,
+    24.98
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 0.64,
+    "Thickness": 0.1,
+    "Depth": 8.08
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a clipped hedge behind it: whoever starts here crouched is no easier to see than behind the old wall",
+   "pick": "prop:env.hedge.privet",
+   "x": -185.403,
+   "z": 21.93,
+   "facing": 1,
+   "fields": {
+    "Scale": 1.25
+   }
+  },
+  {
+   "op": "place",
+   "what": "a clipped hedge behind it: whoever starts here crouched is no easier to see than behind the old wall",
+   "pick": "prop:env.hedge.privet",
+   "x": -185.297,
+   "z": 28.03,
+   "facing": 1,
+   "fields": {
+    "Scale": 1.25
+   }
+  },
+  {
+   "op": "place",
+   "what": "west side, north half: a seat",
+   "pick": "scenario:block:solid",
+   "x": -183.808,
+   "z": 35.98,
+   "pos": [
+    -183.808,
+    -1.29,
+    35.98
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 0.56,
+    "Thickness": 0.57,
+    "Depth": 8
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cap",
+   "pick": "scenario:block:solid",
+   "x": -183.808,
+   "z": 35.98,
+   "pos": [
+    -183.808,
+    -0.72,
+    35.98
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 0.64,
+    "Thickness": 0.1,
+    "Depth": 8.08
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a short back to it, to crouch behind",
+   "pick": "scenario:block:solid",
+   "x": -184.184,
+   "z": 38.48,
+   "pos": [
+    -184.184,
+    -1.29,
+    38.48
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 0.36,
+    "Thickness": 1.2,
+    "Depth": 3
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cap",
+   "pick": "scenario:block:solid",
+   "x": -184.184,
+   "z": 38.48,
+   "pos": [
+    -184.184,
+    -0.09,
+    38.48
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 0.46,
+    "Thickness": 0.1,
+    "Depth": 3.08
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "west side, south half: a seat",
+   "pick": "scenario:block:solid",
+   "x": -185.092,
+   "z": -38.97,
+   "pos": [
+    -185.092,
+    -1.29,
+    -38.97
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 0.56,
+    "Thickness": 0.57,
+    "Depth": 8
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cap",
+   "pick": "scenario:block:solid",
+   "x": -185.092,
+   "z": -38.97,
+   "pos": [
+    -185.092,
+    -0.72,
+    -38.97
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 0.64,
+    "Thickness": 0.1,
+    "Depth": 8.08
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a short back to it, to crouch behind",
+   "pick": "scenario:block:solid",
+   "x": -185.556,
+   "z": -41.47,
+   "pos": [
+    -185.556,
+    -1.29,
+    -41.47
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 0.36,
+    "Thickness": 1.2,
+    "Depth": 3
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cap",
+   "pick": "scenario:block:solid",
+   "x": -185.556,
+   "z": -41.47,
+   "pos": [
+    -185.556,
+    -0.09,
+    -41.47
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 0.46,
+    "Thickness": 0.1,
+    "Depth": 3.08
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "west side, south half: a seat",
+   "pick": "scenario:block:solid",
+   "x": -184.9,
+   "z": -27.97,
+   "pos": [
+    -184.9,
+    -1.29,
+    -27.97
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 0.56,
+    "Thickness": 0.57,
+    "Depth": 8
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cap",
+   "pick": "scenario:block:solid",
+   "x": -184.9,
+   "z": -27.97,
+   "pos": [
+    -184.9,
+    -0.72,
+    -27.97
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 0.64,
+    "Thickness": 0.1,
+    "Depth": 8.08
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a clipped hedge behind it: whoever starts here crouched is no easier to see than behind the old wall",
+   "pick": "prop:env.hedge.privet",
+   "x": -186.303,
+   "z": -31.02,
+   "facing": 1,
+   "fields": {
+    "Scale": 1.25
+   }
+  },
+  {
+   "op": "place",
+   "what": "a clipped hedge behind it: whoever starts here crouched is no easier to see than behind the old wall",
+   "pick": "prop:env.hedge.privet",
+   "x": -186.197,
+   "z": -24.92,
+   "facing": 1,
+   "fields": {
+    "Scale": 1.25
+   }
+  },
+  {
+   "op": "place",
+   "what": "west side, south half: a seat",
+   "pick": "scenario:block:solid",
+   "x": -184.708,
+   "z": -16.97,
+   "pos": [
+    -184.708,
+    -1.294,
+    -16.97
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 0.56,
+    "Thickness": 0.574,
+    "Depth": 8
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cap",
+   "pick": "scenario:block:solid",
+   "x": -184.708,
+   "z": -16.97,
+   "pos": [
+    -184.708,
+    -0.72,
+    -16.97
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 0.64,
+    "Thickness": 0.1,
+    "Depth": 8.08
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "north side: a seat",
+   "pick": "scenario:block:solid",
+   "x": -177.0,
+   "z": 42.792,
+   "pos": [
+    -177.0,
+    -1.29,
+    42.792
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 8,
+    "Thickness": 0.57,
+    "Depth": 0.56
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cap",
+   "pick": "scenario:block:solid",
+   "x": -177.0,
+   "z": 42.792,
+   "pos": [
+    -177.0,
+    -0.72,
+    42.792
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 8.08,
+    "Thickness": 0.1,
+    "Depth": 0.64
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a short back to it, to crouch behind",
+   "pick": "scenario:block:solid",
+   "x": -179.5,
+   "z": 43.256,
+   "pos": [
+    -179.5,
+    -1.29,
+    43.256
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 3,
+    "Thickness": 1.2,
+    "Depth": 0.36
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cap",
+   "pick": "scenario:block:solid",
+   "x": -179.5,
+   "z": 43.256,
+   "pos": [
+    -179.5,
+    -0.09,
+    43.256
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 3.08,
+    "Thickness": 0.1,
+    "Depth": 0.46
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "north side: a seat",
+   "pick": "scenario:block:solid",
+   "x": -166.0,
+   "z": 42.6,
+   "pos": [
+    -166.0,
+    -1.29,
+    42.6
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 8,
+    "Thickness": 0.57,
+    "Depth": 0.56
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cap",
+   "pick": "scenario:block:solid",
+   "x": -166.0,
+   "z": 42.6,
+   "pos": [
+    -166.0,
+    -0.72,
+    42.6
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 8.08,
+    "Thickness": 0.1,
+    "Depth": 0.64
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "north side: a seat",
+   "pick": "scenario:block:solid",
+   "x": -155.0,
+   "z": 42.408,
+   "pos": [
+    -155.0,
+    -1.29,
+    42.408
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 8,
+    "Thickness": 0.57,
+    "Depth": 0.56
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cap",
+   "pick": "scenario:block:solid",
+   "x": -155.0,
+   "z": 42.408,
+   "pos": [
+    -155.0,
+    -0.72,
+    42.408
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 8.08,
+    "Thickness": 0.1,
+    "Depth": 0.64
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a short back to it, to crouch behind",
+   "pick": "scenario:block:solid",
+   "x": -152.5,
+   "z": 42.784,
+   "pos": [
+    -152.5,
+    -1.29,
+    42.784
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 3,
+    "Thickness": 1.2,
+    "Depth": 0.36
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cap",
+   "pick": "scenario:block:solid",
+   "x": -152.5,
+   "z": 42.784,
+   "pos": [
+    -152.5,
+    -0.09,
+    42.784
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 3.08,
+    "Thickness": 0.1,
+    "Depth": 0.46
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "south side: a seat",
+   "pick": "scenario:block:solid",
+   "x": -178.5,
+   "z": -46.058,
+   "pos": [
+    -178.5,
+    -1.29,
+    -46.058
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 8,
+    "Thickness": 0.57,
+    "Depth": 0.56
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cap",
+   "pick": "scenario:block:solid",
+   "x": -178.5,
+   "z": -46.058,
+   "pos": [
+    -178.5,
+    -0.72,
+    -46.058
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 8.08,
+    "Thickness": 0.1,
+    "Depth": 0.64
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a short back to it, to crouch behind",
+   "pick": "scenario:block:solid",
+   "x": -181.0,
+   "z": -46.434,
+   "pos": [
+    -181.0,
+    -1.29,
+    -46.434
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 3,
+    "Thickness": 1.2,
+    "Depth": 0.36
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cap",
+   "pick": "scenario:block:solid",
+   "x": -181.0,
+   "z": -46.434,
+   "pos": [
+    -181.0,
+    -0.09,
+    -46.434
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 3.08,
+    "Thickness": 0.1,
+    "Depth": 0.46
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "south side: a seat",
+   "pick": "scenario:block:solid",
+   "x": -167.5,
+   "z": -46.25,
+   "pos": [
+    -167.5,
+    -1.29,
+    -46.25
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 8,
+    "Thickness": 0.57,
+    "Depth": 0.56
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cap",
+   "pick": "scenario:block:solid",
+   "x": -167.5,
+   "z": -46.25,
+   "pos": [
+    -167.5,
+    -0.72,
+    -46.25
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 8.08,
+    "Thickness": 0.1,
+    "Depth": 0.64
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "south side: a seat",
+   "pick": "scenario:block:solid",
+   "x": -156.5,
+   "z": -46.442,
+   "pos": [
+    -156.5,
+    -1.29,
+    -46.442
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 8,
+    "Thickness": 0.57,
+    "Depth": 0.56
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cap",
+   "pick": "scenario:block:solid",
+   "x": -156.5,
+   "z": -46.442,
+   "pos": [
+    -156.5,
+    -0.72,
+    -46.442
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 8.08,
+    "Thickness": 0.1,
+    "Depth": 0.64
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a short back to it, to crouch behind",
+   "pick": "scenario:block:solid",
+   "x": -154.0,
+   "z": -46.906,
+   "pos": [
+    -154.0,
+    -1.29,
+    -46.906
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 3,
+    "Thickness": 1.2,
+    "Depth": 0.36
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cap",
+   "pick": "scenario:block:solid",
+   "x": -154.0,
+   "z": -46.906,
+   "pos": [
+    -154.0,
+    -0.09,
+    -46.906
+   ],
+   "facing": 1,
+   "fields": {
+    "Width": 3.08,
+    "Thickness": 0.1,
+    "Depth": 0.46
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  }
+ ]
+}

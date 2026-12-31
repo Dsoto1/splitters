@@ -108,6 +108,13 @@ describe('a door made of parts', () => {
     for (const style of MADE_DOORS) expect([doorWidth(door(style, { size: 'room' })), doorHeight(door(style, { size: 'room' }))], style).toEqual([doorWidth(door(style)), doorHeight(door(style))]);
   });
 
+  it('a finish changes the picture only: frosted glass has the body and the material of oak', () => {
+    for (const style of MADE_DOORS)
+      for (const finish of Object.keys(DOOR_MAKES[style].finishes) as DoorFinish[])
+        for (const open of [0, 0.5, 1]) expect(doorLeaves(door(style, { parts: { finish } }), open), `${style} ${finish}`).toEqual(doorLeaves(door(style), open));
+    expect(doorLeafModel(door('dorm', { parts: { finish: 'sand' } }))).toEqual(['kit.door.leaf_dorm', 3]);
+  });
+
   it('is drawn with a leaf of the kit as wide, as high and as thick as its body, in every finish it comes in', () => {
     for (const style of MADE_DOORS) {
       const m = doorMotion(door(style))[0]!;
