@@ -229,11 +229,8 @@ function dorm(m, ctx) {
   });
 }
 
-/**
- * Planks from x0 to x1 with a groove between them; their tops at `top(x)`, or one height. `shut`: the grooves' ends are closed, for planks
- * set in a frame. (Open, one saw through the hollow leaf there: a row of light dots under the entrance's top rail.)
- */
-function planks(m, x0, x1, y0, top, z, n, wood, tone, { groove = 0.012, deep = 0.012, bends = null, k0 = 20, shut = false } = {}) {
+/** Planks from x0 to x1 with a groove between them; their tops at `top(x)`, or one height. */
+function planks(m, x0, x1, y0, top, z, n, wood, tone, { groove = 0.012, deep = 0.012, bends = null, k0 = 20 } = {}) {
   const topOf = typeof top === 'function' ? top : () => top;
   const step = (x1 - x0) / n;
   for (let i = 0; i < n; i++) {
@@ -247,9 +244,6 @@ function planks(m, x0, x1, y0, top, z, n, wood, tone, { groove = 0.012, deep = 0
     for (let k = 1; k + 1 < P.length; k++) triN(m, P[0], P[k], P[k + 1], FRONT, c);
     if (ga) quadN(m, [a, y0, z - deep], [a + ga, y0, z], [a + ga, topOf(a + ga), z], [a, topOf(a), z - deep], [-1, 0, 1], dark);
     if (gb) quadN(m, [b - gb, y0, z], [b, y0, z - deep], [b, topOf(b), z - deep], [b - gb, topOf(b - gb), z], [1, 0, 1], dark);
-    if (!shut || !gb) continue;
-    triN(m, [b - gb, y0, z], [b, y0, z - deep], [b + groove, y0, z], [0, 1, 0], dark);
-    triN(m, [b - gb, topOf(b - gb), z], [b + groove, topOf(b + groove), z], [b, topOf(b), z - deep], [0, -1, 0], dark);
   }
 }
 
@@ -270,7 +264,10 @@ function entrance(m, ctx) {
   field(m, -X + st, X - st, 0, 0.22, z, tone(wood, 4));
   field(m, -X + st, X - st, h - 0.16, h, z, tone(wood, 5));
   slopes(m, -X + st, X - st, 0.22, h - 0.16, z, 0.012, inner, tone(scale3(wood, 0.55), 6));
-  if (fine) planks(m, -X + st + 0.012, X - st - 0.012, 0.232, h - 0.172, inner, 6, wood, tone, { shut: true });
+  // A board inside the leaf, behind the grooves and 3 cm past the panel all round: the leaf is hollow, and without it one saw through the
+  // grooves' open ends and the hairlines round the panel (a row of light dots under the top rail).
+  if (fine) field(m, -X + st - 0.03, X - st + 0.03, 0.19, h - 0.13, z - 0.029, scale3(wood, 0.4));
+  if (fine) planks(m, -X + st + 0.012, X - st - 0.012, 0.232, h - 0.172, inner, 6, wood, tone);
   else field(m, -X + st + 0.012, X - st - 0.012, 0.232, h - 0.172, inner, tone(wood, 20));
   bare(m, () => {
     const c = metal(iron, 0.12);
