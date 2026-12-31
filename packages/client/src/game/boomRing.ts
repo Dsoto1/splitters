@@ -5,14 +5,16 @@ import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { cloudReady } from './cloudShadows.ts';
+import { perfOn } from './perfSwitches.ts';
 
 /** A vehicle's blast: the shockwave, a flat ring racing out along the ground (GameView.vehicleExplosion). */
-export function createBoomRing(scene: Scene): { ring: Mesh; grow: (f: number, radius: number, strength: number) => void } {
+export function createBoomRing(scene: Scene, fire = perfOn('fireball')): { ring: Mesh; grow: (f: number, radius: number, strength: number) => void } {
   const ring = CreateTorus('boomRing', { diameter: 1, thickness: 0.06, tessellation: 40 }, scene);
   const mat = new StandardMaterial('boomRingMat', scene);
-  mat.diffuseColor = Color3.FromHexString('#fff1d6');
-  mat.emissiveColor = Color3.FromHexString('#fff1d6');
-  mat.specularColor = new Color3(0.1, 0.1, 0.1);
+  // The fire's own colour, unlit: seen edge-on across the fire's foot it stood there as a white bar.
+  mat.diffuseColor = fire ? Color3.Black() : Color3.FromHexString('#fff1d6');
+  mat.emissiveColor = Color3.FromHexString(fire ? '#f08a35' : '#fff1d6');
+  mat.specularColor = fire ? Color3.Black() : new Color3(0.1, 0.1, 0.1);
   cloudReady(mat);
   ring.material = mat;
   ring.isPickable = false;
@@ -22,8 +24,8 @@ export function createBoomRing(scene: Scene): { ring: Mesh; grow: (f: number, ra
     ring,
     grow: (f, radius, strength) => {
       const r = radius * 0.5 + radius * 3 * Math.sqrt(f);
-      ring.scaling.set(r, 1 + 6 * (1 - f), r);
-      mat.alpha = 0.7 * strength * (1 - f);
+      ring.scaling.set(r, 1 + (fire ? 2 : 6) * (1 - f), r);
+      mat.alpha = (fire ? 0.5 : 0.7) * strength * (1 - f);
     },
   };
 }

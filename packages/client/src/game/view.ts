@@ -212,6 +212,8 @@ const DEBRIS_LIFE = 6;
  * physics body; their drawing is one instanced box (View.debrisChunk), so the count costs bodies, not draws.
  */
 const DEBRIS_MAX = 160;
+/** The colour (linear, brighter than white in red) a vehicle's chunks are thrown out glowing in (vehicleExplosion). */
+const CHUNK_HOT = [2.4, 0.62, 0.1] as const;
 /** How fast a vehicle's drawn turret and barrel follow their gunner's aim (rad/s; View.turnTurret). */
 const TURRET_TURN = 2.5;
 import { MapStyler } from '../mapMeshes.ts';
@@ -7815,7 +7817,12 @@ export class GameView {
     // behind flat white and yellow.)
     const plain = !this.blastFx(at, radius, undefined, 'vehicle', 0.8) || !perfOn('fireball');
     // What it leaves: a big scorch, its wreck's small fires, smoke, debris and dust (blastMarks.ts).
-    this.blastMarks.blast(at, radius, { incendiary: true });
+    const fire = perfOn('fireball');
+    const eyeTo = (p: Vec3): number => {
+      const eye = this.nearEye(p);
+      return Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
+    };
+    this.blastMarks.blast(at, radius, { incendiary: true, ...(fire ? { dust: (p, color, size) => this.impacts.smoke(p, color, size, 1.4, 0.5, { wait: 0.1, eyeTo }) } : {}) });
     this.flashLights.blast(at, radius * 1.3, reduceFlashing() ? this.blastStrength(at, radius) : 1);
     // Reduce flashing: no white-hot flash, the fireballs dimmed near the camera and faded in.
     const calm = reduceFlashing();
@@ -7853,12 +7860,28 @@ export class GameView {
     // Shockwave: a flat ring racing out along the ground.
     const { ring, grow } = createBoomRing(this.scene);
     ring.position.set(at.x, at.y - 0.3, at.z);
-    this.effects.push({ mesh: ring, born: now, ttl: 480, update: (f) => grow(f, radius, strength) });
     this.impacts.sparkBurst(at, 40, 9);
-    vehicleDebris(radius).forEach((b, i) => this.debris(at, i ? '#6b2a12' : '#26221f', b.size, b.count, b.speed));
+    // Its chunks: smaller where it goes off beside you (up to 0.7 m across, they came past the eye as black boxes), and
+    // red-hot, cooling while the ring runs out.
+    const near = fire ? 0.45 + 0.55 * Math.min(1, Math.max(0, (eyeTo(at) - 4) / 10)) : 1;
+    const chunks: BatchPiece[] = [];
+    vehicleDebris(radius).forEach((b, i) => this.debris(at, fire ? (i ? '#7d3d22' : '#4d443c') : i ? '#6b2a12' : '#26221f', b.size, b.count, b.speed, near, fire ? chunks : undefined));
+    const cold = chunks.map((c) => [c.color[0], c.color[1], c.color[2]] as const);
+    const glowing = calm ? 0.5 : 1;
+    const cool = (f: number): void => {
+      const hot = glowing * Math.max(0, 1 - f / 0.9);
+      chunks.forEach((c, i) => CHUNK_HOT.forEach((h, k) => (c.color[k] = cold[i]![k]! + (h - cold[i]![k]!) * hot * (0.45 + 0.55 * ((i * 7) % 5) / 4))));
+    };
+    cool(0);
+    this.effects.push({ mesh: ring, born: now, ttl: 480, update: (f) => (grow(f, radius, strength), cool(f)) });
     for (let i = 0; i < 10; i++) {
       const p = { x: at.x + (Math.random() - 0.5) * radius, y: at.y + Math.random() * radius * 0.6, z: at.z + (Math.random() - 0.5) * radius };
-      this.impacts.puff(p, i % 3 ? '#1b1917' : '#3a3633', radius * (0.5 + Math.random() * 0.4), 2.2 + Math.random() * 1.5, 1.6 + Math.random());
+      const size = radius * (0.5 + Math.random() * 0.4);
+      const life = 2.2 + Math.random() * 1.5;
+      const rise = 1.6 + Math.random();
+      // Soft smoke, once the fire's first tenth of a second is over, thinner beside you.
+      if (fire) this.impacts.smoke(p, i % 3 ? '#3a3633' : '#55504b', size, life, rise, { wait: 0.1 + i * 0.012, eyeTo });
+      else this.impacts.puff(p, i % 3 ? '#1b1917' : '#3a3633', size, life, rise);
     }
   }
 
@@ -7927,7 +7950,7 @@ export class GameView {
   }
 
   /** Chunks flying out of a broken crate, barrel or wall: real little bodies that bounce and settle (falls back to a canned arc without physics). */
-  debris(at: Vec3, color: string, size: number, count = 10, speed = 1): void {
+  debris(at: Vec3, color: string, size: number, count = 10, speed = 1, scale = 1, made?: BatchPiece[]): void {
     // While the frame governor cuts, a far burst throws fewer chunks that lie a shorter time (frameGovernor.ts
     // governedDebris; near ones as ever). Cosmetic bodies: nothing the game plays by reads them.
     const share = governedDebris(this.nearEye(at), at);
@@ -7935,8 +7958,9 @@ export class GameView {
     const life = share < 1 ? Math.max(1.5, DEBRIS_LIFE * share) : undefined;
     const views = this.farChunks && this.physics ? this.chunkViews() : null;
     for (const c of debrisBurst(at, size, count, speed)) {
-      const s = c.size;
+      const s = c.size * scale;
       const chunk = this.debrisChunk(color, s);
+      made?.push(chunk);
       const v = new Vector3(c.vel.x, c.vel.y, c.vel.z);
       const spin = new Vector3(c.spin.x, c.spin.y, c.spin.z);
       if (views && chunkPixels(c.start, s, views) < FAR_CHUNK_PIXELS) {

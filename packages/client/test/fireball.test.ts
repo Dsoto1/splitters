@@ -65,12 +65,23 @@ describe("a vehicle's blast", () => {
   });
 
   it('is built while the match loads, not by the first wreck', () => {
-    const { vfx, core } = world();
+    const { vfx, materials, core } = world();
     expect(fireballColors(vehicle.pack, vehicle.effect)).toEqual(vehicle.colors);
     const end = vfx.warm(vehicle.pack, vehicle.effect, true);
     expect(core().sort()).toEqual(['gv_explosion_core', 'gv_explosion_fireball']);
+    expect([...materials.values()].map((m) => (m.shaderPath as { fragment: string }).fragment)).toContain('gv_smoke_trail_soft');
     end!();
     expect(vfx.count).toBe(0);
+  });
+
+  it('has its embers trail their smoke: none stands on the spot in a grey clump', () => {
+    const { vfx, materials } = world();
+    blast(vfx, vehicle);
+    const p = (vfx as unknown as { playing: { emitters: Map<string, { sub?: { emitter: unknown } }>; started: Set<string> }[] }).playing[0]!;
+    expect(p.emitters.get('Bits')!.sub?.emitter).toBe(p.emitters.get('BitsTrail'));
+    expect(p.started.has('BitsTrail')).toBe(false);
+    const trail = [...materials].find(([k]) => k.includes('/BitsTrail'))![1];
+    expect((trail.shaderPath as { fragment: string }).fragment).toBe('gv_smoke_trail_soft');
   });
 
   it('has no plain glowing balls over it, and has them where the pack does not play', () => {
@@ -82,10 +93,11 @@ describe("a vehicle's blast", () => {
         effects: [] as { mesh: { name: string } }[],
         blastFx: () => played,
         blastStrength: () => 1,
+        nearEye: () => ({ x: 0, y: 1.6, z: 5 }),
         debris: nothing,
         blastMarks: { blast: nothing },
         flashLights: { blast: nothing },
-        impacts: { sparkBurst: nothing, puff: nothing },
+        impacts: { sparkBurst: nothing, puff: nothing, smoke: nothing },
       };
       GameView.prototype.vehicleExplosion.call(view as unknown as GameView, { x: 0, y: 0, z: 0 }, 5);
       return view.effects.map((e) => e.mesh.name).filter((n) => n !== 'boomRing');

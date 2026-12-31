@@ -98,6 +98,13 @@ export function patchesNow(waiting: number): number {
   return Math.ceil(waiting / 6);
 }
 
+/** How a blast went off. `dust`: puffs of what it struck drawn this way, not the host's (a vehicle's: soft). */
+export interface BlastHow {
+  incendiary: boolean;
+  airborne?: boolean;
+  dust?: (at: V3, color: string, size: number) => void;
+}
+
 /** One machine's blast marks (the view makes one). */
 export class BlastMarks {
   private n = 0;
@@ -127,7 +134,7 @@ export class BlastMarks {
     this.patches.length = 0;
   }
 
-  blast(at: V3, radius: number, o: { incendiary: boolean; airborne?: boolean }): void {
+  blast(at: V3, radius: number, o: BlastHow): void {
     const t0 = performance.now();
     this.lay(at, radius, o);
     const ms = performance.now() - t0;
@@ -136,7 +143,7 @@ export class BlastMarks {
     this.stats.maxMs = Math.max(this.stats.maxMs, ms);
   }
 
-  private lay(at: V3, radius: number, o: { incendiary: boolean; airborne?: boolean }): void {
+  private lay(at: V3, radius: number, o: BlastHow): void {
     const h = this.host;
     const key = `blast${++this.n}`;
     const seed = Math.floor(Math.abs(at.x * 91.3 + at.z * 37.9 + at.y * 5.1) * 100) % 100000;
@@ -198,7 +205,7 @@ export class BlastMarks {
         for (let i = 0; i < db.dust; i++) {
           const a = rnd() * Math.PI * 2;
           const r = radius * 0.4 * rnd();
-          h.puff({ x: ground.x + Math.sin(a) * r, y: ground.y + 0.3, z: ground.z + Math.cos(a) * r }, dust, 0.8 + rnd() * radius * 0.3);
+          (o.dust ?? h.puff)({ x: ground.x + Math.sin(a) * r, y: ground.y + 0.3, z: ground.z + Math.cos(a) * r }, dust, 0.8 + rnd() * radius * 0.3);
         }
       }
     }

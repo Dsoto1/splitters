@@ -159,7 +159,12 @@ interface Puff {
   drift?: Vector3;
   /** A soft picture turned to the camera (smoke), not a ball. */
   soft?: boolean;
+  /** How far the nearest eye is from a place: the puff thins out close to it. */
+  eyeTo?: (at: Vector3) => number;
 }
+
+/** A soft puff thins out near an eye (`Puff.eyeTo`): its least cover, and between which distances (m) from its middle. */
+const PUFF_NEAR = { least: 0.2, from: 2, to: 7 };
 
 /**
  * Drawn-only shot feedback: each round is a bright streak that flies from
@@ -721,7 +726,7 @@ export class ImpactVisuals {
    * (smokePuff.ts) instead of a ball. It rises past the crew's own camera, where a ball showed as a see-through octagon
    * filling the sky (SEAT-SMOKE-BALLS, 2026-12-23).
    */
-  smoke(at: Vec3, hex: string, size: number, life: number, rise: number): void {
+  smoke(at: Vec3, hex: string, size: number, life: number, rise: number, o: { /** Seconds before it shows. */ wait?: number; eyeTo?: (at: Vector3) => number } = {}): void {
     if (this.puffs.length >= MAX_PUFFS) return;
     const mat = this.smokeMaterial(hex);
     // Unlit, as bright as the map's light now (a running day), as the smoke grenade's cloud is.
@@ -733,7 +738,7 @@ export class ImpactVisuals {
     mesh.position.set(at.x, at.y, at.z);
     mesh.scaling.setAll(across * 0.3);
     mesh.visibility = 0;
-    this.puffs.push({ mesh, age: 0, life, grow: across, rise, base: across * 0.3, soft: true });
+    this.puffs.push({ mesh, age: -(o.wait ?? 0), life, grow: across, rise, base: across * 0.3, soft: true, ...(o.eyeTo ? { eyeTo: o.eyeTo } : {}) });
   }
 
   private smokeMaterial(hex: string): StandardMaterial {
@@ -923,6 +928,10 @@ export class ImpactVisuals {
     for (let i = 0; i < puffs.length; i++) {
       const p = puffs[i]!;
       p.age += dt;
+      if (p.age < 0) {
+        puffs[kept++] = p;
+        continue;
+      }
       const f = p.age / p.life;
       p.mesh.scaling.setAll((p.base ?? 0.05) + p.grow * f);
       if (p.rise) p.mesh.position.y += p.rise * dt;
@@ -932,6 +941,7 @@ export class ImpactVisuals {
       }
       // (Smoke comes up over its first tenth: a card appearing whole beside the crew's camera popped.)
       p.mesh.visibility = Math.max(0, 1 - f) * (p.soft ? Math.min(1, f * 10) : 1);
+      if (p.eyeTo) p.mesh.visibility *= PUFF_NEAR.least + (1 - PUFF_NEAR.least) * Math.min(1, Math.max(0, (p.eyeTo(p.mesh.position) - PUFF_NEAR.from) / (PUFF_NEAR.to - PUFF_NEAR.from)));
       if (f < 1) puffs[kept++] = p;
       else (p.soft ? this.smokePool : this.puffPool).give(p.mesh);
     }

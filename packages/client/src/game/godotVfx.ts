@@ -1845,6 +1845,21 @@ PORTS.explosion_fireball = {
       outColor = mix(smoke, fire, smoothstep(0.04, 0.26, heat));`,
 };
 
+/** The embers' smoke trails of the same blast: as `smoke_trail`, but thin and soft where the pack's are cut out in one flat grey. */
+PORTS.smoke_trail_soft = {
+  uniforms: { tertiary_color: [0.13, 0.13, 0.13] },
+  samplers: ['noise_texture'],
+  near: true,
+  blend: 'mix',
+  lit: true,
+  billboardUniform: true,
+  fragment: `
+      float radius = length(vUV * 2.0 - 1.0);
+      float noise = texture2D(noise_texture, vUV * 0.5 + vColor.r).r;
+      outAlpha = 0.45 * vColor.a * smoothstep(0.0, 0.7, 1.0 - radius) * (0.4 + 0.8 * noise);
+      outColor = u_tertiary_color * SMOKE_LIFT * (u_ambient + u_sunColor * 0.6);`,
+};
+
 const VERTEX = `
 precision highp float;
 attribute vec3 position;
@@ -2041,11 +2056,14 @@ function setFrame(m: ShaderMaterial, w: FrameWay): void {
   framed.set(m, w.version);
 }
 
+/** What a blast drawn as a ball of fire (`FxColors.fireball`) draws the pack's pieces with. */
+const FIREBALL_PORTS: Record<string, string> = { explosion_core: 'explosion_fireball', smoke_trail: 'smoke_trail_soft' };
+
 /** Uniform values from the Godot material (and the effect root's shared colours), falling back to the shader's defaults. */
 function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefined, billboardAlign: boolean, key: string, cache: Map<string, ShaderMaterial>, gain = 1, tint?: string, colors?: FxColors): ShaderMaterial | null {
   const packs = portName(set, String((mat.shader as Json | undefined)?.shader ?? ''));
   if (!packs) return null;
-  const portKey = colors?.fireball && packs === 'explosion_core' ? 'explosion_fireball' : packs;
+  const portKey = (colors?.fireball && FIREBALL_PORTS[packs]) || packs;
   const port = PORTS[portKey]!;
   const shaderName = shaderId(portKey);
   const hit = cache.get(key);
@@ -2073,9 +2091,10 @@ function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefine
   const tinted = tint ? hexColor(tint) : null;
   const param = (k: string): unknown => {
     // An effect's own colours put in place of the pack's (content/vfx.json `colors`).
+    if (colors?.fireball && k === 'primary_color' && portKey === 'explosion_bits') return { '@Color': hexColor('#ffb03c') };
     if (colors && k === 'primary_color') return { '@Color': hexColor(colors.primary) };
     if (colors && k === 'secondary_color') return { '@Color': hexColor(colors.secondary) };
-    // (The embers thrown out of a ball of fire glow as it does: darker, two of them before it looked like eyes.)
+    // (The embers thrown out of a ball of fire glow yellow as its middle does: darker, two of them before it looked like eyes.)
     if (colors && k === 'emission') return colors.fireball && portKey === 'explosion_bits' ? colors.emission * 3 : colors.emission;
     // A tint (content/vfx.json `tint`) takes the effect's own colour: the secondary (and tertiary) one its controller sets.
     if (tinted && (k === 'secondary_color' || k === 'tertiary_color')) return { '@Color': tinted };
@@ -3137,7 +3156,14 @@ export class GodotVfx {
       return stretch !== 1 ? m.multiply(Matrix.Scaling(1, stretch, 1)) : m;
     };
     // Sub-emitter targets first, so their parents can find them.
-    const subTargets = new Set(fx.nodes.map((n) => n.sub_emitter).filter((s): s is string => typeof s === 'string').map((s) => s.replace(/^\.\.\//, '')));
+    // (The packs' data has a node's path as {'@NodePath': [path]}, which was never read: every blast's embers fly without
+    // the smoke they should trail, and it stands on the blast's own spot as a grey clump. Read for a ball of fire only, so
+    // far: it changes how each of the others looks.)
+    const subOf = (n: Json): string | null => {
+      const path = typeof n.sub_emitter === 'string' ? n.sub_emitter : opts.colors?.fireball ? (n.sub_emitter as { '@NodePath'?: string[] } | undefined)?.['@NodePath']?.[0] : undefined;
+      return path ? path.replace(/^\.\.\//, '') : null;
+    };
+    const subTargets = new Set(fx.nodes.map(subOf).filter((s): s is string => !!s));
     // A far explosion's particles: fewer and larger (frameGovernor.ts farBlastShare), decided as it starts. A sub-emitter's
     // particles follow their parent's count, so they are only drawn larger, as their parent's are.
     const blast = !loop && !!opts.blast && this.farBlast;
@@ -3145,7 +3171,7 @@ export class GodotVfx {
     const share = cam ? farBlastShare(Vector3.Distance(cam, at)) : 1;
     if (share < 1) this.farBlasts++;
     const farOf = (node: Json) => farBlastAmount(Math.max(1, Math.min(256, num(node.amount, 8))), share);
-    const parentOf = (name: string) => fx.nodes.find((n) => typeof n.sub_emitter === 'string' && n.sub_emitter.replace(/^\.\.\//, '') === name);
+    const parentOf = (name: string) => fx.nodes.find((n) => subOf(n) === name);
     const order = [...fx.nodes].sort((a, b) => Number(subTargets.has(String(b.name))) - Number(subTargets.has(String(a.name))));
     for (const packNode of order) {
       const name = String(packNode.name);
@@ -3162,7 +3188,7 @@ export class GodotVfx {
         const material = materialFor(this.scene, matSpec, fx.root, fx.set, align, `${pack}/${effect}/${name}${tk}`, this.materials, 1, opts.tint, opts.colors);
         if (!material) continue;
         if (slow < 1) this.slowed.set(material, slow);
-        const subName = typeof node.sub_emitter === 'string' ? node.sub_emitter.replace(/^\.\.\//, '') : null;
+        const subName = subOf(node);
         const target = subName ? emitters.get(subName) : undefined;
         const freq = num((node.process_material as Json | undefined)?.sub_emitter_frequency, 4);
         // Lasting effects on low graphics put out fewer particles (each a quad or a tube to fill).
@@ -3457,9 +3483,9 @@ export class GodotVfx {
   warm(pack: string, effect: string, draw = false): (() => void) | null {
     const p = this.begin(pack, effect, new Vector3(0, -10000, 0), {}, false);
     if (!p) return null;
-    // (A blast somewhere played with a ball of fire for its core: that core too, whose shader is its own.)
+    // (A blast somewhere played with a ball of fire for its core: that core too, and the embers' trails, whose shaders are their own.)
     const colors = fireballColors(pack, effect);
-    const core = colors && this.begin(pack, effect, new Vector3(0, -10000, 0), { colors, only: ['Core'] }, false);
+    const core = colors && this.begin(pack, effect, new Vector3(0, -10000, 0), { colors, only: ['Core', 'Bits', 'BitsTrail'] }, false);
     const end = () => {
       for (const one of [p, core]) {
         const i = one ? this.playing.indexOf(one) : -1;
