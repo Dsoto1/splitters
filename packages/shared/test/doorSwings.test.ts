@@ -9,7 +9,9 @@ import { buildMapGeometry, doorHeight, doorMotion, doorWidth, leafBox, loadMap, 
  */
 type Door = Extract<MapEntity, { kind: 'door' }>;
 const CLEAR = 0.06;
-const map = loadMap(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8')).map;
+const loaded = loadMap(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8'));
+if (!loaded.ok) throw new Error('the map does not load');
+const { map } = loaded;
 const boxes = [...buildMapGeometry(map), ...propBoxes(map, true)].map((b) => {
   const yaw = b.yaw ?? 0;
   return { id: b.sourceId ?? '', low: b.min[1], high: b.max[1], x: (b.min[0] + b.max[0]) / 2, z: (b.min[2] + b.max[2]) / 2, a: (b.max[0] - b.min[0]) / 2, b: (b.max[2] - b.min[2]) / 2, c: Math.cos(yaw), s: Math.sin(yaw) };
