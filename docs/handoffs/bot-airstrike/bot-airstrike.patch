@@ -1,0 +1,196 @@
+From 7b00e5ee0f4f8a79c99ce2d83aa1a6b45d33146b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 10:01:30 +0000
+Subject: [PATCH] Bots call in an earned airstrike when an enemy is in reach,
+ instead of holding it until they fall
+
+By the grenades' rule the airstrike was always the last one, kept for being pinned behind cover. It has a rule of its own now (brain.ts considerAirstrike): an enemy seen, or seen within 5 s, 12 to 23 m off, under open sky, no bomb by a teammate or on the thrower, who backs off while the flare burns.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
+---
+ CHANGELOG.md                              |  1 +
+ docs/BOTS.md                              |  6 ++
+ packages/shared/src/bots/brain.ts         | 38 +++++++++++
+ packages/shared/test/botAirstrike.test.ts | 77 +++++++++++++++++++++++
+ 4 files changed, 122 insertions(+)
+ create mode 100644 packages/shared/test/botAirstrike.test.ts
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 309a2c6bb7..aa466bcefe 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
+ 
+ ## Unreleased
+ - A server's admin is no longer offered a time limit for Fort Wars, which plays to its score.
++- Bots call in an airstrike they have earned when an enemy is in reach, instead of holding it until they fall, and stay clear of its bombs.
+ - Classes: a cloaked Shade with an airstrike in hand can uncloak with G again; the next press calls the airstrike. An airstrike that arrives just as you press G for your ability is no longer thrown by that press.
+ - Bots no longer stand under a thrown spear or disc stuck too high in a wall to reach, or walk to one they have no use for.
+ - Classes: a Mechanic, Medic or Shade leaves grenades and mines for teammates (G is their ability, so they could never throw them), and an airstrike from a kill streak can now be called in with G before the ability is back.
+diff --git a/docs/BOTS.md b/docs/BOTS.md
+index 50c9220a3a..e9dcd71b8b 100644
+--- a/docs/BOTS.md
++++ b/docs/BOTS.md
+@@ -1615,6 +1615,12 @@ goes the long way round, through a waypoint halfway along and 12 m off to one si
+ fire (not a hill keeper: it keeps to its goal). A bot with a grenade lobs one at a fresh fired spot 7 to 24 m away that is out of its sight
+ (`considerGrenade`).
+ 
++**An airstrike has a rule of its own** (`considerAirstrike`). A kill streak gives one, so by the grenades' rule it was
++always "the last one", kept for being pinned behind cover, and most bots died with it in hand. A bot now calls it in as
++soon as an enemy it sees, or saw within 5 s, is 12 to 23 m off: the marker at most 14 m out, the line of bombs reaching
++on to them. Not under a roof, not where a bomb would fall by a teammate (friendly fire on or off), not where the
++nearest would fall on itself; it then backs off while the flare burns.
++
+ **The noticed cue** (client, `game/noticedCue.ts`; Options → HUD → Noticed cue, on by default): a small calm eye at the
+ screen's edge toward the one or two hostile bots whose meter on you is filling. The eye opens as the meter fills. The
+ host sends them only in the player's own private state (`me.nb`, in tenths, at most two; docs/MULTIPLAYER_PROTOCOL.md).
+diff --git a/packages/shared/src/bots/brain.ts b/packages/shared/src/bots/brain.ts
+index 751d333ad4..395f5ffd18 100644
+--- a/packages/shared/src/bots/brain.ts
++++ b/packages/shared/src/bots/brain.ts
+@@ -982,6 +982,8 @@ const BLOCKED_HOLD = 3;
+ const ALLY_LINE_RADIUS = 0.7;
+ const ALLY_LINE_SPREAD = 0.02;
+ const ALLY_BLAST_PAD = 0.8;
++/** How far off a bot marks an airstrike at most (m): about as far as the flare carries on the level (considerAirstrike). */
++const STRIKE_THROW = 14;
+ /** Suppression: fire at the spot an enemy went out of sight for this long (s), only while the rounds reach it. */
+ const SUPPRESS_SECONDS = 1.5;
+ /** Support (weaponRole.ts): keeps firing on where an enemy went out of sight this long (s), its lane held. */
+@@ -5864,6 +5866,7 @@ export class BotBrain {
+     const eye = ownEye(me);
+     // A walker (the sheep) goes its own way: thrown short, it waddles the rest of the way to them.
+     const walking = THROWABLE_DEFS[view.throwable].projectile;
++    if (walking.airstrike) return this.considerAirstrike(view, target, eye, walking, walking.airstrike);
+     if (walking.walker) return this.considerWalker(view, target, eye, walking);
+     let at: Vec3 | null = null;
+     if (!target && this.lastKnown && tick - this.lastKnown.tick > TICK_RATE * 0.6 && tick - this.lastKnown.tick < TICK_RATE * 5) {
+@@ -5912,6 +5915,41 @@ export class BotBrain {
+     this.throwPlan = { yaw: sol.yaw, pitch: sol.pitch, until: tick + TICK_RATE };
+   }
+ 
++  /**
++   * An airstrike (a kill streak's; one is all there ever is, so it is never kept as "the last one"): called on an enemy
++   * in sight, or seen a moment ago, as soon as one is far enough off. Its bombs fall in a line along the throw, so the
++   * marker may lie short of them (its throw carries some 14 m). Only under open sky, with the nearest bomb clear of
++   * itself and none by a teammate, whatever friendly fire says. Then it backs off while the flare burns: on its way on, it
++   * walked into its own bombs (three strikes in ten).
++   */
++  private considerAirstrike(view: BotWorldView, target: CombatantView | undefined, eye: Vec3, spec: ProjectileSpec, strike: NonNullable<ProjectileSpec['airstrike']>): void {
++    const tick = view.tick;
++    const me = view.self;
++    const goal = target?.pos ?? (this.lastKnown && tick - this.lastKnown.tick < TICK_RATE * 5 ? this.lastKnown.pos : null);
++    if (!goal) return;
++    const half = ((strike.count - 1) / 2) * strike.spacing;
++    const blast = strike.bomb.splashRadius;
++    const clear = half + blast + 0.5;
++    const d = horizontalDistance(me.pos, goal);
++    if (d < clear || d > STRIKE_THROW + half + blast / 2) return;
++    const k = Math.min(1, STRIKE_THROW / d);
++    const at = { x: me.pos.x + (goal.x - me.pos.x) * k, y: goal.y, z: me.pos.z + (goal.z - me.pos.z) * k };
++    const sol = solveThrow(view.physics, eye, at, spec);
++    const from = sol?.impact;
++    const [fx, fz] = [(goal.x - me.pos.x) / d, (goal.z - me.pos.z) / d];
++    const bombs = Array.from({ length: strike.count }, (_, i) => i * strike.spacing - half);
++    if (
++      !from ||
++      horizontalDistance(from, me.pos) < clear ||
++      !view.physics.lineOfSight({ x: from.x, y: from.y + 1, z: from.z }, { x: from.x, y: from.y + strike.height, z: from.z }) ||
++      bombs.some((o) => this.allyNear(view, from.x + fx * o, from.y, from.z + fz * o, blast + ALLY_BLAST_PAD))
++    ) {
++      this.nextThrow = tick + TICK_RATE / 2;
++      return;
++    }
++    this.throwPlan = { yaw: sol.yaw, pitch: sol.pitch, until: tick + TICK_RATE, clear: from, fuse: spec.fuseSeconds };
++  }
++
+   /**
+    * A walker (the sheep: it lands, waddles on the way it was thrown, hops over low things and goes off on the first
+    * enemy it meets) at an enemy in sight, or seen a moment ago, 6-20 m off across open ground: thrown short along the
+diff --git a/packages/shared/test/botAirstrike.test.ts b/packages/shared/test/botAirstrike.test.ts
+new file mode 100644
+index 0000000000..5a89432619
+--- /dev/null
++++ b/packages/shared/test/botAirstrike.test.ts
+@@ -0,0 +1,77 @@
++import { beforeAll, describe, expect, it } from 'vitest';
++import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, DEFAULT_RULES, initPhysics, type GameEvent, type MapDocument } from '../src/index.ts';
++import { Match, initNavigation } from '../src/match.ts';
++import { makeMap } from './helpers.ts';
++
++/**
++ * When a bot calls in the airstrike a kill streak gave it (brain.ts considerAirstrike). It was held as any "last grenade" is:
++ * for being pinned behind cover, so most died with it in hand (BOT-AIRSTRIKE-LATE).
++ */
++beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
++
++/** A bot at x 4 in a yard 56 m long (`roof`: a slab over all of it), an enemy standing `d` m ahead of it, a teammate `mate` m ahead. */
++function scene(d: number, o: { mate?: number; roof?: boolean } = {}) {
++  const tiles = [];
++  for (let x = 0; x < 7; x++) for (let y = 0; y < 2; y++) tiles.push({ id: `t${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
++  const map = makeMap(tiles, [[2, 0, 4], [44, 0, 4]]);
++  if (o.roof) map.entities.push({ id: 'roof', kind: 'block', name: 'Roof', position: [28, 6, 8], size: [56, 0.4, 16], yaw: 0, material: 'core.pbr_limestone', tint: null, behaviour: 'solid' } as unknown as MapDocument['entities'][number]);
++  const match = new Match(map, { ...DEFAULT_RULES['core.tdm'], teamSizes: [3, 3] }, 5);
++  const a = match.addHuman('a')!;
++  const b = match.addHuman('b')!;
++  const bot = match.addBot('bot', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal)!;
++  const [mate, foe] = a.faction === bot.faction ? [a, b] : [b, a];
++  expect([mate.faction === bot.faction, foe.faction === bot.faction]).toEqual([true, false]);
++  const stand = (c: typeof a, x: number, z = 4) => (c.move = { ...c.move, pos: { x, y: 0, z }, velY: 0, grounded: true });
++  /** Up to `ticks`, everyone where they stand, until the bot has thrown; then what comes, the bot free to move. */
++  const play = (ticks: number) => {
++    const events: GameEvent[] = [];
++    let thrown: number | null = null;
++    let seen: number | null = null;
++    const brain = bot.bot as unknown as { yaw: number; state: string };
++    for (let t = 0; t < ticks; t++) {
++      if (thrown === null) stand(bot, 4), (bot.health = bot.maxHealth);
++      // (Facing them until it has seen them: how long it looks about first is not the matter here.)
++      if (seen === null) brain.yaw = Math.PI / 2;
++      stand(foe, 4 + d);
++      foe.health = foe.maxHealth;
++      stand(mate, o.mate === undefined ? 1 : 4 + o.mate, o.mate === undefined ? 12 : 4);
++      const ev = match.step();
++      events.push(...ev);
++      if (seen === null && brain.state === 'engage') seen = t;
++      if (thrown === null && ev.some((e) => e.e === 'throw' && e.s === bot.slot)) thrown = t;
++    }
++    return { seen, thrown, events };
++  };
++  bot.throwable = { kind: 'airstrike', count: 1 };
++  return { match, bot, foe, mate, play };
++}
++
++describe("a bot's airstrike", () => {
++  it('is called on an enemy it sees far enough off, at once, and falls on them and not on itself', () => {
++    const s = scene(16);
++    const hurt = new Map<number, number>();
++    const m = s.match as unknown as { damage: (v: { slot: number }, n: number, k: unknown, w: string) => void };
++    const damage = m.damage.bind(s.match);
++    m.damage = (v, n, k, w) => (/airstrike/.test(w) && hurt.set(v.slot, (hurt.get(v.slot) ?? 0) + n), damage(v, n, k, w));
++    const { seen, thrown, events } = s.play(60 * 10);
++    expect([seen, thrown]).toEqual([expect.any(Number), expect.any(Number)]);
++    expect(thrown! - seen!).toBeLessThan(60 * 2);
++    expect(events.some((e) => e.e === 'msg' && e.text === 'Airstrike inbound!')).toBe(true);
++    expect(hurt.get(s.foe.slot)).toBeGreaterThan(0);
++    expect(hurt.has(s.bot.slot)).toBe(false);
++  });
++
++  it.each([
++    ['an enemy so near that a bomb would fall on itself', 8, {}],
++    ['an enemy out of its reach', 36, {}],
++    ['a teammate stands where the bombs would fall', 16, { mate: 14 }],
++    ['a roof over them', 16, { roof: true }],
++  ] as const)('is kept: %s', (_why, d, o) => {
++    const s = scene(d, o);
++    const { seen, thrown } = s.play(60 * 8);
++    expect(thrown).toBeNull();
++    expect(seen).not.toBeNull();
++    expect(seen!).toBeLessThan(60 * 5);
++    expect(s.bot.throwable).toEqual({ kind: 'airstrike', count: 1 });
++  });
++});
+-- 
+2.43.0
+

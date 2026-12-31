@@ -1,0 +1,71 @@
+import { readFileSync } from 'node:fs';
+import { BOT_DIFFICULTIES, ProfileDealer, STREAK_REWARDS, TICK_RATE, initPhysics, loadMap, normalizeSetup, playableModes, rulesFromSetup } from '../../packages/shared/src/index.ts';
+import { Match, initNavigation } from '../../packages/shared/src/match.ts';
+import { readPropMesh } from '../../packages/server/src/propMeshes.ts';
+await Promise.all([initPhysics(), initNavigation()]);
+type Any = any;
+(globalThis as Any).__oldStrike = process.env.OLD === '1';
+// map seeds minutes classes(1/0) kills-for-an-airstrike ff
+const [mapId, seedList, minutes, cls, need, ff] = process.argv.slice(2);
+if (Number(need) !== 9) { (STREAK_REWARDS as Any)[0].kills = 99; (STREAK_REWARDS as Any)[1].kills = 98; (STREAK_REWARDS as Any)[2].kills = 97; (STREAK_REWARDS as Any)[3].kills = Number(need); }
+const map = (loadMap(readFileSync(new URL(`../../maps/${mapId}.json`, import.meta.url), 'utf8')) as Any).map;
+const h2 = (a: Any, b: Any) => Math.hypot(a.x - b.x, a.z - b.z);
+for (const seed of seedList!.split(',').map(Number)) {
+  const { rules, fill } = rulesFromSetup(normalizeSetup({ map: mapId, mode: 'core.tdm', bots: 15, scoreAuto: true, timeAuto: true }, playableModes(map))!, map);
+  Object.assign(rules, { classes: cls === '1', scoreLimit: 9999, timeLimitSeconds: 9999, ...(ff === '1' ? { friendlyFire: 'on' } : {}) });
+  const match = new Match(map, rules, seed, { propMeshes: readPropMesh }) as Any;
+  const dealer = new ProfileDealer(seed);
+  for (let i = 0; i < fill; i++) match.addBot(`bot${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true);
+  const s: Any = { map: mapId, seed, cls, need, kills: 0, earned: 0, heldSec: 0, thrown: 0, lost: 0, waits: [], enemies: 0, allies: 0, self: 0, dmg: 0, strikeKills: 0, strikesHit: 0, why: {} };
+  const at = (n: number) => match.combatants().find((c: Any) => c.slot === n);
+  const damage = match.damage;
+  let strikes: Any[] = [];
+  match.damage = function (v: Any, amount: number, k: Any, w: string, ...rest: Any[]) {
+    const from = k ?? null;
+    if (/airstrike/.test(String(w)) && amount > 0 && v.alive) {
+      const st = strikes.filter((x) => x.slot === from?.slot).at(-1);
+      const kind = v === from ? 'self' : v.faction === from?.faction ? 'allies' : 'enemies';
+      if (st && !st.hit.has(v.slot)) { st.hit.add(v.slot); s[kind]++; if (kind === 'enemies' && !st.any) { st.any = true; s.strikesHit++; } }
+      if (kind === 'enemies') s.dmg += Math.min(amount, v.health);
+    }
+    return damage.call(this, v, amount, k, w, ...rest);
+  };
+  (globalThis as Any).__sw = (k: string) => (s.ref[k] = (s.ref[k] ?? 0) + 1);
+  s.ref = {};
+  const proto = Object.getPrototypeOf(match.combatants()[0].bot);
+  const add = (k: string) => (s.why[k] = (s.why[k] ?? 0) + 1);
+  if (!proto.__was) proto.__was = proto.considerGrenade;
+  proto.considerGrenade = function (view: Any, target: Any) {
+    const plan = this.throwPlan;
+    proto.__was.call(this, view, target);
+    if (view.throwable !== 'airstrike') return;
+    if (this.throwPlan && !plan) return void add('PLANNED');
+    if (plan) return void add('lining up');
+    if (view.tick < this.nextThrow) return void add('waits after a throw or a refusal');
+    const me = view.self, tick = view.tick;
+    if (target) {
+      if (this.targetMount?.kind === 'vehicle') return void add('sees: a vehicle');
+      if (this.cover && this.peekPhase === 'hide') { const d = h2(me.pos, target.pos); return void add(d > 9 && d < 22 ? 'sees: hiding, in range, dice' : 'sees: hiding, out of range'); }
+      return void add('sees an enemy, not hiding behind cover');
+    }
+    const lk = this.lastKnown && tick - this.lastKnown.tick > 36 && tick - this.lastKnown.tick < 300 ? h2(me.pos, this.lastKnown.pos) : 0;
+    const spot = (lk > 7 && lk < 24) || (this.heard && tick - this.heard.tick < 360 && this.pie && h2(me.pos, this.heard.pos) > 5.5 && h2(me.pos, this.heard.pos) < 22);
+    add(spot ? 'none in sight, a spot in range: "the last one is kept"' : lk >= 24 ? 'none in sight, last seen too far' : 'none in sight, no spot');
+  };
+  const had = new Map<number, number>();
+  for (let t = 0; t < Number(minutes) * 60 * TICK_RATE; t++) {
+    const ev = match.step() as Any[];
+    for (const e of ev) {
+      if (e.e === 'kill') { s.kills++; if (/airstrike/.test(e.weapon)) s.strikeKills++; }
+      if (e.e === 'streak' && e.r === 3) s.earned++;
+      if (e.e === 'throw' && had.has(e.s) && !at(e.s)?.throwable) { s.thrown++; s.waits.push(Math.round((match.tick - had.get(e.s)!) / 6) / 10); had.delete(e.s); strikes.push({ slot: e.s, hit: new Set(), t: match.tick }); }
+    }
+    for (const c of match.combatants()) {
+      const has = c.alive && c.throwable?.kind === 'airstrike';
+      if (has) { s.heldSec++; if (!had.has(c.slot)) had.set(c.slot, match.tick); }
+      else if (had.has(c.slot)) { s.lost++; had.delete(c.slot); }
+    }
+  }
+  s.heldSec = Math.round(s.heldSec / TICK_RATE); s.dmg = Math.round(s.dmg); s.stillHeld = had.size;
+  console.log(JSON.stringify(s));
+}
