@@ -16611,6 +16611,22 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   await frames(45);
   const empHalos = await page.evaluate(() => (window.__cs.view.scene.onBeforeRenderObservable.remove(window.__empWarm), window.__cs.view.empFx.counts.halos));
   check(pulsed === 1 && empHalos > 0, `the EMP: one burst, a halo and the ring at a muzzle (${pulsed}, ${empHalos})`);
+  // 10. A sniper's glint (scopeGlint.ts): a scope 40 m ahead turned onto you (nearer than 18 m none shows; a wall between hides it and is drawn over it all the same), among those the match names each
+  // frame, drawn as play draws it (it counts when its square is drawn); then lowered, and it fades by itself.
+  const glint = await page.evaluate(([x, y, z, yaw, d]) => {
+    const g = window.__cs.view.glints;
+    const st = (window.__glintWarm = { draws: 0, hooked: false, update: g.update });
+    g.update = function (dt, viewer, fov, sources) {
+      st.update.call(g, dt, viewer, fov, [...sources, { slot: 9999, eye: { x: x + Math.sin(yaw) * d, y, z: z + Math.cos(yaw) * d }, yaw: yaw + Math.PI, pitch: 0 }]);
+      const mesh = window.__cs.view.scene.getMeshByName('scopeGlint_9999');
+      if (mesh && !st.hooked) (st.hooked = true), mesh.onBeforeDrawObservable.add(() => st.draws++);
+    };
+    return g.shown.count;
+  }, [aim.eye.x, aim.eye.y, aim.eye.z, aim.yaw, 40]);
+  const glinted = await pageUntil(() => window.__glintWarm.draws > 3)();
+  await frames(20);
+  const glintDraws = await page.evaluate(() => ((window.__cs.view.glints.update = window.__glintWarm.update), window.__glintWarm.draws));
+  check(glint === 0 && glinted, `a sniper's glint shows, none before it (${glint} before, ${glintDraws} draws)`);
   check(holes > 0 && down && smoke && arcs > 0, `the fight happened: holes in the wall, the bot down, a smoke cloud, an arc beam (${JSON.stringify({ holes, down, smoke, arcs })})`);
   const made = await page.evaluate(() => window.__warmTap.made);
   const name = (r) => `${r.shaders} for ${r.users.slice(0, 2).join(', ') || '?'}`;

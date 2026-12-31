@@ -1039,7 +1039,7 @@ const LAST_LIFE_HURT = 1.5;
 const LAST_LIFE_HURT_MOST = 70;
 const LAST_LIFE_BERSERK = 25;
 /** Doors by hand (BotBrain.handDoorAhead): how far along its way it looks for one, how near its hand must be (m), how much of its body counts, and how soon it presses again. */
-const HAND_AHEAD = 3;
+export const HAND_AHEAD = 3;
 const HAND_REACH = DOOR_USE_REACH - 0.1;
 const HAND_BODY = 0.2;
 /** Slower than this (m/s) for this long (ticks) with a shut door in reach on its way, the door holds it. */

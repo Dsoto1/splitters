@@ -1089,7 +1089,7 @@ export class SeatPlayer {
     hud.setClassMenu(classes && input.classMenu, classes ? { current: this.myClass?.[0] ?? null, next: this.myClass?.[1] ?? null, full: host.classesFull(this.slot, this.myClass?.[0] ?? null), cursor: input.classCursor, pick: (i) => input.chooseClass(i) } : null);
     hud.tickHeavy();
     hud.tickRewound();
-    // Their own low-health warning (the red edge, its slow beat and the heartbeat; the greying is the first seat's).
+    // Their own low-health warning (the dark edge, its slow beat and the heartbeat; nobody's greys the picture all seats share: lowHealth.ts).
     const clock = performance.now();
     const w = this.lowHealth.update(clock, local.health / PLAYER.maxHealth, local.alive, reduceFlashing());
     // Their head under water, with their own air and their own ears.
