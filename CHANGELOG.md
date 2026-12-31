@@ -8,6 +8,8 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Collection and Armory: pictures load as you come near them, so the page asks for less memory and data.
+- St. Jasper's: upstairs on Aldergrove Hall's lawn front are six ordinary dorm rooms now with sash windows under brick arches, in place of a bedroom for four, a common room and an office.
+- St. Jasper's: four stair windows that had the stair's own steps right behind them are solid stone now.
 - Match Setup: "Recommended" and "Custom size" stand beside the players, with the real total of people and bots; Recommended brings the map's own size back.
 - MapMaker: Play Test's ▾ menu has "Custom size", so many per team or in all, up to what your device runs, for the next test only. Your map keeps its numbers.
 - The Gun Buggy, Supply Buggy, Armored Rover and Troop Truck no longer jolt over kerbs, steps and landings: long springs carry the body, and the wheels rise and fall with the ground. They drive as before.
@@ -18,9 +20,11 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: when ground you raise takes a building up into something above it, MapMaker says so at once; before, only the Problems list did.
 - MapMaker: paint lands on the surface you see where a floor and the finish on it lie at one height (the Tomb Corridor, the Imperial Tunnel and others); before, it could go under the finish, unseen.
 - MapMaker: drag a road's point and the paths that end on it come along, in one undo step; hold Alt to move the road alone.
+- MapMaker: five new pieces of our own: an air cargo case, a switch cabinet, a smith's bench, a jerrycan and a village well.
 - On a computer without a graphics card, the far ground no longer lies over half the picture when you start looking exactly along a map's axis.
 - Split screen: fires, smoke, torches and the light of shots and blasts near one player are drawn however far off player 1 is. They vanished for everyone once player 1 was some 70 m away.
 - MapMaker, Parts, Stairs and ladders: Roof access, a stair from the top floor to a flat roof with a small house and a door over it, and Porch steps, a few steps from the ground up to one door. Bots use both.
+- The fieldstone walls, gate piers, stone cairns, fountain corners and the guard post no longer flicker as much when you walk past far away.
 - St. Jasper's Military Academy: no more pale gap beside the spire of Lantern Hall's roof, and no dashed line where its rounded end meets the ridge.
 - Norman Shores: the six jet skis lie at their boathouses' gates, facing the lake; before, they pointed at their own jetty, and bots could get stuck there and jump into the water.
 - When you are shot, your own blood no longer hangs before your eyes as red balls and pale spheres. Other players still see it, and it still marks walls and floors.
