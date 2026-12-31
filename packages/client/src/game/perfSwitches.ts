@@ -189,8 +189,9 @@
  * `barrelgive`: off, a loose barrel is a wall to the player pushing it until the next message moves it (barrelGive.ts).
  * `handway`: off, a handgun's fingers are closed afresh at every pose of the hands' way to it or off it (characterAnimator.ts closeKept).
  * `posecap`: off, every character due in a picture is posed in it, however many there are (animLod.ts PoseTurns).
+ * `fireshade` (no saving; for a before and after): off, High's corner shading lies over fires again (shadingVeil.ts).
  */
-export type PerfSwitch = 'swarmlook' | 'markone' | 'markmovers' | 'markindex' | 'bodyspare' | 'copybounds' | 'shotshapes' | 'picbeside' | 'shotshadows' | 'flagparts' | 'sheepbounds' | 'corpsecull' | 'seasky' | 'handframes' | 'gllean' | 'markrest' | 'gradeonce' | 'skinbounds' | 'sharpread' | 'bodywalls' | 'shaftreach' | 'aohalf' | 'shadowadd' | 'proxyjoin' | 'pickupview' | 'barshadows' | 'pickuplod' | 'frontshadows' | 'onewood' | 'wholepaths' | 'kitgrain' | 'beltshadows' | 'lightsquares' | 'sidecopies' | 'outsidemix' | 'landhaze' | 'middlesquares' | 'veildraws' | 'kitone' | 'askdrawn' | 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge' | 'forestshadows' | 'plantlight' | 'quietpass' | 'markbox' | 'gridsahead' | 'handsahead' | 'scorchlater' | 'firelights' | 'markcut' | 'spentshots' | 'onecapsule' | 'sheepwalk' | 'parkedmounts' | 'f3pace' | 'hudtext' | 'hudwidth' | 'seatcache' | 'markspread' | 'owncapsule' | 'fxreuse' | 'fxlive' | 'fxonebuffer' | 'patchspread' | 'sparebodies' | 'worldwalk' | 'hudsign' | 'farchunks' | 'torsoahead' | 'clipshelf' | 'markboxes' | 'copycells' | 'barrelgive' | 'embershader' | 'cleanstart' | 'posecap' | 'handway';
+export type PerfSwitch = 'swarmlook' | 'markone' | 'markmovers' | 'markindex' | 'bodyspare' | 'copybounds' | 'shotshapes' | 'picbeside' | 'shotshadows' | 'flagparts' | 'sheepbounds' | 'corpsecull' | 'seasky' | 'handframes' | 'gllean' | 'markrest' | 'gradeonce' | 'skinbounds' | 'sharpread' | 'bodywalls' | 'shaftreach' | 'aohalf' | 'shadowadd' | 'proxyjoin' | 'pickupview' | 'barshadows' | 'pickuplod' | 'frontshadows' | 'onewood' | 'wholepaths' | 'kitgrain' | 'beltshadows' | 'lightsquares' | 'sidecopies' | 'outsidemix' | 'landhaze' | 'middlesquares' | 'veildraws' | 'kitone' | 'askdrawn' | 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge' | 'forestshadows' | 'plantlight' | 'quietpass' | 'markbox' | 'gridsahead' | 'handsahead' | 'scorchlater' | 'firelights' | 'markcut' | 'spentshots' | 'onecapsule' | 'sheepwalk' | 'parkedmounts' | 'f3pace' | 'hudtext' | 'hudwidth' | 'seatcache' | 'markspread' | 'owncapsule' | 'fxreuse' | 'fxlive' | 'fxonebuffer' | 'patchspread' | 'sparebodies' | 'worldwalk' | 'hudsign' | 'farchunks' | 'torsoahead' | 'clipshelf' | 'markboxes' | 'copycells' | 'barrelgive' | 'embershader' | 'cleanstart' | 'posecap' | 'handway' | 'fireshade';
 
 let off: Set<string> | null = null;
 
@@ -198,18 +199,6 @@ let off: Set<string> | null = null;
 export function perfOffList(): string[] {
   perfOn('meshsel');
   return [...off!].sort();
-}
-
-/**
- * Changes to the picture that stay off until they have been looked at: on only where the page's `?perfon=` names them.
- * `fireshade`: fires and blasts take what they cover out of High's corner shading, as smoke does (shadingVeil.ts).
- */
-export type PictureTrial = 'fireshade';
-
-/** Whether a trial is on (it isn't unless the page's `?perfon=` names it). */
-export function trialOn(name: PictureTrial): boolean {
-  const where = (globalThis as { location?: { search?: string } }).location;
-  return (new URLSearchParams(where?.search ?? '').get('perfon') ?? '').split(',').includes(name);
 }
 
 /** Whether a saving is on (it is unless the page's `?perfoff=` names it). */

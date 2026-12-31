@@ -3,10 +3,10 @@ import type { Material } from '@babylonjs/core/Materials/material';
 import type { Scene } from '@babylonjs/core/scene';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { ShaderStore } from '@babylonjs/core/Engines/shaderStore';
-import { trialOn } from './perfSwitches.ts';
+import { perfOn } from './perfSwitches.ts';
 
 /**
- * Smoke that hides somebody hides their corner shading too (SMOKE-SEE-THROUGH, 2026-12-24).
+ * Smoke or fire that hides somebody hides their corner shading too (SMOKE-SEE-THROUGH, 2026-12-24).
  *
  * High works its corner shading (ambient occlusion) out from the solid things' depth and multiplies it over the
  * finished picture, smoke included, so a fighter standing in a smoke grenade's cloud showed through it as a grey figure.
@@ -14,7 +14,8 @@ import { trialOn } from './perfSwitches.ts';
  * own cover out of it as it is drawn, and the last step shades by what is left. What is drawn over the smoke later puts
  * its own cover back, so a fire in front of smoke is shaded as it always was. Colours are mixed exactly as before.
  *
- * Marked one by one, never by default: fires and blasts only with the trial on (fireHidesShading), nor water. A map's window glass is (FROSTED-LEAVES, glassVisuals.ts): its mirrored sky is not behind it.
+ * Marked one by one, never by default. Fires are too (fireHidesShading); blasts are not: with Reduce flashing off every
+ * one of them would get whiter (docs/coordination/2026-12-31-shading-over-fire). Nor water. A map's window glass is (FROSTED-LEAVES, glassVisuals.ts): its mirrored sky is not behind it.
  */
 
 /** The camera whose picture is shaded now, per scene (null or none: nothing is, and smoke writes alpha as ever). */
@@ -62,15 +63,15 @@ export function hidesShading<M extends Material>(m: M): M {
   return m;
 }
 
-/** Packs whose effects are fire or a blast (their light-adding parts cover nothing: hidesShading leaves those out). */
-const FIRE_PACKS: ReadonlySet<string> = new Set(['explosion_fx', 'fire_vfx', 'flame_fx']);
+/** Packs whose effects are fires (a camp fire, a torch, a burning wreck, a fire ring). */
+const FIRE_PACKS: ReadonlySet<string> = new Set(['fire_vfx', 'flame_fx']);
 
-/** Whether a pack effect (`pack/effect`) is fire or a blast. */
+/** Whether a pack effect (`pack/effect`) is a fire, somebody burning included. */
 export const isFireEffect = (effect: string): boolean => FIRE_PACKS.has(effect.split('/', 1)[0]!) || effect === 'status_fx/vfx_status_flame';
 
-/** Mark a fire's or a blast's material, while the trial is on (`?perfon=fireshade`, SSAO-OVER-FX). Returns it. */
+/** Mark a fire's material (SSAO-OVER-FX): its flames hide what they cover, its sparks add light and cover nothing. Returns it. */
 export function fireHidesShading<M extends Material>(m: M): M {
-  return trialOn('fireshade') ? hidesShading(m) : m;
+  return perfOn('fireshade') ? hidesShading(m) : m;
 }
 
 /** Whether a material is marked (tests). */
