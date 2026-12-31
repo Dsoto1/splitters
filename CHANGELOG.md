@@ -18,6 +18,22 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: the dormitories' shut rooms have solid stone walls outside, where bulletproof windows showed rooms nobody can enter. MapMaker: the Dorm Bay with two rooms shut has that as a choice, Solid wall beside Window.
 - St. Jasper's Military Academy: the officer's flat in Aldergrove Hall has its own front door upstairs, dark oak with a brass knob and a name plate. It is shut at the start; open it by hand.
 - Menus: Story opens sooner once you have unlocked much, and going back to Home again and again no longer fills memory.
+- Grand Marquee: the auditorium's six doors match the front, maroon with brass bars. The film still seals them.
+- Dead Reel: maroon glazed doors with brass bars in the lobby, the auditorium and the booth. They open when they did.
+- Hollowmere Manor: the great hall, the secret passage and the crypt have iron-bound oak doors. They seal and open as before.
+- Serene City: the warden's office has glazed swing doors, opened by hand.
+- Grand Marquee: maroon glazed front doors with brass bars, opened by hand.
+- Flatpack Depot: the entrance, exits, staff and yard doors are glazed swing doors, opened by hand.
+- Glasswork Office: six glazed swing doors with push bars, opened by hand, where sliding steel doors stood.
+- Maple Court: the houses have painted double doors and the liquor store glazed ones, opened and shut by hand, where sliding steel doors stood.
+- Dustwater: the saloon doors are opened and shut by hand.
+- Sandfall Colosseum: the sixteen oak street doors are opened and shut by hand.
+- MapMaker: the Gym Front's roof can end at its round corner tower, with a dark metal flashing, where its corner stuck out past the stone. The roof end is also a piece by itself, for either side.
+- MapMaker: a new door is opened and shut by hand, with Use; one that opens by itself is the Sensor door in a doorway's Kind list. Pieces with doors have a choice for it. Doors on maps you have made stay as they are.
+- MapMaker: stone seating in curved sections that join round one centre, a Fountain Corner whose three tiers bend round its fountain, and a town fountain with round seating placed as one.
+- MapMaker: Dyed Cloth also comes with a pale toothed band near its foot, in indigo, madder red and weld yellow.
+- MapMaker: new hanging pieces, 1 m and 2 m wide: a leaf edge for roofs (green palm, dry palm, thatch) that joins without a seam, dyed cloth in soft folds that takes a tint, and vine strands without a net.
+- Bots no longer walk up to a secret bookcase or sliding wall that has shut, on maps with 14 or more glass panes.
 - Characters: Historical is now Icons of History (the 20 real people, oldest first) and Warriors of Time (24); every section says how many you have unlocked, with Unlocked only, Recently unlocked and Random favourite, and Billy and Suzy FunFun lead to each other.
 - Match Setup: Deathmatch and Elimination each offer Free-for-All and Teams on one line, and changing the layout keeps you in the same game. Last Man Standing is now listed as Elimination, Free-for-All.
 - St. Jasper's Military Academy: at Aldergrove Hall's north arch the deep slot beside the stair is closed by a wall, and the pale stones of the arch sit without gaps.
@@ -47,6 +63,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: Dyed Cloth also comes with a pale toothed band near its foot, in indigo, madder red and weld yellow.
 - Bots no longer walk up to a secret bookcase or sliding wall that has shut, on maps with 14 or more glass panes.
 - MapMaker: two lit windows for closed walls, one square and one tall and pointed: a stone frame, lead bars and amber glass that glows at night.
+- MapMaker: a River Canoe, 5.6 m long, empty or loaded with dyed cloth. You can jump into it.
 - MapMaker: two pieces for jungle maps. The Buttressed Root stands round any tree, or alone as a hollow stump. The Temple Panel is a carved wall panel with a serpent or a sun, painted or in plain stone.
 - MapMaker: the Far Planet, a blue planet to stand past the edge of a map in space, with clouds, a dark side and a bright rim.
 - Bots on their last magazine head for an ammo box within reach instead of wandering past it, and no longer stop at every box for a pistol, a gun still a third full, or with an enemy just out of sight.

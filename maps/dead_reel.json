@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 58,
+  "formatVersion": 83,
   "metadata": {
     "id": "dead_reel",
     "name": "Dead Reel",
@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_helnaa3ijnhh4fzo",
-      "versionId": "v_ra5bqgcaiyuyeurc",
-      "revision": 4,
-      "contentHash": "sha256:1346fcce81b7d3a48253354bf44d8a1d5d2199c5b2380b7151a6d47c273e6c28",
-      "schemaVersion": 58,
-      "releasedAt": "2026-12-01T00:49:09.943Z"
+      "versionId": "v_344tgv6twwcdffnq",
+      "revision": 5,
+      "contentHash": "sha256:b32fa46c34c0b4f6449da2d88a7534cadcf856942d81db1035fe63c4c75ecac5",
+      "schemaVersion": 83,
+      "releasedAt": "2026-12-30T23:17:02.442Z"
     },
     "category": "modern"
   },
@@ -1539,7 +1539,12 @@
       "yaw": 0,
       "startOpen": false,
       "locked": true,
-      "auto": true
+      "auto": true,
+      "style": "gym",
+      "parts": {
+        "finish": "maroon",
+        "metal": "brass"
+      }
     },
     {
       "id": "door_hall",
@@ -1553,7 +1558,12 @@
       "yaw": 0,
       "startOpen": false,
       "locked": true,
-      "auto": true
+      "auto": true,
+      "style": "gym",
+      "parts": {
+        "finish": "maroon",
+        "metal": "brass"
+      }
     },
     {
       "id": "door_booth",
@@ -1567,7 +1577,12 @@
       "yaw": 0,
       "startOpen": false,
       "locked": true,
-      "auto": true
+      "auto": true,
+      "style": "gym",
+      "parts": {
+        "finish": "maroon",
+        "metal": "brass"
+      }
     },
     {
       "id": "btn_power",
@@ -4228,6 +4243,6 @@
   "physics": null,
   "blood": null,
   "teamSetup": null,
-  "dependencies": [],
-  "ambience": "city"
+  "ambience": "city",
+  "dependencies": []
 }

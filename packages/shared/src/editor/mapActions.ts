@@ -574,7 +574,8 @@ export class MapActions {
 
   /**
    * A loose door's rows in its inspector (one not of a building's wall: `door` sets those): its look, its parts, how it
-   * opens. The wall it stands in is cut to fit it, as there; told only how it opens, the door stands where it stood.
+   * opens. The wall it stands in is cut to fit it, as there; told only how it opens, the door stands where it stood; told nothing of that, it is
+   * locked and opens as it was (a locked one that opens by itself once a rule unlocks it too).
    */
   looseDoor(id: string, set: { kind?: string; size?: 'room'; parts?: unknown; opens?: string; startOpen?: boolean }, told = false): void {
     const e = this.doc.entities.find((x) => x.id === id);
@@ -585,7 +586,7 @@ export class MapActions {
     if (set.parts !== undefined && !doorMake(kind)) throw new Error(`a door of that look has no parts to choose (${kind})`);
     const opens = set.opens ?? (e.locked ? 'locked' : e.auto ? 'near' : 'press');
     if (!['near', 'press', 'locked'].includes(opens)) throw new Error(`opens ${opens}: near, press or locked`);
-    const door = { ...e, style: kind === 'sliding' ? undefined : kind, size: set.size ?? (oneSize(kind) ? undefined : e.size), parts: set.parts === undefined ? (kind === (e.style ?? 'sliding') ? e.parts : undefined) : DoorParts.parse(set.parts), auto: opens === 'near', locked: opens === 'locked', startOpen: set.startOpen ?? e.startOpen };
+    const door = { ...e, style: kind === 'sliding' ? undefined : kind, size: set.size ?? (oneSize(kind) ? undefined : e.size), parts: set.parts === undefined ? (kind === (e.style ?? 'sliding') ? e.parts : undefined) : DoorParts.parse(set.parts), ...(set.opens === undefined ? {} : { auto: opens === 'near', locked: opens === 'locked' }), startOpen: set.startOpen ?? e.startOpen };
     if (told) return this.run('Set field', { kind: 'updateEntities', before: [e], after: [door] });
     const fit = fitDoor(this.doc, door);
     const change: EditCommand = { kind: 'updateEntities', before: [e], after: [fit.door] };
