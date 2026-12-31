@@ -343,6 +343,14 @@ are the same otherwise: the sky's is looked up by direction, the clouds' runs on
 renderers only; nobody has looked at an exact diagonal on a real graphics card. Test:
 `packages/client/test/skyShapes.test.ts` (every sky, two blended ones, the clouds, and nothing else goes with the camera).
 
+What stands still has the same fault when a corner of it lies exactly beside the picture. Eyes stand on whole
+millimetres, starts on whole metres looking exactly along an axis, and the far ground's and the walls' corners lie on
+the same lines: in the middle of Maple Court, looking due east, the far ground lay over the whole lower half of the
+picture, and 4 of its 28 starts showed some of it over the map until the player moved (31 December 2026). So the picture
+is drawn from 0.4 mm along x and 0.2 mm along z beside the eye (`EYE_ASIDE`, `GameView.setCamera`), where no such corner
+lies, along an axis or a diagonal; the aim keeps the eye's own place. Test: `packages/client/test/eyeAside.test.ts`. A
+flat piece in a picture of your own camera: move it half a millimetre.
+
 ### Where the map's ground ends
 
 The land outside (`backdrop.ts`, `buildGround`) starts on the points of the map's own terrain edge, at their heights, so

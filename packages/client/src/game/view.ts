@@ -452,6 +452,12 @@ const OPTIC_MASK = 'opticMask';
 export const DEFAULT_FOV = 1.35;
 /** Where a player's picture starts (m ahead of the camera). */
 const NEAR = 0.1;
+/**
+ * How far aside of its place the eye is drawn from (m). Eyes stand on whole millimetres, starts on whole metres looking exactly
+ * along an axis, and the ground's and the walls' corners lie on the same lines: exactly beside the picture, where a software
+ * renderer draws a triangle wrongly (docs/LOOK.md, "The sky's shape"). A fraction of a millimetre, and none ever does.
+ */
+const EYE_ASIDE = { x: 0.0004, z: 0.0002 };
 
 /** What a debris body or an effect moves: a mesh, or a thin instance of a shared batch placed like one (thinBatch.ts). */
 type Placed = Pick<Mesh, 'position' | 'scaling' | 'rotationQuaternion' | 'dispose'>;
@@ -4389,7 +4395,7 @@ export class GameView {
 
   /** `behind`: on foot behind your own body, beside something or with room round the camera: where the picture starts (sim/thirdPerson.ts thirdPersonNear). */
   setCamera(eye: Vec3, yaw: number, pitch: number, fov: number, roll = 0, behind?: 'close' | 'open'): void {
-    this.camera.position.set(eye.x, eye.y, eye.z);
+    this.camera.position.set(eye.x + EYE_ASIDE.x, eye.y, eye.z + EYE_ASIDE.z);
     this.steadyEye.pos.set(eye.x, eye.y, eye.z);
     this.steadyEye.yaw = yaw;
     this.steadyEye.pitch = pitch;
