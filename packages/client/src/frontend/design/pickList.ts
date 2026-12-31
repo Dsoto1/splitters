@@ -127,6 +127,8 @@ const SHUT_MS = 200;
 const AGAIN_MS = [...RETRY_DELAYS_MS, ...LATE_MS];
 /** The pictures out of view wait this long (ms) at most for what stands beside the list. */
 const FIRST_MS = 3000;
+/** The pictures so many of the list's heights over and under what is in view are fetched and made ready: a list scrolled at reading pace shows none empty. */
+const AHEAD = 2;
 /** A jump to a section takes this long (ms). */
 const GLIDE_MS = 260;
 /** The list's own margin round the tiles (px, collection.css): room for the focus ring. */
@@ -380,7 +382,10 @@ export function pickList(o: PickListOptions): PickList {
     empty.textContent = o.kept.recent && !lately.tiles.length ? `Nobody yet: ${words.many} a match unlocks in this browser are listed here.` : o.kept.favsOnly && !favs.size ? `No favourites yet: the star on a ${words.tile} keeps one here.` : `No ${words.many} match${q ? ` "${o.kept.query.trim()}"` : ''}${among()}.`;
     reach();
     say();
-    requestAnimationFrame(keep);
+    requestAnimationFrame(() => {
+      keep();
+      come();
+    });
   };
   const fromTop = () => {
     stop();
@@ -426,6 +431,7 @@ export function pickList(o: PickListOptions): PickList {
     const d = top - from;
     gliding = Math.abs(d) >= 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!gliding) return void (box.scrollTop = top);
+    come();
     const t0 = performance.now();
     const step = (now: number) => {
       const k = Math.min(1, (now - t0) / GLIDE_MS);
@@ -576,6 +582,7 @@ export function pickList(o: PickListOptions): PickList {
       put = box.scrollTop;
     }
     keep();
+    come();
   });
   sizes.observe(box);
 
@@ -587,23 +594,44 @@ export function pickList(o: PickListOptions): PickList {
 
   // ---------------------------------------------------------------- the pictures
 
+  /** Asks for the pictures near what is in view, and where a jump goes or the next would. Nothing until those in view as it opened are there. */
+  let come = (): void => undefined;
+
   /**
    * First those in view, together (not one by one); then, after what stands beside the list (which would come behind all of them, 180 pictures to
-   * fetch and make ready), everyone else's; at last the ones there is no file of, drawn here one after the other: drawing one holds the page up (it
-   * reads the picture back from the graphics card).
+   * fetch and make ready), those a little further on, and as one scrolls or jumps those near where one comes to: all of the list's were 50 MB once made
+   * ready, for a dozen or two in view. At last the ones there is no file of, drawn here one after the other: drawing one holds the page up (it reads the
+   * picture back from the graphics card).
    */
   const pictures = async () => {
     // (Done once it was tried: nothing waits for one that has to be asked for again.)
     const picture = (t: Tile) => new Promise<void>((tried) => void retrying(() => o.fill(t.id, t.face).finally(tried), () => !gone, AGAIN_MS).catch(() => undefined));
     const all = listed().concat([...tiles.values()].filter((t) => t.box.hidden || t.box.closest('[hidden]')));
     const drawn = all.filter((t) => o.late?.(t.id, t.face));
-    const near = (t: Tile) => t.box.offsetTop + t.box.offsetHeight > box.scrollTop && t.box.offsetTop < box.scrollTop + box.clientHeight;
+    const near = (t: Tile, top = box.scrollTop, ahead = 0) => t.box.offsetTop + t.box.offsetHeight > top - ahead && t.box.offsetTop < top + box.clientHeight + ahead;
     const files = all.filter((t) => !drawn.includes(t));
     const first = files.filter((t) => !t.box.hidden && near(t));
     await Promise.all(first.map(picture));
     box.removeAttribute('aria-busy');
     if (o.first) await Promise.race([o.first(), new Promise((r) => setTimeout(r, FIRST_MS))]);
-    await Promise.all(files.filter((t) => !first.includes(t)).map(picture));
+    if (gone) return;
+    const waiting = new Set(files.filter((t) => !first.includes(t)));
+    const stands = (t: Tile) => !t.box.hidden && !t.box.closest('[hidden]');
+    come = () => {
+      if (gone || !box.clientHeight) return;
+      const ahead = AHEAD * box.clientHeight;
+      // Where the next press of Q or E goes: the start of the section before and after this one.
+      const rows = standing().filter((s) => !s.box.hidden);
+      const i = rows.indexOf(at ?? inView()!);
+      const tops = i < 0 ? [] : [rows[(i + 1) % rows.length]!, rows[(i - 1 + rows.length) % rows.length]!].map((s) => Math.min(s.box.offsetTop, box.scrollHeight - box.clientHeight));
+      if (gliding) tops.push(put);
+      // (All found before any is asked for: putting one in between two looks would have the page laid out again for each.)
+      const here = [...waiting].filter((t) => stands(t) && (near(t, box.scrollTop, ahead) || tops.some((top) => near(t, top))));
+      for (const t of here) waiting.delete(t);
+      void Promise.all(here.map(picture));
+    };
+    box.addEventListener('scroll', () => come(), { passive: true });
+    come();
     for (const t of drawn) if (!gone) await picture(t);
   };
   box.setAttribute('aria-busy', 'true');

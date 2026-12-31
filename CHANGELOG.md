@@ -7,8 +7,16 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's: the court before Wexcombe Hall's porch is paved from the refectory's arch to the cobbled walk; the porch's small oak door that led nowhere is gone and the gap beside it closed in stone.
+- St. Jasper's: upstairs at the east end of Wexcombe Hall, the cadet room beside the sofa is flush with the hall and has its sink and mirror.
+- St. Jasper's: fewer, fuller tufts of grass at walls and trees, and the lawn before each memorial is clear, so its names can be read.
+- St. Jasper's: a stair in the pool hall leads from the shallow end up to the spectators' gallery. MapMaker: Pool Hall has it as a choice (Stair to the gallery), Pool Locker Wing the gap for it (Gallery's half wall).
+- St. Jasper's: the class stones stand evenly along the main brick walk, four a side; the memorials on the green each have a lawn of their own by a path, and the benches stand in the shade.
+- St. Jasper's: the curved wall west of Harlan Pryce Hall is one capped stone wall, stepping down the slope, with no gaps to see or shoot through.
+- Collection and Armory: pictures load as you come near them, so the page asks for less memory and data.
 - Zombies: when a wave is beaten, everyone still standing gets full health, ammo and grenades back.
 - Zombies: a wave no longer hangs when its last zombie is stuck close by where nobody can see it.
+- MapMaker: the Corner Desk and the Tavern Table can be shot to pieces, as the old ones can.
 - St. Jasper's: upstairs on Aldergrove Hall's lawn front are six ordinary dorm rooms now with sash windows under brick arches, in place of a bedroom for four, a common room and an office.
 - St. Jasper's: four stair windows that had the stair's own steps right behind them are solid stone now.
 - Match Setup: "Recommended" and "Custom size" stand beside the players, with the real total of people and bots; Recommended brings the map's own size back.
