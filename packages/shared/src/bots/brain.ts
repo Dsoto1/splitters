@@ -1230,7 +1230,7 @@ export class BotBrain {
    * was found at, when it started on it, whether it has been at it, and when it jumped (-1: not yet) or went over the edge
    * (a drop).
    */
-  private link: { l: ParkourLink; path: Vec3[]; index: number; since: number; on: boolean; jumped: number; left: number } | null = null;
+  private link: { l: ParkourLink; path: Vec3[]; index: number; since: number; on: boolean; jumped: number; left: number; back?: boolean } | null = null;
   /** Going round a still hull (hulls.ts): the corner, till when it stands before a fresh look, and the side kept for that hull. */
   private hullPass: (HullPass & { until: number }) | null = null;
   private hullSide: { index: number; side: number; until: number } | null = null;
@@ -8019,8 +8019,15 @@ export class BotBrain {
       const g = this.lastGround;
       // Come down on a pad out of the air (a hop, a drop): it throws in the same step, so the bot is never seen standing
       // on it, only falling and then rising, from the pad.
-      const thrown = !!air?.falling && me.pos.y > air.pos.y && !me.chute && !this.link && view.pads!.some((p) => horizontalDistance(p.pos, air.pos) < PAD_TAKEOFF_REACH && Math.abs(p.pos.y - air.pos.y) < 1);
+      const thrown = !!air?.falling && me.pos.y > air.pos.y && !me.chute && (!this.link || this.link.jumped >= 0) && view.pads!.some((p) => horizontalDistance(p.pos, air.pos) < PAD_TAKEOFF_REACH && Math.abs(p.pos.y - air.pos.y) < 1);
       if (thrown) {
+        // (A parkour jump that came down on it is over, and missed: running on against the throw took it into the gap.)
+        if (this.link) {
+          this.parkourMissed++;
+          view.nav.linkFailed(this.link.l, false);
+          this.link = null;
+          this.linkClock = null;
+        }
         this.padFlight = { tick };
         this.padFlights++;
         this.lastAir = null;
@@ -8715,6 +8722,8 @@ export class BotBrain {
     const l = k.l;
     const tick = view.tick;
     const grounded = me.grounded !== false;
+    // Come to it in the air (a fight's hop on the way): down first, the jump goes from the ground.
+    if (!k.on && !grounded && l.takeoff >= 0 && me.pos.y > l.start.y - 0.7) return { yaw: l.yaw, buttons: 0, forward: 0, wait: true };
     if (k.left < 0 && k.on && !grounded && me.pos.y < l.start.y - 0.4) k.left = tick;
     const off = k.jumped >= 0 ? k.jumped : k.left;
     if (off >= 0) {
@@ -8752,8 +8761,20 @@ export class BotBrain {
         if (tick - k.since > TICK_RATE * 6) {
           this.parkourGaveUp++;
           this.link = null;
+          return null;
         }
-        return null;
+        // Beside a gap's start, on its ground (come down there off the jump before): back to the start. The route's next corner is across the gap.
+        if (l.kind === 'gap' && along > -0.8 && along < len / 2 && side < 3 && Math.abs(me.pos.y - l.start.y) < 0.7) k.back = true;
+        else return null;
+      }
+      if (k.back) {
+        if (tick - k.since > TICK_RATE * 6) {
+          this.parkourGaveUp++;
+          this.link = null;
+          return null;
+        }
+        if (horizontalDistance(me.pos, l.start) > 0.4) return { yaw: Math.atan2(l.start.x - me.pos.x, l.start.z - me.pos.z), buttons: 0, forward: grounded ? 1 : 0, wait: !grounded };
+        k.back = false;
       }
       // (Standing at its height: a hop from down in the gap can reach that too.)
       if (grounded) k.on = true;
