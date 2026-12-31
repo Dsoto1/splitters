@@ -46,4 +46,16 @@ describe('room doors that work', () => {
       expect(rest(after)).toEqual(rest(before));
     });
   }
+
+  it('Admin Bay, the north office furnished behind a door that is shut at the start', () => {
+    for (const fit of ['fronts', 'plain']) {
+      const open = placed('setpiece.admin_bay', { fit, north: 'registrar', offices: 'open_working' });
+      const shut = placed('setpiece.admin_bay', { fit, north: 'registrar', offices: 'north_shut' });
+      const [a, b] = [doors(open), doors(shut)];
+      expect(b.map((d) => [d.position, d.yaw, d.style, d.auto])).toEqual(a.map((d) => [d.position, d.yaw, d.style, d.auto]));
+      expect(b.map((d) => d.startOpen ?? false)).toEqual([true, false]);
+      const rest = (e: MapEntity[]) => e.filter((x) => !doors([x]).length).map((x) => JSON.stringify({ ...x, id: '' })).sort();
+      expect(rest(shut)).toEqual(rest(open));
+    }
+  });
 });
