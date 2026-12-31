@@ -31,7 +31,6 @@ made only on a commit that passed CI on a check branch.
 - The minimap and the M map show buildings that stand on a hill, as they do on flat ground: 17 maps gain houses, walls and floors that were missing (Iron Coast, Shingle Point, Sunken Kingdom, the red chapel of St. Jasper's).
 - St. Jasper's Military Academy: no more thin bright lines on Aldergrove Hall's round turret.
 - St. Jasper's Military Academy: DeVarne Hall's basement has a plaster ceiling instead of one that looked black.
-- Matches with bots on maps with many doors and windows, such as St. Jasper's, take about a tenth less computing.
 - Doors: at a door told to shut that somebody in the doorway holds open, the prompt says Keep open, which is what the next press does.
 - Phones and tablets: the hints in a match name the button on the screen (USE, Jump, Throw) while you play by touch; a tablet's keyboard or controller gets its own keys back as soon as you use it.
 - Characters by controller: Recently unlocked no longer stops the controller for good, and an empty list no longer blocks the way up from the row under it.
