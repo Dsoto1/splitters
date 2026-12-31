@@ -1,0 +1,74 @@
+import { readFileSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { CORE_BOT_PROFILES, DEFAULT_RULES, MIXED_SOLDIERS_MAX, TICK_RATE, WAVE_KINDS, hordeInWave, hordeToughness, initPhysics, loadMap, waveEnemies, waveToughness, zombieToughness, zombiesInWave, type MatchRules } from '../src/index.ts';
+import { Match, initNavigation } from '../src/match.ts';
+
+beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
+
+const sandgate = () => {
+  const r = loadMap(readFileSync(new URL('../../../maps/sandgate.json', import.meta.url), 'utf8'));
+  if (!r.ok) throw new Error('sandgate did not load');
+  return r.map;
+};
+const ZOMBIES = DEFAULT_RULES['core.zombies'];
+
+/** What happens and where everybody is, tick by tick, one person whom nothing hurts and three bots. */
+function played(rules: MatchRules, seconds: number, each?: (m: Match) => void): string[] {
+  const m = new Match(sandgate(), rules, 5);
+  m.addHuman('Ann')!.invulnerable = true;
+  for (let i = 0; i < 3; i++) m.addBot(`Bot ${i}`, CORE_BOT_PROFILES[i]!);
+  const out: string[] = [];
+  for (let t = 0; t < seconds * TICK_RATE; t++) {
+    const ev = m.step();
+    each?.(m);
+    out.push(JSON.stringify([ev, m.actors().map((c) => [c.slot, c.move.pos, c.health, c.npc?.role])]));
+  }
+  return out;
+}
+
+/** Holdout (sim/holdout.ts): one wave mode, `core.zombies`, and who comes in its waves beside it. */
+describe('holdout', () => {
+  it('who comes: zombies unless the rules say otherwise, and for anything this build does not know', () => {
+    expect(waveEnemies(ZOMBIES)).toBe('zombies');
+    expect(waveEnemies({ ...ZOMBIES, enemies: 'soldiers' })).toBe('soldiers');
+    expect(waveEnemies({ ...ZOMBIES, enemies: 'mixed' })).toBe('mixed');
+    expect(waveEnemies({ ...ZOMBIES, enemies: 'ghosts' as never })).toBe('zombies');
+    expect(waveEnemies(DEFAULT_RULES['core.horde'])).toBe('soldiers');
+    expect(waveEnemies({ ...DEFAULT_RULES['core.tdm'], enemies: 'soldiers' })).toBeNull();
+  });
+
+  it('each kind keeps its own numbers: waves and breaks, and toughness by who it is', () => {
+    expect([WAVE_KINDS.zombies.tuning.inWave(5, 4), WAVE_KINDS.zombies.tuning.firstBreak, WAVE_KINDS.zombies.tuning.breakSeconds]).toEqual([zombiesInWave(5, 4), 8, 12]);
+    expect([WAVE_KINDS.soldiers.tuning.inWave(5, 4), WAVE_KINDS.soldiers.tuning.firstBreak, WAVE_KINDS.soldiers.tuning.breakSeconds]).toEqual([hordeInWave(5, 4), 10, 15]);
+    expect([waveToughness('zombie', 6), waveToughness('sniper', 6)]).toEqual([zombieToughness(6), hordeToughness(6)]);
+    expect([WAVE_KINDS.zombies.resupply, WAVE_KINDS.soldiers.resupply, WAVE_KINDS.mixed.resupply]).toEqual([false, true, false]);
+  });
+
+  it('mixed: no soldiers in wave 1, up to a third of a later wave, no heavies, and never more than its most at once', () => {
+    let i = 0;
+    const even = () => ((i++ * 7919) % 1000) / 1000;
+    const wave = (n: number, up = 0) => Array.from({ length: 3000 }, () => WAVE_KINDS.mixed.role(n, up, even));
+    const share = (roles: string[]) => roles.filter((r) => r !== 'zombie').length / roles.length;
+    expect(share(wave(1))).toBe(0);
+    expect(share(wave(2))).toBeGreaterThan(0.1);
+    expect(share(wave(20))).toBeLessThan(0.37);
+    expect(wave(20)).not.toContain('heavy');
+    expect(share(wave(20, MIXED_SOLDIERS_MAX))).toBe(0);
+  });
+
+  it('soldiers beside `core.zombies` are the match Horde was, tick for tick', () => {
+    expect(played({ ...ZOMBIES, enemies: 'soldiers' }, 30)).toEqual(played(DEFAULT_RULES['core.horde'], 30));
+  }, 120_000);
+
+  it('mixed in play: zombies and soldiers rise in one wave', () => {
+    const roles = new Set<string>();
+    played({ ...ZOMBIES, enemies: 'mixed' }, 25, (m) => {
+      // Straight to wave 6, whose soldiers are a third of it.
+      if (m.zombies!.wave === 0) m.zombies!.wave = 5;
+      for (const c of m.actors()) if (c.npc) roles.add(c.npc.role);
+    });
+    expect(roles).toContain('zombie');
+    expect([...roles].some((r) => r !== 'zombie')).toBe(true);
+    expect(roles).not.toContain('heavy');
+  }, 120_000);
+});

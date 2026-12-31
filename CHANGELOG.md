@@ -14,6 +14,7 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's: the curved wall west of Harlan Pryce Hall is one capped stone wall, stepping down the slope, with no gaps to see or shoot through.
 - St. Jasper's: upstairs on Aldergrove Hall's lawn front are six ordinary dorm rooms now with sash windows under brick arches, in place of a bedroom for four, a common room and an office.
 - St. Jasper's: four stair windows that had the stair's own steps right behind them are solid stone now.
+- The Gun Buggy, Supply Buggy, Armored Rover and Troop Truck no longer jolt over kerbs, steps and landings: long springs carry the body, and the wheels rise and fall with the ground. They drive as before.
 - MapMaker: a building's Dome roof is round, of tilted panels; before, it was a heap of stepped stars. Domes you saved stay as they are until you next edit their building.
 - St. Jasper's: fourteen blocks no longer draw an end nobody sees in the joint to their neighbour.
 - MapMaker: ▶ beside Ambience and Indoors in Map settings lets you hear the one chosen; MapMaker's music goes quiet meanwhile.
