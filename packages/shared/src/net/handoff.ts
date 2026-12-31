@@ -91,6 +91,7 @@ export interface CheckpointPlayer {
   acct?: 1;
   /** A person's party (net/party.ts), so it stays together with the successor (team modes: one side; free-for-all: friendly names, spawns near each other). */
   py?: string;
+  /** The character they play (while the match deals the characters: a person's own pick). */
   look: string;
   team: string | null;
   /** Kills, deaths, self-kills, objective plays and assists. */

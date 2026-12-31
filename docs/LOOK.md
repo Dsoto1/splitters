@@ -1229,6 +1229,15 @@ as dark as the ground beside it. At 2.4 crowns outshine the lawn. Not `environme
 reflection alone, and Low has none. No draw, light or pass more. `?perfoff=plantlight` turns it off. Rocks keep their own
 gain (`ROCK_GAIN`); people are physical too and are not part of this.
 
+### Grass at dusk
+At dusk and night tufts of grass stood pale on a nearly black lawn, on every map: 2.2 to 4 times as bright as the lawn on Low,
+where noon has 1.3 to 2.1. With `PLANT_LIGHT` they take about twice the sky's light the lawn shows, and as the light fades the
+lawn darkens faster than they do. So grass (`env.grass` alone) takes less as it gets dark (`grassLight`, envMaterials.ts): its
+share goes by the light on the lawn, the sky's plus the sun's times the sun's height. 2 by day, as every plant; 0.8 at dusk;
+about 1.3 under a high moon. It is one number on the material, set as the light changes in steps of half a percent: no draw,
+texture or pass more. Trees and bushes keep theirs. `?perfoff=plantlight` turns this off as well.
+docs/verify/2026-12-31-grass-dusk.
+
 ### Light through leaves
 Leaves, grass and the far stand-ins of trees glow softly when the sun is behind them (`EnvBackLightPlugin`). The glow is
 the leaf's own colour, warmed toward yellow green, times the sun's colour and intensity (so dusk maps glow most and

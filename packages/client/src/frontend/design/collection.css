@@ -105,7 +105,7 @@
 #menu .tt-design .c-foot > button { display: flex; align-items: center; gap: calc(var(--u) * 13.5); min-height: max(24px, var(--d-hit), calc(var(--u) * 38)); margin: -14px 0; font: 600 max(var(--d-min), calc(var(--u) * 15)) / 1 var(--d-mono); letter-spacing: 0.065em; text-transform: uppercase; white-space: nowrap; color: var(--d-quiet); }
 #menu .tt-design .c-foot > button:hover { color: var(--d-cyan); }
 /* (Larger letters: a long section's name ends in dots before the star.) */
-#menu .tt-design .c-foot > .c-eras { display: block; min-width: 0; line-height: max(24px, var(--d-hit), calc(var(--u) * 38)); overflow: hidden; text-overflow: ellipsis; }
+#menu .tt-design .c-foot > .c-eras { display: block; min-width: var(--d-hit); line-height: max(24px, var(--d-hit), calc(var(--u) * 38)); overflow: hidden; text-overflow: ellipsis; }
 #menu .tt-design .c-foot > .c-fav { flex: none; margin-right: -0.065em; color: var(--d-amber); }
 #menu .tt-design .c-foot > .c-fav:hover { color: var(--d-text); }
 /* (By the star: a favourite by chance.) */
@@ -184,6 +184,9 @@
 #menu .tt-design .spin-btn:hover { color: var(--d-text); }
 #menu .tt-design .spin-btn svg { width: max(15px, calc(var(--s) * 24)); height: max(15px, calc(var(--s) * 24)); stroke-linecap: round; stroke-linejoin: round; }
 #menu .tt-design .spin-btn:last-child svg { transform: scaleX(-1); }
+/* (For a finger 44 px, however large they are drawn; nothing else lies there.) */
+html.touch #menu .tt-design .spin-btn { position: relative; }
+html.touch #menu .tt-design .spin-btn::after { content: ''; position: absolute; left: 50%; bottom: 0; width: max(100%, 44px); height: max(100%, 44px); translate: -50% 0; }
 
 /* ---- who is shown, in the stage's lower left. Its foot keeps its place: longer words and variants reach further up over the painting, on a dark halo of their own. */
 #menu .tt-design .c-who {

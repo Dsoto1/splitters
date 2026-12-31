@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_opzhdg4jtntinjrc",
-      "revision": 235,
-      "contentHash": "sha256:ac60752ed52e203c2c35849ee56739c2ecf35e72210ad55501f49eccb77fea09",
+      "versionId": "v_vwbbmwwhm45woxeq",
+      "revision": 237,
+      "contentHash": "sha256:e71ff51efe253049df206709a2ba00da65e6bfbe6499efa2456c405dec54b0a0",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-31T01:06:39.737Z"
+      "releasedAt": "2026-12-31T02:45:25.596Z"
     },
     "category": "modern"
   },
@@ -39826,6 +39826,21 @@
       "scale": 1,
       "solid": true,
       "tint": null
+    },
+    {
+      "id": "prop_5onzhwtvkx",
+      "position": [
+        48.5,
+        4,
+        -54.1
+      ],
+      "kind": "prop",
+      "model": "kit.school.desk_chair",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "variant": 2,
+      "tint": null
     }
   ],
   "factions": [],
@@ -44536,6 +44551,20 @@
           66,
           67
         ],
+        "paint": {
+          "0": {
+            "underside": {
+              "material": "core.pbr_plaster_white",
+              "tint": null
+            }
+          },
+          "1": {
+            "underside": {
+              "material": "core.pbr_plaster_white",
+              "tint": null
+            }
+          }
+        },
         "options": {
           "south": "registrar",
           "north": "meeting",
@@ -44556,6 +44585,20 @@
           21,
           22
         ],
+        "paint": {
+          "0": {
+            "underside": {
+              "material": "core.pbr_plaster_white",
+              "tint": null
+            }
+          },
+          "1": {
+            "underside": {
+              "material": "core.pbr_plaster_white",
+              "tint": null
+            }
+          }
+        },
         "options": {
           "south": "waiting",
           "offices": "open_working"
@@ -44577,6 +44620,20 @@
           74,
           75
         ],
+        "paint": {
+          "0": {
+            "underside": {
+              "material": "core.pbr_plaster_white",
+              "tint": null
+            }
+          },
+          "1": {
+            "underside": {
+              "material": "core.pbr_plaster_white",
+              "tint": null
+            }
+          }
+        },
         "options": {
           "north": "duty",
           "leaves": "working"
@@ -44710,6 +44767,8 @@
           65,
           66,
           67,
+          127,
+          128,
           129,
           130,
           134,

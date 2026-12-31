@@ -14325,6 +14325,8 @@ async function mobileMenus(browser) {
         check(shut.more === false && !shut.variants && open && reached && again, `${label}: More opens the teams' cards and the variants under the setup, each in reach, and puts them away again (${JSON.stringify({ shut, open, reached, again })})`);
       } else check(await last(), `${label}: the setup scrolls beside the maps to its last variant, clear to tap`);
       check(await wide(), `${label}: Match Setup doesn't spill sideways`);
+      const pulls = await page.evaluate(() => [...document.querySelectorAll('.setup-body, .d-left')].filter((b) => b.scrollWidth > b.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(b).overflowX)).map((b) => `${b.className} ${b.scrollWidth} in ${b.clientWidth}`));
+      check(pulls.length === 0, `${label}: neither the settings nor the maps can be pulled sideways (${pulls.join(', ') || 'none'})`);
       // A finger pulled to the right over the maps, or over the line of modes at its first: the browser's own way back, which the page refuses.
       const stays = [await pullStays(page, '#map-cards'), await pullStays(page, '#setup-modes')];
       check(stays.every(Boolean), `${label}: a finger pulled to the right over the maps or the modes doesn't leave the game (${stays.join(', ')})`);
@@ -14452,6 +14454,24 @@ async function mobileMenus(browser) {
       }
       check(await wide(), `${label}: Character Select doesn't spill sideways`);
       await page.screenshot({ path: `${ARTIFACTS}/mobile-chars-${w}x${h}.png` });
+      // The Armory's short section names, and the Gunsmith's way back under the turn sign (by where a finger is taken).
+      const finger = (q) => page.evaluate((q) => {
+        const e = document.querySelector(q);
+        e.scrollIntoView({ block: 'center' });
+        const r = e.getBoundingClientRect();
+        const takes = (dx, dy) => e.contains(document.elementFromPoint(r.left + r.width / 2 + dx, r.top + r.height / 2 + dy));
+        return takes(-19.5, 0) && takes(19.5, 0) && takes(0, -19.5) && takes(0, 19.5);
+      }, q);
+      await page.evaluate(() => document.getElementById('char-tab-armory').scrollIntoView({ block: 'center' }));
+      await page.tap('#char-tab-armory');
+      await page.waitForSelector('#armory-grid .char-tile[data-weapon="core.rifle"]', { timeout: T(15000) });
+      await page.tap('#armory-grid .char-tile[data-weapon="core.rifle"]');
+      await page.waitForSelector('#armory-gunsmith', { timeout: T(15000) });
+      const where = await finger('#armory-where');
+      await page.tap('#armory-gunsmith');
+      await page.waitForSelector('#gunsmith-back', { timeout: T(15000) });
+      const way = await finger('#gunsmith-back');
+      check(where && way, `${label}: the Armory's section and the Gunsmith's way back take 40 px of a finger each way (${JSON.stringify({ where, way })})`);
       check(errors.length === 0, `${label}: menus without page errors (${errors.join('; ')})`);
       await ctx.close();
     }
@@ -19215,6 +19235,77 @@ async function ctfFlow(browser) {
  * Lunar on; in the match a new character every life (the spawn card says who), a streak pick of three on the death
  * screen (a click picks), a jackpot life (its card and glow), and the awards on the scoreboard at the end.
  */
+/**
+ * Roulette on a phone and a tablet (PHONE-TOUCH, 2026-12-31): down with five to blame, the damage, the next character, Reroll,
+ * the watch buttons and who you watch stand clear of one another; a finger on Reroll rerolls, and neither turns the view nor
+ * fires; the streak pick has the screen to itself.
+ */
+async function rouletteTouch(browser) {
+  const page = await (await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: process.env.E2E_SHOTS ? 2 : 1, userAgent: IPHONE_UA })).newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${CLIENT}/?offline=test_coverage&gamemode=core.roulette&bots=5&test=1&god=1&name=Tester`);
+  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__match?.roulette, null, { timeout: T(150000) });
+  await page.evaluate(() => { window.__match.rules.rouletteRerolls = true; });
+  // ("Tap to fight": the buttons come with the first tap.)
+  // (Again if it fell on the loading screen as that went.)
+  for (let i = 0; i < 10; i++) {
+    await page.touchscreen.tap(422, 150);
+    if (await page.waitForFunction(() => document.querySelector('#touch-ui .tc-pad')?.getBoundingClientRect().height > 0, null, { timeout: T(2000) }).then(() => true, () => false)) break;
+  }
+  const die = (offer) => page.evaluate((offered) => {
+    const m = window.__match;
+    const me = m.slots[window.__cs.slot];
+    if (!me.alive) m.spawn(me);
+    Object.assign(me, { invulnerable: false, god: false, shieldUntil: 0 });
+    m.combatants().filter((c) => c !== me).slice(0, 5).forEach((b, i, all) => { b.alive = true; m.damage(me, i === all.length - 1 ? 500 : 12, b, 'core.knife'); });
+    me.respawnTick = 1e12;
+    const seat = m.roulette.seat(me);
+    seat.tokens = 2;
+    seat.offer = null;
+    if (offered) m.roulette.offerPick(me, seat);
+  }, offer);
+  const seen = (names) => page.evaluate((ns) => {
+    const v = ns.flatMap((n) => {
+      const e = document.querySelector(n);
+      if (!e || e.hidden || getComputedStyle(e).visibility === 'hidden') return [];
+      const range = document.createRange();
+      range.selectNodeContents(e);
+      const r = (n === '#banner' ? range : e).getBoundingClientRect();
+      return r.width && r.height ? [{ n, l: r.left, t: r.top, r: r.right, b: r.bottom }] : [];
+    });
+    const hit = v.flatMap((a, i) => v.slice(i + 1).filter((b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1).map((b) => `${a.n} × ${b.n}`));
+    return { up: v.map((x) => x.n), hit };
+  }, names);
+  const parts = ['#banner', '#death-recap', '#rl-next', '#spectating', '#touch-ui .tc-watch', '#touch-ui .tc-pad'];
+  for (const [width, height] of [[844, 390], [667, 375], [1024, 768]]) {
+    await page.setViewportSize({ width, height });
+    // (Measured once the page has that size and has drawn itself in it.)
+    await page.waitForFunction((w) => window.innerWidth === w && document.getElementById('hud').getBoundingClientRect().width === w, width, { timeout: T(20000) });
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await die(false);
+    await page.waitForFunction((ns) => ns.every((n) => { const e = document.querySelector(n); return e && !e.hidden && e.getBoundingClientRect().height > 0; }), parts, { timeout: T(30000) }).catch(() => {});
+    const down = await seen(parts);
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/roulette-down-${width}.png`, timeout: T(60000) }).catch(() => {});
+    check(down.up.length === parts.length && down.hit.length === 0, `touch ${width} × ${height}: down, nothing covers anything (${down.up.length} of ${parts.length} up; ${down.hit.join(', ') || 'clear'})`);
+    if (width === 844) {
+      const state = () => page.evaluate(() => ({ tokens: window.__match.roulette.seat(window.__match.slots[window.__cs.slot]).tokens, yaw: window.__cs.input.yaw, pitch: window.__cs.input.pitch }));
+      const before = await state();
+      const at = await page.evaluate(() => { const r = document.getElementById('rl-reroll').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      await page.touchscreen.tap(...at);
+      await page.waitForFunction(() => window.__match.roulette.seat(window.__match.slots[window.__cs.slot]).tokens === 1, null, { timeout: T(10000) }).catch(() => {});
+      const after = await state();
+      check(before.tokens === 2 && after.tokens === 1 && after.yaw === before.yaw && after.pitch === before.pitch, `touch: a tap on Reroll rerolls and leaves the view (${JSON.stringify({ before, after })})`);
+    }
+    await die(true);
+    await page.waitForFunction(() => !document.getElementById('rl-pick').hidden, null, { timeout: T(20000) }).catch(() => {});
+    const pick = await seen(['#rl-pick', '#death-recap', '#spectating', '#banner', '#rl-next']);
+    check(pick.up.join() === '#rl-pick', `touch ${width} × ${height}: the streak pick has the screen to itself (${pick.up.join(', ')})`);
+  }
+  check(errors.length === 0, `Roulette by touch: no page errors (${errors.join('; ')})`);
+  await page.context().close();
+}
+
 async function rouletteFlow(browser) {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   const errors = [];
@@ -19356,6 +19447,7 @@ async function rouletteFlow(browser) {
   check(awards.includes('Shapeshifter') && awards.includes('Unluckiest Roll'), `the awards at the end of the match (${awards.join(', ')})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
+  await rouletteTouch(browser);
 }
 
 async function breakthroughFlow(browser) {

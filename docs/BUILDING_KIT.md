@@ -1879,7 +1879,8 @@ small and exact.
 - **Game.** The terrain is one triangle mesh in physics (players, shots and
   grenades) and in the navmesh (bots path over hills). Optional invisible walls
   round the edge keep everyone in. The kill height drops below the lowest
-  ground. The minimap and map cards draw it top-down, lighter on high ground.
+  ground. The minimap and map cards draw it top-down, lighter on high ground. A match's minimap draws the ground
+  floor from the ground each piece stands on, so a house on a hill shows its walls (`game/planGround.ts`).
 - **MapMaker, Terrain tab.** Create a 96–320 m terrain in any ground, then hold
   the left button to sculpt: Raise (Shift lowers), Lower, Smooth, Flatten (to
   the height where the stroke started), Roughen, or Paint a ground. `[` and `]`

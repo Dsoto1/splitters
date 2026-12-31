@@ -27,7 +27,7 @@ function world(over: Partial<UseWorld> = {}, doors: Record<number, readonly [num
   const mounts = new MountState(map, physics);
   return {
     map,
-    scenario: { usable: (i: number) => i === DOOR || i === BUTTON, state: (i: number) => doors[i], doorOpens: (i: number) => (doors[i]?.[0] ?? 0) > 50 } as never,
+    scenario: { usable: (i: number) => i === DOOR || i === BUTTON, state: (i: number) => doors[i], doorOpens: (i: number) => (doors[i]?.[0] ?? 0) > 50, doorWaits: () => false } as never,
     mounts,
     tipped: () => false,
     ...over,
@@ -123,6 +123,19 @@ describe('the use prompt', () => {
     expect(usePrompt(world({}, { [DOOR]: [0, 1] }), player(1, [38.5, 0, 0], pad({ yaw })))).toEqual({ text: 'Locked', denied: true, useHere: true });
     expect(usePrompt(w, player(1, [59, 0, 0], pad({ yaw }))).text).toBe('Open the gate');
     expect(usePrompt(world({}, { [BUTTON]: [0, 0] }), player(1, [59, 0, 0], pad({ yaw })))).toEqual({ text: 'Not working', denied: true, useHere: true });
+  });
+
+  it('a line that names its own buttons, or none, says so: no Use key goes in front of it', () => {
+    const w = world();
+    const up: [number, number, number] = [200, 30, 0];
+    for (const state of [{ chute: 1, grounded: false }, { chute: 2, grounded: false }, { chute: 0, grounded: false, velY: -20 }]) {
+      const p = player(0, up, {}, state);
+      Object.assign(p.local, { physics: { raycastWorld: () => null } });
+      const said = usePrompt(w, p);
+      expect(said.text, JSON.stringify(state)).toMatch(/parachute|glid/i);
+      expect(said.plain, said.text!).toBe(true);
+    }
+    expect(usePrompt(w, player(0, [2, 0, 0])).plain).toBeFalsy();
   });
 
   it('hanging from a zipline or a parachute it names their own buttons', () => {

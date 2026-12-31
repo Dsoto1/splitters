@@ -5,7 +5,8 @@ import { makeMap } from '../../shared/test/helpers.ts';
 import { MatchHost, restoreCheckpoint, type MatchHostSink } from '../src/game/matchHost.ts';
 import { EmpOut } from '../src/game/empOut.ts';
 import { EMP_START } from '../../shared/src/sim/emp.ts';
-import { MOUNT_FLAG_OFF, THROWABLE_DEFS, throwableWeaponId } from '@tiletrigger/shared';
+import { TINY_SIZE } from '../../shared/src/sim/roulette.ts';
+import { CORE_BOT_PROFILES, CORE_LOOKS, matchStats, MOUNT_FLAG_OFF, THROWABLE_DEFS, throwableWeaponId } from '@tiletrigger/shared';
 
 /**
  * What a mode has besides its score comes over a change of host (docs/MULTIPLAYER_PROTOCOL.md, "Host leaves"; the owner,
@@ -1177,5 +1178,98 @@ describe('an EMP and a change of host (docs/weapons/2026-12-26-emp-plan.md, "A c
     expect([off(h), m.privateState(bo.slot)?.eu]).toEqual([[true], undefined]);
     run(m, EMP_START.vehicle * TICK_RATE + 1);
     expect(off(h)).toEqual([false]);
+  });
+});
+
+// ------------------------------------------------------------------------------------- Bots: their character's own body
+
+describe('A bot has its own character\'s size, speed and full health with the next host', () => {
+  const rules = (mode: 'core.deathmatch' | 'core.roulette'): MatchRules => ({ ...DEFAULT_RULES[mode], scoreLimit: 0, killstreaks: false });
+  const dm = rules('core.deathmatch');
+  /** A large, a small and an ordinary character, in turn, each only once. */
+  const kinds = [(n: number) => n > 1.1, (n: number) => n < 0.9, (n: number) => n === 1].map((is) => CORE_LOOKS.filter((l) => !l.variantOf && l.id !== 'core.dale' && l.id !== 'core.visitor' && is(matchStats(l.id, dm).size)).map((l) => l.id));
+  const looks = Array.from({ length: 12 }, (_, i) => kinds[i % 3]![Math.floor(i / 3)]!);
+  /** Ann hosts, Bea is next, and a bot of each of these characters. */
+  const playing = (r: MatchRules, map = yards('core.deathmatch', 6, 4, [[0, 0, 0], [40, 0, 0], [0, 0, 24], [40, 0, 24], [20, 0, 12], [20, 0, 0], [20, 0, 24], [0, 0, 12]])): Hosting => {
+    const m = new Match(map, r, SEED);
+    const me = m.addHuman('Ann', 'core.dale')!;
+    m.addHuman('Bea', 'core.visitor');
+    looks.forEach((look, i) => m.addBot(`Bot ${i}`, CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal, true, { look }));
+    run(m, 5);
+    return { map, m, bots: new BotFiller(m), fill: 14, me };
+  };
+  const bots = (m: Match) => m.combatants().filter((c) => c.name.startsWith('Bot '));
+  const body = (c: Combatant) => ({ name: c.name, look: c.look, size: c.size, speed: c.speedMul, health: c.maxHealth });
+  const own = (c: Combatant, r: MatchRules) => ({ name: c.name, look: c.look, size: matchStats(c.look, r).size, speed: matchStats(c.look, r).speed, health: matchStats(c.look, r).health });
+
+  it('at the change of host, and in every life after it', () => {
+    const h = playing(dm);
+    expect(bots(h.m).map((c) => c.look)).toEqual(looks);
+    const next = takeOver(h.map, recordOf(h, 'Bea').cp);
+    expect(bots(next.m).map(body)).toEqual(bots(h.m).map(body));
+    for (const c of bots(next.m)) kill(next.m, c);
+    run(next.m, 10 * TICK_RATE);
+    expect(bots(next.m).every((c) => c.alive)).toBe(true);
+    expect(bots(next.m).map(body)).toEqual(bots(next.m).map((c) => own(c, dm)));
+  });
+
+  it('health, armour, place and a death in the record come through as they were', () => {
+    const h = playing(dm);
+    const was = bots(h.m);
+    // Whole, wounded, above an ordinary body's full health, and down.
+    was.forEach((c, i) => {
+      if (i % 4 === 1) c.health = 7;
+      if (i % 4 === 2) c.health = Math.max(1, c.maxHealth - 3);
+      c.armor = i * 5;
+    });
+    was.forEach((c, i) => i % 4 === 3 && kill(h.m, c));
+    const next = takeOver(h.map, recordOf(h, 'Bea').cp);
+    const row = (c: Combatant) => (c.alive ? [c.name, c.health, c.armor, ...[c.move.pos.x, c.move.pos.y, c.move.pos.z].map((n) => Math.round(n * 100) + 0)] : [c.name, 'down']);
+    // (By name: who lives is brought back before who is down.)
+    const there = (c: Combatant) => bots(next.m).find((b) => b.name === c.name)!;
+    expect(was.map(there).map(row)).toEqual(was.map(row));
+    expect(was.some((c) => c.alive && c.health > 100)).toBe(true);
+  });
+
+  it('a large one that crouched under a low roof keeps its place and gets out from under it', () => {
+    const map = yards('core.deathmatch', 4, 1, [[0, 0, 0], [28, 0, 0]]);
+    map.entities.push({ id: 'roof', kind: 'block', position: [12, 1.7, 0], size: [7, 0.4, 7], yaw: 0, material: null, tint: null } as unknown as Entity);
+    const h = playing(dm, map);
+    const big = bots(h.m)[0]!;
+    big.move = { pos: { x: 12, y: 0.02, z: 0 }, velY: 0, grounded: true, stance: 1 };
+    const next = takeOver(map, recordOf(h, 'Bea').cp);
+    const c = bots(next.m)[0]!;
+    expect([c.size, c.move.pos]).toEqual([matchStats(c.look, dm).size, { x: 12, y: 0.02, z: 0 }]);
+    expect(c.size).toBeGreaterThan(1.1);
+    for (const o of next.m.combatants()) if (o !== c) put(o, 0, 0);
+    for (let i = 0; i < 240; i++) {
+      for (const o of next.m.combatants()) if (o.bot) o.bot.think = () => ({ seq: 0, forward: o === c ? 1 : 0, right: 0, yaw: Math.PI / 2, pitch: 0, buttons: 0 });
+      next.m.step();
+    }
+    expect(Math.abs(c.move.pos.x - 12)).toBeGreaterThan(5);
+    expect(c.move.pos.y).toBeLessThan(0.1);
+  });
+
+  it('with body sizes off everybody stays ordinary', () => {
+    const r = { ...dm, bodySizes: false };
+    const next = takeOver(yards('core.deathmatch', 2, 2, [[0, 0, 0]]), recordOf(playing(r), 'Bea').cp);
+    expect(new Set(bots(next.m).map((c) => c.size))).toEqual(new Set([1]));
+  });
+
+  it('Roulette: a tiny roll of the life begun with the next host stays tiny, and no other is', () => {
+    const r: MatchRules = { ...rules('core.roulette'), rouletteJackpots: true };
+    const tiny = (m: Match, c: Combatant) => (m as unknown as { roulette: { rollOf(c: Combatant): string | null } }).roulette.rollOf(c) === 'tiny';
+    let seen = 0;
+    const h = playing(r);
+    const { cp } = recordOf(h, 'Bea');
+    for (let seed = 1; seed <= 12; seed++) {
+      const m = new Match(h.map, r, seed, { startGate: true });
+      restoreCheckpoint(m, new BotFiller(m), cp, cp.fill, { name: 'Bea', look: 'core.visitor' }, new Map());
+      for (const c of bots(m)) {
+        if (tiny(m, c)) seen++;
+        expect([c.name, Math.round((c.size / matchStats(c.look, r).size) * 1000)]).toEqual([c.name, tiny(m, c) ? Math.round(TINY_SIZE * 1000) : 1000]);
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 });

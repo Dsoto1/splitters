@@ -105,8 +105,9 @@ export function collectionFrame(o: FrameOptions): CollectionFrame {
     const other = nearest(others());
     const towards = nextInDirection(from!, [box], dir) !== null;
     const off = (e: DOMRect) => Math.abs(dir === 'left' || dir === 'right' ? e.left + e.width / 2 - (from!.left + from!.width / 2) : e.top + e.height / 2 - (from!.top + from!.height / 2));
-    if (towards && (!other || off(box) < off(other.getBoundingClientRect()))) list.move(0, 0);
-    else ring(other);
+    // (With nobody in it the list is passed over.)
+    if (towards && (!other || off(box) < off(other.getBoundingClientRect())) && list.move(0, 0)) return;
+    ring(other);
   };
 
   return {

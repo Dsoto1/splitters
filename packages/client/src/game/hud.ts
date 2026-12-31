@@ -28,7 +28,7 @@ import { NIGHT_CUE_LOOKS } from './nightSightCue.ts';
 const HOLD_RING_R = 26;
 const HOLD_RING_LEN = 2 * Math.PI * HOLD_RING_R;
 import { reduceFlashing } from './reduceFlashing.ts';
-import { PAD_HINTS, hintKey, ownKey } from './keyBindings.ts';
+import { PAD_HINTS, hintKey, ownKey, touchHints } from './keyBindings.ts';
 import { EYE_BOX, eyeBoxShade, stepScopeFade } from './scopeFeel.ts';
 import { altHint, altWord } from './altHint.ts';
 import { feedLines } from './feedLimit.ts';
@@ -1292,7 +1292,7 @@ export class Hud {
     const key = `${k.name}|${k.color}|${k.weapon}|${k.hp}|${k.team ?? -1}|${k.skip ?? ''}`;
     if (el.dataset.key === key) return;
     el.dataset.key = key;
-    el.innerHTML = `<small>Killed by</small> <b style="color:${escapeHtml(k.color)}">${teamSymbolSvg(k.team ?? -1)}${escapeHtml(k.name)}</b> <span class="kc-w"></span>${k.hp === null ? '' : ` <span class="kc-hp">${k.hp > 0 ? `${k.hp} HP left` : 'down'}</span>`}<em>${escapeHtml(k.skip ?? 'Click or Space: skip')}</em>`;
+    el.innerHTML = `<small>Killed by</small> <b style="color:${escapeHtml(k.color)}">${teamSymbolSvg(k.team ?? -1)}${escapeHtml(k.name)}</b> <span class="kc-w"></span>${k.hp === null ? '' : ` <span class="kc-hp">${k.hp > 0 ? `${k.hp} HP left` : 'down'}</span>`}<em>${escapeHtml(k.skip ?? (touchHints() ? 'Camera: skip' : 'Click or Space: skip'))}</em>`;
     const icon = weaponIcon(k.weapon);
     const slot = el.querySelector('.kc-w')!;
     slot.textContent = weaponLabel(k.weapon);
@@ -1575,14 +1575,15 @@ export class Hud {
     return ownKey(action);
   }
 
-  setPrompt(text: string | null, denied = false, hint?: { key: string; text: string }): void {
-    const use = text === null || denied ? '' : this.useKey();
+  /** `plain`: a line Use has no part in (the parachute's), without its key in front. */
+  setPrompt(text: string | null, denied = false, hint?: { key: string; text: string }, plain = false): void {
+    const use = text === null || denied || plain ? '' : this.useKey();
     const key = `${text}|${denied}|${hint?.key}|${hint?.text}|${use}`;
     if (key === this.lastPrompt) return;
     this.lastPrompt = key;
     this.prompt.classList.toggle('denied', denied);
     const extra = hint ? `<span class="prompt-hint"><kbd>${escapeHtml(hint.key)}</kbd>${escapeHtml(hint.text)}</span>` : '';
-    this.prompt.innerHTML = text === null ? '' : denied ? escapeHtml(text) : `<kbd>${escapeHtml(use)}</kbd>${escapeHtml(text)}${extra}`;
+    this.prompt.innerHTML = text === null ? '' : denied ? escapeHtml(text) : `${use && `<kbd>${escapeHtml(use)}</kbd>`}${escapeHtml(text)}${extra}`;
   }
 
   setTimers(lines: string[]): void {

@@ -1115,7 +1115,7 @@ export class SeatPlayer {
     // ring of a hold to use.
     const world = out ? null : host.useWorld();
     const use = world ? usePrompt(world, { local, slot: this.slot, yaw: input.yaw, pitch: input.pitch, team: hud.team(this.slot)?.id ?? (host.rules()?.mode === 'core.coop' ? 'players' : null), seat: this.ride, holding: !!this.holdUse, key: padKey, moveKeys: () => 'the left stick', vehicleView: (def) => this.vehicleCam.viewFor(def) }) : null;
-    hud.setPrompt(use?.text ?? null, use?.denied, use?.hint);
+    hud.setPrompt(use?.text ?? null, use?.denied, use?.hint, use?.plain);
     const h = local.alive && !out ? this.holdUse : null;
     hud.setHold(h ? HOLD_LABEL[h.kind] : null, h ? Math.min(1, (h.done + ((clock - h.at) / 1000) * TICK_RATE) / h.total) : 0);
     hud.setCharge(out ? null : local.chargeNow);

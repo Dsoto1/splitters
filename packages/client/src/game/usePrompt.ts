@@ -49,6 +49,8 @@ export interface UsePromptLine {
   text: string | null;
   /** Use does nothing here (locked, full, out of supplies): shown without the key. */
   denied: boolean;
+  /** Use does nothing for it and nothing is refused either (the parachute's lines): shown without the key. */
+  plain?: boolean;
   /** A second key beside it (the vehicle camera, Flip back). */
   hint?: { key: string; text: string };
   /** Use acts on something here (touch's Use button shows). */
@@ -100,14 +102,15 @@ export function usePrompt(w: UseWorld, p: UsePlayer): UsePromptLine {
   // In reach but every seat is taken: say so (Use does nothing here).
   if (alive && !seat && (full = mounts?.fullInReach(feet) ?? null)) return line(`The ${full.def.displayName} is full`, true);
   if (alive && !local.state.grounded && !local.state.chute && local.state.velY < -CHUTE.armSpeed && local.jetFuel === null && heightAboveGround(local.physics, feet, CHUTE.minHeight) === null) {
-    return line(local.glider ? `Open your glider (${p.key('jump')})` : `Open your parachute (${p.key('jump')})`);
+    return { ...line(local.glider ? `Open your glider (${p.key('jump')})` : `Open your parachute (${p.key('jump')})`), plain: true };
   }
-  if (local.state.chute) return line(local.state.chute === CHUTE_GLIDER ? `Gliding: ${p.key('forward')} faster, ${p.key('back')} slower, crouch to let go` : `Parachute: steer with ${p.moveKeys()}, crouch to cut away`);
+  if (local.state.chute) return { ...line(local.state.chute === CHUTE_GLIDER ? `Gliding: ${p.key('forward')} faster, ${p.key('back')} slower, crouch to let go` : `Parachute: steer with ${p.moveKeys()}, crouch to cut away`), plain: true };
   if (e?.kind === 'button') return line(sc.state(target!)?.[0] === 0 ? 'Not working' : e.label || 'Press', sc.state(target!)?.[0] === 0);
   if (e?.kind === 'door') {
     const locked = sc.state(target!)?.[1] ?? 0;
     // (What Use will do: by the way it was set going, not how far it got.)
-    return line(locked ? 'Locked' : sc.doorOpens(target!) ? 'Close' : 'Open', locked === 1);
+    // (Told to shut and held open by somebody in it: Use lets it stay.)
+    return line(locked ? 'Locked' : sc.doorOpens(target!) ? 'Close' : sc.doorWaits(target!) ? 'Keep open' : 'Open', locked === 1);
   }
   return line(null);
 }

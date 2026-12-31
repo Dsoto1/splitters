@@ -8,6 +8,23 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Indoors, plaster and stone close to a lamp no longer shimmer as you walk past: a ceiling seen at a slant is smooth instead of grainy.
+- Phones and tablets: in Classes the Mechanic, Medic and Shade always have a button for their Sentry, Overcharge or Cloak, with its recharge on it, and the class screen's cards can be tapped.
+- Phones and tablets: in Roulette, Reroll can be tapped, and when you are down the damage list, your next character, Reroll and the watch buttons no longer cover one another; the streak pick has the screen to itself.
+- Parachute and gliding lines no longer start with the Use key, which has nothing to do with them.
+- The minimap and the M map show buildings that stand on a hill, as they do on flat ground: 17 maps gain houses, walls and floors that were missing (Iron Coast, Shingle Point, Sunken Kingdom, the red chapel of St. Jasper's).
+- St. Jasper's Military Academy: no more thin bright lines on Aldergrove Hall's round turret.
+- St. Jasper's Military Academy: DeVarne Hall's basement has a plaster ceiling instead of one that looked black.
+- Doors: at a door told to shut that somebody in the doorway holds open, the prompt says Keep open, which is what the next press does.
+- Phones and tablets: the hints in a match name the button on the screen (USE, Jump, Throw) while you play by touch; a tablet's keyboard or controller gets its own keys back as soon as you use it.
+- Characters by controller: Recently unlocked no longer stops the controller for good, and an empty list no longer blocks the way up from the row under it.
+- Match Setup: Back from Characters or the Armory returns to the character card, and on a phone the settings and the maps no longer slip sideways under a finger.
+- Armory: closing the Gunsmith returns to its button (or to the gun shown, not the first in the list), and on a phone its way back and the short section names are wide enough for a finger.
+- Back from your Profile returns to the page you opened it from, and on a touch screen the signs that turn a character or a weapon are easier to hit.
+- Home by controller: the Privacy link can be reached, and Back from Options or your Profile returns to the button that opened it.
+- Fixed: when the host leaves and you are waiting for a character a bot plays, neither of you changes body any more; it is yours once the bot has been down.
+- Fixed: if your link drops and you pick another character before you come back, you play it from your next life (once nobody else has it). Until now you kept the old one for the rest of the match.
+- Fixed: when you join while somebody plays your character, the health panel shows the character you play until yours is free, not the one you picked.
+- Fixed: after the host leaves and a friend carries the match on, bots have their own character's size, speed and health again. Some had another's for the rest of the match.
 - St. Jasper's Military Academy: open doors no longer end in a wall, a pew or a bookcase, and nobody gets stuck behind the basin in the gym's washroom.
 - St. Jasper's Military Academy: DeVarne Hall's four empty offices are furnished and can be entered: two clerks' desks, a store clerk, the dean and a counsellor. Their doors are shut at the start; open them by hand.
 - MapMaker: the Dorm door comes half-glazed, with frosted panes (finish Frosted glass); the Admin Bay's north office can start with its door shut.
@@ -35,6 +52,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: the Gym Front's roof can end at its round corner tower, with a dark metal flashing, where its corner stuck out past the stone. The roof end is also a piece by itself, for either side.
 - MapMaker: a new door is opened and shut by hand, with Use; one that opens by itself is the Sensor door in a doorway's Kind list. Pieces with doors have a choice for it. Doors on maps you have made stay as they are.
 - MapMaker: stone seating in curved sections that join round one centre, a Fountain Corner whose three tiers bend round its fountain, and a town fountain with round seating placed as one.
+- Tufts of grass no longer stand out pale on a dark lawn at dusk and at night.
 - Menus: Story opens sooner once you have unlocked much, and going back to Home again and again no longer fills memory.
 - Characters: Historical is now Icons of History (the 20 real people, oldest first) and Warriors of Time (24); every section says how many you have unlocked, with Unlocked only, Recently unlocked and Random favourite, and Billy and Suzy FunFun lead to each other.
 - Match Setup: Deathmatch and Elimination each offer Free-for-All and Teams on one line, and changing the layout keeps you in the same game. Last Man Standing is now listed as Elimination, Free-for-All.
@@ -57,6 +75,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: Dyed Cloth also comes with a pale toothed band near its foot, in indigo, madder red and weld yellow.
 - Bots no longer walk up to a secret bookcase or sliding wall that has shut, on maps with 14 or more glass panes.
 - MapMaker: two lit windows for closed walls, one square and one tall and pointed: a stone frame, lead bars and amber glass that glows at night.
+- MapMaker: the wooden balustrade also comes 2 m and 1 m long, with a whole post for its ends and corners.
 - MapMaker: two pieces for jungle maps. The Buttressed Root stands round any tree, or alone as a hollow stump. The Temple Panel is a carved wall panel with a serpent or a sun, painted or in plain stone.
 - MapMaker: the Far Planet, a blue planet to stand past the edge of a map in space, with clouds, a dark side and a bright rim.
 - Bots on their last magazine head for an ammo box within reach instead of wandering past it, and no longer stop at every box for a pistol, a gun still a third full, or with an enemy just out of sight.
@@ -250,6 +269,8 @@ made only on a commit that passed CI on a check branch.
 - A scorch, a pool or blood lying across grass, a path and a road is evenly dark; before, a hard-edged black block could show where they met.
 - MapMaker: edits on big maps take about a quarter less time; the ground under floors is only worked out again round the change.
 - A Blast door stops shots, players and vehicles at the steel you see; they went 10 cm into it before.
+- On Low quality the burn barrel and the burning landing craft show a still flame; before, neither showed any fire. Medium and High keep their moving flames; past about 70 m, where no moving flame is drawn, the still one now shows there too.
+- Bullets fly through fire: the flames of braziers, torches, fire bowls and camp fires no longer stop a shot, only what holds them does.
 
 ## 0.13.0 (2026-12-28)
 **In short:**
