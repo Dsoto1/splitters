@@ -57,11 +57,11 @@ export const ENV_RENDER: readonly { id: string; category: string; role: string; 
 /** Far trees seen from many sides (environment/farTrees.ts): how their pictures are laid out, and each look's pictures and size. */
 export const ENV_FAR_VIEWS = { cell: 128, rim: 3, yaws: 8, pitches: [0, 30, 65] } as const;
 export const ENV_FAR: readonly { file: string; colour: string; normal: string; radius: number; half: number; middle: number }[] = [
-  { file: 'env/broadleaf.oak.summer.glb', colour: 'env/far/broadleaf.oak.summer.webp', normal: 'env/far/broadleaf.oak.summer_n.webp', radius: 5.636, half: 4.53, middle: 4.53 },
-  { file: 'env/broadleaf.oak.autumn.glb', colour: 'env/far/broadleaf.oak.autumn.webp', normal: 'env/far/broadleaf.oak.autumn_n.webp', radius: 5.636, half: 4.53, middle: 4.53 },
-  { file: 'env/broadleaf.maple.summer.glb', colour: 'env/far/broadleaf.maple.summer.webp', normal: 'env/far/broadleaf.maple.summer_n.webp', radius: 4.495, half: 3.811, middle: 3.811 },
-  { file: 'env/broadleaf.maple.autumn.glb', colour: 'env/far/broadleaf.maple.autumn.webp', normal: 'env/far/broadleaf.maple.autumn_n.webp', radius: 4.495, half: 3.811, middle: 3.811 },
-  { file: 'env/conifer.spruce.summer.glb', colour: 'env/far/conifer.spruce.summer.webp', normal: 'env/far/conifer.spruce.summer_n.webp', radius: 2.323, half: 4.498, middle: 4.498 },
-  { file: 'env/conifer.spruce.snow.glb', colour: 'env/far/conifer.spruce.snow.webp', normal: 'env/far/conifer.spruce.snow_n.webp', radius: 2.33, half: 4.498, middle: 4.498 },
-  { file: 'env/conifer.spruce.alpine.glb', colour: 'env/far/conifer.spruce.alpine.webp', normal: 'env/far/conifer.spruce.alpine_n.webp', radius: 2.323, half: 4.498, middle: 4.498 },
+  { file: 'env/broadleaf.oak.summer.glb', colour: 'env/far.broadleaf.oak.summer.webp', normal: 'env/far.broadleaf.oak.summer_n.webp', radius: 5.02, half: 4.494, middle: 4.194 },
+  { file: 'env/broadleaf.oak.autumn.glb', colour: 'env/far.broadleaf.oak.autumn.webp', normal: 'env/far.broadleaf.oak.autumn_n.webp', radius: 5.02, half: 4.494, middle: 4.194 },
+  { file: 'env/broadleaf.maple.summer.glb', colour: 'env/far.broadleaf.maple.summer.webp', normal: 'env/far.broadleaf.maple.summer_n.webp', radius: 4.073, half: 3.73, middle: 3.43 },
+  { file: 'env/broadleaf.maple.autumn.glb', colour: 'env/far.broadleaf.maple.autumn.webp', normal: 'env/far.broadleaf.maple.autumn_n.webp', radius: 4.073, half: 3.73, middle: 3.43 },
+  { file: 'env/conifer.spruce.summer.glb', colour: 'env/far.conifer.spruce.summer.webp', normal: 'env/far.conifer.spruce.summer_n.webp', radius: 2.042, half: 4.648, middle: 4.348 },
+  { file: 'env/conifer.spruce.snow.glb', colour: 'env/far.conifer.spruce.snow.webp', normal: 'env/far.conifer.spruce.snow_n.webp', radius: 2.102, half: 4.648, middle: 4.348 },
+  { file: 'env/conifer.spruce.alpine.glb', colour: 'env/far.conifer.spruce.alpine.webp', normal: 'env/far.conifer.spruce.alpine_n.webp', radius: 2.042, half: 4.648, middle: 4.348 },
 ];

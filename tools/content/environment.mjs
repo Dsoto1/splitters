@@ -13,7 +13,7 @@
 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import sharp from 'sharp';
 import { fileURLToPath } from 'node:url';
 import { check, shape, sq, tsInline } from './weapons.mjs';
@@ -243,7 +243,7 @@ export async function build(content, species) {
         if (s.impostor.views) {
           const last = levels[levels.length - 1].parts.map(({ material, mesh }) => ({ mesh, texture: material === 'env.leaf' ? atlas.raw : bark.raw, alphaTest: material === 'env.leaf' }));
           const views = viewAtlas(last, { ...VIEWS });
-          const base = `env/far/${family}.${name}.${v.name}`;
+          const base = `env/far.${family}.${name}.${v.name}`;
           const pack = (pic, channels, opts) => sharp(pic.data, { raw: { width: pic.width, height: pic.height, channels } }).webp({ effort: 6, ...opts }).toBuffer();
           const made = { [`${base}.webp`]: await pack(views.colour, 4, { quality: 80, alphaQuality: 90 }), [`${base}_n.webp`]: await pack(views.normal, 3, { quality: 80 }) };
           for (const [path, buf] of Object.entries(made)) {
@@ -371,7 +371,7 @@ async function main() {
     const have = disk(join(OUT, '..', file));
     if (!have || !have.equals(buf)) stale.push(file);
   }
-  const shipped = existsSync(join(ROOT, OUT)) ? readdirSync(join(ROOT, OUT), { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => relative(join(ROOT, OUT, '..'), join(f.parentPath, f.name))) : [];
+  const shipped = existsSync(join(ROOT, OUT)) ? readdirSync(join(ROOT, OUT)).map((f) => `env/${f}`) : [];
   const extra = shipped.filter((f) => !out.files.has(f));
   for (const [rel, text] of [[LOCK, out.lock], [SHARED, out.shared], [CLIENT, out.client]]) if (disk(rel)?.toString() !== text) stale.push(rel);
   if (checkOnly) {
@@ -384,7 +384,7 @@ async function main() {
     console.log(`environment OK: ${species.length} species, ${out.files.size} files, byte-identical`);
     return;
   }
-  mkdirSync(join(ROOT, OUT, 'far'), { recursive: true });
+  mkdirSync(join(ROOT, OUT), { recursive: true });
   for (const [file, buf] of out.files) if (stale.includes(file)) writeFileSync(join(ROOT, 'packages/client/public', file), buf);
   for (const f of extra) rmSync(join(ROOT, 'packages/client/public', f));
   writeFileSync(join(ROOT, LOCK), out.lock);

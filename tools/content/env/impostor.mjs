@@ -27,10 +27,9 @@ function sampler(tex) {
  * Draw `parts` ([{ mesh, texture, alphaTest }]) seen from `yaw` degrees round +Y (0: looking along -Z at the model's
  * front... i.e. from +Z) into width × height RGBA, fitted to `frame` [x0, y0, x1, y1] in view space (or the
  * meshes' bounds): at one scale, in the middle, or (`fill`) stretched each way to the picture's edges, for a card of the
- * frame's own shape. `background` fills empty pixels (else alpha 0). `plain`: unlit; returns the linear colours, each pixel's normal
- * in the model's own space and what was hit, as numbers.
+ * frame's own shape. `background` fills empty pixels (else alpha 0).
  */
-export function render(parts, { width, height, yaw = 0, pitch = 0, frame = null, fill = false, sun = [0.4, 0.8, 0.45], ambient = 0.5, light = 0.65, background = null, plain = false }) {
+export function render(parts, { width, height, yaw = 0, pitch = 0, frame = null, fill = false, sun = [0.4, 0.8, 0.45], ambient = 0.5, light = 0.65, background = null }) {
   const cy = Math.cos((yaw * Math.PI) / 180);
   const sy = Math.sin((yaw * Math.PI) / 180);
   const cp = Math.cos((pitch * Math.PI) / 180);
@@ -61,7 +60,6 @@ export function render(parts, { width, height, yaw = 0, pitch = 0, frame = null,
   const oy = (height - (fy1 - fy0) * scaleY) / 2;
   const depth = new Float32Array(width * height).fill(-Infinity);
   const rgb = new Float32Array(width * height * 3);
-  const normal = plain ? new Float32Array(width * height * 3) : null;
   const sl = Math.hypot(...sun);
   const L = view(sun[0] / sl, sun[1] / sl, sun[2] / sl);
   for (const { mesh, texture, alphaTest } of parts) {
@@ -97,13 +95,6 @@ export function render(parts, { width, height, yaw = 0, pitch = 0, frame = null,
           const s = tex(at(mesh.UV, 0, 2), at(mesh.UV, 1, 2));
           if (alphaTest && s[3] < 0.5) continue;
           depth[i] = z;
-          if (plain) {
-            for (let k = 0; k < 3; k++) {
-              rgb[i * 3 + k] = at(mesh.C, k, 3) * s[k];
-              normal[i * 3 + k] = at(mesh.N, k, 3);
-            }
-            continue;
-          }
           let nx = w.reduce((a, ww, j) => a + ww * Nv[ids[j]][0], 0);
           let ny = w.reduce((a, ww, j) => a + ww * Nv[ids[j]][1], 0);
           let nz = w.reduce((a, ww, j) => a + ww * Nv[ids[j]][2], 0);
@@ -114,7 +105,6 @@ export function render(parts, { width, height, yaw = 0, pitch = 0, frame = null,
         }
     }
   }
-  if (plain) return { rgb, normal, hit: depth.map((d) => (d > -Infinity ? 1 : 0)) };
   const data = new Uint8Array(width * height * 4);
   for (let i = 0; i < width * height; i++) {
     const hit = depth[i] > -Infinity;
@@ -173,6 +163,82 @@ export function crossedImpostor(parts, size, colour = [1, 1, 1]) {
   return { mesh, picture: { data: pic, width: W * 2, height: size } };
 }
 
+/** Each byte of a picture's colour, linear. */
+const LINEAR = Float64Array.from({ length: 256 }, (_, c) => lin(c));
+
+/**
+ * What one sees of `parts` from `yaw` and `pitch`, unlit, in `size` × `size` pixels stretched over `frame` (as render): each pixel's
+ * linear colour, the normal there in the model's own space, and whether anything is there. The far trees are drawn from
+ * dozens of sides, so this one is written for speed.
+ */
+function seen(parts, size, yaw, pitch, frame, wantColours = true) {
+  const cy = Math.cos((yaw * Math.PI) / 180);
+  const sy = Math.sin((yaw * Math.PI) / 180);
+  const cp = Math.cos((pitch * Math.PI) / 180);
+  const sp = Math.sin((pitch * Math.PI) / 180);
+  const [fx0, fy0, fx1, fy1] = frame;
+  const scaleX = size / (fx1 - fx0);
+  const scaleY = size / (fy1 - fy0);
+  const depth = new Float32Array(size * size).fill(-Infinity);
+  const rgb = new Float32Array(wantColours ? size * size * 3 : 0);
+  const normal = new Float32Array(wantColours ? size * size * 3 : 0);
+  const hit = new Uint8Array(size * size);
+  for (const { mesh, texture, alphaTest } of parts) {
+    const { P, N, C, UV, I } = mesh;
+    const n = P.length / 3;
+    const X = new Float64Array(n);
+    const Y = new Float64Array(n);
+    const Z = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = P[i * 3];
+      const z1 = sy * x + cy * P[i * 3 + 2];
+      X[i] = (-cy * x + sy * P[i * 3 + 2] - fx0) * scaleX;
+      Y[i] = size - (cp * P[i * 3 + 1] - sp * z1 - fy0) * scaleY;
+      Z[i] = sp * P[i * 3 + 1] + cp * z1;
+    }
+    for (let t = 0; t < I.length; t += 3) {
+      const a = I[t];
+      const b = I[t + 1];
+      const c = I[t + 2];
+      const area = (X[b] - X[a]) * (Y[c] - Y[a]) - (X[c] - X[a]) * (Y[b] - Y[a]);
+      if (Math.abs(area) < 1e-9) continue;
+      const minX = Math.max(0, Math.floor(Math.min(X[a], X[b], X[c])));
+      const maxX = Math.min(size - 1, Math.ceil(Math.max(X[a], X[b], X[c])));
+      const minY = Math.max(0, Math.floor(Math.min(Y[a], Y[b], Y[c])));
+      const maxY = Math.min(size - 1, Math.ceil(Math.max(Y[a], Y[b], Y[c])));
+      for (let y = minY; y <= maxY; y++)
+        for (let x = minX; x <= maxX; x++) {
+          const px = x + 0.5;
+          const py = y + 0.5;
+          const w0 = ((X[b] - px) * (Y[c] - py) - (X[c] - px) * (Y[b] - py)) / area;
+          if (w0 < 0) continue;
+          const w1 = ((X[c] - px) * (Y[a] - py) - (X[a] - px) * (Y[c] - py)) / area;
+          const w2 = 1 - w0 - w1;
+          if (w1 < 0 || w2 < 0) continue;
+          const z = w0 * Z[a] + w1 * Z[b] + w2 * Z[c];
+          const i = y * size + x;
+          if (z <= depth[i]) continue;
+          let k = -1;
+          if (texture) {
+            const { width: w, height: h, channels } = texture;
+            const u = (((Math.floor((w0 * UV[a * 2] + w1 * UV[b * 2] + w2 * UV[c * 2]) * w) % w) + w) % w);
+            const v = (((Math.floor((w0 * UV[a * 2 + 1] + w1 * UV[b * 2 + 1] + w2 * UV[c * 2 + 1]) * h) % h) + h) % h);
+            k = (v * w + u) * channels;
+            if (alphaTest && channels === 4 && texture.data[k + 3] < 127.5) continue;
+          }
+          depth[i] = z;
+          hit[i] = 1;
+          if (!wantColours) continue;
+          for (let j = 0; j < 3; j++) {
+            rgb[i * 3 + j] = (w0 * C[a * 3 + j] + w1 * C[b * 3 + j] + w2 * C[c * 3 + j]) * (k < 0 ? 1 : LINEAR[texture.data[k + j]]);
+            normal[i * 3 + j] = w0 * N[a * 3 + j] + w1 * N[b * 3 + j] + w2 * N[c * 3 + j];
+          }
+        }
+    }
+  }
+  return { rgb, normal, hit };
+}
+
 /**
  * A far tree seen from many sides (docs/verify/2026-12-31-far-trees): `yaws` views round it at each of `pitches` (degrees up from level),
  * one row of the atlas a pitch, in two pictures of the same layout: `colour` (its own colours, unlit, sRGB; alpha is how much of
@@ -182,18 +248,30 @@ export function crossedImpostor(parts, size, colour = [1, 1, 1]) {
  * trunk: `radius` metres to each side, and up and down cos(pitch) · `half` + sin(pitch) · `radius`.
  */
 export function viewAtlas(parts, { cell = 128, yaws = 8, pitches = [0, 30, 65], rim = 3, samples = 4 } = {}) {
-  let radius = 0;
-  let y0 = Infinity;
-  let y1 = -Infinity;
+  // How far the tree reaches, by what one sees of it: a leaf card's empty corners don't count (they made the box a third too wide).
+  let reach = 0;
+  let top = 0;
   for (const { mesh } of parts)
     for (let i = 0; i < mesh.P.length; i += 3) {
-      radius = Math.max(radius, Math.hypot(mesh.P[i], mesh.P[i + 2]));
-      y0 = Math.min(y0, mesh.P[i + 1]);
-      y1 = Math.max(y1, mesh.P[i + 1]);
+      reach = Math.max(reach, Math.hypot(mesh.P[i], mesh.P[i + 2]));
+      top = Math.max(top, mesh.P[i + 1]);
     }
-  y0 = Math.max(0, y0);
+  let radius = 0;
+  let y1 = 0;
+  const probe = 512;
+  for (let col = 0; col < yaws; col++) {
+    const { hit } = seen(parts, probe, (360 * col) / yaws, 0, [-reach, 0, reach, top], false);
+    for (let i = 0; i < hit.length; i++) {
+      if (!hit[i]) continue;
+      const x = i % probe;
+      radius = Math.max(radius, reach * Math.max(1 - (2 * x) / probe, (2 * (x + 1)) / probe - 1));
+      y1 = Math.max(y1, top * (1 - Math.floor(i / probe) / probe));
+    }
+  }
+  // From a little under the ground: a picture that ends at it stood a pixel or two over it.
+  const y0 = -0.3;
   const half = (y1 - y0) / 2;
-  const middle = (y0 + y1) / 2;
+  const middle = (y1 + y0) / 2;
   const inner = cell - 2 * rim;
   const W = cell * yaws;
   const H = cell * pitches.length;
@@ -205,7 +283,7 @@ export function viewAtlas(parts, { cell = 128, yaws = 8, pitches = [0, 30, 65], 
     const up = c * half + s * radius;
     for (let col = 0; col < yaws; col++) {
       const big = inner * samples;
-      const pic = render(parts, { width: big, height: big, yaw: (360 * col) / yaws, pitch, frame: [-radius, c * middle - up, radius, c * middle + up], fill: true, plain: true });
+      const pic = seen(parts, big, (360 * col) / yaws, pitch, [-radius, c * middle - up, radius, c * middle + up]);
       const cells = [cell, cell / 2].map((size) => {
         // One pixel of the cell: the samples lying in it.
         const sum = new Float32Array(size * size * 7);
