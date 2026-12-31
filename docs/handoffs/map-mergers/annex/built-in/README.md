@@ -27,22 +27,33 @@
 - **Hosted:** started from Match Setup as an online match on a hub on this machine; a second player joined by the code. Not tried on the live hub.
 - **MapMaker:** opened from the built-in maps (it becomes "The Annex Remix"), saved, reopened with all 1,840 objects, play test runs, no page error.
 - **Two players on one screen** ([picture](two-players.jpg)): both views draw, no error.
-- **Tests:** 54 files, 1,603 tests, on d0e0db08f4, none failed: those a search found that name this map or read the maps' folder. On 28db6d6aa9 again the 14 closest, 317 tests, none failed. `pnpm content:check` is fine on d0e0db08f4. The slot check finds nothing that would break.
+- These tries were made with the first form of the file; the lamps changed after them.
+- **Tests:** 54 files, 1,603 tests, on d0e0db08f4, none failed: those a search found that name this map or read the maps' folder. The file as it is now, on 28db6d6aa9: the 14 closest, 317 tests, none failed. `pnpm content:check` was fine with the first form. The slot check finds nothing that would break.
 - **Not tried:** a real graphics card, a phone, favourites and saved setups by hand.
 
 ## Beside today's Pump Tower
 
-Drawn in software, so only the two columns compare. The rooms differ, so the views do too: each map from three of its own start places, towards its middle; twelve frames a value.
+Drawn in software, so only the columns compare. The rooms differ, so the views do too: each map from three of its own start places, towards its middle. Both versions and Pump Tower stood open in one browser and took turns, eight rounds; the same file opened twice differed by at most 1 %.
 
-| | Pump Tower | The Annex |
+| Low, one frame | First view | Second view | Third view |
+|---|---|---|---|
+| Pump Tower | 916 ms | 954 ms | 762 ms |
+| The Annex, first form | 950 ms | 1,040 ms | 1,125 ms |
+| **The Annex now** | **842 ms** | **854 ms** | **1,004 ms** |
+
+In play on Low, two loads of each: one player 866 and 877 ms (Pump Tower), 810 and 1,055 ms (The Annex; too uneven to call); **two players 1,006 and 1,051 ms against 1,164 and 1,146 ms, so 12 % more** (27 % in the first form, one run). Loading took 26 to 31 s and 27 to 34 s.
+
+**What made it dear: the lamps.** In the third view, with one thing switched off at a time, five rounds:
+
+| Switched off | Pump Tower, 780 ms | The Annex, 1,134 ms |
 |---|---|---|
-| Low, frame | 904 / 888 / 738 ms | 904 / 977 / 1,067 ms |
-| Low, draws | 69 / 69 / 71 | 78 / 68 / 70 |
-| Low, triangles | 166k / 166k / 154k | 211k / 181k / 193k |
-| High, frame | 1,112 / 1,090 / 916 ms | 1,058 / 1,181 / 1,290 ms |
-| High, draws | 157 / 157 / 150 | 119 / 110 / 108 |
-| High, triangles | 446k / 446k / 406k | 281k / 264k / 249k |
-| In play on Low, one player: frame, load (one run) | 881 ms, 25 s | 931 ms, 29 s |
-| In play on Low, two players: frame, load (one run) | 1,031 ms, 31 s | 1,311 ms, 27 s |
+| The map's lamps | 388 ms less | 645 ms less |
+| All the level's surfaces | 405 ms less | 834 ms less |
+| Plain finish instead of the materials | 82 ms less | 152 ms less |
+| Shadows, fighters, props | nothing clear | nothing clear |
 
-**So The Annex is the heavier map to fill the screen with,** by up to 45 % in the third view and 27 % with two players, though it needs fewer draws and triangles on High. Why is not measured. Software drawing makes every pixel dear, a graphics card may not. Load times differ no more than single runs do.
+A lamp costs every pixel whose patch of screen it reaches, also through walls. The third view looks down the whole building. Thirteen wide lamps without a fixture (reach 16 to 28 m), which only fill the rooms with soft light, cost 21 to 32 % of a frame.
+
+**The cure:** one such lamp over the shaft instead of four, one at half height instead of two, and a shorter reach for the fills in the hangars and the tunnel. 75 lamps instead of 79; nothing but lamps changed. That saves 11, 18 and 10 %. In thirteen views the picture's mean brightness stays close; the places round the shaft are a shade brighter. The third view is still 32 % dearer than Pump Tower's: it sees further.
+
+On High, measured in the first form only: 1,058 / 1,181 / 1,290 ms against 1,112 / 1,090 / 916 ms, with 119 / 110 / 108 draws against 157 / 157 / 150.

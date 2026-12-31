@@ -36,7 +36,7 @@ Not touched: starts, pickups, hills, ways, the open centre. The lockers in the f
 
 ## Checks
 
-On this exact file, beside version 3, with the game at 8ac7b1ab5e; pictures and cost in the builds of f0cd4163d2 and d0e0db08f4, MapMaker in the latter. Format 83; 1,639 blocks, 79 lights, 52 props, 36 starts, 31 pickups, 3 hills. Built by [annex.mts](annex.mts).
+On this exact file, beside version 3, with the game at 8ac7b1ab5e; pictures and cost in the builds of f0cd4163d2 and d0e0db08f4, MapMaker in the latter. Format 83; 1,639 blocks, 75 lights, 52 props, 36 starts, 31 pickups, 3 hills. Built by [annex.mts](annex.mts).
 
 - **Cover:** measured every 25 cm along all parapets and the four middle flights' guards, 1,101 places. 1,088 have the same height as before to 5 cm. The other 13 lie where a new post stands or a stair's side now closes a slot under it, and are higher.
 - **Sight and shots:** of 60,000 pairs of places, none opened. At chest height none closed, at head height 13. No open line from start to start; the best view of both climbs at once is 32 and 34 % of them.
@@ -59,6 +59,8 @@ On this exact file, beside version 3, with the game at 8ac7b1ab5e; pictures and 
 | Version 3 over itself (control) | -0.1 % | -0.1 % | +0.1 % |
 
 On High one page at a time, three loads of version 3 and four of version 4: 1.97 / 2.00 / 1.74 s and 2.05 / 2.03 / 1.77 s. Single loads of version 3 differ by up to 11 %, so that shows no clear difference. **It has not been tried on a real graphics card or phone.**
+
+**Lighter once more (31 December, 23:20 UTC):** one wide fill lamp over the shaft instead of four, one at half height instead of two, shorter reach in hangars and tunnel. It saves another 10 to 18 % on Low in three other views, so version 4 is now likely faster than version 3; the table above was measured before that and not repeated. Only lamps changed. More: [built-in/](../built-in/README.md).
 
 **Made lighter on 31 December, after the first form of this file:** the long pipes are plain blocks (the twenty kit pieces were 24k triangles), the vents have fewer slats, all lamps reach 8 m as in version 3. Two tall screens on the galleries no longer poke 1 cm through the ceiling below; that was the thin bright line beside the stair.
 

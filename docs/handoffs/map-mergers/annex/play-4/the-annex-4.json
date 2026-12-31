@@ -20,11 +20,11 @@
     ],
     "release": {
       "mapId": "m_u5ngadss5eazcujb",
-      "versionId": "v_pp42vpt2gbqsl3xi",
+      "versionId": "v_n7t3wbv2mtq3td7m",
       "revision": 3,
-      "contentHash": "sha256:c01862bc0309254ca57b9d06893c84153a041402416299252b603a97e672f3e4",
+      "contentHash": "sha256:6fc1ef143b8c4169554554e39d1e5f23532a3ce7bc5a90c5618d046d228b33f9",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-31T20:42:50.195Z"
+      "releasedAt": "2026-12-31T23:29:31.636Z"
     },
     "tier": "experimental",
     "category": "modern"
@@ -14637,9 +14637,9 @@
       ],
       "yaw": 0,
       "color": "#e4e6ea",
-      "range": 24,
+      "range": 20,
       "fixture": "none",
-      "intensity": 1.375
+      "intensity": 1.749
     },
     {
       "id": "block_a00ir",
@@ -25816,9 +25816,9 @@
       ],
       "yaw": 0,
       "color": "#e4e6ea",
-      "range": 24,
+      "range": 20,
       "fixture": "none",
-      "intensity": 1.375
+      "intensity": 1.749
     },
     {
       "id": "block_a00x4",
@@ -32689,88 +32689,32 @@
       "id": "light_a015z",
       "kind": "light",
       "position": [
-        -9,
+        0,
         22.5,
-        -5
+        0.5
       ],
       "yaw": 0,
       "color": "#d6e2f4",
-      "range": 28,
+      "range": 30,
       "fixture": "none",
-      "intensity": 0.77
+      "intensity": 2.101
     },
     {
       "id": "light_a0160",
       "kind": "light",
       "position": [
-        9,
-        22.5,
-        -5
+        0,
+        10,
+        2
       ],
       "yaw": 0,
-      "color": "#d6e2f4",
-      "range": 28,
+      "color": "#e6e8ea",
+      "range": 24,
       "fixture": "none",
-      "intensity": 0.77
+      "intensity": 0.85
     },
     {
       "id": "light_a0161",
-      "kind": "light",
-      "position": [
-        -9,
-        22.5,
-        6
-      ],
-      "yaw": 0,
-      "color": "#d6e2f4",
-      "range": 28,
-      "fixture": "none",
-      "intensity": 0.77
-    },
-    {
-      "id": "light_a0162",
-      "kind": "light",
-      "position": [
-        9,
-        22.5,
-        6
-      ],
-      "yaw": 0,
-      "color": "#d6e2f4",
-      "range": 28,
-      "fixture": "none",
-      "intensity": 0.77
-    },
-    {
-      "id": "light_a0163",
-      "kind": "light",
-      "position": [
-        -7,
-        10,
-        2
-      ],
-      "yaw": 0,
-      "color": "#e6e8ea",
-      "range": 22,
-      "fixture": "none",
-      "intensity": 0.605
-    },
-    {
-      "id": "light_a0164",
-      "kind": "light",
-      "position": [
-        7,
-        10,
-        2
-      ],
-      "yaw": 0,
-      "color": "#e6e8ea",
-      "range": 22,
-      "fixture": "none",
-      "intensity": 0.605
-    },
-    {
-      "id": "light_a0165",
       "kind": "light",
       "position": [
         -20.5,
@@ -32784,7 +32728,7 @@
       "intensity": 0.77
     },
     {
-      "id": "light_a0166",
+      "id": "light_a0162",
       "kind": "light",
       "position": [
         20.5,
@@ -32798,7 +32742,7 @@
       "intensity": 0.77
     },
     {
-      "id": "block_a0167",
+      "id": "block_a0163",
       "kind": "block",
       "position": [
         0,
@@ -32820,7 +32764,7 @@
       "health": 120
     },
     {
-      "id": "block_a0168",
+      "id": "block_a0164",
       "kind": "block",
       "position": [
         0,
@@ -32842,7 +32786,7 @@
       "health": 120
     },
     {
-      "id": "block_a0169",
+      "id": "block_a0165",
       "kind": "block",
       "position": [
         -24.2,
@@ -32864,7 +32808,7 @@
       "health": 120
     },
     {
-      "id": "block_a016a",
+      "id": "block_a0166",
       "kind": "block",
       "position": [
         -19.2,
@@ -32887,7 +32831,7 @@
       "glass": "reinforced"
     },
     {
-      "id": "block_a016b",
+      "id": "block_a0167",
       "kind": "block",
       "position": [
         -19.2,
@@ -32909,7 +32853,7 @@
       "health": 120
     },
     {
-      "id": "block_a016c",
+      "id": "block_a0168",
       "kind": "block",
       "position": [
         -19.2,
@@ -32931,7 +32875,7 @@
       "health": 120
     },
     {
-      "id": "block_a016d",
+      "id": "block_a0169",
       "kind": "block",
       "position": [
         -19.2,
@@ -32953,7 +32897,7 @@
       "health": 120
     },
     {
-      "id": "block_a016e",
+      "id": "block_a016a",
       "kind": "block",
       "position": [
         -19.2,
@@ -32975,7 +32919,7 @@
       "health": 120
     },
     {
-      "id": "block_a016f",
+      "id": "block_a016b",
       "kind": "block",
       "position": [
         -19.2,
@@ -32997,7 +32941,7 @@
       "health": 120
     },
     {
-      "id": "block_a016g",
+      "id": "block_a016c",
       "kind": "block",
       "position": [
         -20.13,
@@ -33019,7 +32963,7 @@
       "health": 120
     },
     {
-      "id": "block_a016h",
+      "id": "block_a016d",
       "kind": "block",
       "position": [
         -18.27,
@@ -33041,7 +32985,7 @@
       "health": 120
     },
     {
-      "id": "block_a016i",
+      "id": "block_a016e",
       "kind": "block",
       "position": [
         -15.4,
@@ -33063,7 +33007,7 @@
       "health": 120
     },
     {
-      "id": "block_a016j",
+      "id": "block_a016f",
       "kind": "block",
       "position": [
         -11.6,
@@ -33086,7 +33030,7 @@
       "glass": "reinforced"
     },
     {
-      "id": "block_a016k",
+      "id": "block_a016g",
       "kind": "block",
       "position": [
         -11.6,
@@ -33108,7 +33052,7 @@
       "health": 120
     },
     {
-      "id": "block_a016l",
+      "id": "block_a016h",
       "kind": "block",
       "position": [
         -11.6,
@@ -33130,7 +33074,7 @@
       "health": 120
     },
     {
-      "id": "block_a016m",
+      "id": "block_a016i",
       "kind": "block",
       "position": [
         -11.6,
@@ -33152,7 +33096,7 @@
       "health": 120
     },
     {
-      "id": "block_a016n",
+      "id": "block_a016j",
       "kind": "block",
       "position": [
         -11.6,
@@ -33174,7 +33118,7 @@
       "health": 120
     },
     {
-      "id": "block_a016o",
+      "id": "block_a016k",
       "kind": "block",
       "position": [
         -11.6,
@@ -33196,7 +33140,7 @@
       "health": 120
     },
     {
-      "id": "block_a016p",
+      "id": "block_a016l",
       "kind": "block",
       "position": [
         -12.53,
@@ -33218,7 +33162,7 @@
       "health": 120
     },
     {
-      "id": "block_a016q",
+      "id": "block_a016m",
       "kind": "block",
       "position": [
         -10.67,
@@ -33240,7 +33184,7 @@
       "health": 120
     },
     {
-      "id": "block_a016r",
+      "id": "block_a016n",
       "kind": "block",
       "position": [
         -7.8,
@@ -33262,7 +33206,7 @@
       "health": 120
     },
     {
-      "id": "block_a016s",
+      "id": "block_a016o",
       "kind": "block",
       "position": [
         -4,
@@ -33285,7 +33229,7 @@
       "glass": "reinforced"
     },
     {
-      "id": "block_a016t",
+      "id": "block_a016p",
       "kind": "block",
       "position": [
         -4,
@@ -33307,7 +33251,7 @@
       "health": 120
     },
     {
-      "id": "block_a016u",
+      "id": "block_a016q",
       "kind": "block",
       "position": [
         -4,
@@ -33329,7 +33273,7 @@
       "health": 120
     },
     {
-      "id": "block_a016v",
+      "id": "block_a016r",
       "kind": "block",
       "position": [
         -4,
@@ -33351,7 +33295,7 @@
       "health": 120
     },
     {
-      "id": "block_a016w",
+      "id": "block_a016s",
       "kind": "block",
       "position": [
         -4,
@@ -33373,7 +33317,7 @@
       "health": 120
     },
     {
-      "id": "block_a016x",
+      "id": "block_a016t",
       "kind": "block",
       "position": [
         -4,
@@ -33395,7 +33339,7 @@
       "health": 120
     },
     {
-      "id": "block_a016y",
+      "id": "block_a016u",
       "kind": "block",
       "position": [
         -4.93,
@@ -33417,7 +33361,7 @@
       "health": 120
     },
     {
-      "id": "block_a016z",
+      "id": "block_a016v",
       "kind": "block",
       "position": [
         -3.07,
@@ -33439,7 +33383,7 @@
       "health": 120
     },
     {
-      "id": "block_a0170",
+      "id": "block_a016w",
       "kind": "block",
       "position": [
         -0.2,
@@ -33461,7 +33405,7 @@
       "health": 120
     },
     {
-      "id": "block_a0171",
+      "id": "block_a016x",
       "kind": "block",
       "position": [
         3.6,
@@ -33484,7 +33428,7 @@
       "glass": "reinforced"
     },
     {
-      "id": "block_a0172",
+      "id": "block_a016y",
       "kind": "block",
       "position": [
         3.6,
@@ -33506,7 +33450,7 @@
       "health": 120
     },
     {
-      "id": "block_a0173",
+      "id": "block_a016z",
       "kind": "block",
       "position": [
         3.6,
@@ -33528,7 +33472,7 @@
       "health": 120
     },
     {
-      "id": "block_a0174",
+      "id": "block_a0170",
       "kind": "block",
       "position": [
         3.6,
@@ -33550,7 +33494,7 @@
       "health": 120
     },
     {
-      "id": "block_a0175",
+      "id": "block_a0171",
       "kind": "block",
       "position": [
         3.6,
@@ -33572,7 +33516,7 @@
       "health": 120
     },
     {
-      "id": "block_a0176",
+      "id": "block_a0172",
       "kind": "block",
       "position": [
         3.6,
@@ -33594,7 +33538,7 @@
       "health": 120
     },
     {
-      "id": "block_a0177",
+      "id": "block_a0173",
       "kind": "block",
       "position": [
         2.67,
@@ -33616,7 +33560,7 @@
       "health": 120
     },
     {
-      "id": "block_a0178",
+      "id": "block_a0174",
       "kind": "block",
       "position": [
         4.53,
@@ -33638,7 +33582,7 @@
       "health": 120
     },
     {
-      "id": "block_a0179",
+      "id": "block_a0175",
       "kind": "block",
       "position": [
         7.4,
@@ -33660,7 +33604,7 @@
       "health": 120
     },
     {
-      "id": "block_a017a",
+      "id": "block_a0176",
       "kind": "block",
       "position": [
         11.2,
@@ -33683,7 +33627,7 @@
       "glass": "reinforced"
     },
     {
-      "id": "block_a017b",
+      "id": "block_a0177",
       "kind": "block",
       "position": [
         11.2,
@@ -33705,7 +33649,7 @@
       "health": 120
     },
     {
-      "id": "block_a017c",
+      "id": "block_a0178",
       "kind": "block",
       "position": [
         11.2,
@@ -33727,7 +33671,7 @@
       "health": 120
     },
     {
-      "id": "block_a017d",
+      "id": "block_a0179",
       "kind": "block",
       "position": [
         11.2,
@@ -33749,7 +33693,7 @@
       "health": 120
     },
     {
-      "id": "block_a017e",
+      "id": "block_a017a",
       "kind": "block",
       "position": [
         11.2,
@@ -33771,7 +33715,7 @@
       "health": 120
     },
     {
-      "id": "block_a017f",
+      "id": "block_a017b",
       "kind": "block",
       "position": [
         11.2,
@@ -33793,7 +33737,7 @@
       "health": 120
     },
     {
-      "id": "block_a017g",
+      "id": "block_a017c",
       "kind": "block",
       "position": [
         10.27,
@@ -33815,7 +33759,7 @@
       "health": 120
     },
     {
-      "id": "block_a017h",
+      "id": "block_a017d",
       "kind": "block",
       "position": [
         12.13,
@@ -33837,7 +33781,7 @@
       "health": 120
     },
     {
-      "id": "block_a017i",
+      "id": "block_a017e",
       "kind": "block",
       "position": [
         15,
@@ -33859,7 +33803,7 @@
       "health": 120
     },
     {
-      "id": "block_a017j",
+      "id": "block_a017f",
       "kind": "block",
       "position": [
         18.8,
@@ -33882,7 +33826,7 @@
       "glass": "reinforced"
     },
     {
-      "id": "block_a017k",
+      "id": "block_a017g",
       "kind": "block",
       "position": [
         18.8,
@@ -33904,7 +33848,7 @@
       "health": 120
     },
     {
-      "id": "block_a017l",
+      "id": "block_a017h",
       "kind": "block",
       "position": [
         18.8,
@@ -33926,7 +33870,7 @@
       "health": 120
     },
     {
-      "id": "block_a017m",
+      "id": "block_a017i",
       "kind": "block",
       "position": [
         18.8,
@@ -33948,7 +33892,7 @@
       "health": 120
     },
     {
-      "id": "block_a017n",
+      "id": "block_a017j",
       "kind": "block",
       "position": [
         18.8,
@@ -33970,7 +33914,7 @@
       "health": 120
     },
     {
-      "id": "block_a017o",
+      "id": "block_a017k",
       "kind": "block",
       "position": [
         18.8,
@@ -33992,7 +33936,7 @@
       "health": 120
     },
     {
-      "id": "block_a017p",
+      "id": "block_a017l",
       "kind": "block",
       "position": [
         17.87,
@@ -34014,7 +33958,7 @@
       "health": 120
     },
     {
-      "id": "block_a017q",
+      "id": "block_a017m",
       "kind": "block",
       "position": [
         19.73,
@@ -34036,7 +33980,7 @@
       "health": 120
     },
     {
-      "id": "block_a017r",
+      "id": "block_a017n",
       "kind": "block",
       "position": [
         24,
@@ -34058,7 +34002,7 @@
       "health": 120
     },
     {
-      "id": "light_a017s",
+      "id": "light_a017o",
       "kind": "light",
       "position": [
         -22,
@@ -34067,12 +34011,12 @@
       ],
       "yaw": 0,
       "color": "#ffe6cc",
-      "range": 18,
+      "range": 13,
       "fixture": "none",
-      "intensity": 0.88
+      "intensity": 1.051
     },
     {
-      "id": "light_a017t",
+      "id": "light_a017p",
       "kind": "light",
       "position": [
         22,
@@ -34081,12 +34025,12 @@
       ],
       "yaw": 0,
       "color": "#ffe6cc",
-      "range": 18,
+      "range": 13,
       "fixture": "none",
-      "intensity": 0.88
+      "intensity": 1.051
     },
     {
-      "id": "block_a017u",
+      "id": "block_a017q",
       "kind": "block",
       "position": [
         -23.2,
@@ -34108,7 +34052,7 @@
       "health": 120
     },
     {
-      "id": "block_a017v",
+      "id": "block_a017r",
       "kind": "block",
       "position": [
         -15.4,
@@ -34130,7 +34074,7 @@
       "health": 120
     },
     {
-      "id": "block_a017w",
+      "id": "block_a017s",
       "kind": "block",
       "position": [
         -7.8,
@@ -34152,7 +34096,7 @@
       "health": 120
     },
     {
-      "id": "block_a017x",
+      "id": "block_a017t",
       "kind": "block",
       "position": [
         -0.2,
@@ -34174,7 +34118,7 @@
       "health": 120
     },
     {
-      "id": "block_a017y",
+      "id": "block_a017u",
       "kind": "block",
       "position": [
         7.4,
@@ -34196,7 +34140,7 @@
       "health": 120
     },
     {
-      "id": "block_a017z",
+      "id": "block_a017v",
       "kind": "block",
       "position": [
         15,
@@ -34218,7 +34162,7 @@
       "health": 120
     },
     {
-      "id": "block_a0180",
+      "id": "block_a017w",
       "kind": "block",
       "position": [
         22.8,
@@ -34240,7 +34184,7 @@
       "health": 120
     },
     {
-      "id": "block_a0181",
+      "id": "block_a017x",
       "kind": "block",
       "position": [
         -10.4,
@@ -34262,7 +34206,7 @@
       "health": 120
     },
     {
-      "id": "block_a0182",
+      "id": "block_a017y",
       "kind": "block",
       "position": [
         -5.2,
@@ -34284,7 +34228,7 @@
       "health": 120
     },
     {
-      "id": "block_a0183",
+      "id": "block_a017z",
       "kind": "block",
       "position": [
         0,
@@ -34306,7 +34250,7 @@
       "health": 120
     },
     {
-      "id": "block_a0184",
+      "id": "block_a0180",
       "kind": "block",
       "position": [
         5.2,
@@ -34328,7 +34272,7 @@
       "health": 120
     },
     {
-      "id": "block_a0185",
+      "id": "block_a0181",
       "kind": "block",
       "position": [
         10.4,
@@ -34350,7 +34294,7 @@
       "health": 120
     },
     {
-      "id": "block_a0186",
+      "id": "block_a0182",
       "kind": "block",
       "position": [
         0,
@@ -34372,7 +34316,7 @@
       "health": 120
     },
     {
-      "id": "block_a0187",
+      "id": "block_a0183",
       "kind": "block",
       "position": [
         0,
@@ -34394,7 +34338,7 @@
       "health": 120
     },
     {
-      "id": "block_a0188",
+      "id": "block_a0184",
       "kind": "block",
       "position": [
         0,
@@ -34416,7 +34360,7 @@
       "health": 120
     },
     {
-      "id": "block_a0189",
+      "id": "block_a0185",
       "kind": "block",
       "position": [
         0,
@@ -34438,7 +34382,7 @@
       "health": 120
     },
     {
-      "id": "block_a018a",
+      "id": "block_a0186",
       "kind": "block",
       "position": [
         -31.4,
@@ -34460,7 +34404,7 @@
       "health": 120
     },
     {
-      "id": "block_a018b",
+      "id": "block_a0187",
       "kind": "block",
       "position": [
         -37.6,
@@ -34482,7 +34426,7 @@
       "health": 120
     },
     {
-      "id": "block_a018c",
+      "id": "block_a0188",
       "kind": "block",
       "position": [
         -43.8,
@@ -34504,7 +34448,7 @@
       "health": 120
     },
     {
-      "id": "block_a018d",
+      "id": "block_a0189",
       "kind": "block",
       "position": [
         -40.6,
@@ -34526,7 +34470,7 @@
       "health": 120
     },
     {
-      "id": "block_a018e",
+      "id": "block_a018a",
       "kind": "block",
       "position": [
         -40.6,
@@ -34548,7 +34492,7 @@
       "health": 120
     },
     {
-      "id": "block_a018f",
+      "id": "block_a018b",
       "kind": "block",
       "position": [
         -40.6,
@@ -34570,7 +34514,7 @@
       "health": 120
     },
     {
-      "id": "block_a018g",
+      "id": "block_a018c",
       "kind": "block",
       "position": [
         31.4,
@@ -34592,7 +34536,7 @@
       "health": 120
     },
     {
-      "id": "block_a018h",
+      "id": "block_a018d",
       "kind": "block",
       "position": [
         37.6,
@@ -34614,7 +34558,7 @@
       "health": 120
     },
     {
-      "id": "block_a018i",
+      "id": "block_a018e",
       "kind": "block",
       "position": [
         43.8,
@@ -34636,7 +34580,7 @@
       "health": 120
     },
     {
-      "id": "block_a018j",
+      "id": "block_a018f",
       "kind": "block",
       "position": [
         40.6,
@@ -34658,7 +34602,7 @@
       "health": 120
     },
     {
-      "id": "block_a018k",
+      "id": "block_a018g",
       "kind": "block",
       "position": [
         40.6,
@@ -34680,7 +34624,7 @@
       "health": 120
     },
     {
-      "id": "block_a018l",
+      "id": "block_a018h",
       "kind": "block",
       "position": [
         40.6,
@@ -34702,7 +34646,7 @@
       "health": 120
     },
     {
-      "id": "block_a018m",
+      "id": "block_a018i",
       "kind": "block",
       "position": [
         -23,
@@ -34717,6 +34661,94 @@
       "yaw": 0,
       "material": "core.pbr_concrete_dark",
       "tint": "#a89e96",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_a018j",
+      "kind": "block",
+      "position": [
+        -23,
+        -0.4,
+        -1
+      ],
+      "size": [
+        46,
+        0.3,
+        24
+      ],
+      "yaw": 0,
+      "material": "core.pbr_plaster_on_stone",
+      "tint": "#574e45",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_a018k",
+      "kind": "block",
+      "position": [
+        23,
+        -0.1,
+        -1
+      ],
+      "size": [
+        46,
+        0.1,
+        24
+      ],
+      "yaw": 0,
+      "material": "core.pbr_concrete_dark",
+      "tint": "#a89e96",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_a018l",
+      "kind": "block",
+      "position": [
+        23,
+        -0.4,
+        -1
+      ],
+      "size": [
+        46,
+        0.3,
+        24
+      ],
+      "yaw": 0,
+      "material": "core.pbr_plaster_on_stone",
+      "tint": "#574e45",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_a018m",
+      "kind": "block",
+      "position": [
+        -22,
+        1.4,
+        -12.5
+      ],
+      "size": [
+        26,
+        2.2,
+        0.4
+      ],
+      "yaw": 0,
+      "material": "core.pbr_bunker_panels",
+      "tint": "#fff0e4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -34727,18 +34759,18 @@
       "id": "block_a018n",
       "kind": "block",
       "position": [
-        -23,
-        -0.4,
-        -1
+        -22,
+        0,
+        -12.5
       ],
       "size": [
-        46,
-        0.3,
-        24
+        26,
+        1.4,
+        0.4
       ],
       "yaw": 0,
       "material": "core.pbr_plaster_on_stone",
-      "tint": "#574e45",
+      "tint": "#3c4a34",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -34749,18 +34781,18 @@
       "id": "block_a018o",
       "kind": "block",
       "position": [
-        23,
-        -0.1,
-        -1
+        -22,
+        1.4,
+        -7.5
       ],
       "size": [
-        46,
-        0.1,
-        24
+        26,
+        2.2,
+        0.4
       ],
       "yaw": 0,
-      "material": "core.pbr_concrete_dark",
-      "tint": "#a89e96",
+      "material": "core.pbr_bunker_panels",
+      "tint": "#fff0e4",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -34771,18 +34803,18 @@
       "id": "block_a018p",
       "kind": "block",
       "position": [
-        23,
-        -0.4,
-        -1
+        -22,
+        0,
+        -7.5
       ],
       "size": [
-        46,
-        0.3,
-        24
+        26,
+        1.4,
+        0.4
       ],
       "yaw": 0,
       "material": "core.pbr_plaster_on_stone",
-      "tint": "#574e45",
+      "tint": "#3c4a34",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -34793,9 +34825,9 @@
       "id": "block_a018q",
       "kind": "block",
       "position": [
-        -22,
+        22,
         1.4,
-        -12.5
+        5.5
       ],
       "size": [
         26,
@@ -34815,9 +34847,9 @@
       "id": "block_a018r",
       "kind": "block",
       "position": [
-        -22,
+        22,
         0,
-        -12.5
+        5.5
       ],
       "size": [
         26,
@@ -34837,9 +34869,9 @@
       "id": "block_a018s",
       "kind": "block",
       "position": [
-        -22,
+        22,
         1.4,
-        -7.5
+        10.5
       ],
       "size": [
         26,
@@ -34859,9 +34891,9 @@
       "id": "block_a018t",
       "kind": "block",
       "position": [
-        -22,
+        22,
         0,
-        -7.5
+        10.5
       ],
       "size": [
         26,
@@ -34881,12 +34913,12 @@
       "id": "block_a018u",
       "kind": "block",
       "position": [
-        22,
+        0,
         1.4,
-        5.5
+        -12.5
       ],
       "size": [
-        26,
+        18,
         2.2,
         0.4
       ],
@@ -34903,12 +34935,12 @@
       "id": "block_a018v",
       "kind": "block",
       "position": [
-        22,
         0,
-        5.5
+        0,
+        -12.5
       ],
       "size": [
-        26,
+        18,
         1.4,
         0.4
       ],
@@ -34925,12 +34957,12 @@
       "id": "block_a018w",
       "kind": "block",
       "position": [
-        22,
+        0,
         1.4,
         10.5
       ],
       "size": [
-        26,
+        18,
         2.2,
         0.4
       ],
@@ -34947,12 +34979,12 @@
       "id": "block_a018x",
       "kind": "block",
       "position": [
-        22,
+        0,
         0,
         10.5
       ],
       "size": [
-        26,
+        18,
         1.4,
         0.4
       ],
@@ -34969,14 +35001,14 @@
       "id": "block_a018y",
       "kind": "block",
       "position": [
-        0,
+        -9.2,
         1.4,
-        -12.5
+        1.7
       ],
       "size": [
-        18,
+        0.4,
         2.2,
-        0.4
+        18
       ],
       "yaw": 0,
       "material": "core.pbr_bunker_panels",
@@ -34991,14 +35023,14 @@
       "id": "block_a018z",
       "kind": "block",
       "position": [
+        -9.2,
         0,
-        0,
-        -12.5
+        1.7
       ],
       "size": [
-        18,
+        0.4,
         1.4,
-        0.4
+        18
       ],
       "yaw": 0,
       "material": "core.pbr_plaster_on_stone",
@@ -35013,14 +35045,14 @@
       "id": "block_a0190",
       "kind": "block",
       "position": [
-        0,
+        9.2,
         1.4,
-        10.5
+        -3.7
       ],
       "size": [
-        18,
+        0.4,
         2.2,
-        0.4
+        18
       ],
       "yaw": 0,
       "material": "core.pbr_bunker_panels",
@@ -35035,14 +35067,14 @@
       "id": "block_a0191",
       "kind": "block",
       "position": [
+        9.2,
         0,
-        0,
-        10.5
+        -3.7
       ],
       "size": [
-        18,
+        0.4,
         1.4,
-        0.4
+        18
       ],
       "yaw": 0,
       "material": "core.pbr_plaster_on_stone",
@@ -35055,94 +35087,6 @@
     },
     {
       "id": "block_a0192",
-      "kind": "block",
-      "position": [
-        -9.2,
-        1.4,
-        1.7
-      ],
-      "size": [
-        0.4,
-        2.2,
-        18
-      ],
-      "yaw": 0,
-      "material": "core.pbr_bunker_panels",
-      "tint": "#fff0e4",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_a0193",
-      "kind": "block",
-      "position": [
-        -9.2,
-        0,
-        1.7
-      ],
-      "size": [
-        0.4,
-        1.4,
-        18
-      ],
-      "yaw": 0,
-      "material": "core.pbr_plaster_on_stone",
-      "tint": "#3c4a34",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_a0194",
-      "kind": "block",
-      "position": [
-        9.2,
-        1.4,
-        -3.7
-      ],
-      "size": [
-        0.4,
-        2.2,
-        18
-      ],
-      "yaw": 0,
-      "material": "core.pbr_bunker_panels",
-      "tint": "#fff0e4",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_a0195",
-      "kind": "block",
-      "position": [
-        9.2,
-        0,
-        -3.7
-      ],
-      "size": [
-        0.4,
-        1.4,
-        18
-      ],
-      "yaw": 0,
-      "material": "core.pbr_plaster_on_stone",
-      "tint": "#3c4a34",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_a0196",
       "kind": "block",
       "position": [
         -35.2,
@@ -35164,7 +35108,7 @@
       "health": 120
     },
     {
-      "id": "block_a0197",
+      "id": "block_a0193",
       "kind": "block",
       "position": [
         -35.205,
@@ -35186,7 +35130,7 @@
       "health": 120
     },
     {
-      "id": "block_a0198",
+      "id": "block_a0194",
       "kind": "block",
       "position": [
         -35.2,
@@ -35208,7 +35152,7 @@
       "health": 120
     },
     {
-      "id": "block_a0199",
+      "id": "block_a0195",
       "kind": "block",
       "position": [
         -35.205,
@@ -35230,7 +35174,7 @@
       "health": 120
     },
     {
-      "id": "block_a019a",
+      "id": "block_a0196",
       "kind": "block",
       "position": [
         35.2,
@@ -35252,7 +35196,7 @@
       "health": 120
     },
     {
-      "id": "block_a019b",
+      "id": "block_a0197",
       "kind": "block",
       "position": [
         35.205,
@@ -35274,7 +35218,7 @@
       "health": 120
     },
     {
-      "id": "block_a019c",
+      "id": "block_a0198",
       "kind": "block",
       "position": [
         35.2,
@@ -35296,7 +35240,7 @@
       "health": 120
     },
     {
-      "id": "block_a019d",
+      "id": "block_a0199",
       "kind": "block",
       "position": [
         35.205,
@@ -35318,7 +35262,7 @@
       "health": 120
     },
     {
-      "id": "block_a019e",
+      "id": "block_a019a",
       "kind": "block",
       "position": [
         -3.4,
@@ -35340,7 +35284,7 @@
       "health": 120
     },
     {
-      "id": "block_a019f",
+      "id": "block_a019b",
       "kind": "block",
       "position": [
         3.4,
@@ -35362,7 +35306,7 @@
       "health": 120
     },
     {
-      "id": "block_a019g",
+      "id": "block_a019c",
       "kind": "block",
       "position": [
         -28,
@@ -35384,7 +35328,7 @@
       "health": 120
     },
     {
-      "id": "block_a019h",
+      "id": "block_a019d",
       "kind": "block",
       "position": [
         -18,
@@ -35406,7 +35350,7 @@
       "health": 120
     },
     {
-      "id": "block_a019i",
+      "id": "block_a019e",
       "kind": "block",
       "position": [
         28,
@@ -35428,7 +35372,7 @@
       "health": 120
     },
     {
-      "id": "block_a019j",
+      "id": "block_a019f",
       "kind": "block",
       "position": [
         18,
@@ -35450,10 +35394,90 @@
       "health": 120
     },
     {
-      "id": "block_a019k",
+      "id": "block_a019g",
       "kind": "block",
       "position": [
         -32,
+        2.58,
+        -12.22
+      ],
+      "size": [
+        0.86,
+        0.24,
+        0.16
+      ],
+      "yaw": 0,
+      "material": "core.lamp_glow",
+      "tint": "#ffc080",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_a019h",
+      "kind": "block",
+      "position": [
+        -32,
+        2.82,
+        -12.17
+      ],
+      "size": [
+        0.98,
+        0.11,
+        0.26
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#4a4b4e",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_a019i",
+      "kind": "block",
+      "position": [
+        -32,
+        2.65,
+        -12.11
+      ],
+      "size": [
+        0.98,
+        0.1,
+        0.06
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#4a4b4e",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "light_a019j",
+      "kind": "light",
+      "position": [
+        -32,
+        2.35,
+        -11.15
+      ],
+      "yaw": 0,
+      "color": "#ffc08e",
+      "range": 8,
+      "fixture": "none",
+      "intensity": 1.65
+    },
+    {
+      "id": "block_a019k",
+      "kind": "block",
+      "position": [
+        -18,
         2.58,
         -12.22
       ],
@@ -35475,7 +35499,7 @@
       "id": "block_a019l",
       "kind": "block",
       "position": [
-        -32,
+        -18,
         2.82,
         -12.17
       ],
@@ -35497,7 +35521,7 @@
       "id": "block_a019m",
       "kind": "block",
       "position": [
-        -32,
+        -18,
         2.65,
         -12.11
       ],
@@ -35519,7 +35543,7 @@
       "id": "light_a019n",
       "kind": "light",
       "position": [
-        -32,
+        -18,
         2.35,
         -11.15
       ],
@@ -35533,9 +35557,9 @@
       "id": "block_a019o",
       "kind": "block",
       "position": [
-        -18,
+        32,
         2.58,
-        -12.22
+        10.22
       ],
       "size": [
         0.86,
@@ -35555,9 +35579,9 @@
       "id": "block_a019p",
       "kind": "block",
       "position": [
-        -18,
+        32,
         2.82,
-        -12.17
+        10.17
       ],
       "size": [
         0.98,
@@ -35577,9 +35601,9 @@
       "id": "block_a019q",
       "kind": "block",
       "position": [
-        -18,
+        32,
         2.65,
-        -12.11
+        10.11
       ],
       "size": [
         0.98,
@@ -35599,9 +35623,9 @@
       "id": "light_a019r",
       "kind": "light",
       "position": [
-        -18,
+        32,
         2.35,
-        -11.15
+        9.15
       ],
       "yaw": 0,
       "color": "#ffc08e",
@@ -35613,7 +35637,7 @@
       "id": "block_a019s",
       "kind": "block",
       "position": [
-        32,
+        18,
         2.58,
         10.22
       ],
@@ -35635,7 +35659,7 @@
       "id": "block_a019t",
       "kind": "block",
       "position": [
-        32,
+        18,
         2.82,
         10.17
       ],
@@ -35657,7 +35681,7 @@
       "id": "block_a019u",
       "kind": "block",
       "position": [
-        32,
+        18,
         2.65,
         10.11
       ],
@@ -35679,86 +35703,6 @@
       "id": "light_a019v",
       "kind": "light",
       "position": [
-        32,
-        2.35,
-        9.15
-      ],
-      "yaw": 0,
-      "color": "#ffc08e",
-      "range": 8,
-      "fixture": "none",
-      "intensity": 1.65
-    },
-    {
-      "id": "block_a019w",
-      "kind": "block",
-      "position": [
-        18,
-        2.58,
-        10.22
-      ],
-      "size": [
-        0.86,
-        0.24,
-        0.16
-      ],
-      "yaw": 0,
-      "material": "core.lamp_glow",
-      "tint": "#ffc080",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_a019x",
-      "kind": "block",
-      "position": [
-        18,
-        2.82,
-        10.17
-      ],
-      "size": [
-        0.98,
-        0.11,
-        0.26
-      ],
-      "yaw": 0,
-      "material": "core.pbr_steel",
-      "tint": "#4a4b4e",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_a019y",
-      "kind": "block",
-      "position": [
-        18,
-        2.65,
-        10.11
-      ],
-      "size": [
-        0.98,
-        0.1,
-        0.06
-      ],
-      "yaw": 0,
-      "material": "core.pbr_steel",
-      "tint": "#4a4b4e",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "light_a019z",
-      "kind": "light",
-      "position": [
         18,
         2.35,
         9.15
@@ -35770,7 +35714,7 @@
       "intensity": 1.65
     },
     {
-      "id": "light_a01a0",
+      "id": "light_a019w",
       "kind": "light",
       "position": [
         0,
@@ -35784,7 +35728,7 @@
       "intensity": 1.65
     },
     {
-      "id": "light_a01a1",
+      "id": "light_a019x",
       "kind": "light",
       "position": [
         0,
@@ -35793,12 +35737,12 @@
       ],
       "yaw": 0,
       "color": "#ffe6cc",
-      "range": 18,
+      "range": 13,
       "fixture": "none",
-      "intensity": 0.88
+      "intensity": 1.051
     },
     {
-      "id": "prop_a01a2",
+      "id": "prop_a019y",
       "kind": "prop",
       "position": [
         -49.2,
@@ -35814,7 +35758,7 @@
       "unbreakable": true
     },
     {
-      "id": "prop_a01a3",
+      "id": "prop_a019z",
       "kind": "prop",
       "position": [
         -47.4,
@@ -35829,7 +35773,7 @@
       "variant": 4
     },
     {
-      "id": "prop_a01a4",
+      "id": "prop_a01a0",
       "kind": "prop",
       "position": [
         49.2,
@@ -35845,7 +35789,7 @@
       "unbreakable": true
     },
     {
-      "id": "prop_a01a5",
+      "id": "prop_a01a1",
       "kind": "prop",
       "position": [
         47.4,
@@ -35860,7 +35804,7 @@
       "variant": 4
     },
     {
-      "id": "prop_a01a6",
+      "id": "prop_a01a2",
       "kind": "prop",
       "position": [
         7,
@@ -35875,7 +35819,7 @@
       "variant": 1
     },
     {
-      "id": "prop_a01a7",
+      "id": "prop_a01a3",
       "kind": "prop",
       "position": [
         4,
@@ -35890,7 +35834,7 @@
       "variant": 1
     },
     {
-      "id": "prop_a01a8",
+      "id": "prop_a01a4",
       "kind": "prop",
       "position": [
         0,
@@ -35905,7 +35849,7 @@
       "variant": 1
     },
     {
-      "id": "prop_a01a9",
+      "id": "prop_a01a5",
       "kind": "prop",
       "position": [
         -4,
@@ -35920,7 +35864,7 @@
       "variant": 1
     },
     {
-      "id": "prop_a01aa",
+      "id": "prop_a01a6",
       "kind": "prop",
       "position": [
         -8,
@@ -35935,7 +35879,7 @@
       "variant": 1
     },
     {
-      "id": "prop_a01ab",
+      "id": "prop_a01a7",
       "kind": "prop",
       "position": [
         -12,
@@ -35950,7 +35894,7 @@
       "variant": 1
     },
     {
-      "id": "prop_a01ac",
+      "id": "prop_a01a8",
       "kind": "prop",
       "position": [
         3.1,
@@ -35965,10 +35909,98 @@
       "variant": 1
     },
     {
-      "id": "block_a01ad",
+      "id": "block_a01a9",
       "kind": "block",
       "position": [
         4,
+        0,
+        -11.45
+      ],
+      "size": [
+        0.6,
+        0.55,
+        1.1
+      ],
+      "yaw": 0,
+      "material": "core.pbr_plaster_on_stone",
+      "tint": "#746a5e",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_a01aa",
+      "kind": "block",
+      "position": [
+        0,
+        0,
+        -11.45
+      ],
+      "size": [
+        0.6,
+        0.55,
+        1.1
+      ],
+      "yaw": 0,
+      "material": "core.pbr_plaster_on_stone",
+      "tint": "#746a5e",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_a01ab",
+      "kind": "block",
+      "position": [
+        -4,
+        0,
+        -11.45
+      ],
+      "size": [
+        0.6,
+        0.55,
+        1.1
+      ],
+      "yaw": 0,
+      "material": "core.pbr_plaster_on_stone",
+      "tint": "#746a5e",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_a01ac",
+      "kind": "block",
+      "position": [
+        -8,
+        0,
+        -11.45
+      ],
+      "size": [
+        0.6,
+        0.55,
+        1.1
+      ],
+      "yaw": 0,
+      "material": "core.pbr_plaster_on_stone",
+      "tint": "#746a5e",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_a01ad",
+      "kind": "block",
+      "position": [
+        -12,
         0,
         -11.45
       ],
@@ -35990,94 +36022,6 @@
       "id": "block_a01ae",
       "kind": "block",
       "position": [
-        0,
-        0,
-        -11.45
-      ],
-      "size": [
-        0.6,
-        0.55,
-        1.1
-      ],
-      "yaw": 0,
-      "material": "core.pbr_plaster_on_stone",
-      "tint": "#746a5e",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_a01af",
-      "kind": "block",
-      "position": [
-        -4,
-        0,
-        -11.45
-      ],
-      "size": [
-        0.6,
-        0.55,
-        1.1
-      ],
-      "yaw": 0,
-      "material": "core.pbr_plaster_on_stone",
-      "tint": "#746a5e",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_a01ag",
-      "kind": "block",
-      "position": [
-        -8,
-        0,
-        -11.45
-      ],
-      "size": [
-        0.6,
-        0.55,
-        1.1
-      ],
-      "yaw": 0,
-      "material": "core.pbr_plaster_on_stone",
-      "tint": "#746a5e",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_a01ah",
-      "kind": "block",
-      "position": [
-        -12,
-        0,
-        -11.45
-      ],
-      "size": [
-        0.6,
-        0.55,
-        1.1
-      ],
-      "yaw": 0,
-      "material": "core.pbr_plaster_on_stone",
-      "tint": "#746a5e",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_a01ai",
-      "kind": "block",
-      "position": [
         -14.7,
         0,
         -11.375
@@ -36097,7 +36041,7 @@
       "health": 120
     },
     {
-      "id": "block_a01aj",
+      "id": "block_a01af",
       "kind": "block",
       "position": [
         -15.425,
@@ -36119,7 +36063,7 @@
       "health": 120
     },
     {
-      "id": "block_a01ak",
+      "id": "block_a01ag",
       "kind": "block",
       "position": [
         -13.975,
@@ -36141,10 +36085,90 @@
       "health": 120
     },
     {
-      "id": "block_a01al",
+      "id": "block_a01ah",
       "kind": "block",
       "position": [
         -5.5,
+        2.73,
+        -12.22
+      ],
+      "size": [
+        0.86,
+        0.24,
+        0.16
+      ],
+      "yaw": 0,
+      "material": "core.lamp_glow",
+      "tint": "#ffc080",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_a01ai",
+      "kind": "block",
+      "position": [
+        -5.5,
+        2.97,
+        -12.17
+      ],
+      "size": [
+        0.98,
+        0.11,
+        0.26
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#4a4b4e",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_a01aj",
+      "kind": "block",
+      "position": [
+        -5.5,
+        2.8,
+        -12.11
+      ],
+      "size": [
+        0.98,
+        0.1,
+        0.06
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#4a4b4e",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "light_a01ak",
+      "kind": "light",
+      "position": [
+        -5.5,
+        2.5,
+        -11.15
+      ],
+      "yaw": 0,
+      "color": "#ffc08e",
+      "range": 8,
+      "fixture": "none",
+      "intensity": 1.65
+    },
+    {
+      "id": "block_a01al",
+      "kind": "block",
+      "position": [
+        1.5,
         2.73,
         -12.22
       ],
@@ -36166,7 +36190,7 @@
       "id": "block_a01am",
       "kind": "block",
       "position": [
-        -5.5,
+        1.5,
         2.97,
         -12.17
       ],
@@ -36188,7 +36212,7 @@
       "id": "block_a01an",
       "kind": "block",
       "position": [
-        -5.5,
+        1.5,
         2.8,
         -12.11
       ],
@@ -36210,86 +36234,6 @@
       "id": "light_a01ao",
       "kind": "light",
       "position": [
-        -5.5,
-        2.5,
-        -11.15
-      ],
-      "yaw": 0,
-      "color": "#ffc08e",
-      "range": 8,
-      "fixture": "none",
-      "intensity": 1.65
-    },
-    {
-      "id": "block_a01ap",
-      "kind": "block",
-      "position": [
-        1.5,
-        2.73,
-        -12.22
-      ],
-      "size": [
-        0.86,
-        0.24,
-        0.16
-      ],
-      "yaw": 0,
-      "material": "core.lamp_glow",
-      "tint": "#ffc080",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_a01aq",
-      "kind": "block",
-      "position": [
-        1.5,
-        2.97,
-        -12.17
-      ],
-      "size": [
-        0.98,
-        0.11,
-        0.26
-      ],
-      "yaw": 0,
-      "material": "core.pbr_steel",
-      "tint": "#4a4b4e",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_a01ar",
-      "kind": "block",
-      "position": [
-        1.5,
-        2.8,
-        -12.11
-      ],
-      "size": [
-        0.98,
-        0.1,
-        0.06
-      ],
-      "yaw": 0,
-      "material": "core.pbr_steel",
-      "tint": "#4a4b4e",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "light_a01as",
-      "kind": "light",
-      "position": [
         1.5,
         2.5,
         -11.15
@@ -36301,7 +36245,7 @@
       "intensity": 1.65
     },
     {
-      "id": "prop_a01at",
+      "id": "prop_a01ap",
       "kind": "prop",
       "position": [
         -11.5,
@@ -36316,7 +36260,7 @@
       "variant": 1
     },
     {
-      "id": "prop_a01au",
+      "id": "prop_a01aq",
       "kind": "prop",
       "position": [
         -8.2,
@@ -36331,7 +36275,7 @@
       "variant": 1
     },
     {
-      "id": "block_a01av",
+      "id": "block_a01ar",
       "kind": "block",
       "position": [
         -11.5,
@@ -36353,7 +36297,7 @@
       "health": 120
     },
     {
-      "id": "block_a01aw",
+      "id": "block_a01as",
       "kind": "block",
       "position": [
         -11.5,
@@ -36375,7 +36319,7 @@
       "health": 120
     },
     {
-      "id": "block_a01ax",
+      "id": "block_a01at",
       "kind": "block",
       "position": [
         -9.05,
@@ -36397,7 +36341,7 @@
       "health": 120
     },
     {
-      "id": "block_a01ay",
+      "id": "block_a01au",
       "kind": "block",
       "position": [
         -13.95,
@@ -36419,7 +36363,7 @@
       "health": 120
     },
     {
-      "id": "prop_a01az",
+      "id": "prop_a01av",
       "kind": "prop",
       "position": [
         11.5,
@@ -36434,7 +36378,7 @@
       "variant": 1
     },
     {
-      "id": "prop_a01b0",
+      "id": "prop_a01aw",
       "kind": "prop",
       "position": [
         8.2,
@@ -36449,7 +36393,7 @@
       "variant": 1
     },
     {
-      "id": "block_a01b1",
+      "id": "block_a01ax",
       "kind": "block",
       "position": [
         11.5,
@@ -36471,7 +36415,7 @@
       "health": 120
     },
     {
-      "id": "block_a01b2",
+      "id": "block_a01ay",
       "kind": "block",
       "position": [
         11.5,
@@ -36493,7 +36437,7 @@
       "health": 120
     },
     {
-      "id": "block_a01b3",
+      "id": "block_a01az",
       "kind": "block",
       "position": [
         9.05,
@@ -36515,7 +36459,7 @@
       "health": 120
     },
     {
-      "id": "block_a01b4",
+      "id": "block_a01b0",
       "kind": "block",
       "position": [
         13.95,
@@ -36537,7 +36481,7 @@
       "health": 120
     },
     {
-      "id": "block_a01b5",
+      "id": "block_a01b1",
       "kind": "block",
       "position": [
         -23.9,
@@ -36559,10 +36503,98 @@
       "health": 120
     },
     {
-      "id": "block_a01b6",
+      "id": "block_a01b2",
       "kind": "block",
       "position": [
         -22.9,
+        4.1,
+        -25.475
+      ],
+      "size": [
+        0.05,
+        1.75,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#4a4b4e",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_a01b3",
+      "kind": "block",
+      "position": [
+        -23.4,
+        4.1,
+        -25.475
+      ],
+      "size": [
+        0.05,
+        1.75,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#4a4b4e",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_a01b4",
+      "kind": "block",
+      "position": [
+        -23.9,
+        4.1,
+        -25.475
+      ],
+      "size": [
+        0.05,
+        1.75,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#4a4b4e",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_a01b5",
+      "kind": "block",
+      "position": [
+        -24.4,
+        4.1,
+        -25.475
+      ],
+      "size": [
+        0.05,
+        1.75,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#4a4b4e",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_a01b6",
+      "kind": "block",
+      "position": [
+        -24.9,
         4.1,
         -25.475
       ],
@@ -36584,94 +36616,6 @@
       "id": "block_a01b7",
       "kind": "block",
       "position": [
-        -23.4,
-        4.1,
-        -25.475
-      ],
-      "size": [
-        0.05,
-        1.75,
-        0.05
-      ],
-      "yaw": 0,
-      "material": "core.pbr_steel",
-      "tint": "#4a4b4e",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_a01b8",
-      "kind": "block",
-      "position": [
-        -23.9,
-        4.1,
-        -25.475
-      ],
-      "size": [
-        0.05,
-        1.75,
-        0.05
-      ],
-      "yaw": 0,
-      "material": "core.pbr_steel",
-      "tint": "#4a4b4e",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_a01b9",
-      "kind": "block",
-      "position": [
-        -24.4,
-        4.1,
-        -25.475
-      ],
-      "size": [
-        0.05,
-        1.75,
-        0.05
-      ],
-      "yaw": 0,
-      "material": "core.pbr_steel",
-      "tint": "#4a4b4e",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_a01ba",
-      "kind": "block",
-      "position": [
-        -24.9,
-        4.1,
-        -25.475
-      ],
-      "size": [
-        0.05,
-        1.75,
-        0.05
-      ],
-      "yaw": 0,
-      "material": "core.pbr_steel",
-      "tint": "#4a4b4e",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_a01bb",
-      "kind": "block",
-      "position": [
         -23.9,
         5.95,
         -25.71
@@ -36691,7 +36635,7 @@
       "health": 120
     },
     {
-      "id": "prop_a01bc",
+      "id": "prop_a01b8",
       "kind": "prop",
       "position": [
         -18,
@@ -36705,7 +36649,7 @@
       "tint": null
     },
     {
-      "id": "block_a01bd",
+      "id": "block_a01b9",
       "kind": "block",
       "position": [
         -21.612,
@@ -36727,7 +36671,7 @@
       "health": 120
     },
     {
-      "id": "block_a01be",
+      "id": "block_a01ba",
       "kind": "block",
       "position": [
         -21.162,
@@ -36749,7 +36693,7 @@
       "health": 120
     },
     {
-      "id": "block_a01bf",
+      "id": "block_a01bb",
       "kind": "block",
       "position": [
         -21.387,
@@ -36771,7 +36715,7 @@
       "health": 120
     },
     {
-      "id": "block_a01bg",
+      "id": "block_a01bc",
       "kind": "block",
       "position": [
         -21.387,
@@ -36793,7 +36737,7 @@
       "health": 120
     },
     {
-      "id": "block_a01bh",
+      "id": "block_a01bd",
       "kind": "block",
       "position": [
         -20.562,
@@ -36815,7 +36759,7 @@
       "health": 120
     },
     {
-      "id": "block_a01bi",
+      "id": "block_a01be",
       "kind": "block",
       "position": [
         -20.716,
@@ -36837,7 +36781,7 @@
       "health": 120
     },
     {
-      "id": "block_a01bj",
+      "id": "block_a01bf",
       "kind": "block",
       "position": [
         -24.1,
@@ -36859,7 +36803,7 @@
       "health": 120
     },
     {
-      "id": "block_a01bk",
+      "id": "block_a01bg",
       "kind": "block",
       "position": [
         -24.1,
@@ -36881,7 +36825,7 @@
       "health": 120
     },
     {
-      "id": "block_a01bl",
+      "id": "block_a01bh",
       "kind": "block",
       "position": [
         -24.1,
@@ -36903,7 +36847,7 @@
       "health": 120
     },
     {
-      "id": "block_a01bm",
+      "id": "block_a01bi",
       "kind": "block",
       "position": [
         -23.9,
@@ -36925,7 +36869,7 @@
       "health": 120
     },
     {
-      "id": "block_a01bn",
+      "id": "block_a01bj",
       "kind": "block",
       "position": [
         -22.9,
@@ -36947,7 +36891,7 @@
       "health": 120
     },
     {
-      "id": "block_a01bo",
+      "id": "block_a01bk",
       "kind": "block",
       "position": [
         -23.4,
@@ -36969,7 +36913,7 @@
       "health": 120
     },
     {
-      "id": "block_a01bp",
+      "id": "block_a01bl",
       "kind": "block",
       "position": [
         -23.9,
@@ -36991,7 +36935,7 @@
       "health": 120
     },
     {
-      "id": "block_a01bq",
+      "id": "block_a01bm",
       "kind": "block",
       "position": [
         -24.4,
@@ -37013,7 +36957,7 @@
       "health": 120
     },
     {
-      "id": "block_a01br",
+      "id": "block_a01bn",
       "kind": "block",
       "position": [
         -24.9,
@@ -37035,7 +36979,7 @@
       "health": 120
     },
     {
-      "id": "block_a01bs",
+      "id": "block_a01bo",
       "kind": "block",
       "position": [
         -23.9,
@@ -37057,7 +37001,7 @@
       "health": 120
     },
     {
-      "id": "prop_a01bt",
+      "id": "prop_a01bp",
       "kind": "prop",
       "position": [
         -18,
@@ -37071,7 +37015,7 @@
       "tint": null
     },
     {
-      "id": "block_a01bu",
+      "id": "block_a01bq",
       "kind": "block",
       "position": [
         -17.512,
@@ -37093,7 +37037,7 @@
       "health": 120
     },
     {
-      "id": "block_a01bv",
+      "id": "block_a01br",
       "kind": "block",
       "position": [
         -17.062,
@@ -37115,7 +37059,7 @@
       "health": 120
     },
     {
-      "id": "block_a01bw",
+      "id": "block_a01bs",
       "kind": "block",
       "position": [
         -17.287,
@@ -37137,7 +37081,7 @@
       "health": 120
     },
     {
-      "id": "block_a01bx",
+      "id": "block_a01bt",
       "kind": "block",
       "position": [
         -17.287,
@@ -37159,7 +37103,7 @@
       "health": 120
     },
     {
-      "id": "block_a01by",
+      "id": "block_a01bu",
       "kind": "block",
       "position": [
         -16.7,
@@ -37181,7 +37125,7 @@
       "health": 120
     },
     {
-      "id": "block_a01bz",
+      "id": "block_a01bv",
       "kind": "block",
       "position": [
         -16.372,
@@ -37203,7 +37147,7 @@
       "health": 120
     },
     {
-      "id": "block_a01c0",
+      "id": "block_a01bw",
       "kind": "block",
       "position": [
         -16.372,
@@ -37225,7 +37169,7 @@
       "health": 120
     },
     {
-      "id": "block_a01c1",
+      "id": "block_a01bx",
       "kind": "block",
       "position": [
         -16.25,
@@ -37247,7 +37191,7 @@
       "health": 120
     },
     {
-      "id": "block_a01c2",
+      "id": "block_a01by",
       "kind": "block",
       "position": [
         -16.578,
@@ -37269,7 +37213,7 @@
       "health": 120
     },
     {
-      "id": "block_a01c3",
+      "id": "block_a01bz",
       "kind": "block",
       "position": [
         -24.2,
@@ -37291,7 +37235,7 @@
       "health": 120
     },
     {
-      "id": "block_a01c4",
+      "id": "block_a01c0",
       "kind": "block",
       "position": [
         -24.2,
@@ -37313,7 +37257,7 @@
       "health": 120
     },
     {
-      "id": "block_a01c5",
+      "id": "block_a01c1",
       "kind": "block",
       "position": [
         -24.2,
@@ -37335,7 +37279,7 @@
       "health": 120
     },
     {
-      "id": "block_a01c6",
+      "id": "block_a01c2",
       "kind": "block",
       "position": [
         23.9,
@@ -37357,10 +37301,98 @@
       "health": 120
     },
     {
-      "id": "block_a01c7",
+      "id": "block_a01c3",
       "kind": "block",
       "position": [
         22.9,
+        4.1,
+        -25.475
+      ],
+      "size": [
+        0.05,
+        1.75,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#4a4b4e",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_a01c4",
+      "kind": "block",
+      "position": [
+        23.4,
+        4.1,
+        -25.475
+      ],
+      "size": [
+        0.05,
+        1.75,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#4a4b4e",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_a01c5",
+      "kind": "block",
+      "position": [
+        23.9,
+        4.1,
+        -25.475
+      ],
+      "size": [
+        0.05,
+        1.75,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#4a4b4e",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_a01c6",
+      "kind": "block",
+      "position": [
+        24.4,
+        4.1,
+        -25.475
+      ],
+      "size": [
+        0.05,
+        1.75,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#4a4b4e",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_a01c7",
+      "kind": "block",
+      "position": [
+        24.9,
         4.1,
         -25.475
       ],
@@ -37382,94 +37414,6 @@
       "id": "block_a01c8",
       "kind": "block",
       "position": [
-        23.4,
-        4.1,
-        -25.475
-      ],
-      "size": [
-        0.05,
-        1.75,
-        0.05
-      ],
-      "yaw": 0,
-      "material": "core.pbr_steel",
-      "tint": "#4a4b4e",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_a01c9",
-      "kind": "block",
-      "position": [
-        23.9,
-        4.1,
-        -25.475
-      ],
-      "size": [
-        0.05,
-        1.75,
-        0.05
-      ],
-      "yaw": 0,
-      "material": "core.pbr_steel",
-      "tint": "#4a4b4e",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_a01ca",
-      "kind": "block",
-      "position": [
-        24.4,
-        4.1,
-        -25.475
-      ],
-      "size": [
-        0.05,
-        1.75,
-        0.05
-      ],
-      "yaw": 0,
-      "material": "core.pbr_steel",
-      "tint": "#4a4b4e",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_a01cb",
-      "kind": "block",
-      "position": [
-        24.9,
-        4.1,
-        -25.475
-      ],
-      "size": [
-        0.05,
-        1.75,
-        0.05
-      ],
-      "yaw": 0,
-      "material": "core.pbr_steel",
-      "tint": "#4a4b4e",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_a01cc",
-      "kind": "block",
-      "position": [
         23.9,
         5.95,
         -25.71
@@ -37489,7 +37433,7 @@
       "health": 120
     },
     {
-      "id": "prop_a01cd",
+      "id": "prop_a01c9",
       "kind": "prop",
       "position": [
         18,
@@ -37503,7 +37447,7 @@
       "tint": null
     },
     {
-      "id": "block_a01ce",
+      "id": "block_a01ca",
       "kind": "block",
       "position": [
         20.388,
@@ -37525,7 +37469,7 @@
       "health": 120
     },
     {
-      "id": "block_a01cf",
+      "id": "block_a01cb",
       "kind": "block",
       "position": [
         20.838,
@@ -37547,7 +37491,7 @@
       "health": 120
     },
     {
-      "id": "block_a01cg",
+      "id": "block_a01cc",
       "kind": "block",
       "position": [
         20.613,
@@ -37569,7 +37513,7 @@
       "health": 120
     },
     {
-      "id": "block_a01ch",
+      "id": "block_a01cd",
       "kind": "block",
       "position": [
         20.613,
@@ -37591,7 +37535,7 @@
       "health": 120
     },
     {
-      "id": "block_a01ci",
+      "id": "block_a01ce",
       "kind": "block",
       "position": [
         21.438,
@@ -37613,7 +37557,7 @@
       "health": 120
     },
     {
-      "id": "block_a01cj",
+      "id": "block_a01cf",
       "kind": "block",
       "position": [
         21.284,
@@ -37635,7 +37579,7 @@
       "health": 120
     },
     {
-      "id": "block_a01ck",
+      "id": "block_a01cg",
       "kind": "block",
       "position": [
         24.1,
@@ -37657,7 +37601,7 @@
       "health": 120
     },
     {
-      "id": "block_a01cl",
+      "id": "block_a01ch",
       "kind": "block",
       "position": [
         24.1,
@@ -37679,7 +37623,7 @@
       "health": 120
     },
     {
-      "id": "block_a01cm",
+      "id": "block_a01ci",
       "kind": "block",
       "position": [
         24.1,
@@ -37701,7 +37645,7 @@
       "health": 120
     },
     {
-      "id": "block_a01cn",
+      "id": "block_a01cj",
       "kind": "block",
       "position": [
         23.9,
@@ -37723,7 +37667,7 @@
       "health": 120
     },
     {
-      "id": "block_a01co",
+      "id": "block_a01ck",
       "kind": "block",
       "position": [
         22.9,
@@ -37745,7 +37689,7 @@
       "health": 120
     },
     {
-      "id": "block_a01cp",
+      "id": "block_a01cl",
       "kind": "block",
       "position": [
         23.4,
@@ -37767,7 +37711,7 @@
       "health": 120
     },
     {
-      "id": "block_a01cq",
+      "id": "block_a01cm",
       "kind": "block",
       "position": [
         23.9,
@@ -37789,7 +37733,7 @@
       "health": 120
     },
     {
-      "id": "block_a01cr",
+      "id": "block_a01cn",
       "kind": "block",
       "position": [
         24.4,
@@ -37811,7 +37755,7 @@
       "health": 120
     },
     {
-      "id": "block_a01cs",
+      "id": "block_a01co",
       "kind": "block",
       "position": [
         24.9,
@@ -37833,7 +37777,7 @@
       "health": 120
     },
     {
-      "id": "block_a01ct",
+      "id": "block_a01cp",
       "kind": "block",
       "position": [
         23.9,
@@ -37855,7 +37799,7 @@
       "health": 120
     },
     {
-      "id": "prop_a01cu",
+      "id": "prop_a01cq",
       "kind": "prop",
       "position": [
         18,
@@ -37869,7 +37813,7 @@
       "tint": null
     },
     {
-      "id": "block_a01cv",
+      "id": "block_a01cr",
       "kind": "block",
       "position": [
         16.288,
@@ -37891,7 +37835,7 @@
       "health": 120
     },
     {
-      "id": "block_a01cw",
+      "id": "block_a01cs",
       "kind": "block",
       "position": [
         16.737,
@@ -37913,7 +37857,7 @@
       "health": 120
     },
     {
-      "id": "block_a01cx",
+      "id": "block_a01ct",
       "kind": "block",
       "position": [
         16.513,
@@ -37935,7 +37879,7 @@
       "health": 120
     },
     {
-      "id": "block_a01cy",
+      "id": "block_a01cu",
       "kind": "block",
       "position": [
         16.513,
@@ -37957,7 +37901,7 @@
       "health": 120
     },
     {
-      "id": "block_a01cz",
+      "id": "block_a01cv",
       "kind": "block",
       "position": [
         17.1,
@@ -37979,7 +37923,7 @@
       "health": 120
     },
     {
-      "id": "block_a01d0",
+      "id": "block_a01cw",
       "kind": "block",
       "position": [
         17.428,
@@ -38001,7 +37945,7 @@
       "health": 120
     },
     {
-      "id": "block_a01d1",
+      "id": "block_a01cx",
       "kind": "block",
       "position": [
         17.428,
@@ -38023,7 +37967,7 @@
       "health": 120
     },
     {
-      "id": "block_a01d2",
+      "id": "block_a01cy",
       "kind": "block",
       "position": [
         17.55,
@@ -38045,7 +37989,7 @@
       "health": 120
     },
     {
-      "id": "block_a01d3",
+      "id": "block_a01cz",
       "kind": "block",
       "position": [
         17.222,
@@ -38067,7 +38011,7 @@
       "health": 120
     },
     {
-      "id": "block_a01d4",
+      "id": "block_a01d0",
       "kind": "block",
       "position": [
         24.2,
@@ -38089,7 +38033,7 @@
       "health": 120
     },
     {
-      "id": "block_a01d5",
+      "id": "block_a01d1",
       "kind": "block",
       "position": [
         24.2,
@@ -38111,7 +38055,7 @@
       "health": 120
     },
     {
-      "id": "block_a01d6",
+      "id": "block_a01d2",
       "kind": "block",
       "position": [
         24.2,
@@ -38133,7 +38077,7 @@
       "health": 120
     },
     {
-      "id": "spawn_a01d7",
+      "id": "spawn_a01d3",
       "position": [
         -17.6,
         4,
@@ -38144,7 +38088,7 @@
       "faction": "embers"
     },
     {
-      "id": "spawn_a01d8",
+      "id": "spawn_a01d4",
       "position": [
         -17.6,
         16,
@@ -38155,7 +38099,7 @@
       "faction": "tide"
     },
     {
-      "id": "spawn_a01d9",
+      "id": "spawn_a01d5",
       "position": [
         -21,
         4,
@@ -38166,7 +38110,7 @@
       "faction": "embers"
     },
     {
-      "id": "spawn_a01da",
+      "id": "spawn_a01d6",
       "position": [
         -21,
         16,
@@ -38177,7 +38121,7 @@
       "faction": "tide"
     },
     {
-      "id": "spawn_a01db",
+      "id": "spawn_a01d7",
       "position": [
         -24.4,
         4,
@@ -38188,7 +38132,7 @@
       "faction": "embers"
     },
     {
-      "id": "spawn_a01dc",
+      "id": "spawn_a01d8",
       "position": [
         -24.4,
         16,
@@ -38199,7 +38143,7 @@
       "faction": "tide"
     },
     {
-      "id": "spawn_a01dd",
+      "id": "spawn_a01d9",
       "position": [
         17.6,
         4,
@@ -38210,7 +38154,7 @@
       "faction": "embers"
     },
     {
-      "id": "spawn_a01de",
+      "id": "spawn_a01da",
       "position": [
         17.6,
         16,
@@ -38221,7 +38165,7 @@
       "faction": "tide"
     },
     {
-      "id": "spawn_a01df",
+      "id": "spawn_a01db",
       "position": [
         21,
         4,
@@ -38232,7 +38176,7 @@
       "faction": "embers"
     },
     {
-      "id": "spawn_a01dg",
+      "id": "spawn_a01dc",
       "position": [
         21,
         16,
@@ -38243,7 +38187,7 @@
       "faction": "tide"
     },
     {
-      "id": "spawn_a01dh",
+      "id": "spawn_a01dd",
       "position": [
         24.4,
         4,
@@ -38254,7 +38198,7 @@
       "faction": "embers"
     },
     {
-      "id": "spawn_a01di",
+      "id": "spawn_a01de",
       "position": [
         24.4,
         16,
@@ -38265,7 +38209,7 @@
       "faction": "tide"
     },
     {
-      "id": "spawn_a01dj",
+      "id": "spawn_a01df",
       "position": [
         -46,
         4,
@@ -38276,7 +38220,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01dk",
+      "id": "spawn_a01dg",
       "position": [
         -34,
         4,
@@ -38287,7 +38231,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01dl",
+      "id": "spawn_a01dh",
       "position": [
         -48,
         4,
@@ -38298,7 +38242,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01dm",
+      "id": "spawn_a01di",
       "position": [
         46,
         4,
@@ -38309,7 +38253,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01dn",
+      "id": "spawn_a01dj",
       "position": [
         34,
         4,
@@ -38320,7 +38264,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01do",
+      "id": "spawn_a01dk",
       "position": [
         48,
         4,
@@ -38331,7 +38275,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01dp",
+      "id": "spawn_a01dl",
       "position": [
         -28.4,
         8,
@@ -38342,7 +38286,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01dq",
+      "id": "spawn_a01dm",
       "position": [
         28.4,
         8,
@@ -38353,7 +38297,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01dr",
+      "id": "spawn_a01dn",
       "position": [
         -20,
         8,
@@ -38364,7 +38308,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01ds",
+      "id": "spawn_a01do",
       "position": [
         20,
         8,
@@ -38375,7 +38319,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01dt",
+      "id": "spawn_a01dp",
       "position": [
         -23.4,
         12,
@@ -38386,7 +38330,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01du",
+      "id": "spawn_a01dq",
       "position": [
         20,
         12,
@@ -38397,7 +38341,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01dv",
+      "id": "spawn_a01dr",
       "position": [
         -19.5,
         16,
@@ -38408,7 +38352,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01dw",
+      "id": "spawn_a01ds",
       "position": [
         23.4,
         16,
@@ -38419,7 +38363,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01dx",
+      "id": "spawn_a01dt",
       "position": [
         0,
         0,
@@ -38430,7 +38374,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01dy",
+      "id": "spawn_a01du",
       "position": [
         6,
         0,
@@ -38441,7 +38385,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01dz",
+      "id": "spawn_a01dv",
       "position": [
         -20,
         0,
@@ -38452,7 +38396,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01e0",
+      "id": "spawn_a01dw",
       "position": [
         22,
         0,
@@ -38463,7 +38407,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01e1",
+      "id": "spawn_a01dx",
       "position": [
         -9,
         8,
@@ -38474,7 +38418,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01e2",
+      "id": "spawn_a01dy",
       "position": [
         9,
         16,
@@ -38485,7 +38429,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01e3",
+      "id": "spawn_a01dz",
       "position": [
         -14.6,
         20,
@@ -38496,7 +38440,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01e4",
+      "id": "spawn_a01e0",
       "position": [
         14.6,
         20,
@@ -38507,7 +38451,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01e5",
+      "id": "spawn_a01e1",
       "position": [
         -9,
         4,
@@ -38518,7 +38462,7 @@
       "faction": null
     },
     {
-      "id": "spawn_a01e6",
+      "id": "spawn_a01e2",
       "position": [
         9,
         4,
@@ -38529,7 +38473,7 @@
       "faction": null
     },
     {
-      "id": "pickup_a01e7",
+      "id": "pickup_a01e3",
       "position": [
         -21,
         4,
@@ -38540,7 +38484,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01e8",
+      "id": "pickup_a01e4",
       "position": [
         21,
         4,
@@ -38551,7 +38495,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01e9",
+      "id": "pickup_a01e5",
       "position": [
         -28.6,
         8,
@@ -38562,7 +38506,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01ea",
+      "id": "pickup_a01e6",
       "position": [
         28.6,
         8,
@@ -38573,7 +38517,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01eb",
+      "id": "pickup_a01e7",
       "position": [
         0,
         0,
@@ -38584,7 +38528,7 @@
       "respawnSeconds": 60
     },
     {
-      "id": "pickup_a01ec",
+      "id": "pickup_a01e8",
       "position": [
         46,
         4,
@@ -38595,7 +38539,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01ed",
+      "id": "pickup_a01e9",
       "position": [
         0,
         16,
@@ -38606,7 +38550,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01ee",
+      "id": "pickup_a01ea",
       "position": [
         -44,
         4,
@@ -38617,7 +38561,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01ef",
+      "id": "pickup_a01eb",
       "position": [
         -5,
         16,
@@ -38628,7 +38572,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01eg",
+      "id": "pickup_a01ec",
       "position": [
         0,
         8,
@@ -38639,7 +38583,7 @@
       "respawnSeconds": 45
     },
     {
-      "id": "pickup_a01eh",
+      "id": "pickup_a01ed",
       "position": [
         -23.4,
         16,
@@ -38650,7 +38594,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01ei",
+      "id": "pickup_a01ee",
       "position": [
         23.4,
         16,
@@ -38661,7 +38605,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01ej",
+      "id": "pickup_a01ef",
       "position": [
         -20,
         12,
@@ -38672,7 +38616,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01ek",
+      "id": "pickup_a01eg",
       "position": [
         20,
         12,
@@ -38683,7 +38627,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01el",
+      "id": "pickup_a01eh",
       "position": [
         -46,
         4,
@@ -38694,7 +38638,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01em",
+      "id": "pickup_a01ei",
       "position": [
         46,
         4,
@@ -38705,7 +38649,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01en",
+      "id": "pickup_a01ej",
       "position": [
         -22,
         0,
@@ -38716,7 +38660,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01eo",
+      "id": "pickup_a01ek",
       "position": [
         22,
         0,
@@ -38727,7 +38671,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01ep",
+      "id": "pickup_a01el",
       "position": [
         -20,
         8,
@@ -38738,7 +38682,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01eq",
+      "id": "pickup_a01em",
       "position": [
         20,
         8,
@@ -38749,7 +38693,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01er",
+      "id": "pickup_a01en",
       "position": [
         -43.5,
         4,
@@ -38760,7 +38704,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01es",
+      "id": "pickup_a01eo",
       "position": [
         43.5,
         4,
@@ -38771,7 +38715,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01et",
+      "id": "pickup_a01ep",
       "position": [
         21,
         8,
@@ -38782,7 +38726,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01eu",
+      "id": "pickup_a01eq",
       "position": [
         -21,
         8,
@@ -38793,7 +38737,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01ev",
+      "id": "pickup_a01er",
       "position": [
         6,
         0,
@@ -38804,7 +38748,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01ew",
+      "id": "pickup_a01es",
       "position": [
         -10,
         16,
@@ -38815,7 +38759,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01ex",
+      "id": "pickup_a01et",
       "position": [
         10,
         8,
@@ -38826,7 +38770,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01ey",
+      "id": "pickup_a01eu",
       "position": [
         12.2,
         16,
@@ -38837,7 +38781,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01ez",
+      "id": "pickup_a01ev",
       "position": [
         0,
         4,
@@ -38848,7 +38792,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01f0",
+      "id": "pickup_a01ew",
       "position": [
         -8,
         20,
@@ -38859,7 +38803,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_a01f1",
+      "id": "pickup_a01ex",
       "position": [
         8,
         20,
@@ -38870,7 +38814,7 @@
       "respawnSeconds": null
     },
     {
-      "id": "hill_a01f2",
+      "id": "hill_a01ey",
       "position": [
         0,
         12,
@@ -38880,7 +38824,7 @@
       "radius": 5
     },
     {
-      "id": "hill_a01f3",
+      "id": "hill_a01ez",
       "position": [
         28.4,
         8,
@@ -38890,7 +38834,7 @@
       "radius": 5
     },
     {
-      "id": "hill_a01f4",
+      "id": "hill_a01f0",
       "position": [
         -28.4,
         8,
@@ -40502,10 +40446,10 @@
         "light_a0160",
         "light_a0161",
         "light_a0162",
-        "light_a0163",
-        "light_a0164",
-        "light_a0165",
-        "light_a0166",
+        "block_a0163",
+        "block_a0164",
+        "block_a0165",
+        "block_a0166",
         "block_a0167",
         "block_a0168",
         "block_a0169",
@@ -40559,25 +40503,25 @@
         "block_a017l",
         "block_a017m",
         "block_a017n",
-        "block_a017o",
-        "block_a017p",
+        "light_a017o",
+        "light_a017p",
         "block_a017q",
         "block_a017r",
-        "light_a017s",
-        "light_a017t",
+        "block_a017s",
+        "block_a017t",
         "block_a017u",
         "block_a017v",
-        "block_a017w",
-        "block_a017x",
-        "block_a017y",
-        "block_a017z",
-        "block_a0180"
+        "block_a017w"
       ]
     },
     {
       "id": "group_ljxuy6kxge",
       "name": "Floor joints",
       "members": [
+        "block_a017x",
+        "block_a017y",
+        "block_a017z",
+        "block_a0180",
         "block_a0181",
         "block_a0182",
         "block_a0183",
@@ -40594,17 +40538,17 @@
         "block_a018e",
         "block_a018f",
         "block_a018g",
-        "block_a018h",
-        "block_a018i",
-        "block_a018j",
-        "block_a018k",
-        "block_a018l"
+        "block_a018h"
       ]
     },
     {
       "id": "group_e8uh957n5x",
       "name": "Tunnel",
       "members": [
+        "block_a018i",
+        "block_a018j",
+        "block_a018k",
+        "block_a018l",
         "block_a018m",
         "block_a018n",
         "block_a018o",
@@ -40638,7 +40582,7 @@
         "block_a019g",
         "block_a019h",
         "block_a019i",
-        "block_a019j",
+        "light_a019j",
         "block_a019k",
         "block_a019l",
         "block_a019m",
@@ -40651,35 +40595,35 @@
         "block_a019t",
         "block_a019u",
         "light_a019v",
-        "block_a019w",
-        "block_a019x",
-        "block_a019y",
-        "light_a019z",
-        "light_a01a0",
-        "light_a01a1"
+        "light_a019w",
+        "light_a019x"
       ]
     },
     {
       "id": "group_v4lb8dlrnd",
       "name": "Hangar pipes",
       "members": [
-        "prop_a01a2",
-        "prop_a01a3",
-        "prop_a01a4",
-        "prop_a01a5"
+        "prop_a019y",
+        "prop_a019z",
+        "prop_a01a0",
+        "prop_a01a1"
       ]
     },
     {
       "id": "group_59tkc57egn",
       "name": "Tunnel pipe",
       "members": [
+        "prop_a01a2",
+        "prop_a01a3",
+        "prop_a01a4",
+        "prop_a01a5",
         "prop_a01a6",
         "prop_a01a7",
         "prop_a01a8",
-        "prop_a01a9",
-        "prop_a01aa",
-        "prop_a01ab",
-        "prop_a01ac",
+        "block_a01a9",
+        "block_a01aa",
+        "block_a01ab",
+        "block_a01ac",
         "block_a01ad",
         "block_a01ae",
         "block_a01af",
@@ -40687,47 +40631,47 @@
         "block_a01ah",
         "block_a01ai",
         "block_a01aj",
-        "block_a01ak",
+        "light_a01ak",
         "block_a01al",
         "block_a01am",
         "block_a01an",
-        "light_a01ao",
-        "block_a01ap",
-        "block_a01aq",
-        "block_a01ar",
-        "light_a01as"
+        "light_a01ao"
       ]
     },
     {
       "id": "group_70jintradk",
       "name": "Pump pipes",
       "members": [
-        "prop_a01at",
-        "prop_a01au",
-        "block_a01av",
-        "block_a01aw",
+        "prop_a01ap",
+        "prop_a01aq",
+        "block_a01ar",
+        "block_a01as",
+        "block_a01at",
+        "block_a01au",
+        "prop_a01av",
+        "prop_a01aw",
         "block_a01ax",
         "block_a01ay",
-        "prop_a01az",
-        "prop_a01b0",
-        "block_a01b1",
-        "block_a01b2",
-        "block_a01b3",
-        "block_a01b4"
+        "block_a01az",
+        "block_a01b0"
       ]
     },
     {
       "id": "group_m4xmxnxcsz",
       "name": "West start rooms",
       "members": [
+        "block_a01b1",
+        "block_a01b2",
+        "block_a01b3",
+        "block_a01b4",
         "block_a01b5",
         "block_a01b6",
         "block_a01b7",
-        "block_a01b8",
+        "prop_a01b8",
         "block_a01b9",
         "block_a01ba",
         "block_a01bb",
-        "prop_a01bc",
+        "block_a01bc",
         "block_a01bd",
         "block_a01be",
         "block_a01bf",
@@ -40740,11 +40684,11 @@
         "block_a01bm",
         "block_a01bn",
         "block_a01bo",
-        "block_a01bp",
+        "prop_a01bp",
         "block_a01bq",
         "block_a01br",
         "block_a01bs",
-        "prop_a01bt",
+        "block_a01bt",
         "block_a01bu",
         "block_a01bv",
         "block_a01bw",
@@ -40752,25 +40696,25 @@
         "block_a01by",
         "block_a01bz",
         "block_a01c0",
-        "block_a01c1",
-        "block_a01c2",
-        "block_a01c3",
-        "block_a01c4",
-        "block_a01c5"
+        "block_a01c1"
       ]
     },
     {
       "id": "group_zewb609kn1",
       "name": "East start rooms",
       "members": [
+        "block_a01c2",
+        "block_a01c3",
+        "block_a01c4",
+        "block_a01c5",
         "block_a01c6",
         "block_a01c7",
         "block_a01c8",
-        "block_a01c9",
+        "prop_a01c9",
         "block_a01ca",
         "block_a01cb",
         "block_a01cc",
-        "prop_a01cd",
+        "block_a01cd",
         "block_a01ce",
         "block_a01cf",
         "block_a01cg",
@@ -40783,11 +40727,11 @@
         "block_a01cn",
         "block_a01co",
         "block_a01cp",
-        "block_a01cq",
+        "prop_a01cq",
         "block_a01cr",
         "block_a01cs",
         "block_a01ct",
-        "prop_a01cu",
+        "block_a01cu",
         "block_a01cv",
         "block_a01cw",
         "block_a01cx",
@@ -40795,11 +40739,7 @@
         "block_a01cz",
         "block_a01d0",
         "block_a01d1",
-        "block_a01d2",
-        "block_a01d3",
-        "block_a01d4",
-        "block_a01d5",
-        "block_a01d6"
+        "block_a01d2"
       ]
     }
   ],

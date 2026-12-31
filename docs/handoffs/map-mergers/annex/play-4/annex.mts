@@ -179,7 +179,7 @@ const wing = (s: -1 | 1) => { const X = (v: number) => s * v; const name = s < 0
     prop('kit.crate.factory_long', X(45.5), G, F(3.5), 90, { tint: CRATE }); prop('kit.crate.factory', X(37.4), G, F(2.4), 0, { tint: CRATE }); prop('kit.crate.factory', X(37.4), G, F(-3.4), 90, { tint: CRATE }); prop('kit.crate.cargo_stack', X(47.6), G, F(10.6), 0, { tint: CRATE }); if (process.env.BEND === '0') { prop('kit.drum.steel', X(48.8), G, F(-16.6), 0); prop('kit.drum.steel', X(48), G, F(-17), 0); } // (There the valve stands now.)
     prop('kit.crate.framed', X(33), G, F(9), 0);
     capped(X(41.6), X(44.6), G, G + 1.2, F(6.8), F(7.2), EDGE); 
-    light(X(37), 10.8, wl(-1), { fixture: 'none', color: '#e4e6ea', intensity: 1.25, range: 24 });
+    light(X(37), 10.8, wl(-1), { fixture: 'none', color: '#e4e6ea', intensity: 1.59, range: 20 });
     // Lamps.
     for (const z of [-14, -4, 9]) light(X(26.55), G + 3.35, wl(z), { yaw: s < 0 ? -Math.PI / 2 : Math.PI / 2 }); for (const z of [-10, 10]) light(X(28.6), L1 - 0.6, wl(z), { fixture: 'ceiling', range: 11, intensity: 1.7 }); for (const x of [32, 44]) { light(X(x), 9.6, F(-17.88), { off: x === 44, yaw: s < 0 ? 0 : Math.PI, range: 14 }); light(X(x), 10.4, F(15.88), { off: x === 32, yaw: s < 0 ? Math.PI : 0, range: 14 }); } for (const z of [-11, 8]) light(X(49.88), 8.6, wl(z), { yaw: s < 0 ? Math.PI / 2 : -Math.PI / 2, range: 14 }); light(X(26.55), L1 + 3.1, wl(-1), { yaw: s < 0 ? -Math.PI / 2 : Math.PI / 2 });
   }); };
@@ -206,10 +206,10 @@ group('Control (Tide)', () => {
 });
 group('Roof', () => {
   // Daylight under the skylights: cool lamps without a fixture.
-  for (const [x, z] of [[-9, -5], [9, -5], [-9, 6], [9, 6]] as const) light(x, 22.5, z, { fixture: 'none', color: '#d6e2f4', intensity: DAY, range: 28 }); for (const x of [-7, 7]) light(x, 10, 2, { fixture: 'none', color: '#e6e8ea', intensity: 0.55, range: 22 }); for (const s of [-1, 1]) light(s * 20.5, 23.5, 0, { fixture: 'none', color: '#d6e2f4', intensity: DAY, range: 16 });
+  /* one wide lamp each, not four and two: every lamp in the frustum costs each pixel it might reach */ light(0, 22.5, 0.5, { fixture: 'none', color: '#d6e2f4', intensity: 1.91, range: 30 }); light(0, 10, 2, { fixture: 'none', color: '#e6e8ea', intensity: 0.773, range: 24 }); for (const s of [-1, 1]) light(s * 20.5, 23.5, 0, { fixture: 'none', color: '#d6e2f4', intensity: DAY, range: 16 });
   // Six long skylights between deep beams, and walls round the top.
   const Z0 = -26.4, Z1 = 16.4; box(-26.4, 26.4, TOP, TOP + 0.4, Z0, -11, CON); box(-26.4, 26.4, TOP, TOP + 0.4, 11, Z1, CON); let at = -26.4; const a0 = [-22, -14.4, -6.8, 0.8, 8.4, 16]; for (const a of a0) { box(at, a, TOP, TOP + 0.4, -11, 11, CON); box(a, a + 6 - 0.4, TOP + 0.2, TOP + 0.3, -11, 11, ['core.pbr_steel', '#9fb4c4'], { glass: 'reinforced' }); at = a + 5.6; for (const z of [-7.4, -3.7, 0, 3.7, 7.4]) box(a, at, TOP + 0.08, TOP + 0.2, z - 0.06, z + 0.06, STEEL); for (const f of [1.87, 3.73]) box(a + f - 0.05, a + f + 0.05, TOP + 0.08, TOP + 0.2, -11, 11, STEEL); } box(at, 26.4, TOP, TOP + 0.4, -11, 11, CON);
-  /* tunnel fills */ for (const [x, z] of [[-22, -10], [22, 8]] as const) light(x, 1, z, { fixture: 'none', color: '#ffe6cc', intensity: 0.8, range: 18 });
+  /* tunnel fills */ for (const [x, z] of [[-22, -10], [22, 8]] as const) light(x, 1, z, { fixture: 'none', color: '#ffe6cc', intensity: 0.955, range: 13 });
   for (const x of [-23.2, -15.4, -7.8, -0.2, 7.4, 15, 22.8]) box(x - 0.5, x + 0.5, TOP - 1.7, TOP, -16, 16, CON);
 });
 group('Floor joints', () => { const J: S = ['core.pbr_steel', '#5c5a56']; for (const x of [-10.4, -5.2, 0, 5.2, 10.4]) box(x - 0.025, x + 0.025, G - 0.08, G + 0.012, x ? -5.9 : -11.4, 15.9, J); for (const z of [-4, 1.5, 7, 12]) box(-15.4, 15.4, G - 0.08, G + 0.016, z - 0.025, z + 0.025, J);
@@ -223,7 +223,7 @@ group('Tunnel', () => {
   // Cover: two piers in the middle room, a buttress each way along the runs.
   for (const s of [-1, 1]) { box(s * 3.4 - 0.9, s * 3.4 + 0.9, 0, H, s * -3.2 - 1 - 1, s * -3.2 + 1 - 1, CON); }
   for (const x of [-28, -18]) box(x - 0.6, x + 0.6, 0, H, x === -28 ? -12.3 : -9, x === -28 ? -11 : -7.7, CON); for (const x of [28, 18]) box(x - 0.6, x + 0.6, 0, H, x === 28 ? 9 : 5.7, x === 28 ? 10.3 : 7, CON);
-  for (const x of [-32, -18]) light(x, 2.7, -12.18, { range: 11, intensity: 1.7 }); for (const x of [32, 18]) light(x, 2.7, 10.18, { yaw: Math.PI, range: 11, intensity: 1.7 }); light(0, 3.4, 7, { fixture: 'ceiling', range: 12 }); light(0, 0.9, -5, { fixture: 'none', color: '#ffe6cc', intensity: 0.8, range: 18 }); 
+  for (const x of [-32, -18]) light(x, 2.7, -12.18, { range: 11, intensity: 1.7 }); for (const x of [32, 18]) light(x, 2.7, 10.18, { yaw: Math.PI, range: 11, intensity: 1.7 }); light(0, 3.4, 7, { fixture: 'ceiling', range: 12 }); light(0, 0.9, -5, { fixture: 'none', color: '#ffe6cc', intensity: 0.955, range: 13 }); 
 });
 const BEND = process.env.BEND !== '0';
 if (BEND) group('Hangar pipes', () => { for (const s of [-1, 1]) { const z = (v: number) => (s < 0 ? v : -2 - v); prop('kit.pipe.valve', s * 49.2, G, s < 0 ? -16.8125 : 14.8125, s < 0 ? 0 : 180, { variant: 2, unbreakable: true }); prop('kit.pipebend.level', s * 47.4, G, z(-17), s < 0 ? -90 : 90, { variant: 4 }); } });
