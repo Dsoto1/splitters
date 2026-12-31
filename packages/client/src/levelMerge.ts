@@ -63,6 +63,8 @@ export interface MergeSource {
   power: number;
   /** Shade lift (MaterialDefinition.shadeLift), 0 for none. */
   lift?: number;
+  /** Shares of the tint, three a corner of the mesh (the lawn's, groundGrass.ts); absent: the tint alone. */
+  shades?: ArrayLike<number>;
 }
 
 /**
@@ -199,7 +201,9 @@ export function mergeGeometry(group: Layered, read: (m: Mesh) => { positions: Ar
           c.positions.push(pos[v * 3]!, pos[v * 3 + 1]!, pos[v * 3 + 2]!);
           c.normals.push(nrm[v * 3]!, nrm[v * 3 + 1]!, nrm[v * 3 + 2]!);
           c.uvs.push(uvs[v * 2]!, uvs[v * 2 + 1]!);
-          c.a.push(s.tint.r, s.tint.g, s.tint.b, colorLayer);
+          const by = s.shades;
+          if (by) c.a.push(s.tint.r * by[v * 3]!, s.tint.g * by[v * 3 + 1]!, s.tint.b * by[v * 3 + 2]!, colorLayer);
+          else c.a.push(s.tint.r, s.tint.g, s.tint.b, colorLayer);
           c.b.push(normalLayer, s.specular, s.power, s.lift ?? 0);
         }
         c.indices.push(at);

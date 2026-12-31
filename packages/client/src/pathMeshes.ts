@@ -14,6 +14,7 @@ import type { FloorsOverWalks } from './underFloors.ts';
 import { LIGHT_TRIANGLES_LOW, isLight, squaresOf } from './lightSquares.ts';
 import { tellCopies } from './game/sideCopies.ts';
 import { perfOn } from './game/perfSwitches.ts';
+import { TRAIL_COLUMN, groundGrassOn, trailCover } from './groundGrass.ts';
 
 /** Height of a path's surface at (x, z): on the ground wherever there is ground (a path drapes over it), the curve's own height elsewhere. */
 export function pathSurfaceY(terrain: TerrainData | null, curveY: number, x: number, z: number): number {
@@ -146,7 +147,9 @@ export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: Terrain
     }
     const half = p.width / 2;
     // Columns about a metre apart, so the ribbon follows the ground's bumps across it.
-    const cols = Math.max(2, Math.ceil(p.width));
+    // (A dirt trail on a lawn has them closer: its edges fade into the grass, trailFades.)
+    const soft = p.style === 'dirt' && groundGrassOn(terrain);
+    const cols = soft ? Math.max(6, Math.ceil(p.width / TRAIL_COLUMN)) : Math.max(2, Math.ceil(p.width));
     const scale = pavingRepeat(look.surface, look);
     const lift = level.lift;
     const line = drawnLine(p, joins);
@@ -160,13 +163,14 @@ export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: Terrain
         return { ...plan, ...(part === 'middle' ? { gaps: noStubs(plan, goesOn) } : {}), rows: plan.rows.map((row, r) => row.flatMap((x, i) => (i % 2 ? [] : [x, pathSurfaceY(ground, y[r]!, x, row[i + 1]!) + up + (plan.up?.[r] ?? 0), row[i + 1]!]))) };
       };
       const road = rows(terrain, tunnels);
-      const sides = part === 'paving' && p.style !== 'planks';
+      const sides = part === 'paving' && p.style !== 'planks' && !soft;
       const mesh = strip(scene, id, road, mat, uv, keep, terrain && { terrain, lift: up }, endsAt(floors, up - lift), sides);
       pathOf.set(mesh, p.id);
       laid.set(mesh, { road, rows, line, tunnels, mat, lift: up, uv, keep, sides, made });
       out.push(mesh);
     };
     lay(`${name}_${p.id}`, 'paving', -half, half, cols, lift, mat, (c, s) => [((c / cols) * p.width) / scale, s / scale]);
+    if (soft) trailFades(out[out.length - 1]!, p.width, scale);
     if (look.lines && p.width >= 5) {
       const paint = pathDepthBias(rank, 1);
       const white = flat(scene, `${name}_paint`, '#e8e8e2', paint.factor, 0, paint.units);
@@ -180,6 +184,22 @@ export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: Terrain
     m.freezeWorldMatrix();
   }
   return out;
+}
+
+/** A dirt trail's edges fade into the lawn: see-through by its corners, how far in each lies told by its place in the picture. */
+function trailFades(mesh: Mesh, width: number, scale: number): void {
+  const p = mesh.getVerticesData('position');
+  const uv = mesh.getVerticesData('uv');
+  if (!p || !uv) return;
+  const colours = new Float32Array((p.length / 3) * 4).fill(1);
+  for (let v = 0; v < p.length / 3; v++) {
+    const across = uv[v * 2]! * scale;
+    colours[v * 4 + 3] = trailCover(Math.min(across, width - across), width, p[v * 3]!, p[v * 3 + 2]!);
+  }
+  mesh.setVerticesData('color', colours, false, 4);
+  mesh.hasVertexAlpha = true;
+  // Under the marks that are laid on the ground (splatDecals.ts: 0 and 1).
+  mesh.alphaIndex = -1;
 }
 
 /** A road's middle line: three metres drawn, three not. */
@@ -282,6 +302,8 @@ export function mergePathMeshes(meshes: readonly Mesh[], limit = 0): Mesh[] {
     for (const m of list) m.dispose();
     one.name = `${first.name}_merged`;
     one.material = mat;
+    one.hasVertexAlpha = first.hasVertexAlpha;
+    one.alphaIndex = first.alphaIndex;
     one.isPickable = false;
     one.freezeWorldMatrix();
     tellCopies(one, () => boxes);

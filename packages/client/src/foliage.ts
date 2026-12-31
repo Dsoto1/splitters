@@ -14,6 +14,7 @@ import type { ModelLibrary } from './content/models.ts';
 import { loadGraphicsQuality } from './game/graphicsSettings.ts';
 import { envMaterialsFor, ENV_FADE_KIND, FADE, fadeKeep } from './environment/envMaterials.ts';
 import { perfOn } from './game/perfSwitches.ts';
+import { CARPET, TALLER, groundGrassOn } from './groundGrass.ts';
 import { loadEnvModel, partMesh } from './environment/envModels.ts';
 
 /** The generated grass clump, one in six the dry variant. */
@@ -577,6 +578,7 @@ export function place(
   // Amounts are per cell: a grid finer than 2 m (map format v32, Change grid) grows in proportion to its cells' area,
   // as many plants to the square metre as a 2.5 m grid (terrain.ts plantShare; coarser grids grow as they always have).
   const share = plantShare(t.spacing);
+  const lawn = groundGrassOn(t);
   for (let i = 0; i < t.materials.length; i++) {
     const c = i % w;
     const r = Math.floor(i / w);
@@ -652,7 +654,9 @@ export function place(
         const dy = Math.abs((terrainHeightAt(t, x + 0.5, z) ?? y) - y) + Math.abs((terrainHeightAt(t, x, z + 0.5) ?? y) - y);
         if (dy > 0.7) continue;
         Quaternion.RotationYawPitchRollToRef(yaw, 0, 0, q);
-        s.setAll(size);
+        const as = lawn && grassy ? (kind === 'grass' ? CARPET : TALLER) : null;
+        if (as) s.set(size * as.wide, size * as.high, size * as.wide);
+        else s.setAll(size);
         p.set(x, y - 0.03, z);
         Matrix.ComposeToRef(s, q, p, m);
         add(at, model, m.asArray(), 0);
