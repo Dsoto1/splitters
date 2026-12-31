@@ -1,7 +1,7 @@
 # PICK-UPLOAD-SIZE: what a host sends for a Community Pick
 
 31 December 2026. `pick-upload.patch`, one commit on main 1260f28c4f (`git am`). Page only: nothing under `packages/server`.
-With `own-blood.patch` in one round, only CHANGELOG.md needs joining by hand.
+With `own-blood.patch` first, it goes on cleanly with `git am -3`.
 
 **Three faults, one upload.**
 
