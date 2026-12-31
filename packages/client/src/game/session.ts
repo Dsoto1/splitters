@@ -31,8 +31,6 @@ import {
   gunplayOf,
   bulletPhysics,
   traceBullet,
-  THROWABLE_DEFS,
-  predictThrow,
   mapLadders,
   mapZiplines,
   grabZipline,
@@ -328,6 +326,7 @@ import { topScorer } from '../audio/announcer.ts';
 import { ownLine, streakLine } from './ownLines.ts';
 import { RespawnWait } from './respawnWait.ts';
 import { abilityButton, endsCloak, statusLines } from './statusLines.ts';
+import { aimThrow } from './throwArc.ts';
 import { streakLabel } from './streakLabel.ts';
 import { Dive } from './dive.ts';
 import { LowHealthWarning } from './lowHealth.ts';
@@ -6333,12 +6332,7 @@ export class GameSession {
       this.hud.setThrowable(local.throwable, local.alive);
       // Holding G: show where the throw will go (bounces and the blast area). Cloaked, G only ends the cloak.
       const aiming = this.input.throwAiming && local.alive && local.throwable && !handsBusy && !endsCloak(this.myClass) ? local.throwable.kind : null;
-      if (aiming) {
-        const spec = THROWABLE_DEFS[aiming].projectile;
-        const path = predictThrow(spec, local.state.pos, this.input.yaw, this.input.pitch, 0.12, (o, d, len) => this.view.raycastLevel(o, d, len));
-        // How far it reaches where it lands: a mine's trigger, a blast, or a cloud or puddle (gas, smoke, fire).
-        this.view.throwArc.show(path, spec.mine?.triggerRadius ?? (spec.splashRadius || spec.zone?.radius || 0));
-      } else this.view.throwArc.hide();
+      aimThrow(this.view, aiming, local.state.pos, this.input.yaw, this.input.pitch);
       // The throwable in your hands while you line it up (first person; your own model in third person throws as before).
       this.view.setThrowHold(aiming && !this.thirdPerson ? aiming : null);
       // A pair in hand (dual wielding): right mouse, LT and touch's Aim are the second gun's trigger, always held (no

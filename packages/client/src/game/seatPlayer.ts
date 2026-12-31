@@ -11,7 +11,8 @@ import { blastRumble, fireRumble, hitRumble, rumble } from './rumble.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
 import { ownLine } from './ownLines.ts';
 import { RespawnWait } from './respawnWait.ts';
-import { statusLines } from './statusLines.ts';
+import { endsCloak, statusLines } from './statusLines.ts';
+import { aimThrow } from './throwArc.ts';
 import { streakLabel } from './streakLabel.ts';
 import { Dive } from './dive.ts';
 import { LowHealthWarning } from './lowHealth.ts';
@@ -1077,6 +1078,8 @@ export class SeatPlayer {
     const modeShown = pairMode ? { label: pairMode === 'pair' ? 'Pair' : 'One gun', mode: 'semi', burst: pairMode === 'pair' ? { count: 2 } : null } : local.fireMode();
     hud.setFireMode(local.alive && !handsBusy && !onGun ? modeShown : null, pairMode ? 2 : local.weapon ? fireModeCount(local.weapon) : 1);
     hud.setThrowable(local.throwable, local.alive);
+    // Holding the throw: its guide, in this view only (the first player's, session.ts).
+    aimThrow(view, input.throwAiming && local.alive && local.throwable && !handsBusy && !endsCloak(this.myClass) ? local.throwable.kind : null, local.state.pos, input.yaw, input.pitch);
     // (The first player's lines, session.ts: what runs out for them, their streak, their power disc and their class.)
     hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, airstrike: local.throwable?.kind === 'airstrike', sentryUp: !!host.mounts()?.get(BUILT_MOUNT_BASE + this.slot)?.alive, key: padKey }));
     hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, streakLabel(this.streak, host.rules()), local.power);

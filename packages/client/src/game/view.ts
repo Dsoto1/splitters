@@ -1003,6 +1003,8 @@ class SeatView {
   ownTurret: { node: TransformNode; gun: TransformNode | null; rel: number; x: number; z: number; hide: boolean; world: number; shown: boolean } | null = null;
   /** Gone (GameView.setSeats took it away): work that loads for it is thrown away when it comes in. */
   gone = false;
+  /** The guide for its held throw (throwArc.ts), once it has aimed one. */
+  throwArc: ThrowArc | undefined;
 
   constructor(
     readonly index: number,
@@ -1790,7 +1792,7 @@ export class GameView {
       engine.onContextRestoredObservable.remove(back);
     });
     this.scenario.onBlockReset = (body) => this.impacts.clearHolesOn(body);
-    this.throwArc = new ThrowArc(this.scene);
+    this.throwArc.warm();
     this.blood.enabled = bloodPreference();
     this.blood.onFx = (key, at) => this.bloodFx(key, at);
 
@@ -2377,6 +2379,7 @@ export class GameView {
       seat.flashRig.dispose();
       seat.flashRig2?.dispose();
       seat.swarmHeld.dispose();
+      seat.throwArc?.dispose();
       // (The star flashes' own materials: a mesh leaves its material behind. Their picture is everybody's and stays.)
       for (const flash of [seat.flash, seat.flash2]) flash?.material?.dispose(false, false);
       // (Its gun, arms, shield and flashes hang from its camera and go with it.)
@@ -3034,7 +3037,10 @@ export class GameView {
   readonly impacts: ImpactVisuals;
   /** Squads that come in through a vent, hatch, burrow or breach (their NPCs get an entrance). */
   private entrances: Extract<MapEntity, { kind: 'encounter' }>[] = [];
-  readonly throwArc: ThrowArc;
+  /** The guide for a held throw of the seat drawing now (made on its first throw; the first player's with the view). */
+  get throwArc(): ThrowArc {
+    return (this.seat.throwArc ??= new ThrowArc(this.scene, this.seat.index));
+  }
   private corpses: Corpse[] = [];
   /** Players whose body is lying as a corpse and who haven't respawned yet. */
   private readonly lyingDead = new Set<number>();
