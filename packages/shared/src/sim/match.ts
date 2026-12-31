@@ -108,7 +108,7 @@ import { nearestOnHull } from './emp.ts';
 import { Past, settle, type PastPlace } from './rewind.ts';
 import { PhysicsWorld, type ChassisBody, type GroundHeight } from './physics.ts';
 import { PropShotShapes, type PropMeshReader } from './propShotShapes.ts';
-import { newSuspension, stepSuspension, suspensionOf, suspensionSnapshot, type SuspensionSetup, type SuspensionState } from './suspension.ts';
+import { leaned, newSuspension, rollOnto, stepSuspension, suspensionOf, suspensionSnapshot, type SuspensionSetup, type SuspensionState } from './suspension.ts';
 import { newRigid, rigidOf, rigidSpeeds, rigidWire, rotate as rotateQ, stepRigid, tippedOver, yawPitchRoll, type RigidSetup, type RigidState } from './wheelPhysics.ts';
 import { groundAt, groundBase, terrainHeightAt } from '../map/terrain.ts';
 import { mapGroundBores, nearGroundCut, type GroundCut } from '../map/groundBore.ts';
@@ -7679,6 +7679,8 @@ export class Match {
       const d = rotateQ(m.rigid.q, { x: o[0], y: o[1], z: o[2] });
       return { x: m.pos.x + d.x, y: m.pos.y + d.y, z: m.pos.z + d.z };
     }
+    // On springs: where the body is, as it is drawn (sim/suspension.ts).
+    if (m.susp && m.alive) return mountToWorld({ x: m.pos.x, y: m.pos.y + m.susp.h, z: m.pos.z }, m.yaw, leaned(m.susp, o));
     return mountToWorld(m.pos, m.yaw, o);
   }
 
@@ -8586,8 +8588,6 @@ export class Match {
     const climbed = (moved.feet.y - startY) / dt;
     const afloat = line !== null && moved.feet.y <= line + 0.02;
     const wasAfloat = m.afloat;
-    const wasAirborne = m.airborne;
-    const fallSpeed = m.velY;
     m.afloat = afloat;
     if (afloat && !moved.grounded) {
       // On the water, not the bed or the shore: it rides the surface (a splash, never a hard landing).
@@ -8616,10 +8616,11 @@ export class Match {
       m.stall = 0;
     }
     m.pos = moved.feet;
-    if (m.susp) this.suspend(m, ticks, speedBefore, turn, right, wasAirborne && !m.airborne ? Math.max(0, -fallSpeed) : 0);
+    if (m.susp) this.suspend(m, ticks, speedBefore, turn, right, moved.feet.y - startY);
     const decay = (moved.grounded || afloat ? 0.9 : 0.99) ** ticks;
     m.push = { x: m.push.x * decay, z: m.push.z * decay };
-    this.physics.setBoxPose(m.body, { x: m.pos.x, y: m.pos.y + m.def.half[1], z: m.pos.z }, m.yaw);
+    // (The hull is hit where it is seen: at the height its springs hold it.)
+    this.physics.setBoxPose(m.body, { x: m.pos.x, y: m.pos.y + m.def.half[1] + (m.susp?.h ?? 0), z: m.pos.z }, m.yaw);
     if (m.pos.y < this.killY) {
       this.destroyMount(m, false);
       return;
@@ -8783,12 +8784,12 @@ export class Match {
    * parked and settled vehicles skip it (driveVehicle's parked early return, Match.farVehicle); past the tick's
    * ray budget a vehicle reuses the ground it found last tick on two ticks of three.
    */
-  private suspend(m: MountRt, ticks: number, speedBefore: number, turn: number, steer: number, landing: number): void {
+  private suspend(m: MountRt, ticks: number, speedBefore: number, turn: number, steer: number, rise: number): void {
     const s = m.susp!;
     const t = m.suspSetup!;
     // Moving two ticks at a time (empty and far from every player: nobody sees it): the body just sits level.
     if (ticks > 1) {
-      s.h = s.hv = s.p = s.pv = s.r = s.rv = s.steer = 0;
+      s.h = s.hv = s.p = s.pv = s.r = s.rv = s.steer = s.climb = 0;
       s.wheel.fill(0);
       s.contact = t.points.length;
       s.settled = true;
@@ -8799,10 +8800,10 @@ export class Match {
     const aLong = Math.max(-40, Math.min(40, (m.speed - speedBefore) / dt));
     const aLat = Math.max(-40, Math.min(40, (m.speed * turn) / dt));
     const grounded = !m.airborne;
-    // Nothing to do: settled, standing still, nothing landing. The body stays as it is.
-    if (s.settled && grounded && !landing && m.vel.x === 0 && m.vel.z === 0 && m.speed === 0 && steer === 0) return;
-    // Ground under each wheel (in the air the wheels just hang: no rays).
-    if (grounded && (this.suspensionRays < SUSPENSION_RAY_BUDGET || (this.tick + m.index) % 3 === 0)) {
+    // Nothing to do: settled, standing still on ground that stays. The body stays as it is.
+    if (s.settled && grounded && Math.abs(rise) < 1e-3 && m.vel.x === 0 && m.vel.z === 0 && m.speed === 0 && steer === 0) return;
+    // Ground under each wheel (in the air too: a hop off a kerb is lower than the wheels hang).
+    if (this.suspensionRays < SUSPENSION_RAY_BUDGET || (this.tick + m.index) % 3 === 0) {
       const sin = Math.sin(m.yaw);
       const cos = Math.cos(m.yaw);
       const top = t.hubY + 0.6;
@@ -8810,11 +8811,11 @@ export class Match {
       for (let i = 0; i < t.points.length; i++) {
         const [x, z] = t.points[i]!;
         const d = this.physics.groundBelow({ x: m.pos.x + x * cos + z * sin, y: m.pos.y + top, z: m.pos.z - x * sin + z * cos }, reach, m.body);
-        s.ground[i] = d === null ? null : top - d + VEHICLE_SKIN;
+        rollOnto(s, i, d === null ? null : top - d + VEHICLE_SKIN, rise, dt);
       }
       this.suspensionRays += t.points.length;
-    }
-    stepSuspension(s, t, dt, { grounded, aLong, aLat, landing, steer });
+    } else for (let i = 0; i < s.ground.length; i++) if (s.ground[i] !== null) s.ground[i]! -= rise;
+    stepSuspension(s, t, dt, { grounded, aLong, aLat, rise, steer });
   }
 
   /** Sentries turn toward the nearest enemy they can see and fire while lined up. */

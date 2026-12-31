@@ -3699,10 +3699,10 @@ export class GameSession {
         this.hud.setSquads(msg.fs ?? null);
         this.hud.setLife(msg.players);
         this.zones = msg.zn ?? [];
+        this.mounts?.applySuspension(msg.ms);
         this.mounts?.apply(msg.mt, msg.tick);
         for (const at of this.mounts?.takeCharges() ?? []) this.sfx.sentryCharge(at);
         for (const p of this.mounts?.takePower() ?? []) this.sfx.power(p.at, p.on);
-        this.mounts?.applySuspension(msg.ms);
         // A shield taken back by its planter goes without breaking (the event in this message says so).
         for (const ev of msg.ev ?? []) if (ev.e === 'plant' && !ev.on) this.covers?.taken(ev.c);
         this.covers?.apply(msg.cv);
@@ -5821,6 +5821,7 @@ export class GameSession {
     v.fade(dt);
     const pose = v.pose(this.acc / TICK_DT);
     m.shown.pos = pose.pos;
+    m.rideY = m.ridden = pose.pos.y;
     m.shown.yaw = pose.yaw;
     m.susp = { h: 0, p: pose.pitch, r: pose.roll, steer: pose.steer, wheel: pose.comp };
   }
