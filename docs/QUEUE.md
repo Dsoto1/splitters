@@ -549,6 +549,7 @@ Everything else keeps its place below these.
 
 ## Bugs
 
+- S · B, map note (lane A's Helper 3, 12:58 UTC 12-31; not started, with Dustwater's refresh) · **DUSTWATER-DOORWAYS: four doorways lead onto a wall** ((-44, 0, 8), (12, 0, 8), (44, 0, 8), (-20, 0, 8)): the neighbour's own wall stands 0.2 to 0.5 m behind. Proposal: a wall at the first, windows at the other three, in MapMaker. Riot Junction (68, 4, 72): a pickup truck stands across a first-floor doorway. Page: docs/verify/2026-12-31-openings on `wip/fixes-20261226-campaign`.
 - S · B (GPT, 12-31; from the code, no upload known to be hit) · **PICK-UPLOAD-SIZE: a Community Pick goes up as indented text** and the hub refuses more than 3 MiB of it once unpacked, though the same map as plain JSON would fit; the page may even read it as a success or failure wrongly (HTTP 200 with a refusal). Compare both forms on a map near the limit, plain and gzipped, its identity unchanged, status `pick`, and after a reload. Page only; nothing in the hub changes without the owner's backup.
 - **DOOR-TWO-PRESSES (built on `wip/door-two-presses`, waits for the owner's word):** see HANDOFF. **ARCHED-LEAF-CORNER (small, left):** the five arched chapel doors stop shots with a straight box, so an open leaf's upper outer corner stops rounds in empty air, all over 2.2 m up.
 - **Map notes, two blast doors onto a drop (07:19 UTC 12-31, found by lane A's Helper 3; no edit):** Iron Coast's at (48, 16, 4), 1.1 m, and the Spillway's at (0, 4, 20), 0.6 m: whoever steps out can't walk back up.
