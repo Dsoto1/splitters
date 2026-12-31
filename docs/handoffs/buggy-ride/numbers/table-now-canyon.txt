@@ -1,0 +1,7 @@
+course  vehicle        drive    body:max  p95 | eye: max   p95  cm/tick | pitch max  p95  tilt | bottom air  n | mean  min  off hurt
+canyon  troop_buggy    rigid      12.7    9.8 |   12.6    9.4    5.5 |   0.79   0.70   0.25 | 0 0 175 |   13.7   12.8   0.51 0 true
+canyon  troop_buggy    classic    62.8   23.3 |   60.0   22.3    5.3 |   0.86   0.82   0.27 | 6 0 172 |   14.0   14.0   0.04 0 true
+canyon  gun_jeep       classic    70.5   23.4 |   68.8   22.5    5.3 |   0.83   0.77   0.24 | 0 0 172 |   14.0   14.0   0.04 0 true
+canyon  supply_buggy   classic    73.5   23.1 |   67.9   22.1    5.2 |   0.74   0.73   0.28 | 6 0 172 |   14.0   14.0   0.04 0 true
+canyon  armored_rover  classic    54.1   27.0 |   52.8   26.4    5.3 |   0.87   0.75   0.24 | 3 0 172 |   14.0   14.0   0.05 0 true
+canyon  troop_truck    classic    55.8   25.7 |   59.4   25.0    5.8 |   0.84   0.71   0.28 | 11 0 172 |   14.0   14.0   0.05 0 true

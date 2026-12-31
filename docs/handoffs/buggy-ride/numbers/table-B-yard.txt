@@ -1,0 +1,16 @@
+course  vehicle        drive    body:max  p95 | eye: max   p95  cm/tick | pitch max  p95  tilt | bottom air  n | mean  min  off hurt
+kerbs   troop_buggy    classic   240.7   46.7 |  274.5   29.9    8.8 |   4.00   2.95   0.45 | 30 91 410 |   10.0   10.0   0.00 0 true
+jump    troop_buggy    classic   138.0   39.9 |  291.2   27.1   13.9 |   1.78   1.05   0.41 | 11 35 242 |   14.0   14.0   0.00 0 true
+kerbs   gun_jeep       classic   104.3   31.2 |  234.9   48.4    9.1 |   3.38   2.16   0.40 | 17 66 410 |   10.0   10.0   0.00 0 true
+jump    gun_jeep       classic   220.5   31.8 |  309.8   25.0   13.7 |   4.00   2.02   0.40 | 8 36 240 |   14.0   14.0   0.00 0 true
+kerbs   supply_buggy   classic   196.8   42.4 |  275.1   28.3    7.8 |   4.00   2.94   0.45 | 32 82 410 |   10.0   10.0   0.00 0 true
+jump    supply_buggy   classic   149.1   31.0 |  439.5   28.3   14.0 |   2.09   1.48   0.38 | 11 35 241 |   14.0   14.0   0.00 0 true
+kerbs   armored_rover  classic   153.0   34.8 |  258.1   26.6    8.1 |   3.43   1.31   0.30 | 8 87 410 |   10.0   10.0   0.00 0 true
+jump    armored_rover  classic   212.8   34.9 |  399.5   24.0   13.5 |   4.00   2.10   0.30 | 9 36 241 |   14.0   14.0   0.00 0 true
+kerbs   troop_truck    classic   133.4   40.6 |  272.7   27.9    8.2 |   3.26   1.97   0.30 | 17 83 410 |   10.0   10.0   0.00 0 true
+jump    troop_truck    classic   252.2   44.3 |  433.0   29.5   14.5 |   4.00   1.74   0.30 | 10 35 241 |   14.0   14.0   0.00 0 true
+troop_buggy    classic  0-90% 1.62 s  top 18.0  brakes in 8.8 m  turn at 6 m/s 1.73 rad/s (3.5 m)  at 12 1.52 (7.9 m)
+gun_jeep       classic  0-90% 1.57 s  top 21.0  brakes in 10.0 m  turn at 6 m/s 1.94 rad/s (3.1 m)  at 12 1.77 (6.8 m)
+supply_buggy   classic  0-90% 1.62 s  top 18.0  brakes in 8.8 m  turn at 6 m/s 1.73 rad/s (3.5 m)  at 12 1.52 (7.9 m)
+armored_rover  classic  0-90% 1.80 s  top 14.0  brakes in 7.6 m  turn at 6 m/s 1.17 rad/s (5.1 m)  at 12 0.93 (12.9 m)
+troop_truck    classic  0-90% 1.68 s  top 16.0  brakes in 8.2 m  turn at 6 m/s 1.33 rad/s (4.5 m)  at 12 1.12 (10.7 m)

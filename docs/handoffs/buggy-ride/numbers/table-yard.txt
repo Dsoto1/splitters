@@ -1,0 +1,13 @@
+course  vehicle        drive    body:max  p95 | eye: max   p95  cm/tick | pitch max  p95  tilt | bottom air  n | mean  min  off hurt
+kerbs   troop_buggy    classic   476.9   80.2 |  295.5   32.0   10.6 |   4.00   3.06   0.45 | 59 91 410 |   10.0   10.0   0.00 0 true
+jump    troop_buggy    classic   352.3   43.0 |  307.8   29.3   13.3 |   1.78   1.49   0.45 | 16 35 242 |   14.0   14.0   0.00 0 true
+kerbs   gun_jeep       classic   296.1   60.5 |  254.1   56.3   10.2 |   4.00   3.14   0.40 | 34 66 410 |   10.0   10.0   0.00 0 true
+jump    gun_jeep       classic   464.4   42.2 |  335.2   25.7   13.7 |   4.00   2.50   0.40 | 12 36 240 |   14.0   14.0   0.00 0 true
+kerbs   supply_buggy   classic   450.3   89.6 |  291.3   32.1    9.1 |   4.00   3.14   0.45 | 62 82 410 |   10.0   10.0   0.00 0 true
+jump    supply_buggy   classic   492.8   44.0 |  454.5   30.3   14.1 |   1.78   1.46   0.45 | 11 35 241 |   14.0   14.0   0.00 0 true
+kerbs   armored_rover  classic   366.3   54.8 |  284.6   29.0    9.4 |   4.00   2.44   0.30 | 28 87 410 |   10.0   10.0   0.00 0 true
+jump    armored_rover  classic   524.0   40.8 |  430.2   28.3   13.6 |   4.00   2.11   0.30 | 11 36 241 |   14.0   14.0   0.00 0 true
+kerbs   troop_truck    classic   454.2   83.8 |  299.1   35.2   10.5 |   4.00   2.92   0.30 | 51 83 410 |   10.0   10.0   0.00 0 true
+jump    troop_truck    classic   545.5   40.0 |  440.2   27.6   14.7 |   2.11   1.03   0.30 | 10 35 241 |   14.0   14.0   0.00 0 true
+TypeError: (0 , __vite_ssr_import_4__.rotateQ) is not a function
+TypeError: (0 , __vite_ssr_import_4__.rotateQ) is not a function
