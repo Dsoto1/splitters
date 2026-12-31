@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { CORE_LOOKS, getLook, getWeapon, type WeaponDefinition } from '@tiletrigger/shared';
 import { attachmentChoices, attachmentKey } from '@tiletrigger/shared/attachments';
 import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
@@ -623,6 +624,15 @@ describe('the Gunsmith', () => {
     key('g');
     ui!.pad(PAD.b);
     expect(page.activeElement === gun).toBe(true);
+  });
+
+  it("a finger's height for its way back, a finger's width for a section's short name", () => {
+    // (What a finger gets of them was 26 and 30 px: the panel clips what stands out of it, and "SMGs" is no wider than its letters.)
+    const css = (file: string) => readFileSync(new URL(`../src/frontend/design/${file}.css`, import.meta.url), 'utf8');
+    const tops = [...css('armoryPage').matchAll(/html\.touch #menu \.armory\.tt-design \.a-smith \{ padding-top: (\d+)px; \}/g)].map((m) => Number(m[1]));
+    expect(tops).toHaveLength(2);
+    expect(Math.min(...tops)).toBeGreaterThanOrEqual(14);
+    expect(css('collection')).toMatch(/\.c-foot > \.c-eras \{ display: block; min-width: var\(--d-hit\);/);
   });
 
   it("says what the arrows do there, and on a slot its sight's name alone", () => {

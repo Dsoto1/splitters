@@ -9,7 +9,7 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - Characters by controller: Recently unlocked no longer stops the controller for good, and an empty list no longer blocks the way up from the row under it.
 - Match Setup: Back from Characters or the Armory returns to the character card, and on a phone the settings and the maps no longer slip sideways under a finger.
-- Armory: closing the Gunsmith returns to its button (or to the gun shown, not the first in the list).
+- Armory: closing the Gunsmith returns to its button (or to the gun shown, not the first in the list), and on a phone its way back and the short section names are wide enough for a finger.
 - Home by controller: the Privacy link can be reached, and Back from Options or your Profile returns to the button that opened it.
 - Characters: Historical is now Icons of History (the 20 real people, oldest first) and Warriors of Time (24); every section says how many you have unlocked, with Unlocked only, Recently unlocked and Random favourite, and Billy and Suzy FunFun lead to each other.
 - Match Setup: Deathmatch and Elimination each offer Free-for-All and Teams on one line, and changing the layout keeps you in the same game. Last Man Standing is now listed as Elimination, Free-for-All.

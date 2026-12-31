@@ -14419,6 +14419,24 @@ async function mobileMenus(browser) {
       }
       check(await wide(), `${label}: Character Select doesn't spill sideways`);
       await page.screenshot({ path: `${ARTIFACTS}/mobile-chars-${w}x${h}.png` });
+      // The Armory's short section names, and the Gunsmith's way back under the turn sign (by where a finger is taken).
+      const finger = (q) => page.evaluate((q) => {
+        const e = document.querySelector(q);
+        e.scrollIntoView({ block: 'center' });
+        const r = e.getBoundingClientRect();
+        const takes = (dx, dy) => e.contains(document.elementFromPoint(r.left + r.width / 2 + dx, r.top + r.height / 2 + dy));
+        return takes(-19.5, 0) && takes(19.5, 0) && takes(0, -19.5) && takes(0, 19.5);
+      }, q);
+      await page.evaluate(() => document.getElementById('char-tab-armory').scrollIntoView({ block: 'center' }));
+      await page.tap('#char-tab-armory');
+      await page.waitForSelector('#armory-grid .char-tile[data-weapon="core.rifle"]', { timeout: T(15000) });
+      await page.tap('#armory-grid .char-tile[data-weapon="core.rifle"]');
+      await page.waitForSelector('#armory-gunsmith', { timeout: T(15000) });
+      const where = await finger('#armory-where');
+      await page.tap('#armory-gunsmith');
+      await page.waitForSelector('#gunsmith-back', { timeout: T(15000) });
+      const way = await finger('#gunsmith-back');
+      check(where && way, `${label}: the Armory's section and the Gunsmith's way back take 40 px of a finger each way (${JSON.stringify({ where, way })})`);
       check(errors.length === 0, `${label}: menus without page errors (${errors.join('; ')})`);
       await ctx.close();
     }
