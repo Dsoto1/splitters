@@ -16,18 +16,27 @@ night, storm, sunset and dusk clearest, a clear noon not at all.
 and High. Everything else looks as it did, the lead's choice of 30 December: no sky that stands still changes on any level, and a
 running night on Low keeps the look it has most of the time.
 
+Two more rules, the lead's of 31 December:
+
+- **Low health ends at -57 under every sky,** the grey the warning was designed to end in. A night no longer adds its own part on top.
+- **With two or more seats on the screen nobody's health greys the shared picture,** on any level. Each seat keeps its own dark edge,
+  pulse and heartbeat.
+
 | Saturation | today, healthy | now, healthy | today, 5 health | now, 5 health |
 |---|---|---|---|---|
 | Running night, Low | -12, for 1.5 s of 5 s -37 | -12 | -57, for 1.5 s of 5 s -37 | -57 |
-| Running night, Medium and High | -37 | -37 | **-37** | **-82** |
+| Running night, Medium and High | -37 | -37 | **-37** | **-57** |
+| Running clear noon, Medium and High | -12 | -12 | **-12** | **-57** |
 | A night that stands still, all levels | -12 | -12 | -57 | -57 |
 
 ## Pictures
 
 All from the player's own eyes at a start of Riot Junction (24, 1.6, 104), a night.
 
-- `running-night.jpg`: Low and High, today and now.
-- `medium-and-two-seats.jpg`: Medium, today and now; and two seats on one screen.
+- `high.jpg` and `medium.jpg`: noon and night, healthy and at 5 health, today and now.
+- `two-seats.jpg`: two seats at night, the first and then the second at 5 health.
+- `running-night-low.jpg`: Low, today (in the 1.5 s of the jump) and now. Taken in the build before the two rules of 31 December, which
+  change nothing for one player on Low.
 - `standing-for-later.jpg`: **not built in.** What a standing night and a storm (Razor Edge, (-24, 1.6, -16)) would look like on High
   with the sky's part shown. In a match a sky stands still only if the host or the map turns the day cycle off, so this look is already
   what Medium and High show in most matches.
@@ -43,17 +52,25 @@ Riot Junction, 30 frames a second, measured by the game's own check (`e2e/flicke
 | High, 5.7 s | on | 0 | 0 | 0.43 | 0.44 |
 | High, 5.7 s | off | 0 | 0 | 0.43 | 0.48 |
 
-"Before" is the old rule put back in the page. For Low it was measured in the first build of this branch, "after" in the final one.
+The picture greying and coming back (100 health, 5, 100 again), High, 4.5 s each, the final build:
+
+| | Reduce flashing | saturation | biggest step in a frame | flashes |
+|---|---|---|---|---|
+| Night | on | -37 to -57 and back | 1.5 | 0 |
+| Night | off | -37 to -57 and back | 2.5 | 0 |
+| Noon | on | -12 to -57 and back | 1.5 | 0 |
+| Noon | off | -12 to -57 and back | 2.5 | 0 |
+
+All pass, and so do the same four with the old rule.
+
+"Before" in the first table is the old rule put back in the page. For Low it was measured in the first build of this branch, "after" in the final one.
 
 ## Two seats, a match's end and the next one (Medium, night running)
 
-- The first player at 5 health: -82. The second at 5: -37. Only the first seat's health greys the shared picture, so a healthy
-  second player sees grey with them (bottom left of `medium-and-two-seats.jpg`). That is how it already is on Low and with the day held
-  still; with
-  a running day on Medium and High, so in most matches there, it is new, as nobody saw the grey. The second player's own low health shows by their dark edge
-  and pulse, as before.
-- The match ended with the first player at 5 health. The next one began with full health and the grey easing away.
-- In all of it the setting never moved more than 2.5 in a frame (of 50 ms).
+- The first player at 5 health, the second at 5, the match's end with the first at 5, and the next match: the shared picture stays
+  at -37 in every frame. The hurt player's own edge darkens.
+- In the game a second seat comes and goes between matches. That joining and leaving at 5 health eases is shown by a test, on Low and on
+  Medium and High (never more than 3 in a frame); it was not watched in the page.
 
 ## One step that stays
 
@@ -62,5 +79,5 @@ this while you play.
 
 ## Checks
 
-Nine tests in `skyGradeView.test.ts`; five fail on main's code. With the neighbours (low health, day cycle, eye adaptation, sky
-grades) 44 pass, and the type check does.
+Eleven tests in `skyGradeView.test.ts`. All client tests and the shared sky and day tests on the tree joined with main 573d828936:
+743 files, 6,366 pass, 1 skipped. The type check passes.
