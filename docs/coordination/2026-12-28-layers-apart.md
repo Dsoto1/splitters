@@ -202,3 +202,11 @@ What covers less than a pixel at that distance is left out.
 | `kit.spool.cable#wood` | middle | 27 … 104 | 6.5 | 4.0 | 82 | 2 | 0.07 |
 
 77 families, 98 levels.
+
+## Looked at again, 31 December 2026
+
+Every kit piece at every level, now also faces under 10 cm² and layers closer than the depth buffer's step at the nearest level. 18 pieces at the places that measured worst, four pictures each a centimetre apart, near ones from 2.5 m and thin layers from as far as they are drawn, High and Low (software Chromium; the game's own map scenes were not walked).
+
+- **Small faces in one plane** (cork notice, honours board, range hood, curtains, truss, oak doors, shopping cart, control cabinet, office): 0.1 to 9 cm², nothing seen to change.
+- **Thin layers at the nearest level** (town skip, high guard frame, water barrier, low cargo crate, framed pictures, gym gable, generator): nothing seen to change at 35 to 59 m.
+- **Two that do change, left as they are:** the scanner's hazard strip, 1.5 mm off its beam, loses its stripes now and then from about 50 m (3 pixels high there); the library rug changes colours in patches from 58 m straight above, where nobody stands.
