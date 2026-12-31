@@ -17,6 +17,7 @@ import {
   SET_PIECE_MATERIAL_ROLES,
   WALL_SIDES,
   WALL_SIDES_LABELS,
+  wallSidesOf,
   coreMaterials,
   definitionEditRefusal,
   definitionMaterials,
@@ -122,10 +123,11 @@ export function definitionEditRows(app: EditorApp, el: HTMLElement, def: SetPiec
     wallHead.textContent = 'Walls that wear the style’s trim';
     const walls = blocks.filter((p) => p.wall);
     const idle = walls.flatMap((p) => wallMarkIdle(p) ?? []);
-    const now = walls.length ? `${plural(walls.length, 'block')} marked${idle.length ? `; ${idle.length} wear${idle.length === 1 ? 's' : ''} none now (${[...new Set(idle)].join(', ')})` : ''}.` : 'None marked.';
+    const has = wallSidesOf(walls);
+    const now = walls.length ? `${plural(walls.length, 'block')} marked (${has ? WALL_SIDES_LABELS[has].toLowerCase() : 'not all on the same sides'})${idle.length ? `; ${idle.length} wear${idle.length === 1 ? 's' : ''} none now (${[...new Set(idle)].join(', ')})` : ''}.` : 'None marked.';
     const sides = document.createElement('select');
     sides.id = 'ed-sp-wall-sides';
-    for (const s of WALL_SIDES) sides.append(new Option(WALL_SIDES_LABELS[s], s));
+    for (const s of WALL_SIDES) sides.append(new Option(WALL_SIDES_LABELS[s], s, false, s === (has ?? 'both')));
     const mark = (on: boolean) => {
       const r = markWallsCommand(app.doc, def.id, on ? (sides.value as WallSides) : null, picked());
       if ('error' in r) return void app.toast(`${on ? 'Not marked' : 'Nothing changed'}: ${r.error}`, true);

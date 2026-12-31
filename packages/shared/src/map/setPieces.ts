@@ -27,7 +27,7 @@ import { doorwaysReversed } from './blockDoorways.ts';
 import { deriveStored, thingParts } from '../editor/building.ts';
 import { boardEnds } from '../editor/buildingShapes.ts';
 import { MAX_TRIM_PIECES, buildingTrim, shadeTint, type BuildingTrimStyle, type TrimPiece } from '../editor/buildingTrim.ts';
-import { wallTrim } from '../editor/wallTrim.ts';
+import { facesTurned, wallTrim } from '../editor/wallTrim.ts';
 import {
   MAX_TILE_CELL,
   MAX_TILE_LEVEL,
@@ -46,6 +46,7 @@ import {
   type SetPieceRoleValuesInput,
   type SurfaceStyle,
   type PostLook,
+  type WallFace,
 } from './schema.ts';
 import { doorMake, doorwayOf, partsMirrored } from './doorMakes.ts';
 import { RESOURCE_BUDGETS } from './budgets.ts';
@@ -475,6 +476,11 @@ export function withStorableFront(p: SetPiecePlacement, def: SetPieceDefinition)
   return { placement: { ...p, overrides: { ...p.overrides, options } }, ...(notes.length ? { note: notes.join('. ') } : {}) };
 }
 
+/** What a copy exploded, or a building saved among other things, loses of what is drawn on it: its style's trim is a set piece's alone (setPieceTrim). */
+export function trimLost(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: Pick<SetPieceLibrary, 'packs'>): string | undefined {
+  return setPieceTrim(p, def, theme, library).length ? 'The trim of its style (its band, cornice and such) goes: only a set piece’s walls wear it' : undefined;
+}
+
 /** Whether a part is in the piece with these options (its `when` all met: the value, or one of a list; a part without one always is). */
 export function partInPlay(part: { when?: Record<string, string | readonly string[]> }, options: Readonly<Record<string, string>>): boolean {
   if (!part.when) return true;
@@ -819,6 +825,18 @@ function trimBox(p: SetPiecePlacement, def: SetPieceDefinition, t: TrimBlock, id
     box.lit = [round6(b[0] - a[0]), 0, round6(b[2] - a[2])];
   }
   return box;
+}
+
+/** The faces of a copy's block marked as a wall, in the frame of the block it is on the map (placeEntityPart: turned a quarter it has its width and depth swapped, not its yaw). */
+export function placedWallFaces(p: SetPiecePlacement, def: SetPieceDefinition, part: Extract<SetPiecePart, { kind: 'block' }>, yaw: number): WallFace[] {
+  const [ox, , oz] = placePoint(p, def, [0, 0, 0]);
+  const [c, s] = [Math.cos(part.yaw), Math.sin(part.yaw)];
+  const [bc, bs] = [Math.cos(yaw), Math.sin(yaw)];
+  return facesTurned(part.wall?.faces ?? [], ([nx, nz]) => {
+    const [px, , pz] = placePoint(p, def, [nx * c + nz * s, 0, nz * c - nx * s]);
+    const [x, z] = [px - ox, pz - oz];
+    return [x * bc - z * bs, x * bs + z * bc];
+  });
 }
 
 const hasMarkedWall = (def: SetPieceDefinition): boolean => def.parts.some((q) => q.kind === 'block' && q.wall);
