@@ -128,7 +128,7 @@ export function doorPartsRows(door: { style?: DoorStyle; parts?: DoorParts }, ya
     box.append(row(label, sel));
   };
   const way = facing(yaw);
-  choice('finish', 'Finish', DOOR_FINISHES.filter((f) => make.finishes[f]), make.finishes[now.finish] ? now.finish : make.parts.finish);
+  choice('finish', 'Finish', DOOR_FINISHES.filter((f) => make.finishes[f]), make.finishes[now.finish] ? now.finish : make.parts.finish, (v) => (v === 'sand' && make.finishes.white ? 'Frosted glass' : word(v)));
   if (make.pointed) choice('top', 'Top', ['round', 'pointed'], now.top ?? 'round');
   choice('handle', 'Handle', DOOR_HANDLES, now.handle);
   choice('hinges', 'Hinges', DOOR_HINGES, now.hinges);
