@@ -195,7 +195,8 @@ soldiers and creatures a map places, don't count.
 - **Names:** where every life brings another character (Roulette, Random characters) bots have general names, kept for
   the match, since a name after the first character would soon be on another one.
 - **Too few characters** (a narrow Bot characters setting with many bots): some come twice, and a line says so once.
-- **A new host** carries on with everyone's own picks (the checkpoint's `look`).
+- **A new host** carries on with everyone's own picks (the checkpoint's `look`). A bot that keeps its character
+  has that character's size, speed and full health, in the life it is in and in every later one.
 
 Who has what is read from the match's slots when a look is chosen, never per frame, and there is no message for it: a
 spawn event, Roulette's private state and the roster carry the looks as before. The same seed deals the same

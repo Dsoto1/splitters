@@ -2266,9 +2266,17 @@ export class Match {
     this.pendingEvents.push({ e: 'msg', text: `Somebody plays ${getLook(c.ownLook).name}: you are ${getLook(c.look).name} until a spawn finds them free`, secs: 5, s: c.slot });
   }
 
-  /** A host handoff: `c` wears what it wore under the old host, unless somebody has that character here. */
+  /**
+   * A host handoff: `c` wears what it wore under the old host, unless somebody has that character here, and has that
+   * character's size, speed and full health: a later spawn that leaves the look as it is sets none of them
+   * (relookOnSpawn). Before restoreCombatant, which cuts the health it had to the full health it has here.
+   */
   restoreLook(c: Combatant, look: string): void {
-    if (!this.charactersTaken(c.slot).has(lookBase(look))) c.look = look;
+    if (this.charactersTaken(c.slot).has(lookBase(look))) return;
+    c.look = look;
+    this.applyBodySize(c);
+    // (Roulette: a tiny roll of the life it began here stays.)
+    if (!c.cls) this.roulette?.shrink(c);
   }
 
   /** How a random bot is named for a look (BotFiller): it takes a name for the character it changes to. */
