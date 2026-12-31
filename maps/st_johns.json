@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_pmhxrk4752nnolbm",
-      "revision": 249,
-      "contentHash": "sha256:0d619dd5bbf824bf7bb206f47dd4795892872b369391f5dcc3b79ebaacc9bc95",
+      "versionId": "v_bekmbxjayu5wdjv5",
+      "revision": 250,
+      "contentHash": "sha256:968cfae1e60ae49a16b94fae92d63d3a393869c984ec801c9627c4aab346febb",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-31T21:14:18.234Z"
+      "releasedAt": "2026-12-31T21:58:30.400Z"
     },
     "category": "modern"
   },
@@ -39164,6 +39164,28 @@
       "yaw": 0,
       "material": "core.road_setts",
       "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_cqoj5bach4",
+      "position": [
+        34,
+        0.9,
+        -76.25
+      ],
+      "kind": "block",
+      "size": [
+        1.2,
+        2.1,
+        0.5
+      ],
+      "yaw": 0,
+      "material": "core.collegiate_trim",
+      "tint": "#e0dbcc",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,

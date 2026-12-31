@@ -1,4 +1,4 @@
-# St. Jasper's: the wall by Harlan Pryce (step 181), memorials and benches (182), the pool's stair (183), grass (184), a room at Wexcombe (185), its porch and paving (186)
+# St. Jasper's: the wall by Harlan Pryce (step 181), memorials and benches (182), the pool's stair (183), grass (184), a room at Wexcombe (185), its porch and paving (186, 187)
 
 31 December, wishes of the owner (17:09 UTC).
 
@@ -92,28 +92,32 @@ Lane B made this step on a copy; it was laid here once, with one line added: no 
   and largest body, 28 of 28. Bots: seven ways, both directions, 56 of 56.
 - **Plants:** every cell of ground under the new paving is bare, and no placed plant stands on it.
 - **Still to see:** a thin dark joint where the turned slab meets the porch's floor; it lies 5 mm lower so that the two don't flicker, and the setts change direction there.
-- **The refectory's window behind the closed slot** looks into a shut, dark shaft (last two pictures of each row). The bay's Long walls choice changes both of its
-  windows on that side, or puts a door or a fireplace there; none closes one alone, so it was left.
+- **The refectory's window behind the closed slot** looked into a shut, dark shaft. That one opening is filled in the hall's own plaster, flush inside (step 187),
+  so it reads as a blind panel in its frame; its neighbours are as they were (last two rows).
+
+## The five places on Medium
+
+![Pool stair, Pryce wall, Wexcombe room and the lawns on Medium, before step 186](10-medium.jpg)
 
 ## Counts
 
-| | before | after 181 | after 182 | after 183 | after 184 | after 185 | limit |
-|---|---|---|---|---|---|---|---|
-| Props | 1,420 | 1,414 | 1,414 | 1,414 | 1,414 | 1,415 | 1,500 |
-| Kinds | 117 | 116 | 116 | 116 | 116 | 116 | 120 |
-| Solid blocks | 2,836 | 2,850 | 2,850 | 2,886 | 2,886 | 2,886 | 3,000 |
-| Lights | 237 | 237 | 237 | 237 | 237 | 237 | 256 |
-| Plants placed | 1,492 | 1,492 | 1,492 | 1,492 | 1,405 | 1,405 | 4,000 |
-| File, bytes | 1,389,666 | 1,393,967 | 1,393,925 | 1,393,980 | 1,371,926 | 1,372,183 | |
+| | before | after 181 | after 182 | after 183 | after 184 | after 185 | after 187 | limit |
+|---|---|---|---|---|---|---|---|---|
+| Props | 1,420 | 1,414 | 1,414 | 1,414 | 1,414 | 1,415 | 1,415 | 1,500 |
+| Kinds | 117 | 116 | 116 | 116 | 116 | 116 | 116 | 120 |
+| Solid blocks | 2,836 | 2,850 | 2,850 | 2,886 | 2,886 | 2,886 | 2,890 | 3,000 |
+| Lights | 237 | 237 | 237 | 237 | 237 | 237 | 237 | 256 |
+| Plants placed | 1,492 | 1,492 | 1,492 | 1,492 | 1,405 | 1,405 | 1,405 | 4,000 |
+| File, bytes | 1,389,666 | 1,393,967 | 1,393,925 | 1,393,980 | 1,371,926 | 1,372,183 | 1,375,808 | |
 
 The map opens again and saves the same bytes at the end.
 
 **Draw calls** in play, twelve directions from each spot, median and most. Steps 181 to 183: both ends of the walk, the green, the wall, two in the pool.
-Steps 184 and 185: six spots outdoors and Wexcombe's upper hall.
+Steps 184 and 185: six spots outdoors and Wexcombe's upper hall. Steps 186 and 187: four spots round the paving.
 
-| | before 181 | after 182 | after 183 | | before 184 | after 185 |
-|---|---|---|---|---|---|---|
-| High | 213, 379 | 214, 376 | 210, 372 | | 208, 289 | 208, 290 |
-| Low | 184, 303 | 182, 301 | 182, 299 | | 184, 253 | 184, 255 |
+| | before 181 | after 182 | after 183 | | before 184 | after 185 | | before 186 | after 187 |
+|---|---|---|---|---|---|---|---|---|---|
+| High | 213, 379 | 214, 376 | 210, 372 | | 208, 289 | 208, 290 | | 228, 270 | 228, 271 |
+| Low | 184, 303 | 182, 301 | 182, 299 | | 184, 253 | 184, 255 | | 199, 237 | 201, 233 |
 
-Not measured: frame time on a real card, Medium, a phone.
+Not measured: frame time on a real card, draw calls on Medium, a phone.
