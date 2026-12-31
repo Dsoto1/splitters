@@ -10,6 +10,7 @@ made only on a commit that passed CI on a check branch.
 - Oak double doors on every map: no more light dots along the top of the leaves, where one could see through the joints. St. Jasper's: the great chapel's rear arch has no lit notches between its stones.
 - St. Jasper's Military Academy: a wall lamp by the red chapel's front door and one by its north east door, lit from dusk to dawn.
 - St. Jasper's Military Academy: the last seven doors of the older oak kind are the oak double doors of the other halls; the paving before Aldergrove Hall is whole again, and doorsteps join four doors to their paths.
+- The first glint of a sniper's scope in a match no longer costs a moment: it is made ready while the match loads.
 - Phones and tablets: in Classes the Mechanic, Medic and Shade always have a button for their Sentry, Overcharge or Cloak, with its recharge on it, and the class screen's cards can be tapped.
 - Phones and tablets: in Roulette, Reroll can be tapped, and when you are down the damage list, your next character, Reroll and the watch buttons no longer cover one another; the streak pick has the screen to itself.
 - Parachute and gliding lines no longer start with the Use key, which has nothing to do with them.
@@ -274,6 +275,7 @@ made only on a commit that passed CI on a check branch.
 - A Blast door stops shots, players and vehicles at the steel you see; they went 10 cm into it before.
 - On Low quality the burn barrel and the burning landing craft show a still flame; before, neither showed any fire. Medium and High keep their moving flames; past about 70 m, where no moving flame is drawn, the still one now shows there too.
 - Bullets fly through fire: the flames of braziers, torches, fire bowls and camp fires no longer stop a shot, only what holds them does.
+- On Medium and High, low health greys the picture again: while the day runs, as it does in most matches, the grey was lost. In split screen nobody's health greys the shared picture any more. On Low, a night or a storm no longer changes colour with a jump every few seconds.
 
 ## 0.13.0 (2026-12-28)
 **In short:**

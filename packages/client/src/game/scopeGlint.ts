@@ -3,6 +3,7 @@ import { Effect } from '@babylonjs/core/Materials/effect';
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { GLINT, aimDir, glintStrength, stepGlint } from './scopeFeel.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
@@ -85,6 +86,28 @@ export class ScopeGlints {
     return (this.material = m);
   }
 
+  /** One glint's square, as every glint is drawn. */
+  private square(name: string): Mesh {
+    const mesh = CreatePlane(name, { size: 2 }, this.scene);
+    mesh.material = this.mat();
+    mesh.billboardMode = Mesh.BILLBOARDMODE_ALL;
+    mesh.isPickable = false;
+    mesh.alwaysSelectAsActiveMesh = true;
+    return mesh;
+  }
+
+  /**
+   * The loading gate's warm-up (GameView.prewarm): one glint's square as a speck on `stage`, at no level (its shader
+   * throws every pixel away), until the returned end; the first glint of a match built its program in the fight. The
+   * material stays: it is the one every glint wears.
+   */
+  warmDraw(stage: TransformNode): () => void {
+    const mesh = this.square(`prewarm_${NAME}`);
+    mesh.scaling.setAll(0.002);
+    mesh.parent = stage;
+    return () => mesh.dispose();
+  }
+
   /**
    * A frame: `sources` the players who seem to be aiming a sniper scope, `viewer` your eye (the camera), `fov` the
    * camera's field of view now (a glint grows a little through your own scope, not as much as the zoom).
@@ -98,12 +121,7 @@ export class ScopeGlints {
       let g = this.glints.get(s.slot);
       if (!g && want <= 0) continue;
       if (!g) {
-        const mesh = CreatePlane(`${NAME}_${s.slot}`, { size: 2 }, this.scene);
-        mesh.material = this.mat();
-        mesh.billboardMode = Mesh.BILLBOARDMODE_ALL;
-        mesh.isPickable = false;
-        mesh.alwaysSelectAsActiveMesh = true;
-        this.glints.set(s.slot, (g = { mesh, level: 0 }));
+        this.glints.set(s.slot, (g = { mesh: this.square(`${NAME}_${s.slot}`), level: 0 }));
       }
       seen.add(s.slot);
       g.level = stepGlint(g.level, want, dt, calm);
