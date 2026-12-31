@@ -1,0 +1,333 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1186. Wexcombe's corner by the refectory (owner, 31 December): the porch's small shut door away, the gap behind it closed in the porch's stone under a roof like its own; the court between the refectory's arch, the porch, the clock tower's stair and the cobbled walk paved in the same setts, level with the porch"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_5kz9fhe0dz",
+   "name": "sideDoor",
+   "value": "none",
+   "why": "the small oak door, its hood, frame and step"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 32.75,
+   "z": -75.2,
+   "pos": [
+    32.75,
+    0,
+    -75.2
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.5,
+    "Thickness": 5.0,
+    "Depth": 1.4
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "the gap's mouth, in line with the porch's front"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 32.75,
+   "z": -75.23,
+   "pos": [
+    32.75,
+    5.0,
+    -75.23
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.62,
+    "Thickness": 0.12,
+    "Depth": 1.34
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   },
+   "what": "its coping, on from the porch's"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 34.5,
+   "z": -75.2,
+   "pos": [
+    34.5,
+    4.6,
+    -75.2
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 3.0,
+    "Thickness": 0.25,
+    "Depth": 1.4
+   },
+   "selects": {
+    "Material": "core.pbr_slate_roof"
+   },
+   "what": "the porch's roof carried over the gap"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 32.38,
+   "z": -74.955,
+   "pos": [
+    32.38,
+    0,
+    -74.955
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.24,
+    "Thickness": 0.6,
+    "Depth": 0.61
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   },
+   "what": "the pale base round the corner"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 32.44,
+   "z": -74.98,
+   "pos": [
+    32.44,
+    3.38,
+    -74.98
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.12,
+    "Thickness": 0.14,
+    "Depth": 0.76
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   },
+   "what": "the pale band round the corner"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 24,
+   "z": -72,
+   "pos": [
+    24,
+    -0.5,
+    -72
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 8,
+    "Thickness": 0.5,
+    "Depth": 8
+   },
+   "selects": {
+    "Material": "core.road_setts"
+   },
+   "what": "paving from the arch to the porch and the tower's stair"
+  },
+  {
+   "op": "flatten",
+   "y": -0.05,
+   "radius": 4,
+   "points": [
+    [
+     22,
+     -66.5
+    ],
+    [
+     26,
+     -65.5
+    ]
+   ]
+  },
+  {
+   "op": "flatten",
+   "y": -0.12,
+   "radius": 4,
+   "points": [
+    [
+     30,
+     -63.5
+    ],
+    [
+     33,
+     -61
+    ]
+   ]
+  },
+  {
+   "op": "flatten",
+   "y": -0.3,
+   "radius": 2.5,
+   "points": [
+    [
+     30,
+     -67.5
+    ],
+    [
+     32.5,
+     -67.5
+    ],
+    [
+     32.5,
+     -65
+    ],
+    [
+     35,
+     -65
+    ],
+    [
+     35,
+     -67.5
+    ],
+    [
+     35,
+     -62.5
+    ]
+   ]
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045157_20",
+   "point": 2,
+   "to": [
+    24.86,
+    -67.31
+   ]
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045157_20",
+   "point": 3,
+   "to": [
+    32.88,
+    -60.71
+   ]
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 32.899,
+   "z": -66.781,
+   "pos": [
+    32.899,
+    -0.505,
+    -66.781
+   ],
+   "facing": 320.56,
+   "fields": {
+    "Width": 13.7,
+    "Thickness": 0.5,
+    "Depth": 6.5
+   },
+   "selects": {
+    "Material": "core.road_setts"
+   },
+   "what": "paving on to the cobbled walk"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 35.15,
+   "z": -60.85,
+   "pos": [
+    35.15,
+    -0.515,
+    -60.85
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 1.7,
+    "Thickness": 0.5,
+    "Depth": 1.9
+   },
+   "selects": {
+    "Material": "core.road_setts"
+   },
+   "what": "and its end by the gate tower's court"
+  },
+  {
+   "op": "paint",
+   "id": "block_yh8nxbc8yr",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#fffaed",
+   "what": "in the porch's own tint"
+  },
+  {
+   "op": "paint",
+   "id": "block_b98p7s6em1",
+   "material": "core.collegiate_trim",
+   "tint": "#e0dbcc",
+   "what": "in the porch's own tint"
+  },
+  {
+   "op": "paint",
+   "id": "block_v9hc4g1ilx",
+   "material": "core.collegiate_trim",
+   "tint": "#e0dbcc",
+   "what": "in the porch's own tint"
+  },
+  {
+   "op": "paint",
+   "id": "block_i0dmkn5dfb",
+   "material": "core.collegiate_trim",
+   "tint": "#e0dbcc",
+   "what": "in the porch's own tint"
+  },
+  {
+   "op": "plants",
+   "level": 0,
+   "radius": 2.5,
+   "points": [
+    [
+     22,
+     -74
+    ],
+    [
+     26,
+     -74
+    ],
+    [
+     22,
+     -70
+    ],
+    [
+     26,
+     -70
+    ],
+    [
+     30,
+     -67
+    ],
+    [
+     33,
+     -65
+    ],
+    [
+     35,
+     -66
+    ],
+    [
+     35,
+     -63
+    ],
+    [
+     32.5,
+     -67.5
+    ]
+   ]
+  }
+ ]
+}

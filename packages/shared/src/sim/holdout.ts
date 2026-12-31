@@ -14,26 +14,29 @@ export type WaveEnemies = 'zombies' | 'soldiers' | 'mixed';
 
 export interface WaveKind {
   readonly tuning: WaveTuning;
-  /** Who rises next in wave `n`, `soldiers` of them up now; `random` (0..1) is only asked where there is a choice. */
-  role(n: number, soldiers: number, random: () => number): NpcRole;
-  /** A beaten wave gives everyone standing full health, ammo and the start's grenades. */
-  readonly resupply: boolean;
+  /** The soldiers who may come (their bodies and guns load with the match). */
+  readonly soldiers: readonly NpcRole[];
+  /** Who rises next in wave `n` against a headcount, `soldiers` of them up now; `random` (0..1) is only asked where there is a choice. */
+  role(n: number, players: number, soldiers: number, random: () => number): NpcRole;
   /** The line at the end counts the side's kills too. */
   readonly tellKills: boolean;
 }
 
-/** Mixed: soldiers up at once, and their share of a wave (from wave 2, a tenth more each wave). */
+/** Mixed: the most soldiers up at once. */
 export const MIXED_SOLDIERS_MAX = 12;
-export const mixedSoldierShare = (n: number): number => (n < 2 ? 0 : Math.min(1 / 3, 0.1 * n));
+/** Mixed: one in ten is a soldier, from wave 2 on. */
+export const MIXED_SOLDIER_SHARE = 0.1;
+/** Mixed: soldiers up at once in wave `n` for a headcount. Each holds off a player at range, so few of them go a long way. */
+export const mixedSoldiers = (n: number, players: number): number => (n < 2 ? 0 : Math.min(MIXED_SOLDIERS_MAX, Math.max(1, Math.round((n * players) / 12))));
 
 export const WAVE_KINDS: Record<WaveEnemies, WaveKind> = {
-  zombies: { tuning: ZOMBIE_TUNING, role: () => 'zombie', resupply: false, tellKills: false },
-  soldiers: { tuning: HORDE_TUNING, role: (n, _up, random) => hordeRole(n, random()), resupply: true, tellKills: true },
+  zombies: { tuning: ZOMBIE_TUNING, soldiers: [], role: () => 'zombie', tellKills: false },
+  soldiers: { tuning: HORDE_TUNING, soldiers: ['trooper', 'gunner', 'sniper', 'heavy'], role: (n, _players, _up, random) => hordeRole(n, random()), tellKills: true },
   // Zombies' waves with soldiers among them, but never the heavy with its launcher (hordeRole has it from wave 4).
   mixed: {
     tuning: ZOMBIE_TUNING,
-    role: (n, up, random) => (up < MIXED_SOLDIERS_MAX && random() < mixedSoldierShare(n) ? hordeRole(Math.min(n, 3), random()) : 'zombie'),
-    resupply: false,
+    soldiers: ['trooper', 'gunner', 'sniper'],
+    role: (n, players, up, random) => (up < mixedSoldiers(n, players) && random() < MIXED_SOLDIER_SHARE ? hordeRole(Math.min(n, 3), random()) : 'zombie'),
     tellKills: false,
   },
 };
@@ -47,4 +50,22 @@ export function waveEnemies(rules: Pick<MatchRules, 'mode' | 'enemies'>): WaveEn
   if (rules.mode === 'core.horde') return 'soldiers';
   if (rules.mode !== 'core.zombies') return null;
   return rules.enemies === 'soldiers' || rules.enemies === 'mixed' ? rules.enemies : 'zombies';
+}
+
+/**
+ * What the waves' soldiers wear: characters of our own on the players' rig, so they fall as players do (owner, 2026-11-30, on
+ * Horde's: "use dummy skins"). One for each role, told apart from afar; none is of a real army. Soldiers a map places itself
+ * (encounters, training targets) stay the mannequins in any other match.
+ */
+export const SOLDIER_LOOKS: Partial<Record<NpcRole, string>> = {
+  trooper: 'core.azuresentinel',
+  gunner: 'core.badgeragent',
+  sniper: 'core.stealthop',
+  heavy: 'core.merc',
+};
+
+/** The look an NPC of this role wears in a match with these rules, where the waves give it one: the match hits it as such, the page draws it as such. */
+export function waveLook(rules: Pick<MatchRules, 'mode' | 'enemies'>, role: NpcRole): string | undefined {
+  const enemies = waveEnemies(rules);
+  return enemies && WAVE_KINDS[enemies].soldiers.includes(role) ? SOLDIER_LOOKS[role] : undefined;
 }

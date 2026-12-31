@@ -14,6 +14,8 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's: the class stones stand evenly along the main brick walk, four a side; the memorials on the green each have a lawn of their own by a path, and the benches stand in the shade.
 - St. Jasper's: the curved wall west of Harlan Pryce Hall is one capped stone wall, stepping down the slope, with no gaps to see or shoot through.
 - Collection and Armory: pictures load as you come near them, so the page asks for less memory and data.
+- Zombies: when a wave is beaten, everyone still standing gets full health, ammo and grenades back.
+- Zombies: a wave no longer hangs when its last zombie is stuck close by where nobody can see it.
 - St. Jasper's: upstairs on Aldergrove Hall's lawn front are six ordinary dorm rooms now with sash windows under brick arches, in place of a bedroom for four, a common room and an office.
 - St. Jasper's: four stair windows that had the stair's own steps right behind them are solid stone now.
 - Match Setup: "Recommended" and "Custom size" stand beside the players, with the real total of people and bots; Recommended brings the map's own size back.
