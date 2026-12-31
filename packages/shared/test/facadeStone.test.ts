@@ -10,10 +10,12 @@ import {
   explodeSetPieceCommand,
   invertCommand,
   loadMap,
+  placementWithOption,
   serializeMap,
   setPieceFromSelection,
   validateMap,
   type MapDocument,
+  type SetPieceLibrary,
   type WorldBox,
 } from '../src/index.ts';
 import { makeMap } from './helpers.ts';
@@ -114,6 +116,48 @@ describe('a hall front in another stone', () => {
     if ('error' in made) throw new Error(made.error);
     expect(JSON.stringify(made.definition)).not.toMatch(/facadeStone|pbr_limestone/);
     expect(made.problems[0]).toMatch(/goes back from buff limestone to rubble/);
+  });
+
+  // A game whose halls have no "Stone outside" (the ones before 30 December 2026), and one that has it without this choice.
+  const without = (change: (o: { name: string; choices: { value: string }[] }) => boolean): SetPieceLibrary => ({
+    ...library,
+    pieces: new Map([...library.pieces].map(([id, d]) => [id, { ...d, options: d.options?.filter(change) }])),
+  });
+  const older = without((o) => o.name !== 'stone');
+
+  it.each(HALLS.map((d) => d.id))('%s: a MapMaker that does not know the choice says so, keeps it through save and open, and an edit of another option leaves it', (piece) => {
+    const was = serializeMap(hall(piece, front(piece)));
+    const got = loadMap(was, undefined, { forEditing: true, library: older });
+    if (!got.ok) throw new Error(JSON.stringify(got.issues));
+    const odd = validateMap(got.map, undefined, older).filter((i) => i.code === 'setpiece.option');
+    expect(odd.map((i) => [i.severity, /sets stone "buff", which .* doesn't offer/.test(i.message)])).toEqual([['warning', true]]);
+    expect(count(drawn(expandSetPieces(got.map, older).map), LIMESTONE)).toBe(0);
+    const saved = serializeMap(got.map);
+    expect(JSON.parse(saved)).toEqual(JSON.parse(was));
+
+    const def = older.pieces.get(piece)!;
+    const other = def.options!.find((o) => o.name !== 'front')!;
+    const edited = { ...got.map, setPieces: [placementWithOption(got.map.setPieces![0]!, def, other.name, other.choices[1]!.value)] };
+    const again = loadMap(serializeMap(edited), undefined, { forEditing: true });
+    if (!again.ok) throw new Error(JSON.stringify(again.issues));
+    expect(again.map.setPieces![0]!.overrides!.options).toMatchObject({ stone: 'buff', [other.name]: other.choices[1]!.value });
+    expect(count(drawn(played(again.map)), LIMESTONE)).toBeGreaterThan(20);
+  });
+
+  it('a choice this game does not know is not lost without a word: Explode and Save as set piece both say it', () => {
+    const doc = hall('setpiece.dorm_bay', { stone: 'gold' });
+    const says = 'Its choice stone "gold" is lost: this game doesn\'t know it, and only the set piece keeps it';
+    const r = explodeSetPieceCommand(doc, 'hall');
+    if ('error' in r) throw new Error(r.error);
+    expect(r.note).toBe(says);
+    expect(serializeMap(applyCommand(applyCommand(doc, r.command), invertCommand(r.command)))).toBe(serializeMap(doc));
+    const made = setPieceFromSelection(doc, { tiles: [], entities: [], setPieces: ['hall'] }, [0, 0, 0], { displayName: 'My hall' });
+    if ('error' in made) throw new Error(made.error);
+    expect(made.problems[0]).toContain(says);
+    // Both at once: the stone first, then what it doesn't know.
+    const both = explodeSetPieceCommand(hall('setpiece.dorm_bay', { stone: 'buff', later: 'x' }), 'hall');
+    if ('error' in both) throw new Error(both.error);
+    expect(both.note).toMatch(/^Its front goes back from buff limestone to rubble: .*\. Its choice later "x" is lost: /);
   });
 
   it('a hall in rubble explodes without a word', () => {

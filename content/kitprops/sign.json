@@ -535,6 +535,26 @@
               "LIBRARY"
             ]
           }
+        },
+        {
+          "index": 8,
+          "name": "tac_officer",
+          "seed": 34019,
+          "look": {
+            "bronze": "#4a3018",
+            "gilt": "#ecca72"
+          },
+          "set": {
+            "form": "plate",
+            "plate": [
+              0.6,
+              0.26
+            ],
+            "lines": [
+              "MAJ CALDWICK",
+              "TAC OFFICER"
+            ]
+          }
         }
       ]
     },

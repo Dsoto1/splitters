@@ -1,0 +1,5 @@
+[
+  {"op": "set", "id": "door_lobby", "door": {"kind": "gym", "parts": {"finish": "maroon", "metal": "brass"}}, "what": "The theatre's three doors: maroon glazed doors with brass bars where sliding steel stood; the rules that open them stay"},
+  {"op": "set", "id": "door_hall", "door": {"kind": "gym", "parts": {"finish": "maroon", "metal": "brass"}}},
+  {"op": "set", "id": "door_booth", "door": {"kind": "gym", "parts": {"finish": "maroon", "metal": "brass"}}}
+]

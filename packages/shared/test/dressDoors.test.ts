@@ -80,7 +80,7 @@ describe('a building’s door with no kind chosen', () => {
     const d = deriveBuilding(b.def.building!);
     const part = d.parts.filter((p) => p.kind === 'door');
     expect(part).toHaveLength(1);
-    expect(part[0]).toMatchObject({ kind: 'door', style: { role: 'door' }, auto: true, locked: false, startOpen: false });
+    expect(part[0]).toMatchObject({ kind: 'door', style: { role: 'door' }, auto: false, locked: false, startOpen: false });
     expect(b.def.parts.filter((p) => p.kind === 'door')).toEqual(part);
     expect(checkSetPieceDefinition(b.def)).toEqual([]);
   });

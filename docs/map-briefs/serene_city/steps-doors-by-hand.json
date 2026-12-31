@@ -1,0 +1,3 @@
+[
+  {"op": "set", "id": "door_warden", "door": {"kind": "gym", "opens": "press", "parts": {"finish": "grey"}}, "what": "The warden's office: glazed swing doors where sliding steel stood; blast doors and the vault stay (owner, 30 December 2026: ordinary doors by hand)"}
+]

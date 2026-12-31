@@ -1,0 +1,10 @@
+[
+  {"op": "set", "id": "door_hall_s", "door": {"kind": "entrance", "parts": {"finish": "oak", "threshold": "wood"}}, "what": "The manor's eight doors: oak double doors with iron straps where sliding steel stood; the rules that shut and open them, and that they open by themselves, stay"},
+  {"op": "set", "id": "door_hall_w", "door": {"kind": "entrance", "parts": {"finish": "oak", "threshold": "wood"}}},
+  {"op": "set", "id": "door_hall_e", "door": {"kind": "entrance", "parts": {"finish": "oak", "threshold": "wood"}}},
+  {"op": "set", "id": "door_hall_nw", "door": {"kind": "entrance", "parts": {"finish": "oak", "threshold": "wood"}}},
+  {"op": "set", "id": "door_hall_ne", "door": {"kind": "entrance", "parts": {"finish": "oak", "threshold": "wood"}}},
+  {"op": "set", "id": "door_secret", "door": {"kind": "entrance", "parts": {"finish": "oak", "threshold": "wood"}}},
+  {"op": "set", "id": "door_crypt_w", "door": {"kind": "entrance", "parts": {"finish": "oak", "threshold": "wood", "into": "back"}}},
+  {"op": "set", "id": "door_crypt_e", "door": {"kind": "entrance", "parts": {"finish": "oak", "threshold": "wood", "into": "front"}}}
+]

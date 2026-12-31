@@ -1,0 +1,344 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1169. The six houses' front doors: pale boards, as their lintels, posts and windows are, over the dark frame on the outer face (the lead, 30 December). They stand outside the opening, since a body two centimetres into it shuts bots out; the slim dark strip that stays is the door's own frame"
+  },
+  {
+   "op": "place",
+   "what": "a house's pale door board",
+   "pick": "scenario:block:solid",
+   "x": -139.963,
+   "z": 124.91,
+   "pos": [
+    -139.963,
+    -0.32,
+    124.91
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.075,
+    "Thickness": 2.62,
+    "Depth": 0.18
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a house's pale door board",
+   "pick": "scenario:block:solid",
+   "x": -139.963,
+   "z": 127.09,
+   "pos": [
+    -139.963,
+    -0.32,
+    127.09
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.075,
+    "Thickness": 2.62,
+    "Depth": 0.18
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a house's pale door board",
+   "pick": "scenario:block:solid",
+   "x": -27.09,
+   "z": 123.963,
+   "pos": [
+    -27.09,
+    0.63,
+    123.963
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.18,
+    "Thickness": 2.62,
+    "Depth": 0.075
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a house's pale door board",
+   "pick": "scenario:block:solid",
+   "x": -24.91,
+   "z": 123.963,
+   "pos": [
+    -24.91,
+    0.63,
+    123.963
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.18,
+    "Thickness": 2.62,
+    "Depth": 0.075
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a house's pale door board",
+   "pick": "scenario:block:solid",
+   "x": 56.91,
+   "z": 123.963,
+   "pos": [
+    56.91,
+    0.98,
+    123.963
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.18,
+    "Thickness": 2.62,
+    "Depth": 0.075
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a house's pale door board",
+   "pick": "scenario:block:solid",
+   "x": 59.09,
+   "z": 123.963,
+   "pos": [
+    59.09,
+    0.98,
+    123.963
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.18,
+    "Thickness": 2.62,
+    "Depth": 0.075
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a house's pale door board",
+   "pick": "scenario:block:solid",
+   "x": 108.037,
+   "z": 108.91,
+   "pos": [
+    108.037,
+    0.28,
+    108.91
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.075,
+    "Thickness": 2.62,
+    "Depth": 0.18
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a house's pale door board",
+   "pick": "scenario:block:solid",
+   "x": 108.037,
+   "z": 111.09,
+   "pos": [
+    108.037,
+    0.28,
+    111.09
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.075,
+    "Thickness": 2.62,
+    "Depth": 0.18
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a house's pale door board",
+   "pick": "scenario:block:solid",
+   "x": 152.91,
+   "z": 119.963,
+   "pos": [
+    152.91,
+    2.33,
+    119.963
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.18,
+    "Thickness": 2.62,
+    "Depth": 0.075
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a house's pale door board",
+   "pick": "scenario:block:solid",
+   "x": 155.09,
+   "z": 119.963,
+   "pos": [
+    155.09,
+    2.33,
+    119.963
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.18,
+    "Thickness": 2.62,
+    "Depth": 0.075
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a house's pale door board",
+   "pick": "scenario:block:solid",
+   "x": 176.91,
+   "z": -84.037,
+   "pos": [
+    176.91,
+    -6.87,
+    -84.037
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.18,
+    "Thickness": 2.62,
+    "Depth": 0.075
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a house's pale door board",
+   "pick": "scenario:block:solid",
+   "x": 179.09,
+   "z": -84.037,
+   "pos": [
+    179.09,
+    -6.87,
+    -84.037
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.18,
+    "Thickness": 2.62,
+    "Depth": 0.075
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "paint",
+   "id": "block_dtbl1a51on",
+   "material": "core.paint_matte",
+   "tint": "#f1ede3",
+   "what": "in the house trim's white"
+  },
+  {
+   "op": "paint",
+   "id": "block_8l0nm3a1av",
+   "material": "core.paint_matte",
+   "tint": "#f1ede3",
+   "what": "in the house trim's white"
+  },
+  {
+   "op": "paint",
+   "id": "block_vjjavk7203",
+   "material": "core.paint_matte",
+   "tint": "#f1ede3",
+   "what": "in the house trim's white"
+  },
+  {
+   "op": "paint",
+   "id": "block_qsm1lrbiwg",
+   "material": "core.paint_matte",
+   "tint": "#f1ede3",
+   "what": "in the house trim's white"
+  },
+  {
+   "op": "paint",
+   "id": "block_cttw0t9u8x",
+   "material": "core.paint_matte",
+   "tint": "#f1ede3",
+   "what": "in the house trim's white"
+  },
+  {
+   "op": "paint",
+   "id": "block_qht7u08f5h",
+   "material": "core.paint_matte",
+   "tint": "#f1ede3",
+   "what": "in the house trim's white"
+  },
+  {
+   "op": "paint",
+   "id": "block_x8zy481vzq",
+   "material": "core.paint_matte",
+   "tint": "#f1ede3",
+   "what": "in the house trim's white"
+  },
+  {
+   "op": "paint",
+   "id": "block_2ll946eh0v",
+   "material": "core.paint_matte",
+   "tint": "#f1ede3",
+   "what": "in the house trim's white"
+  },
+  {
+   "op": "paint",
+   "id": "block_2sfgkbjiiu",
+   "material": "core.paint_matte",
+   "tint": "#f1ede3",
+   "what": "in the house trim's white"
+  },
+  {
+   "op": "paint",
+   "id": "block_ev8euqxxqf",
+   "material": "core.paint_matte",
+   "tint": "#f1ede3",
+   "what": "in the house trim's white"
+  },
+  {
+   "op": "paint",
+   "id": "block_pg8u3efefu",
+   "material": "core.paint_matte",
+   "tint": "#f1ede3",
+   "what": "in the house trim's white"
+  },
+  {
+   "op": "paint",
+   "id": "block_uv3xzx9oiw",
+   "material": "core.paint_matte",
+   "tint": "#f1ede3",
+   "what": "in the house trim's white"
+  }
+ ]
+}

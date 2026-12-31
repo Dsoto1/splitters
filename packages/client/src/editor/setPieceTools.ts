@@ -114,6 +114,7 @@ import {
   piecesFor,
   parseBay,
   type StructureGround,
+  withStorableFront,
   type StructureSeat,
   type DoorStyle,
   type EditCommand,
@@ -1604,6 +1605,13 @@ export class SetPieceTools {
     const saveAs = button('Save as set piece…', () => this.saveSelectionDialog());
     saveAs.title = 'Save a copy of it (with its style and overrides) in your set pieces';
     acts.append(explode, saveAs);
+    // What its parts can't keep, said before the button is pressed (the message after says it again).
+    const lost = withStorableFront(p, def).note;
+    if (lost) {
+      const warn = small(`As parts (Explode or Save): ${lost.charAt(0).toLowerCase()}${lost.slice(1)}.`);
+      warn.id = 'ed-sp-parts-lose';
+      el.append(warn);
+    }
     el.append(acts);
     el.append(idLine(`${p.id} · ${def.id}`));
   }
