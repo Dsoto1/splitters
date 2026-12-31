@@ -59,6 +59,7 @@ import {
   type Transform,
   withGroupsTidied,
   withStructuresReseated,
+  pushedIntoWords,
   commandWithTerrainRules,
   withDesignJoined,
   withStructureGround,
@@ -895,9 +896,13 @@ export class EditorApp {
       // In the Structure Designer everything built is one structure: a part drawn apart joins it (structureDesign.ts).
       // Auto-paint follows sculpting: ground an edit moved is repainted by the terrain's rules in the same undo step.
       const c = withStructuresReseated(this.doc, this.terrain.autoPaint ? commandWithTerrainRules(cmd) : cmd, this.placeLib);
+      const before = this.doc;
       this.history.execute(label, withGroupsTidied(this.doc, this.designer.on ? withDesignJoined(this.doc, c, this.placeLib) : c));
       // (A part picked with Alt-click names the building as it was: let go after any edit.)
       this.setPartPick(null);
+      // (After what the tool itself says of its edit.)
+      const into = c === cmd ? null : pushedIntoWords(before, this.doc, this.placeLib);
+      if (into) queueMicrotask(() => this.toast(into, true));
       return true;
     } catch (e) {
       this.toast(refusalWords(label, (e as Error).message), true);
