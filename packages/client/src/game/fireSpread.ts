@@ -13,6 +13,7 @@
  *   on under 1 Hz and a few per cent), never a flicker.
  */
 import { seeded, type SplatShape } from './splatShapes.ts';
+import { inTurn } from './viewSeats.ts';
 
 /** A spot in a patch's texture space (u, v 0..1, as the decal's texture coordinates) and its thickness there. */
 export interface ShapeSite {
@@ -164,15 +165,16 @@ export const HOLD = 0.8;
 
 /**
  * Which fires get flames this frame (the `cap` nearest drawn, the others glow only): indices into `distances`, nearest
- * first. Fires past `range` never do.
+ * first (on a split screen each player's in turn: `seat`, whom a fire is nearest to). Fires past `range` never do.
  */
-export function firesDrawn(distances: readonly number[], cap: number, range: number, kept?: (i: number) => boolean): number[] {
+export function firesDrawn(distances: readonly number[], cap: number, range: number, kept?: (i: number) => boolean, seat: (i: number) => number = () => 0): number[] {
   // Those drawn last frame count a little nearer (HOLD): two fires about as far off no longer trade the last place
   // back and forth as the camera moves, each popping in and out.
-  return distances
+  const near = distances
     .map((d, i) => ({ d, i, r: kept?.(i) ? d * HOLD : d }))
     .filter((x) => x.d <= range)
-    .sort((a, b) => a.r - b.r)
+    .sort((a, b) => a.r - b.r);
+  return inTurn(near, (x) => seat(x.i))
     .slice(0, Math.max(0, cap))
     .map((x) => x.i);
 }
