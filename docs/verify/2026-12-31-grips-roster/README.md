@@ -44,7 +44,8 @@ Six bent looks with the Submachine Gun through standing, walking, strafing, runn
 down, every frame at 60 a second, seen by others and as own full body. A square fist never turned on the gun. The first
 version turned up to 17 degrees on it in one frame; now 1.6 at most. A fast look up and down moves the hand 6.2 degrees a
 frame by itself and 7.3 with the fist's turn. While it catches up in such a look a wrist can be bent past 70 for a moment
-(95 on the worst, 120 before). A second after a pose no look is over 70 with the Submachine Gun or the Titan Grip.
+(95 on the worst, 120 before). The table above and the list below
+are the first version's; measured again with the eased turn, others' view: Submachine Gun 0 (8), Titan Grip 0 (4).
 
 A reload, Axolotl with the Submachine Gun: the hand leaves and comes back in the same frames as before.
 
