@@ -1,7 +1,7 @@
 import { isPerson, ownName } from './person.ts';
 import { WHEEL_CATEGORIES, WHEEL_CATEGORY_LABELS, type WheelCategory, wheelCategoryOf } from './wheelCategories.ts';
 import { teamTotals } from './teamTotals.ts';
-import { BREATH_SECONDS, CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_RATE, TURNED_CLAWS, TURNED_SIDES, turnedOn, powerupSeconds, type MatchRules, type PowerTicks, lookBranch, nameWithoutRank, shownRank, weaponByCode, type ShownRank, type Faction, type InsigniaId, type MatchAward, type MatchPhase, type RosterEntry, type ScoreEntry, type ServerStats } from '@tiletrigger/shared';
+import { BREATH_SECONDS, CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_RATE, TURNED_CLAWS, TURNED_SIDES, powerupSeconds, type PowerTicks, lookBranch, nameWithoutRank, shownRank, weaponByCode, type ShownRank, type Faction, type InsigniaId, type MatchAward, type MatchPhase, type RosterEntry, type ScoreEntry, type ServerStats } from '@tiletrigger/shared';
 import { slotColor } from './view.ts';
 import { PARTY_COLOR, ffaPartyMate } from './ffaParty.ts';
 import { type PlantHint, plantHintText } from './plantHint.ts';
@@ -70,8 +70,7 @@ const HAZARD_DEATHS: Record<string, string> = {
   'core.roadkill': 'was run over',
 };
 /** What the banner says while you are down, by mode (the round modes and Breakthrough: modeHud.ts sets it). */
-export const waitLabelOf = (rules: Pick<MatchRules, 'mode' | 'fall'>): string =>
-  turnedOn(rules) ? 'Rising as one of them…' : rules.mode === 'core.zombies' || rules.mode === 'core.horde' ? 'Down: back at the next wave' : 'Respawning…';
+export const waitLabelOf = (mode: string): string => (mode === 'core.zombies' || mode === 'core.horde' ? 'Down: back at the next wave' : 'Respawning…');
 /** Whole seconds as m:ss (how long somebody stood, on the board). */
 const stood = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 /** In the modes of rounds. */

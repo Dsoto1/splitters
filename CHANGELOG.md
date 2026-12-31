@@ -10,6 +10,8 @@ made only on a commit that passed CI on a check branch.
 - Zombies: when a wave is beaten, everyone still standing gets full health, ammo and grenades back.
 - Zombies: a wave no longer hangs when its last zombie is stuck close by where nobody can see it.
 - Zombies: their hands are empty again; they were drawn holding a knife.
+- Kill feed: a zombie's kill says Claws (it showed a knife), and names without a picture (Punch, Barrel) no longer run into the players' names.
+- Split screen: the second player's kill feed and kill cam name zombies and other characters of the map (they said Enemy).
 - Split screen with Random characters: the other players' own hands change with their new character too.
 - The Gun Buggy, Supply Buggy, Armored Rover and Troop Truck no longer jolt over kerbs, steps and landings: long springs carry the body, and the wheels rise and fall with the ground. They drive as before.
 - MapMaker: a building's Dome roof is round, of tilted panels; before, it was a heap of stepped stars. Domes you saved stay as they are until you next edit their building.

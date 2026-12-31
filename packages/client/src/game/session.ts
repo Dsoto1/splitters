@@ -3385,7 +3385,7 @@ export class GameSession {
         this.drawTeamButton();
         this.hud.setBoardMode(turnedOn(msg.rules) ? 'turned' : msg.rules.mode);
         this.hud.setModeLabel(modeTitle(msg.rules));
-        for (const h of [this.hud, ...this.others.map((o) => o.seat.hud)]) h.waitLabel = waitLabelOf(msg.rules);
+        for (const h of [this.hud, ...this.others.map((o) => o.seat.hud)]) h.waitLabel = waitLabelOf(msg.rules.mode);
         this.view.keepBodies = waveEnemies(msg.rules) !== null;
         // Classes: the class screen opens as you join (and whenever you're down).
         this.classesOn = classesInPlay(msg.rules);
@@ -4329,7 +4329,7 @@ export class GameSession {
         this.couchSatAt = performance.now();
         o.seated(msg.slot ?? -1, this.couchInfo?.teams ?? null, this.couchInfo?.mode ?? '', this.couchInfo?.map ?? '');
         if (this.lastRoster) o.roster(this.lastRoster);
-        if (this.rules) o.seat.hud.waitLabel = waitLabelOf(this.rules);
+        if (this.rules) o.seat.hud.waitLabel = waitLabelOf(this.rules.mode);
         o.setModeHud(msg.slot !== null && msg.slot !== undefined && this.modeHud ? this.modeHud.forSeat(o.seat.hud, () => o.slot) : null);
         this.view.setSeatSlots([this.slot, ...this.others.map((x) => x.slot)]);
         break;

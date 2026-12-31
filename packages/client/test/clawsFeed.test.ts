@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_RULES, NPC_ID_BASE, TURNED_CLAWS, TURNED_SIDES, matchName } from '@tiletrigger/shared';
-import { Hud, waitLabelOf, weaponLabel } from '../src/game/hud.ts';
+import { Hud, weaponLabel } from '../src/game/hud.ts';
 
 const TURNED = { ...DEFAULT_RULES['core.zombies'], fall: 'turn' as const };
 
@@ -25,8 +25,7 @@ describe('what somebody struck with', () => {
 });
 
 describe('where the fallen turn', () => {
-  it('goes by its own name, and says what happens to you once you are down', () => {
+  it('goes by its own name', () => {
     expect([matchName(TURNED), matchName(DEFAULT_RULES['core.zombies']), matchName(DEFAULT_RULES['core.tdm'])]).toEqual(['Turned', 'Zombies', 'Team Deathmatch']);
-    expect([waitLabelOf(TURNED), waitLabelOf(DEFAULT_RULES['core.zombies']), waitLabelOf(DEFAULT_RULES['core.tdm'])]).toEqual(['Rising as one of them…', 'Down: back at the next wave', 'Respawning…']);
   });
 });

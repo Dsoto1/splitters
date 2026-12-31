@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_RULES } from '@tiletrigger/shared';
 import { Hud, OUT_THIS_ROUND, waitLabelOf } from '../src/game/hud.ts';
 
 /** A HUD with only what setStatus touches. */
@@ -22,9 +21,9 @@ describe('the line for whoever waits', () => {
 
   it('elsewhere the same words for both', () => {
     const { hud, says } = bare();
-    hud.waitLabel = waitLabelOf(DEFAULT_RULES['core.zombies']);
+    hud.waitLabel = waitLabelOf('core.zombies');
     expect(says(false, true)).toEqual(['Down: back at the next wave', true]);
-    hud.waitLabel = waitLabelOf(DEFAULT_RULES['core.tdm']);
+    hud.waitLabel = waitLabelOf('core.tdm');
     expect(says(false, true)).toEqual(['Respawning…', true]);
   });
 
