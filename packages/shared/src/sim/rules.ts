@@ -53,6 +53,9 @@ export const isTeamMode = (mode: string): boolean => mode === 'core.tdm' || mode
 /** Holdout where the fallen turn (MatchRules.fall; sim/modes/turned.ts): the living against those they lose, not waves. */
 export const turnedOn = (rules: Pick<MatchRules, 'mode' | 'fall'>): boolean => rules.mode === 'core.zombies' && rules.fall === 'turn';
 
+/** What is played, by name: the mode's, or Turned (Holdout where the fallen turn goes by a mode's id that isn't its name). */
+export const matchName = (rules: Pick<MatchRules, 'mode' | 'fall'>): string => (turnedOn(rules) ? 'Turned' : (MODE_LABELS[rules.mode] ?? 'Deathmatch'));
+
 /** Does a match with these rules have sides (Match.teams)? Its mode's teams, or the living and the turned. */
 export const hasSides = (rules: Pick<MatchRules, 'mode' | 'fall'>): boolean => isTeamMode(rules.mode) || turnedOn(rules);
 

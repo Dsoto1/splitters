@@ -2,7 +2,7 @@ import { sha256Hex } from '../map/identity.ts';
 import { HOST_BOT_SKILLS, type MatchPhase } from '../protocol.ts';
 import { MAX_PLAYER_SLOTS } from '../sim/constants.ts';
 import { FORT_COMBAT, FORT_MAX_PIECES, FORT_PIECES, FORT_PIECE_KINDS } from '../sim/forts.ts';
-import { MODE_LABELS, isGameMode, turnedOn, type GameMode, type MatchRules } from '../sim/rules.ts';
+import { isGameMode, matchName, turnedOn, type GameMode, type MatchRules } from '../sim/rules.ts';
 import type { VoteOption, VoteWin } from '../sim/mapVote.ts';
 import { sanitizeName } from './clientMessages.ts';
 import { isPartyTag } from './party.ts';
@@ -47,7 +47,7 @@ const TURNED_READS = 11;
 export function modeRefusal(rules: Pick<MatchRules, 'mode' | 'fall'>, hv: number | undefined): string | null {
   const turned = turnedOn(rules);
   if ((hv ?? 0) >= (turned ? TURNED_READS : (MODE_READS[rules.mode] ?? 0))) return null;
-  return `This game plays ${turned ? 'Turned' : MODE_LABELS[rules.mode]}, which your page doesn't know yet. Reload the page to update, or pick another game.`;
+  return `This game plays ${matchName(rules)}, which your page doesn't know yet. Reload the page to update, or pick another game.`;
 }
 
 /** How often the host sends its successor a checkpoint (seconds). */

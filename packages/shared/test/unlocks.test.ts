@@ -28,10 +28,12 @@ import {
   STYLE_PACKS,
   UNLOCKS,
   addMatch,
+  careerSummary,
   cleanFinds,
   earnedUnlocks,
   emptyCareer,
   lockOf,
+  matchProblem,
   newUnlocks,
   nextUnlocks,
   xpAtLevel,
@@ -126,6 +128,19 @@ describe('unlocks (owner, 2026-11-29: LittleBigPlanet-style)', () => {
     { name: 'Blix Orrin', label: 'Finish 10 Zombies matches', goal: 10, now: (n: number) => inModes({ 'core.zombies': { matches: n } }), old: inModes({ 'core.horde': { matches: 5, wins: 5 } }) },
     { name: 'Dog Tag Doyle', label: 'Finish 25 Zombies matches', goal: 25, now: (n: number) => inModes({ 'core.zombies': { matches: n } }), old: inModes({ 'core.horde': { matches: 25, wins: 25 } }) },
   ];
+
+  it('wins where the fallen turn open nothing that asks for people downed in Zombies; what was downed counts', () => {
+    const rules = { ...DEFAULT_RULES['core.zombies'], fall: 'turn' as const };
+    let c = emptyCareer();
+    for (let i = 0; i < 25; i++) c = addMatch(c, careerSummary(match({ mode: 'core.zombies', kills: 4 }), rules));
+    const got = (id: string) => CHALLENGES.find((x) => x.id === id)!.count(c);
+    expect([got('zombies_kills_250'), got('zombies_kills_1000')]).toEqual([100, 100]);
+    expect(c.modes['core.zombies']).toMatchObject({ matches: 25, wins: 0, kills: 100, seconds: 10_000 });
+    // Any other win is kept, and a loss stays one.
+    for (const r of [DEFAULT_RULES['core.zombies'], DEFAULT_RULES['core.tdm'], { ...DEFAULT_RULES['core.tdm'], fall: 'turn' as const }]) expect(careerSummary(match(), r).result).toBe('win');
+    expect(careerSummary(match({ result: 'loss' }), rules).result).toBe('loss');
+    expect(matchProblem(careerSummary(match({ mode: 'core.zombies' }), rules))).toBeNull();
+  });
 
   it('no challenge asks for what cannot happen: with no win in Zombies and no Horde, everything else done, each is met', () => {
     const lots = line({ matches: 1000, wins: 1000, kills: 100_000 });

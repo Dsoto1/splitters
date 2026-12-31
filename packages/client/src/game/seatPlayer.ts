@@ -79,6 +79,8 @@ export interface SeatHost {
   /** What broke the tie, when a tie-break decided the match, or that nobody won. */
   winWhy?(): EndReason | null;
   rules(): MatchRules | null;
+  /** The NPCs' names for this seat's kill feed and kill cam. */
+  nameNpcs(hud: Hud): void;
   scores(): ScoreEntry[];
   allied(): boolean;
   /** The pause menu is up, the match is loading, or the first player has not started: nobody plays. */
@@ -373,6 +375,7 @@ export class SeatPlayer {
     this.seat.slot = slot;
     const hud = this.seat.hud;
     hud.self = slot;
+    this.host.nameNpcs(hud);
     hud.setTeams(teams);
     hud.setModeLabel(mode);
     hud.setMapName(map);
@@ -784,7 +787,7 @@ export class SeatPlayer {
         view.setCamera(pose.pos, pose.yaw, pose.pitch, fov);
         const hp = host.health(kc.killer);
         const npc = kc.killer >= NPC_ID_BASE;
-        hud.setKillCam({ name: hud.name(kc.killer), color: npc ? '#e74c3c' : (hud.team(kc.killer)?.color ?? slotColor(kc.killer)), weapon: kc.weapon, hp: k?.alive === false ? 0 : hp === undefined ? null : Math.round(hp * PLAYER.maxHealth), team: npc ? -1 : hud.teamIndex(kc.killer), skip: 'LB / RB: skip' });
+        hud.setKillCam({ name: hud.name(kc.killer), color: npc ? '#e74c3c' : (hud.team(kc.killer)?.color ?? slotColor(kc.killer)), weapon: hud.struckWith(kc.killer, kc.weapon), hp: k?.alive === false ? 0 : hp === undefined ? null : Math.round(hp * PLAYER.maxHealth), team: npc ? -1 : hud.teamIndex(kc.killer), skip: 'LB / RB: skip' });
         hud.setSpectating(null);
         return pose;
       }

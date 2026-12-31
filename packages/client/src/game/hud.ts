@@ -1,7 +1,7 @@
 import { isPerson, ownName } from './person.ts';
 import { WHEEL_CATEGORIES, WHEEL_CATEGORY_LABELS, type WheelCategory, wheelCategoryOf } from './wheelCategories.ts';
 import { teamTotals } from './teamTotals.ts';
-import { BREATH_SECONDS, CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_RATE, powerupSeconds, type PowerTicks, lookBranch, nameWithoutRank, shownRank, weaponByCode, type ShownRank, type Faction, type InsigniaId, type MatchAward, type MatchPhase, type RosterEntry, type ScoreEntry, type ServerStats } from '@tiletrigger/shared';
+import { BREATH_SECONDS, CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_RATE, TURNED_CLAWS, TURNED_SIDES, turnedOn, powerupSeconds, type MatchRules, type PowerTicks, lookBranch, nameWithoutRank, shownRank, weaponByCode, type ShownRank, type Faction, type InsigniaId, type MatchAward, type MatchPhase, type RosterEntry, type ScoreEntry, type ServerStats } from '@tiletrigger/shared';
 import { slotColor } from './view.ts';
 import { PARTY_COLOR, ffaPartyMate } from './ffaParty.ts';
 import { type PlantHint, plantHintText } from './plantHint.ts';
@@ -70,7 +70,8 @@ const HAZARD_DEATHS: Record<string, string> = {
   'core.roadkill': 'was run over',
 };
 /** What the banner says while you are down, by mode (the round modes and Breakthrough: modeHud.ts sets it). */
-export const waitLabelOf = (mode: string): string => (mode === 'core.zombies' || mode === 'core.horde' ? 'Down: back at the next wave' : 'Respawning…');
+export const waitLabelOf = (rules: Pick<MatchRules, 'mode' | 'fall'>): string =>
+  turnedOn(rules) ? 'Rising as one of them…' : rules.mode === 'core.zombies' || rules.mode === 'core.horde' ? 'Down: back at the next wave' : 'Respawning…';
 /** Whole seconds as m:ss (how long somebody stood, on the board). */
 const stood = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 /** In the modes of rounds. */
@@ -81,8 +82,10 @@ const JOINS_NEXT_ROUND = 'You join at the next round';
 /** What follows the result's words: the tie-break that decided the match (round_end `why`: CTF after overtime), or that nobody won. */
 const WIN_WHY: Record<EndReason, string> = { flag: ' on flag time', kills: ' on kills', draw: ': a draw' };
 
+/** What the feed and the cards call claws, which strike with the knife's code. */
+const CLAWS = 'core.claws';
 /** Kill-feed labels for things that aren't weapons (no model to draw an icon from). */
-const OTHER_LABELS: Record<string, string> = { 'core.overdrive': 'Overdrive', 'core.barrel': 'Barrel', 'core.wreck': '✹ Wreck', 'core.roadkill': 'Roadkill', 'core.punch': 'Punch', 'core.kick': 'Kick' };
+const OTHER_LABELS: Record<string, string> = { 'core.overdrive': 'Overdrive', 'core.barrel': 'Barrel', 'core.wreck': '✹ Wreck', 'core.roadkill': 'Roadkill', 'core.punch': 'Punch', 'core.kick': 'Kick', [CLAWS]: 'Claws' };
 export const weaponLabel = (id: string) => CORE_WEAPONS[id]?.displayName ?? OTHER_LABELS[id] ?? '✕';
 /** How someone went down with nobody to blame (the death recap): "Fell", "Drowned", else the weapon's name (your own blast). */
 export const deathCause = (id: string): string => {
@@ -787,6 +790,15 @@ export class Hud {
 
   /** Display names for NPC actor IDs, provided by the session. */
   npcName: (id: number) => string | undefined = () => undefined;
+  /** Is it a zombie? */
+  npcZombie: (id: number) => boolean = () => false;
+
+  /** What somebody struck with, as the feed and the cards name it: a zombie's knife, or that of a player who turned, is their claws. */
+  struckWith(by: number | null, weapon: string): string {
+    if (by === null || weapon !== TURNED_CLAWS) return weapon;
+    return (by >= NPC_ID_BASE ? this.npcZombie(by) : this.team(by)?.id === TURNED_SIDES[1].id) ? CLAWS : weapon;
+  }
+
 
   name(slot: number | null): string {
     if (slot === null) return 'The arena';
@@ -1434,6 +1446,7 @@ export class Hud {
   defeatLabel = 'Mission failed';
 
   kill(killer: number | null, victim: number, weapon: string, localSlot: number, headshot = false, teamKill = false, assisters: readonly number[] = []): void {
+    weapon = this.struckWith(killer, weapon);
     const line = document.createElement('div');
     const color = (slot: number | null) => (slot === null ? '#ccc' : this.nameColor(slot, localSlot));
     // With Ranks & badges on, the rank badge and title before the name (feedName; a rank-up redraws it: feedRankUp).

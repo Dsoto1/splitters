@@ -102,6 +102,8 @@ import {
   mapTeams,
   hasSides,
   turnedOn,
+  matchName,
+  careerSummary,
   MODE_LABELS,
   NPC_ID_BASE,
   matchRankPoints,
@@ -532,7 +534,7 @@ export interface Travel {
 
 const $ = (id: string) => document.getElementById(id)!;
 /** The mode's name in the match. */
-const modeTitle = (rules: MatchRules): string => (rules.mode === 'core.coop' ? 'Co-op Mission' : rouletteOn(rules) && rules.mode !== 'core.roulette' ? `Roulette: ${MODE_LABELS[rules.mode]}` : (MODE_LABELS[rules.mode] ?? 'Deathmatch'));
+const modeTitle = (rules: MatchRules): string => (rules.mode === 'core.coop' ? 'Co-op Mission' : rouletteOn(rules) && rules.mode !== 'core.roulette' ? `Roulette: ${MODE_LABELS[rules.mode]}` : matchName(rules));
 
 /**
  * One match from the player's point of view: transport messages in, predicted
@@ -3383,7 +3385,7 @@ export class GameSession {
         this.drawTeamButton();
         this.hud.setBoardMode(turnedOn(msg.rules) ? 'turned' : msg.rules.mode);
         this.hud.setModeLabel(modeTitle(msg.rules));
-        for (const h of [this.hud, ...this.others.map((o) => o.seat.hud)]) h.waitLabel = waitLabelOf(msg.rules.mode);
+        for (const h of [this.hud, ...this.others.map((o) => o.seat.hud)]) h.waitLabel = waitLabelOf(msg.rules);
         this.view.keepBodies = waveEnemies(msg.rules) !== null;
         // Classes: the class screen opens as you join (and whenever you're down).
         this.classesOn = classesInPlay(msg.rules);
@@ -3397,7 +3399,7 @@ export class GameSession {
         }
         this.hud.setMapName(loaded.map.metadata.name);
         // The loading screen's card, and the line the countdown will show under its number.
-        const modeName = msg.rules.mode === 'core.coop' ? 'Co-op Mission' : (MODE_LABELS[msg.rules.mode] ?? 'Deathmatch');
+        const modeName = msg.rules.mode === 'core.coop' ? 'Co-op Mission' : matchName(msg.rules);
         this.hud.setLoadingCard({ name: loaded.map.metadata.name, mode: modeName, picture: this.opts.mapPicture?.(loaded.map.metadata.id) ?? loaded.map.metadata.thumbnail ?? null });
         this.hud.setLoadingProgress(0.25);
         this.hud.setCountdownInfo(`${loaded.map.metadata.name} · ${modeName}`, matchGoal(msg.rules));
@@ -3597,8 +3599,8 @@ export class GameSession {
         if (teams && msg.rules.mode === 'core.forts') this.forts = new FortsClient(this.view, physics, loaded.map, teams, () => this.hud.team(this.slot)?.id ?? null, this.opts.audio);
         this.scenario.apply(msg.sc);
         this.hud.show();
-        this.hud.npcName = (id) => this.npcLook(id)?.label;
-        this.couchInfo = { teams, mode: MODE_LABELS[msg.rules.mode] ?? '', map: loaded.map.metadata.name };
+        this.nameNpcs(this.hud);
+        this.couchInfo = { teams, mode: matchName(msg.rules), map: loaded.map.metadata.name };
         this.sitCouch();
         // The last map's prediction world, now that nothing points at it (M01d): your local player, the couch seats and
         // the map's states were all made again on this one above. Freed a turn later, after any frame still running.
@@ -4171,7 +4173,7 @@ export class GameSession {
               const mine = this.scores.find((x) => x.s === this.slot);
               const waves = this.wavesSurvived();
               const points = (mine ? matchRankPoints(mine, !!this.rules && turnedOn(this.rules)) : 0) + (waves ?? 0) * RANK_POINTS.wave;
-              const p = this.opts.career?.record(points ? { ...summary, points } : summary, waves, this.matchFinds);
+              const p = this.opts.career?.record(careerSummary(points ? { ...summary, points } : summary, this.rules), waves, this.matchFinds);
               // The post-match screen takes over from the scoreboard for the intermission's last seconds (PROGRESS_SECS),
               // the board up for at least PROGRESS_BOARD_MS first.
               // Offline (this browser's own match, no friends hosted): the card waits for your choice (P5), the
@@ -4327,7 +4329,7 @@ export class GameSession {
         this.couchSatAt = performance.now();
         o.seated(msg.slot ?? -1, this.couchInfo?.teams ?? null, this.couchInfo?.mode ?? '', this.couchInfo?.map ?? '');
         if (this.lastRoster) o.roster(this.lastRoster);
-        if (this.rules) o.seat.hud.waitLabel = waitLabelOf(this.rules.mode);
+        if (this.rules) o.seat.hud.waitLabel = waitLabelOf(this.rules);
         o.setModeHud(msg.slot !== null && msg.slot !== undefined && this.modeHud ? this.modeHud.forSeat(o.seat.hud, () => o.slot) : null);
         this.view.setSeatSlots([this.slot, ...this.others.map((x) => x.slot)]);
         break;
@@ -4839,6 +4841,7 @@ export class GameSession {
       winner: () => this.winner,
       winWhy: () => this.winWhy,
       rules: () => this.rules,
+      nameNpcs: (hud) => this.nameNpcs(hud),
       scores: () => this.scores,
       allied: () => this.allied,
       playing: () => !this.closed && !this.loadingUp && $('pause').hidden,
@@ -5286,6 +5289,12 @@ export class GameSession {
     return clawed(this.rules, this.hud.team(slot)?.id, this.looks.get(slot));
   }
 
+  /** The NPCs' names, and which of them are zombies, for a player's HUD. */
+  private nameNpcs(hud: Hud): void {
+    hud.npcName = (id) => this.npcLook(id)?.label;
+    hud.npcZombie = (id) => !!this.npcLook(id)?.zombie;
+  }
+
   private npcLook(id: number): { color: string; scale: number; size: number; label: string; creature?: CreatureModel; zombie?: boolean; look?: string } | undefined {
     const info = this.npcInfo.get(id);
     if (!info || !this.map) return undefined;
@@ -5428,7 +5437,7 @@ export class GameSession {
         const pose = this.specCam.killCamPose(now, k ? { x: k.x, y: k.y + 1.3, z: k.z } : null, cast)!;
         this.view.setCamera(pose.pos, pose.yaw, pose.pitch, fov);
         const hp = this.hp.get(kc.killer);
-        this.hud.setKillCam({ name: this.hud.name(kc.killer), color: kc.killer >= NPC_ID_BASE ? '#e74c3c' : (this.hud.team(kc.killer)?.color ?? slotColor(kc.killer)), weapon: kc.weapon, hp: k?.alive === false ? 0 : hp === undefined ? null : Math.round(hp * PLAYER.maxHealth), team: kc.killer >= NPC_ID_BASE ? -1 : this.hud.teamIndex(kc.killer) });
+        this.hud.setKillCam({ name: this.hud.name(kc.killer), color: kc.killer >= NPC_ID_BASE ? '#e74c3c' : (this.hud.team(kc.killer)?.color ?? slotColor(kc.killer)), weapon: this.hud.struckWith(kc.killer, kc.weapon), hp: k?.alive === false ? 0 : hp === undefined ? null : Math.round(hp * PLAYER.maxHealth), team: kc.killer >= NPC_ID_BASE ? -1 : this.hud.teamIndex(kc.killer) });
         this.hud.setSpectating(null);
         return pose;
       }
@@ -5690,12 +5699,13 @@ export class GameSession {
     const n = ++this.recapShown;
     this.cardStay.shown();
     const color = (slot: number) => (slot >= NPC_ID_BASE ? '#e74c3c' : (this.hud.team(slot)?.color ?? slotColor(slot)));
-    const killer = ev.k >= 0 ? { name: this.hud.name(ev.k), color: color(ev.k), weapon: ev.w, weaponName: weaponLabel(ev.w), hp: ev.hp ?? null } : null;
+    const struck = ev.k >= 0 ? this.hud.struckWith(ev.k, ev.w) : ev.w;
+    const killer = ev.k >= 0 ? { name: this.hud.name(ev.k), color: color(ev.k), weapon: struck, weaponName: weaponLabel(struck), hp: ev.hp ?? null } : null;
     const view = {
       killer,
       cause: deathCause(ev.w),
       seconds: RECAP_SECONDS,
-      sources: ev.d.map(([slot, w, damage, hits, heads]) => ({ name: slot < 0 ? deathCause(w) : slot === this.slot ? 'You' : this.hud.name(slot), color: slot < 0 || slot === this.slot ? '#c8d0dc' : color(slot), weapon: w, weaponName: slot < 0 ? '' : weaponLabel(w), damage, hits, heads, killer: slot === ev.k && w === ev.w })),
+      sources: ev.d.map(([slot, w, damage, hits, heads]) => ({ name: slot < 0 ? deathCause(w) : slot === this.slot ? 'You' : this.hud.name(slot), color: slot < 0 || slot === this.slot ? '#c8d0dc' : color(slot), weapon: w, weaponName: slot < 0 ? '' : weaponLabel(this.hud.struckWith(slot, w)), damage, hits, heads, killer: slot === ev.k && w === ev.w })),
     };
     (window as unknown as { __recap?: unknown }).__recap = view;
     const draw = (m: typeof import('./deathRecap.ts')) => {
