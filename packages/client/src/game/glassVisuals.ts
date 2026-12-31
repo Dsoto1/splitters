@@ -2,6 +2,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -93,6 +94,38 @@ export function crackedLook(kind: 'toned' | 'linear', c: number, day: number): [
   const { cover, white } = CRACKED[kind];
   const lit = (k: 0 | 1 | 2) => 1 + c * ((white.dim + (white.day - white.dim) * day) * (kind === 'linear' ? BLEACH[k] : 1) - 1);
   return [lit(0), lit(1), lit(2), 1 + c * ((cover.dim + (cover.day - cover.dim) * day) / GLASS_LOOK[kind].middle - 1)];
+}
+
+/** A pane's colour and cover, times a whole one's: only bulletproof glass that stands cracks. */
+const paneLook = (scene: Scene, kind: PaneLook['kind'], health: number, day: number): [r: number, g: number, b: number, cover: number] =>
+  crackedLook(mixing(scene), health <= 0 || kind !== 'reinforced' ? 0 : glassCracks(health), day);
+
+/** Whether the light changed enough for the cracked panes to be drawn anew: steps too small to see, and the ends. */
+const lightTurned = (day: number, drawn: number): boolean => Math.abs(day - drawn) > 0.02 || (day !== drawn && (day === 0 || day === 1));
+
+/**
+ * A pane drawn as a box of its own (a block a mover carries, or in MapMaker) instead of an instance: the same material, and
+ * the same look on its corners as an instance has. Returns what follows its health, for every picture.
+ */
+export function glassBox(body: Mesh, kind: PaneLook['kind'], tint: string = GLASS.tint): (health: number) => void {
+  const scene = body.getScene();
+  body.material = glassMaterial(scene, tint);
+  body.hasVertexAlpha = true;
+  const corners = body.getTotalVertices();
+  const colors = new Float32Array(corners * 4).fill(1);
+  body.setVerticesData(VertexBuffer.ColorKind, colors, true);
+  let shown = 100;
+  let drawn = 1;
+  return (health) => {
+    const day = kind === 'reinforced' && health > 0 && health < 100 ? dayLight(scene) : drawn;
+    if (health === shown && !lightTurned(day, drawn)) return;
+    shown = health;
+    drawn = day;
+    body.setEnabled(health > 0);
+    const look = paneLook(scene, kind, health, day);
+    for (let i = 0; i < corners; i++) colors.set(look, i * 4);
+    body.updateVerticesData(VertexBuffer.ColorKind, colors);
+  };
 }
 
 /** GLASS_LOOK's for a scene (High tones its picture as a pass of its own). */
@@ -463,8 +496,7 @@ export class GlassVisuals {
     Matrix.ComposeToRef(gone ? Vector3.ZeroReadOnly : new Vector3(b.half.x * 2, b.half.y * 2, b.half.z * 2), q, at, tmp);
     tmp.copyToArray(p.chunk.matrices, p.slot * 16);
     // Bulletproof glass frosts as it cracks.
-    const c = gone || p.kind !== 'reinforced' ? 0 : glassCracks(health);
-    p.chunk.colors.set(crackedLook(mixing(this.scene), c, this.day), p.slot * 4);
+    p.chunk.colors.set(paneLook(this.scene, p.kind, health, this.day), p.slot * 4);
     // Its sash bars go with the glass and come back with it.
     p.bars?.forEach((bar, i) => {
       const [set, k] = p.barSlots[i]!;
@@ -495,7 +527,7 @@ export class GlassVisuals {
     let frames = false;
     // Day turning into night: the cracked panes follow, in steps too small to see.
     const day = this.cracking ? dayLight(this.scene) : 1;
-    const turned = Math.abs(day - this.day) > 0.02 || (day !== this.day && (day === 0 || day === 1));
+    const turned = lightTurned(day, this.day);
     if (turned) this.day = day;
     for (const p of this.panes) {
       const s = states.get(p.index);

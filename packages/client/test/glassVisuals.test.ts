@@ -6,9 +6,11 @@ import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import type { MapDocument, MapEntity } from '@tiletrigger/shared';
 import type { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { GLASS_ALPHA, GLASS_LOOK, GlassVisuals, glassMaterial } from '../src/game/glassVisuals.ts';
+import { ScenarioVisuals } from '../src/game/scenarioVisuals.ts';
 import { isHidingShading } from '../src/game/shadingVeil.ts';
 import { makeMap } from '../../shared/test/helpers.ts';
 
@@ -165,6 +167,38 @@ describe('glass visuals', () => {
       for (const light of [NOON, NIGHT]) expect(cracked(high, light).at(0)).toEqual([1, 1, 1, 1]);
       // (The dullest day is day.)
       expect(cracked(high, [0.76, 0.4, '#e8ecf0']).at(1)[1]).toBeGreaterThan(0.95);
+    }
+  });
+
+  it('a glass block a mover carries cracks as every other pane does: the same material, colour and cover, by day and at night, and breakable glass not at all', () => {
+    for (const high of [false, true]) {
+      const s = scene();
+      if (high) s.imageProcessingConfiguration.applyByPostProcess = true;
+      const [sky, sun] = [new HemisphericLight('hemi', new Vector3(0, 1, 0), s), new DirectionalLight('sun', new Vector3(0, -1, 0), s)];
+      const map = { ...makeMap([]), entities: [block('still', 12, 'reinforced'), block('rides', 14, 'reinforced'), block('brittle', 16, 'breakable'), { id: 'lift', kind: 'mover', blocks: ['rides', 'brittle'] } as unknown as MapEntity] };
+      const sv = new ScenarioVisuals(s);
+      // (The lift itself isn't drawn here.)
+      sv.build(map.entities.slice(0, 3), map);
+      const box = (id: string) => s.getMeshByName(`sc_${id}_body`) as Mesh;
+      const corner = (id: string) => [...box(id).getVerticesData(VertexBuffer.ColorKind)!.slice(-4)];
+      const instanced = (sv.glass as unknown as Inside).panes.find((p) => p.index === 0)!;
+      expect((sv.glass as unknown as Inside).panes.length).toBe(1);
+      expect([box('rides').material, box('rides').hasVertexAlpha]).toEqual([glassMaterial(s), true]);
+      const seen: number[][] = [];
+      for (const light of [NOON, NIGHT]) {
+        [sky.intensity, sun.intensity, sun.diffuse] = [light[0], light[1], Color3.FromHexString(light[2])];
+        for (const health of [100, 60, 1]) {
+          sv.apply(new Map([0, 1, 2].map((i) => [i, [health, 0]] as const)) as never);
+          expect(corner('rides')).toEqual([...instanced.chunk.colors.slice(instanced.slot * 4, instanced.slot * 4 + 4)]);
+          expect(corner('brittle')).toEqual([1, 1, 1, 1]);
+          seen.push(corner('rides'));
+        }
+      }
+      expect(new Set(seen.map(String)).size).toBe(5);
+      sv.apply(new Map([[1, [0, 0]]]) as never);
+      expect(box('rides').isEnabled()).toBe(false);
+      sv.apply(new Map([[1, [100, 0]]]) as never);
+      expect([box('rides').isEnabled(), ...corner('rides')]).toEqual([true, 1, 1, 1, 1]);
     }
   });
 

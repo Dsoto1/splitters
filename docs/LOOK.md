@@ -309,6 +309,7 @@ to full detail at a sprint (`prop-fade-walk-fade.png`; with `E2E_FLASH_QUERY=&pe
   light of the hour (`dayLight`: the sky's and the sun's, night under the moon), on every quality: at night a pane
   cracked all over is up to 40 of 255 brighter than a whole one (it was up to 144), so in a dark wall it is still the
   lighter. No drawing, texture or pass more: the panes' own instance colours.
+  A glass block a mover carries, a box of its own, takes the same look on its corners (`glassBox`): one rule for all.
 - **Texture shimmer on phones** (`levelMipBias`, levelMerge.ts). A phone draws at 0.75 px per CSS pixel on a 2.5-3x
   screen, so each drawn pixel is shown 3-4 screen pixels wide; a speckled floor (terrazzo, gravel, carpet) whose
   specks are about a drawn pixel twinkles as you turn, mipmaps or not. The merged level's colour and normal lookups

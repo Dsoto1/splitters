@@ -83,8 +83,7 @@ import {
 } from '@tiletrigger/shared';
 import { BT_COLORS, createBombsiteModel, createFlagBase, createFlagModel, createHillModel, createSectorModel, createTargetModel } from './flagVisuals.ts';
 import { buildFence } from '../borderVisuals.ts';
-import { GLASS_ALPHA, GlassVisuals, glassLook, glassMaterial } from './glassVisuals.ts';
-import { hidesShading } from './shadingVeil.ts';
+import { GlassVisuals, glassBox, glassMaterial } from './glassVisuals.ts';
 import { WaterVisuals } from './waterVisuals.ts';
 import { rayBoxLocalHit, type LocalHit } from './blockHoles.ts';
 import { loadGraphicsQuality } from './atmosphere.ts';
@@ -1648,9 +1647,8 @@ export class ScenarioVisuals {
 
   /**
    * A glass block. In play the instanced glass draws it (GlassVisuals), unless
-   * a mover carries it; then, and in MapMaker, it is its own box in the shared
-   * glass material (its own tint if it has one), frosting as bulletproof glass
-   * cracks, gone when breakable glass shatters.
+   * a mover carries it; then, and in MapMaker, it is its own box, which looks and cracks
+   * as those do (glassBox), gone when breakable glass shatters.
    */
   private glassBlock(name: string, e: Extract<MapEntity, { kind: 'block' }>): Visual {
     const root = new TransformNode(name, this.scene);
@@ -1659,32 +1657,8 @@ export class ScenarioVisuals {
     const body = CreateBox(`${name}_body`, { width: w, height: h, depth: d }, this.scene);
     body.parent = root;
     body.position.y = h / 2;
-    body.material = glassMaterial(this.scene, e.tint ?? undefined);
-    let shown = 100;
-    return {
-      root,
-      update: (a) => {
-        if (a === shown) return;
-        shown = a;
-        body.setEnabled(a > 0);
-        const c = Math.max(0, Math.min(1, 1 - a / 100));
-        body.material = c > 0.05 ? this.frosted(e.tint ?? undefined, c) : glassMaterial(this.scene, e.tint ?? undefined);
-      },
-    };
-  }
-
-  /** Cracked glass, in four steps of frosting (shared per step and tint). */
-  private frosted(tint: string | undefined, c: number): Material {
-    const step = Math.min(4, Math.ceil(c * 4));
-    const key = `frost|${tint ?? ''}|${step}`;
-    let m = this.mats.get(key);
-    if (!m) {
-      m = hidesShading(glassMaterial(this.scene, tint).clone(`glassFrost_${tint ?? 'clear'}_${step}`) as StandardMaterial);
-      m.alpha = (0.1 + step * 0.12) * (GLASS_ALPHA / glassLook(this.scene).middle);
-      m.diffuseColor = m.diffuseColor.add(new Color3(0.08, 0.08, 0.08).scale(step));
-      this.mats.set(key, m);
-    }
-    return m;
+    const follow = glassBox(body, e.glass ?? 'breakable', e.tint ?? undefined);
+    return { root, update: (health) => follow(health) };
   }
 
   /** Water, lava, acid or swamp: a rippling surface over a tinted volume. */

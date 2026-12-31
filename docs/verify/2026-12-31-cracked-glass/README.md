@@ -46,3 +46,9 @@ How bright the pane is at night (0 to 255, before → now), and the wall round i
 - The light it follows is the sky's and the sun's, in steps of 2 %, so dusk moves it without a jump.
 - St. Jasper's panes are ordinary ones that shatter; the pane shown was made bulletproof for the picture.
 - At night a cracked pane is darker than the wall in the dorm, but still lighter than it at Whiteout (86 to 98 against 49 to 57). The whole pane is too (72 to 82), as there is snow behind it; cracking adds 14 to 20.
+
+## Glass blocks a mover carries
+
+![A still pane and one a mover carries](carried.jpg)
+
+Training Range, with a second bulletproof pane on a mover beside its own (no map has one yet). It had a rule of its own: half cracked it was all but solid white, at night too. Now it takes the same look from the same place (`glassBox`), as does every glass block drawn in MapMaker.
