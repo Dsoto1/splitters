@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CORE_BOT_PROFILES, DEFAULT_RULES, MIXED_SOLDIERS_MAX, TICK_RATE, WAVE_KINDS, hordeInWave, hordeToughness, initPhysics, loadMap, waveEnemies, waveToughness, zombieToughness, zombiesInWave, type MatchRules } from '../src/index.ts';
+import { CORE_BOT_PROFILES, DEFAULT_RULES, MIXED_SOLDIERS_MAX, PICKABLE_LOOKS, SOLDIER_LOOKS, TICK_RATE, WAVE_KINDS, hordeInWave, hordeToughness, initPhysics, loadMap, waveEnemies, waveLook, waveToughness, zombieToughness, zombiesInWave, type MatchRules } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
+import { lookHitbox } from '../src/sim/lookHitbox.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
@@ -58,6 +59,22 @@ describe('holdout', () => {
 
   it('soldiers beside `core.zombies` are the match Horde was, tick for tick', () => {
     expect(played({ ...ZOMBIES, enemies: 'soldiers' }, 30)).toEqual(played(DEFAULT_RULES['core.horde'], 30));
+  }, 120_000);
+
+  it('the soldiers of a wave wear characters of ours, and are hit as them; elsewhere they are the mannequins', () => {
+    const picks = new Set(PICKABLE_LOOKS.map((l) => l.id));
+    for (const [role, look] of Object.entries(SOLDIER_LOOKS)) {
+      expect(picks.has(look), look).toBe(true);
+      expect(waveLook({ ...ZOMBIES, enemies: 'soldiers' }, role as never)).toBe(look);
+      expect(waveLook(ZOMBIES, role as never)).toBeUndefined();
+      expect(waveLook(DEFAULT_RULES['core.coop'], role as never)).toBeUndefined();
+    }
+    expect((['zombie', 'trooper', 'heavy'] as const).map((r) => !!waveLook({ ...ZOMBIES, enemies: 'mixed' }, r))).toEqual([false, true, false]);
+    let seen = 0;
+    played({ ...ZOMBIES, enemies: 'soldiers' }, 14, (m) => {
+      for (const c of m.actors()) if (c.npc && ++seen) expect(c.hitbox).toBe(lookHitbox(SOLDIER_LOOKS[c.npc.role]).box);
+    });
+    expect(seen).toBeGreaterThan(0);
   }, 120_000);
 
   it('mixed in play: zombies and soldiers rise in one wave', () => {

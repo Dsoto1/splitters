@@ -138,7 +138,7 @@ import { IMPROMPTU_MIN_PLAYERS, SPAWN_DEATHS_KEPT, SpawnSides, leaderSpotSafe, s
 import { applyPortals, portalCarry, portalSegment } from './portals.ts';
 import { Encounters } from './encounters.ts';
 import { ZombieSurvival } from './zombies.ts';
-import { WAVE_KINDS, waveEnemies, waveToughness, type WaveEnemies } from './holdout.ts';
+import { WAVE_KINDS, waveEnemies, waveLook, waveToughness, type WaveEnemies } from './holdout.ts';
 import { roadHandling } from './road.ts';
 import { TrackDriver, type DrivenVehicle } from './trackDriver.ts';
 import { vehicleGuides, type Guide } from '../bots/guides.ts';
@@ -1953,7 +1953,7 @@ export class Match {
     const spec = NPC_ROLE_SPECS[role];
     const id = this.nextNpcId++;
     const def = getWeapon(spec.weapon);
-    const npcHit = npcHitbox(role, id);
+    const npcHit = npcHitbox(role, id, waveLook(this.rules, role));
     const c: Combatant = {
       ...this.blankCombatant(id, 'npc', spec.label),
       faction: e.faction,
