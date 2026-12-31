@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: a door that a button opened, changed to a Sensor door on a room tile's wall or on the door's own card, now opens by itself and the button lets go of it; before, the button's rule stayed.
 - Matches with bots on maps with many doors and windows, such as St. Jasper's, take about a tenth less computing.
 - Doors: at a door told to shut that somebody in the doorway holds open, the prompt says Keep open, which is what the next press does.
 - Phones and tablets: the hints in a match name the button on the screen (USE, Jump, Throw) while you play by touch; a tablet's keyboard or controller gets its own keys back as soon as you use it.
