@@ -50,10 +50,14 @@ import {
   wallGhostBoxes,
   wellAt,
   stairCommand,
+  porchStepsCommand,
+  porchStepsOutCommand,
+  roofAccessCommand,
   stairOptionKinds,
   wallCommand,
   type BayRect,
   type BuildPart,
+  type BuildingStair,
   type EditCommand,
   type EraseTarget,
   type MapDocument,
@@ -280,7 +284,27 @@ export class BuildTool {
       }
       case 'stair': {
         const inPlace = this.app.inPlace ?? undefined;
-        const left = this.stairLeft && stairOptionKinds(t.stair).turn;
+        if (t.stair === 'porch') {
+          // Steps from the ground up to the door under the pointer (named from the building's own bay, as an opening is).
+          const at = ownEdge(doc, edge, level, lib);
+          const key = `porch|${level}|${at.bay}:${at.side}|${this.app.history.revision}`;
+          const make = (d: MapDocument) => porchStepsCommand(d, at, level, lib);
+          const result = this.cached(key, () => make(doc));
+          const high = 'error' in result ? null : (result as unknown as { height: number }).height;
+          return { key, label: 'Porch steps', result, make, at: { edge: at }, lines: [`${SIDE_NAMES[at.side]} side · ${levelName(level)}${high ? ` · a flight ${high} m high, down to the ground before it` : ''}`, 'A small structure of its own: it stays where it is when the building is moved', 'Click to build · Shift+click takes them out'] };
+        }
+        if (t.stair === 'roof') {
+          const bay = mapBayAt(p.x, p.z);
+          const key = `roofaccess|${level}|${bay}|${this.stairDir ?? ''}|${this.app.history.revision}|${inPlace}`;
+          const towards = this.stairDir;
+          const make = (d: MapDocument) => roofAccessCommand(d, bay[0], bay[1], level, towards, lib, { inPlace });
+          const result = this.cached(key, () => make(doc));
+          const done = 'error' in result ? null : (result as unknown as { dir: Side; stair: BuildingStair['kind']; blocked?: boolean });
+          const stuck = done?.blocked ? ['⚠ Nothing behind its first step to step on from (a wall, or the building’s edge): turn it (R) or start it a bay further in'] : [];
+          return { key, label: 'Roof access', result, make, at: { bay }, lines: [`${done ? `${STAIR_KIND_LABELS[done.stair]} climbs ${SIDE_NAMES[done.dir].toLowerCase()}` : 'A stair'} from ${levelName(level)} to the flat roof`, 'Its opening is walled and roofed, with a door onto the roof', ...stuck, 'Click to build · R turns it'] };
+        }
+        const kind = t.stair;
+        const left = this.stairLeft && stairOptionKinds(kind).turn;
         // (A ladder pressed and dragged up: it stays in the bay pressed, and climbs a storey more for every step up.)
         const ladder = t.stair === 'ladder';
         const bay = ladder && this.drag ? this.drag.bay : mapBayAt(p.x, p.z);
@@ -288,7 +312,7 @@ export class BuildTool {
         const where = `${levelName(level)} · bay ${bayName(this.app.doc, bay[0], bay[1]) ?? `${bay[0]}, ${bay[1]} (outside the map)`}`;
         const key = `stair|${level}|${bay}|${t.stair}|${this.stairDir ?? ''}|${left}|${this.app.history.revision}|${inPlace}|${rise}`;
         const towards = this.stairDir;
-        const make = (d: MapDocument) => stairCommand(d, bay[0], bay[1], level, t.stair, towards, lib, { inPlace, options: left ? { turn: 'left' } : undefined, storeys: rise });
+        const make = (d: MapDocument) => stairCommand(d, bay[0], bay[1], level, kind, towards, lib, { inPlace, options: left ? { turn: 'left' } : undefined, storeys: rise });
         const result = this.cached(key, () => make(doc));
         const done = 'error' in result ? null : (result as unknown as { dir: Side; landing: 'new' | 'joins'; free?: boolean; blocked?: boolean });
         // Its first step against a wall or the building's edge: said before the click, not only in the building's checks.
@@ -375,6 +399,12 @@ export class BuildTool {
         return { key, label: name, result, make, at: { corner: [X, Y], bay }, lines: [`Bay corner ${X}, ${Y} · ${levelName(level)}`, ...(what ? [what] : []), 'Click to put it · Shift+click takes a post out'] };
       }
       case 'erase': {
+        if (this.eraseAs === 'stair' && t.stair === 'porch') {
+          const at = ownEdge(doc, edge, level, lib);
+          const key = `porchout|${level}|${at.bay}:${at.side}|${this.app.history.revision}`;
+          const make = (d: MapDocument) => porchStepsOutCommand(d, at, lib);
+          return { key, label: 'Erase: Porch steps', result: this.cached(key, () => make(doc)), make, at: { edge: at }, lines: ['Takes the steps out'] };
+        }
         const target = this.eraseTarget(bay, e, this.eraseAs);
         const key = `erase|${level}|${JSON.stringify(target)}|${this.app.history.revision}`;
         const make = (d: MapDocument) => eraseCommand(d, target, level, lib);
@@ -640,7 +670,7 @@ export class BuildTool {
   /** (v67) M with an L, U or spiral stair in hand: the other hand. False when no such stair is in hand (M mirrors the selection). */
   mirror(): boolean {
     const t = this.tool;
-    if (!t || t.part !== 'stair' || !stairOptionKinds(t.stair).turn) return false;
+    if (!t || t.part !== 'stair' || t.stair === 'roof' || t.stair === 'porch' || !stairOptionKinds(t.stair).turn) return false;
     this.stairLeft = !this.stairLeft;
     this.app.toast(`Stair turns ${this.stairLeft ? 'left' : 'right'}`);
     this.update();
@@ -659,6 +689,8 @@ export class BuildTool {
       this.app.hover.updateHover();
       return;
     }
+    // (Porch steps climb to their door: nothing to turn.)
+    if (t.stair === 'porch') return;
     const r = this.action?.result;
     const now: Side = this.stairDir ?? (r && !('error' in r) ? (r as unknown as { dir: Side }).dir : 'N');
     this.stairDir = SIDES[(SIDES.indexOf(now) + 1) % 4]!;
