@@ -87,6 +87,18 @@ describe("a vehicle's blast", () => {
     expect((trail.shaderPath as { fragment: string }).fragment).toBe('gv_smoke_trail_soft');
   });
 
+  it('and so do the embers of every other blast, in no more pieces', () => {
+    const effects = new Map(['grenade', 'rocket', 'orb', 'disc', 'barrel', 'trap', 'air'].map((k) => [k, explosionFor(undefined, k, () => undefined)] as const));
+    for (const [kind, fx] of effects) {
+      const { vfx } = world();
+      blast(vfx, fx);
+      const p = (vfx as unknown as { playing: { emitters: Map<string, { sub?: { emitter: unknown } }>; started: Set<string> }[] }).playing[0]!;
+      expect(p.emitters.has('BitsTrail'), kind).toBe(true);
+      expect(p.emitters.get('Bits')!.sub?.emitter, kind).toBe(p.emitters.get('BitsTrail'));
+      expect(p.started.has('BitsTrail'), kind).toBe(false);
+    }
+  });
+
   it('has no plain glowing balls over it, and has them where the pack does not play', () => {
     // They hid the fire behind flat white and yellow: 30 % of the screen nearly white from 5 m away on Medium.
     const balls = (played: boolean) => {

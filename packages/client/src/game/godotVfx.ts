@@ -3156,11 +3156,11 @@ export class GodotVfx {
       return stretch !== 1 ? m.multiply(Matrix.Scaling(1, stretch, 1)) : m;
     };
     // Sub-emitter targets first, so their parents can find them.
-    // (The packs' data has a node's path as {'@NodePath': [path]}, which was never read: every blast's embers fly without
-    // the smoke they should trail, and it stands on the blast's own spot as a grey clump. Read for a ball of fire only, so
-    // far: it changes how each of the others looks.)
+    // (The packs' data has a node's path as {'@NodePath': [path]}. Unread, a blast's embers fly without the smoke they
+    // should trail, and it stands on the blast's own spot as a grey clump.)
+    const linked = !!opts.colors?.fireball || perfOn('embertrail');
     const subOf = (n: Json): string | null => {
-      const path = typeof n.sub_emitter === 'string' ? n.sub_emitter : opts.colors?.fireball ? (n.sub_emitter as { '@NodePath'?: string[] } | undefined)?.['@NodePath']?.[0] : undefined;
+      const path = typeof n.sub_emitter === 'string' ? n.sub_emitter : linked ? (n.sub_emitter as { '@NodePath'?: string[] } | undefined)?.['@NodePath']?.[0] : undefined;
       return path ? path.replace(/^\.\.\//, '') : null;
     };
     const subTargets = new Set(fx.nodes.map(subOf).filter((s): s is string => !!s));
