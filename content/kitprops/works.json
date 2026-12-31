@@ -1,0 +1,364 @@
+{
+  "$comment": "Yards, workshops and villages (tools/content/kit/workyard.mjs; 2026-12-31): five pieces drawn here to follow bought models of the same size (docs/PROP_QUALITY.md). Each collides as the old one did, so its boxes are the old model's own.",
+  "type": "works",
+  "props": [
+    {
+      "id": "kit.works.cargo_case",
+      "displayName": "Air Cargo Case",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a pressed case for air freight, cast corners, fluted walls with a painted band, a double door with lock rods in each end. It collides as its box, the bought Sci-Fi Cargo Crate's."
+      },
+      "size": [1.758, 1.2, 1.282],
+      "surface": "metal_as_thin_wood",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "cargocase"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 45
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "slate",
+          "seed": 912001,
+          "look": {
+            "paint": "#64798a",
+            "trim": "#c8641f",
+            "iron": "#3a4046",
+            "steel": "#8d9498",
+            "rust": "0.12"
+          }
+        },
+        {
+          "index": 1,
+          "name": "white",
+          "seed": 912002,
+          "look": {
+            "paint": "#b9bdb8",
+            "trim": "#2f5f93",
+            "iron": "#5a6167",
+            "steel": "#8d9498",
+            "rust": "0.12"
+          }
+        },
+        {
+          "index": 2,
+          "name": "olive",
+          "seed": 912003,
+          "look": {
+            "paint": "#5c6245",
+            "trim": "#c9b98a",
+            "iron": "#3b3f34",
+            "steel": "#8d9498",
+            "rust": "0.12"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.works.control_cabinet",
+      "displayName": "Switch Cabinet",
+      "category": "Industrial",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: gauges, lamps, knobs, a stop button and a main switch on a door towards +z, louvres in both sides. It collides as its box, the bought Control Cabinet's."
+      },
+      "size": [1.11, 1.4, 0.765],
+      "surface": "sheet_metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "switchcabinet"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 16
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "green",
+          "seed": 912011,
+          "look": {
+            "paint": "#5f7a72",
+            "trim": "#7d978c",
+            "iron": "#33383c",
+            "steel": "#a3a8a8",
+            "rust": "0.1"
+          }
+        },
+        {
+          "index": 1,
+          "name": "grey",
+          "seed": 912012,
+          "look": {
+            "paint": "#74797b",
+            "trim": "#8f9493",
+            "iron": "#33383c",
+            "steel": "#a3a8a8",
+            "rust": "0.1"
+          }
+        },
+        {
+          "index": 2,
+          "name": "blue",
+          "seed": 912013,
+          "look": {
+            "paint": "#38597a",
+            "trim": "#4d7090",
+            "iron": "#33383c",
+            "steel": "#a3a8a8",
+            "rust": "0.1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.works.smith_bench",
+      "displayName": "Smith's Bench",
+      "category": "Medieval Village",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a splayed oak bench strapped with iron, an anvil, a vice, hammers and tongs on hooks. It collides as the bought Smithy Workbench did."
+      },
+      "size": [1.756, 1.3, 1.123],
+      "surface": "planks_as_concrete",
+      "detail": "wood",
+      "generator": {
+        "kind": "smithbench",
+        "boxes": [
+          [0.5, 0, -0.5, 0.8, 0.961, -0.1],
+          [-0.8, 0, -0.498, -0.5, 0.978, -0.1],
+          [-0.689, 0, 0.402, -0.554, 0.05, 0.561],
+          [0.5, 0.001, 0.1, 0.8, 1, 0.4],
+          [-0.8, 0.001, 0.1, -0.5, 0.961, 0.5],
+          [0.5, 0.001, 0.4, 0.72, 0.3, 0.503],
+          [-0.721, 0.2, -0.439, 0.5, 0.4, -0.3],
+          [-0.7, 0.2, -0.439, -0.5, 0.4, 0.444],
+          [0.5, 0.2, -0.1, 0.7, 0.4, 0.444],
+          [-0.723, 0.2, 0.3, 0.5, 0.4, 0.444],
+          [0.5, 0.5, -0.2, 0.878, 1.019, 0.2],
+          [-0.878, 0.5, -0.2, -0.5, 1.018, 0.3],
+          [-0.6, 0.7, -0.561, -0.4, 0.983, 0.561],
+          [0.4, 0.7, -0.561, 0.7, 1, 0.561],
+          [-0.878, 0.8, -0.5, 0.878, 1, 0.5],
+          [-0.166, 1, -0.144, 0.595, 1.1, 0.257],
+          [-0.406, 1.1, -0.083, 0.434, 1.3, 0.083]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 18
+        },
+        {
+          "distance": 42
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "oak",
+          "seed": 912021,
+          "look": {
+            "wood": "#8a6238",
+            "dark": "#4a3320",
+            "iron": "#4a4c50",
+            "steel": "#8b8f94",
+            "rust": "0.12"
+          }
+        },
+        {
+          "index": 1,
+          "name": "dark",
+          "seed": 912022,
+          "look": {
+            "wood": "#5f4630",
+            "dark": "#2f2118",
+            "iron": "#4a4c50",
+            "steel": "#8b8f94",
+            "rust": "0.12"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.works.jerrycan",
+      "displayName": "Jerrycan",
+      "category": "Industrial",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: two pressed shells, three grips, a cap on a lever. It collides as its box, the bought Fuel Can's."
+      },
+      "size": [0.38, 0.45, 0.193],
+      "surface": "metal_as_concrete",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "jerrycan"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 9
+        },
+        {
+          "distance": 22
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "red",
+          "seed": 912031,
+          "look": {
+            "paint": "#a82a20",
+            "iron": "#2c2f32",
+            "steel": "#9a9d9f",
+            "rust": "0.12"
+          }
+        },
+        {
+          "index": 1,
+          "name": "olive",
+          "seed": 912032,
+          "look": {
+            "paint": "#59603f",
+            "iron": "#2c2f32",
+            "steel": "#9a9d9f",
+            "rust": "0.12"
+          }
+        },
+        {
+          "index": 2,
+          "name": "sand",
+          "seed": 912033,
+          "look": {
+            "paint": "#b09a6b",
+            "iron": "#2c2f32",
+            "steel": "#9a9d9f",
+            "rust": "0.12"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.works.tiled_well",
+      "displayName": "Village Well",
+      "category": "Medieval Village",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a ring of cut stone, a windlass between two posts, a roof of round clay tiles, a bucket beside it. It collides as the bought Tiled Well did."
+      },
+      "size": [2.116, 2.3, 1.795],
+      "surface": "stone",
+      "detail": "stone",
+      "generator": {
+        "kind": "tiledwell",
+        "boxes": [
+          [-0.2, 0, -0.897, 0.6, 0.2, 0.858],
+          [-0.5, 0, -0.8, 0.9, 0.2, 0.8],
+          [-0.642, 0, -0.6, 1.058, 0.2, 0.5],
+          [0.4, 0.001, 0.7, 0.883, 0.6, 0.897],
+          [-0.5, 0.1, 0.3, 0.9, 0.779, 0.7],
+          [-0.2, 0.2, -0.8, 0.7, 0.775, -0.5],
+          [-0.387, 0.2, -0.7, 0.809, 0.775, -0.5],
+          [-0.499, 0.2, -0.5, 0.916, 0.789, -0.3],
+          [-0.5, 0.2, -0.5, -0.2, 0.8, 0.5],
+          [0.6, 0.2, -0.4, 0.9, 0.8, 0.7],
+          [0.604, 0.2, -0.3, 0.973, 0.8, 0.3],
+          [-0.6, 0.2, -0.2, -0.3, 2.293, 0.2],
+          [-0.1, 0.2, 0.3, 0.8, 0.779, 0.8],
+          [0.7, 0.3, -0.2, 1, 2.298, 0.1],
+          [0, 0.5, -0.822, 0.4, 0.775, -0.505],
+          [-0.562, 0.5, -0.3, -0.172, 0.8, 0.3],
+          [-1.058, 0.86, -0.061, -0.756, 1, 0.047],
+          [-0.85, 1, -0.179, 0.7, 1.4, 0.142],
+          [0.7, 1.3, -0.4, 0.9, 1.7, 0.3],
+          [-0.5, 1.3, -0.4, -0.4, 2, 0.4],
+          [-0.628, 1.53, -0.751, -0.4, 1.8, -0.3],
+          [-0.626, 1.536, 0.3, 0.984, 2, 0.4],
+          [-0.628, 1.544, -0.751, 0.987, 1.7, -0.6],
+          [-0.628, 1.544, 0.5, -0.4, 1.84, 0.741],
+          [0.8, 1.544, 0.6, 0.987, 1.758, 0.746],
+          [-0.628, 1.544, 0.6, 0.8, 1.7, 0.7],
+          [-0.628, 1.6, -0.7, 0.987, 1.9, -0.2],
+          [-0.626, 1.6, -0.4, 0.1, 2, -0.3],
+          [-0.628, 1.603, 0.4, 0.987, 1.9, 0.6],
+          [0.8, 1.8, -0.55, 1, 2.1, 0.546],
+          [-0.628, 1.864, 0.2, 0.987, 2.09, 0.3],
+          [-0.666, 1.9, -0.427, -0.5, 2.1, 0.427],
+          [-0.666, 1.9, -0.4, 0.8, 2.1, 0.3],
+          [-0.68, 1.9, -0.2, 1.039, 2.3, 0.2]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 24
+        },
+        {
+          "distance": 60
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "clay",
+          "seed": 912041,
+          "look": {
+            "stone": "#b5a88d",
+            "shade": "#7d7058",
+            "moss": "#5e6b3c",
+            "wood": "#7d5a36",
+            "dark": "#45301d",
+            "clay": "#b5573a",
+            "ember": "#7a3427",
+            "iron": "#3f4245",
+            "rope": "#b09a6c",
+            "water": "#16211f"
+          }
+        },
+        {
+          "index": 1,
+          "name": "mossy",
+          "seed": 912042,
+          "look": {
+            "stone": "#8b8b80",
+            "shade": "#585b50",
+            "moss": "#5e6b3c",
+            "wood": "#6b5138",
+            "dark": "#45301d",
+            "clay": "#8a5a45",
+            "ember": "#4f3a33",
+            "iron": "#3f4245",
+            "rope": "#b09a6c",
+            "water": "#16211f"
+          }
+        }
+      ]
+    }
+  ]
+}
