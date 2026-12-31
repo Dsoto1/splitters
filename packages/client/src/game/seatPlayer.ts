@@ -21,6 +21,7 @@ import { PingBoard } from './pings.ts';
 import { ChatBox } from './chatBox.ts';
 import { chatHears } from '@tiletrigger/shared/chat';
 import { SquadHud, type SquadMate } from './squadHud.ts';
+import { clawed } from './claws.ts';
 import type { ModeHud } from './modeHud.ts';
 import { loadFirstPersonMode } from './graphicsSettings.ts';
 import type { EndReason } from './careerTally.ts';
@@ -1017,7 +1018,9 @@ export class SeatPlayer {
     input.swapTriggers = !input.pairTrigger && !!local.weapon?.alt?.first && !local.seatGun;
     input.breathScope = !!local.weapon && (!!local.weapon.view.zoomFov || !!eyepieceOf(local.weapon, opticFor(local.weapon, this.slot)));
 
-    view.setViewmodel(weapon);
+    const claws = clawed(host.rules(), hud.team(this.slot)?.id, this.look);
+    view.setViewmodel(weapon, claws);
+    hud.clawed = claws;
     view.refreshOptics();
     const pairSpec = weapon && local.paired ? akimboOf(weapon) : null;
     const [turn1, turn2] = pairSpec ? local.pairReloading() : [true, false];

@@ -357,6 +357,7 @@ import { FLOOR_RATIO, FloorWatch } from './floorScale.ts';
 import { bothGunsFired, gunPan, reloadDipAmount, shotGun } from './pairView.ts';
 import { VehicleCamera } from './vehicleCamera.ts';
 import { rideCast, rideFrame, seatHands, vehicleBars } from './rideSeat.ts';
+import { clawed } from './claws.ts';
 import { defeatLine, matchGoal } from './matchGoal.ts';
 import { TAB_SLOWING_TEXT, TabToll } from './tabToll.ts';
 import { CardStay, KILL_CAM_SECONDS, SpectatorCam, followable, freeCamBounds, spectateRule, watchHint, type CameraPose, type FreeBounds, type SpectateRule } from './spectatorCam.ts';
@@ -4488,7 +4489,7 @@ export class GameSession {
     // The zombies' six characters, loaded before the first wave: a zombie whose model was still on its way was a
     // capsule, and one shot in that state dropped like a box (owner, 2026-11-12).
     const waves = waveEnemies(rules);
-    const zombies = waves === 'zombies' || waves === 'mixed' || map.entities.some((e) => e.kind === 'encounter' && (e.roster?.zombie ?? 0) > 0);
+    const zombies = waves === 'zombies' || waves === 'mixed' || turnedOn(rules) || map.entities.some((e) => e.kind === 'encounter' && (e.roster?.zombie ?? 0) > 0);
     if (zombies) for (const look of ZOMBIE_LOOKS) jobs.push(this.view.characters.preload({ look }));
     // Soldiers in the waves likewise (sim/holdout.ts; none in any other match).
     const soldiers = NPC_ROLES.filter((role) => waveLook(rules, role));
@@ -5278,6 +5279,11 @@ export class GameSession {
       for (const [slot, cl] of this.classOf) if (slot !== self && cl === i && (!mine || this.hud.team(slot)?.id === mine)) n++;
       return n >= limit;
     });
+  }
+
+  /** Has this player turned (claws.ts)? */
+  private clawed(slot: number): boolean {
+    return clawed(this.rules, this.hud.team(slot)?.id, this.looks.get(slot));
   }
 
   private npcLook(id: number): { color: string; scale: number; size: number; label: string; creature?: CreatureModel; zombie?: boolean; look?: string } | undefined {
@@ -6270,7 +6276,7 @@ export class GameSession {
         this.aimState = aimState;
         this.input.cancelAim();
       }
-      this.view.setViewmodel(weapon);
+      this.view.setViewmodel(weapon, (this.hud.clawed = this.clawed(this.slot)));
       // A gun built with an optic you have since changed in your loadout is built again (a version check, cheap).
       this.view.refreshOptics();
       // Guns no longer carried free their first-person copies (and a held copy's video memory).
@@ -6492,7 +6498,8 @@ export class GameSession {
         const role = npcLookRole(this.looks.get(id));
         if (role && NPC_ROLE_SPECS[role].creature && isCreature(role)) return { creature: role, armed: true };
         const size = this.sizeOf(id);
-        return size === 1 ? { look: this.looks.get(id) } : { look: this.looks.get(id), size };
+        const bare = this.clawed(id) ? { bare: true } : {};
+        return size === 1 ? { look: this.looks.get(id), ...bare } : { look: this.looks.get(id), size, ...bare };
       },
       this.phase === 'intermission',
       (id) => {

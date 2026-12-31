@@ -234,6 +234,7 @@ import { createPropNode, propLoaded, spawnStructures } from './propVisuals.ts';
 import { nearSpawn, type SpawnGate, type Structure } from './spawnView.ts';
 import { CityVisuals } from './cityVisuals.ts';
 import { SkyEffects } from './skyEffects.ts';
+import { OwnClaws } from './claws.ts';
 import { cloudReady, dressNewMaterials } from './cloudShadows.ts';
 import { WeatherVisuals } from '../weatherVisuals.ts';
 import { DayCycleView, dayCycleChange, type DayCycleParts } from './dayCycleView.ts';
@@ -845,6 +846,9 @@ interface KeptViewmodel extends ViewmodelSize {
  */
 class SeatView {
   viewmodel: TransformNode | undefined;
+  /** Turned (claws.ts): this seat's player has claws where others have their knife. */
+  clawed = false;
+  readonly claws = new OwnClaws();
   viewWeapon: string | undefined;
   /** Your own character's arms in first person, gripping the viewmodel. */
   fpArms: { look: string; anim: CharacterAnimator | null; root: TransformNode } | undefined;
@@ -2377,6 +2381,7 @@ export class GameView {
       seat.flashRig.dispose();
       seat.flashRig2?.dispose();
       seat.swarmHeld.dispose();
+      seat.claws.dispose();
       // (The star flashes' own materials: a mesh leaves its material behind. Their picture is everybody's and stays.)
       for (const flash of [seat.flash, seat.flash2]) flash?.material?.dispose(false, false);
       // (Its gun, arms, shield and flashes hang from its camera and go with it.)
@@ -4469,7 +4474,8 @@ export class GameView {
     return hold;
   }
 
-  setViewmodel(def: WeaponDefinition | undefined): void {
+  setViewmodel(def: WeaponDefinition | undefined, clawed = false): void {
+    this.seat.clawed = clawed;
     if (def?.id === this.viewWeapon) return;
     this.swingAt = null;
     this.viewWeapon = def?.id;
@@ -5390,6 +5396,7 @@ export class GameView {
     // A shield in hand is on your left arm (the shield arm, below): the right hand's slot is empty.
     const free = !!def?.offhand;
     this.viewRoot.setEnabled(!o.hidden && !!def && !free);
+    this.seat.claws.update(this.scene, this.viewWeapon, this.viewmodel, this.seat.clawed);
     this.viewHidden = o.hidden || !def;
     // The second gun of a pair: up while the pair is in hand (not while a throwable is), away otherwise.
     const pair = def && o.pair && !this.throwHold?.node ? o.pair : null;
@@ -6732,7 +6739,7 @@ export class GameView {
     const mat = solid(this.scene, `avatar_${slot}_mat`, spec.npc?.color ?? this.sideColorOf?.(slot) ?? slotColor(slot));
     placeholder.material = mat;
     placeholder.isPickable = false;
-    const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, spec, standAt: performance.now(), vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie ? { unarmed: true } : {}) };
+    const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, spec, standAt: performance.now(), vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie || spec.bare ? { unarmed: true } : {}) };
     // (A file that didn't come: the body is made again a while later, as long as it is wanted. retryLoad.ts madeLater.)
     const wanted = () => !a.retired && !root.isDisposed();
     const { creature } = spec;

@@ -2,7 +2,7 @@ import type { Vec3 } from '../../math.ts';
 import type { ModeSnapshot } from '../../protocol.ts';
 import { classStats } from '../characterStats.ts';
 import { PLAYER, TICK_RATE } from '../constants.ts';
-import { chargeIntoMelee, zombieLook } from '../creatures.ts';
+import { ZOMBIE_LOOKS, chargeIntoMelee } from '../creatures.ts';
 import type { Combatant } from '../match.ts';
 import type { PlayerInput } from '../movement.ts';
 import { TURNED_SIDES } from '../npc.ts';
@@ -32,6 +32,9 @@ const TURNED_MOST = 64;
 export const TURNED_BODY = { health: 100, speed: 1.05, melee: 0.6 } as const;
 /** Their claws, by weapon: a knife's reach. */
 export const TURNED_CLAWS = 'core.knife';
+
+/** The zombies' characters a player may turn into: those whose hands are fit to be seen from their own eyes (two have them up their sleeves). */
+export const TURNED_LOOKS: readonly string[] = ZOMBIE_LOOKS.filter((l) => l !== 'core.groaner' && l !== 'core.shambler');
 
 /** What the mode needs of the match besides ModeHost: raising zombies on the turned side, and changing a player's side. */
 export interface TurnedHost extends RiseHost {
@@ -135,7 +138,7 @@ export class TurnedMode implements ModeLogic {
 
   /** The body a turned player wears: one of the zombies' own characters. */
   lookFor(c: Combatant): string {
-    return zombieLook(c.slot);
+    return TURNED_LOOKS[c.slot % TURNED_LOOKS.length]!;
   }
 
   onSpawn(c: Combatant): void {

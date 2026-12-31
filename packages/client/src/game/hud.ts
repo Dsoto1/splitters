@@ -1042,7 +1042,7 @@ export class Hud {
     const altLeft = alive && altDef?.ammo === 'own' && !barrel && !altDef.first ? String(owned.get(held)?.[2] ?? 0) : '';
     if ((this.altEl.dataset.left ?? '') !== altLeft) this.altEl.dataset.left = altLeft;
     const ammo = owned.get(held);
-    this.nameWeapon(alive && def ? def.displayName : '');
+    this.nameWeapon(alive && def ? (this.clawed ? 'Claws' : def.displayName) : '');
     setText(this.ammoReserve, alive && def && ammo && (def.magazine > 0 || barrel) ? String(ammo[1]) : '');
     if (!alive || !def || !ammo) setText(this.ammoCount, '');
     else if (barrel) setText(this.ammoCount, String(ammo[2]));
@@ -1428,6 +1428,8 @@ export class Hud {
 
   /** Shown while you are dead ("Respawning…", or "Next round" in Elimination). */
   waitLabel = 'Respawning…';
+  /** You have turned (claws.ts): the weapon in hand is your claws. */
+  clawed = false;
   /** The banner when the players lose together (matchGoal.ts defeatLine). */
   defeatLabel = 'Mission failed';
 
