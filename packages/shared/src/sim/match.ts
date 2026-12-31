@@ -126,6 +126,7 @@ import { KothMode, onHill } from './modes/koth.ts';
 import { LastManMode } from './modes/lastMan.ts';
 import { teamHome, type BotTripSpec } from './modes/types.ts';
 import { findCorridors, type Trip } from '../nav/corridors.ts';
+import { Squares } from './squares.ts';
 import { Scenario, teamAllows } from './scenario.ts';
 import { blockOBox, oboxAabb } from './scenarioDefs.ts';
 import { wishOf } from './barrels.ts';
@@ -1087,7 +1088,7 @@ export class Match {
   private zones: Zone[] = [];
   private readonly pads: JumpPad[];
   /** Foliage to hide in (bushes, ferns, tall crops): footprint centre, radius, base and top. */
-  private readonly hides: { x: number; z: number; r: number; y0: number; y1: number }[] = [];
+  private readonly hides = new Squares<{ x: number; z: number; r: number; y0: number; y1: number }>();
   /** The tick each actor last fired (giving away where they hide). */
   private readonly lastShot = new Map<number, number>();
   private readonly ladders: Ladder[];
@@ -1328,12 +1329,12 @@ export class Match {
       // Environment species carry their own concealment cylinder (content/environment.ts); props read their size.
       const env = getEnvSpecies(e.model);
       if (env) {
-        if (env.conceals) this.hides.push({ x: e.position[0], z: e.position[2], r: env.conceals.radius * e.scale, y0: e.position[1] - 0.3, y1: e.position[1] + env.conceals.height * e.scale });
+        if (env.conceals) this.hide({ x: e.position[0], z: e.position[2], r: env.conceals.radius * e.scale, y0: e.position[1] - 0.3, y1: e.position[1] + env.conceals.height * e.scale });
         continue;
       }
       const def = getProp(e.model);
       if (!def?.conceals) continue;
-      this.hides.push({ x: e.position[0], z: e.position[2], r: (Math.min(def.size[0], def.size[2]) * e.scale) / 2, y0: e.position[1] - 0.3, y1: e.position[1] + def.size[1] * e.scale });
+      this.hide({ x: e.position[0], z: e.position[2], r: (Math.min(def.size[0], def.size[2]) * e.scale) / 2, y0: e.position[1] - 0.3, y1: e.position[1] + def.size[1] * e.scale });
     }
     map.entities.forEach((e, index) => {
       if (e.kind !== 'mount') return;
@@ -3498,6 +3499,11 @@ export class Match {
     return 'far';
   }
 
+  /** Foliage one can hide in. */
+  private hide(h: { x: number; z: number; r: number; y0: number; y1: number }): void {
+    this.hides.add(h, h.x, h.z, h.r);
+  }
+
   /**
    * Hidden in foliage: inside a bush (or fern, or tall crop) whose top is above
    * your eyes (crouch or lie down in the small ones), and not given away by
@@ -3508,12 +3514,14 @@ export class Match {
     if (c.alive && this.classes?.cloaked(c)) return true;
     // Phantom: as hidden, until firing gives them away for a moment.
     if (this.phantomHidden(c)) return true;
-    if (!this.hides.length || c.mount || !c.alive) return false;
+    if (c.mount || !c.alive) return false;
+    const p = c.move.pos;
+    const by = this.hides.near(p.x, p.z);
+    if (!by) return false;
     const fired = this.lastShot.get(c.slot);
     if (fired !== undefined && this.tick - fired < 2 * TICK_RATE) return false;
-    const p = c.move.pos;
     const eye = p.y + eyeHeightOf(c.move);
-    return this.hides.some((h) => p.y >= h.y0 && eye <= h.y1 + 0.15 && hypot(p.x - h.x, p.z - h.z) < h.r);
+    return by.some((h) => p.y >= h.y0 && eye <= h.y1 + 0.15 && hypot(p.x - h.x, p.z - h.z) < h.r);
   }
 
   private runBots(): void {
