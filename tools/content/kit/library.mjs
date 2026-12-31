@@ -96,6 +96,19 @@ function pyramidBoxes(A, fin, fup, top, W, zc = 0, back = false, oh = 0.7) {
 // ---------------------------------------------------------------- the faceted spire
 
 /**
+ * What of a spire's face (on side `s`) stands over the ridge roof running in under it (`under`: { rise, half }), 2 cm into that roof. The
+ * ridge roof's line goes from its ridge to the flare's top and from there down to the eave. (Cut along one line from ridge to eave, a wedge
+ * 8 cm high stood open beside the flare: one saw the panels inside.)
+ */
+function overRidge(face, s, under, [fin, fup]) {
+  const K = under.half - fin;
+  const line = (x) => (x < K ? fup + (under.rise - fup) * (1 - x / K) : (fup * (under.half - x)) / fin) - 0.02;
+  return [clip(face, (p) => K - s * p[0]), clip(face, (p) => s * p[0] - K)]
+    .map((part) => (part.length ? clip(part, (p) => p[1] - line(s * p[0])) : []))
+    .filter((part) => part.length);
+}
+
+/**
  * A faceted spire: a steep pyramid of `sides` flat faces (default 8) over a many-sided tower or a hall's faceted end,
  * shingled in courses, its eave flared out (`flare`: [how far in the steep slope starts, how far up]) and a small
  * metal cap on the point (`cap`, m). It fills its bounds: a flat of the eave on each of ±x and ±z (w = d, across the
@@ -140,8 +153,7 @@ export function facetRoofMesh(seed, size, g, look, level) {
     for (const s of [-1, 1]) {
       const side = clip(back, (p) => s * p[0]);
       if (!side.length) continue;
-      const over = clip(side, (p) => p[1] - under.rise * (1 - (s * p[0]) / under.half) - 0.02);
-      if (over.length) poly(m, over, want, colour);
+      for (const over of overRidge(side, s, under, [fin, fup])) poly(m, over, want, colour);
     }
   };
   // The steep slope's apothem at height y (from the flare's top to the point).
@@ -456,8 +468,7 @@ export function roundRoofMesh(seed, size, g, look, level) {
     for (const s of [-1, 1]) {
       const side = clip(back, (p) => s * p[0]);
       if (!side.length) continue;
-      const over = clip(side, (p) => p[1] - under.rise * (1 - (s * p[0]) / under.half) - 0.02);
-      if (over.length) poly(m, over, want, colour);
+      for (const over of overRidge(side, s, under, [fin, fup])) poly(m, over, want, colour);
     }
   };
   const kick = A - fin;
@@ -521,8 +532,19 @@ export function roundRoofMesh(seed, size, g, look, level) {
   if (under || half) for (const s of [-1, 1]) for (const dir of half ? [1] : [-1, 1]) {
     // (A hip end's, 4 mm inside its +z face, facing the bay it meets.)
     const z = half ? zc - 0.004 : zc + dir * 0.004;
-    poly(m, [[s * (kick - 0.45), 0.002, z], [s * A, 0.002, z], [s * kick, fup, z], [s * (kick - 0.45), fup + 0.3, z]], [0, 0, half ? 1 : dir], scale3(rafter, 1.1));
+    const board = [[s * (kick - 0.45), 0.002, z], [s * A, 0.002, z], [s * kick, fup, z], [s * (kick - 0.45), fup + 0.3, z]];
+    // (A hip end's board stops under the step's face below, which lies in the same plane.)
+    const low = (p) => fup - 0.08 + ((top - fup) * (kick - s * p[0])) / (kick - tip) - p[1];
+    const parts = half ? [clip(board, (p) => s * p[0] - kick), clip(clip(board, (p) => kick - s * p[0]), low)] : [board];
+    for (const part of parts) if (part.length) poly(m, part, [0, 0, half ? 1 : dir], scale3(rafter, 1.1));
   }
+  // A hip end stands up to 7 cm over the ridge roof it meets (its point is blunt): the step's face, from its shingles down past that roof's.
+  if (half) for (const s of [-1, 1]) {
+    const z = zc - 0.004;
+    poly(m, [[s * kick, fup - 0.08, z], [s * kick, fup, z], [s * tip, top, z], [s * tip, top - 0.08, z]], [0, 0, 1], scale3(roof, 0.7));
+  }
+  // (Its blunt point, between the two sides.)
+  if (half) poly(m, [[-tip, top - 0.08, zc - 0.004], [tip, top - 0.08, zc - 0.004], [tip, top, zc - 0.004], [-tip, top, zc - 0.004]], [0, 0, 1], scale3(roof, 0.7));
   if (cap > 0) lathe(m, [[0.26, top - 0.12], [0.2, top + cap * 0.35], [0.07, top + cap * 0.6], [0.02, h]], level === 0 ? 8 : 4, () => trim);
   if (level === 0) m.boxes = pyramidBoxes(A, fin, fup, top, w / 2, zc, half);
   return m;
