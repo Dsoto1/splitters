@@ -58,7 +58,7 @@
           "cardScale": 2.6
         }
       ],
-      "impostor": { "distance": 140, "size": 256 },
+      "impostor": { "distance": 140, "size": 256, "views": true },
       "variants": [
         { "index": 0, "name": "summer", "look": { "bark": "#5a4e42", "leaves": ["#4f6e2c", "#5d7a31", "#47652a"], "jitter": 0.12 } },
         { "index": 1, "name": "autumn", "look": { "bark": "#5a4e42", "leaves": ["#b0702a", "#c08a32", "#9a5426", "#8a7a2c"], "jitter": 0.14 } }
@@ -120,7 +120,7 @@
           "cardScale": 2.6
         }
       ],
-      "impostor": { "distance": 140, "size": 256 },
+      "impostor": { "distance": 140, "size": 256, "views": true },
       "variants": [
         { "index": 0, "name": "summer", "look": { "bark": "#6b6158", "leaves": ["#557a30", "#628634", "#4b6d2b"], "jitter": 0.12 } },
         { "index": 1, "name": "autumn", "look": { "bark": "#6b6158", "leaves": ["#c4612a", "#d68a2e", "#a8402a", "#c9a03a"], "jitter": 0.14 } }
