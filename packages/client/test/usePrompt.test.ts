@@ -37,8 +37,8 @@ function world(over: Partial<UseWorld> = {}, doors: Record<number, readonly [num
 /** A snapshot row for a mount: who sits where (-1: nobody). */
 const seats = (index: number, at: readonly [number, number, number], who: number[], supply?: number): MountSnapshot => [index, at[0], at[1], at[2], 0, 0, 0, 100, 1, ...who, ...(supply === undefined ? [] : [supply])];
 
-const KEYS: Record<string, string> = { use: 'E', jump: 'Space', vehicleUp: 'Space', vehicleCamera: 'V', forward: 'W', back: 'S' };
-const PAD: Record<string, string> = { use: 'RB', jump: 'A', vehicleUp: 'A', vehicleCamera: 'R3', forward: 'Stick up', back: 'Stick down' };
+const KEYS: Record<string, string> = { use: 'E', jump: 'Space', vehicleUp: 'Space', vehicleCamera: 'V', crouch: 'C', forward: 'W', back: 'S' };
+const PAD: Record<string, string> = { use: 'RB', jump: 'A', vehicleUp: 'A', vehicleCamera: 'R3', crouch: 'B', forward: 'Stick up', back: 'Stick down' };
 
 /** A player standing at `at`, looking along `yaw`. */
 function player(slot: number, at: readonly [number, number, number], over: Partial<UsePlayer> = {}, state: Record<string, unknown> = {}): UsePlayer {
@@ -142,8 +142,8 @@ describe('the use prompt', () => {
     const w = world();
     expect(usePrompt(w, player(0, [200, 30, 0], {}, { zip: 0, grounded: false })).text).toBe('Zipline: Space or E to let go');
     expect(usePrompt(w, player(1, [200, 30, 0], pad(), { zip: 0, grounded: false })).text).toBe('Zipline: A or RB to let go');
-    expect(usePrompt(w, player(0, [200, 30, 0], {}, { chute: 1, grounded: false })).text).toBe('Parachute: steer with WASD, crouch to cut away');
-    expect(usePrompt(w, player(1, [200, 30, 0], pad(), { chute: 1, grounded: false })).text).toBe('Parachute: steer with the left stick, crouch to cut away');
+    expect(usePrompt(w, player(0, [200, 30, 0], {}, { chute: 1, grounded: false })).text).toBe('Parachute: steer with WASD, C to cut away');
+    expect(usePrompt(w, player(1, [200, 30, 0], pad(), { chute: 1, grounded: false })).text).toBe('Parachute: steer with the left stick, B to cut away');
   });
 
   it('a player who is down gets no prompt, wherever they fell', () => {

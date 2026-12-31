@@ -230,6 +230,10 @@ export class InputState {
   private padBProne = false;
   /** A controller has been used since the page loaded (its sticks and triggers count). */
   padActive = false;
+  /** What the browser calls the controller read last (its buttons' names: seatPad.ts padWords), or null. */
+  get padModel(): string | null {
+    return this.padId;
+  }
   /** Set by the session each frame: the right stick's turn speed multiplier from aim assist (aimAssist.ts stickSlowdown; 1: none). */
   padSlow = 1;
   /** Weapon wheel: whether it's open, and where it points (x right, y down; length up to 1). */

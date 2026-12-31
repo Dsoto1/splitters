@@ -2601,7 +2601,7 @@ html.touch #menu .screen.profile { padding-bottom: 14px; }
 #rl-pick p { margin: 10px 0 0; opacity: 0.75; font-size: 13px; }
 .rl-pick-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
 .rl-pick-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px 12px; background: #1c2333; border: 1px solid #2f384c; color: inherit; font: inherit; cursor: pointer; }
-.rl-pick-card:hover, .rl-pick-card:focus-visible { border-color: var(--cyan, #00d1ff); outline: none; }
+.rl-pick-card:is(:hover, :focus-visible, .on) { border-color: var(--cyan, #00d1ff); outline: none; }
 .rl-pick-card kbd { position: absolute; left: 8px; top: 6px; font: 700 13px var(--font-display); opacity: 0.7; }
 .rl-pick-card img { width: 84px; height: 84px; object-fit: cover; border-radius: 4px; background: #11161f; }
 .rl-pick-card b { font: 700 17px var(--font-display); }

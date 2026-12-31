@@ -368,6 +368,7 @@ const weaponDef = (id: string) => CORE_WEAPONS[id];
 /** The four move keys as a hint reads them ("WASD"). */
 const moveKeys = (): string => {
   if (touchHints()) return 'the pad';
+  if (hintMode() === 'pad') return 'the left stick';
   const k = ['forward', 'left', 'back', 'right'].map((a) => hintKey(a));
   return k.every((x) => x.length === 1) ? k.join('') : k.join('/');
 };
@@ -5589,7 +5590,8 @@ export class GameSession {
         const p = this.categoryPicks.pick(cat, groups.get(cat)!);
         if (p !== null) picks.set(cat, p);
       }
-      this.wheel.keyLabels = this.hud.categoryKeys = CATEGORY_ACTIONS.map((a) => hintKey(a));
+      this.hud.categoryKeys = CATEGORY_ACTIONS.map((a) => hintKey(a));
+      this.wheel.keyLabels = hintMode() === 'pad' ? [] : this.hud.categoryKeys;
       this.wheel.show(wheelEntries(owned, local.inventory, this.switchingFrom(local), this.hud.emp.out), picks);
       this.wheel.aim(input.wheelAim.x, input.wheelAim.y);
     }

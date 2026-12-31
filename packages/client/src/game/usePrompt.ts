@@ -104,7 +104,7 @@ export function usePrompt(w: UseWorld, p: UsePlayer): UsePromptLine {
   if (alive && !local.state.grounded && !local.state.chute && local.state.velY < -CHUTE.armSpeed && local.jetFuel === null && heightAboveGround(local.physics, feet, CHUTE.minHeight) === null) {
     return { ...line(local.glider ? `Open your glider (${p.key('jump')})` : `Open your parachute (${p.key('jump')})`), plain: true };
   }
-  if (local.state.chute) return { ...line(local.state.chute === CHUTE_GLIDER ? `Gliding: ${p.key('forward')} faster, ${p.key('back')} slower, crouch to let go` : `Parachute: steer with ${p.moveKeys()}, crouch to cut away`), plain: true };
+  if (local.state.chute) return { ...line(local.state.chute === CHUTE_GLIDER ? `Gliding: ${p.key('forward')} faster, ${p.key('back')} slower, ${p.key('crouch')} to let go` : `Parachute: steer with ${p.moveKeys()}, ${p.key('crouch')} to cut away`), plain: true };
   if (e?.kind === 'button') return line(sc.state(target!)?.[0] === 0 ? 'Not working' : e.label || 'Press', sc.state(target!)?.[0] === 0);
   if (e?.kind === 'door') {
     const locked = sc.state(target!)?.[1] ?? 0;
