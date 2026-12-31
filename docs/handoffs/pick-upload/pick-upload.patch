@@ -1,0 +1,438 @@
+From b35b0f686c0d429f30e38360a19905a06ca3db09 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 13:21:45 +0000
+Subject: [PATCH] Community Picks: the host sends the map's own file, and reads
+ the hub's answer
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
+---
+ CHANGELOG.md                               |   1 +
+ docs/COMMUNITY_MAPS.md                     |   3 +-
+ e2e/run.mjs                                |  26 ++++
+ packages/client/src/communityMaps.ts       |  50 +++++--
+ packages/client/src/game/communityPlays.ts |  22 ++-
+ packages/client/src/game/localTransport.ts |   5 +
+ packages/client/src/game/session.ts        |   6 +-
+ packages/client/src/main.ts                |   4 +-
+ packages/client/test/pickUpload.test.ts    | 151 +++++++++++++++++++++
+ 9 files changed, 250 insertions(+), 18 deletions(-)
+ create mode 100644 packages/client/test/pickUpload.test.ts
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 403c5774e4..26203e0324 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
+ made only on a commit that passed CI on a check branch.
+ 
+ ## Unreleased
++- Your own big maps, and those with ready-made buildings or basements, can become Community Picks: what the host's page sent for them was refused.
+ - A server's admin is no longer offered a time limit for Fort Wars, which plays to its score.
+ - Bots call in an airstrike they have earned when an enemy is in reach, instead of holding it until they fall, and stay clear of its bombs.
+ - Classes: a cloaked Shade with an airstrike in hand can uncloak with G again; the next press calls the airstrike. An airstrike that arrives just as you press G for your ability is no longer thrown by that press.
+diff --git a/docs/COMMUNITY_MAPS.md b/docs/COMMUNITY_MAPS.md
+index 0be6dcfd32..47ea4ea3f1 100644
+--- a/docs/COMMUNITY_MAPS.md
++++ b/docs/COMMUNITY_MAPS.md
+@@ -104,7 +104,8 @@ order.** What was built, and where, is in "What's built" at the end; the open qu
+    - Thresholds as in the plan, tunable with `COMMUNITY_THRESHOLDS` (JSON with any of `players`, `hosts`, `days`,
+      `earlyQuitRate`, `reportsPer100`, `hideReports`, `hidePer100`).
+    - A version that clears them is "wanted": the next host report of it gets `wantFile`, and that host sends the file
+-     once (gzipped, `PUT /api/v1/community/maps/<hex>/file`). The hub checks it in a worker thread (2 min at most):
++     once (gzipped, `PUT /api/v1/community/maps/<hex>/file`): the file its host opened, or the map
++     as played in one line where that is what was listed (`communityPlays.ts pickFile`). The hub checks it in a worker thread (2 min at most):
+      it loads, `validateMap` has no errors (MapMaker's budgets; unknown asset IDs fail), its content hash is the
+      version's, no `logic.cycle`, a mode can run, no spawn cut off or inside something solid (the navigation check),
+      the word filter. Passed: a **Community Pick**, its file kept in `COMMUNITY_DIR/picks/<hex>.json`. Failed: kept
+diff --git a/e2e/run.mjs b/e2e/run.mjs
+index c43fb6be60..1f5dd055b8 100644
+--- a/e2e/run.mjs
++++ b/e2e/run.mjs
+@@ -37142,6 +37142,32 @@ async function communityFlow(browser) {
+   // The hub's numbers: the version is known (its plays count only for signed-in players: none here).
+   const kept = await hubUntil(() => Promise.resolve(existsSync(join(dir, 'community.json')) && readFileSync(join(dir, 'community.json'), 'utf8').includes('E2E Dune Run')), T(15000));
+   check(kept, 'the hub keeps the community map version (by its content hash)');
++  // Its host signed in and leaving, and the hub asking for the map's file (answered here): what goes is the file of the map as saved,
++  // under the hash it was listed by (communityPlays.ts pickFile; the hub's own reading of it: pickUpload.test.ts).
++  const sent = await host.evaluate(async (key) => {
++    const jwt = `x.${btoa(JSON.stringify({ sub: 'e2e-host', name: 'Hosty' }))}.x`;
++    sessionStorage.setItem(key, JSON.stringify({ idToken: jwt, accessToken: jwt, expiresAt: Date.now() + 3600_000 }));
++    const real = window.fetch;
++    return new Promise((done) => {
++      setTimeout(() => done(null), 20_000);
++      window.fetch = async (url, init) => {
++        const u = String(url);
++        const says = (o) => new Response(JSON.stringify(o), { status: 200 });
++        if (u.endsWith('/community/plays')) return says({ counted: 1, wantFile: true });
++        if (!u.includes('/community/maps/') || !u.endsWith('/file')) return real(url, init);
++        const text = await new Response(new Blob([init.body]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
++        done({ hex: u.split('/').at(-2), text });
++        return says({ status: 'pick' });
++      };
++      // (Leaving a match friends are in asks first.)
++      document.getElementById('exitmatch').click();
++      setTimeout(() => document.getElementById('leave-yes')?.click(), 500);
++    }).finally(() => {
++      window.fetch = real;
++      sessionStorage.removeItem(key);
++    });
++  }, 'tiletrigger.auth');
++  check(!!sent && sent.text === JSON.stringify(own) && `sha256:${sent.hex}` === game.contentHash, `asked for the map's file, its host sends the map as saved, by the version it was listed as (${sent ? `${sent.text.length} of ${JSON.stringify(own).length} characters, ${sent.hex.slice(0, 12)}` : 'nothing sent'})`);
+   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+   await player.context().close();
+   await host.context().close();
+diff --git a/packages/client/src/communityMaps.ts b/packages/client/src/communityMaps.ts
+index d76ab0ef8c..b76d6f056f 100644
+--- a/packages/client/src/communityMaps.ts
++++ b/packages/client/src/communityMaps.ts
+@@ -11,12 +11,12 @@ import { hubApi } from './publishedMaps.ts';
+ 
+ const hexOf = (hash: string) => hash.replace(/^sha256:/, '');
+ 
+-async function call(path: string, init: RequestInit = {}, signedIn = true): Promise<Response> {
++async function call(path: string, init: RequestInit = {}, signedIn = true, within = 20_000): Promise<Response> {
+   const url = hubApi(`community/${path}`);
+   if (!url) throw new Error('no hub set (Online → Game browser)');
+   const token = accessToken();
+   if (signedIn && !token) throw new Error('sign in first (main menu → Profile → Sign in)');
+-  const res = await fetch(url, { ...init, headers: { ...(init.headers as Record<string, string> | undefined), ...(signedIn && token ? { Authorization: `Bearer ${token}` } : {}) }, signal: AbortSignal.timeout(20_000) });
++  const res = await fetch(url, { ...init, headers: { ...(init.headers as Record<string, string> | undefined), ...(signedIn && token ? { Authorization: `Bearer ${token}` } : {}) }, signal: AbortSignal.timeout(within) });
+   if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `the hub answered ${res.status}`);
+   return res;
+ }
+@@ -97,28 +97,54 @@ export async function ownerCommunityAction(contentHash: string, action: 'officia
+   await call(`maps/${hexOf(contentHash)}/${action}`, { method: 'POST' });
+ }
+ 
++/** The file each map in play was read from, while the map is held (its text loaded, so it is within the size a map may have). */
++const files = new WeakMap<MapDocument, string>();
++
++/** The menu read `map` from this file (a map of your own, a Community Pick): the hub may ask its host for it. */
++export function rememberMapFile(map: MapDocument, text: string): void {
++  files.set(map, text);
++}
++
++export function mapFileOf(map: MapDocument): string | undefined {
++  return files.get(map);
++}
++
++/** What became of the file the hub asked for: its status there (`pick`: taken; `failed`: checked and refused), or why it didn't get that far. */
++export type FileSent = { status: CommunityStatus } | { error: string };
++
++/** The hub checks a file for up to two minutes before it answers (its CHECK_TIMEOUT_MS); giving up sooner read a pick as a failure. */
++const FILE_ANSWER_MS = 150_000;
++
+ /**
+  * The host's end-of-match report (signed in): the signed-in players and how long each played. If the hub answers that
+- * it wants the map's file (the version just cleared the thresholds), it is sent once, gzipped. `keepalive`: the page is
+- * closing (no file then: it is asked for again at the next match).
++ * it wants the map's file (the version just cleared the thresholds), `map` gives it (null: none the hub would know this
++ * version by, communityPlays.ts pickFile) and it is sent once, gzipped; `file` is what the hub made of it. `keepalive`: the
++ * page is closing (no file then: it is asked for again at the next match).
+  */
+-export async function sendPlayReport(report: PlayReport, map: () => string, keepalive = false): Promise<{ counted: number; wantFile: boolean } | null> {
++export async function sendPlayReport(report: PlayReport, map: () => string | null, keepalive = false): Promise<{ counted: number; wantFile: boolean; file?: FileSent } | null> {
+   if (!accessToken() || !report.players.length) return null;
+   try {
+     const res = await call('plays', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(report), keepalive });
+     const r = (await res.json()) as { counted: number; wantFile: boolean };
+-    if (r.wantFile && !keepalive) await sendMapFile(report.contentHash, map());
+-    return r;
++    if (!r.wantFile || keepalive) return r;
++    const file = await sendMapFile(report.contentHash, map());
++    if ('error' in file || file.status === 'failed') console.warn(`Community Picks: the hub did not take this map (${'error' in file ? file.error : "it failed the hub's check"})`);
++    return { ...r, file };
+   } catch {
+     return null;
+   }
+ }
+ 
+-async function sendMapFile(contentHash: string, text: string): Promise<void> {
++/** Never throws: the answer's status, which is a refusal too with HTTP 200 (`failed`), or the error. */
++async function sendMapFile(contentHash: string, text: string | null): Promise<FileSent> {
++  if (text === null) return { error: 'no form of the map reads back as the version that was listed' };
+   const gz = typeof CompressionStream !== 'undefined';
+   const data: BodyInit = gz ? await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).blob() : text;
+-  await call(`maps/${hexOf(contentHash)}/file`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...(gz ? { 'Content-Encoding': 'gzip' } : {}) }, body: data }, false).catch(() => undefined);
++  try {
++    const res = await call(`maps/${hexOf(contentHash)}/file`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...(gz ? { 'Content-Encoding': 'gzip' } : {}) }, body: data }, false, FILE_ANSWER_MS);
++    const { status } = (await res.json()) as { status?: CommunityStatus };
++    return status ? { status } : { error: 'the hub gave no answer to read' };
++  } catch (e) {
++    return { error: (e as Error).message };
++  }
+ }
+-
+-/** Serialized for the hub (the map as the host plays it). */
+-export type MapText = (map: MapDocument) => string;
+diff --git a/packages/client/src/game/communityPlays.ts b/packages/client/src/game/communityPlays.ts
+index 10953c4f0a..aff93b270b 100644
+--- a/packages/client/src/game/communityPlays.ts
++++ b/packages/client/src/game/communityPlays.ts
+@@ -1,4 +1,4 @@
+-import { EARLY_QUIT_MINUTES, MAX_REPORTED_PLAYERS, type PlayReport } from '@tiletrigger/shared';
++import { EARLY_QUIT_MINUTES, MAX_REPORTED_PLAYERS, loadMap, mapIdentity, type MapDocument, type PlayReport } from '@tiletrigger/shared';
+ 
+ /**
+  * Who played a hosted match, for the host's end-of-match report on a community map (docs/COMMUNITY_MAPS.md, "Play
+@@ -51,3 +51,23 @@ export class PlayTracker {
+     return { code, contentHash, players };
+   }
+ }
++
++/**
++ * The map's file for Community Picks: the text the hub will read as the very version that was listed (`contentHash`), or
++ * null. First the file the map was read from. A map as played won't do where it has set pieces or basements: what its
++ * parts were cut and trimmed by isn't in the map format, so the hub read another version and refused it each time. Where
++ * there is no file (a match taken over from its host) or it isn't what was listed (a track's cars join as it starts), the
++ * map as played, in one line: indented it was up to twice as long, and the hub takes 3 MiB (RESOURCE_BUDGETS.mapBytes).
++ */
++export function pickFile(contentHash: string, file: string | undefined, played: MapDocument): string | null {
++  // As the hub looks (communityCheck.ts): the version as played, or as written.
++  const reads = (text: string, forEditing: boolean): boolean => {
++    const r = loadMap(text, undefined, { forEditing });
++    return r.ok && mapIdentity(r.map).contentHash === contentHash;
++  };
++  for (const form of [() => file, () => JSON.stringify(played)]) {
++    const text = form();
++    if (text !== undefined && (reads(text, false) || reads(text, true))) return text;
++  }
++  return null;
++}
+diff --git a/packages/client/src/game/localTransport.ts b/packages/client/src/game/localTransport.ts
+index f337675743..c8509ef0ee 100644
+--- a/packages/client/src/game/localTransport.ts
++++ b/packages/client/src/game/localTransport.ts
+@@ -205,6 +205,11 @@ export class LocalTransport implements Transport {
+     if (this.worker || this.inThread) this.toHost({ k: 'botdebug', on: !!onFrame });
+   }
+ 
++  /** The map this match was started with, as the menu read it (communityMaps.ts mapFileOf). */
++  get startedMap(): MapDocument {
++    return this.map;
++  }
++
+   /** A browser test's deterministic match (testMode.ts): offline only. */
+   get testMode(): boolean {
+     return !!this.opts.test;
+diff --git a/packages/client/src/game/session.ts b/packages/client/src/game/session.ts
+index 7dd6e35399..bfd2a4cf82 100644
+--- a/packages/client/src/game/session.ts
++++ b/packages/client/src/game/session.ts
+@@ -161,7 +161,6 @@ import {
+   type RotationCommand,
+   type RotationLookup,
+   mapIdentity,
+-  serializeMap,
+   WEAPONS_BY_SLOT,
+   parseVoteState,
+   pickVoteOptions,
+@@ -283,7 +282,8 @@ import { loadCard, sendVouch } from '../profile.ts';
+ import { LobbyAdvertiser, builtHub, hubAddress, hubSetting } from './hub.ts';
+ import { myRegion } from '../profile.ts';
+ import { currentAccount } from '../account.ts';
+-import { sendPlayReport } from '../communityMaps.ts';
++import { mapFileOf, sendPlayReport } from '../communityMaps.ts';
++import { pickFile } from './communityPlays.ts';
+ import { statusColor } from './arsenalVisuals.ts';
+ import { InputState, saveMousePrefs } from './input.ts';
+ import { saveSeatStickPrefs, type SeatStickPrefs } from './mousePrefs.ts';
+@@ -3096,7 +3096,7 @@ export class GameSession {
+     const map = this.map;
+     const report = local.plays.report(code, id.contentHash, me ? { sub: me.sub, since: this.listedSince } : null);
+     this.listedSince = undefined;
+-    void sendPlayReport(report, () => serializeMap(map), closing);
++    void sendPlayReport(report, () => pickFile(id.contentHash, mapFileOf(local.startedMap), map), closing);
+   }
+ 
+   /**
+diff --git a/packages/client/src/main.ts b/packages/client/src/main.ts
+index a5f0bba195..31a0dc35ee 100644
+--- a/packages/client/src/main.ts
++++ b/packages/client/src/main.ts
+@@ -32,7 +32,7 @@ import { MAP_INDEX, builtInMapJson, loadBuiltInMap, type MapIndexEntry } from '.
+ import { loadMapContent } from './mapContentLoader.ts';
+ import { loadWeaponTable } from './weaponTableLoader.ts';
+ import { publishedMaps, type PublishedEntry } from './publishedMaps.ts';
+-import { communityPicks, pickMapText } from './communityMaps.ts';
++import { communityPicks, pickMapText, rememberMapFile } from './communityMaps.ts';
+ import { PLAYLISTS, addToSuite, inSuite } from './playlists.ts';
+ import { installFullscreenKeys } from './fullscreen.ts';
+ import { crashContext, installCrashReports, reportBreak, watchGlContext } from './crashReport.ts';
+@@ -272,6 +272,7 @@ function ownMaps(): ArcadeMap[] {
+       const [text, { loadMap }] = await Promise.all([openLocalMaps().then((m) => m.readLocalMap(e.id)), loadMapContent()]);
+       const r = text ? loadMap(text) : null;
+       if (!r?.ok) throw new Error(`your map "${e.name}" failed to load`);
++      rememberMapFile(r.map, text!);
+       return r.map;
+     }),
+   );
+@@ -286,6 +287,7 @@ function pickEntry(p: CommunityPick): ArcadeMap {
+       const [text, { loadMap }] = await Promise.all([pickMapText(p.contentHash), loadMapContent()]);
+       const r = loadMap(text);
+       if (!r.ok) throw new Error(`the Community Pick "${p.name}" failed to load`);
++      rememberMapFile(r.map, text);
+       entry.map = r.map;
+       return r.map;
+     },
+diff --git a/packages/client/test/pickUpload.test.ts b/packages/client/test/pickUpload.test.ts
+new file mode 100644
+index 0000000000..5d84e5a57f
+--- /dev/null
++++ b/packages/client/test/pickUpload.test.ts
+@@ -0,0 +1,151 @@
++import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
++import { createServer, type Server } from 'node:http';
++import type { AddressInfo } from 'node:net';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
++import { DEFAULT_THRESHOLDS, RESOURCE_BUDGETS, loadMap, mapIdentity, serializeMap, withTrackVehicles } from '@tiletrigger/shared';
++import { CommunityStore, communityHandler, type PickCheck } from '../../server/src/community.ts';
++import { checkCommunityMap } from '../../server/src/communityCheck.ts';
++
++/**
++ * PICK-UPLOAD-SIZE: the file a host sends when the hub asks for a map that earned Community Pick, against the hub's own
++ * handler, store and check. The map as played went up indented (over the 3 MiB a map may have, where its own file was
++ * half that), and read back as another version wherever it had set pieces or basements; and nobody read the answer.
++ */
++const hub = { port: 0 };
++let n = 0;
++vi.mock('../src/game/hub.ts', () => ({ hubAddress: () => ({ host: '127.0.0.1', port: hub.port, path: '/', secure: false }) }));
++vi.mock('../src/account.ts', () => ({ accessToken: () => 'host-token', currentAccount: () => ({ sub: 'host' }) }));
++const { sendPlayReport } = await import('../src/communityMaps.ts');
++const { pickFile } = await import('../src/game/communityPlays.ts');
++
++const dir = mkdtempSync(join(tmpdir(), 'tt-pick-upload-'));
++let store: CommunityStore;
++let server: Server;
++let handler: ReturnType<typeof communityHandler> | null = null;
++let check: (text: string, hash: string) => Promise<PickCheck> = checkCommunityMap;
++beforeAll(async () => {
++  store = new CommunityStore(dir, { ...DEFAULT_THRESHOLDS, players: 1, hosts: 1, days: 1 });
++  server = createServer((req, res) => void handler!(req, res, () => res.end()));
++  // (Reading a big map holds this process, the hub in it, for longer than an idle connection is kept.)
++  server.keepAliveTimeout = 60_000;
++  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
++  hub.port = (server.address() as AddressInfo).port;
++});
++afterAll(() => {
++  server.close();
++  rmSync(dir, { recursive: true, force: true });
++});
++const saved = globalThis.CompressionStream;
++afterEach(() => {
++  globalThis.CompressionStream = saved;
++  check = checkCommunityMap;
++});
++
++/** One of our maps under a community map's id, as its file; the menu's reading of it; the map as its match plays it; its listed identity. */
++function hosted(file: string, name: string, change: (raw: Record<string, any>) => void = () => {}) {
++  const raw = JSON.parse(readFileSync(new URL(`../../../maps/${file}.json`, import.meta.url), 'utf8')) as Record<string, any>;
++  raw.metadata = { ...raw.metadata, id: `m_${name.padEnd(16, 'x')}`, name };
++  delete raw.metadata.release;
++  change(raw);
++  const text = JSON.stringify(raw);
++  const menu = loadMap(text);
++  if (!menu.ok) throw new Error(menu.issues[0]!.message);
++  const match = loadMap(withTrackVehicles(structuredClone(menu.map)), undefined, { played: true });
++  if (!match.ok) throw new Error(match.issues[0]!.message);
++  return { text, played: match.map, id: mapIdentity(match.map) };
++}
++
++/** The map is listed, played and reported by its host (another each time: the hub counts one match an hour from each), who sends `text` when asked. */
++async function report(m: { id: ReturnType<typeof mapIdentity> }, text: () => string | null) {
++  const code = `AB${String(++n).padStart(4, '2')}`;
++  store.listed({ code, name: 'x', host: 'x', map: 'x', mode: 'core.tdm', players: 1, max: 8, version: 2, relay: false, community: true, ...m.id } as never, 'someone', 'Someone');
++  store.ticketIssued(code, `host${n}`);
++  // (A handler each: the hub takes four files a minute from one address.)
++  handler = communityHandler(store, { verify: async () => ({ sub: `host${n}` }) as never, owners: new Set(), trustProxy: false, check: (t, h) => check(t, h), published: null });
++  return sendPlayReport({ code, contentHash: m.id.contentHash, players: [{ sub: `host${n}`, minutes: 10, early: false }] }, text);
++}
++const row = (m: { id: { contentHash: string } }, s = store) => s.mine('someone').flatMap((x) => x.versions).find((v) => v.contentHash === m.id.contentHash)!;
++/** The hub started again on the same files. */
++const reloaded = async (m: { id: { contentHash: string } }, status: string) => {
++  // (It writes its list a moment after a change.)
++  await vi.waitFor(() => expect(row(m, new CommunityStore(dir, DEFAULT_THRESHOLDS)).status).toBe(status), { timeout: 10_000, interval: 200 });
++  return new CommunityStore(dir, DEFAULT_THRESHOLDS);
++};
++
++describe('the file sent for a Community Pick', () => {
++  it('a big map: indented as played it is over the limit, its file is taken, the same version, also after the hub starts again', async () => {
++    const m = hosted('st_johns', 'bigone');
++    const old = serializeMap(m.played);
++    const file = pickFile(m.id.contentHash, m.text, m.played)!;
++    expect(Buffer.byteLength(old)).toBeGreaterThan(RESOURCE_BUDGETS.mapBytes);
++    const r = await report(m, () => file);
++    expect(r).toMatchObject({ wantFile: true, file: { status: 'pick' } });
++    expect(row(m).status).toBe('pick');
++    const again = await reloaded(m, 'pick');
++    const kept = loadMap(again.pickFile(m.id.contentHash)!);
++    expect(kept.ok && mapIdentity(kept.map).contentHash).toBe(m.id.contentHash);
++  }, 120_000);
++
++  /** A small map made big with pickups: under 3 MiB as its file, over it indented. */
++  const near = (name: string) =>
++    hosted('iron_coast', name, (raw) => {
++      const one = raw.entities.find((e: { kind: string }) => e.kind === 'pickup');
++      while (raw.entities.length < RESOURCE_BUDGETS.entities - 400) raw.entities.push({ ...one, id: `more_${name}_${raw.entities.length}`.padEnd(64, 'x'), position: [one.position[0] + 0.12345678901234, one.position[1] + 0.00000000001234, one.position[2] + 0.12345678901234], yaw: 1.123456789012345 });
++      raw.metadata.description = '';
++    });
++  /** The hub's reading of a file without its walk over the ground (seconds for a map this big; the first case has it all). */
++  const reading = async (text: string, hash: string): Promise<PickCheck> => {
++    const r = loadMap(text);
++    if (!r.ok) return { ok: false, reason: `it doesn't load: ${r.issues[0]!.message}` };
++    return mapIdentity(r.map).contentHash === hash ? { ok: true, name: 'x', description: '', modes: ['core.tdm'], recommendedPlayers: { min: 2, max: 8 } } : { ok: false, reason: "the file's content hash is not the version that earned the pick" };
++  };
++
++  for (const gzip of [true, false])
++    it(`near the limit, ${gzip ? 'gzipped' : 'plain'}: indented it is refused and the page says so; its file is taken`, async () => {
++      check = reading;
++      if (!gzip) globalThis.CompressionStream = undefined as never;
++      const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
++      const was = near(gzip ? 'oldzip' : 'oldplain');
++      const m = near(gzip ? 'newzip' : 'newplain');
++      const size = Buffer.byteLength(m.text);
++      expect(size).toBeGreaterThan(RESOURCE_BUDGETS.mapBytes * 0.7);
++      expect(size).toBeLessThanOrEqual(RESOURCE_BUDGETS.mapBytes);
++      expect(Buffer.byteLength(serializeMap(was.played))).toBeGreaterThan(RESOURCE_BUDGETS.mapBytes);
++      const old = await report(was, () => serializeMap(was.played));
++      // Plain, the hub stops reading at 3 MiB: an error. Unzipped it reads it, refuses it, and answers 200.
++      if (gzip) expect(old!.file).toEqual({ status: 'failed' });
++      else expect((old!.file as { error: string }).error).toMatch(/too large|fetch failed/);
++      expect(warned).toHaveBeenCalledTimes(1);
++      expect(row(was).status).not.toBe('pick');
++      const r = await report(m, () => pickFile(m.id.contentHash, m.text, m.played));
++      expect(r!.file).toEqual({ status: 'pick' });
++      expect(warned).toHaveBeenCalledTimes(1);
++      await reloaded(m, 'pick');
++      warned.mockRestore();
++    }, 60_000);
++
++  it('set pieces and basements: the map as played reads back as another version, its file as the one listed', async () => {
++    const m = hosted('test_coverage', 'pieces');
++    const again = loadMap(JSON.stringify(m.played));
++    expect(again.ok && mapIdentity(again.map).contentHash).not.toBe(m.id.contentHash);
++    expect(pickFile(m.id.contentHash, m.text, m.played)).toBe(m.text);
++    // Nothing the hub would know it by: nothing goes, and the page knows.
++    expect(pickFile(m.id.contentHash, undefined, m.played)).toBeNull();
++    const quiet = vi.spyOn(console, 'warn').mockImplementation(() => {});
++    expect((await report(m, () => null))!.file).toHaveProperty('error');
++    expect(row(m).status).toBe('wanted');
++    quiet.mockRestore();
++  });
++
++  it('a track, whose cars join as the match starts: as played, in one line', () => {
++    const m = hosted('apex_ring', 'track');
++    expect(pickFile(m.id.contentHash, m.text, m.played)).toBe(JSON.stringify(m.played));
++  });
++
++  it('no file at hand (a match taken over from its host): as played, in one line', () => {
++    const m = hosted('the_spillway', 'takenover');
++    expect(pickFile(m.id.contentHash, undefined, m.played)).toBe(JSON.stringify(m.played));
++  });
++});
+-- 
+2.43.0
+

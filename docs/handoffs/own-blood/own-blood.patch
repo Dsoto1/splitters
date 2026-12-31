@@ -1,0 +1,223 @@
+From 7b2627544411a42b9b02cb6cfd2b76f9b7d06f9e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 12:43:33 +0000
+Subject: [PATCH] Your own blood is left out of your own view
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
+---
+ CHANGELOG.md                             |  1 +
+ packages/client/src/game/bloodVisuals.ts | 14 +++--
+ packages/client/src/game/session.ts      |  2 +-
+ packages/client/src/game/view.ts         | 16 +++++-
+ packages/client/test/ownBlood.test.ts    | 72 ++++++++++++++++++++++++
+ 5 files changed, 97 insertions(+), 8 deletions(-)
+ create mode 100644 packages/client/test/ownBlood.test.ts
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 403c5774e4..d3fd18c28c 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
+ made only on a commit that passed CI on a check branch.
+ 
+ ## Unreleased
++- When you are shot, your own blood no longer hangs before your eyes as red balls and pale spheres. Other players still see it, and it still marks walls and floors.
+ - A server's admin is no longer offered a time limit for Fort Wars, which plays to its score.
+ - Bots call in an airstrike they have earned when an enemy is in reach, instead of holding it until they fall, and stay clear of its bombs.
+ - Classes: a cloaked Shade with an airstrike in hand can uncloak with G again; the next press calls the airstrike. An airstrike that arrives just as you press G for your ability is no longer thrown by that press.
+diff --git a/packages/client/src/game/bloodVisuals.ts b/packages/client/src/game/bloodVisuals.ts
+index 494352c567..042386122f 100644
+--- a/packages/client/src/game/bloodVisuals.ts
++++ b/packages/client/src/game/bloodVisuals.ts
+@@ -7,6 +7,7 @@ import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
+ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+ import { DEFAULT_BLOOD, type BloodAmount, type BloodKind, type EffectsWorld, type Vec3 } from '@tiletrigger/shared';
+ import { MeshPool } from './meshPool.ts';
++import { DEFAULT_MASK } from './viewSeats.ts';
+ 
+ const dropStep = new Vector3();
+ const dropDir = { x: 0, y: 0, z: 0 };
+@@ -212,9 +213,10 @@ export class BloodVisuals {
+ 
+   /**
+    * A hit at `at`, the shot travelling along `dir`; `strength` 1 for a bullet, more for big hits; `kind` what the
+-   * character hit bleeds (its `blood`; null: the map's).
++   * character hit bleeds (its `blood`; null: the map's); `mask` which views draw its drops and mist (view.ts bloodMask;
++   * the splats they leave are everyone's).
+    */
+-  hit(at: Vec3, dir: Vec3, strength = 1, kind: BloodKind | null = null): void {
++  hit(at: Vec3, dir: Vec3, strength = 1, kind: BloodKind | null = null, mask = DEFAULT_MASK): void {
+     if (!this.on) return;
+     const style = bloodStyle(kind);
+     const color = this.colorOf(style);
+@@ -224,12 +226,13 @@ export class BloodVisuals {
+     const d = new Vector3(dir.x, dir.y, dir.z).normalize();
+     for (let i = 0; i < n; i++) {
+       const v = d.scale(2 + Math.random() * 3 * strength).add(new Vector3((Math.random() - 0.5) * 3, Math.random() * 2.2, (Math.random() - 0.5) * 3));
+-      this.drop(new Vector3(at.x, at.y, at.z), v, color, splats);
++      this.drop(new Vector3(at.x, at.y, at.z), v, color, splats, mask);
+     }
+     const puff = PUFFS[style.puff];
+     for (let i = 0; i < puff.count && this.mist.length < MAX_MIST; i++) {
+       const m = this.mistPool.take();
+       m.scaling.setAll(puff.size);
++      m.layerMask = mask;
+       const c = m.instancedBuffers.color as Color4;
+       c.set(color.r, color.g, color.b, puff.easeIn ? 0 : 1);
+       // Further puffs of a cloud a little off the first, along the shot.
+@@ -267,16 +270,17 @@ export class BloodVisuals {
+       const a = rnd() * Math.PI * 2;
+       const s = speed * (0.45 + 0.55 * rnd());
+       const up = 0.25 + rnd() * 0.85;
+-      this.drop(new Vector3(at.x, at.y, at.z), new Vector3(Math.sin(a) * s, up * s, Math.cos(a) * s), c, { look, color }, speck, 0.05 + rnd() * 0.05);
++      this.drop(new Vector3(at.x, at.y, at.z), new Vector3(Math.sin(a) * s, up * s, Math.cos(a) * s), c, { look, color }, DEFAULT_MASK, speck, 0.05 + rnd() * 0.05);
+       flung++;
+     }
+     return flung;
+   }
+ 
+-  private drop(pos: Vector3, vel: Vector3, color: Color3, splats: SplatKind | null, speck = 0, size = 0.03 + Math.random() * 0.05): void {
++  private drop(pos: Vector3, vel: Vector3, color: Color3, splats: SplatKind | null, mask: number, speck = 0, size = 0.03 + Math.random() * 0.05): void {
+     if (this.drops.length >= MAX_DROPS) return;
+     const mesh = this.dropPool.take();
+     mesh.scaling.setAll(size);
++    mesh.layerMask = mask;
+     mesh.position.copyFrom(pos);
+     ((mesh as unknown as InstancedMesh).instancedBuffers.color as Color4).set(color.r, color.g, color.b, 1);
+     this.drops.push({ mesh, pos, vel, age: 0, splats, speck });
+diff --git a/packages/client/src/game/session.ts b/packages/client/src/game/session.ts
+index 7dd6e35399..900817dcc0 100644
+--- a/packages/client/src/game/session.ts
++++ b/packages/client/src/game/session.ts
+@@ -4014,7 +4014,7 @@ export class GameSession {
+               const bleeds = cuts(ev, this.guarded);
+               const victim = ev.hit!;
+               this.eventFx.add(() => {
+-                if (bleeds) this.view.blood.hit(at, dir, 1.4, this.view.bloodKind(victim));
++                if (bleeds) this.view.bleed(victim, at, dir, 1.4);
+                 this.view.hitFx(at, 'melee');
+               }, at, true);
+               this.view.pushPlayer(ev.hit!, { x: dir.x * 4, y: 1.5, z: dir.z * 4 });
+diff --git a/packages/client/src/game/view.ts b/packages/client/src/game/view.ts
+index 630b2664b8..f86a48602a 100644
+--- a/packages/client/src/game/view.ts
++++ b/packages/client/src/game/view.ts
+@@ -3782,7 +3782,7 @@ export class GameView {
+       return null;
+     }
+     if (o.victim !== null) {
+-      this.blood.hit(o.to, dir, o.zone === 1 ? o.strength * 1.8 : o.strength, this.bloodKind(o.victim));
++      this.bleed(o.victim, o.to, dir, o.zone === 1 ? o.strength * 1.8 : o.strength);
+       this.accent(impactStyle('flesh').accent, o.to);
+       return null;
+     }
+@@ -3855,7 +3855,7 @@ export class GameView {
+     if (o.victim !== null) {
+       if (style.body.blood > 0) {
+         if (o.shield) this.shieldStrike(o.victim, o.to, dir, style.body.blood);
+-        else this.blood.hit(o.to, dir, style.body.blood, this.bloodKind(o.victim));
++        else this.bleed(o.victim, o.to, dir, style.body.blood);
+       }
+       const g = style.body.glow;
+       if (g) this.impacts.puff(o.to, g.hex, g.size, g.life, g.rise, g.glow);
+@@ -3955,6 +3955,18 @@ export class GameView {
+     return this.avatars.get(slot)?.blood ?? null;
+   }
+ 
++  /** `slot` is hit at `at` and bleeds along `dir`: in every view but its own from its own eyes, where the mist and drops, half a metre off, were balls across the picture. */
++  bleed(slot: number, at: Vec3, dir: Vec3, strength: number): void {
++    this.blood.hit(at, dir, strength, this.bloodKind(slot), this.bloodMask(slot));
++  }
++
++  /** The views that draw `slot`'s blood: those that draw its body (all of them in third person and once it is dead). */
++  private bloodMask(slot: number): number {
++    const a = this.avatars.get(slot);
++    if (this.seats.length > 1) return (a?.ownSeat ?? -1) >= 0 ? hideMask(a!.ownSeat!) : DEFAULT_MASK;
++    return a?.hiddenSelf ? 0 : DEFAULT_MASK;
++  }
++
+   /** When each blood effect last played (performance.now ms), for Reduce flashing's one a second. */
+   private readonly bloodFxAt = new Map<string, number>();
+   /** Blood effects started (the `flashing` flow's `blood` moment reads it). */
+diff --git a/packages/client/test/ownBlood.test.ts b/packages/client/test/ownBlood.test.ts
+new file mode 100644
+index 0000000000..15e18d4ecd
+--- /dev/null
++++ b/packages/client/test/ownBlood.test.ts
+@@ -0,0 +1,72 @@
++import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
++import { Scene } from '@babylonjs/core/scene';
++import { afterEach, describe, expect, it } from 'vitest';
++import { BloodVisuals } from '../src/game/bloodVisuals.ts';
++import { GameView } from '../src/game/view.ts';
++import { DEFAULT_MASK, cameraMask, drawnBy } from '../src/game/viewSeats.ts';
++
++/**
++ * Your own blood (PALE-BALL): it is thrown from your chest, half a metre from your eyes, so its mist and drops were balls
++ * across your picture whenever you were shot. Your own view leaves it out, as it does your body; everyone else's has it.
++ */
++const engines: NullEngine[] = [];
++afterEach(() => {
++  for (const e of engines.splice(0)) e.dispose();
++});
++
++const at = { x: 0, y: 1.1, z: 0 };
++const dir = { x: 1, y: 0, z: 0 };
++
++/** A view as far as blood goes: `avatars` by slot, `n` seats. */
++function bled(n: number, avatar: Record<string, unknown>, how: (v: GameView) => void) {
++  const engine = new NullEngine();
++  engines.push(engine);
++  const scene = new Scene(engine);
++  const landed: string[] = [];
++  const blood = new BloodVisuals(scene, () => ({ raycast: () => ({ dist: 1, normal: { x: -1, y: 0, z: 0 } }) }) as never, { land: (look: string) => landed.push(look), count: 0 } as never);
++  const view = Object.create(GameView.prototype) as GameView;
++  const set = { blood, avatars: new Map([[3, { blood: null, ...avatar }]]), seats: Array.from({ length: n }, (_, index) => ({ index })), physics: null, impacts: { puff: () => {}, hit: () => {} }, accent: () => {}, movingRagdolls: () => [], restingBodyOnRay: () => null, landsDrawn: 0 };
++  for (const [k, value] of Object.entries(set)) Object.defineProperty(view, k, { value, writable: true });
++  how(view);
++  const drawn = scene.meshes.filter((m) => m.name === 'bloodMist' || m.name === 'bloodDrop');
++  return { landed, drawn, seenBy: Array.from({ length: n }, (_, i) => drawn.filter((m) => drawnBy(m.layerMask, cameraMask(i, n))).length) };
++}
++
++const round = (v: GameView) => void v.landRound({ eye: { x: -9, y: 1.1, z: 0 }, to: at, victim: 3, zone: 0, strength: 1 });
++const ways: [string, (v: GameView) => void][] = [
++  ['a round', round],
++  ['a blade', (v) => v.bleed(3, at, dir, 1.4)],
++];
++
++describe('your own blood', () => {
++  for (const [name, how] of ways) {
++    it(`${name}: not in your own view, one player`, () => {
++      const r = bled(1, { hiddenSelf: true }, how);
++      expect(r.drawn.length).toBeGreaterThan(1);
++      expect(r.seenBy).toEqual([0]);
++      expect(r.landed.length, 'the splat behind you stays').toBeGreaterThan(0);
++    });
++    it(`${name}: on a split screen only the player hit is without it`, () => {
++      const r = bled(4, { ownSeat: 2 }, how);
++      expect(r.seenBy).toEqual([r.drawn.length, r.drawn.length, 0, r.drawn.length]);
++    });
++    it(`${name}: anyone else's blood is in every view`, () => {
++      const r = bled(2, { ownSeat: -1 }, how);
++      expect(r.seenBy).toEqual([r.drawn.length, r.drawn.length]);
++      expect(bled(1, {}, how).seenBy[0]).toBeGreaterThan(1);
++    });
++  }
++
++  it('a drop or puff used again for someone else is seen again', () => {
++    const engine = new NullEngine();
++    engines.push(engine);
++    const scene = new Scene(engine);
++    const blood = new BloodVisuals(scene, () => null);
++    blood.hit(at, dir, 1, null, 0);
++    blood.update(5);
++    blood.hit(at, dir, 1, null);
++    const masks = scene.meshes.filter((m) => (m.name === 'bloodMist' || m.name === 'bloodDrop') && m.isEnabled()).map((m) => m.layerMask);
++    expect(masks.length).toBeGreaterThan(1);
++    expect(new Set(masks)).toEqual(new Set([DEFAULT_MASK]));
++  });
++});
+-- 
+2.43.0
+
