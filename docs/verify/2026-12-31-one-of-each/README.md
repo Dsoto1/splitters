@@ -10,7 +10,7 @@ Beside that, four things go wrong around a change of host, a return and the heal
 
 | # | What happens | Smallest case | How often | New? |
 | --- | --- | --- | --- | --- |
-| 1 | After a change of host, bots keep a size, speed and health that belong to another character, for the rest of the match | One bot: `restoreLook(bot, 'core.knight')` leaves size 1 and health 100; the knight's own are 1.18 and 115 | St. John's, Team Deathmatch: 2 of 12, 11 of 32, 27 of 64. After everybody had been down and back: the same 2, 11 and 27 | No, 573d828936 has it too (31 of 64) |
+| 1 | After a change of host, bots keep a size, speed and health that belong to another character, for the rest of the match | One bot: `restoreLook(bot, 'core.knight')` leaves size 1 and health 100; the knight's own are 1.18 and 115 | St. Jasper's, Team Deathmatch: 2 of 12, 11 of 32, 27 of 64. After everybody had been down and back: the same 2, 11 and 27 | No, 573d828936 has it too (31 of 64) |
 | 2 | A change of host changes bodies in the middle of a life | a) Random characters or Roulette on, 24 people, change the host. b) Somebody joins as a living bot's character and waits; the host changes: they have the character at once, and the bot stands there as another | a) 16 of 24 with Random characters; 15 of 23 in Lunar Roulette Team Elimination. b) That person and that bot | a) No, the same on 573d828936. b) Yes |
 | 3 | Who comes back within the hold with another character chosen keeps the old one, after their next death too | Join as A, lose the link, choose B in the menu, come back: A | Every time; seen in the browser as well | No, the same on 573d828936 |
 | 4 | Two of one character in co-op | The map has a written bot with character A. Two people play, one of them as A, so the bot isn't there. The other leaves: the bot comes in as A beside the living person | Until that person's next spawn. No shipped map with co-op has a written bot; a player's own map can | No, the same on 573d828936 |
@@ -40,10 +40,10 @@ character every 20 s and left 50 s later, and the match was restarted once. **0 
 | Mode and map | Round changes at 12 / 32 / 64 (two matches each) | Side changes |
 | --- | --- | --- |
 | Team Elimination, Eagle Spires | 7 / 6 / 5 | none in this mode |
-| Team Elimination, St. John's | 7 / 6 / 7 | none |
+| Team Elimination, St. Jasper's | 7 / 6 / 7 | none |
 | Team Elimination, Lunar and Roulette, Eagle Spires | 8 / 5 / 5 | none |
 | Last Man Standing, Mercy Ward | 7 / 7 / 6 | none |
-| Last Man Standing, Lunar and Roulette, St. John's | 6 / 7 / 6 | none |
+| Last Man Standing, Lunar and Roulette, St. Jasper's | 6 / 7 / 6 | none |
 | Bomb, Diamond Park | 6 / 6 / 6 | 4 / 4 / 4 |
 | Bomb, Random characters, Runway Nine | 7 / 6 / 7 | 4 / 4 / 4 |
 | Hostage, Runway Nine | 6 / 9 / 8 | none |
@@ -66,7 +66,7 @@ changes of host. 0 doubled readings, and no change in mid-life but at a change o
 
 | | Joined | Theirs at once | Waited | Median wait | Slowest tenth from |
 | --- | --- | --- | --- | --- | --- |
-| Team Deathmatch, St. John's, 24 | 78 | 72 | 6 | 148 s | 212 s |
+| Team Deathmatch, St. Jasper's, 24 | 78 | 72 | 6 | 148 s | 212 s |
 | Team Elimination, Eagle Spires, 12 | 102 | 82 | 20 (1 still waiting at the end) | 63 s | 98 s |
 | Deathmatch, Riot Junction, 12 | 78 | 78 | 0 | | |
 
@@ -111,7 +111,7 @@ The page was a trial merge of `wip/low-barrel-fire` 96816c2016 onto 364b9cc828 (
 
 ## Tick cost at 64
 
-Team Deathmatch on St. John's, bots only, 2 minutes, nothing else running, each seed twice on both in turn (mean ms a tick):
+Team Deathmatch on St. Jasper's, bots only, 2 minutes, nothing else running, each seed twice on both in turn (mean ms a tick):
 
 | Seed | 573d828936 | 364b9cc828 | |
 | --- | --- | --- | --- |
