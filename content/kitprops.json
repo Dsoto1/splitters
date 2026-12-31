@@ -2151,6 +2151,325 @@
       "variant": 0,
       "scale": 1,
       "why": "2 mm higher; drawn 20 cm thick, as thick as the old one stopped people; that one was drawn as a sheet"
+    },
+    "prop.hm_toilet": {
+      "model": "kit.washroom.toilet",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_wall_torch": {
+      "model": "kit.hall.wall_torch",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hm_bathroom_sink": {
+      "model": "kit.washroom.basin",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sv_gas_can": {
+      "model": "kit.supply.petrol_can",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sv_trashcan_metal": {
+      "model": "kit.supply.wheelie_bin",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hm_shower": {
+      "model": "kit.washroom.shower",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hay_bale": {
+      "model": "kit.hall.hay_bale",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.gravestone_cross": {
+      "model": "kit.hall.cross_stone",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.toilet": {
+      "model": "kit.washroom.toilet_long",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sv_backpack": {
+      "model": "kit.supply.rucksack",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_barrel": {
+      "model": "kit.hall.cask_tall",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.stone_pillar_town": {
+      "model": "kit.hall.pillar_stone",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_pedestal": {
+      "model": "kit.hall.pedestal_cluster",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.shield": {
+      "model": "kit.oddments.round_shield",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_table_small": {
+      "model": "kit.hall.table_trestle",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hm_kitchen_sink": {
+      "model": "kit.washroom.kitchen_sink",
+      "variant": 2,
+      "scale": 1
+    },
+    "prop.gravestone_broken": {
+      "model": "kit.hall.headstone_broken",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.bathtub": {
+      "model": "kit.washroom.bathtub",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_statue_fox": {
+      "model": "kit.garden.statue_fox",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hm_bathtub": {
+      "model": "kit.washroom.bathtub_long",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_sword_mount": {
+      "model": "kit.hall.sword_rack",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_wall_broken": {
+      "model": "kit.garden.wall_broken",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sf_pipe_rack": {
+      "model": "kit.oddments.pipe_rack",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.grave": {
+      "model": "kit.oddments.grave_mound",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_bookcase": {
+      "model": "kit.oddments.bookcase_old",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hm_washer": {
+      "model": "kit.house.washer",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.coffin_old": {
+      "model": "kit.hall.coffin_open",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.signpost": {
+      "model": "kit.garden.signpost",
+      "variant": 0,
+      "scale": 1,
+      "why": "collides as its post and its boards, where the old one was a post half a metre wide"
+    },
+    "prop.os_generator": {
+      "model": "kit.oddments.generator",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sv_radio": {
+      "model": "kit.supply.radio",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.campfire_stones": {
+      "model": "kit.supply.fire_ring",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_column_round": {
+      "model": "kit.garden.column_round",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.powder_keg": {
+      "model": "kit.supply.powder_keg",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.wood_support": {
+      "model": "kit.garden.timber_support",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.nc_dumpster": {
+      "model": "kit.oddments.skip_town",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.stone_pillar": {
+      "model": "kit.garden.rock_spire",
+      "variant": 0,
+      "scale": 1,
+      "why": "three boxes that follow the rock, where the old one was one block"
+    },
+    "prop.rn_buttress": {
+      "model": "kit.garden.buttress",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.space_table": {
+      "model": "kit.oddments.station_table",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_crate": {
+      "model": "kit.hall.crate",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dumpster": {
+      "model": "kit.oddments.skip_sloped",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.pumpkin": {
+      "model": "kit.oddments.pumpkin",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_wall": {
+      "model": "kit.garden.wall_whole",
+      "variant": 0,
+      "scale": 1,
+      "why": "one box still"
+    },
+    "prop.rn_wall_arch_ivy": {
+      "model": "kit.garden.wall_arched",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_wall_half": {
+      "model": "kit.garden.wall_half",
+      "variant": 0,
+      "scale": 1,
+      "why": "one box still"
+    },
+    "prop.rn_arch_round": {
+      "model": "kit.garden.arch_round",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sv_cook_pot": {
+      "model": "kit.supply.cook_pot",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sv_shovel": {
+      "model": "kit.supply.shovel",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.urn": {
+      "model": "kit.vessel.urn_lidded",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_wall_hole": {
+      "model": "kit.garden.wall_hole",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sv_propane": {
+      "model": "kit.supply.gas_bottle",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rug": {
+      "model": "kit.house.rug_wide",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.bar_stool": {
+      "model": "kit.house.bar_stool_high",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.bucket": {
+      "model": "kit.house.pail",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.desk_corner": {
+      "model": "kit.house.desk_corner",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dungeon_table": {
+      "model": "kit.hall.table_tavern",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.debris": {
+      "model": "kit.garden.rubble",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.brick_rubble": {
+      "model": "kit.garden.rubble_brick",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.concrete_block": {
+      "model": "kit.barrier.block",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.jersey_barrier_broken": {
+      "model": "kit.barrier.concrete_broken",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.altar": {
+      "model": "kit.hall.altar_stone",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.column": {
+      "model": "kit.hall.column_stout",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.container_wide": {
+      "model": "kit.station.canister_wide",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.hanging_moss": {
+      "model": "kit.garden.moss_hanging",
+      "variant": 0,
+      "scale": 1
     }
   }
 }

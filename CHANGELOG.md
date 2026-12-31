@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Another 63 kinds of old pieces on 44 maps play as ours: gravestones, torches, toilets, showers, ruined walls, rugs, bins, skips and camp things; cover and health are as before.
 - MapMaker: the Corner Desk and the Tavern Table can be shot to pieces, as the old ones can.
 - St. Jasper's: upstairs on Aldergrove Hall's lawn front are six ordinary dorm rooms now with sash windows under brick arches, in place of a bedroom for four, a common room and an office.
 - St. Jasper's: four stair windows that had the stair's own steps right behind them are solid stone now.

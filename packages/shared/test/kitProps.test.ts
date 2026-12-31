@@ -225,6 +225,7 @@ const REMATERIALLED = new Map<string, string>([
   ['prop.sv_backpack', 'drywall'], ['prop.hm_houseplant', 'drywall'], ['prop.rug_round', 'drywall'], ['prop.sv_radio', 'drywall'],
   ['prop.sv_medkit_case', 'drywall'], ['prop.hm_rug_round', 'drywall'], ['prop.coat_rack', 'wood'], ['prop.shield', 'wood'],
   ['prop.dg_sword_mount', 'wood'], ['prop.grave', 'soil'], ['prop.pumpkin', 'foliage'],
+  ['prop.rug', 'drywall'], ['prop.bucket', 'metal'], ['prop.hanging_moss', 'foliage'],
 ]);
 
 describe('kit aliases', () => {

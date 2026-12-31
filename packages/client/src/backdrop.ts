@@ -1531,7 +1531,7 @@ const NEON_PAINTS: readonly string[] = ['core.pbr_glass_facade', 'core.pbr_concr
 
 /** Themes whose surroundings are their own, whatever the scenery past them. */
 const THEME_BELTS: Record<string, Partial<BeltProfile>> = {
-  'core.factory': { props: ['kit.station.canister', 'container_wide', 'kit.station.tall_canister', 'kit.depot.guard_frame_high', 'kit.train.tank_wagon', 'kit.crate.factory_long', 'kit.station.ore_skip', 'kit.sign.cone'], buildings: true },
+  'core.factory': { props: ['kit.station.canister', 'kit.station.canister_wide', 'kit.station.tall_canister', 'kit.depot.guard_frame_high', 'kit.train.tank_wagon', 'kit.crate.factory_long', 'kit.station.ore_skip', 'kit.sign.cone'], buildings: true },
   'core.industrial': { props: ['kit.container.shipping', 'kit.crate.factory_long', 'kit.barrier.concrete', 'kit.drum.steel', 'kit.crate.framed', 'kit.pipe.valve'], buildings: true },
   'core.castle': { props: [PINE, OAK, SPRUCE, MAPLE, `${BOULDER}#1`, 'kit.wall.stone_broken', LAUREL, OAK] },
   // Cool glass and concrete: no brick on the neon maps (owner, 2026-12-23).
