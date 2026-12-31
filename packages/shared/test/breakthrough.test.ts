@@ -941,9 +941,10 @@ describe('Breakthrough: nobody on one side', () => {
     const g = duel(0);
     const left = g.left();
     g.drop(g.att);
-    g.run(30);
-    // (A bot plays their place meanwhile: out of the zones and out of harm's way.)
-    g.run(30, () => {
+    // (A bot plays their place meanwhile: out of the zones and out of harm's way, from the first second. Left to itself it
+    // takes both zones alone in half a minute or a little more, and with them the sector, which puts time on the clock;
+    // how long depends on no more than the body the defender who only stands there has.)
+    g.run(60, () => {
       const c = g.match.slots[g.att.slot];
       if (c) g.put(c, 4, 2);
     });

@@ -1,3 +1,4 @@
+import type { Combatant, Match } from '../src/match.ts';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { MAP_FORMAT_VERSION, loadMap, type MapDocument, type RenderFace, type WorldBox } from '../src/index.ts';
@@ -10,6 +11,16 @@ export function loadArena(): MapDocument {
   // As a fresh map: no release stamp (its file got one when MapMaker exported it with its categories, map format v50).
   const { release: _release, ...metadata } = result.map.metadata;
   return { ...result.map, metadata };
+}
+
+/**
+ * `c` wears the character it picked (or `look`), also when somebody else plays it. A match gives nobody somebody else's
+ * character (sim/oneOfEach.ts); a test that measures one body against another wants the body it knows.
+ */
+export function wearPick(match: Match, c: Combatant, look = c.ownLook ?? c.look): void {
+  c.ownLook = undefined;
+  c.look = look;
+  (match as unknown as { applyBodySize(c: Combatant): void }).applyBodySize(c);
 }
 
 /** Minimal valid map with the given tiles and spawns. */

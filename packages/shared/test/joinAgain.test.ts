@@ -697,7 +697,8 @@ describe('coming back by key', () => {
     kill(h.m, h.team().find((c) => c.kind === 'bot')!);
     h.step(1);
     ways['the held place runs out'](h, h.slot);
-    const c = join(h);
+    // (As another character than that bot plays, who would make room first: sim/oneOfEach.ts.)
+    const c = h.filler.join('me', 'core.knight', FILL, undefined, [KEY])!;
     expect([score(c), score(h.m.slots[h.slot]!), h.m.slots[h.slot]!.kind, h.up()]).toEqual([[0, 0], [7, 1], 'bot', 4]);
   });
 

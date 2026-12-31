@@ -26,7 +26,7 @@ const open = (progress: CampaignProgress = emptyProgress(), o: Partial<AtlasOpti
     progress,
     kept,
     map: (key) => ({ name: `Map ${key}`, modes: ['core.tdm', 'core.deathmatch'], picture: `shots/${key}.jpg`, hour: 6, recommended: () => 12 }),
-    someone: (id) => ({ name: `Someone ${id}`, picture: Promise.resolve(`${id}.webp`) }),
+    someone: (id) => ({ name: `Someone ${id}`, picture: () => Promise.resolve(`${id}.webp`) }),
     most: 64,
     skill: { now: 'easy', why: 'Your first three are against Easy bots.' },
     launch,
@@ -67,6 +67,16 @@ beforeEach(() => {
 });
 
 describe('a sector’s missions', () => {
+  it('asks for the pictures it shows and no others: whoever is only named (allies, a boss) isn’t drawn for their name', () => {
+    const asked: string[] = [];
+    open(repaired(...CAMPAIGN.sectors.map((s) => s.id)), { someone: (id) => ({ name: `Someone ${id}`, picture: () => (asked.push(id), Promise.resolve(`${id}.webp`)) }) });
+    const named = $(`#story-sector-${SECTOR.id}`).querySelector('.t-lane-head')!.title;
+    for (const id of SECTOR.expedition.allies) expect(named).toContain(`Someone ${id}`);
+    const shown = body.querySelectorAll('.t-faces').flatMap((f) => f.querySelectorAll('img'));
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked).toHaveLength(shown.length);
+  });
+
   it('a new player: every sector a row, its first mission open, the others sealed, with nothing of theirs on the page', () => {
     open();
     expect(body.querySelectorAll('.t-lane').map((l) => l.id)).toEqual(CAMPAIGN.sectors.map((s) => `story-sector-${s.id}`));
