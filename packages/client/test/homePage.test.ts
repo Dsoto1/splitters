@@ -306,6 +306,16 @@ describe('who plays, the match one press away, what is said once', () => {
     expect(words($('.h-star'))).toBe('FeaturedBalam Nightclaw');
   });
 
+  it('the painting, kept from one Home to the next, holds on to the last page only', () => {
+    const art = { src: 'kept.webp', name: 'Balam Nightclaw', face: 72 };
+    open({ art });
+    const img = $('.h-art img') as unknown as { listeners: Map<string, unknown[]> };
+    const first = img.listeners.get('error')!.length;
+    for (let i = 0; i < 5; i++) open({ art });
+    expect($('.h-art img') as unknown === img).toBe(true);
+    expect(img.listeners.get('error')).toHaveLength(first);
+  });
+
   it('the painting of who you play as that doesn’t come: Balam’s in its place, with their name, and never the empty ground again while it is asked for', () => {
     const asked: El[] = [];
     vi.stubGlobal('Image', class extends El {

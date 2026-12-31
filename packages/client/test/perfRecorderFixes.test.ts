@@ -171,8 +171,9 @@ describe("a second's long tasks (perfRecorder longTaskMs)", () => {
     vi.stubGlobal('devicePixelRatio', 1);
     versions();
     const { PerfRecorder } = await import('../src/game/perfRecorder.ts');
-    const rec = new PerfRecorder(() => ({ map: 'm', mode: 'core.tdm', players: 7, match: 'local', renderer: 'WebGL2', pos: null, server: null, shaders: 0, outsideMs: 0 }));
+    // Before the recorder is made: its first second starts then, a moment earlier than any time taken after it.
     const t0 = performance.now();
+    const rec = new PerfRecorder(() => ({ map: 'm', mode: 'core.tdm', players: 7, match: 'local', renderer: 'WebGL2', pos: null, server: null, shaders: 0, outsideMs: 0 }));
     // A 1.5 s task that began 2 s before the recording started and ended 0.5 s into it.
     entries.push({ entryType: 'longtask', name: 'self', startTime: t0 - 1000, duration: 1500 } as PerformanceEntry);
     perfProbe.last = frame(40);

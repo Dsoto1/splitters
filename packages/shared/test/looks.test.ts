@@ -93,11 +93,11 @@ describe('character looks', () => {
 
   it('gives players their chosen look and bots a spread of looks in the roster', () => {
     const match = new Match(loadArena());
-    match.addHuman('Ann', 'core.dale');
+    match.addHuman('Ann', 'core.visitor');
     match.addHuman('Bo', 'not-a-look');
     for (let i = 0; i < 3; i++) match.addBot(`Bot${i}`, CORE_BOT_PROFILES[0]!);
     const roster = match.roster();
-    expect(roster.find((r) => r.name === 'Ann')!.look).toBe('core.dale');
+    expect(roster.find((r) => r.name === 'Ann')!.look).toBe('core.visitor');
     expect(roster.find((r) => r.name === 'Bo')!.look).toBe(DEFAULT_LOOK);
     const bots = roster.filter((r) => r.bot);
     expect(bots.length).toBeGreaterThan(1);

@@ -32,7 +32,7 @@ import {
   type MatchRules,
 } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
-import { makeMap } from './helpers.ts';
+import { makeMap, wearPick } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
@@ -96,6 +96,7 @@ function fight(id: string, dist: number, firstSeq: number): { seconds: number; r
   const match = new Match(deck(), rules);
   const a = match.addHuman('a')!;
   const b = match.addHuman('b')!;
+  wearPick(match, b);
   a.move = { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: true };
   b.move = { pos: { x: dist, y: 0, z: 0 }, velY: 0, grounded: true };
   give(a, id);

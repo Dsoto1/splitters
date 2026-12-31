@@ -490,3 +490,98 @@ export function curtainsMesh(seed, size, g, look, level) {
   if (level === 0) box(m, [-X + 0.02, h - 0.28, -d / 2 + 0.13], [X - 0.02, h - 0.255, d / 2 - 0.012], gold, ['nz', 'py']);
   return m;
 }
+
+/**
+ * A window lit from within, for a closed wall or behind an opening: a stone frame, a stone post (and crossbars), lead bars and amber glass that glows
+ * at night (`panes`: kit/lamps.mjs; steady), brighter round a lamp behind it and dim at its edges; its back is a dark wooden shutter. Settings
+ * `g`: `pointed` (an arched head over two pointed lights and an eye), `frame` (the stone's width, m), `lights` (across), `rows` (stone crossbars + 1),
+ * `lead` (the lead bars' pitch, m). `look`: `stone`, `glass` (by day), `lead`, `shutter`.
+ */
+export function litWindowMesh(seed, size, g, look, level) {
+  const [w, h, d] = size;
+  const m = new Mesh();
+  const n = noise3(seed);
+  const [stone, glass, lead, shutter] = ['stone', 'glass', 'lead', 'shutter'].map((k) => hex(look[k]));
+  const [X, Z, f] = [w / 2, d / 2, g.frame];
+  const a = X - f;
+  const spring = g.pointed ? h - Math.sqrt(3) * X : h - f;
+  const top = g.pointed ? spring + Math.sqrt(3) * a : h - f;
+  const sill = 0.16;
+  const N = [7, 5, 3][level];
+  const back = -Z + 0.03;
+  const at = -0.02; // the glass's plane
+  const tone = (k = 1) => (p) => scale3(stone, k * (0.9 + 0.14 * clamp01(n(p[0] * 1.3, p[1] * 1.3, p[2] * 1.3) * 0.5 + 0.5)));
+  const wide = (y, r) => (!g.pointed || y <= spring ? r : Math.max(0, Math.sqrt(Math.max(0, 4 * r * r - (y - spring) ** 2)) - r));
+
+  // The frame: jambs and head in one band, its face, its outside and its reveal down to the glass.
+  const curve = (r) => (g.pointed ? [[r, sill], ...halfArch(0, r, spring, N)] : [[r, sill], [r, spring + (r === X ? f : 0)], [0, spring + (r === X ? f : 0)]]);
+  const [outer, inner] = [curve(X), curve(a)];
+  for (const s of [-1, 1]) for (let i = 0; i + 1 < outer.length; i++) {
+    const [p, q, u, v] = [outer[i], outer[i + 1], inner[i], inner[i + 1]];
+    const out = [s * (q[1] - p[1]), Math.abs(p[0] - q[0]), 0];
+    quadN(m, [s * p[0], p[1], Z - 0.04], [s * q[0], q[1], Z - 0.04], [s * v[0], v[1], Z - 0.04], [s * u[0], u[1], Z - 0.04], [0, 0, 1], tone());
+    quadN(m, [s * p[0], p[1], -Z], [s * q[0], q[1], -Z], [s * q[0], q[1], Z - 0.04], [s * p[0], p[1], Z - 0.04], out, tone(0.94));
+    quadN(m, [s * u[0], u[1], at], [s * v[0], v[1], at], [s * v[0], v[1], Z - 0.04], [s * u[0], u[1], Z - 0.04], out.map((c) => -c), tone(0.8));
+  }
+  box(m, [-X, 0, -Z], [X, sill, Z], tone(1.06));
+  if (!g.pointed && level < 2) box(m, [-X, h - 0.07, Z - 0.04], [X, h, Z], tone(1.08), ['nz']);
+
+  // The back: a shutter of upright boards (one sheet from afar).
+  const columns = (y0, y1, z, dir, cols, paint) => {
+    for (let c = 0; c < cols; c++) {
+      const x = (y, k) => -wide(y, a + 0.02) + (2 * wide(y, a + 0.02) * k) / cols;
+      paint([[x(y0, c), y0, z], [x(y0, c + 1), y0, z], [x(y1, c + 1), y1, z], [x(y1, c), y1, z]], dir, c);
+    }
+  };
+  const rows = [...Array.from({ length: [6, 4, 2][level] + 1 }, (_, i, all = [6, 4, 2][level]) => sill + ((spring - sill) * i) / all), ...(g.pointed ? Array.from({ length: N }, (_, i) => spring + (top - spring) * Math.sin((Math.PI / 2) * ((i + 1) / N))) : [])];
+  bare(m, () => {
+    for (let i = 0; i + 1 < rows.length; i++) {
+      columns(rows[i], rows[i + 1], back, -1, level === 0 ? 6 : 1, (q, dir, c) => {
+        const k = 0.85 + 0.2 * ((c * 37) % 5) / 5;
+        if (Math.abs(q[3][0] - q[2][0]) < 1e-3) triN(m, q[0], q[1], q[2], [0, 0, dir], () => scale3(shutter, k));
+        else quadN(m, ...q, [0, 0, dir], () => scale3(shutter, k));
+      });
+      // The glass: each corner carries its own share of the light.
+      columns(rows[i], rows[i + 1], at, 1, [6, 4, 2][level], (q) => {
+        const share = ([x, y]) => {
+          const r = Math.hypot((x - 0.12 * a) / (a * 1.15), (y - h * 0.36) / (h * 0.62));
+          const side = clamp01((Math.abs(x) / Math.max(0.05, a) - 0.62) / 0.38);
+          return Math.max(0.24, (1 - 0.62 * clamp01(r)) * (1 - 0.38 * side));
+        };
+        const pts = Math.abs(q[3][0] - q[2][0]) < 1e-3 ? q.slice(0, 3) : q;
+        const ids = pts.map((p) => m.vertex(p, [0, 0, 1], [share(p), 0.5], scale3(glass, 0.6 + 0.4 * share(p))));
+        for (let k = 1; k + 1 < ids.length; k++) m.tri(ids[0], ids[k], ids[k + 1]);
+      });
+    }
+  });
+
+  // Stone: posts between the lights and crossbars; over a pointed window two arches and an eye.
+  const t = g.pointed ? 0.12 : 0.1;
+  const run = (pts, k, closed = false) => pts.forEach((p, i) => {
+    const e = pts[i + 1] ?? (closed ? pts[0] : null);
+    if (e) bar(m, [p[0], p[1], 0.03], [e[0], e[1], 0.03], k, tone(0.96), { up: [0, 0, 1] });
+  });
+  for (let i = 1; i < g.lights; i++) { const x = -a + (2 * a * i) / g.lights; box(m, [x - t / 2, sill, at], [x + t / 2, g.pointed ? spring + a * 0.05 : spring, 0.09], tone(), ['py', 'ny', 'nz']); }
+  for (let j = 1; j < g.rows; j++) { const y = sill + ((spring - sill) * j) / g.rows + (g.pointed ? 0 : 0.12); box(m, [-a, y - t / 2, at], [a, y + t / 2, 0.08], tone(), ['px', 'nx', 'nz']); }
+  if (g.pointed) {
+    if (level < 2) for (const s of [-1, 1]) { const half = halfArch(a / 2, a / 2, spring, Math.max(2, N - 3)); run(half.map(([x, y]) => [s * x, y]), t * 0.9); run(half.map(([x, y]) => [s * (a - x), y]), t * 0.9); }
+    const cy = spring + a * Math.sqrt(1.25);
+    const k = [12, 8, 6][level];
+    run(Array.from({ length: k }, (_, i) => [(a / 2) * Math.cos((i / k) * Math.PI * 2), cy + (a / 2) * Math.sin((i / k) * Math.PI * 2)]), t * 0.9, true);
+  }
+  // Lead bars, near and middle.
+  if (level < 2) {
+    const pitch = g.lead * (level + 1);
+    const b = 0.018;
+    const cols = Math.max(2, Math.round((2 * a) / pitch));
+    for (let i = 1; i < cols; i++) { const x = -a + (2 * a * i) / cols; const y1 = g.pointed ? spring + Math.sqrt(Math.max(0, 4 * a * a - (Math.abs(x) + a) ** 2)) : spring; quadN(m, [x - b / 2, sill, at + 0.008], [x + b / 2, sill, at + 0.008], [x + b / 2, y1, at + 0.008], [x - b / 2, y1, at + 0.008], [0, 0, 1], () => lead); }
+    for (let y = sill + pitch; y < top - 0.05; y += pitch) { const x = wide(y, a); quadN(m, [-x, y - b / 2, at + 0.01], [x, y - b / 2, at + 0.01], [x, y + b / 2, at + 0.01], [-x, y + b / 2, at + 0.01], [0, 0, 1], () => lead); }
+  }
+
+  // Collision: the whole body; over the springing in steps that hold the arch.
+  const S = [[-X, 0, -Z, X, spring, Z]];
+  if (!g.pointed) S[0][4] = h;
+  else for (let i = 0; i < 6; i++) { const y = (k) => spring + ((h - spring) * k) / 6; const x = Math.max(0.05, wide(y(i), X)); S.push([-x, y(i), -Z, x, y(i + 1), Z]); }
+  m.boxes = S;
+  return m;
+}
