@@ -42,6 +42,6 @@ With a lit room behind it, a row of light dots stood along the top of both leave
 - Swing test: none of the seven new doors comes within 6 cm of anything.
 - Four bots on each side at every door: through all seven, 56 of 56. All 96 doors: 94 without a stop; at two of the three freezers 7 of 8 came through. On the map before this step it was one freezer; which one changes from run to run.
 - The 50 test files that read this map: 1,155 passed. Tiles, set pieces, doors, arches and the kit's own: 87 files, 1,007 passed, 1 skipped, 1 failed: the stored copy of every tile (`tiles-resolved.json`), which still had the arch's old joints. Written again on purpose; only `core.door_front_pointed` differs in it, and its 3 tests pass.
-- Types, `content:check` and a full content rebuild: no fault.
+- Again with main merged in (117f40a67): a full content rebuild that changed nothing, types, `content:check`, and the same 137 files: 2,164 passed, 1 skipped, none failed.
 
 Not tried: Medium, a real graphics card, a whole match on this state, the whole prepush, the browser flows.
