@@ -1,0 +1,176 @@
+From c049e785e40ed298697e05d3a5c101cbfddae2b9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 14:50:53 +0000
+Subject: [PATCH 1/2] Two hit tests' stand-in views know the new way blood is
+ drawn
+
+They stand in for a view without its seats and listen for the old call; the change that leaves your own blood out of your
+view (5fb70bcc95) broke three of their tests. The game itself is unchanged.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
+---
+ packages/client/test/hitLook.test.ts         | 2 +-
+ packages/client/test/hitLookInFlight.test.ts | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/packages/client/test/hitLook.test.ts b/packages/client/test/hitLook.test.ts
+index 88461ce305..1731e25612 100644
+--- a/packages/client/test/hitLook.test.ts
++++ b/packages/client/test/hitLook.test.ts
+@@ -17,7 +17,7 @@ function drawing() {
+   const puff = vi.fn();
+   const view = Object.create(GameView.prototype) as GameView;
+   Object.assign(view, {
+-    physics: null, movingRagdolls: () => [], restingBodyOnRay: () => null, avatars: new Map(), bloodKind: () => null, accent: () => {}, landsDrawn: 0,
++    physics: null, movingRagdolls: () => [], restingBodyOnRay: () => null, avatars: new Map(), seats: [{}], bloodKind: () => null, accent: () => {}, landsDrawn: 0,
+     blood: { hit: blood }, impacts: { wallImpact: strike, puff },
+   });
+   return { view, blood, strike, puff };
+diff --git a/packages/client/test/hitLookInFlight.test.ts b/packages/client/test/hitLookInFlight.test.ts
+index 0930fd1e78..c4beb26ebe 100644
+--- a/packages/client/test/hitLookInFlight.test.ts
++++ b/packages/client/test/hitLookInFlight.test.ts
+@@ -34,7 +34,7 @@ function page(others: number[] = []) {
+     eventFx: { add: (run: () => void) => void waiting.push(run) },
+     interp: { push: () => undefined, sample: () => new Map() },
+     view: new Proxy({ landRound: round, shotVisual: round, projectileLand: (o: { victim: number | null; shield?: boolean }) => void drawn.push({ on: o.victim, shield: !!o.shield }),
+-      chestOf: () => ({ x: 0, y: 1, z: 5 }), blood: { hit: blood }, bloodKind: () => null } as Record<string | symbol, unknown>, { get: (t, key) => (key in t ? t[key] : nothing) }),
++      chestOf: () => ({ x: 0, y: 1, z: 5 }), bleed: blood, bloodKind: () => null } as Record<string | symbol, unknown>, { get: (t, key) => (key in t ? t[key] : nothing) }),
+   };
+   const session = new Proxy(known, { get: (t, key) => (key in t ? t[key] : nothing) }) as unknown as { onMessage(m: unknown): void };
+   let tick = 100;
+-- 
+2.43.0
+
+
+From 555905dd7948e408d5d23590baf014a13ed58aca Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 14:50:53 +0000
+Subject: [PATCH 2/2] The eye is drawn from a fraction of a millimetre aside,
+ so no corner of the map lies exactly beside the picture
+
+A software renderer drew the far ground over the map there (AXIS-VIEW-SLIVER): 4 of Maple Court's 28 starts, none now.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
+---
+ CHANGELOG.md                          |  1 +
+ docs/LOOK.md                          |  8 +++++
+ packages/client/src/game/view.ts      |  8 ++++-
+ packages/client/test/eyeAside.test.ts | 46 +++++++++++++++++++++++++++
+ 4 files changed, 62 insertions(+), 1 deletion(-)
+ create mode 100644 packages/client/test/eyeAside.test.ts
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 58363a1308..3f747c4b9e 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
+ made only on a commit that passed CI on a check branch.
+ 
+ ## Unreleased
++- On a computer without a graphics card, the far ground no longer lies over half the picture when you start looking exactly along a map's axis.
+ - Split screen: fires, smoke, torches and the light of shots and blasts near one player are drawn however far off player 1 is. They vanished for everyone once player 1 was some 70 m away.
+ - St. Jasper's Military Academy: no more pale gap beside the spire of Lantern Hall's roof, and no dashed line where its rounded end meets the ridge.
+ - Norman Shores: the six jet skis lie at their boathouses' gates, facing the lake; before, they pointed at their own jetty, and bots could get stuck there and jump into the water.
+diff --git a/docs/LOOK.md b/docs/LOOK.md
+index ff780b3a9f..dcd6d42029 100644
+--- a/docs/LOOK.md
++++ b/docs/LOOK.md
+@@ -343,6 +343,14 @@ are the same otherwise: the sky's is looked up by direction, the clouds' runs on
+ renderers only; nobody has looked at an exact diagonal on a real graphics card. Test:
+ `packages/client/test/skyShapes.test.ts` (every sky, two blended ones, the clouds, and nothing else goes with the camera).
+ 
++What stands still has the same fault when a corner of it lies exactly beside the picture. Eyes stand on whole
++millimetres, starts on whole metres looking exactly along an axis, and the far ground's and the walls' corners lie on
++the same lines: in the middle of Maple Court, looking due east, the far ground lay over the whole lower half of the
++picture, and 4 of its 28 starts showed some of it over the map until the player moved (31 December 2026). So the picture
++is drawn from 0.4 mm along x and 0.2 mm along z beside the eye (`EYE_ASIDE`, `GameView.setCamera`), where no such corner
++lies, along an axis or a diagonal; the aim keeps the eye's own place. Test: `packages/client/test/eyeAside.test.ts`. A
++flat piece in a picture of your own camera: move it half a millimetre.
++
+ ### Where the map's ground ends
+ 
+ The land outside (`backdrop.ts`, `buildGround`) starts on the points of the map's own terrain edge, at their heights, so
+diff --git a/packages/client/src/game/view.ts b/packages/client/src/game/view.ts
+index 9579816054..ce5efcf9a8 100644
+--- a/packages/client/src/game/view.ts
++++ b/packages/client/src/game/view.ts
+@@ -452,6 +452,12 @@ const OPTIC_MASK = 'opticMask';
+ export const DEFAULT_FOV = 1.35;
+ /** Where a player's picture starts (m ahead of the camera). */
+ const NEAR = 0.1;
++/**
++ * How far aside of its place the eye is drawn from (m). Eyes stand on whole millimetres, starts on whole metres looking exactly
++ * along an axis, and the ground's and the walls' corners lie on the same lines: exactly beside the picture, where a software
++ * renderer draws a triangle wrongly (docs/LOOK.md, "The sky's shape"). A fraction of a millimetre, and none ever does.
++ */
++const EYE_ASIDE = { x: 0.0004, z: 0.0002 };
+ 
+ /** What a debris body or an effect moves: a mesh, or a thin instance of a shared batch placed like one (thinBatch.ts). */
+ type Placed = Pick<Mesh, 'position' | 'scaling' | 'rotationQuaternion' | 'dispose'>;
+@@ -4389,7 +4395,7 @@ export class GameView {
+ 
+   /** `behind`: on foot behind your own body, beside something or with room round the camera: where the picture starts (sim/thirdPerson.ts thirdPersonNear). */
+   setCamera(eye: Vec3, yaw: number, pitch: number, fov: number, roll = 0, behind?: 'close' | 'open'): void {
+-    this.camera.position.set(eye.x, eye.y, eye.z);
++    this.camera.position.set(eye.x + EYE_ASIDE.x, eye.y, eye.z + EYE_ASIDE.z);
+     this.steadyEye.pos.set(eye.x, eye.y, eye.z);
+     this.steadyEye.yaw = yaw;
+     this.steadyEye.pitch = pitch;
+diff --git a/packages/client/test/eyeAside.test.ts b/packages/client/test/eyeAside.test.ts
+new file mode 100644
+index 0000000000..08bb7b6250
+--- /dev/null
++++ b/packages/client/test/eyeAside.test.ts
+@@ -0,0 +1,46 @@
++import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
++import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
++import { Vector3 } from '@babylonjs/core/Maths/math.vector';
++import { Scene } from '@babylonjs/core/scene';
++import { afterEach, describe, expect, it } from 'vitest';
++import { GameView } from '../src/game/view.ts';
++
++/**
++ * AXIS-VIEW-SLIVER: starts stand on whole metres and look exactly along an axis, and so do the corners of the ground and the
++ * walls. A corner exactly beside the picture is what a software renderer draws wrongly (docs/LOOK.md, "The sky's shape").
++ */
++const engines: NullEngine[] = [];
++afterEach(() => {
++  for (const e of engines.splice(0)) e.dispose();
++});
++
++function placed(eye: { x: number; y: number; z: number }, yaw: number) {
++  const engine = new NullEngine();
++  engines.push(engine);
++  const scene = new Scene(engine);
++  const camera = new FreeCamera('eye', Vector3.Zero(), scene);
++  const view = Object.create(GameView.prototype) as GameView;
++  const steadyEye = { pos: new Vector3(), yaw: 0, pitch: 0 };
++  for (const [k, value] of Object.entries({ scene, camera, steadyEye, seat: { camera, hitKickState: null }, currentShake: (): number => 0, updateUnderwater: () => {}, updateSmokeFog: () => {}, seats: [{ camera }] })) Object.defineProperty(view, k, { value, writable: true });
++  view.setCamera(eye, yaw, 0, 1.35);
++  return { camera, steadyEye };
++}
++
++describe('the eye and the corners of the map', () => {
++  for (let k = 0; k < 8; k++) {
++    it(`no corner lies exactly beside the picture, looking ${k * 45} degrees`, () => {
++      const { camera } = placed({ x: 56, y: 1.62, z: 68 }, (k * Math.PI) / 4);
++      const m = camera.getViewMatrix(true).m;
++      // How far before the eye a corner lies: every corner 60 m to each side that stands on a whole millimetre beside it.
++      const before = [[0, 60], [60, 0], [60, 60], [60, -60], [0, 0.001], [0.001, 0], [60.001, 60], [60, 60.001]].flatMap(([x, z]) => [1, -1].map((s) => Math.abs((56 + s * x!) * m[2]! + (68 + s * z!) * m[10]! + m[14]!)));
++      expect(Math.min(...before)).toBeGreaterThan(5e-5);
++    });
++  }
++
++  it('is a fraction of a millimetre, and the aim keeps its own place', () => {
++    const { camera, steadyEye } = placed({ x: 56, y: 1.62, z: 68 }, 0);
++    expect(Math.hypot(camera.position.x - 56, camera.position.z - 68)).toBeLessThan(0.0005);
++    expect(camera.position.y).toBe(1.62);
++    expect([steadyEye.pos.x, steadyEye.pos.z]).toEqual([56, 68]);
++  });
++});
+-- 
+2.43.0
+
