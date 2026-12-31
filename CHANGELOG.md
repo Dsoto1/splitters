@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: the last seven doors of the older oak kind are the oak double doors of the other halls; the paving before Aldergrove Hall is whole again, and doorsteps join four doors to their paths.
 - St. Jasper's Military Academy: no more thin bright lines on Aldergrove Hall's round turret.
 - St. Jasper's Military Academy: DeVarne Hall's basement has a plaster ceiling instead of one that looked black.
 - St. Jasper's Military Academy: open doors no longer end in a wall, a pew or a bookcase, and nobody gets stuck behind the basin in the gym's washroom.
