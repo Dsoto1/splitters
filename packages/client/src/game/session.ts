@@ -214,7 +214,7 @@ import { Hud, deathCause, waitLabelOf, weaponLabel } from './hud.ts';
 import { blockedSlots, protectedSlots } from './hitMarks.ts';
 import { cuts, drawnZone } from './hitLook.ts';
 import { Seat } from './seat.ts';
-import { type PadChoice, defaultPads, seatPad, splitScreenOffered, standardPads } from '../seatPad.ts';
+import { type PadChoice, defaultPads, padWords, seatPad, splitScreenOffered, standardPads } from '../seatPad.ts';
 import { PadOwners } from './padOwners.ts';
 import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
 import { takeLifeFacing } from './lifeFacing.ts';
@@ -4393,8 +4393,8 @@ export class GameSession {
       $('hud').append(el);
       this.fightHint = el;
     }
-    const pad = !!seatPad(this.input.padChoice);
-    this.fightHint.textContent = this.touch ? 'Tap to fight' : pad ? 'Click or press A to fight' : 'Click to fight';
+    const pad = seatPad(this.input.padChoice);
+    this.fightHint.textContent = this.touch ? 'Tap to fight' : pad ? `Click or press ${padWords('A', pad.id)} to fight` : 'Click to fight';
     this.fightHint.hidden = !on;
   }
 
