@@ -1,5 +1,7 @@
 # STORY-ROWS: opening time and memory, rows against the Atlas
 
+**After the mend (31 December, main 364b9cc82): both leaks are gone.** Numbers in section 4; sections 1 to 3 describe the state before it.
+
 **Short answer:** the rows open as fast as the Atlas. With a new save they cost no more JS heap; with much unlocked they keep 5.3 to 5.4 MB of heap that nobody uses, even after leaving. That comes from one line, and leaving it out in a trial brought the growth from 6.2 MB down to 0.3 MB. The code is the same on `main` at 292b83170.
 
 30 December 2026. All times are **software** drawing in this container: good for comparing the two, no measure of a real device.
@@ -56,6 +58,28 @@ After leaving, none of Story's images is held by the page's code in either build
    *Tried* on the built file, tooltip names without `someone`, two runs each: heap +6.3 and +6.2 → **+0.3 and +0.3 MB**; long work 712 and 641 → **375 and 412 ms**. Remedy: a name of its own for the tooltip (`lookName`), or make `picture` in `someone` start only when it is read. Capturing the missing portrait would help too, wherever that look is shown.
 2. **Every old Home page stays in memory**, in both builds, so not the rows' doing: `packages/client/src/frontend/design/home.ts:236`. The painting is one element for the whole session (`paint`, line 117), and each new Home adds an `error` listener to it that holds that whole page. Per return to Home about 145 elements, 3 image elements and 0.02 to 0.06 MB stay; seen over ten visits in one session, and a heap snapshot names this listener as the holder. Small, but it never ends. Remedy: remove the listener when the page is left, or keep one listener beside the painting.
 3. **Every card's picture loads at once,** seen or not: `atlasRows.ts:67`, 640 × 360 for a card 244 wide on the desktop and 139 on the phone. That is most of the 15 MB. `loading="lazy"` would spare the rows further down. Not tried; today it costs no time that can be measured, so last.
+
+## 4. After lane A's mend
+
+31 December 2026, same method, again **software** drawing. **Before:** main 573d82893, built once and measured twice in turn (A/A). **After:** 211a6384f, on main since 364b9cc82 with no difference in the front end's files. Three rounds, 27 sessions (nine each for desktop and phone with much unlocked, and for desktop with a new save), no page error. The phone with a new save wasn't repeated. Middle value, lowest and highest in brackets.
+
+| Much unlocked | Before | Before again | After |
+|---|---|---|---|
+| Heap kept after leaving Story, desktop, MB | +5.4 | +5.4 | **−0.3** |
+| the same, phone | +5.3 | +5.3 | **−0.4** |
+| Long work on the first visit, desktop, ms | 733 (612–834) | 679 (676–803) | **354** (354–391) |
+| the same, phone | 353 (303–368) | 290 (267–354) | **53** (0–58) |
+| First complete picture, first visit, desktop, ms | 444 (378–467) | 463 (439–465) | 400 (397–436) |
+| the same, phone | 170 (159–173) | 142 (140–156) | 158 (124–178) |
+| second visit, desktop | 389 (384–400) | 408 (372–454) | 389 (380–401) |
+| second visit, phone | 117 (104–120) | 137 (120–150) | 113 (98–135) |
+
+- **Opening time:** no difference that can be told from noise. What went is the work beside it.
+- **New save, desktop:** nothing changed, as it should: heap −0.3 MB before and after, long work 363 / 378 → 388 ms, first picture 391 / 398 → 427 ms with wide, overlapping ranges.
+- **Portraits for a tooltip:** none is drawn any more, judged by the 5.6 MB and the long work that went. The list of files fetched can't show it: it held no portrait model before the mend either. The files themselves are the same in all three.
+- **Tooltips and faces:** the row tooltips' words are the same before and after in every session, and so are each card face's name and picture file; every one had loaded. The tooltip holds words only, so its picture is the face on the card. Compared as text, not judged by eye.
+- **Return to Home:** 145 elements stayed per return, 1,450 over ten; now **0**, and no image element either.
+- **Still there, small:** the heap grows by 0.35 to 0.38 MB over ten rounds of Story and Home (before: 0.38 to 0.42), though no element stays. Where that comes from isn't known; it may be the browser's own bookkeeping.
 
 ## Not measured
 
