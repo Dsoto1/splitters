@@ -1,0 +1,649 @@
+From 83c336cd6a76bb2f417f77c4a7e82f3a2319768d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 05:42:17 +0000
+Subject: [PATCH 2/2] Phones: the ability's button, Reroll and the class cards
+ by tap, and a death screen where nothing covers anything
+
+By touch the Throw button is the class's ability for a Mechanic, Medic or Shade, as G is: it says Sentry, Overcharge or
+Cloak and how far it is, and is there without a grenade in the hand. Roulette's Reroll and the class screen's cards stand
+over the look area; the damage list, the next character, Reroll, the watch buttons and who you watch no longer cover one
+another on small phones and tablets, and a pick has the screen to itself. The parachute, gliding and falling lines no
+longer start with the Use key.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
+---
+ CHANGELOG.md                                |  3 +
+ docs/CONTROLS.md                            |  2 +-
+ docs/GAME_MODES.md                          |  4 +-
+ e2e/run.mjs                                 | 72 +++++++++++++++++++++
+ packages/client/src/game/deathRecap.css     |  4 ++
+ packages/client/src/game/hud.ts             | 11 ++--
+ packages/client/src/game/seatPlayer.ts      |  2 +-
+ packages/client/src/game/session.ts         | 13 ++--
+ packages/client/src/game/statusLines.ts     | 32 +++++++--
+ packages/client/src/game/touchControls.ts   | 42 ++++++++++--
+ packages/client/src/game/usePrompt.ts       |  6 +-
+ packages/client/src/style.css               | 43 ++++++++++++
+ packages/client/test/hudPlainPrompt.test.ts | 12 ++++
+ packages/client/test/statusLines.test.ts    | 24 ++++++-
+ packages/client/test/touchCancel.test.ts    | 29 +++++++++
+ packages/client/test/usePrompt.test.ts      | 13 ++++
+ 16 files changed, 287 insertions(+), 25 deletions(-)
+ create mode 100644 packages/client/test/hudPlainPrompt.test.ts
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index c13276dbc2..d01d309fa5 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -7,6 +7,9 @@ and a patch bump a fix-only release. The version shows on the main menu
+ made only on a commit that passed CI on a check branch.
+ 
+ ## Unreleased
++- Phones and tablets: in Classes the Mechanic, Medic and Shade always have a button for their Sentry, Overcharge or Cloak, with its recharge on it, and the class screen's cards can be tapped.
++- Phones and tablets: in Roulette, Reroll can be tapped, and when you are down the damage list, your next character, Reroll and the watch buttons no longer cover one another; the streak pick has the screen to itself.
++- Parachute and gliding lines no longer start with the Use key, which has nothing to do with them.
+ - The minimap and the M map show buildings that stand on a hill, as they do on flat ground: 17 maps gain houses, walls and floors that were missing (Iron Coast, Shingle Point, Sunken Kingdom, the red chapel of St. Jasper's).
+ - Doors: at a door told to shut that somebody in the doorway holds open, the prompt says Keep open, which is what the next press does.
+ - Phones and tablets: the hints in a match name the button on the screen (USE, Jump, Throw) while you play by touch; a tablet's keyboard or controller gets its own keys back as soon as you use it.
+diff --git a/docs/CONTROLS.md b/docs/CONTROLS.md
+index 2898961629..6090d062fb 100644
+--- a/docs/CONTROLS.md
++++ b/docs/CONTROLS.md
+@@ -23,7 +23,7 @@ from it, and **Options → Controls** rebinds them.
+ | | Second trigger (a melee weapon's is right mouse; the ammo panel names the key: `game/altHint.ts`) | Middle mouse (its V went to Dodge, 2026-11-25) |
+ | | Quick melee | Side mouse button · Y |
+ | | Reload (with the Riot Shield in hand: plant it as cover; the ammo panel shows the key) | R |
+-| | Throw grenade or mine (hold to aim) | G (also the class ability) |
++| | Throw grenade or mine (hold to aim) | G (also the class ability; on a phone or tablet the Throw button then says Sentry, Overcharge or Cloak and how far it is) |
+ | | Fire mode | U |
+ | | Use, doors, get in or out (hold: resupply) | **F** (was E) |
+ | | Respawn / class screen | K / L · , |
+diff --git a/docs/GAME_MODES.md b/docs/GAME_MODES.md
+index 3eb3e4c463..cb6ea882bf 100644
+--- a/docs/GAME_MODES.md
++++ b/docs/GAME_MODES.md
+@@ -640,7 +640,9 @@ weapons, health and speed. Classes replace character sizes' health and speed
+ - **HUD.** Your class and its ability state sit over the vitals; the
+   scoreboard shows everyone's class (`PlayerSnapshot.cl`); your own class
+   and ability charge come in `PrivateState.cl` (which also lets the client
+-  predict the Runner's double jump and class speeds).
++  predict the Runner's double jump and class speeds). By touch the Throw
++  button is the ability's, as G is: it names it and shows its recharge, with or
++  without a grenade in the hand.
+ - **Bots** take whatever their team has fewest of (Rocketeer, Medic,
+   Bulwark, Mechanic, Runner, Torch, Breacher, Marksman, Shade), within the
+   limit. Mechanics build at the objective (or wherever they are after 10 s,
+diff --git a/e2e/run.mjs b/e2e/run.mjs
+index 49b1ab212f..173c0fc4f4 100644
+--- a/e2e/run.mjs
++++ b/e2e/run.mjs
+@@ -19180,6 +19180,77 @@ async function ctfFlow(browser) {
+  * Lunar on; in the match a new character every life (the spawn card says who), a streak pick of three on the death
+  * screen (a click picks), a jackpot life (its card and glow), and the awards on the scoreboard at the end.
+  */
++/**
++ * Roulette on a phone and a tablet (PHONE-TOUCH, 2026-12-31): down with five to blame, the damage, the next character, Reroll,
++ * the watch buttons and who you watch stand clear of one another; a finger on Reroll rerolls, and neither turns the view nor
++ * fires; the streak pick has the screen to itself.
++ */
++async function rouletteTouch(browser) {
++  const page = await (await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: process.env.E2E_SHOTS ? 2 : 1, userAgent: IPHONE_UA })).newPage();
++  const errors = [];
++  page.on('pageerror', (e) => errors.push(e.message));
++  await page.goto(`${CLIENT}/?offline=test_coverage&gamemode=core.roulette&bots=5&test=1&god=1&name=Tester`);
++  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__match?.roulette, null, { timeout: T(150000) });
++  await page.evaluate(() => { window.__match.rules.rouletteRerolls = true; });
++  // ("Tap to fight": the buttons come with the first tap.)
++  // (Again if it fell on the loading screen as that went.)
++  for (let i = 0; i < 10; i++) {
++    await page.touchscreen.tap(422, 150);
++    if (await page.waitForFunction(() => document.querySelector('#touch-ui .tc-pad')?.getBoundingClientRect().height > 0, null, { timeout: T(2000) }).then(() => true, () => false)) break;
++  }
++  const die = (offer) => page.evaluate((offered) => {
++    const m = window.__match;
++    const me = m.slots[window.__cs.slot];
++    if (!me.alive) m.spawn(me);
++    Object.assign(me, { invulnerable: false, god: false, shieldUntil: 0 });
++    m.combatants().filter((c) => c !== me).slice(0, 5).forEach((b, i, all) => { b.alive = true; m.damage(me, i === all.length - 1 ? 500 : 12, b, 'core.knife'); });
++    me.respawnTick = 1e12;
++    const seat = m.roulette.seat(me);
++    seat.tokens = 2;
++    seat.offer = null;
++    if (offered) m.roulette.offerPick(me, seat);
++  }, offer);
++  const seen = (names) => page.evaluate((ns) => {
++    const v = ns.flatMap((n) => {
++      const e = document.querySelector(n);
++      if (!e || e.hidden || getComputedStyle(e).visibility === 'hidden') return [];
++      const range = document.createRange();
++      range.selectNodeContents(e);
++      const r = (n === '#banner' ? range : e).getBoundingClientRect();
++      return r.width && r.height ? [{ n, l: r.left, t: r.top, r: r.right, b: r.bottom }] : [];
++    });
++    const hit = v.flatMap((a, i) => v.slice(i + 1).filter((b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1).map((b) => `${a.n} × ${b.n}`));
++    return { up: v.map((x) => x.n), hit };
++  }, names);
++  const parts = ['#banner', '#death-recap', '#rl-next', '#spectating', '#touch-ui .tc-watch', '#touch-ui .tc-pad'];
++  for (const [width, height] of [[844, 390], [667, 375], [1024, 768]]) {
++    await page.setViewportSize({ width, height });
++    // (Measured once the page has that size and has drawn itself in it.)
++    await page.waitForFunction((w) => window.innerWidth === w && document.getElementById('hud').getBoundingClientRect().width === w, width, { timeout: T(20000) });
++    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
++    await die(false);
++    await page.waitForFunction((ns) => ns.every((n) => { const e = document.querySelector(n); return e && !e.hidden && e.getBoundingClientRect().height > 0; }), parts, { timeout: T(30000) }).catch(() => {});
++    const down = await seen(parts);
++    if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/roulette-down-${width}.png`, timeout: T(60000) }).catch(() => {});
++    check(down.up.length === parts.length && down.hit.length === 0, `touch ${width} × ${height}: down, nothing covers anything (${down.up.length} of ${parts.length} up; ${down.hit.join(', ') || 'clear'})`);
++    if (width === 844) {
++      const state = () => page.evaluate(() => ({ tokens: window.__match.roulette.seat(window.__match.slots[window.__cs.slot]).tokens, yaw: window.__cs.input.yaw, pitch: window.__cs.input.pitch }));
++      const before = await state();
++      const at = await page.evaluate(() => { const r = document.getElementById('rl-reroll').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
++      await page.touchscreen.tap(...at);
++      await page.waitForFunction(() => window.__match.roulette.seat(window.__match.slots[window.__cs.slot]).tokens === 1, null, { timeout: T(10000) }).catch(() => {});
++      const after = await state();
++      check(before.tokens === 2 && after.tokens === 1 && after.yaw === before.yaw && after.pitch === before.pitch, `touch: a tap on Reroll rerolls and leaves the view (${JSON.stringify({ before, after })})`);
++    }
++    await die(true);
++    await page.waitForFunction(() => !document.getElementById('rl-pick').hidden, null, { timeout: T(20000) }).catch(() => {});
++    const pick = await seen(['#rl-pick', '#death-recap', '#spectating', '#banner', '#rl-next']);
++    check(pick.up.join() === '#rl-pick', `touch ${width} × ${height}: the streak pick has the screen to itself (${pick.up.join(', ')})`);
++  }
++  check(errors.length === 0, `Roulette by touch: no page errors (${errors.join('; ')})`);
++  await page.context().close();
++}
++
+ async function rouletteFlow(browser) {
+   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+   const errors = [];
+@@ -19321,6 +19392,7 @@ async function rouletteFlow(browser) {
+   check(awards.includes('Shapeshifter') && awards.includes('Unluckiest Roll'), `the awards at the end of the match (${awards.join(', ')})`);
+   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+   await page.context().close();
++  await rouletteTouch(browser);
+ }
+ 
+ async function breakthroughFlow(browser) {
+diff --git a/packages/client/src/game/deathRecap.css b/packages/client/src/game/deathRecap.css
+index 45bc05e528..52a6d003a4 100644
+--- a/packages/client/src/game/deathRecap.css
++++ b/packages/client/src/game/deathRecap.css
+@@ -29,3 +29,7 @@
+   #death-recap .dr-row { grid-template-columns: minmax(50px, 1fr) minmax(50px, 1fr) 0.8fr 30px; }
+   #death-recap .dr-hits { display: none; }
+ }
++/* A tablet has the height: over the watch buttons, clear of the wait's line. */
++@media (pointer: coarse) and (min-height: 521px) { #death-recap { top: auto; bottom: 120px; } }
++/* A narrow phone: clear of the next character on one side and the buttons on the other. */
++@media (max-height: 520px) and (max-width: 760px) { #death-recap { width: min(360px, calc(100vw - 380px)); } }
+diff --git a/packages/client/src/game/hud.ts b/packages/client/src/game/hud.ts
+index a1040f83ba..d4039c028f 100644
+--- a/packages/client/src/game/hud.ts
++++ b/packages/client/src/game/hud.ts
+@@ -28,7 +28,7 @@ import { NIGHT_CUE_LOOKS } from './nightSightCue.ts';
+ const HOLD_RING_R = 26;
+ const HOLD_RING_LEN = 2 * Math.PI * HOLD_RING_R;
+ import { reduceFlashing } from './reduceFlashing.ts';
+-import { PAD_HINTS, hintKey, ownKey } from './keyBindings.ts';
++import { PAD_HINTS, hintKey, ownKey, touchHints } from './keyBindings.ts';
+ import { EYE_BOX, eyeBoxShade, stepScopeFade } from './scopeFeel.ts';
+ import { altHint, altWord } from './altHint.ts';
+ import { feedLines } from './feedLimit.ts';
+@@ -1292,7 +1292,7 @@ export class Hud {
+     const key = `${k.name}|${k.color}|${k.weapon}|${k.hp}|${k.team ?? -1}|${k.skip ?? ''}`;
+     if (el.dataset.key === key) return;
+     el.dataset.key = key;
+-    el.innerHTML = `<small>Killed by</small> <b style="color:${escapeHtml(k.color)}">${teamSymbolSvg(k.team ?? -1)}${escapeHtml(k.name)}</b> <span class="kc-w"></span>${k.hp === null ? '' : ` <span class="kc-hp">${k.hp > 0 ? `${k.hp} HP left` : 'down'}</span>`}<em>${escapeHtml(k.skip ?? 'Click or Space: skip')}</em>`;
++    el.innerHTML = `<small>Killed by</small> <b style="color:${escapeHtml(k.color)}">${teamSymbolSvg(k.team ?? -1)}${escapeHtml(k.name)}</b> <span class="kc-w"></span>${k.hp === null ? '' : ` <span class="kc-hp">${k.hp > 0 ? `${k.hp} HP left` : 'down'}</span>`}<em>${escapeHtml(k.skip ?? (touchHints() ? 'Camera: skip' : 'Click or Space: skip'))}</em>`;
+     const icon = weaponIcon(k.weapon);
+     const slot = el.querySelector('.kc-w')!;
+     slot.textContent = weaponLabel(k.weapon);
+@@ -1575,14 +1575,15 @@ export class Hud {
+     return ownKey(action);
+   }
+ 
+-  setPrompt(text: string | null, denied = false, hint?: { key: string; text: string }): void {
+-    const use = text === null || denied ? '' : this.useKey();
++  /** `plain`: a line Use has no part in (the parachute's), without its key in front. */
++  setPrompt(text: string | null, denied = false, hint?: { key: string; text: string }, plain = false): void {
++    const use = text === null || denied || plain ? '' : this.useKey();
+     const key = `${text}|${denied}|${hint?.key}|${hint?.text}|${use}`;
+     if (key === this.lastPrompt) return;
+     this.lastPrompt = key;
+     this.prompt.classList.toggle('denied', denied);
+     const extra = hint ? `<span class="prompt-hint"><kbd>${escapeHtml(hint.key)}</kbd>${escapeHtml(hint.text)}</span>` : '';
+-    this.prompt.innerHTML = text === null ? '' : denied ? escapeHtml(text) : `<kbd>${escapeHtml(use)}</kbd>${escapeHtml(text)}${extra}`;
++    this.prompt.innerHTML = text === null ? '' : denied ? escapeHtml(text) : `${use && `<kbd>${escapeHtml(use)}</kbd>`}${escapeHtml(text)}${extra}`;
+   }
+ 
+   setTimers(lines: string[]): void {
+diff --git a/packages/client/src/game/seatPlayer.ts b/packages/client/src/game/seatPlayer.ts
+index f8e0b9d5af..db9e0e7910 100644
+--- a/packages/client/src/game/seatPlayer.ts
++++ b/packages/client/src/game/seatPlayer.ts
+@@ -1115,7 +1115,7 @@ export class SeatPlayer {
+     // ring of a hold to use.
+     const world = out ? null : host.useWorld();
+     const use = world ? usePrompt(world, { local, slot: this.slot, yaw: input.yaw, pitch: input.pitch, team: hud.team(this.slot)?.id ?? (host.rules()?.mode === 'core.coop' ? 'players' : null), seat: this.ride, holding: !!this.holdUse, key: padKey, moveKeys: () => 'the left stick', vehicleView: (def) => this.vehicleCam.viewFor(def) }) : null;
+-    hud.setPrompt(use?.text ?? null, use?.denied, use?.hint);
++    hud.setPrompt(use?.text ?? null, use?.denied, use?.hint, use?.plain);
+     const h = local.alive && !out ? this.holdUse : null;
+     hud.setHold(h ? HOLD_LABEL[h.kind] : null, h ? Math.min(1, (h.done + ((clock - h.at) / 1000) * TICK_RATE) / h.total) : 0);
+     hud.setCharge(out ? null : local.chargeNow);
+diff --git a/packages/client/src/game/session.ts b/packages/client/src/game/session.ts
+index 03d124ad9b..8bfae78d8d 100644
+--- a/packages/client/src/game/session.ts
++++ b/packages/client/src/game/session.ts
+@@ -325,7 +325,7 @@ import type { Ear } from '../audio/ears.ts';
+ import { topScorer } from '../audio/announcer.ts';
+ import { ownLine, streakLine } from './ownLines.ts';
+ import { RespawnWait } from './respawnWait.ts';
+-import { statusLines } from './statusLines.ts';
++import { abilityButton, statusLines } from './statusLines.ts';
+ import { streakLabel } from './streakLabel.ts';
+ import { Dive } from './dive.ts';
+ import { LowHealthWarning } from './lowHealth.ts';
+@@ -5265,6 +5265,11 @@ export class GameSession {
+   }
+ 
+   /** Objectives, timers, the Use prompt and the objective marker. */
++  /** Whether the sentry this player built stands (Classes). */
++  private sentryUp(): boolean {
++    return !!this.mounts?.mounts.get(BUILT_MOUNT_BASE + this.slot)?.alive;
++  }
++
+   /** Touch's context buttons (touchControls.ts): Use in reach of something, Reload when it would load, Throw with a grenade. */
+   private touchContext(local: LocalPlayer): TouchContext {
+     const alive = local.alive && !this.outOfPlay;
+@@ -5276,7 +5281,7 @@ export class GameSession {
+     const alt = trigger2 && def?.alt ? { word: altWord(def.alt.label), ...trigger2, ...(this.hud.emp.out ? { left: null } : {}) } : null;
+     const mode = alive && !!def && !local.paired && fireModeCount(def) > 1;
+     const reload = plant || (alive && !!def && (local.reloadTicks > 0 || local.canReload));
+-    return { use: alive && (this.useHere || !!this.holdUse), reload, throw: alive && !this.seat && (local.throwable?.count ?? 0) > 0, plant, alt, mode };
++    return { use: alive && (this.useHere || !!this.holdUse), reload, throw: alive && !this.seat && (local.throwable?.count ?? 0) > 0, plant, alt, mode, ability: alive && !this.seat && this.classesOn ? abilityButton(this.myClass, this.sentryUp()) : null };
+   }
+ 
+   /** The match's world as a Use prompt needs it (usePrompt.ts), the same for every player on the screen; null before the map is in. */
+@@ -5313,7 +5318,7 @@ export class GameSession {
+     const myTeam = this.hud.team(this.slot)?.id ?? (this.rules?.mode === 'core.coop' ? 'players' : null);
+     const use = usePrompt(this.useWorld()!, { local, slot: this.slot, yaw: this.input.yaw, pitch: this.input.pitch, team: myTeam, seat: this.seat, holding: !!this.holdUse, key: (a) => hintKey(a), moveKeys, vehicleView: (def) => this.vehicleCam.viewFor(def) });
+     this.useHere = use.useHere;
+-    this.hud.setPrompt(use.text, use.denied, use.hint);
++    this.hud.setPrompt(use.text, use.denied, use.hint, use.plain);
+ 
+     // Marker for the first active objective that points at something.
+     const marked = map.logic.objectives.find((o, i) => o.marker && OBJECTIVE_STATES[sc.objectives[i] ?? 0] === 'active');
+@@ -6320,7 +6325,7 @@ export class GameSession {
+       this.input.breathScope = !!local.weapon && (!!local.weapon.view.zoomFov || !!eyepieceOf(local.weapon, opticFor(local.weapon)));
+       this.hud.setMessageMenu(this.input.msgMenu && this.rules?.emotes !== false, QUICK_MESSAGES);
+       this.hud.setClassMenu(this.classesOn && this.input.classMenu, this.classesOn ? { current: this.myClass?.[0] ?? null, next: this.myClass?.[1] ?? null, full: this.classesFull(), fav: this.favClassIndex(), ...(seatPad(this.input.padChoice) ? { cursor: this.input.classCursor } : {}), pick: (i) => this.input.chooseClass(i) } : null);
+-      this.hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, sentryUp: !!this.mounts?.mounts.get(BUILT_MOUNT_BASE + this.slot)?.alive, key: hintKey }));
++      this.hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, sentryUp: this.sentryUp(), key: (a) => (a === 'throw' && touchHints() ? '' : hintKey(a)) }));
+       this.hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, streakLabel(this.streak, this.rules), local.power);
+       // A spectator isn't waiting to respawn: no "Respawning…".
+       this.hud.setCountMessage(this.respawnWait.text(this.input.respawnAsked, this.respawnIn, local.alive, now));
+diff --git a/packages/client/src/game/statusLines.ts b/packages/client/src/game/statusLines.ts
+index 1a7af94e87..9f9dad2ed0 100644
+--- a/packages/client/src/game/statusLines.ts
++++ b/packages/client/src/game/statusLines.ts
+@@ -21,12 +21,36 @@ export function statusLines(o: { disc: readonly number[] | null; cls: readonly n
+   const { ability } = CLASS_DEFS[CLASS_IDS[cl[0]!] ?? 'rocketeer'];
+   const pct = cl[2]!;
+   const active = cl[3] === 1;
+-  const key = o.key('throw');
++  // (On a phone the ability has a button that says what it does: no key named, `key` gives ''.)
++  const name = o.key('throw');
++  const key = name && ` (${name})`;
+   let says = '';
+-  if (ability === 'sentry') says = o.sentryUp ? 'SENTRY UP' : pct >= 100 ? `SENTRY READY (${key})` : `SENTRY ${pct}%`;
+-  else if (ability === 'overcharge') says = active ? 'OVERCHARGED' : pct >= 100 ? `OVERCHARGE READY (${key})` : `OVERCHARGE ${pct}%`;
+-  else if (ability === 'cloak') says = active ? `CLOAKED ${pct}%` : `CLOAK ${pct}% (${key})`;
++  if (ability === 'sentry') says = o.sentryUp ? 'SENTRY UP' : pct >= 100 ? `SENTRY READY${key}` : `SENTRY ${pct}%`;
++  else if (ability === 'overcharge') says = active ? 'OVERCHARGED' : pct >= 100 ? `OVERCHARGE READY${key}` : `OVERCHARGE ${pct}%`;
++  else if (ability === 'cloak') says = active ? `CLOAKED ${pct}%` : `CLOAK ${pct}%${key}`;
+   const next = cl[1] !== cl[0] ? ` → ${className(cl[1])} NEXT` : '';
+   out.push({ text: `${className(cl[0])}${says ? ` · ${says}` : ''}${next}`, color: active ? '#ffd24a' : '#cfe8ff' });
+   return out;
+ }
++
++/**
++ * Touch's Throw button for a class with an ability (touchControls.ts): what it does in a word, how far it is as the line
++ * above says it, and whether a tap does it now (the host's own rule, shared sim/classes.ts useAbility); null for a class
++ * without one. The cloak ends with the same tap.
++ */
++export function abilityButton(cls: readonly number[] | null, sentryUp: boolean): { word: string; state: string; ready: boolean } | null {
++  if (!cls) return null;
++  const pct = cls[2]!;
++  const active = cls[3] === 1;
++  const charge = pct >= 100 ? 'ready' : `${pct}%`;
++  switch (CLASS_DEFS[CLASS_IDS[cls[0]!] ?? 'rocketeer'].ability) {
++    case 'sentry':
++      return { word: 'Sentry', state: sentryUp ? 'up' : charge, ready: pct >= 100 && !sentryUp };
++    case 'overcharge':
++      return { word: 'Overcharge', state: active ? 'on' : charge, ready: pct >= 100 };
++    case 'cloak':
++      return { word: active ? 'Uncloak' : 'Cloak', state: `${pct}%`, ready: active || pct > 20 };
++    default:
++      return null;
++  }
++}
+diff --git a/packages/client/src/game/touchControls.ts b/packages/client/src/game/touchControls.ts
+index 4f778eab84..8c9bfc6de7 100644
+--- a/packages/client/src/game/touchControls.ts
++++ b/packages/client/src/game/touchControls.ts
+@@ -1,6 +1,8 @@
+ import type { InputState } from './input.ts';
+ import { TOUCH_LAYOUT_EVENT, applyTouchLayout, touchLayout } from './touchLayout.ts';
+ 
++const THROW_TITLE = 'Hold to aim a throw, let go to throw';
++
+ /** What the context buttons need to know, once a frame (session.ts). */
+ export interface TouchContext {
+   /** Something to use in reach: a door, a button, a vehicle, an ammo box, a zipline (or getting out of a seat). */
+@@ -13,6 +15,8 @@ export interface TouchContext {
+   alt?: { word: string; left: number | null; ready: boolean; wait: number } | null;
+   /** The gun in hand has more than one fire mode: the ammo panel is the button that switches it. */
+   mode?: boolean;
++  /** The class has an ability (Classes), which takes Throw's button: its word, how far it is, and whether a tap would start (or end) it now; null: none. */
++  ability?: { word: string; state: string; ready: boolean } | null;
+   /** A shield that plants is in hand with another weapon to hold: Reload plants it (the button reads Plant). */
+   plant?: boolean;
+ }
+@@ -85,6 +89,8 @@ export class TouchControls {
+   /** Over the ammo panel, as wide as it and at least a finger high: the fire mode. */
+   private readonly modeBtn: HTMLButtonElement;
+   private readonly panel = document.getElementById('ammo');
++  /** Throw, or the class's ability (Classes), as the throw button is on every device: what it does in a word, and how far it is. */
++  private readonly throwBtn: HTMLButtonElement;
+   private note: HTMLDivElement | null = null;
+   private noted = false;
+ 
+@@ -119,7 +125,10 @@ export class TouchControls {
+     const reload = btn('tc-reload', 'Reload', 'Reload');
+     this.reloadBtn = reload;
+     const use = btn('tc-use', 'Use', 'Use: vehicles, doors, pickups');
+-    const thrw = btn('tc-throw', 'Throw', 'Hold to aim a throw, let go to throw');
++    const thrw = btn('tc-throw', '', THROW_TITLE);
++    thrw.append(document.createElement('span'), document.createElement('small'));
++    thrw.children[0]!.textContent = 'Throw';
++    this.throwBtn = thrw;
+     this.altBtn = btn('tc-alt', '', 'Second trigger (drag to aim)');
+     this.altBtn.append(document.createElement('span'), document.createElement('small'));
+     this.modeBtn = btn('tc-mode', '', 'Switch the fire mode');
+@@ -255,10 +264,8 @@ export class TouchControls {
+           b.classList.add('on');
+           this.input.virtualAction(action, true);
+         },
+-        up: (_e, cancelled) => {
++        up: () => {
+           b.classList.remove('on');
+-          // Throw throws on its lift: a touch called off calls the throw off instead.
+-          if (cancelled && action === 'throw') this.input.cancelThrow();
+           this.input.virtualAction(action, false);
+         },
+       });
+@@ -266,7 +273,19 @@ export class TouchControls {
+     holdKey(dodge, 'dodge');
+     holdKey(reload, 'reload');
+     holdKey(use, 'use');
+-    holdKey(thrw, 'throw');
++    // (With a class that has an ability this is the ability's button, as G is: it says so, update.)
++    track(thrw, {
++      down: () => {
++        thrw.classList.add('on');
++        this.input.virtualAction('throw', true);
++      },
++      up: (_e, cancelled) => {
++        thrw.classList.remove('on');
++        // Throw throws on its lift: a touch called off calls the throw off instead.
++        if (cancelled) this.input.cancelThrow();
++        this.input.virtualAction('throw', false);
++      },
++    });
+     holdKey(this.modeBtn, 'fireMode');
+     // Aim holds the aim action while pressed: the input's own latch makes it a toggle when Aim is set to Toggle (combatPrefs.ts).
+     track(this.aimBtn, {
+@@ -474,6 +493,17 @@ export class TouchControls {
+         if (count.textContent !== under) count.textContent = under;
+         if (this.altBtn.classList.contains('out') === ready) this.altBtn.classList.toggle('out', !ready);
+       }
++      const ability = ctx.ability ?? null;
++      const [does, far] = this.throwBtn.children as unknown as [HTMLElement, HTMLElement];
++      const word = ability?.word ?? 'Throw';
++      if (does.textContent !== word) {
++        does.textContent = word;
++        this.throwBtn.setAttribute('aria-label', ability ? `Class ability: ${word}` : THROW_TITLE);
++        this.throwBtn.classList.toggle('tc-ability', !!ability);
++      }
++      if (far.textContent !== (ability?.state ?? '')) far.textContent = ability?.state ?? '';
++      const waits = !!ability && !ability.ready;
++      if (this.throwBtn.classList.contains('out') !== waits) this.throwBtn.classList.toggle('out', waits);
+       const mode = !!ctx.mode;
+       if (this.modeBtn.hidden === mode) {
+         this.modeBtn.hidden = !mode;
+@@ -481,7 +511,7 @@ export class TouchControls {
+         this.placeMode();
+       }
+       for (const c of this.context) {
+-        if (ctx[c.key]) c.at = now;
++        if (ctx[c.key] || (c.key === 'throw' && ability)) c.at = now;
+         const idle = now - c.at > CONTEXT_LINGER_MS && !c.btn.classList.contains('on');
+         if (c.btn.classList.contains('tc-idle') !== idle) c.btn.classList.toggle('tc-idle', idle);
+       }
+diff --git a/packages/client/src/game/usePrompt.ts b/packages/client/src/game/usePrompt.ts
+index 6f0610131a..143c03f696 100644
+--- a/packages/client/src/game/usePrompt.ts
++++ b/packages/client/src/game/usePrompt.ts
+@@ -49,6 +49,8 @@ export interface UsePromptLine {
+   text: string | null;
+   /** Use does nothing here (locked, full, out of supplies): shown without the key. */
+   denied: boolean;
++  /** Use does nothing for it and nothing is refused either (the parachute's lines): shown without the key. */
++  plain?: boolean;
+   /** A second key beside it (the vehicle camera, Flip back). */
+   hint?: { key: string; text: string };
+   /** Use acts on something here (touch's Use button shows). */
+@@ -100,9 +102,9 @@ export function usePrompt(w: UseWorld, p: UsePlayer): UsePromptLine {
+   // In reach but every seat is taken: say so (Use does nothing here).
+   if (alive && !seat && (full = mounts?.fullInReach(feet) ?? null)) return line(`The ${full.def.displayName} is full`, true);
+   if (alive && !local.state.grounded && !local.state.chute && local.state.velY < -CHUTE.armSpeed && local.jetFuel === null && heightAboveGround(local.physics, feet, CHUTE.minHeight) === null) {
+-    return line(local.glider ? `Open your glider (${p.key('jump')})` : `Open your parachute (${p.key('jump')})`);
++    return { ...line(local.glider ? `Open your glider (${p.key('jump')})` : `Open your parachute (${p.key('jump')})`), plain: true };
+   }
+-  if (local.state.chute) return line(local.state.chute === CHUTE_GLIDER ? `Gliding: ${p.key('forward')} faster, ${p.key('back')} slower, crouch to let go` : `Parachute: steer with ${p.moveKeys()}, crouch to cut away`);
++  if (local.state.chute) return { ...line(local.state.chute === CHUTE_GLIDER ? `Gliding: ${p.key('forward')} faster, ${p.key('back')} slower, crouch to let go` : `Parachute: steer with ${p.moveKeys()}, crouch to cut away`), plain: true };
+   if (e?.kind === 'button') return line(sc.state(target!)?.[0] === 0 ? 'Not working' : e.label || 'Press', sc.state(target!)?.[0] === 0);
+   if (e?.kind === 'door') {
+     const locked = sc.state(target!)?.[1] ?? 0;
+diff --git a/packages/client/src/style.css b/packages/client/src/style.css
+index 087f873f00..31c543c997 100644
+--- a/packages/client/src/style.css
++++ b/packages/client/src/style.css
+@@ -1682,6 +1682,14 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
+   #hud:not(.hud-split):has(.bt-strip):has(> #death-recap:not([hidden])) > #spectating { bottom: 48px; }
+   #hud:not(.hud-split):has(.bt-strip) > #death-recap { top: auto; bottom: 102px; }
+ }
++/* Touch: the watch buttons (.tc-watch) stand 64 to 108 px up, so whom you watch goes under them; and on a phone the wait's
++   line clears the kill cam's box. */
++html.touch #hud:not(.hud-split):not(:has(.bt-strip)):has(> #death-recap:not([hidden])) > #spectating { bottom: 10px; }
++@media (max-height: 520px) {
++  html.touch #hud:not(.hud-split) > #banner.own { top: max(30%, 128px); }
++  /* (Your running power-ups and class line are for the living: whom you watch stands there.) */
++  html.touch #hud:not(.hud-split):has(> #spectating:not([hidden])) > #powerups { visibility: hidden; }
++}
+ /* Out of play (dead, or spectating): no crosshair. The kill cam's banner: who killed you, with what, their health. */
+ #hud.watching #crosshair, #hud.watching #reddot { display: none; }
+ #killcam { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; max-width: calc(100vw - 32px); padding: 8px 16px; background: rgba(40, 8, 12, 0.78); border: 1px solid rgba(255, 90, 90, 0.45); border-radius: 4px; font-size: 16px; letter-spacing: 0.03em; pointer-events: none; }
+@@ -2440,6 +2448,13 @@ html.touch #ammo.mode-button { outline: 1px solid rgba(230, 240, 255, 0.45); out
+ html.touch #fire-mode { font-size: 12px; letter-spacing: 0.06em; margin-top: 0; }
+ #touch-ui .tc-reload { --x: 84px; bottom: 148px; }
+ #touch-ui .tc-throw { --x: 14px; bottom: 146px; width: 50px; height: 50px; }
++/* A class with an ability (Classes): the throw button is the ability's, as G is. What it does and how far it is, dim while it waits. */
++#touch-ui .tc-throw.tc-ability { bottom: 142px; width: 76px; height: 76px; flex-direction: column; border-color: rgba(255, 210, 74, 0.8); font-size: 12px; line-height: 1.1; text-transform: none; letter-spacing: -0.03em; }
++#touch-ui .tc-throw small { font: 700 13px var(--font-display); color: var(--cyan); }
++html.tc-small #touch-ui .tc-throw small { font-size: 14px; }
++#touch-ui .tc-throw small:empty { display: none; }
++#touch-ui .tc-throw.out { border-color: rgba(230, 240, 255, 0.25); }
++#touch-ui .tc-throw.out > * { opacity: 0.55; }
+ #touch-ui .tc-use { --x: 204px; bottom: 50px; }
+ #touch-ui .tc-dodge { --x: 270px; bottom: 64px; width: 52px; height: 52px; }
+ #touch-ui .tc-wheel { --x: 158px; bottom: 160px; width: 68px; height: 68px; border-color: rgba(0, 209, 255, 0.6); font-size: 12px; letter-spacing: -0.02em; }
+@@ -2594,6 +2609,34 @@ html.touch #menu .screen.profile { padding-bottom: 14px; }
+ .rl-pick-card i { font-style: normal; font-size: 12px; color: #ffd36b; }
+ .rl-pick-card em { position: absolute; right: 8px; top: 6px; font: italic 800 12px var(--font-display); color: #ffc93c; text-transform: uppercase; letter-spacing: 0.06em; }
+ .rl-pick-card.jackpot { border-color: #ffc93c; box-shadow: inset 0 0 18px rgba(255, 196, 60, 0.25); }
++/* A choice to make stands alone: the lines about your last death come back once a card is picked. */
++#hud:has(:is(#rl-pick, #class-menu):not([hidden])) > :is(#death-recap, #spectating, #banner.own) { visibility: hidden; }
++/* Touch: Reroll and the class screen's cards are buttons over the look area (a tap on them neither turns the view nor fires);
++   Reroll a finger high. */
++html.touch :is(#rl-next, #class-menu) { z-index: 6; }
++html.touch .rl-reroll { min-height: 44px; white-space: nowrap; }
++/* A phone's death screen in columns, nothing over anything: the kill cam, the wait, the damage and the watch buttons down
++   the middle, whom you watch under them, and your next character under the minimap, where your health was. */
++@media (max-height: 520px) {
++  html.touch #hud:has(:is(#rl-pick, #class-menu):not([hidden])) > #killcam { visibility: hidden; }
++  html.touch #hud:not(.hud-split):has(#rl-next:not([hidden])) > #vitals { visibility: hidden; }
++  html.touch #hud:not(.hud-split) #rl-next { left: calc(8px + env(safe-area-inset-left)); top: 116px; transform: none; box-sizing: border-box; max-width: 224px; padding: 4px 12px 6px; font-size: 12px; line-height: 15px; }
++  html.touch.tc-left #hud:not(.hud-split) #rl-next { left: auto; right: calc(8px + env(safe-area-inset-right)); }
++  html.touch #hud:not(.hud-split) #rl-next :is(b, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
++  html.touch #hud:not(.hud-split) #rl-next b { font-size: 18px; line-height: 21px; }
++  html.touch #hud:not(.hud-split) .rl-reroll { margin-top: 4px; padding: 0 10px; }
++}
++@media (max-height: 520px) and (max-width: 760px) {
++  html.touch #hud:not(.hud-split) #rl-next { top: 106px; max-width: 176px; padding-inline: 6px; }
++  html.touch #hud:not(.hud-split) #rl-next b { font-size: 15px; letter-spacing: 0; }
++  html.touch #hud:not(.hud-split) #rl-next span { letter-spacing: -0.03em; }
++  html.touch #hud:not(.hud-split) > #killcam { width: max-content; padding: 2px 10px; gap: 0 8px; }
++  html.touch #hud:not(.hud-split) > #killcam b { font-size: 15px; }
++  html.touch #hud:not(.hud-split) > #killcam em { display: none; }
++  /* (Dodge does nothing now, and stands where the watch buttons' last one ends.) */
++  html.touch #hud.watching:not(.hud-split) #touch-ui .tc-dodge { visibility: hidden; }
++  html.touch #hud:not(.hud-split) .rl-reroll { padding: 0 6px; letter-spacing: -0.02em; }
++}
+ #rl-storm { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); padding: 8px 20px; background: rgba(28, 18, 60, 0.82); border: 2px solid #8f7bff; color: #e4ddff; font: 700 20px var(--font-display); text-transform: uppercase; letter-spacing: 0.06em; }
+ #rl-storm.on { background: rgba(40, 26, 84, 0.78); }
+ #rl-storm.heavy { border-color: #ff9a3c; color: #ffe2c6; background: rgba(60, 30, 10, 0.8); }
+diff --git a/packages/client/test/hudPlainPrompt.test.ts b/packages/client/test/hudPlainPrompt.test.ts
+new file mode 100644
+index 0000000000..8fad3dacc6
+--- /dev/null
++++ b/packages/client/test/hudPlainPrompt.test.ts
+@@ -0,0 +1,12 @@
++import { expect, it } from 'vitest';
++import { Hud } from '../src/game/hud.ts';
++
++/** The prompt's line (hud.ts setPrompt): the Use key in front of what Use does, and none before a line that names its own buttons. */
++it('a plain line has no key cap in front: gliding is not done with Use', () => {
++  const prompt = { innerHTML: '', classList: { toggle() {} } };
++  const hud = Object.assign(Object.create(Hud.prototype) as object, { prompt, lastPrompt: '', useKey: () => 'F' }) as unknown as Hud;
++  hud.setPrompt('Drive the Gun Buggy');
++  expect(prompt.innerHTML).toBe('<kbd>F</kbd>Drive the Gun Buggy');
++  hud.setPrompt('Gliding: Pad up faster, Pad down slower, crouch to let go', false, undefined, true);
++  expect(prompt.innerHTML).toBe('Gliding: Pad up faster, Pad down slower, crouch to let go');
++});
+diff --git a/packages/client/test/statusLines.test.ts b/packages/client/test/statusLines.test.ts
+index 483bbe88a8..cd3975ff9b 100644
+--- a/packages/client/test/statusLines.test.ts
++++ b/packages/client/test/statusLines.test.ts
+@@ -1,6 +1,6 @@
+ import { CLASS_IDS, DISC_POWERS } from '@tiletrigger/shared';
+ import { describe, expect, it } from 'vitest';
+-import { statusLines } from '../src/game/statusLines.ts';
++import { abilityButton, statusLines } from '../src/game/statusLines.ts';
+ 
+ const cls = (id: string, next = id, pct = 0, active = 0) => [CLASS_IDS.indexOf(id as (typeof CLASS_IDS)[number]), CLASS_IDS.indexOf(next as (typeof CLASS_IDS)[number]), pct, active];
+ const says = (o: Partial<Parameters<typeof statusLines>[0]>) => statusLines({ disc: null, cls: null, sentryUp: false, key: () => 'LB', ...o }).map((l) => l.text);
+@@ -31,4 +31,26 @@ describe('a power disc and a class on the status line (every player on the scree
+     const color = (active: number) => statusLines({ disc: null, cls: cls('shade', 'shade', 60, active), sentryUp: false, key: () => '' })[0]!.color;
+     expect(color(1)).not.toBe(color(0));
+   });
++
++  it('names no key where there is none: a phone has a button for the ability', () => {
++    expect(says({ cls: cls('mechanic', 'mechanic', 100), key: () => '' })).toEqual(['MECHANIC · SENTRY READY']);
++    expect(says({ cls: cls('shade', 'shade', 60), key: () => '' })).toEqual(['SHADE · CLOAK 60%']);
++  });
++
++  it("that button says what the ability does and how far it is, ready when the host would take it", () => {
++    const b = (id: Parameters<typeof cls>[0], pct = 100, active = 0, up = false) => {
++      const got = abilityButton(cls(id, id, pct, active), up);
++      return got && [got.word, got.state, got.ready];
++    };
++    expect(b('mechanic', 40)).toEqual(['Sentry', '40%', false]);
++    expect(b('mechanic')).toEqual(['Sentry', 'ready', true]);
++    expect(b('mechanic', 0, 0, true)).toEqual(['Sentry', 'up', false]);
++    expect(b('medic', 99)).toEqual(['Overcharge', '99%', false]);
++    expect(b('medic', 0, 1)).toEqual(['Overcharge', 'on', false]);
++    expect(b('shade', 60)).toEqual(['Cloak', '60%', true]);
++    expect(b('shade', 10)).toEqual(['Cloak', '10%', false]);
++    expect(b('shade', 10, 1)).toEqual(['Uncloak', '10%', true]);
++    expect(b('runner')).toBeNull();
++    expect(abilityButton(null, false)).toBeNull();
++  });
+ });
+diff --git a/packages/client/test/touchCancel.test.ts b/packages/client/test/touchCancel.test.ts
+index 0738c81836..88232d332d 100644
+--- a/packages/client/test/touchCancel.test.ts
++++ b/packages/client/test/touchCancel.test.ts
+@@ -135,6 +135,35 @@ describe('BR02: a cancelled touch is not a lift', () => {
+   });
+ });
+ 
++describe('a class ability on a phone (Classes): the throw button is its button, as G is', () => {
++  const near = { use: false, reload: false };
++  it('is there without a grenade, says what it does and how far it is, and a tap is the throw button', async () => {
++    const { thrw, calls, tc } = await controls();
++    const [does, far] = thrw.children;
++    tc.update({ ...near, throw: false, ability: { word: 'Sentry', state: '40%', ready: false } });
++    expect([does!.textContent, far!.textContent]).toEqual(['Sentry', '40%']);
++    expect(['tc-idle', 'tc-ability', 'out'].map((c) => thrw.classList.contains(c))).toEqual([false, true, true]);
++    tc.update({ ...near, throw: true, ability: { word: 'Sentry', state: 'ready', ready: true } });
++    expect([does!.textContent, far!.textContent]).toEqual(['Sentry', 'ready']);
++    expect(thrw.classList.contains('out')).toBe(false);
++    pointer(thrw, 'pointerdown', 0, 0, 1000, 5);
++    pointer(thrw, 'pointerup', 0, 0, 1080, 5);
++    expect(calls).toEqual(['throw:down', 'throw:up']);
++    tc.dispose();
++  });
++
++  it('is Throw again for a class without one, and only with something to throw', async () => {
++    const { thrw, tc } = await controls();
++    tc.update({ ...near, throw: false, ability: null });
++    expect(thrw.classList.contains('tc-idle')).toBe(true);
++    tc.update({ ...near, throw: false, ability: { word: 'Cloak', state: '10%', ready: false } });
++    tc.update({ ...near, throw: true, ability: null });
++    expect([thrw.children[0]!.textContent, thrw.children[1]!.textContent]).toEqual(['Throw', '']);
++    expect(['tc-idle', 'tc-ability', 'out'].map((c) => thrw.classList.contains(c))).toEqual([false, false, false]);
++    tc.dispose();
++  });
++});
++
+ describe("a gun's second trigger on a phone (PAD-ALT)", () => {
+   it('Alt held and dragged fires and aims, as Fire does; lifted or called off it lets go', async () => {
+     for (const end of ['pointerup', 'pointercancel']) {
+diff --git a/packages/client/test/usePrompt.test.ts b/packages/client/test/usePrompt.test.ts
+index 0a345a6c14..6675fdad62 100644
+--- a/packages/client/test/usePrompt.test.ts
++++ b/packages/client/test/usePrompt.test.ts
+@@ -125,6 +125,19 @@ describe('the use prompt', () => {
+     expect(usePrompt(world({}, { [BUTTON]: [0, 0] }), player(1, [59, 0, 0], pad({ yaw })))).toEqual({ text: 'Not working', denied: true, useHere: true });
+   });
+ 
++  it('a line that names its own buttons, or none, says so: no Use key goes in front of it', () => {
++    const w = world();
++    const up: [number, number, number] = [200, 30, 0];
++    for (const state of [{ chute: 1, grounded: false }, { chute: 2, grounded: false }, { chute: 0, grounded: false, velY: -20 }]) {
++      const p = player(0, up, {}, state);
++      Object.assign(p.local, { physics: { raycastWorld: () => null } });
++      const said = usePrompt(w, p);
++      expect(said.text, JSON.stringify(state)).toMatch(/parachute|glid/i);
++      expect(said.plain, said.text!).toBe(true);
++    }
++    expect(usePrompt(w, player(0, [2, 0, 0])).plain).toBeFalsy();
++  });
++
+   it('hanging from a zipline or a parachute it names their own buttons', () => {
+     const w = world();
+     expect(usePrompt(w, player(0, [200, 30, 0], {}, { zip: 0, grounded: false })).text).toBe('Zipline: Space or E to let go');
+-- 
+2.43.0
+

@@ -1,0 +1,251 @@
+From 7e93615773583e69f11e9efb8081e0a92b7e06c2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 03:22:38 +0000
+Subject: [PATCH 1/2] The minimap measures the ground floor from the ground a
+ piece stands on
+
+It drew what lies or starts within a metre of the map's zero, so a house on
+a hill was a bare patch of terrain. Where the terrain under a piece is
+higher than zero, that is the ground now (game/planGround.ts); a wall goes
+with its own room's floor. Nothing drawn before is lost, and maps with no
+ground over zero come out the same, pixel for pixel.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
+---
+ CHANGELOG.md                            |   1 +
+ docs/BUILDING_KIT.md                    |   3 +-
+ packages/client/src/game/minimap.ts     |  11 ++-
+ packages/client/src/game/planGround.ts  |  41 +++++++++
+ packages/client/test/planGround.test.ts | 113 ++++++++++++++++++++++++
+ 5 files changed, 164 insertions(+), 5 deletions(-)
+ create mode 100644 packages/client/src/game/planGround.ts
+ create mode 100644 packages/client/test/planGround.test.ts
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 90b3d1f520..c13276dbc2 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
+ made only on a commit that passed CI on a check branch.
+ 
+ ## Unreleased
++- The minimap and the M map show buildings that stand on a hill, as they do on flat ground: 17 maps gain houses, walls and floors that were missing (Iron Coast, Shingle Point, Sunken Kingdom, the red chapel of St. Jasper's).
+ - Doors: at a door told to shut that somebody in the doorway holds open, the prompt says Keep open, which is what the next press does.
+ - Phones and tablets: the hints in a match name the button on the screen (USE, Jump, Throw) while you play by touch; a tablet's keyboard or controller gets its own keys back as soon as you use it.
+ - Menus: Story opens sooner once you have unlocked much, and going back to Home again and again no longer fills memory.
+diff --git a/docs/BUILDING_KIT.md b/docs/BUILDING_KIT.md
+index 750027e8fd..e64437acb5 100644
+--- a/docs/BUILDING_KIT.md
++++ b/docs/BUILDING_KIT.md
+@@ -1877,7 +1877,8 @@ small and exact.
+ - **Game.** The terrain is one triangle mesh in physics (players, shots and
+   grenades) and in the navmesh (bots path over hills). Optional invisible walls
+   round the edge keep everyone in. The kill height drops below the lowest
+-  ground. The minimap and map cards draw it top-down, lighter on high ground.
++  ground. The minimap and map cards draw it top-down, lighter on high ground. A match's minimap draws the ground
++  floor from the ground each piece stands on, so a house on a hill shows its walls (`game/planGround.ts`).
+ - **MapMaker, Terrain tab.** Create a 96–320 m terrain in any ground, then hold
+   the left button to sculpt: Raise (Shift lowers), Lower, Smooth, Flatten (to
+   the height where the stroke started), Roughen, or Paint a ground. `[` and `]`
+diff --git a/packages/client/src/game/minimap.ts b/packages/client/src/game/minimap.ts
+index 67ad638a0b..0f714fef85 100644
+--- a/packages/client/src/game/minimap.ts
++++ b/packages/client/src/game/minimap.ts
+@@ -2,6 +2,7 @@ import { buildMapGeometry, type MapDocument, type WorldBox } from '@tiletrigger/
+ import { plateInk } from './teamInk.ts';
+ import { drawTeamSymbol } from './teamSymbols.ts';
+ import { perfOn } from './perfSwitches.ts';
++import { onGroundFloor } from './planGround.ts';
+ import { clearOf, spreadApart } from './sharedMap.ts';
+ import { SignStamps, writeSign, type SignStyle } from './signStamps.ts';
+ import { buriedTiles, drawBuriedPassages, drawTerrainPlan, fillBox } from '../frontend/mapPlan.ts';
+@@ -136,13 +137,15 @@ export class Minimap {
+     }
+     // (Buried tunnels: dashed passages over the ground, not floors and walls: frontend/mapPlan.ts.)
+     const buried = buriedTiles(map);
+-    const seen = (b: WorldBox) => !buried.has(b.sourceId);
++    // (The ground floor, measured from the ground a piece stands on: planGround.ts.)
++    const low = onGroundFloor(map, boxes);
++    const seen = (b: WorldBox) => low(b) && !buried.has(b.sourceId);
+     g.fillStyle = 'rgba(42, 58, 85, 0.95)';
+-    for (const b of boxes) if (b.kind === 'floor' && b.max[1] < 1 && seen(b)) fillBox(g, b, px, py);
++    for (const b of boxes) if (b.kind === 'floor' && seen(b)) fillBox(g, b, px, py);
+     g.fillStyle = 'rgba(138, 106, 63, 0.9)';
+-    for (const b of boxes) if ((b.kind === 'solid' || b.kind === 'prop') && b.min[1] < 1 && seen(b)) fillBox(g, b, px, py);
++    for (const b of boxes) if ((b.kind === 'solid' || b.kind === 'prop') && seen(b)) fillBox(g, b, px, py);
+     g.fillStyle = '#9fb6d8';
+-    for (const b of boxes) if (b.kind === 'wall' && b.min[1] < 1 && seen(b)) fillBox(g, b, px, py);
++    for (const b of boxes) if (b.kind === 'wall' && seen(b)) fillBox(g, b, px, py);
+     drawBuriedPassages(g, map, px, py, Math.max(1, PX_PER_M * 0.25));
+     this.plan = plan;
+     this.signs.clear();
+diff --git a/packages/client/src/game/planGround.ts b/packages/client/src/game/planGround.ts
+new file mode 100644
+index 0000000000..b66b84ddb5
+--- /dev/null
++++ b/packages/client/src/game/planGround.ts
+@@ -0,0 +1,41 @@
++import { terrainHeightAt, type MapDocument, type WorldBox } from '@tiletrigger/shared';
++
++type PlanBox = Pick<WorldBox, 'kind' | 'sourceId' | 'min' | 'max'>;
++
++/** How far over the ground a piece may lie or start and still belong to the ground floor (metres). */
++const STEP = 1;
++/** How far from its own floor's top a wall may start and still stand on it (metres). */
++const ON_FLOOR = 0.3;
++
++/**
++ * Whether the minimap's plan shows a piece: it draws the ground floor, and that is what lies or starts within a metre of
++ * the ground. The ground is the map's zero, and where the terrain under the piece's middle is higher, that terrain too: a
++ * house on a hill has its walls on the plan like one on the flat. There a piece also has to show above the terrain (a
++ * cellar in the hill stays off it), and an upper floor, a gallery or a bridge stays off as it does over flat ground. A
++ * wall on its own room's floor goes with that floor, so a room jutting out from a slope is there whole or not at all.
++ *
++ * Terrain under zero changes nothing: it is dug out below cellars and decks whose ground floor is at zero.
++ */
++export function onGroundFloor(map: Pick<MapDocument, 'terrain'>, boxes: readonly PlanBox[]): (b: PlanBox) => boolean {
++  const t = map.terrain;
++  if (!t) return (b) => (b.kind === 'floor' ? b.max[1] : b.min[1]) < STEP;
++  const onTerrain = (b: PlanBox, y: number, below: number) => {
++    const ground = terrainHeightAt(t, (b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2);
++    return ground !== null && y < ground + STEP && b.max[1] > ground - below;
++  };
++  // The floors over the map's own ground floor, by the placement they came with.
++  const floors = new Map<string, PlanBox[]>();
++  for (const b of boxes) {
++    if (b.kind !== 'floor' || b.max[1] < STEP) continue;
++    const own = floors.get(b.sourceId);
++    if (own) own.push(b);
++    else floors.set(b.sourceId, [b]);
++  }
++  return (b) => {
++    if (b.kind === 'floor') return b.max[1] < STEP || onTerrain(b, b.max[1], STEP);
++    const y = b.min[1];
++    if (y < STEP) return true;
++    const under = floors.get(b.sourceId)?.filter((f) => Math.abs(f.max[1] - y) <= ON_FLOOR);
++    return under?.length ? under.some((f) => onTerrain(f, f.max[1], STEP)) : onTerrain(b, y, 0);
++  };
++}
+diff --git a/packages/client/test/planGround.test.ts b/packages/client/test/planGround.test.ts
+new file mode 100644
+index 0000000000..3756386673
+--- /dev/null
++++ b/packages/client/test/planGround.test.ts
+@@ -0,0 +1,113 @@
++// MINIMAP-GROUND (docs/coordination, lane B): the minimap measures the ground floor from the ground a piece stands on
++// (game/planGround.ts), not from the map's zero, so a house on a hill has its walls and floors on the plan.
++import { readFileSync } from 'node:fs';
++import { afterEach, describe, expect, it, vi } from 'vitest';
++import { buildMapGeometry, loadMap, newMapDocument, newTerrain, terrainHeightAt, type MapDocument, type WorldBox } from '@tiletrigger/shared';
++import { Minimap } from '../src/game/minimap.ts';
++import { onGroundFloor } from '../src/game/planGround.ts';
++
++type Box = Pick<WorldBox, 'kind' | 'sourceId' | 'min' | 'max'>;
++/** A piece from its middle, its size and its bottom and top. */
++const box = (kind: Box['kind'], y0: number, y1: number, at: [number, number] = [0, 0], size: [number, number] = [2, 2], sourceId: string = kind): Box => ({ kind, sourceId, min: [at[0] - size[0] / 2, y0, at[1] - size[1] / 2], max: [at[0] + size[0] / 2, y1, at[1] + size[1] / 2] });
++/** Terrain `h` metres high everywhere (or as `h` says). */
++function ground(h: number | ((x: number, z: number) => number)): Pick<MapDocument, 'terrain'> {
++  const t = newTerrain(80, 2);
++  const at = typeof h === 'number' ? () => h : h;
++  return { terrain: { ...t, baseY: 0, heights: t.heights.map((_, i) => Math.round(at(t.origin[0] + (i % t.cols) * t.spacing, t.origin[1] + Math.floor(i / t.cols) * t.spacing) * 100)) } };
++}
++const shown = (on: Pick<MapDocument, 'terrain'>, ...boxes: Box[]) => boxes.map(onGroundFloor(on, boxes));
++/** The rule as it was: from the map's zero. */
++const fromZero = (b: Box) => (b.kind === 'floor' ? b.max[1] : b.min[1]) < 1;
++const official = (id: string): MapDocument => {
++  const read = loadMap(readFileSync(new URL(`../../../maps/${id}.json`, import.meta.url), 'utf8'));
++  if (!read.ok) throw new Error(`${id} doesn't load`);
++  return read.map;
++};
++
++afterEach(() => vi.unstubAllGlobals());
++
++describe('the ground floor on the minimap', () => {
++  it('is measured from the ground: a house on a hill as one on the flat', () => {
++    const house = (y: number) => [box('floor', y - 0.5, y), box('wall', y, y + 4), box('prop', y + 0.4, y + 1.2), box('solid', y, y + 1)];
++    expect(shown({ terrain: null }, ...house(0))).toEqual([true, true, true, true]);
++    expect(shown(ground(0), ...house(0))).toEqual([true, true, true, true]);
++    expect(shown(ground(6), ...house(6))).toEqual([true, true, true, true]);
++  });
++
++  it('leaves the storey above, a gallery and a bridge off, on a hill as on the flat', () => {
++    for (const y of [0, 6]) {
++      expect(shown(ground(y), box('floor', y + 3.5, y + 4, [0, 0], [8, 8], 'up'), box('wall', y + 4, y + 8, [0, 0], [8, 0.5], 'up'), box('prop', y + 2.4, y + 3), box('wall', y + 3, y + 4))).toEqual([false, false, false, false]);
++    }
++    // A bridge from bank to bank over a valley in the hills.
++    const valley = ground((x) => (Math.abs(x) < 12 ? 2 : 8));
++    expect(shown(valley, box('floor', 7.5, 8, [0, 0], [30, 4]), box('wall', 8, 9, [0, 2], [30, 0.2], 'rail'))).toEqual([false, false]);
++  });
++
++  it('leaves what is inside the hill off', () => {
++    expect(shown(ground(8), box('floor', 1.5, 2), box('wall', 2, 5), box('prop', 2, 3))).toEqual([false, false, false]);
++  });
++
++  it('takes nothing away where the terrain is dug out under a floor at zero', () => {
++    expect(shown(ground(-4), box('floor', -0.5, 0), box('wall', 0, 4), box('prop', 0, 1), box('floor', -4.5, -4))).toEqual([true, true, true, true]);
++  });
++
++  it('shows a room that juts out from a slope whole or not at all', () => {
++    // The bank ends under the room's far wall: that wall alone would stand on the ground.
++    const slope = ground((x) => (x < -3 ? 4 : 1));
++    const room = [box('floor', 3.5, 4, [0, 0], [8, 8], 'room'), box('wall', 4, 8, [-3.8, 0], [0.4, 8], 'room'), box('wall', 4, 8, [3.8, 0], [0.4, 8], 'room')];
++    expect(shown(slope, ...room)).toEqual([false, false, false]);
++    expect(shown(ground(3.6), ...room)).toEqual([true, true, true]);
++  });
++});
++
++describe('the minimap of official maps', () => {
++  it("draws the red chapel's floors and walls on the academy's hill", () => {
++    const map = official('st_johns');
++    const boxes = buildMapGeometry(map);
++    const low = onGroundFloor(map, boxes);
++    const chapel = boxes.filter((b) => b.min[0] > 102 && b.max[0] < 122 && b.min[2] > -70 && b.max[2] < -50);
++    const added = chapel.filter((b) => low(b) && !fromZero(b));
++    expect(added.filter((b) => b.kind === 'floor').length).toBeGreaterThan(0);
++    // Its gallery, over 3 m up, stays off.
++    for (const b of added) expect((b.kind === 'floor' ? b.max[1] : b.min[1]) - terrainHeightAt(map.terrain!, (b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2)!).toBeLessThan(1);
++  });
++
++  it('keeps every piece the maps showed, and adds none where no ground is higher than zero', () => {
++    for (const [id, hills] of [['maple_court', false], ['iron_tide', false], ['ironworks', false], ['hollowmere_manor', false], ['frost_basin', true], ['shingle_point', true]] as const) {
++      const map = official(id);
++      const boxes = buildMapGeometry(map);
++      const low = onGroundFloor(map, boxes);
++      const drawn = boxes.filter((b) => b.kind === 'floor' || b.kind === 'wall' || b.kind === 'solid' || b.kind === 'prop');
++      expect(drawn.filter((b) => fromZero(b) && !low(b)), id).toEqual([]);
++      expect(drawn.some((b) => low(b) && !fromZero(b)), id).toBe(hills);
++    }
++  });
++});
++
++describe('Minimap.setMap', () => {
++  /** What the plan of a new map's room is drawn with, `y` metres up on terrain as high. */
++  function filled(level: number, terrain: MapDocument['terrain']): string[] {
++    const out: string[] = [];
++    let style = '';
++    const g = new Proxy({} as Record<string, unknown>, {
++      get: (t, k) => (k === 'fillRect' ? (...at: number[]) => void out.push(`${style} ${at.map((v) => v.toFixed(1)).join()}`) : (t[k as string] ?? (() => undefined))),
++      set: (t, k, v) => ((t[k as string] = v), k === 'fillStyle' && (style = String(v)), true),
++    });
++    const canvas = () => ({ width: 180, height: 180, getContext: () => g }) as unknown as HTMLCanvasElement;
++    vi.stubGlobal('document', { createElement: canvas });
++    const doc = newMapDocument('Hill');
++    doc.classicStructure.tiles = doc.classicStructure.tiles.map((t) => ({ ...t, z: level }));
++    new Minimap(canvas()).setMap({ ...doc, terrain });
++    const own = ['rgba(42, 58, 85, 0.95)', '#9fb6d8'];
++    return out.filter((s) => own.some((c) => s.startsWith(c)));
++  }
++
++  it('draws a room on a hill as it draws the same room on the flat', () => {
++    const lh = newMapDocument('Hill').classicStructure.levelHeight;
++    const flat = filled(0, ground(0).terrain);
++    expect(flat.length).toBeGreaterThan(0);
++    expect(filled(2, ground(2 * lh).terrain)).toEqual(flat);
++    // The same room two storeys up over flat ground: off the plan.
++    expect(filled(2, ground(0).terrain)).toEqual([]);
++  });
++});
+-- 
+2.43.0
+
