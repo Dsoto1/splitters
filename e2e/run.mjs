@@ -37142,6 +37142,32 @@ async function communityFlow(browser) {
   // The hub's numbers: the version is known (its plays count only for signed-in players: none here).
   const kept = await hubUntil(() => Promise.resolve(existsSync(join(dir, 'community.json')) && readFileSync(join(dir, 'community.json'), 'utf8').includes('E2E Dune Run')), T(15000));
   check(kept, 'the hub keeps the community map version (by its content hash)');
+  // Its host signed in and leaving, and the hub asking for the map's file (answered here): what goes is the file of the map as saved,
+  // under the hash it was listed by (communityPlays.ts pickFile; the hub's own reading of it: pickUpload.test.ts).
+  const sent = await host.evaluate(async (key) => {
+    const jwt = `x.${btoa(JSON.stringify({ sub: 'e2e-host', name: 'Hosty' }))}.x`;
+    sessionStorage.setItem(key, JSON.stringify({ idToken: jwt, accessToken: jwt, expiresAt: Date.now() + 3600_000 }));
+    const real = window.fetch;
+    return new Promise((done) => {
+      setTimeout(() => done(null), 20_000);
+      window.fetch = async (url, init) => {
+        const u = String(url);
+        const says = (o) => new Response(JSON.stringify(o), { status: 200 });
+        if (u.endsWith('/community/plays')) return says({ counted: 1, wantFile: true });
+        if (!u.includes('/community/maps/') || !u.endsWith('/file')) return real(url, init);
+        const text = await new Response(new Blob([init.body]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+        done({ hex: u.split('/').at(-2), text });
+        return says({ status: 'pick' });
+      };
+      // (Leaving a match friends are in asks first.)
+      document.getElementById('exitmatch').click();
+      setTimeout(() => document.getElementById('leave-yes')?.click(), 500);
+    }).finally(() => {
+      window.fetch = real;
+      sessionStorage.removeItem(key);
+    });
+  }, 'tiletrigger.auth');
+  check(!!sent && sent.text === JSON.stringify(own) && `sha256:${sent.hex}` === game.contentHash, `asked for the map's file, its host sends the map as saved, by the version it was listed as (${sent ? `${sent.text.length} of ${JSON.stringify(own).length} characters, ${sent.hex.slice(0, 12)}` : 'nothing sent'})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await player.context().close();
   await host.context().close();
