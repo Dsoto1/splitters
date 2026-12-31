@@ -1,0 +1,27 @@
+import { readFileSync } from 'node:fs';
+const S:any=await import('/home/user/wt-doors/packages/shared/src/index.ts');const M:any=await import('/home/user/wt-doors/packages/shared/src/match.ts');
+await S.initPhysics(); await M.initNavigation();
+const id=process.argv[2], seeds=(process.argv[3]??'1,2,3').split(',').map(Number), MIN=4;
+for(const each of [6,16,32]){const T:any={spawns:0,over:0,overFirst:0,near:0,deaths:0,early3:0,early5:0,firstDeath:[],dupes:[],held:0,heldStair:0,alive:0,ms:[],kills:[0,0],enemyNear:0};const spots=new Map<string,number>();
+ for(const seed of seeds){const map=S.loadMap(readFileSync(`/home/user/wt-doors/maps/${id}.json`,'utf8')).map;
+  const setup=S.normalizeSetup({map:id,mode:'core.tdm',bots:2*each-1,teams:[each,each],scoreAuto:true,timeAuto:true},S.playableModes(map));const {rules,fill}=S.rulesFromSetup(setup,map);
+  const m=new M.Match(map,rules,seed);const f=new M.BotFiller(m,S.BOT_DIFFICULTIES.normal);f.join('me',undefined,fill);m.step();
+  const st:any={};let first=0;
+  const cs=()=>m.combatants();
+  const looks=cs().map((c:any)=>c.look);T.dupes.push(looks.length-new Set(looks).size);
+  const yr=new Map<string,[number,number]>();
+  for(let t=1;t<60*60*MIN;t++){const a=performance.now();m.step();T.ms.push(performance.now()-a);
+   const all=cs().filter((c:any)=>c.alive);
+   for(const c of cs()){const s=st[c.slot]??={alive:false,deaths:c.deaths,trail:[],hurt:0,hp:0};const p=c.move.pos;
+    if(c.alive&&!s.alive){T.spawns++;s.at=t;s.trail=[];const d=Math.min(99,...all.filter((o:any)=>o!==c).map((o:any)=>Math.hypot(o.move.pos.x-p.x,o.move.pos.z-p.z,o.move.pos.y-p.y)));(T.dd??=[]).push(d);if(d<0.7){T.over++;if(t<120)T.overFirst++;}const e=Math.min(99,...all.filter((o:any)=>o!==c&&o.faction!==c.faction).map((o:any)=>Math.hypot(o.move.pos.x-p.x,o.move.pos.z-p.z,o.move.pos.y-p.y)));(T.ee??=[]).push(e);if(e<8)T.enemyNear++;}
+    if(!c.alive&&s.alive){T.deaths++;const l=(t-s.at)/60;if(l<3)T.early3++;if(l<5)T.early5++;if(!first)T.firstDeath.push((first=t)/60);}
+    s.alive=c.alive;if(c.alive&&c.health<s.hp)s.hurt=t;s.hp=c.health;
+    if(c.alive&&t%15===0){s.trail.push([p.x,p.y,p.z]);if(s.trail.length>12)s.trail.shift();const k=`${Math.floor(p.x/2)},${Math.floor(p.z/2)},${Math.floor((p.y+1)/4)}`;const y=yr.get(k)??[p.y,p.y];yr.set(k,[Math.min(y[0],p.y),Math.max(y[1],p.y)]);
+     if(t>60*30){T.alive++;if(s.trail.length===12&&t-s.hurt>180){const q=s.trail[0];const moved=Math.hypot(q[0]-p.x,q[2]-p.z,q[1]-p.y);const mate=all.some((o:any)=>o!==c&&o.faction===c.faction&&Math.hypot(o.move.pos.x-p.x,o.move.pos.z-p.z)<1.4&&Math.abs(o.move.pos.y-p.y)<1.6);
+      if(moved<0.6&&mate){T.held++;const w=yr.get(k)!;const stair=w[1]-w[0]>0.8;if(stair)T.heldStair++;const kk=`${Math.round(p.x)},${p.y.toFixed(0)},${Math.round(p.z)}${stair?' stairs':''}`;spots.set(kk,(spots.get(kk)??0)+1);}}}}
+   }}
+  T.score??=[];T.score.push(m.teams.map((x:any)=>x.score??0).join(':'));m.free?.();}
+ const pc=(a:number,b:number)=>`${a} (${(100*a/Math.max(1,b)).toFixed(1)}%)`;const ms=T.ms.sort((a:number,b:number)=>a-b);
+ console.log(`${each}v${each}: starts ${T.spawns}, overlapping ${pc(T.over,T.spawns)} of them at the match's start ${T.overFirst}; enemy within 8 m at a start ${pc(T.enemyNear,T.spawns)}; deaths ${T.deaths}, within 3 s ${pc(T.early3,T.deaths)}, within 5 s ${pc(T.early5,T.deaths)}; first death s ${T.firstDeath.map((v:number)=>v.toFixed(1))}; doubles ${T.dupes}; held up beside a teammate ${pc(T.held,T.alive)}, on stairs ${pc(T.heldStair,T.alive)}; tick ms mean ${(ms.reduce((a:number,b:number)=>a+b,0)/ms.length).toFixed(2)} p99 ${ms[Math.floor(ms.length*.99)].toFixed(2)}`);
+ T.dd.sort((a:number,b:number)=>a-b);T.ee.sort((a:number,b:number)=>a-b);console.log('   nearest anyone',T.dd.slice(0,4).map((v:number)=>v.toFixed(2)),'median',T.dd[T.dd.length>>1].toFixed(1),'nearest enemy',T.ee.slice(0,4).map((v:number)=>v.toFixed(1)),'median',T.ee[T.ee.length>>1].toFixed(1));console.log('   spots',[...spots].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>`${k}: ${v}`).join(' | '));
+}
