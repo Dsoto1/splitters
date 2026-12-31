@@ -95,3 +95,44 @@ to see at 0.35 s, as the fire opens; on Medium that is more than today, where th
 ![Medium, 20 m](second/medium-20m.jpg)
 ![Reduce flashing on](second/calm.jpg)
 ![The first moment](second/first.jpg)
+
+# The tank's shell (6a70cd85dd, a commit of its own on top of 49b053961f)
+
+The same ball of fire, embers and soft dust. It never had the vehicle's chunks, puffs or ground ring. Clip, 3 s at real speed, noon,
+Medium, 12 m, today beside new: [tank-shell.mp4](tank/tank-shell.mp4); nine of its pictures: [clip-frames.jpg](tank/clip-frames.jpg).
+
+| Nearly white, at its most (0.05 to 0.8 s), Reduce flashing off | High, today | High, new | Medium, today | Medium, new |
+|---|---|---|---|---|
+| Noon 5 m | 46.8 % | 0 | 61.9 % | 0.6 % |
+| Night 5 m | 0.8 % | 0 | 61.9 % | 0.5 % |
+| 20 m, noon and night | 2.1 % | 0 | 2.9 % | 0.1 % |
+
+Reduce flashing on: at most 2.4 % today (20 m), 0 in every new picture.
+
+Its ball is smaller on the screen at 5 m than the vehicle's, so it has no flicker moment of its own. `wreck` on this commit: passes on
+Low and High; setting on 0 changes; off 1 change in 2 s on Low, 2 on High (one flash; three a second is the limit).
+
+![Medium, 5 m](tank/medium-5m.jpg)
+![Medium, 20 m](tank/medium-20m.jpg)
+![High, 5 m](tank/high-5m.jpg)
+![High, 20 m](tank/high-20m.jpg)
+![Reduce flashing on](tank/calm.jpg)
+![The first moment](tank/first.jpg)
+
+# The other blasts' embers (tried, dropped: today's look stays)
+
+`wip/ember-trail` c546cefe19, kept unmerged. Medium, noon, 8 m, three moments, seven blasts; the eighth effect is the tank's and the
+vehicle's, mended there.
+
+- **The link alone** (9479d2a8c9): hard grey flakes fly behind the embers. Rocket, grenade and air burst (four embers) worse, the disc,
+  barrel, orb and trap (one ember) hardly changed.
+- **With the ball of fire's soft trail** (c546cefe19): the flakes are gone, and at 8 m the trail can hardly be seen. None of the
+  seven is clearly better, none worse. Dropped by the lead's measure.
+- Draws the same in all seven, at all three moments (lowest of six pictures: 21 at most for the grenade and barrel). Nearly white the same within 0.13 %
+  (rocket 9.4 %, the others 2.3 % or less).
+- The rings stand at other heights in the pairs. The trail takes its share of the blast's random numbers, which I take to be why; not the look.
+- The wide fire (fire_05): every use leaves its smoke out on purpose, so its link shows nowhere.
+
+![Four embers: grenade, ROCKET, air burst](embers/four-embers.jpg)
+![One ember: disc, barrel, orb, trap](embers/one-ember.jpg)
+![0.12 s](embers/first.jpg)
