@@ -76,7 +76,8 @@ Two versions of the bookcase with the same shelves: brown leather only, and oxbl
 - **Why:** the bare wall helps because it is red behind a green uniform, not because it is dark. A case takes that red away whatever the books' colour, and the pale spines are what gives some of it back.
 - **The manor's play file keeps its pale books.** Dark ones cost the first soldier 39 to 48 % on High and 30 to 35 % on Low.
 - **For a map maker:** on a coloured wall, leave the spots where fighters stand free, or put the case where they pass and don't stop.
-- **Seen on the way:** on the manor's gallery the left soldier stands out at only 6.8 across the hall, with any books. That spot wasn't on the manor's list of measured places. More light there would help; not tried.
+- **Seen on the way:** on the manor's gallery the left soldier stands out at only 6.8 across the hall, with any books. That spot wasn't on the manor's list of measured places. A light for it: [GALLERY-STEP.md](GALLERY-STEP.md).
+- **Which manor:** the manor's rows here were measured on `gothic-manor.json`, which is step 6, not on step 9. On step 9 the pale books give 12.7 and 14.4 for the first soldier, 10.2 and 12.3 for the second, 6.7 and 7.4 on the gallery's left (High and Low). The dark books weren't measured there.
 
 ## Shorter balustrades and a post
 
