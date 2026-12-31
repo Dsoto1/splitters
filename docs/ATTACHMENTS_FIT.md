@@ -81,6 +81,9 @@ The causes, found in the pictures and the numbers:
   stock comes back into the shoulder. On a bare long gun the hand slides back only while all of it stays clear of the
   magazine (`Guard.clear`, guardUnderside.ts); past that only when the stock, pulled back as far as it goes, still leaves
   it out of reach. Pictures: `/?mode=grips`, `__grips.fit('foregrip')`.
+  Where the forearm comes at the handle from the side or below, the fist turns round the handle and tips on it by what the
+  wrist would bend past 49 degrees (`fistToward`, `fistArm`), at most 60 degrees round and 29 up; fingers a rig bends
+  sideways are levelled round the handle (`levelFingers`). The whole roster, measured and listed: docs/verify/2026-12-31-grips-roster.
 - **No hand corrections.** The hand-set scope mounts (Battle Rifle, Sniper Rifle) are kept: the Battle Rifle's scope stands
   4.5 mm right of its rail's middle (the model's barrel is 4.5 mm left of x = 0), but moving it moves the scope's eyepiece,
   which the weapon file's `view.optic` pins (content/weapons, left for a weapons change of its own).
