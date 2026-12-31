@@ -19,11 +19,12 @@ describe("a light's numbers once a pass", () => {
     handed = [];
     engine = { _boundTexturesCache: lying, currentRenderPassId: 0 };
     scene = { getEngine: () => engine, getRenderId: () => render, activeCamera: { eye: 1 } };
-    const once = handedOnce(function (this: unknown, index, _scene, effect, specular, shadows) {
-      handed.push(`${(this as { name: string }).name}${index}>${(effect as unknown as { name: string }).name}${specular ? 's' : ''}${shadows ? 'r' : ''}`);
-      const at = (effect as unknown as { _samplers: Record<string, number> })._samplers[`shadowTexture${index}`];
+    const whole = function (this: { name: string }, index: number, _scene: unknown, effect: { name: string; _samplers: Record<string, number> }, specular: boolean, shadows: boolean): void {
+      handed.push(`${this.name}${index}>${effect.name}${specular ? 's' : ''}${shadows ? 'r' : ''}`);
+      const at = effect._samplers[`shadowTexture${index}`];
       if (at !== undefined) lying[at] = shadowMap;
-    } as never);
+    };
+    const once = handedOnce(whole as unknown as Parameters<typeof handedOnce>[0]);
     bind = (light, index, effect, specular = false, shadows = true) => once.call(light as never, index, scene as never, effect as never, specular, shadows);
   });
 
