@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_vonzx4jp7x73mndp",
-      "revision": 239,
-      "contentHash": "sha256:a8d0ecb5157ec73beabe19e5bcd474646820d994b52568791e874c122e2bfa24",
+      "versionId": "v_an522hcb6ugk4sly",
+      "revision": 240,
+      "contentHash": "sha256:5ae08b63d67602156bad6fa278b2275f6fdea66e6eb378079a42d07133a6b7dc",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-31T06:04:50.995Z"
+      "releasedAt": "2026-12-31T08:30:50.016Z"
     },
     "category": "modern"
   },
@@ -41952,12 +41952,12 @@
           -116.86
         ],
         [
-          -29.93,
-          0.11,
+          -30.36,
+          0.1,
           -132.43
         ],
         [
-          -30.1,
+          -30.5,
           0.09,
           -139.6
         ]
@@ -41974,13 +41974,13 @@
       "id": "osm_992045165_23",
       "points": [
         [
-          -45.7,
-          0.07,
+          -45.47,
+          0.09,
           -135.8
         ],
         [
-          -45.8,
-          0.07,
+          -45.57,
+          0.09,
           -130.7
         ],
         [
@@ -42011,8 +42011,8 @@
       "id": "osm_992045166_24",
       "points": [
         [
-          -45.8,
-          0.07,
+          -45.57,
+          0.09,
           -130.7
         ],
         [

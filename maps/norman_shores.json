@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 50,
+  "formatVersion": 83,
   "metadata": {
     "id": "norman_shores",
     "name": "Norman Shores",
@@ -21,26 +21,13 @@
     ],
     "release": {
       "mapId": "m_qedd3brqqc2mfbx4",
-      "versionId": "v_dpr23xvoanr5m4tc",
-      "revision": 2,
-      "contentHash": "sha256:1ad3ca597931379b30809e68ddc5d264ec6f33127df3e2afbdb9d932894a73cd",
-      "schemaVersion": 50,
-      "releasedAt": "2026-11-23T16:45:33.098Z"
+      "versionId": "v_x6owojppjbkyv54d",
+      "revision": 3,
+      "contentHash": "sha256:4b9ccc18cd43c86de81bcb607bc00562dc12a8e5b1c3f601ae26ef53effd6b4d",
+      "schemaVersion": 83,
+      "releasedAt": "2026-12-31T08:52:38.149Z"
     },
-    "categories": [
-      {
-        "category": "temporal",
-        "tag": "modern"
-      },
-      {
-        "category": "environmental",
-        "tag": "forest"
-      },
-      {
-        "category": "environmental",
-        "tag": "coastal"
-      }
-    ]
+    "category": "modern"
   },
   "classicStructure": {
     "cellSize": 8,
@@ -10969,13 +10956,13 @@
     {
       "id": "mount_376",
       "position": [
-        -40,
+        -26.2,
         -1.1,
-        -76
+        -79
       ],
       "kind": "mount",
       "model": "hover_bike",
-      "yaw": 1.5707963267948966,
+      "yaw": 0.785,
       "faction": null,
       "respawnSeconds": null,
       "onWater": true
@@ -10997,13 +10984,13 @@
     {
       "id": "mount_378",
       "position": [
-        -40,
+        -26.2,
         -1.1,
-        -4
+        -7
       ],
       "kind": "mount",
       "model": "hover_bike",
-      "yaw": 1.5707963267948966,
+      "yaw": 0.785,
       "faction": null,
       "respawnSeconds": null,
       "onWater": true
@@ -11025,13 +11012,13 @@
     {
       "id": "mount_380",
       "position": [
-        -24,
+        -10.2,
         -1.1,
-        84
+        81
       ],
       "kind": "mount",
       "model": "hover_bike",
-      "yaw": 1.5707963267948966,
+      "yaw": 0.785,
       "faction": null,
       "respawnSeconds": null,
       "onWater": true
@@ -11053,13 +11040,13 @@
     {
       "id": "mount_382",
       "position": [
-        32,
+        18.2,
         -1.1,
-        -76
+        -79
       ],
       "kind": "mount",
       "model": "hover_bike",
-      "yaw": -1.5707963267948966,
+      "yaw": -0.785,
       "faction": null,
       "respawnSeconds": null,
       "onWater": true
@@ -11081,13 +11068,13 @@
     {
       "id": "mount_384",
       "position": [
-        48,
+        34.2,
         -1.1,
-        20
+        17
       ],
       "kind": "mount",
       "model": "hover_bike",
-      "yaw": -1.5707963267948966,
+      "yaw": -0.785,
       "faction": null,
       "respawnSeconds": null,
       "onWater": true
@@ -11109,13 +11096,13 @@
     {
       "id": "mount_386",
       "position": [
-        32,
+        18.2,
         -1.1,
-        84
+        81
       ],
       "kind": "mount",
       "model": "hover_bike",
-      "yaw": -1.5707963267948966,
+      "yaw": -0.785,
       "faction": null,
       "respawnSeconds": null,
       "onWater": true

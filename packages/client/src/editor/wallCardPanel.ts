@@ -387,7 +387,7 @@ function tileCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, { ki
     box.append(row('Door', hang), small('An empty doorway. Hang a door to give it a kind, a lock and what opens it.'));
     return true;
   }
-  const update = (label: string, next: Door, o: DoorOpener | null = null) => {
+  const update = (label: string, next: Door, o?: DoorOpener) => {
     const fit = fitDoor(app.doc, next);
     const commands: EditCommand[] = [{ kind: 'updateEntities', before: [door], after: [fit.door] }, ...fit.commands];
     if (o) {
@@ -405,7 +405,7 @@ function tileCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, { ki
   kind.value = was;
   const hang = (value: string) => {
     const { kind: s = 'sliding', opener: o } = kindChosen(value, was, near);
-    update('Door kind', { ...door, ...(o ? openerFields(o) : {}), style: s === 'sliding' ? undefined : s, size: oneSize(s) ? undefined : door.size, parts: partsKept(door.parts, s) });
+    update('Door kind', { ...door, ...(o ? openerFields(o) : {}), style: s === 'sliding' ? undefined : s, size: oneSize(s) ? undefined : door.size, parts: partsKept(door.parts, s) }, o);
   };
   kind.addEventListener('change', () => hang(kind.value));
   box.append(doorPictures(app, door.style, doorwayOf(door.style, door.size, door.parts), hang));
