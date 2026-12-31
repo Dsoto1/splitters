@@ -575,9 +575,15 @@ of zombies (`sim/zombies.ts`).
 **Put away until it's reworked (owner, 2026-11-30)**: "practically unplayable … put that mode on backburner until we
 can actually flesh it out". `HIDDEN_MODES` (shared `sim/rules.ts`) keeps it off every picker: `playableModes` leaves it
 out (Match setup, Filter maps, hosting, rotations, votes), Quick Play offers Capture the Flag in its place, the host
-console doesn't take it, a playlist entry plays the map's own mode, and a saved setup or an old link that asks for it
-gets Team Deathmatch (`?test=1` links still start it, for its e2e). The sim and its tests stay; docs/QUEUE.md "Parked"
+console doesn't take it, and a saved setup, a playlist entry or an old link that asks for it gets Zombies
+(`offeredMode`). The sim and its tests stay; docs/QUEUE.md "Parked"
 holds the rework. What follows is how it plays when it comes back.
+
+**It comes back as a choice of enemy, not as a mode** (Holdout; docs/design/2026-12-31-holdout.md, `sim/holdout.ts`).
+Zombies' rules can say who comes, `MatchRules.enemies`: absent, zombies; `soldiers`, everything below; `mixed`, Zombies'
+waves with soldiers among them from wave 2 (a tenth more of the wave each time, a third at most, 12 up at once, no heavies,
+each as tough as its own kind is by then, nothing resupplied). No screen offers either yet: `?offline=<map>&gamemode=core.zombies&enemies=soldiers&test=1`
+plays them. The choice goes along to the next map and the next host (`hv` 10; an older successor goes on with zombies).
 
 Owner's request, 2026-11-29 (`shared/src/sim/horde.ts`, run by Zombies' wave director `sim/zombies.ts` with its own
 numbers, `HORDE_TUNING`). You and your bot squadmates (one side, the players' faction, as in Co-op and Zombies) hold out
