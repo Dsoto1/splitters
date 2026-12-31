@@ -346,7 +346,7 @@ function renderClient(list, far) {
   L.push('');
   L.push('/** Far trees seen from many sides (environment/farTrees.ts): how their pictures are laid out, and each look\'s pictures and size. */');
   L.push(`export const ENV_FAR_VIEWS = ${tsInline(VIEWS)} as const;`);
-  L.push('export const ENV_FAR: readonly { file: string; colour: string; normal: string; radius: number; half: number; middle: number }[] = [');
+  L.push('export const ENV_FAR: readonly { file: string; colour: string; normal: string; radius: number; half: number; middle: number; facing: readonly [number, number, number, number] }[] = [');
   for (const f of far) L.push(`  ${tsInline(f)},`);
   L.push('];');
   return `${L.join('\n')}\n`;

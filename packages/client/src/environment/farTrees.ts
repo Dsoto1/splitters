@@ -36,7 +36,7 @@ export function farTreesOn(scene: Scene, low: boolean): FarKind | null {
     return null;
   }
 }
-/** `light` (Low's own): no pictures of the directions; the tree is lit as a round crown. (`?fartrees=full` and `=light` ask for one outright, to compare.) */
+/** `light` (Low's own): no pictures of the directions; the tree is lit by how its shape faces on the whole. (`?fartrees=full` and `=light` ask for one outright, to compare.) */
 export type FarKind = 'full' | 'light';
 
 type FarLook = (typeof ENV_FAR)[number];
@@ -117,7 +117,7 @@ const rad = (deg: number) => (deg * Math.PI) / 180;
 class EnvFarViewsPlugin extends MaterialPluginBase {
   constructor(
     material: Material,
-    private readonly look: Pick<FarLook, 'radius' | 'half' | 'middle'> = { radius: 1, half: 1, middle: 1 },
+    private readonly look: Pick<FarLook, 'radius' | 'half' | 'middle' | 'facing'> = { radius: 1, half: 1, middle: 1, facing: [0.5, 0.5, 0.5, 0.5] },
     private readonly normal: Texture | null = null,
   ) {
     // (Before the wind, 200, which then moves the card as it stands.)
@@ -155,11 +155,12 @@ class EnvFarViewsPlugin extends MaterialPluginBase {
   }
 
   override getUniforms(): { ubo: { name: string; size: number; type: string }[]; vertex: string } {
-    return { ubo: [{ name: 'envFarBox', size: 4, type: 'vec4' }], vertex: '#ifdef ENVFARVIEWS\nuniform vec4 envFarBox;\n#endif\n' };
+    return { ubo: ['envFarBox', 'envFarFacing'].map((name) => ({ name, size: 4, type: 'vec4' })), vertex: '#ifdef ENVFARVIEWS\nuniform vec4 envFarBox;\nuniform vec4 envFarFacing;\n#endif\n' };
   }
 
   override bindForSubMesh(ubo: UniformBuffer, _scene: Scene, _engine: AbstractEngine): void {
     ubo.updateFloat4('envFarBox', this.look.radius, this.look.half, this.look.middle, 0);
+    ubo.updateFloat4('envFarFacing', ...this.look.facing);
     if (this.normal) ubo.setTexture('envFarNormalSampler', this.normal);
   }
 
@@ -207,8 +208,8 @@ class EnvFarViewsPlugin extends MaterialPluginBase {
   vFarShare = vec4(farLow ? vec3(1.0 - farU - farV, farU, farV) : vec3(farU + farV - 1.0, 1.0 - farU, 1.0 - farV), 0.0);
   vFarTurn = farX;
 #ifdef ENVFARLIGHT
-  // A round crown: up, toward the eye, and out to the card's corners.
-  vFarRound = vec3(farTo.x, 0.0, farTo.y) * 0.55 + farRight * farCorner.x * 0.8 + vec3(0.0, 0.3 + 0.6 * farCorner.y, 0.0);
+  // As the tree faces on the whole (measured with the pictures: farViews.mjs): toward the eye, out to its sides, up.
+  vFarRound = vec3(farTo.x, 0.0, farTo.y) * envFarFacing.x + farRight * farCorner.x * envFarFacing.y + vec3(0.0, envFarFacing.z + envFarFacing.w * farCorner.y, 0.0);
 #endif
 }
 `,

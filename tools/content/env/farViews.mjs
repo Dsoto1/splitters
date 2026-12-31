@@ -136,7 +136,7 @@ function seen(parts, size, yaw, pitch, frame, wantColours = true) {
  * the pixel the tree fills) and `normal` (its surface's direction in the model's own space, 0–255 for -1 to 1, half as wide and high).
  * `cell` is a view's side in pixels, `rim` of them left empty round it. Colours and directions run on past the outline, so the
  * smaller copies of the pictures take in no black. `box`: what a view shows, about the point `middle` metres up the
- * trunk: `radius` metres to each side, and up and down cos(pitch) · `half` + sin(pitch) · `radius`.
+ * trunk: `radius` metres to each side, and up and down cos(pitch) · `half` + sin(pitch) · `radius`; `facing`: how the tree faces on the whole.
  */
 export function viewAtlas(parts, { cell, yaws, pitches, rim, samples = 4 }) {
   // How far the tree reaches, by what one sees of it: a leaf card's empty corners don't count (they made the box a third too wide).
@@ -211,7 +211,33 @@ export function viewAtlas(parts, { cell, yaws, pitches, rim, samples = 4 }) {
     }
   }
   const round = (v) => Math.round(v * 1000) / 1000;
-  return { colour: { data: colour, width: W, height: H }, normal: { data: normal, width: W / 2, height: H / 2 }, box: { radius: round(radius), half: round(half), middle: round(middle) } };
+  // How the tree faces on the whole, for lighting it without the pictures of its directions: seen from level, how much toward the eye,
+  // how much outward at the card's sides, and how much up (in the middle, and more so toward the top): the nearest straight lines.
+  let n = 0;
+  const m = { to: 0, xo: 0, xx: 0, u: 0, y: 0, yy: 0, uy: 0 };
+  for (let col = 0; col < yaws; col++) {
+    const size = 96;
+    const a = (2 * Math.PI * col) / yaws;
+    const pic = seen(parts, size, (360 * col) / yaws, 0, [-radius, y0, radius, y1]);
+    for (let i = 0; i < size * size; i++) {
+      if (!pic.hit[i]) continue;
+      const x = (2 * ((i % size) + 0.5)) / size - 1;
+      const y = 1 - (2 * (Math.floor(i / size) + 0.5)) / size;
+      const l = Math.hypot(pic.normal[i * 3], pic.normal[i * 3 + 1], pic.normal[i * 3 + 2]) || 1;
+      const [nx, ny, nz] = [pic.normal[i * 3] / l, pic.normal[i * 3 + 1] / l, pic.normal[i * 3 + 2] / l];
+      n++;
+      m.to += nx * Math.sin(a) + nz * Math.cos(a);
+      m.xo += x * (-nx * Math.cos(a) + nz * Math.sin(a));
+      m.xx += x * x;
+      m.u += ny;
+      m.y += y;
+      m.yy += y * y;
+      m.uy += ny * y;
+    }
+  }
+  const rise = (n * m.uy - m.u * m.y) / (n * m.yy - m.y * m.y);
+  const facing = [m.to / n, m.xo / m.xx, (m.u - rise * m.y) / n, rise].map(round);
+  return { colour: { data: colour, width: W, height: H }, normal: { data: normal, width: W / 2, height: H / 2 }, box: { radius: round(radius), half: round(half), middle: round(middle), facing } };
 }
 
 /** A cell's mean colours and directions ([r, g, b, x, y, z] a pixel), carried outward from the outline until it is full. */
