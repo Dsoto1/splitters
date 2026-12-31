@@ -36,12 +36,14 @@ export const LINE_POINTS = 96;
 /** Bounces with a diamond at most, and how far apart (m): the last hops of a rolling grenade are one place. */
 export const DIAMONDS = 6;
 const DIAMOND_GAP = 0.6;
+/** The first bounce, where the line turns to dashes, is marked this near the end too (m). */
+const FIRST_GAP = 0.25;
 /** The area's rings (parts of its radius; the last a little outside: the edge is cut round in the shader) and corners a ring. */
 const RINGS = [0.36, 0.7, 1.05] as const;
 const SPOKES = 20;
 const AREA = RINGS.length * SPOKES;
-/** Corners of the area whose ground is looked up in one picture: all of them again every fourth. */
-const LOOK_UPS = AREA / 4;
+/** Corners of the area whose ground is looked up in one picture: all of them again every tenth. */
+const LOOK_UPS = AREA / 10;
 /** The area follows the ground this far off its slope (m); past that it is a ledge, a drop or a crate. */
 const STEP = 0.5;
 /** Steeper than this (the surface's way up) is a wall: the area lies flat on it. */
@@ -76,7 +78,9 @@ void main() {
   float px = depth * screen.x;
   float s = screen.y;
   vec3 toEye = normalize(eye - p + vec3(0.0, 0.00001, 0.0));
-  vHalf = 1.0;
+  vHalf = what.x < 0.5 ? way.w : 1.0;
+  // The area before the folds of the ground between its corners: drawn a little nearer than it is, in the same place.
+  if (what.x < 0.5) p += toEye * min(0.6, depth * 0.07);
   if (what.x > 0.5 && what.x < 1.5) {
     vHalf = 2.3 * s;
     vec3 side = cross(way.xyz, toEye);
@@ -133,6 +137,9 @@ void main() {
   vec3 c = vec3(0.92);
   float a = 0.0;
   float s = screen.y;
+  // Nothing over the reticle.
+  vec2 seen = vClip.xy / max(vClip.z, 0.0001) * vec2(screen.z, 1.0);
+  float clear = smoothstep(0.05, 0.1, length(seen));
   if (vWhat.x < 0.5) {
     float r = max(length(q), 0.0001);
     if (r > 1.0) discard;
@@ -145,20 +152,19 @@ void main() {
     if (mark.x > 1.5) edge = stroke(length(vec2(along, inward - 3.8 * s)), 2.2);
     else if (mark.x > 0.5) edge *= smoothstep(0.17, 0.2, abs(fract(round_) - 0.5));
     c = mix(tint * 0.12, tint, max(edge.x, 1.0 - edge.y));
-    a = max(max(edge.x * 0.9, edge.y * 0.4), 0.13);
+    // (On a wall: not over its openings, where nothing carries it.)
+    a = max(max(edge.x * 0.9, edge.y * 0.4), 0.13) * (1.0 - smoothstep(0.2, 0.5, vHalf));
   } else if (vWhat.x < 1.5) {
     vec2 e = stroke(abs(vWhat.z) * vHalf, 0.9);
-    // Dashes after the first bounce; none of it over the reticle, or at the hand.
+    // Dashes after the first bounce; none of it at the hand.
     float past = vWhat.y - mark.z;
     float gap = past > 0.0 ? smoothstep(0.52, 0.56, fract(past / 0.62)) : 0.0;
-    vec2 at = vClip.xy / max(vClip.z, 0.0001) * vec2(screen.z, 1.0);
-    float clear = smoothstep(0.05, 0.1, length(at)) * smoothstep(0.5, 2.2, vWhat.y);
     c = mix(vec3(0.05), c, e.x);
-    a = max(e.x * 0.95, e.y * 0.5) * (1.0 - gap) * clear;
+    a = max(e.x * 0.95, e.y * 0.5) * (1.0 - gap) * clear * smoothstep(0.5, 2.2, vWhat.y);
   } else if (vWhat.x < 2.5) {
     vec2 e = stroke(abs((abs(q.x) + abs(q.y)) - 0.68) * vHalf * 0.7071, 0.9);
     c = mix(vec3(0.05), c, e.x);
-    a = max(e.x * 0.95, e.y * 0.5);
+    a = max(e.x * 0.95, e.y * 0.5) * clear;
   } else if (vWhat.x < 3.5) {
     float r = length(q) * vHalf;
     vec2 ring = stroke(abs(r - vHalf * 0.72), 1.0);
@@ -226,6 +232,9 @@ export class ThrowArc {
   private readonly what = new Float32Array(CORNERS * 4);
   /** How far each corner of the area lies off its slope, as last looked up, and the corner looked up next. */
   private readonly off = new Float32Array(AREA);
+  /** 1 where the wall an area lies on has an opening. */
+  private readonly bare = new Float32Array(AREA);
+  private onGround = false;
   private next = 0;
   private readonly last: Vec3 = { x: 0, y: 0, z: 0 };
   private fresh = true;
@@ -234,6 +243,7 @@ export class ThrowArc {
   private readonly markNow = new Vector4();
   private readonly tintNow = new Vector3();
   private readonly figuresNow = new Vector3();
+  private readonly held = { kind: null as ThrowableKind | null, yaw: 0, pitch: 0, x: 0, y: 0, z: 0, pictures: 0 };
   private shownNow: { metres: number; diamonds: number; dashed: boolean; mark: ThrowMark | null; radius: number; end: Vec3 } | null = null;
 
   /** `seat`: whose guide it is (only their view draws it, with more than one). */
@@ -242,6 +252,24 @@ export class ThrowArc {
   /** What is shown now, or null (tests). */
   get shown(): Readonly<NonNullable<ThrowArc['shownNow']>> | null {
     return this.mesh?.isEnabled() ? this.shownNow : null;
+  }
+
+  /**
+   * Whether the guide already shows this very throw: held still, it is worked out again only every sixth picture (a door
+   * may have closed since).
+   */
+  still(kind: ThrowableKind, feet: Vec3, yaw: number, pitch: number): boolean {
+    const w = this.held;
+    const same = !!this.mesh?.isEnabled() && w.kind === kind && w.yaw === yaw && w.pitch === pitch && w.x === feet.x && w.y === feet.y && w.z === feet.z;
+    if (same && ++w.pictures < 6) return true;
+    w.kind = kind;
+    w.yaw = yaw;
+    w.pitch = pitch;
+    w.x = feet.x;
+    w.y = feet.y;
+    w.z = feet.z;
+    w.pictures = 0;
+    return false;
   }
 
   /** Made while the match loads, so that the first throw has its program. */
@@ -345,6 +373,7 @@ export class ThrowArc {
   /** The line's corners; how far along it (m) the first bounce is. */
   private line(path: PredictedPath, end: Vec3): number {
     const { points, touched } = path;
+    const pos = this.pos;
     const last = points.length - 1;
     // Every so many points, and every bounce shown (a corner cut off would miss the wall), and the end.
     const step = Math.max(1, Math.ceil(last / (LINE_POINTS - DIAMONDS - 2)));
@@ -363,16 +392,19 @@ export class ThrowArc {
       const p = k >= n - 1 ? end : points[this.picked[at]!]!;
       const from = points[this.picked[Math.max(0, at - 1)]!]!;
       const to = at + 1 >= n - 1 ? end : points[this.picked[at + 1]!]!;
-      if (before) far += Math.hypot(p.x - before.x, p.y - before.y, p.z - before.z);
+      if (before) far += Math.sqrt((p.x - before.x) ** 2 + (p.y - before.y) ** 2 + (p.z - before.z) ** 2);
       before = p;
       if (this.picked[at] === first && solid === Infinity) solid = far;
       const dx = to.x - from.x;
       const dy = to.y - from.y;
       const dz = to.z - from.z;
-      const l = Math.hypot(dx, dy, dz) || 1;
+      const l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
       for (let s = 0; s < 2; s++) {
         const i = AT_LINE + k * 2 + s;
-        this.place(i, p.x - end.x, p.y - end.y, p.z - end.z);
+        // (Written here, not by place(): a hundred fractions handed to a function are a hundred objects.)
+        pos[i * 3] = p.x - end.x;
+        pos[i * 3 + 1] = p.y - end.y;
+        pos[i * 3 + 2] = p.z - end.z;
         this.way[i * 4] = dx / l;
         this.way[i * 4 + 1] = dy / l;
         this.way[i * 4 + 2] = dz / l;
@@ -384,10 +416,11 @@ export class ThrowArc {
 
   private diamonds(path: PredictedPath, end: Vec3): number {
     let n = 0;
-    let was: Vec3 = end;
+    let was: Vec3 | null = null;
     for (const b of path.bounces) {
       if (n >= DIAMONDS) break;
-      if (Math.hypot(b.x - end.x, b.y - end.y, b.z - end.z) < DIAMOND_GAP || Math.hypot(b.x - was.x, b.y - was.y, b.z - was.z) < DIAMOND_GAP) continue;
+      if (Math.hypot(b.x - end.x, b.y - end.y, b.z - end.z) < (was ? DIAMOND_GAP : FIRST_GAP)) continue;
+      if (was && Math.hypot(b.x - was.x, b.y - was.y, b.z - was.z) < DIAMOND_GAP) continue;
       was = b;
       for (let k = 0; k < 4; k++) this.place(AT_DIAMOND + n * 4 + k, b.x - end.x, b.y - end.y, b.z - end.z);
       n++;
@@ -436,12 +469,17 @@ export class ThrowArc {
     const bx = n.y * az - n.z * ay;
     const by = n.z * ax - n.x * az;
     const bz = n.x * ay - n.y * ax;
-    cx += n.x * LIFT;
-    cy += n.y * LIFT;
-    cz += n.z * LIFT;
-    this.place(0, cx, cy, cz);
-    const jumped = this.fresh || Math.hypot(end.x - this.last.x, end.y - this.last.y, end.z - this.last.z) > 1;
+    // (A thing that stays where it hit ends 6 cm off the surface: sim/trajectory.ts.)
+    const lift = path.ending === 'burst' ? LIFT : LIFT - 0.06;
+    cx += n.x * lift;
+    cy += n.y * lift;
+    cz += n.z * lift;
+    const middle = ground ? ray({ x: end.x + cx, y: end.y + cy + STEP, z: end.z + cz }, DOWN, STEP * 2 + LIFT) : null;
+    this.place(0, cx, cy + (middle && middle.dist > 0.01 ? STEP + LIFT - middle.dist : 0), cz);
+    const into = { x: -n.x, y: -n.y, z: -n.z };
+    const jumped = this.fresh || ground !== this.onGround || Math.hypot(end.x - this.last.x, end.y - this.last.y, end.z - this.last.z) > 1;
     this.fresh = false;
+    this.onGround = ground;
     this.last.x = end.x;
     this.last.y = end.y;
     this.last.z = end.z;
@@ -451,12 +489,21 @@ export class ThrowArc {
       const x = cx + ax * u + bx * v;
       const y = cy + ay * u + by * v;
       const z = cz + az * u + bz * v;
-      if (!ground) this.off[i] = 0;
-      else if (jumped || (i - this.next + AREA) % AREA < LOOK_UPS) {
-        const hit = ray({ x: end.x + x, y: end.y + y + STEP, z: end.z + z }, DOWN, STEP * 2 + LIFT);
-        this.off[i] = hit && hit.dist > 0.01 ? STEP + LIFT - hit.dist : 0;
+      if (jumped || (i - this.next + AREA) % AREA < LOOK_UPS) {
+        if (!ground) {
+          this.off[i] = 0;
+          this.bare[i] = on && !ray({ x: end.x + x, y: end.y + y, z: end.z + z }, into, LIFT + 0.3) ? 1 : 0;
+        } else {
+          this.bare[i] = 0;
+          const hit = ray({ x: end.x + x, y: end.y + y + STEP, z: end.z + z }, DOWN, STEP * 2 + LIFT);
+          this.off[i] = hit && hit.dist > 0.01 ? STEP + LIFT - hit.dist : 0;
+        }
+        this.way[(i + 1) * 4 + 3] = this.bare[i]!;
       }
-      this.place(i + 1, x, y + this.off[i]!, z);
+      const c = (i + 1) * 3;
+      this.pos[c] = x;
+      this.pos[c + 1] = y + this.off[i]!;
+      this.pos[c + 2] = z;
     }
     this.next = (this.next + LOOK_UPS) % AREA;
     return reach;
@@ -502,9 +549,11 @@ export interface ThrowView {
 
 /** While `kind` is held for a throw from `feet` along `yaw` and `pitch`: its guide, worked out from the match's own prediction. Null: no guide. */
 export function aimThrow(view: ThrowView, kind: ThrowableKind | null, feet: Vec3, yaw: number, pitch: number): void {
-  if (!kind) return view.throwArc.hide();
+  const guide = view.throwArc;
+  if (!kind) return guide.hide();
+  if (guide.still(kind, feet, yaw, pitch)) return;
   const spec = THROWABLE_DEFS[kind].projectile;
   const ray: RaycastFn = (o, d, len) => view.raycastLevel(o, d, len);
   const { radius, mark } = throwReach(spec);
-  view.throwArc.show(predictThrow(spec, feet, yaw, pitch, 0.12, ray), radius, mark, feet, ray, view.seatCount);
+  guide.show(predictThrow(spec, feet, yaw, pitch, 0.12, ray), radius, mark, feet, ray, view.seatCount);
 }

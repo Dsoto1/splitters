@@ -160,6 +160,13 @@ describe('throw arc', () => {
     // The first bounce is where the real one first turned upward.
     const firstBounce = plan.bounces[0]!;
     expect(track.some((p) => Math.hypot(p.x - firstBounce.x, p.y - firstBounce.y, p.z - firstBounce.z) < 0.4)).toBe(true);
+    // (For the guide: each bounce's point on the way, and no surface under a burst whose fuse ran out.)
+    expect(plan.touched).toHaveLength(plan.bounces.length);
+    for (const [i, at] of plan.touched.entries()) expect(Math.hypot(plan.points[at]!.x - plan.bounces[i]!.x, plan.points[at]!.y - plan.bounces[i]!.y, plan.points[at]!.z - plan.bounces[i]!.z)).toBeLessThan(0.06);
+    expect(plan.normal).toBeNull();
+    const mine = predictThrow(THROWABLE_DEFS.mine.projectile, a.move.pos, yaw, pitch, 0.12, (o, dir, len) => match.physics.raycastNormal(o, dir, len));
+    expect(mine.ending).toBe('mine');
+    expect(mine.normal!.y).toBeGreaterThan(0.9);
   });
 });
 
