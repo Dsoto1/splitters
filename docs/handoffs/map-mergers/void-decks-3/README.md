@@ -14,7 +14,7 @@
 
 - **Flags:** one on each team's south low deck. Capture the Flag starts nobody within 20 m of their own flag, so each team starts on its north deck. That leaves three starts a team there.
   - On the high decks, one match in four had no flag taken at all.
-  - On opposite corners, the team in the west took 45 flags and the other 9, over 12 matches: one side has the railgun, the other doesn't.
+  - On opposite corners, the team in the west captured 59 flags and the other 8, over 12 matches (teams swapped for half of them): one side has the railgun, the other doesn't.
 - **Hills:** the middle deck, then the north-west ring deck, then the south-east one. On the small north and south plates bots fell far more: 187 falls in six matches, against 117.
 - **Weapons:** the kinds Void Yard has, in the same sci-fi set, mirrored left and right. Rockets and big health in the middle, the railgun on the north plate, damage on the south plate, plasma and armour up high, shotgun or SMG and ammo on the ring decks, small health on the low decks.
 
