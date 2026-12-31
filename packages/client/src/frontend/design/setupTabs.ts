@@ -127,7 +127,7 @@ function matchPane(p: SetupParts, { modes, couch, sides }: Besides, state: TabsS
   if (p.suggested) out.push(el('div', { class: 'd-links s-back' }, link(`Back to ${p.suggested.words}`, p.suggested.back, { id: 'setup-limits-reset', sign: 'back', tip: `What suits ${p.suggested.size}: score and time follow the match's size again` })));
   if (p.timeRowOff && !p.coop) out.push(note(p.timeRowOff));
 
-  out.push(heading(p.team ? 'Teams & players' : p.coop ? 'Squad' : 'Players', many(p.players, 'slot'), { cls: 's-teams' }));
+  out.push(el('div', { class: 's-size' }, heading(p.team ? 'Teams & players' : p.coop ? 'Squad' : 'Players', el('small', { id: 'setup-total', textContent: totalWords(p) }), { cls: 's-teams' }), sizePick(p)));
   const full = noRoom(p);
   if (p.teams) {
     out.push(pair(' p-teams', row('Teams', asStep(p.teams.count()), { tip: p.teams.countTip }), row('Per team', asStep(p.teams.perTeam, full.each), { tip: "Players on each team, you among them. Bots fill every place; hosting online, friends who join take bots' places." })));
@@ -240,6 +240,36 @@ function modesRow(p: SetupParts): HTMLElement[] {
   // (On a narrow panel they stand in columns: menuDesign.css.)
   row.style.setProperty('--d-n', String(plays.length <= 6 ? 6 : Math.ceil(plays.length / 2)));
   return [row];
+}
+
+/** Everyone in the match, and how many of them are bots: "16 players · 15 bots". */
+export const totalWords = (p: Pick<SetupParts, 'players' | 'here'>): string => {
+  const bots = Math.max(0, p.players - p.here);
+  return `${many(p.players, 'player')}${bots ? ` · ${many(bots, 'bot')}` : ''}`;
+};
+
+/** Recommended or Custom size: the way back to the map's own size, and the way to a size of your own (the steppers under it). */
+function sizePick(p: SetupParts): HTMLElement {
+  const { size } = p;
+  const pick = (id: string, text: string, on: boolean, tip: string, press: () => void) => {
+    const b = el('button', { type: 'button', class: `d-chip${on ? ' on' : ''}`, id, textContent: text });
+    b.dataset.tip = tip;
+    b.setAttribute('aria-pressed', String(on));
+    b.addEventListener('click', press);
+    return b;
+  };
+  const count = p.team ? 'arcade-per-team' : 'arcade-bots';
+  const box = el('div', { class: 'd-chips d-size', id: 'setup-size-pick', role: 'group' },
+    pick('setup-size-recommended', 'Recommended', !size.custom, `${size.words}: what suits this map in this mode.`, size.recommend),
+    pick('setup-size-custom', 'Custom size', size.custom, `Any size this device runs: set ${p.team ? 'the players per team' : 'how many bots'} below.`, () => {
+      size.customise();
+      // (The page is drawn anew: to the count, so the next press is on it.)
+      const next = document.getElementById(`${count}-plus`) ?? document.getElementById(count);
+      next?.scrollIntoView({ block: 'nearest' });
+      next?.focus();
+    }));
+  box.setAttribute('aria-label', 'Match size');
+  return box;
 }
 
 /** The sizes in one press: six that fit this map and device, the map's own marked. */

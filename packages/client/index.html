@@ -351,12 +351,23 @@
         <button id="ed-test-here" title="Play from here: a test match with you standing below the camera, facing where it looks (Shift+F5)">▶ <span class="wide">Here</span></button>
         <div class="ed-play-split">
           <button id="ed-test" class="primary" title="Play the map now with these bots (F5)">▶ PLAY TEST</button>
-          <button id="ed-play-more" class="primary" type="button" title="Play test's bots and their skill" aria-label="Play test's bots and skill">▾</button>
+          <button id="ed-play-more" class="primary" type="button" title="Play test's size, bots and their skill" aria-label="Play test's size, bots and skill">▾</button>
         </div>
         <div id="ed-play-menu" class="ed-play-menu" hidden>
-          <label class="ed-dialog-field"><span>Bots</span><select id="ed-bots" title="Bots in Play test"></select></label>
+          <div class="ed-play-size" id="ed-play-size" role="group" aria-label="Players in Play test">
+            <button id="ed-size-rec" type="button" title="The map's saved teams; without teams, you and the bots picked below">Recommended</button>
+            <button id="ed-size-custom" type="button" title="Another size for the next Play test only: nothing is written into the map">Custom size</button>
+          </div>
+          <div class="ed-play-count" id="ed-size-row" hidden>
+            <label for="ed-size-n" id="ed-size-label">Per team</label>
+            <button id="ed-size-minus" type="button" aria-label="Fewer players">−</button>
+            <input id="ed-size-n" type="number" inputmode="numeric" />
+            <button id="ed-size-plus" type="button" aria-label="More players">+</button>
+          </div>
+          <label class="ed-dialog-field" id="ed-bots-field"><span>Bots</span><select id="ed-bots" title="Bots in Play test"></select></label>
           <label class="ed-dialog-field"><span>Skill</span><select id="ed-skill" title="Bot skill in Play test"><option value="easy">Skill: Easy</option><option value="normal" selected>Skill: Normal</option><option value="hard">Skill: Hard</option></select></label>
-          <p class="ed-note" id="ed-play-line"></p>
+          <p class="ed-note" id="ed-play-line" role="status"></p>
+          <p class="ed-note warn" id="ed-play-warn" hidden></p>
         </div>
       </header>
       <nav id="ed-rail" aria-label="MapMaker">

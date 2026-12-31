@@ -9,6 +9,8 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - St. Jasper's: upstairs on Aldergrove Hall's lawn front are six ordinary dorm rooms now with sash windows under brick arches, in place of a bedroom for four, a common room and an office.
 - St. Jasper's: four stair windows that had the stair's own steps right behind them are solid stone now.
+- Match Setup: "Recommended" and "Custom size" stand beside the players, with the real total of people and bots; Recommended brings the map's own size back.
+- MapMaker: Play Test's ▾ menu has "Custom size", so many per team or in all, up to what your device runs, for the next test only. Your map keeps its numbers.
 - MapMaker: a building's Dome roof is round, of tilted panels; before, it was a heap of stepped stars. Domes you saved stay as they are until you next edit their building.
 - St. Jasper's: fourteen blocks no longer draw an end nobody sees in the joint to their neighbour.
 - MapMaker: ▶ beside Ambience and Indoors in Map settings lets you hear the one chosen; MapMaker's music goes quiet meanwhile.

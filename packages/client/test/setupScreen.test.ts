@@ -470,6 +470,46 @@ it('a layout keeps to the game that is set up: Elimination stays Elimination, ot
   expect([side('core.elim', all), side('core.tdm', all), side('core.ctf', all), side('core.elim', ['core.deathmatch']), side('core.ctf', ['core.roulette'])]).toEqual(['core.lastman', 'core.deathmatch', 'core.deathmatch', null, 'core.roulette']);
 });
 
+it('Recommended and Custom size: the real total stands beside them, Recommended is the way back to the map’s own size and keeps to the mode (CUSTOM-SIZE)', () => {
+  const draw = (mode: GameMode, more: Partial<MatchSetup> = {}, here = 1, menu: object = {}) => {
+    const p = worded(here, mode, more, { modes: ['core.deathmatch', 'core.tdm'], kit: parts.DESIGN_KIT, menu });
+    const pane = firstTab(p);
+    const b = (id: string) => pane.querySelector(`#setup-size-${id}`)!;
+    return { p, pane, b, said: [pane.querySelector('#setup-total')!.textContent, b('recommended').getAttribute('aria-pressed'), b('custom').getAttribute('aria-pressed')] };
+  };
+  const own = draw('core.tdm').p.sizes;
+  const all = own.reduce((x, y) => x + y, 0);
+  expect(draw('core.tdm').said).toEqual([`${all} players · ${all - 1} bots`, 'true', 'false']);
+  // (Two at this screen: people and bots, not places.)
+  expect(draw('core.tdm', { teams: [3, 3] }, 2).said).toEqual(['6 players · 4 bots', 'false', 'true']);
+  expect(draw('core.deathmatch').said).toEqual(['16 players · 15 bots', 'true', 'false']);
+  expect(draw('core.deathmatch', { bots: 0 }).said).toEqual(['1 player', 'false', 'true']);
+
+  // Pressed, Recommended puts back the map's own and nothing else of the setup.
+  const pressed = (mode: GameMode, more: Partial<MatchSetup>) => {
+    const change = vi.fn();
+    const refreshSetup = vi.fn();
+    const d = draw(mode, more, 1, { change, refreshSetup });
+    d.b('recommended').click();
+    const x = structuredClone(d.p.s);
+    change.mock.calls[0]?.[0](x);
+    return { x, change, refreshSetup };
+  };
+  const team = pressed('core.tdm', { teams: [11, 11], friendlyFire: 'half', playerTeam: 1 });
+  expect([team.x.teams, team.x.friendlyFire, team.x.playerTeam, team.x.mode]).toEqual([undefined, 'half', 1, 'core.tdm']);
+  expect(pressed('core.deathmatch', { bots: 3 }).x.bots).toBe(15);
+  expect(pressed('core.tdm', {}).change).not.toHaveBeenCalled();
+
+  // Custom size alone changes no number: it is lit, and the count under it is ready.
+  const kept = { customSize: null as string | null, refreshSetup: vi.fn(), change: vi.fn() };
+  const d = draw('core.tdm', {}, 1, kept);
+  d.p.size.customise();
+  expect([kept.change.mock.calls.length, d.p.s.teams]).toEqual([0, undefined]);
+  expect(draw('core.tdm', {}, 1, { customSize: 'sandgate core.tdm' }).said).toEqual([`${all} players · ${all - 1} bots`, 'false', 'true']);
+  // (On another map or mode the recommended one is lit again.)
+  expect(draw('core.deathmatch', {}, 1, { customSize: 'sandgate core.tdm' }).said[1]).toBe('true');
+});
+
 it('Q and E step the modes as they stand on the page, whatever order the map has them in', () => {
   const plays = { ...map('sandgate'), modes: ['core.ctf', 'core.deathmatch', 'core.koth', 'core.tdm'] };
   const setMode = vi.fn();
