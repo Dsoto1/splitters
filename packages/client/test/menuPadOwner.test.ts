@@ -75,6 +75,22 @@ describe('menu presses carry their controller (I02)', () => {
     frame();
     expect(heard).toEqual([[im.PAD.a, 0]]);
   });
+
+  it('a press that fails on some page is reported once, and the controllers go on being read', async () => {
+    const reported: unknown[] = [];
+    vi.stubGlobal('reportError', (e: unknown) => reported.push(e));
+    const p = fakePad(0);
+    const { im, heard, tap } = await page([p]);
+    const off = im.onPadPress(() => {
+      throw new Error('a page');
+    });
+    tap(p, im.PAD.down);
+    tap(p, im.PAD.a);
+    expect(reported).toHaveLength(2);
+    off();
+    tap(p, im.PAD.b);
+    expect(heard).toEqual([[im.PAD.down, 0], [im.PAD.a, 0], [im.PAD.b, 0]]);
+  });
 });
 
 describe("whose controller works the menus (I02: Player 1 picks the match)", () => {
