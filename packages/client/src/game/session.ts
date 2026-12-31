@@ -289,7 +289,7 @@ import { InputState, saveMousePrefs } from './input.ts';
 import { saveSeatStickPrefs, type SeatStickPrefs } from './mousePrefs.ts';
 import { loadGuests, newcomer, rememberSeatControls, rememberSeatPicks } from '../couchGuests.ts';
 import { ASSIST_CONE, aimAssistChoice, aimAssistIn, aimAssistPull, onTargetCone, saveSeatAimAssist, stickSlowdown } from './aimAssist.ts';
-import { CATEGORY_ACTIONS, hintKey } from './keyBindings.ts';
+import { CATEGORY_ACTIONS, hintKey, touchHints } from './keyBindings.ts';
 
 import { TouchControls, type TouchContext } from './touchControls.ts';
 import { CategoryWheel, WeaponWheel, wheelEntries } from './weaponWheel.ts';
@@ -366,6 +366,7 @@ const weaponDef = (id: string) => CORE_WEAPONS[id];
 
 /** The four move keys as a hint reads them ("WASD"). */
 const moveKeys = (): string => {
+  if (touchHints()) return 'the pad';
   const k = ['forward', 'left', 'back', 'right'].map((a) => hintKey(a));
   return k.every((x) => x.length === 1) ? k.join('') : k.join('/');
 };
@@ -2303,7 +2304,7 @@ export class GameSession {
     this.hideRecap();
     this.specCam.reset();
     if (on && this.local) this.local.alive = false;
-    this.hud.showMessage(on ? `Spectating · ${hintKey('joinGame')} to join the game` : 'You joined the game', 3);
+    this.hud.showMessage(on ? `Spectating · ${touchHints() ? 'tap Join' : hintKey('joinGame')} to join the game` : 'You joined the game', 3);
     this.drawSpectateButton();
   }
 
@@ -5394,7 +5395,7 @@ export class GameSession {
     }
     this.hud.setKillCam(null);
     const list = followable(poses, this.slot, rule, (s) => this.hud.team(s)?.id, NPC_ID_BASE);
-    const touch = isTouchDevice() && hintMode() !== 'pad';
+    const touch = touchHints();
     const hint = (free: boolean) => watchHint({ free, more: list.length > 1, freeCam: rule.freeCam, joins: this.spectator, touch, key: hintKey, move: moveKeys() });
     if (picks.toggle && rule.freeCam) {
       const from = this.view.cameraPosition();
@@ -5707,7 +5708,7 @@ export class GameSession {
         const first = this.squadLed === null;
         this.squadLed = ev.sq ?? null;
         this.squadOrder = 'follow';
-        if (first) this.hud.showMessage(`You lead a fireteam of ${ev.n ?? 0} · hold ${hintKey('quickMessage')} for orders`, 4);
+        if (first) this.hud.showMessage(`You lead a fireteam of ${ev.n ?? 0} · ${touchHints() ? 'tap Orders to command them' : `hold ${hintKey('quickMessage')} for orders`}`, 4);
       } else if (ev.from === this.slot) this.squadLed = this.squadOrder = null;
     } else if (ev.a === 'order' && kind) {
       // (Spread out / Stay tight keeps the squad's order: only its spacing changes.)
