@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Scene } from '@babylonjs/core/scene';
-import { applyCommand, createRng, endJoin, MapActions, newMapDocument, newTerrain, pathJoins, setIdRandom, type MapDocument, type MapPath, type TerrainData } from '@tiletrigger/shared';
+import { applyCommand, createRng, endJoin, MapActions, newMapDocument, newTerrain, pathGeometry, pathJoins, setIdRandom, terrainHeightAt, type MapDocument, type MapPath, type TerrainData } from '@tiletrigger/shared';
 import { PathTool } from '../src/editor/pathTool.ts';
 
 const path = (id: string, points: [number, number, number][]): MapPath => ({ id, points, closed: false, uses: ['road'], width: 3, style: 'dirt', lay: false }) as MapPath;
@@ -194,6 +194,102 @@ describe('an end by another path', () => {
     expect(m.rings()).toEqual([]);
     m.drop();
     expect(m.spots('route')[1]).toEqual([5, 2.4]);
+  });
+});
+
+describe('a road that is moved takes the paths that end on it along (PATH-FOLLOW)', () => {
+  /** A road along z = 0, a walk that ends on its north edge at its middle, one near its start, one that only passes by, and a lane that ends on the first walk. */
+  const all = () => maker([
+    path('road', [[0, 0, 0], [20, 0, 0], [40, 0, 0], [80, 0, 0], [120, 0, 0]]),
+    path('walk', [[80, 0, 40], [80, 0, 1.5]]),
+    path('early', [[8, 0, -30], [8, 0, -1.5]]),
+    path('by', [[60, 0, 40], [60, 0, 8]]),
+    path('lane', [[110, 0, 24], [81.5, 0, 24]]),
+  ]);
+  const at = (m: ReturnType<typeof maker>, id: string) => m.paths().find((p) => p.id === id)!;
+  const on = (m: ReturnType<typeof maker>, id: string) => {
+    const j = endJoin(at(m, id), 1, pathJoins(m.paths()));
+    return j && [j.on.id, j.end];
+  };
+  it('the walk ends on its edge again, in the same step; what ends elsewhere, or where the road stays, is not touched', () => {
+    const m = all();
+    m.tool.edit('road');
+    const before = m.paths();
+    m.drag([80, 0], 84, -12);
+    expect(m.paths()).toBe(before);
+    expect(m.tool.joinNote).toBe('2 joined paths come along · Alt: this one alone');
+    m.drop();
+    expect(m.spots('road')[3]).toEqual([84, -12]);
+    expect(m.labels).toEqual(['Move path point']);
+    const [x, z] = m.spots('walk')[1]!;
+    expect(x).toBeCloseTo(84, 0);
+    expect(z).toBeGreaterThan(-11.2);
+    expect(z).toBeLessThan(-9.8);
+    expect(on(m, 'walk')).toEqual(['road', false]);
+    expect(m.spots('walk')[0]).toEqual([80, 40]);
+    for (const id of ['early', 'by']) expect(at(m, id), id).toBe(before.find((p) => p.id === id));
+  });
+
+  it('a lane that ends on that walk stays on it too', () => {
+    const m = all();
+    m.tool.edit('road');
+    m.drag([80, 0], 95, -10);
+    m.drop();
+    expect([on(m, 'walk'), on(m, 'lane')]).toEqual([['road', false], ['walk', false]]);
+    expect(m.labels).toHaveLength(1);
+  });
+
+  it('with Alt the road goes alone, pressed or let go in the middle of the drag too', () => {
+    const m = all();
+    m.tool.edit('road');
+    const walk = at(m, 'walk');
+    m.drag([80, 0], 84, -12);
+    m.held.free = true;
+    m.tool.keysChanged();
+    expect(m.tool.joinNote).toBeNull();
+    m.drop();
+    expect(at(m, 'walk')).toBe(walk);
+    expect(m.spots('road')[3]).toEqual([84, -12]);
+  });
+
+  it('two that go on into one another at their ends stay together, and an end taken away from its road leaves the road be', () => {
+    const m = maker([path('one', [[0, 0, 0], [40, 0, 0]]), path('two', [[40, 0, 0], [80, 0, 0]]), path('walk', [[20, 0, 30], [20, 0, 1.5]])]);
+    m.tool.edit('one');
+    m.drag([40, 0], 44, 9);
+    m.drop();
+    expect([m.spots('one')[1], m.spots('two')[0]]).toEqual([[44, 9], [44, 9]]);
+    const one = at(m, 'one');
+    m.tool.edit('walk');
+    m.drag(m.spots('walk')[1]!, 30, 20);
+    m.drop();
+    expect(m.spots('walk')[1]).toEqual([30, 20]);
+    expect(at(m, 'one')).toBe(one);
+  });
+
+  it('its last metres come along less and less, not its end alone; one that stopped a little short goes onto the edge', () => {
+    const m = maker([path('road', [[0, 0, 0], [40, 0, 0], [80, 0, 0]]), path('walk', [[40, 0, 60], [40, 0, 14], [40, 0, 6], [40, 0, 2.4]])]);
+    m.tool.edit('road');
+    m.drag([40, 0], 40, 10);
+    m.drop();
+    const z = m.spots('walk').map((q) => q[1]!);
+    expect(z[3]).toBeCloseTo(11.5, 1);
+    expect([z[2]! > z[3]!, z[1]! > z[2]!, z[0]]).toEqual([true, true, 60]);
+    expect(on(m, 'walk')).toEqual(['road', false]);
+  });
+
+  it('on a loop, over the stretch that closes it, and on the ground where it goes', () => {
+    const t = newTerrain(200);
+    const hill = { ...t, heights: t.heights.map((_, i) => (i % t.cols) * 0.5) };
+    const ring = { ...path('ring', [[0, 0, 0], [40, 0, 0], [40, 0, 40], [0, 0, 40]]), closed: true };
+    const west = Math.min(...pathGeometry(ring).samples.filter((q) => Math.abs(q.z - 20) < 1).map((q) => q.x));
+    const m = maker([ring, path('walk', [[-40, 0, 20], [west - 1.5, 0, 20]])], hill, () => hill);
+    expect(on(m, 'walk')?.[0]).toBe('ring');
+    m.tool.edit('ring');
+    m.drag([0, 0], -14, -6);
+    m.drop();
+    expect(on(m, 'walk')?.[0]).toBe('ring');
+    const end = at(m, 'walk').points[1]!;
+    expect(end[1]).toBeCloseTo(terrainHeightAt(hill, end[0], end[2])!, 1);
   });
 });
 

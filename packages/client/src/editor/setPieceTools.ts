@@ -1649,7 +1649,7 @@ export class SetPieceTools {
     const roof = document.createElement('select');
     roof.id = 'ed-bld-roof';
     for (const k of ROOF_KINDS) roof.append(new Option(ROOF_LABELS[k], k, false, b.roof === k));
-    roof.title = 'Its roof from the footprint (MapMaker 2b): flat with a parapet, none, or a solid wedge over each rectangle of its top rooms (gable, hip, lean-to) or a stepped dome';
+    roof.title = 'Its roof from the footprint (MapMaker 2b): flat with a parapet, none, or a solid wedge over each rectangle of its top rooms (gable, hip, lean-to) or a dome';
     roof.addEventListener('change', () => {
       const kind = roof.value as BuildingData['roof'];
       shape('Building roof', (d) => setRoofCommand(d, id, kind, lib), { el: roof, was: b.roof });

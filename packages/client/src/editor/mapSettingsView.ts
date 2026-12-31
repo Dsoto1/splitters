@@ -49,6 +49,7 @@ export class MapSettingsView {
     this.built = null;
     clearTimeout(this.later);
     this.later = undefined;
+    this.app.hear.stop();
     $('ed-ms-body').replaceChildren();
     this.sync();
     if (focusBack) $('ed-title').focus();
