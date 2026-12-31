@@ -1,0 +1,608 @@
+From 31b23a81e6d5cd9f6906785bd294cd4e87c1ff54 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 22:15:25 +0000
+Subject: [PATCH] Zombies' two choices in Match Setup, behind ?holdout=1
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_018iiyYJiw9ecdNFBUcMjURM
+---
+ .../client/src/frontend/design/modeBrowser.ts |  7 ++-
+ packages/client/src/frontend/frontEnd.ts      | 25 +++++------
+ packages/client/src/frontend/waves.ts         | 43 +++++++++++++++++++
+ packages/client/test/waves.test.ts            | 42 ++++++++++++++++++
+ packages/shared/src/sim/matchSetup.ts         | 34 +++++++++++----
+ packages/shared/test/matchSetup.test.ts       | 35 ++++++++++++++-
+ 6 files changed, 164 insertions(+), 22 deletions(-)
+ create mode 100644 packages/client/src/frontend/waves.ts
+ create mode 100644 packages/client/test/waves.test.ts
+
+diff --git a/packages/client/src/frontend/design/modeBrowser.ts b/packages/client/src/frontend/design/modeBrowser.ts
+index 98f7181457..d111739d15 100644
+--- a/packages/client/src/frontend/design/modeBrowser.ts
++++ b/packages/client/src/frontend/design/modeBrowser.ts
+@@ -5,6 +5,7 @@ import type { ArcadeMap } from '../frontEnd.ts';
+ import { shippedCardPicture, shippedPicture } from '../mapThumbs.ts';
+ import { nextInDirection, type Dir } from '../padNav.ts';
+ import { el } from '../setupControls.ts';
++import { wavesOffered } from '../waves.ts';
+ import { modeName, modeWords } from './modeFamilies.ts';
+ import { modeSign } from './modeSigns.ts';
+ import { counted, footer, header, kicker, lowBar, sign, signButton, title, type HeaderOptions } from './parts.ts';
+@@ -66,6 +67,10 @@ export const MODES: readonly ModeCard[] = [
+   { mode: 'core.discs', group: 'arcade', map: 'sushi_belt_sumo', more: true, line: 'Knock rivals into the void with bouncing discs. The most knock-offs wins.' },
+ ];
+ 
++/** What its card says: Zombies' with its two choices, while they are tried (waves.ts). */
++export const lineOf = (m: ModeCard, offered = wavesOffered()): string =>
++  offered && m.mode === 'core.zombies' ? 'Hold out against zombies, soldiers or both. Or turn when you fall, and hunt the rest. Choose which in Match Setup.' : m.line;
++
+ /**
+  * The map to play `card`'s mode on: the one picked where it plays the mode; else the one on the mode's picture, else the first
+  * that plays it, each only if it is open; else one still to unlock. Null: none here plays it.
+@@ -194,7 +199,7 @@ export function modeBrowser(o: ModeBrowserOptions): ModeBrowser {
+       ...(full ? [o.about(at.mode), ...(maps.length <= NAMED ? [`Played on ${maps.join(', ')}.`] : [])] : []),
+       ...(lock ? [`${lock} Joining a match playing it works.`] : !map ? ['No map here plays it.'] : map !== o.map ? [`${o.map.metadata.name} doesn’t play it. The match moves to ${map.metadata.name}, with that map’s own settings.`] : []),
+     ];
+-    words.replaceChildren(el('p', { textContent: at.line }), ...lines.map((l) => el('p', { class: 'd-note d-say' }, ...counted(l))));
++    words.replaceChildren(el('p', { textContent: lineOf(at) }), ...lines.map((l) => el('p', { class: 'd-note d-say' }, ...counted(l))));
+     words.scrollTop = 0;
+     cut();
+   };
+diff --git a/packages/client/src/frontend/frontEnd.ts b/packages/client/src/frontend/frontEnd.ts
+index c20332a43c..068bff8378 100644
+--- a/packages/client/src/frontend/frontEnd.ts
++++ b/packages/client/src/frontend/frontEnd.ts
+@@ -132,6 +132,7 @@ import { emblemSvg } from '../game/emblemSvg.ts';
+ import { myOptics, setMyOptic } from '../opticPrefs.ts';
+ import { weaponName } from '../game/profileCard.ts';
+ import { loadWeaponTable, weaponTableNow, type WeaponTable } from '../weaponTableLoader.ts';
++import { offeredSetup, waveRows } from './waves.ts';
+ import { loadMousePrefs, saveMousePrefs } from '../game/mousePrefs.ts';
+ import { loadShoulderPrefs, saveShoulderPrefs } from '../game/shoulder.ts';
+ import { AIM_ASSIST_CHOICES, AIM_ASSIST_LABELS, aimAssistChoice } from '../game/aimAssist.ts';
+@@ -663,7 +664,7 @@ export class FrontEnd {
+       raw = null;
+     }
+     const savedMap = maps.find((m) => m.key === (raw as { map?: unknown } | null)?.map);
+-    const saved = savedMap ? normalizeSetup(raw, savedMap.modes) : null;
++    const saved = savedMap ? offeredSetup(normalizeSetup(raw, savedMap.modes)) : null;
+     const first = maps.find((m) => m.key === 'sandgate') ?? maps[0]!;
+     // Its map retired or now a training map: the default map, and a line saying so as the menu shows.
+     if (!saved) this.notice = unlistedMapNotice((raw as { map?: unknown } | null)?.map, first.metadata.name);
+@@ -1428,7 +1429,7 @@ export class FrontEnd {
+     if (this.root.hidden) return;
+     // The map's own mode and size (campaign/storyMatch.ts), scaled to this device.
+     const setup = storyStageSetup(stage, sector?.expedition.crew ?? 10, map, entry.key, entry.modes, deviceMaxPlayers());
+-    const { rules, fill } = rulesFromSetup(setup, map, playerCap(setup.mode, map, deviceMaxPlayers()).max);
++    const { rules, fill } = rulesFromSetup(setup, map, playerCap(setup.mode, map, deviceMaxPlayers(), setup).max);
+     // A new player's first matches are against Easy bots wherever they start (decision 17a, owner 2026-12-13; until they
+     // pick a difficulty on Story's page), and a Story stage counts as one of them (quickPlay.ts, `countedPlay`).
+     saveQuickPrefs(countedPlay(loadQuickPrefs()));
+@@ -1686,7 +1687,7 @@ export class FrontEnd {
+         return this.setStatus(`${entry.metadata.name} failed to load`);
+       }
+       setup = custom ?? quickSetup(mode, map, entry.key, deviceMaxPlayers());
+-      ({ rules, fill } = rulesFromSetup(setup, map, playerCap(mode, map, deviceMaxPlayers()).max));
++      ({ rules, fill } = rulesFromSetup(setup, map, playerCap(mode, map, deviceMaxPlayers(), setup).max));
+     }
+     if (this.root.hidden) return;
+     // The bots' skill as this tap finds it (a preload may be older than the last match), before this match is counted;
+@@ -1877,7 +1878,7 @@ export class FrontEnd {
+     f(this.setup);
+     // Score and time that follow the size: stored as what they'll play (the setup saves as it reads).
+     const map = this.currentMap().map;
+-    if (map) this.setup = withSetupLimits(this.setup, map, playerCap(this.setup.mode, map, this.device().max).max);
++    if (map) this.setup = withSetupLimits(this.setup, map, playerCap(this.setup.mode, map, this.device().max, this.setup).max);
+     this.stopped = stopped;
+     this.saveSetup();
+     this.refreshSetup();
+@@ -2355,7 +2356,7 @@ export class FrontEnd {
+     const breakthrough = s.mode === 'core.breakthrough';
+     const dev = this.device();
+     // What this setup plays here: at most what this device runs, and everyone at this screen, however few it was kept with.
+-    const cap = playerCap(s.mode, map, dev.max);
++    const cap = playerCap(s.mode, map, dev.max, s);
+     const here = couchSeats();
+     const full = { ...s, bots: Math.max(s.bots, here - 1) };
+     const players = setupPlayers(full, map, cap.max);
+@@ -2371,7 +2372,7 @@ export class FrontEnd {
+     const made = `Made for ${rec.min}–${rec.max} players; ${spawnCount} spawn points.`;
+     // Breakthrough: up to each sector's time, for each round.
+     const btLength = breakthrough ? Math.max(1, breakthroughSectors(map).length) * lim.minutes * (s.btSwap ? 2 : 1) : 0;
+-    const length = coop ? (s.mode === 'core.zombies' || s.mode === 'core.horde' ? 'Until the last wave' : 'Mission') : forts ? `~${Math.round((s.fortCycles ?? 1) * ((s.fortBuild ?? 2.5) + (s.fortCombat ?? 5)))} min` : breakthrough ? `up to ${btLength} min` : lim.minutes ? `~${lim.minutes} min` : 'No time limit';
++    const length = coop ? (s.mode === 'core.zombies' || s.mode === 'core.horde' ? (s.fall === 'turn' ? '4 min' : 'Until the last wave') : 'Mission') : forts ? `~${Math.round((s.fortCycles ?? 1) * ((s.fortBuild ?? 2.5) + (s.fortCombat ?? 5)))} min` : breakthrough ? `up to ${btLength} min` : lim.minutes ? `~${lim.minutes} min` : 'No time limit';
+     // The weapon set in play, when it isn't Standard (the map's default or the setup's own; none with fixed weapons).
+     const factSet = s.spears || s.discs || s.mode === 'core.discs' ? null : getWeaponSet(matchWeaponSet({ weaponSet: s.weaponSet }, map));
+     const facts = el(
+@@ -2465,7 +2466,7 @@ export class FrontEnd {
+     const goal = coop || breakthrough ? [length] : [`First to ${lim.scoreLimit}`, forts || !lim.minutes ? length : `${lim.minutes} min`];
+ 
+     // ---- sizes worked out for this map and device (any change makes it Custom), and the party bundles
+-    const presets = sizePresets(s.mode, map, { teams: team ? sizes.length : undefined, deviceMax: dev.max, device: dev.name, pickPlayers });
++    const presets = sizePresets(s.mode, map, { teams: team ? sizes.length : undefined, deviceMax: dev.max, device: dev.name, waves: s, pickPlayers });
+     const onPreset = matchingPreset(s, map, presets, cap.max);
+     const unit = coop ? 'in the squad' : 'players';
+     // Teams and free-for-all: one row of layout chips (1v1 … 32v32, FFA; the map's pick first when it's another
+@@ -2691,9 +2692,9 @@ export class FrontEnd {
+     const changed = [...live(extras), ...combatChanged, ...live(arsenal), ...live(botRules)].sort((a, b) => (RULE_RANK[a.id] ?? 50) - (RULE_RANK[b.id] ?? 50));
+     const reset = el('button', { type: 'button', class: 'link rule-reset', id: 'setup-reset', textContent: 'Reset', title: 'Back to the standard rules (every variant off)' });
+     reset.addEventListener('click', () => this.change((x) => {
+-      for (const k of ['spears', 'discs', 'powerupsOff', 'mixPickups', 'dropWeapons', 'akimbo', 'weaponSet', 'weather', 'dayCycle', 'classes', 'classLimit', 'botStyle', 'botCast', 'themedNames', 'gravity', 'fallDamage', 'friendlyFire', 'killstreaks', 'squadSpawn', 'emotes', 'aimAssist', 'sizes', 'stats', 'randomChars', 'vehicleDamage', 'leaders', 'lethality', 'ballistics', 'respawn', 'headshots', 'ammo', 'reloads', 'wallPenetration', 'damageScale', 'healthScale'] as const) delete x[k];
++      for (const k of ['enemies', 'fall', 'spears', 'discs', 'powerupsOff', 'mixPickups', 'dropWeapons', 'akimbo', 'weaponSet', 'weather', 'dayCycle', 'classes', 'classLimit', 'botStyle', 'botCast', 'themedNames', 'gravity', 'fallDamage', 'friendlyFire', 'killstreaks', 'squadSpawn', 'emotes', 'aimAssist', 'sizes', 'stats', 'randomChars', 'vehicleDamage', 'leaders', 'lethality', 'ballistics', 'respawn', 'headshots', 'ammo', 'reloads', 'wallPenetration', 'damageScale', 'healthScale'] as const) delete x[k];
+     }));
+-    const modeRows: SetupRow[] = [];
++    const modeRows: SetupRow[] = waveRows(s, ui, (f) => this.change(f));
+     if (forts) {
+       modeRows.push(
+         { label: 'Cycles', tip: 'Build-then-fight rounds before the match ends. Pieces stand until they are broken; each build phase you can rebuild with the points they cost.', control: ui.stepper({ value: s.fortCycles ?? 1, min: 1, max: 5, id: 'arcade-fort-cycles', onChange: (v) => this.change((x) => (x.fortCycles = v)) }) },
+@@ -3244,7 +3245,7 @@ export class FrontEnd {
+     const fallback = this.maps.find((m) => m.key === 'sandgate') ?? this.maps[0]!;
+     const gone = found && !this.maps.some((m) => m.key === savedKey) ? unlistedMapNotice(savedKey, fallback.metadata.name) : null;
+     const map = found && (gone ? fallback : this.maps.find((m) => m.key === savedKey));
+-    const setup = found && map ? normalizeSetup(gone ? { ...(found.setup as object), map: map.key } : found.setup, map.modes) : null;
++    const setup = found && map ? offeredSetup(normalizeSetup(gone ? { ...(found.setup as object), map: map.key } : found.setup, map.modes)) : null;
+     if (!setup) {
+       this.setStatus(`"${name}" can't be loaded: its map isn't here any more.`);
+       return void this.refreshSetup();
+@@ -3322,9 +3323,9 @@ export class FrontEnd {
+     this.browse.recent = [m.key, ...this.browse.recent.filter((k) => k !== m.key)].slice(0, RECENT_MAPS);
+     saveBrowsePrefs(this.browse);
+     // What fits here: this device's limit (a setup saved on a bigger computer plays smaller on a phone).
+-    const { rules, fill } = rulesFromSetup(this.setup, m.map, playerCap(this.setup.mode, m.map, deviceMaxPlayers()).max);
++    const { rules, fill } = rulesFromSetup(this.setup, m.map, playerCap(this.setup.mode, m.map, deviceMaxPlayers(), this.setup).max);
+     const playlist = this.setup.mode === 'core.coop' && !!this.setup.playlist && PLAYLISTS.some((p) => p.id === this.setup.playlist);
+-    const spectate = this.footParts(setupPlayers(this.setup, m.map, playerCap(this.setup.mode, m.map, this.device().max).max)).watch.on;
++    const spectate = this.footParts(setupPlayers(this.setup, m.map, playerCap(this.setup.mode, m.map, this.device().max, this.setup).max)).watch.on;
+     this.watching = false;
+     // On TDM, DM or CTF it becomes the Play picker's Again (that mode on this map, against bots); on any mode, a co-op
+     // playlist too, it is one of a new player's first matches (quickPlay.ts quickPlays).
+diff --git a/packages/client/src/frontend/waves.ts b/packages/client/src/frontend/waves.ts
+new file mode 100644
+index 0000000000..7c69c22194
+--- /dev/null
++++ b/packages/client/src/frontend/waves.ts
+@@ -0,0 +1,43 @@
++import type { MatchSetup } from '@tiletrigger/shared';
++import type { SetupKit } from './setupControls.ts';
++
++/**
++ * Zombies' two choices in Match Setup (docs/GAME_MODES.md, "Zombies"): who comes, and what becomes of whoever falls. Not offered
++ * yet: the owner tries them with `?holdout=1` in the address. Without it nothing of them shows, and a setup that names one opens
++ * as plain Zombies.
++ */
++export const wavesOffered = (search = globalThis.location?.search ?? ''): boolean => new URLSearchParams(search).get('holdout') === '1';
++
++/** The setup as it can be played here: without the two choices while they aren't offered. */
++export function offeredSetup<T extends MatchSetup | null>(s: T, offered = wavesOffered()): T {
++  if (!s || offered || (s.enemies === undefined && s.fall === undefined)) return s;
++  const out = { ...s };
++  delete out.enemies;
++  delete out.fall;
++  return out;
++}
++
++/** What a setup plays, in a word and in a line (docs/design/2026-12-31-holdout/step-c.md). */
++export function wavesWords(s: Pick<MatchSetup, 'enemies' | 'fall'>): { name: string; line: string } {
++  if (s.fall === 'turn') return { name: 'Turned', line: 'Whoever falls rises as a zombie and hunts the rest. Last four minutes to win.' };
++  if (s.enemies === 'soldiers') return { name: 'Soldiers', line: 'Hold out against waves of armed soldiers. They shoot back. A squad of eight at most.' };
++  if (s.enemies === 'mixed') return { name: 'Mixed', line: 'Waves of zombies, with a few soldiers among them.' };
++  return { name: 'Zombies', line: 'Hold out with your squad against endless waves of zombies.' };
++}
++
++/** The two rows of Zombies' own settings; none for another mode, or while they aren't offered. Turned has no waves: who comes isn't asked then. */
++export function waveRows(s: MatchSetup, ui: Pick<SetupKit, 'choice'>, change: (f: (x: MatchSetup) => void) => void, offered = wavesOffered()): { label: string; tip: string; control: HTMLElement }[] {
++  if (!offered || s.mode !== 'core.zombies') return [];
++  const turned = s.fall === 'turn';
++  const enemies = {
++    label: 'Enemies',
++    tip: `Who comes in the waves. ${wavesWords({ enemies: s.enemies }).line}`,
++    control: ui.choice([['zombies', 'Zombies'], ['soldiers', 'Soldiers'], ['mixed', 'Mixed']], s.enemies ?? 'zombies', (v) => change((x) => (x.enemies = v === 'zombies' ? undefined : v)), 'arcade-enemies'),
++  };
++  const fall = {
++    label: 'When you fall',
++    tip: turned ? wavesWords(s).line : 'You are back with the next wave, once this one is beaten.',
++    control: ui.choice([['wave', 'Come back next wave'], ['turn', 'Turn and join them']], turned ? 'turn' : 'wave', (v) => change((x) => (x.fall = v === 'turn' ? 'turn' : undefined)), 'arcade-fall'),
++  };
++  return turned ? [fall] : [enemies, fall];
++}
+diff --git a/packages/client/test/waves.test.ts b/packages/client/test/waves.test.ts
+new file mode 100644
+index 0000000000..3fb35c1871
+--- /dev/null
++++ b/packages/client/test/waves.test.ts
+@@ -0,0 +1,42 @@
++// Zombies' two choices are tried behind `?holdout=1` (frontend/waves.ts): without it the menu is as it was, and a setup that names
++// one opens as Zombies.
++import type { MatchSetup } from '@tiletrigger/shared';
++import { describe, expect, it } from 'vitest';
++import { MODES, lineOf } from '../src/frontend/design/modeBrowser.ts';
++import { offeredSetup, waveRows, wavesOffered, wavesWords } from '../src/frontend/waves.ts';
++
++const setup = (over: Partial<MatchSetup> = {}): MatchSetup => ({ map: 'sandgate', mode: 'core.zombies', bots: 3, skill: 'normal', scoreLimit: 0, minutes: 10, ...over });
++type Pick = { options: string[]; value: string; set: (v: string) => void };
++const ui = { choice: ((options: [string, string][], value: string, set: (v: string) => void) => ({ options: options.map(([v]) => v), value, set })) as never };
++const rows = (s: MatchSetup, offered = true) => waveRows(s, ui, (f) => f(s), offered).map((r) => ({ label: r.label, tip: r.tip, ...(r.control as unknown as Pick) }));
++
++describe("Zombies' two choices", () => {
++  it('without the switch nothing of them shows, and a setup that names one opens as Zombies', () => {
++    expect([wavesOffered(''), wavesOffered('?test=1&holdout=0'), wavesOffered()]).toEqual([false, false, false]);
++    for (const s of [setup(), setup({ enemies: 'soldiers' }), setup({ fall: 'turn' })]) {
++      expect(rows(s, false)).toEqual([]);
++      expect(offeredSetup(s, false)).toEqual(setup());
++    }
++    // (Every other setup is the very one it was.)
++    const s = setup({ mode: 'core.tdm' });
++    expect(offeredSetup(s, false)).toBe(s);
++    expect(offeredSetup(null, false)).toBeNull();
++    for (const m of MODES) expect(lineOf(m, false)).toBe(m.line);
++  });
++
++  it('with it: who comes and what a fall does; Turned asks only the second, and keeps the first for when it is off again', () => {
++    expect(wavesOffered('?holdout=1')).toBe(true);
++    const s = setup();
++    expect(rows(s).map((r) => [r.label, r.options, r.value])).toEqual([['Enemies', ['zombies', 'soldiers', 'mixed'], 'zombies'], ['When you fall', ['wave', 'turn'], 'wave']]);
++    rows(s)[0]!.set('soldiers');
++    expect(s.enemies).toBe('soldiers');
++    expect(offeredSetup(s, true)).toBe(s);
++    rows(s)[1]!.set('turn');
++    expect(rows(s).map((r) => [r.label, r.value])).toEqual([['When you fall', 'turn']]);
++    expect(wavesWords(s).name).toBe('Turned');
++    rows(s)[0]!.set('wave');
++    expect([s.fall, rows(s)[0]!.value]).toEqual([undefined, 'soldiers']);
++    expect(rows(setup({ mode: 'core.coop' }))).toEqual([]);
++    expect(MODES.filter((m) => lineOf(m, true) !== m.line).map((m) => m.mode)).toEqual(['core.zombies']);
++  });
++});
+diff --git a/packages/shared/src/sim/matchSetup.ts b/packages/shared/src/sim/matchSetup.ts
+index be7ee55158..1c200f40fd 100644
+--- a/packages/shared/src/sim/matchSetup.ts
++++ b/packages/shared/src/sim/matchSetup.ts
+@@ -2,6 +2,7 @@ import type { MapDocument, SpawnEntity } from '../map/schema.ts';
+ import { BROWSER_MAX_PLAYERS, MAX_PLAYER_SLOTS, TICK_RATE } from './constants.ts';
+ import { ZOMBIES_MAX_PLAYERS } from './zombies.ts';
+ import { HORDE_MAX_PLAYERS } from './horde.ts';
++import { TURNED_SECONDS } from './modes/turned.ts';
+ import { lastManRounds } from './modes/lastMan.ts';
+ import { MAX_TEAMS, mapTeams } from './npc.ts';
+ import { COMBAT_RULE_KEYS } from './combatKeys.ts';
+@@ -111,6 +112,12 @@ export interface MatchSetup extends CombatRules {
+    * setup's `scoreLimit` and each sector's minutes its `minutes`, both following the size like any score and time.
+    */
+   btSwap?: boolean;
++  /**
++   * Zombies: who comes (absent: zombies), and what becomes of whoever falls (absent: back with the next wave; 'turn': they rise
++   * against the living, there are no waves, and `enemies` plays no part). MatchRules has the same two.
++   */
++  enemies?: MatchRules['enemies'];
++  fall?: MatchRules['fall'];
+   /** The host's own bots (Bots step → Edit bots…; sim/botSet.ts). Absent: random bots. */
+   botSet?: BotSet;
+   /**
+@@ -398,10 +405,11 @@ export interface PlayerCap {
+ }
+ 
+ /** The cap on players for a mode on a map, given what this device runs (`deviceMax`, you and bots). */
+-export function playerCap(mode: GameMode, _map: MapDocument, deviceMax: number): PlayerCap {
++export function playerCap(mode: GameMode, _map: MapDocument, deviceMax: number, waves?: Pick<MatchSetup, 'enemies' | 'fall'>): PlayerCap {
+   // Zombies takes 16 at the most for now (owner, 2026-11-11: fewer players, a bigger horde).
+-  // Horde: a squad of 8 at the most (sim/horde.ts), the waves the crowd.
+-  const most = mode === 'core.zombies' ? Math.min(BROWSER_MAX_PLAYERS, ZOMBIES_MAX_PLAYERS) : mode === 'core.horde' ? Math.min(BROWSER_MAX_PLAYERS, HORDE_MAX_PLAYERS) : BROWSER_MAX_PLAYERS;
++  // Horde, and Zombies with soldiers for enemies: a squad of 8 at the most (sim/horde.ts), the waves the crowd.
++  const soldiers = mode === 'core.zombies' && waves?.enemies === 'soldiers' && waves.fall !== 'turn';
++  const most = soldiers ? Math.min(BROWSER_MAX_PLAYERS, HORDE_MAX_PLAYERS) : mode === 'core.zombies' ? Math.min(BROWSER_MAX_PLAYERS, ZOMBIES_MAX_PLAYERS) : mode === 'core.horde' ? Math.min(BROWSER_MAX_PLAYERS, HORDE_MAX_PLAYERS) : BROWSER_MAX_PLAYERS;
+   return { max: clampInt(deviceMax, 2, most), by: 'device' };
+ }
+ 
+@@ -530,6 +538,8 @@ export interface PresetOptions {
+   deviceMax: number;
+   /** "this computer", "this phone". */
+   device?: string;
++  /** Zombies: the setup's two choices (playerCap). */
++  waves?: Pick<MatchSetup, 'enemies' | 'fall'>;
+   /** Free-for-all and squads: the map's own player count (the Arcade's starting bots, plus you). */
+   pickPlayers?: number;
+ }
+@@ -555,7 +565,7 @@ export const squadRoom = (map: MapDocument, cap: number): number => clampInt(map
+  */
+ export function sizePresets(mode: GameMode, map: MapDocument, o: PresetOptions): SizePreset[] {
+   const family = setupFamily(mode);
+-  const cap = playerCap(mode, map, o.deviceMax);
++  const cap = playerCap(mode, map, o.deviceMax, o.waves);
+   const rec = map.metadata.recommendedPlayers;
+   const spawns = spawnsOf(map).length;
+   const device = o.device ?? 'this computer';
+@@ -590,8 +600,9 @@ export function sizePresets(mode: GameMode, map: MapDocument, o: PresetOptions):
+       add('pick', "Map's pick", Math.min(pick, room), `The squad the map is made for (up to ${room}).`);
+       add('big', 'Big squad', Math.min(pick * 2, room), "Twice the map's own squad, as far as the map is made for.");
+       // (Its own limit, not the device's: a phone that runs 16 or fewer still says so.)
+-      const zombiesMost = mode === 'core.zombies' && room === ZOMBIES_MAX_PLAYERS && o.deviceMax > ZOMBIES_MAX_PLAYERS && room < squadRoom(map, BROWSER_MAX_PLAYERS);
+-      add('max', 'Max', room, zombiesMost ? `Zombies takes up to ${room} for now.` : room < squadRoom(map, BROWSER_MAX_PLAYERS) ? `The most ${device} runs: ${room}.` : `The most the map is made for: ${most}.`);
++      const own = playerCap(mode, map, BROWSER_MAX_PLAYERS, o.waves).max;
++      const zombiesMost = mode === 'core.zombies' && room === own && o.deviceMax > own && room < squadRoom(map, BROWSER_MAX_PLAYERS);
++      add('max', 'Max', room, zombiesMost ? `${own < ZOMBIES_MAX_PLAYERS ? 'Zombies with soldiers' : 'Zombies'} takes up to ${room} for now.` : room < squadRoom(map, BROWSER_MAX_PLAYERS) ? `The most ${device} runs: ${room}.` : `The most the map is made for: ${most}.`);
+     } else {
+       add('duel', 'Duel', 2, 'One on one: you against a bot (or a friend who joins).');
+       add('small', 'Small', Math.min(Math.max(4, Math.min(rec.min, pick - 2)), pick - 1), `A small match: the fewest this map is made for (${rec.min}).`);
+@@ -822,7 +833,7 @@ export function setupFit(setup: MatchSetup, map: MapDocument, o: { deviceMax: nu
+   const rec = map.metadata.recommendedPlayers;
+   const recText = rec.min === rec.max ? `${rec.max}` : `${rec.min}–${rec.max}`;
+   const device = o.device ?? 'this computer';
+-  const cap = playerCap(setup.mode, map, o.deviceMax);
++  const cap = playerCap(setup.mode, map, o.deviceMax, setup);
+   // What it plays with here (this device's limit), and what it asks for.
+   const players = setupPlayers(setup, map, cap.max);
+   const asked = setupPlayers(setup, map);
+@@ -941,6 +952,11 @@ export function rulesFromSetup(setup: MatchSetup, map: MapDocument, cap = BROWSE
+     rules.fortCycles = s.fortCycles ?? 1;
+     rules.fortBudget = s.fortBudget ?? 420;
+   }
++  if (s.mode === 'core.zombies') {
++    // (The living win a Turned match only when its time runs out: it always has one.)
++    if (s.fall === 'turn') Object.assign(rules, { fall: 'turn', timeLimitSeconds: TURNED_SECONDS });
++    else if (s.enemies) rules.enemies = s.enemies;
++  }
+   if (s.mode === 'core.breakthrough' && limits) {
+     // The mode ends the match itself: the setup's score is reinforcements per attacker, its time each sector's.
+     rules.breakthroughPool = Math.max(1, Math.min(BREAKTHROUGH_POOL_MAX, Math.round(limits.scoreLimit) || BREAKTHROUGH_POOL));
+@@ -969,7 +985,7 @@ export function rulesFromSetup(setup: MatchSetup, map: MapDocument, cap = BROWSE
+       return { rules, fill };
+     }
+   }
+-  if (!isTeamMode(s.mode)) return { rules, fill: Math.max(1, Math.min(cap, s.bots + 1)) };
++  if (!isTeamMode(s.mode)) return { rules, fill: Math.max(1, Math.min(rules.enemies === 'soldiers' ? HORDE_MAX_PLAYERS : cap, cap, s.bots + 1)) };
+   const sizes = setupTeams(s, map, cap);
+   rules.teamSizes = sizes;
+   const names = (s.teamNames ?? []).slice(0, sizes.length).map((n) => (typeof n === 'string' ? n.trim().slice(0, 24) : ''));
+@@ -1028,6 +1044,8 @@ export function normalizeSetup(raw: unknown, modes?: readonly GameMode[]): Match
+     if (Array.isArray(out.botCast)) out.botCast = validBotCast(out.botCast);
+     else delete out.botCast;
+   }
++  if (out.enemies !== undefined && out.enemies !== 'soldiers' && out.enemies !== 'mixed') delete out.enemies;
++  if (out.fall !== undefined && out.fall !== 'turn') delete out.fall;
+   if (out.themedNames !== undefined && out.themedNames !== false) delete out.themedNames;
+   if (out.aimAssist !== undefined && !AIM_ASSIST_RULES.includes(out.aimAssist)) delete out.aimAssist;
+   if (o.botSet !== undefined) {
+diff --git a/packages/shared/test/matchSetup.test.ts b/packages/shared/test/matchSetup.test.ts
+index 2b06db3859..d507219ab9 100644
+--- a/packages/shared/test/matchSetup.test.ts
++++ b/packages/shared/test/matchSetup.test.ts
+@@ -1,5 +1,5 @@
+ import { beforeAll, describe, expect, it } from 'vitest';
+-import { DEFAULT_RULES, MAX_PLAYER_SLOTS, SETUP_PRESETS, akimboAllowed, effectiveSetting, initPhysics, modeOptions, normalizeSetup, parseClientMessage, playableModes, presetPlayers, rulesFromSetup, setupFit, setupPlayers, setupTeams, validateTeamSizes, type MapDocument, type MatchSetup } from '../src/index.ts';
++import { DEFAULT_RULES, MAX_PLAYER_SLOTS, SETUP_PRESETS, akimboAllowed, effectiveSetting, initPhysics, modeOptions, normalizeSetup, parseClientMessage, playableModes, playerCap, presetPlayers, rulesFromSetup, setupFit, setupPlayers, setupTeams, sizePresets, validateTeamSizes, type MapDocument, type MatchSetup } from '../src/index.ts';
+ import { BotFiller, HostControl, Match, initNavigation } from '../src/match.ts';
+ import { makeMap } from './helpers.ts';
+ 
+@@ -192,3 +192,36 @@ describe('team assignment in the match', () => {
+     expect(parseClientMessage(JSON.stringify({ t: 'host', cmd: { c: 'rules', rules: { friendlyFire: 'always' } } }))).toBeNull();
+   });
+ });
++
++describe("Zombies' two choices (enemies, fall)", () => {
++  const waves = (over: Partial<MatchSetup>) => base({ mode: 'core.zombies', bots: 15, ...over });
++  const wide = (): MapDocument => ({ ...yard(16), metadata: { ...yard(16).metadata, recommendedPlayers: { min: 2, max: 24 } } });
++
++  it('go into the rules, Turned with its four minutes and never with who comes; without them, and in other modes, nothing changes', () => {
++    const rules = (over: Partial<MatchSetup>) => rulesFromSetup(waves(over), wide()).rules;
++    expect(rules({})).toEqual({ ...DEFAULT_RULES['core.zombies'] });
++    expect(rules({ enemies: 'soldiers' })).toEqual({ ...DEFAULT_RULES['core.zombies'], enemies: 'soldiers' });
++    expect(rules({ enemies: 'mixed' })).toEqual({ ...DEFAULT_RULES['core.zombies'], enemies: 'mixed' });
++    expect(rules({ enemies: 'soldiers', fall: 'turn' })).toEqual({ ...DEFAULT_RULES['core.zombies'], fall: 'turn', timeLimitSeconds: 240 });
++    const dm = rulesFromSetup(base({ mode: 'core.deathmatch', enemies: 'soldiers', fall: 'turn' }), wide()).rules;
++    expect([dm.enemies, dm.fall]).toEqual([undefined, undefined]);
++  });
++
++  it('against soldiers a squad is eight at most, in the match, the counts and the sizes to pick; the others keep sixteen', () => {
++    const most = (over: Partial<MatchSetup>) => {
++      const s = waves(over);
++      const cap = playerCap(s.mode, wide(), 64, s).max;
++      return [rulesFromSetup(s, wide()).fill, cap, setupPlayers(s, wide(), cap), Math.max(...sizePresets(s.mode, wide(), { deviceMax: 64, waves: s }).map((p) => p.players!))];
++    };
++    expect(most({ enemies: 'soldiers' })).toEqual([8, 8, 8, 8]);
++    for (const over of [{}, { enemies: 'mixed' }, { fall: 'turn' }, { enemies: 'soldiers', fall: 'turn' }] as const) expect(most(over), JSON.stringify(over)).toEqual([16, 16, 16, 16]);
++    // (A phone that runs fewer still runs fewer.)
++    expect(playerCap('core.zombies', wide(), 6, { enemies: 'soldiers' }).max).toBe(6);
++  });
++
++  it('a saved word this build does not know is left out', () => {
++    expect(normalizeSetup({ ...waves({}), enemies: 'dragons', fall: 'rise' })).not.toMatchObject({ enemies: expect.anything() });
++    expect(normalizeSetup({ ...waves({}), fall: 'rise' })).not.toHaveProperty('fall');
++    expect(normalizeSetup(waves({ enemies: 'mixed', fall: 'turn' }))).toMatchObject({ enemies: 'mixed', fall: 'turn' });
++  });
++});
+-- 
+2.43.0
+
+From f65077ce43fdf46aa63392ba98475a49da65efbd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 22:16:28 +0000
+Subject: [PATCH] Docs: where the waves' two choices are tried
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_018iiyYJiw9ecdNFBUcMjURM
+---
+ docs/GAME_MODES.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/docs/GAME_MODES.md b/docs/GAME_MODES.md
+index 0aab971cfb..1a82029b13 100644
+--- a/docs/GAME_MODES.md
++++ b/docs/GAME_MODES.md
+@@ -583,7 +583,7 @@ holds the rework. What follows is how it plays when it comes back.
+ **It comes back as a choice of enemy, not as a mode** (Holdout; docs/design/2026-12-31-holdout.md, `sim/holdout.ts`).
+ Zombies' rules can say who comes, `MatchRules.enemies`: absent, zombies; `soldiers`, everything below; `mixed`, Zombies'
+ waves with soldiers among them from wave 2 (one in ten; up at once a twelfth of wave × headcount, 1 to 12; no heavies,
+-each as tough as its own kind is by then). No screen offers either yet: `?offline=<map>&gamemode=core.zombies&enemies=soldiers&test=1`
++each as tough as its own kind is by then). Match Setup offers them only with `?holdout=1` in the address, for the owner to try (`frontend/waves.ts`: Enemies, When you fall; without it a setup that names one opens as Zombies). Straight into a match: `?offline=<map>&gamemode=core.zombies&enemies=soldiers&test=1`
+ plays them. The choice goes along to the next map and the next host (`hv` 10; an older successor goes on with zombies).
+ 
+ Owner's request, 2026-11-29 (`shared/src/sim/horde.ts`, run by Zombies' wave director `sim/zombies.ts` with its own
+-- 
+2.43.0
+
+From 2cb2cafb847a9cd5ac21eac8911cc14d0f202228 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 23:24:17 +0000
+Subject: [PATCH] Zombies' two choices: a line each, how Turned ends, and a
+ host's restart keeps them
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_018iiyYJiw9ecdNFBUcMjURM
+---
+ packages/client/src/frontend/design/setupTabs.ts | 8 +++++---
+ packages/client/src/frontend/frontEnd.ts         | 6 ++++--
+ packages/client/src/frontend/waves.ts            | 8 +++++++-
+ packages/client/src/game/hostSetup.ts            | 2 ++
+ packages/client/test/hostSetup.test.ts           | 8 ++++++++
+ packages/client/test/waves.test.ts               | 4 +++-
+ 6 files changed, 29 insertions(+), 7 deletions(-)
+
+diff --git a/packages/client/src/frontend/design/setupTabs.ts b/packages/client/src/frontend/design/setupTabs.ts
+index 3d0fcea4e0..c8002003d7 100644
+--- a/packages/client/src/frontend/design/setupTabs.ts
++++ b/packages/client/src/frontend/design/setupTabs.ts
+@@ -1,3 +1,4 @@
++import { endWords } from '../waves.ts';
+ import { BOT_TYPES, MODE_LABELS, peopleAndBots } from '@tiletrigger/shared';
+ import type { FootParts, SetupParts, SetupTab } from '../frontEnd.ts';
+ import { MODE_SHORT } from '../modeIcons.ts';
+@@ -122,7 +123,7 @@ function matchPane(p: SetupParts, { modes, couch, sides }: Besides, state: TabsS
+   const rows = (list: readonly { label: string; tip: string; control: HTMLElement }[]) => list.map((w) => row(w.label, w.control, { tip: w.tip }));
+   const wins = rows(p.win.filter((w) => !w.own));
+   const form = formPick(p);
+-  const out = [form ? el('div', { class: 'd-moded' }, change, form) : change, ...modesRow(p), ...(wins.length ? pairs(wins) : [note(`${mode} ends through the mission, not a score or a clock.`)])];
++  const out = [form ? el('div', { class: 'd-moded' }, change, form) : change, ...modesRow(p), ...(wins.length ? pairs(wins) : [note(endWords(p.s, mode))])];
+   // Set by hand: the way back to what suits the match's size.
+   if (p.suggested) out.push(el('div', { class: 'd-links s-back' }, link(`Back to ${p.suggested.words}`, p.suggested.back, { id: 'setup-limits-reset', sign: 'back', tip: `What suits ${p.suggested.size}: score and time follow the match's size again` })));
+   if (p.timeRowOff && !p.coop) out.push(note(p.timeRowOff));
+@@ -153,8 +154,9 @@ function matchPane(p: SetupParts, { modes, couch, sides }: Besides, state: TabsS
+ 
+   const rest: [string, HTMLElement[]][] = [];
+   if (p.teams) rest.push(['Teams', [rosterEditor(p.teams, state.card, full.any)]]);
+-  const own = [...rows(p.win.filter((w) => w.own)), ...rows(p.modeRows)];
+-  if (own.length) rest.push([mode, [more(mode), ...pairs(own)]]);
++  const own = [...rows(p.win.filter((w) => w.own)), ...rows(p.modeRows.filter((w) => !w.whole))];
++  const whole = rows(p.modeRows.filter((w) => w.whole)).map((r) => pair('', r));
++  if (own.length || whole.length) rest.push([mode, [more(mode), ...pairs(own), ...whole]]);
+   if (p.variants.length) {
+     const variants = el('div', { class: 'd-chips many', id: 'setup-variants', role: 'group' }, ...p.variants.map((v) => {
+       const b = el('button', { type: 'button', class: `d-chip${v.on ? ' on' : ''}`, id: `setup-variant-${v.variant.id}`, textContent: v.variant.label });
+diff --git a/packages/client/src/frontend/frontEnd.ts b/packages/client/src/frontend/frontEnd.ts
+index 068bff8378..afd6e75fb6 100644
+--- a/packages/client/src/frontend/frontEnd.ts
++++ b/packages/client/src/frontend/frontEnd.ts
+@@ -132,7 +132,7 @@ import { emblemSvg } from '../game/emblemSvg.ts';
+ import { myOptics, setMyOptic } from '../opticPrefs.ts';
+ import { weaponName } from '../game/profileCard.ts';
+ import { loadWeaponTable, weaponTableNow, type WeaponTable } from '../weaponTableLoader.ts';
+-import { offeredSetup, waveRows } from './waves.ts';
++import { endWords, offeredSetup, waveRows } from './waves.ts';
+ import { loadMousePrefs, saveMousePrefs } from '../game/mousePrefs.ts';
+ import { loadShoulderPrefs, saveShoulderPrefs } from '../game/shoulder.ts';
+ import { AIM_ASSIST_CHOICES, AIM_ASSIST_LABELS, aimAssistChoice } from '../game/aimAssist.ts';
+@@ -326,6 +326,8 @@ export interface SetupRow {
+   label: string;
+   tip: string;
+   control: HTMLElement;
++  /** It takes a line of its own. */
++  whole?: boolean;
+ }
+ export type FootParts = ReturnType<FrontEnd['footParts']>;
+ /** (Players: who shares this screen, docs/SPLIT_SCREEN.md; chosen before the match, so not in the pause menu's copy.) */
+@@ -2778,7 +2780,7 @@ export class FrontEnd {
+     if (tiles > 6) modeChips.classList.add('rows2');
+     // The mode in a line, on the title's line; what the score and time follow, beside them where there's room.
+     const essentials = numbered({ n: 1, id: 'setup-essentials', title: 'Game mode', icon: GLYPHS.gamepad, extra: [el('p', { class: 'setup-hint mode-line', textContent: MODE_LINES[s.mode] })] }, modeChips);
+-    const win = coop ? [el('p', { class: 'setup-hint win-note', textContent: `${MODE_LABEL[s.mode]} ends through the mission, not a score or a clock.` })] : p.win.map((w) => field(w.label, w.tip, w.control, { custom: w.custom }));
++    const win = coop ? [el('p', { class: 'setup-hint win-note', textContent: endWords(s, MODE_LABEL[s.mode]) })] : p.win.map((w) => field(w.label, w.tip, w.control, { custom: w.custom }));
+     const settings = numbered({ n: 2, id: 'setup-settings', title: 'Match settings', icon: GLYPHS.gear }, el('div', { class: 'win-row' }, el('div', { class: 'field-grid', id: 'setup-win' }, ...win), ...p.limitsLine));
+     const variantChips = variants.length
+       ? [el('div', { class: 'variant-row', id: 'setup-variants', role: 'group' }, ...variants.map((v) => {
+diff --git a/packages/client/src/frontend/waves.ts b/packages/client/src/frontend/waves.ts
+index 7c69c22194..c50f5667fd 100644
+--- a/packages/client/src/frontend/waves.ts
++++ b/packages/client/src/frontend/waves.ts
+@@ -25,19 +25,25 @@ export function wavesWords(s: Pick<MatchSetup, 'enemies' | 'fall'>): { name: str
+   return { name: 'Zombies', line: 'Hold out with your squad against endless waves of zombies.' };
+ }
+ 
++/** How a match of the mode `label` against the game ends. */
++export const endWords = (s: Pick<MatchSetup, 'mode' | 'fall'>, label: string): string =>
++  s.mode === 'core.zombies' && s.fall === 'turn' ? 'The living win if anyone is still standing after four minutes.' : `${label} ends through the mission, not a score or a clock.`;
++
+ /** The two rows of Zombies' own settings; none for another mode, or while they aren't offered. Turned has no waves: who comes isn't asked then. */
+-export function waveRows(s: MatchSetup, ui: Pick<SetupKit, 'choice'>, change: (f: (x: MatchSetup) => void) => void, offered = wavesOffered()): { label: string; tip: string; control: HTMLElement }[] {
++export function waveRows(s: MatchSetup, ui: Pick<SetupKit, 'choice'>, change: (f: (x: MatchSetup) => void) => void, offered = wavesOffered()): { label: string; tip: string; control: HTMLElement; whole: true }[] {
+   if (!offered || s.mode !== 'core.zombies') return [];
+   const turned = s.fall === 'turn';
+   const enemies = {
+     label: 'Enemies',
+     tip: `Who comes in the waves. ${wavesWords({ enemies: s.enemies }).line}`,
+     control: ui.choice([['zombies', 'Zombies'], ['soldiers', 'Soldiers'], ['mixed', 'Mixed']], s.enemies ?? 'zombies', (v) => change((x) => (x.enemies = v === 'zombies' ? undefined : v)), 'arcade-enemies'),
++    whole: true as const,
+   };
+   const fall = {
+     label: 'When you fall',
+     tip: turned ? wavesWords(s).line : 'You are back with the next wave, once this one is beaten.',
+     control: ui.choice([['wave', 'Come back next wave'], ['turn', 'Turn and join them']], turned ? 'turn' : 'wave', (v) => change((x) => (x.fall = v === 'turn' ? 'turn' : undefined)), 'arcade-fall'),
++    whole: true as const,
+   };
+   return turned ? [fall] : [enemies, fall];
+ }
+diff --git a/packages/client/src/game/hostSetup.ts b/packages/client/src/game/hostSetup.ts
+index 15f3473e56..149a362232 100644
+--- a/packages/client/src/game/hostSetup.ts
++++ b/packages/client/src/game/hostSetup.ts
+@@ -79,6 +79,8 @@ export function setupOfMatch(r: MatchRules, s: HostState, key: string): MatchSet
+     out.fortBudget = r.fortBudget ?? 420;
+   }
+   put('btSwap', r.breakthroughSwap, bt);
++  put('enemies', r.enemies);
++  put('fall', r.fall);
+   if (r.roulette || mode === 'core.roulette') {
+     if (r.rouletteSignature === false) out.rlSignature = false;
+     if (r.rouletteJackpots === false) out.rlJackpots = false;
+diff --git a/packages/client/test/hostSetup.test.ts b/packages/client/test/hostSetup.test.ts
+index 4993864578..f00b3c32e4 100644
+--- a/packages/client/test/hostSetup.test.ts
++++ b/packages/client/test/hostSetup.test.ts
+@@ -21,6 +21,14 @@ describe('the Host tab as Match Setup (hostSetup.ts)', () => {
+     for (const k of ['mode', 'teamSizes', 'squadSpawn', 'killstreaks', 'friendlyFire', 'respawnDelayTicks', 'weather', 'teamAssign', 'hostTeam', 'scoreLimit', 'timeLimitSeconds'] as const) expect(again[k], k).toEqual(rules[k]);
+   });
+ 
++  it("keeps the waves' two choices, so a host's restart plays the same match (Holdout)", () => {
++    const read = (over: Partial<MatchRules>) => setupOfMatch({ ...DEFAULT_RULES['core.zombies'], ...over }, host({ mode: 'core.zombies', fill: 6 }), 'arena');
++    expect(read({ enemies: 'mixed' })).toMatchObject({ enemies: 'mixed' });
++    const turned = read({ fall: 'turn', timeLimitSeconds: 240 });
++    expect(rulesFromSetup(turned, map(), 16).rules).toMatchObject({ fall: 'turn', timeLimitSeconds: 240 });
++    expect(Object.keys(read({}))).not.toEqual(expect.arrayContaining(['enemies']));
++  });
++
+   it('sorts a change into now and at restart', () => {
+     const base = setupOfMatch({ ...DEFAULT_RULES['core.deathmatch'] }, host(), 'arena');
+     expect(setupChanges(base, { ...base })).toEqual({ live: [], restart: [], patched: true });
+diff --git a/packages/client/test/waves.test.ts b/packages/client/test/waves.test.ts
+index 3fb35c1871..5f11d664a6 100644
+--- a/packages/client/test/waves.test.ts
++++ b/packages/client/test/waves.test.ts
+@@ -3,7 +3,7 @@
+ import type { MatchSetup } from '@tiletrigger/shared';
+ import { describe, expect, it } from 'vitest';
+ import { MODES, lineOf } from '../src/frontend/design/modeBrowser.ts';
+-import { offeredSetup, waveRows, wavesOffered, wavesWords } from '../src/frontend/waves.ts';
++import { endWords, offeredSetup, waveRows, wavesOffered, wavesWords } from '../src/frontend/waves.ts';
+ 
+ const setup = (over: Partial<MatchSetup> = {}): MatchSetup => ({ map: 'sandgate', mode: 'core.zombies', bots: 3, skill: 'normal', scoreLimit: 0, minutes: 10, ...over });
+ type Pick = { options: string[]; value: string; set: (v: string) => void };
+@@ -34,6 +34,8 @@ describe("Zombies' two choices", () => {
+     rows(s)[1]!.set('turn');
+     expect(rows(s).map((r) => [r.label, r.value])).toEqual([['When you fall', 'turn']]);
+     expect(wavesWords(s).name).toBe('Turned');
++    expect(endWords(s, 'Zombies')).toMatch(/after four minutes/);
++    expect(endWords(setup(), 'Zombies')).toBe('Zombies ends through the mission, not a score or a clock.');
+     rows(s)[0]!.set('wave');
+     expect([s.fall, rows(s)[0]!.value]).toEqual([undefined, 'soldiers']);
+     expect(rows(setup({ mode: 'core.coop' }))).toEqual([]);
+-- 
+2.43.0
+

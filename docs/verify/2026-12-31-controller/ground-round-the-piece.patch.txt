@@ -1,0 +1,101 @@
+From 09c4a70655dfc06ba4d68f4c0a2643c04ddfc501 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 23:09:49 +0000
+Subject: [PATCH] MapMaker: a set piece in or out works out the ground round
+ itself, not the whole map's
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_018iiyYJiw9ecdNFBUcMjURM
+---
+ packages/shared/src/map/settle.ts        | 18 ++++++++++++++--
+ packages/shared/test/groundAgain.test.ts | 26 ++++++++++++++++++++++--
+ 2 files changed, 40 insertions(+), 4 deletions(-)
+
+diff --git a/packages/shared/src/map/settle.ts b/packages/shared/src/map/settle.ts
+index 4ef5bd7c2e..e9f2cbd3d1 100644
+--- a/packages/shared/src/map/settle.ts
++++ b/packages/shared/src/map/settle.ts
+@@ -675,7 +675,7 @@ export function terrainUnderFloorsAgain(was: GroundUnderFloors | null, map: MapD
+   const parts = boxes.filter((b) => !b.pitch && !b.roll && !tunnels.tiles.has(b.sourceId) && ((b.kind === 'floor' && !b.yaw) || (b.kind === 'solid' && b.max[1] - b.min[1] <= STEP_RISE)));
+   const all = (): GroundUnderFloors => ({ ground: terrainUnderFloors(map, boxes, catalog)!, from, paths: map.paths, bores, parts });
+   if (!was || was.from !== from || was.paths !== map.paths || was.bores !== bores) return all();
+-  // The stretch of the list that isn't as it was (an edit changes one piece's boxes, which stand together in it).
++  // The stretch of the list that isn't as it was; in it, what an edit changed (changedParts).
+   let a = 0;
+   let b = parts.length;
+   let e = was.parts.length;
+@@ -684,7 +684,7 @@ export function terrainUnderFloorsAgain(was: GroundUnderFloors | null, map: MapD
+   if (a === b && a === e) return { ...was, parts };
+   const { cols, rows, spacing: s, origin } = from;
+   let [c0, c1, r0, r1] = [Infinity, -Infinity, Infinity, -Infinity];
+-  for (const x of [...parts.slice(a, b), ...was.parts.slice(a, e)]) {
++  for (const x of changedParts(parts.slice(a, b), was.parts.slice(a, e))) {
+     const w = worldBoxBounds(x);
+     c0 = Math.min(c0, Math.floor((w.min[0]! - origin[0]) / s) - 1);
+     c1 = Math.max(c1, Math.ceil((w.max[0]! - origin[0]) / s) + 1);
+@@ -718,6 +718,20 @@ export function terrainUnderFloorsAgain(was: GroundUnderFloors | null, map: MapD
+   return { ground, from, paths: map.paths, bores, parts };
+ }
+ 
++/**
++ * The boxes of two stretches that aren't in both. A set piece's stand apart (its tiles among the tiles, its blocks among the
++ * blocks), so with it in or out most of the list lies between two changes. What is left without the sources only one side has must
++ * match one to one, in the same order (the order decides where floors overlap); where it doesn't, all of it counts as changed.
++ */
++function changedParts(now: readonly WorldBox[], was: readonly WorldBox[]): WorldBox[] {
++  const [inNow, inWas] = [new Set(now.map((x) => x.sourceId)), new Set(was.map((x) => x.sourceId))];
++  const [here, there] = [now.filter((x) => inWas.has(x.sourceId)), was.filter((x) => inNow.has(x.sourceId))];
++  if (here.length !== there.length) return [...now, ...was];
++  const out = [...now.filter((x) => !inWas.has(x.sourceId)), ...was.filter((x) => !inNow.has(x.sourceId))];
++  here.forEach((x, i) => samePart(x, there[i]!) || out.push(x, there[i]!));
++  return out;
++}
++
+ function samePart(a: WorldBox, b: WorldBox): boolean {
+   if (a === b) return true;
+   const [p, q, v, w] = [a.min, a.max, b.min, b.max];
+diff --git a/packages/shared/test/groundAgain.test.ts b/packages/shared/test/groundAgain.test.ts
+index f6304eb506..d35dd3d6af 100644
+--- a/packages/shared/test/groundAgain.test.ts
++++ b/packages/shared/test/groundAgain.test.ts
+@@ -59,8 +59,8 @@ describe('the ground under floors after an edit', () => {
+         if (rnd() < 0.7) [boxes, kept] = [next, again];
+       }
+     }
+-    // (Edits that move no ground would say nothing.)
+-    expect(counted.moved).toBeGreaterThan(counted.edits / 5);
++    // (Edits that move no ground would say nothing. One in five counted while ground worked out whole to the same heights was a new ground.)
++    expect(counted.moved).toBeGreaterThan(counted.edits / 6);
+     if (MANY) writeFileSync('/tmp/groundAgain.json', JSON.stringify(counted));
+   }, 900_000);
+ 
+@@ -96,4 +96,26 @@ describe('the ground under floors after an edit', () => {
+       expect(terrainUnderFloorsAgain(kept, map, next).ground.heights).toEqual(terrainUnderFloors(map, next)!.heights);
+     }
+   });
++
++  it('a set piece taken out or put back works out the ground round itself, though its boxes stand apart in the list', () => {
++    // (Its tiles are among the tiles, its blocks among the blocks: everything between them used to count as changed.)
++    const doc = JSON.parse(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8')) as MapDocument;
++    const view = (d: MapDocument) => expandSetPieces(d, builtInSetPieces()).map;
++    const { map, boxes } = played('st_johns')!;
++    const kept = terrainUnderFloorsAgain(null, map, boxes);
++    for (const piece of ['dorm_bay', 'classroom_bay', 'chapel_great_bay', 'gym_bay', 'corner_turret_round']) {
++      const one = doc.setPieces!.find((p) => p.piece === `setpiece.${piece}`)!;
++      const less = view({ ...doc, setPieces: doc.setPieces!.filter((p) => p !== one) });
++      const there: Ground = { ...less, terrain: map.terrain, paths: map.paths };
++      const rest = buildMapGeometry(less);
++      const mark = (was: typeof kept) => ({ ...was, ground: { ...was.ground, heights: was.ground.heights.map((h, i) => (i ? h : h + 500)) } });
++      const out = terrainUnderFloorsAgain(mark(kept), there, rest).ground.heights;
++      expect(out[0], `${piece} out: the far corner is worked out again`).toBe(kept.ground.heights[0]! + 500);
++      const whole = terrainUnderFloorsAgain(null, there, rest);
++      expect(out.slice(1), `${piece} out`).toEqual(whole.ground.heights.slice(1));
++      const back = terrainUnderFloorsAgain(mark(whole), map, boxes).ground.heights;
++      expect(back[0], `${piece} in: the far corner is worked out again`).toBe(whole.ground.heights[0]! + 500);
++      expect(back.slice(1), `${piece} in`).toEqual(kept.ground.heights.slice(1));
++    }
++  }, 120_000);
+ });
+-- 
+2.43.0
+
