@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CORE_BOT_PROFILES, DEFAULT_RULES, MIXED_SOLDIERS_MAX, PICKABLE_LOOKS, SOLDIER_LOOKS, TICK_RATE, WAVE_KINDS, ZOMBIE_LOST_SECONDS, ZombieSurvival, hordeInWave, hordeToughness, initPhysics, loadMap, waveEnemies, waveLook, waveToughness, zombieToughness, zombiesInWave, type MatchRules } from '../src/index.ts';
+import { CORE_BOT_PROFILES, DEFAULT_RULES, MIXED_SOLDIERS_MAX, PICKABLE_LOOKS, SOLDIER_LOOKS, TICK_RATE, WAVE_KINDS, ZOMBIE_LOST_SECONDS, ZombieSurvival, hordeInWave, hordeToughness, initPhysics, loadMap, mixedSoldiers, waveEnemies, waveLook, waveToughness, zombieToughness, zombiesInWave, type MatchRules } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
 import { lookHitbox } from '../src/sim/lookHitbox.ts';
 
@@ -61,16 +61,17 @@ describe('holdout', () => {
     }
   }, 120_000);
 
-  it('mixed: no soldiers in wave 1, up to a third of a later wave, no heavies, and never more than its most at once', () => {
+  it('mixed: no soldiers in wave 1, one in ten after it, no heavies, and more of them up at once with the wave and the side', () => {
     let i = 0;
     const even = () => ((i++ * 7919) % 1000) / 1000;
-    const wave = (n: number, up = 0) => Array.from({ length: 3000 }, () => WAVE_KINDS.mixed.role(n, up, even));
+    const wave = (n: number, up = 0, players = 4) => Array.from({ length: 3000 }, () => WAVE_KINDS.mixed.role(n, players, up, even));
     const share = (roles: string[]) => roles.filter((r) => r !== 'zombie').length / roles.length;
     expect(share(wave(1))).toBe(0);
-    expect(share(wave(2))).toBeGreaterThan(0.1);
-    expect(share(wave(20))).toBeLessThan(0.37);
+    for (const n of [2, 20]) expect(share(wave(n))).toBeCloseTo(0.1, 1);
+    expect(share(wave(20))).toBeGreaterThan(0.07);
     expect(wave(20)).not.toContain('heavy');
-    expect(share(wave(20, MIXED_SOLDIERS_MAX))).toBe(0);
+    expect([mixedSoldiers(1, 16), mixedSoldiers(2, 1), mixedSoldiers(8, 1), mixedSoldiers(6, 4), mixedSoldiers(20, 16)]).toEqual([0, 1, 1, 2, MIXED_SOLDIERS_MAX]);
+    expect(share(wave(6, 4))).toBe(0);
   });
 
   it('soldiers beside `core.zombies` are the match Horde was, tick for tick', () => {

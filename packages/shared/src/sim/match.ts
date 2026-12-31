@@ -137,7 +137,7 @@ import { looksAtWall, openFacing, type FacingRay } from './spawnFacing.ts';
 import { IMPROMPTU_MIN_PLAYERS, SPAWN_DEATHS_KEPT, SpawnSides, leaderSpotSafe, spawnProtection, WAVE_MIN_PLAYERS, centroid, generateSpawns, otherSpawns, pickSpawn, spawnShortfall, spawnTaken, SPAWN_TAKEN, spawnsPerTick, type SpawnChoice, type SpawnDeath, type SpawnSpot } from './spawns.ts';
 import { applyPortals, portalCarry, portalSegment } from './portals.ts';
 import { Encounters } from './encounters.ts';
-import { ZombieSurvival } from './zombies.ts';
+import { ZombieSurvival, zombieHeadcount } from './zombies.ts';
 import { WAVE_KINDS, waveEnemies, waveLook, waveToughness, type WaveEnemies } from './holdout.ts';
 import { roadHandling } from './road.ts';
 import { TrackDriver, type DrivenVehicle } from './trackDriver.ts';
@@ -1715,7 +1715,8 @@ export class Match {
         spawnZombie: (pos, wave) => {
           let soldiers = 0;
           for (const c of this.npcs.values()) if (c.alive && c.npc?.role !== 'zombie') soldiers++;
-          const role = kind.role(wave, soldiers, () => this.rng());
+          const side = zombieHeadcount(this.combatants().map((c) => ({ bot: c.kind === 'bot' })));
+          const role = kind.role(wave, side, soldiers, () => this.rng());
           const id = this.spawnNpc(horde, role, pos, this.rng() * Math.PI * 2);
           const c = id === null ? undefined : this.npcs.get(id);
           if (!c) return null;

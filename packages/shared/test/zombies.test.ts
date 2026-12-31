@@ -167,12 +167,13 @@ describe('zombies mode', () => {
     const r = loadMap(readFileSync(new URL('../../../maps/atomic_court.json', import.meta.url), 'utf8'));
     if (!r.ok) throw new Error('atomic_court');
     const match = new Match(r.map, DEFAULT_RULES[mode], 2);
-    const me = match.addHuman('me')!;
+    // (A side of three: one player alone meets a wave's soldiers one by one.)
+    const side = ['Ann', 'Bea', 'Cid'].map((n) => match.addHuman(n)!);
     const seen = new Set<number>();
     const out: Vec3[] = [];
     for (let t = 0; t < TICK_RATE * 60; t++) {
       match.step();
-      me.health = me.maxHealth;
+      for (const c of side) c.health = c.maxHealth;
       for (const z of match.actors()) {
         if (!z.npc || seen.has(z.slot)) continue;
         seen.add(z.slot);

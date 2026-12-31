@@ -582,7 +582,7 @@ holds the rework. What follows is how it plays when it comes back.
 
 **It comes back as a choice of enemy, not as a mode** (Holdout; docs/design/2026-12-31-holdout.md, `sim/holdout.ts`).
 Zombies' rules can say who comes, `MatchRules.enemies`: absent, zombies; `soldiers`, everything below; `mixed`, Zombies'
-waves with soldiers among them from wave 2 (a tenth more of the wave each time, a third at most, 12 up at once, no heavies,
+waves with soldiers among them from wave 2 (one in ten; up at once a twelfth of wave × headcount, 1 to 12; no heavies,
 each as tough as its own kind is by then). No screen offers either yet: `?offline=<map>&gamemode=core.zombies&enemies=soldiers&test=1`
 plays them. The choice goes along to the next map and the next host (`hv` 10; an older successor goes on with zombies).
 
@@ -591,8 +591,8 @@ numbers, `HORDE_TUNING`). You and your bot squadmates (one side, the players' fa
 against **waves of armed soldiers**: the NPC roles' soldiers, each playing with its role's bot brain (`NPC_ROLE_BOTS`),
 on the map's first faction.
 
-- **Waves**: 6 soldiers for one player in wave 1, two more each wave, more with a bigger squad (people count one, bot
-  squadmates a half: `hordeInWave`); at most 24 up at once (`hordeCap`), arriving out of sight a second or two apart
+- **Waves**: 3 soldiers for one player in wave 1, one at a time, two more each wave, more with a bigger squad (people
+  count one, bot squadmates a half: `hordeInWave`); at most 24 up at once (`hordeCap`), arriving out of sight a second or two apart
   (faster as the waves go on), at the map's spawn points first. Each wave a little tougher (+10 % health a wave).
 - **The mix** (`hordeRole`): troopers (rifles) to start; gunners (shotguns) from wave 2, snipers from wave 3, heavies
   (launchers) from wave 4, the heavier ones more often as it goes on.
