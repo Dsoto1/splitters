@@ -330,7 +330,13 @@ export const FX_MAP = {
     "core.tank_cannon": {
       "pack": "explosion_fx",
       "effect": "vfx_ground_explosion_04",
-      "scale": 0.36
+      "scale": 0.36,
+      "colors": {
+        "primary": "#ff450d",
+        "secondary": "#b31403",
+        "emission": 1.6,
+        "fireball": true
+      }
     },
     "orb": {
       "pack": "explosion_fx",

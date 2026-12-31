@@ -661,8 +661,9 @@ props) reflected nothing, and the guns' metal parts a painted gradient in the li
   The ring on the ground has the fire's orange, not white.
 - Its embers trail thin smoke. (The packs' data names a trail's node as `{"@NodePath": [path]}`, which godotVfx.ts never
   read: in the other blasts the trail still stands on the spot as a grey clump.)
-- Only the vehicle's blast has it. The tank's shell plays the same effect as the pack has it: giving it `colors` with
-  `fireball` in content/vfx.json is all it takes. `?perfoff=fireball`: as it was.
+- The vehicle's blast and the tank's shell have it (the shell: the ball, its embers and soft dust; it has no chunks, ring
+  or puffs of a vehicle's). Another blast gets it with `colors` and `fireball` in content/vfx.json.
+  `?perfoff=fireball`: as it was.
 
 ## Heat haze (over fires, fresh blasts and vehicle exhausts; game/heatHaze.ts)
 

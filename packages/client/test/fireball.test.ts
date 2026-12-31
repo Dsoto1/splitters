@@ -57,9 +57,12 @@ describe("a vehicle's blast", () => {
     expect(count(vehicle)).toBe(count({ ...vehicle, colors: undefined }));
   });
 
-  it('is the only one: the tank’s shell, a grenade and a rocket keep theirs', () => {
+  it('and the tank’s shell are the only ones: a grenade and a rocket keep theirs', () => {
+    const shell = world();
+    blast(shell.vfx, explosionFor('core.tank_cannon', null, () => undefined));
+    expect(shell.core()).toEqual(['gv_explosion_fireball']);
     const { vfx, core } = world();
-    for (const w of ['core.tank_cannon', undefined]) blast(vfx, explosionFor(w, null, () => undefined));
+    blast(vfx, explosionFor(undefined, null, () => undefined));
     blast(vfx, explosionFor(undefined, 'rocket', () => undefined));
     expect(new Set(core())).toEqual(new Set(['gv_explosion_core']));
   });
@@ -93,7 +96,8 @@ describe("a vehicle's blast", () => {
         effects: [] as { mesh: { name: string } }[],
         blastFx: () => played,
         blastStrength: () => 1,
-        nearEye: () => ({ x: 0, y: 1.6, z: 5 }),
+        eyeTo: () => 5,
+        softDust: nothing,
         debris: nothing,
         blastMarks: { blast: nothing },
         flashLights: { blast: nothing },

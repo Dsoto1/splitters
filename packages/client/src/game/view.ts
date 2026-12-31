@@ -7725,6 +7725,15 @@ export class GameView {
     return !!t?.projectile?.ignites;
   }
 
+  /** How far the nearest eye is from a place (m). */
+  private readonly eyeTo = (p: Vec3): number => {
+    const eye = this.nearEye(p);
+    return Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
+  };
+
+  /** The dust a blast drawn as a ball of fire throws up: soft, after its first tenth of a second, thin beside you. */
+  private readonly softDust = (p: Vec3, color: string, size: number): void => this.impacts.smoke(p, color, size, 1.4, 0.5, { wait: 0.1, eyeTo: this.eyeTo });
+
   explosion(at: Vec3, radius: number, weapon?: string): void {
     // Goo and acid have their own burst, never a blast (with the streams' splashes switched off they still come here).
     if (chemKindOf(splashSpecOf(weapon, radius, (id) => CORE_WEAPONS[id])?.visual)) {
@@ -7733,7 +7742,9 @@ export class GameView {
     }
     this.zoneVisuals.hint(at);
     const airborne = !this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: -1, z: 0 }, 2.2);
-    this.blastMarks.blast(at, radius, { incendiary: this.incendiary(weapon), airborne });
+    // (A ball of fire's dust is soft, as a vehicle's.)
+    const fire = perfOn('fireball') && !!explosionFor(weapon, airborne ? 'air' : null, (id) => CORE_WEAPONS[id]).colors?.fireball;
+    this.blastMarks.blast(at, radius, { incendiary: this.incendiary(weapon), airborne, ...(fire ? { dust: this.softDust } : {}) });
     this.flashLights.blast(at, radius, reduceFlashing() ? this.blastStrength(at, radius) : 1);
     // A Swarm rocket's adds a few small sparks, near you alone (Reduce flashing: two; Low: none, it keeps to the flames).
     if (this.swarmFx && weapon === SWARM_LAUNCHER && this.atmosphere.quality !== 'low' && Vector3.DistanceSquared(this.nearEye(at), new Vector3(at.x, at.y, at.z)) < 40 * 40) this.impacts.sparkBurst(at, reduceFlashing() ? 2 : 3, 2.4);
@@ -7818,11 +7829,8 @@ export class GameView {
     const plain = !this.blastFx(at, radius, undefined, 'vehicle', 0.8) || !perfOn('fireball');
     // What it leaves: a big scorch, its wreck's small fires, smoke, debris and dust (blastMarks.ts).
     const fire = perfOn('fireball');
-    const eyeTo = (p: Vec3): number => {
-      const eye = this.nearEye(p);
-      return Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
-    };
-    this.blastMarks.blast(at, radius, { incendiary: true, ...(fire ? { dust: (p, color, size) => this.impacts.smoke(p, color, size, 1.4, 0.5, { wait: 0.1, eyeTo }) } : {}) });
+    const eyeTo = this.eyeTo;
+    this.blastMarks.blast(at, radius, { incendiary: true, ...(fire ? { dust: this.softDust } : {}) });
     this.flashLights.blast(at, radius * 1.3, reduceFlashing() ? this.blastStrength(at, radius) : 1);
     // Reduce flashing: no white-hot flash, the fireballs dimmed near the camera and faded in.
     const calm = reduceFlashing();

@@ -187,7 +187,7 @@
       "$comment": "By weapon id first (the explode event's `w`), then its projectile visual, then the kind (barrel, trap, bomb, vehicle, air: a blast with no ground under it). Scale is per metre of blast radius. `colors`: as for lasting effects; its `fireball` draws the core as a ball of fire in place of the pack's flat white (godotVfx.ts explosion_fireball).",
       "grenade": { "pack": "explosion_fx", "effect": "vfx_ground_explosion_01", "scale": 0.38 },
       "rocket": { "pack": "explosion_fx", "effect": "vfx_ground_explosion_03", "scale": 0.36 },
-      "core.tank_cannon": { "pack": "explosion_fx", "effect": "vfx_ground_explosion_04", "scale": 0.36 },
+      "core.tank_cannon": { "pack": "explosion_fx", "effect": "vfx_ground_explosion_04", "scale": 0.36, "colors": { "primary": "#ff450d", "secondary": "#b31403", "emission": 1.6, "fireball": true } },
       "orb": { "pack": "explosion_fx", "effect": "vfx_burst_explosion_02", "scale": 0.34 },
       "disc": { "pack": "explosion_fx", "effect": "vfx_burst_explosion_01", "scale": 0.3 },
       "plasma": { "pack": "hit_fx", "effect": "vfx_impact_04", "scale": 0.35 },
