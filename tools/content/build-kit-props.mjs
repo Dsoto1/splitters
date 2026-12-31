@@ -14,6 +14,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Document, NodeIO } from '@gltf-transform/core';
+import { KHRMaterialsUnlit } from '@gltf-transform/extensions';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = join(ROOT, 'assets-src/tiletrigger-kit');
@@ -129,6 +130,55 @@ function cylinder(colour, r, y0, y1, seg = 12, r1 = r) {
     for (let i = 0; i < seg; i++) idx.push(...(up > 0 ? [centre, centre + i + 2, centre + i + 1] : [centre, centre + i + 1, centre + i + 2]));
   }
   return part(colour, p, n, idx);
+}
+
+/** The name of a still flame's material: the pieces' `flame.hide` (content/props/tiletrigger-kit.json) names it. */
+const STILL_FIRE = 'still_fire';
+
+/**
+ * A flame that stands still, for where the game draws no moving one (Low): `n` tongues round `at`, `high` metres tall and
+ * `wide` across, the first the tallest, each a flat strip seen from both sides that sways one way and curls its thin tip
+ * the other. Golden at its heart, orange outside, dark at the tips; the colours are in the corners and take no light, so it
+ * looks the same day and night, is one draw, and nothing in it moves or pulses. `foot`: how much of its height it comes up
+ * narrow (between a barrel's logs, inside the piece's box: shots over the rim pass it as they did before it was there).
+ */
+function stillFlame(at, high, wide, n, seed, foot = 0) {
+  const rnd = seq(seed);
+  const [heart, body, tip] = ['#ffc64a', '#ff7a1c', '#8f2408'].map((c) => linear(c));
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  // Up a tongue: how far, how far to the side, half how wide, and how far from the heart's colour to the tip's.
+  const rows = foot
+    ? [[0, 0, 0.13, 0], [foot, 0, 0.2, 0.1], [foot + 0.15, -0.12, 0.4, 0.3], [0.63, -0.06, 0.29, 0.52], [0.82, 0.2, 0.13, 0.78], [1, 0.12, 0, 1]]
+    : [[0, 0, 0.36, 0], [0.13, -0.1, 0.5, 0.08], [0.33, -0.2, 0.42, 0.28], [0.56, 0.04, 0.27, 0.54], [0.79, 0.3, 0.12, 0.8], [1, 0.16, 0, 1]];
+  const [p, nor, col, idx] = [[], [], [], []];
+  for (let k = 0; k < n; k++) {
+    const a = k * 2.05 + 0.35;
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    const h = high * (k ? 0.45 + 0.35 * rnd() : 1);
+    const w = wide * (k ? 0.36 + 0.14 * rnd() : 0.56);
+    const lean = k % 2 ? -1 : 1;
+    // The others stand round the first, and draw in towards it as they rise.
+    const out = k ? (foot ? 0.11 : 0.32) * wide : 0;
+    const base = p.length / 3;
+    for (const [y, x, half, t] of rows) {
+      // (A short tongue's narrow foot is as high as the tall one's.)
+      const up = foot && y === foot ? Math.min(0.6, (y * high) / h) : foot && y > foot && y < 1 ? Math.max(y, Math.min(0.6, (foot * high) / h) + (y - foot) * 0.55) : y;
+      for (const side of half ? [-1, 0, 1] : [0]) {
+        const u = (x * lean + side * half) * w;
+        const r = out * (1 - 0.7 * up);
+        p.push(at[0] + c * u + Math.cos(a + 1.1) * r, at[1] + up * h, at[2] + s * u + Math.sin(a + 1.1) * r);
+        nor.push(-s, 0, c);
+        const inner = t < 0.5 ? mix(heart, body, t * 2) : mix(body, tip, t * 2 - 1);
+        col.push(...(side ? mix(inner, mix(body, tip, 0.25 + t * 0.75), 0.75) : inner));
+      }
+    }
+    for (let i = 0; i + 1 < rows.length; i++) {
+      const r = base + i * 3;
+      if (i + 2 < rows.length) for (const q of [0, 1]) idx.push(r + q, r + q + 1, r + q + 4, r + q, r + q + 4, r + q + 3);
+      else for (const q of [0, 1]) idx.push(r + q, r + q + 1, r + 3);
+    }
+  }
+  return { ...part(STILL_FIRE, p, nor, idx), colours: col };
 }
 
 /** A rounded bag (superellipsoid), half sizes a, b, c; `e` < 1 squares it off. */
@@ -499,7 +549,7 @@ const PIECES = {
   ],
   burn_barrel: () => [
     // An open oil drum burning scrap wood: rusted, scorched round the rim, charred logs over the embers. The flame
-    // itself is the pack's campfire effect (content/props/tiletrigger-kit.json "flame").
+    // itself is the pack's campfire effect (content/props/tiletrigger-kit.json "flame"), the still one where that isn't drawn.
     cylinder('rust', 0.3, 0, 0.86, 14),
     cylinder('iron', 0.305, 0.74, 0.86, 14),
     place(ring('iron', 0.3, 0.016, 14, 3), { at: [0, 0.3, 0], rx: Math.PI / 2 }),
@@ -512,6 +562,7 @@ const PIECES = {
     beam('woodDark', [0.04, 0.8, -0.22], [0.02, 1.04, 0.1], 0.06),
     // Air holes punched round the foot.
     ...[0, 1, 2, 3, 4, 5].map((i) => place(box('char', [0.07, 0.05, 0.02], [0, 0.1, 0.301]), { ry: (i * Math.PI) / 3 })),
+    stillFlame([0, 0.885, 0], 0.62, 0.62, 5, 5, 0.27),
   ],
   razor_wire: () => {
     // A concertina coil 3 m long on a few pickets.
@@ -540,6 +591,12 @@ const PIECES = {
   // A wrecked one, rusted and torn, sunk in the sand at any depth: ramp 3.69 m, one side 0.2 m higher, the other
   // 0.5 m lower (the shape of the map's six hulks; how deep it sits is how tall it stands).
   landing_craft_wreck: () => landingCraft({ bowH: 3.69, sideH: [3.19, 3.89], step: false, wreck: true }),
+  // The same wreck with a still flame in its well, where the pack's fire burns: inside the hull, so its size and boxes are the wreck's.
+  landing_craft_wreck_burning: () => {
+    const out = landingCraft({ bowH: 3.69, sideH: [3.19, 3.89], step: false, wreck: true });
+    out.push(stillFlame([0, 0.06, -6], 2.45, 2.1, 6, 11));
+    return out;
+  },
   hedgehog_beach: () => {
     // A Czech hedgehog as the beaches had them: three rolled-steel angles 2.5 m long, square to each other, riveted
     // through gussets where they cross and stood on three of their ends (about 1.5 m tall). Collision: each beam as
@@ -819,7 +876,7 @@ function cart(full) {
 // ---------------------------------------------------------------- write
 
 const linear = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
-const io = new NodeIO();
+const io = new NodeIO().registerExtensions([KHRMaterialsUnlit]);
 mkdirSync(OUT, { recursive: true });
 for (const [name, build] of Object.entries(PIECES)) {
   const doc = new Document();
@@ -831,7 +888,7 @@ for (const [name, build] of Object.entries(PIECES)) {
   node.setMesh(mesh);
   // One primitive per colour; a piece with surfaces, one per surface (its colours as vertex colours).
   const rules = SURFACES.props?.[name];
-  const groupOf = (colour) => (rules ? (rules.materials?.[colour] ?? rules.default) : colour);
+  const groupOf = (colour) => (rules && colour !== STILL_FIRE ? (rules.materials?.[colour] ?? rules.default) : colour);
   const byGroup = new Map();
   const parts = build();
   // Pieces with their own collision (collide "model") carry the boxes in the node's extras, in this frame.
@@ -846,7 +903,7 @@ for (const [name, build] of Object.entries(PIECES)) {
     const tris = new Map();
     for (const p of parts) tris.set(p.colour, (tris.get(p.colour) ?? 0) + p.indices.length);
     const colour = [...tris].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
-    return { colour, parts, painted: tris.size > 1 };
+    return { colour, parts, painted: tris.size > 1 || colour === STILL_FIRE };
   });
   for (const { colour, parts, painted } of groups.sort((a, b) => a.colour.localeCompare(b.colour))) {
     const pos = [];
@@ -858,11 +915,14 @@ for (const [name, build] of Object.entries(PIECES)) {
       pos.push(...p.positions);
       nor.push(...p.normals);
       // Linear colour in bytes (a quarter of the floats' size; flat colours need no more).
-      if (painted) for (let i = 0; i < p.positions.length / 3; i++) col.push(...linear(COLOURS[p.colour]).map((v) => Math.round(v * 255)), 255);
+      if (p.colours) for (let i = 0; i < p.colours.length; i += 3) col.push(...p.colours.slice(i, i + 3).map((v) => Math.round(v * 255)), 255);
+      else if (painted) for (let i = 0; i < p.positions.length / 3; i++) col.push(...linear(COLOURS[p.colour]).map((v) => Math.round(v * 255)), 255);
       idx.push(...p.indices.map((i) => i + base));
     }
     // Painted with vertex colours: a white material, so each part shows its own colour as it is.
     const material = doc.createMaterial(colour).setBaseColorFactor(painted ? [1, 1, 1, 1] : [...linear(COLOURS[colour]), 1]).setRoughnessFactor(0.85).setMetallicFactor(/steel|iron|wire|mesh/.test(colour) ? 0.4 : 0);
+    // A flame gives its own light: seen from both sides, unlit.
+    if (colour === STILL_FIRE) material.setDoubleSided(true).setExtension('KHR_materials_unlit', doc.createExtension(KHRMaterialsUnlit).createUnlit());
     const prim = doc
       .createPrimitive()
       .setMaterial(material)

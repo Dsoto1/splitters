@@ -14325,6 +14325,8 @@ async function mobileMenus(browser) {
         check(shut.more === false && !shut.variants && open && reached && again, `${label}: More opens the teams' cards and the variants under the setup, each in reach, and puts them away again (${JSON.stringify({ shut, open, reached, again })})`);
       } else check(await last(), `${label}: the setup scrolls beside the maps to its last variant, clear to tap`);
       check(await wide(), `${label}: Match Setup doesn't spill sideways`);
+      const pulls = await page.evaluate(() => [...document.querySelectorAll('.setup-body, .d-left')].filter((b) => b.scrollWidth > b.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(b).overflowX)).map((b) => `${b.className} ${b.scrollWidth} in ${b.clientWidth}`));
+      check(pulls.length === 0, `${label}: neither the settings nor the maps can be pulled sideways (${pulls.join(', ') || 'none'})`);
       // A finger pulled to the right over the maps, or over the line of modes at its first: the browser's own way back, which the page refuses.
       const stays = [await pullStays(page, '#map-cards'), await pullStays(page, '#setup-modes')];
       check(stays.every(Boolean), `${label}: a finger pulled to the right over the maps or the modes doesn't leave the game (${stays.join(', ')})`);
@@ -14452,6 +14454,24 @@ async function mobileMenus(browser) {
       }
       check(await wide(), `${label}: Character Select doesn't spill sideways`);
       await page.screenshot({ path: `${ARTIFACTS}/mobile-chars-${w}x${h}.png` });
+      // The Armory's short section names, and the Gunsmith's way back under the turn sign (by where a finger is taken).
+      const finger = (q) => page.evaluate((q) => {
+        const e = document.querySelector(q);
+        e.scrollIntoView({ block: 'center' });
+        const r = e.getBoundingClientRect();
+        const takes = (dx, dy) => e.contains(document.elementFromPoint(r.left + r.width / 2 + dx, r.top + r.height / 2 + dy));
+        return takes(-19.5, 0) && takes(19.5, 0) && takes(0, -19.5) && takes(0, 19.5);
+      }, q);
+      await page.evaluate(() => document.getElementById('char-tab-armory').scrollIntoView({ block: 'center' }));
+      await page.tap('#char-tab-armory');
+      await page.waitForSelector('#armory-grid .char-tile[data-weapon="core.rifle"]', { timeout: T(15000) });
+      await page.tap('#armory-grid .char-tile[data-weapon="core.rifle"]');
+      await page.waitForSelector('#armory-gunsmith', { timeout: T(15000) });
+      const where = await finger('#armory-where');
+      await page.tap('#armory-gunsmith');
+      await page.waitForSelector('#gunsmith-back', { timeout: T(15000) });
+      const way = await finger('#gunsmith-back');
+      check(where && way, `${label}: the Armory's section and the Gunsmith's way back take 40 px of a finger each way (${JSON.stringify({ where, way })})`);
       check(errors.length === 0, `${label}: menus without page errors (${errors.join('; ')})`);
       await ctx.close();
     }

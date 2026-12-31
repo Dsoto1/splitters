@@ -10,7 +10,7 @@ import { body, El, page, pageDom } from './pageDom.ts';
 let module: typeof import('../src/frontend/design/home.ts');
 const acts = { go: vi.fn(), play: vi.fn(), split: vi.fn(), online: vi.fn(), story: vi.fn(), characters: vi.fn(), mapmaker: vi.fn(), again: vi.fn(), tdm: vi.fn(), pick: vi.fn(), direct: vi.fn(), options: vi.fn(), profile: vi.fn(), tutorial: vi.fn(), practice: vi.fn(), signIn: vi.fn(), closed: vi.fn(), later: vi.fn() };
 let splitHere = true;
-let kept: { at: number };
+let kept: { at: number; on?: string };
 let account = { text: 'Guest', place: 'Playing locally', wants: false };
 let name = 'Player 1';
 const entry = (key: 'go' | 'play' | 'split' | 'online' | 'story' | 'characters' | 'mapmaker', label: string, group: HomeEntry['group'], shown?: () => boolean): HomeEntry => ({ id: `nav-${key}`, label, sign: 'grid', tip: `${label}: a tip`, group, act: acts[key], shown });
@@ -239,6 +239,34 @@ describe('a controller', () => {
     expect(acts.direct).toHaveBeenCalledTimes(1);
     p.pad(PAD.up);
     expect(['nav-options', 'profile-badge']).toContain(at());
+  });
+
+  it('reaches the Privacy link in the footer, and comes back from it', () => {
+    const p = open();
+    const place = (e: El, left: number, top: number, width = 200, height = 40) => (e.spot = { left, top, width, height });
+    ENTRIES.forEach((x, i) => place($(`#${x.id}`), 60, 260 + i * 60));
+    const privacy = body.querySelectorAll('a').find((a) => words(a) === 'Privacy')!;
+    place($('#news'), 300, 850, 60, 20);
+    place(privacy, 380, 850, 60, 20);
+    place($('#home-again'), 1170, 560, 370, 230);
+    $('#news').focus();
+    p.pad(PAD.right);
+    expect(page.activeElement === privacy).toBe(true);
+    p.pad(PAD.left);
+    expect(at()).toBe('news');
+  });
+
+  it('back from Options or the Profile stands on what opened them, not on an entry of the list', () => {
+    for (const id of ['nav-options', 'profile-badge']) {
+      open();
+      $(`#${id}`).focus();
+      open().focus();
+      expect(at()).toBe(id);
+      // (On in the list from there, the list has it again.)
+      $('#nav-story').focus();
+      open().focus();
+      expect(at()).toBe('nav-story');
+    }
   });
 });
 

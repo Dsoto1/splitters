@@ -608,6 +608,33 @@ describe('the Gunsmith', () => {
     expect(away()).toEqual([false, false, true]);
   });
 
+  it('closed, it is where one was: on its button when that opened it, else on the gun in the list, not the first one there', () => {
+    one('#armory-gunsmith').focus();
+    press(one('#armory-gunsmith'));
+    ui!.pad(PAD.b);
+    expect(page.activeElement?.id).toBe('armory-gunsmith');
+    const gun = all('.char-tile').find((e) => e.dataset.weapon === RIFLE)!;
+    const first = all('.char-tile')[0]!;
+    expect(first === gun).toBe(false);
+    // (As a browser has it: the list, hidden meanwhile, stands at its top again, the gun below what shows of it.)
+    Object.assign(one('.char-grid'), { clientHeight: 300, scrollHeight: 4000, scrollTop: 0 });
+    Object.assign(first, { offsetTop: 0, offsetHeight: 100 });
+    Object.assign(gun, { offsetTop: 2000, offsetHeight: 100 });
+    first.focus();
+    key('g');
+    ui!.pad(PAD.b);
+    expect(page.activeElement === gun).toBe(true);
+  });
+
+  it("a finger's height for its way back, a finger's width for a section's short name", () => {
+    // (What a finger gets of them was 26 and 30 px: the panel clips what stands out of it, and "SMGs" is no wider than its letters.)
+    const css = (file: string) => readFileSync(new URL(`../src/frontend/design/${file}.css`, import.meta.url), 'utf8');
+    const tops = [...css('armoryPage').matchAll(/html\.touch #menu \.armory\.tt-design \.a-smith \{ padding-top: (\d+)px; \}/g)].map((m) => Number(m[1]));
+    expect(tops).toHaveLength(2);
+    expect(Math.min(...tops)).toBeGreaterThanOrEqual(14);
+    expect(css('collection')).toMatch(/\.c-foot > \.c-eras \{ display: block; min-width: var\(--d-hit\);/);
+  });
+
   it("says what the arrows do there, and on a slot its sight's name alone", () => {
     const keys = () => (one('.d-keys').children as El[]).map((s) => s.textContent);
     const list = keys();

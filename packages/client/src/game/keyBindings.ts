@@ -1,5 +1,5 @@
 import { keysShape } from '@tiletrigger/shared';
-import { hintMode } from '../inputMode.ts';
+import { fingerLast, hintMode } from '../inputMode.ts';
 import { isTouchDevice } from '../touchDevice.ts';
 
 /**
@@ -374,19 +374,29 @@ export const PAD_HINTS: Readonly<Record<string, string>> = {
 };
 
 /**
- * What an in-game hint shows the first player for an action: the controller's button when their last input was a
- * controller, else its key (inputMode.ts `hintMode`: another player's controller doesn't count).
+ * The on-screen buttons by the words on them (touchControls.ts); an action not here has none. The pad's middle is Jump,
+ * in a vehicle too.
+ */
+const TOUCH_HINTS: Readonly<Record<string, string>> = {
+  use: 'Use', jump: 'Jump', vehicleUp: 'Jump', fire: 'Fire', aim: 'Aim', reload: 'Reload', throw: 'Throw', melee: 'Melee', dodge: 'Dodge', ping: 'Ping', joinGame: 'Join', specCamera: 'Camera', specPrev: '◀', specNext: '▶',
+  forward: 'Pad up', back: 'Pad down', left: 'Pad left', right: 'Pad right',
+};
+
+/** Whether hints name the on-screen buttons: there are some, and a finger was used last (a tablet's keyboard, mouse or controller takes them over as it is used). */
+export const touchHints = (): boolean => isTouchDevice() && fingerLast();
+
+/**
+ * What an in-game hint shows the first player for an action: the button on the screen while they play by touch, the
+ * controller's when their last input was a controller, else its key (inputMode.ts `hintMode`: another player's controller
+ * doesn't count).
  */
 export function hintKey(action: string, b: Bindings = bindings()): string {
-  return (hintMode() === 'pad' && PAD_HINTS[action]) || keyFor(action, b);
+  return (touchHints() ? TOUCH_HINTS[action] : hintMode() === 'pad' && PAD_HINTS[action]) || keyFor(action, b);
 }
-
-/** The on-screen buttons (touchControls.ts), for the readouts below. */
-const TOUCH_HINTS: Readonly<Record<string, string>> = { aim: 'Aim', reload: 'Reload', throw: 'Throw' };
 
 /** The same for a readout that stands there all the time: '' for a controller or a touch screen without a button for it (a key would be no use). */
 export function ownKey(action: string): string {
-  return hintMode() === 'pad' ? (PAD_HINTS[action] ?? '') : isTouchDevice() ? (TOUCH_HINTS[action] ?? '') : keyFor(action);
+  return hintMode() === 'pad' ? (PAD_HINTS[action] ?? '') : touchHints() ? (TOUCH_HINTS[action] ?? '') : keyFor(action);
 }
 
 /** Both keys of an action, "F · Left Alt". */

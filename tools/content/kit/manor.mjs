@@ -199,6 +199,37 @@ export function balustradeMesh(seed, size, g, look, level) {
   return m;
 }
 
+/**
+ * The balustrade's whole newel post, for a free end, a corner or a junction: it stands with its middle on the end of a
+ * length and takes that length's half post into itself, so nothing shows twice. A plinth, the shaft, a collar, a cap
+ * with a low pyramid, as the half posts have them and a little stouter and higher.
+ */
+export function balustradePostMesh(seed, size, g, look, level) {
+  const [w, h] = size;
+  const m = new Mesh();
+  const n = noise3(seed);
+  const wood = hex(look.wood);
+  const tone = (k = 1) => (p) => scale3(wood, k * groundShade(p[1], 0.2, 0.75) * (0.88 + 0.2 * clamp01(n(p[0] * 9, p[1] * 1.5, p[2] * 9) * 0.5 + 0.5)));
+  const W = w / 2;
+  const S = W - 0.015;
+  const cap = h - 0.05;
+  const block = (r, y0, y1, k, skip = []) => box(m, [-r, y0, -r], [r, y1, r], tone(k), skip);
+  block(W, 0, 0.24, 0.94, ['ny']);
+  block(S, 0.24, cap - 0.05, 1, ['ny', 'py']);
+  const upright = m.vertexCount;
+  if (level === 0) block(S + 0.008, cap - 0.17, cap - 0.14, 1.05);
+  block(W, cap - 0.05, level === 2 ? h : cap, 1.08, level === 2 ? [] : ['py']);
+  const top = [[-W, cap, -W], [W, cap, -W], [W, cap, W], [-W, cap, W]];
+  const slope = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  for (let i = 0; i < 4 && level < 2; i++) {
+    const [x, z] = slope[i];
+    triN(m, top[i], top[(i + 1) % 4], [0, h, 0], norm([x * 0.3, 1, z * 0.3]), tone(1.1));
+  }
+  grainUp(m, [[0, upright]]);
+  m.boxes = [[-W, 0, -W, W, h, W]];
+  return m;
+}
+
 /** The detail picture's coordinates of a piece whose corners in `runs` (from, to) are upright timber: the grain runs up them. */
 function grainUp(m, runs) {
   m.detail = [];
