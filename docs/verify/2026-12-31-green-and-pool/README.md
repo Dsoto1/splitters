@@ -1,4 +1,4 @@
-# St. Jasper's: the wall by Harlan Pryce (step 181), memorials and benches (182), the pool's stair (183), grass (184), a room at Wexcombe (185)
+# St. Jasper's: the wall by Harlan Pryce (step 181), memorials and benches (182), the pool's stair (183), grass (184), a room at Wexcombe (185), its porch and paving (186)
 
 31 December, wishes of the owner (17:09 UTC).
 
@@ -76,6 +76,24 @@
   forward, and the long wall reaches out to meet it.
 - The standard sink with its mirror stands on the left as you enter, where the next rooms have theirs. 2.1 m of floor stay clear before it.
 - Door, closets, health pickup, sofa, class pictures and the stair's approach are as they were. Bots: five ways, both directions, 40 of 40.
+
+## Step 186: Wexcombe's porch and the paving before it
+
+![Before and now, High and Low](9-porch.jpg)
+
+Lane B made this step on a copy; it was laid here once, with one line added: no plants on the strip under the paving's edge at the arch.
+
+- **Porch:** "Small door beside" is None on this porch alone, so the oak door that led nowhere, its hood, frame and step are gone. The narrow slot beside it is
+  closed in the same stone up to 5 m, with a coping and a small slate roof; the pale base and band go round the corner. The glazed entrance and the
+  brick-framed window are as they were.
+- **Paving:** the whole wedge from the refectory's north arch to the cobbled walk and DeVarne's wall, tail included, in the porch's own setts, level with the
+  porch and the clock tower's stair. Two points of the walk lie 5 and 7 cm lower, so that they stay under the slab's edge.
+- **Joins:** nothing over 10 cm: 7 cm at the walk by the porch, 5 cm at the tail, 10 cm at the gate court. A person walks all seven lines both ways without a jump, usual
+  and largest body, 28 of 28. Bots: seven ways, both directions, 56 of 56.
+- **Plants:** every cell of ground under the new paving is bare, and no placed plant stands on it.
+- **Still to see:** a thin dark joint where the turned slab meets the porch's floor; it lies 5 mm lower so that the two don't flicker, and the setts change direction there.
+- **The refectory's window behind the closed slot** looks into a shut, dark shaft (last two pictures of each row). The bay's Long walls choice changes both of its
+  windows on that side, or puts a door or a fireplace there; none closes one alone, so it was left.
 
 ## Counts
 
