@@ -1816,15 +1816,18 @@ PORTS.explosion_fireball = {
   blend: 'mix',
   lit: true,
   cull: false,
-  // (It grows less than the pack's: its front stays off the eye, where a blast's pieces thin out, NEAR_FADE.)
+  // (Close by it is smaller than the pack's and grows less, so its front stays off the eye, where a blast's pieces thin
+  // out, NEAR_FADE; from 12 m on it is as big as the pack's.)
   vertex: `
       float nz = texture2D(noise_texture, uv * vec2(2.0, 1.5)).r;
-      p *= mix(0.85, 0.52, 1.0 - pcolor.a);
-      p += n * (nz - 0.5) * 0.12;`,
+      float off = smoothstep(5.0, 12.0, length(eye - (fw * vec4(0.0, 0.0, 0.0, 1.0)).xyz));
+      p *= mix(mix(0.85, 0.52, 1.0 - pcolor.a), 1.0, off);
+      p += n * (nz - 0.5) * mix(0.12, 0.3, off);`,
   fragment: `
       float age = 1.0 - vColor.a;
       vec3 toEye = eye - vWorld;
-      float face = abs(dot(normalize(vNormal), normalize(toEye)));
+      float side = dot(normalize(vNormal), normalize(toEye));
+      float face = abs(side);
       vec2 drift = u_time * u_noise_scroll;
       float n1 = texture2D(noise_texture, vUV * vec2(2.0, 1.5) + drift).r;
       float n2 = texture2D(noise_texture, vUV * vec2(6.0, 4.0) + vec2(n1 * 0.35, -n1 * 0.25) - drift * 0.6).r;
@@ -1833,7 +1836,7 @@ PORTS.explosion_fireball = {
       outAlpha = smoothstep(0.0, 0.7, face + (noise - 0.5) * 0.3 - 0.08)
         * (1.0 - smoothstep(-0.35, 0.2, (age - 0.78) * 1.9 - (noise - 0.45) * 0.9 - face * 0.1));
       // Its far side only from within, and thinner: nobody inside a blast looks at a wall of light.
-      if (!gl_FrontFacing) outAlpha *= 0.7 * (1.0 - smoothstep(2.0, 4.0, length(toEye)));
+      if (side < 0.0) outAlpha *= 0.7 * (1.0 - smoothstep(2.0, 4.0, length(toEye)));
       float heat = pow(face, 1.5) + (noise - 0.5) * 0.55 + 0.12 - age * 0.95;
       vec3 smoke = vec3(0.14, 0.13, 0.133) * SMOKE_LIFT * (u_ambient + u_sunColor * 0.5) * (0.6 + 0.6 * noise);
       vec3 fire = mix(vec3(0.93, 0.105, 0.015), vec3(2.9, 0.78, 0.13), smoothstep(0.2, 0.5, heat));
