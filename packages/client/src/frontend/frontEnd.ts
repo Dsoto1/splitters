@@ -813,6 +813,7 @@ export class FrontEnd {
     // Back on the main menu, one player on this screen again (the Split screen entry or the Players tab makes it two).
     // (Not when the couch screen opens the Play picker, which sits on the main menu: closing it does.)
     if (couchSeats() > 1 && !this.quickOpen && seatsAfterMenuMove(couchSeats(), this.screen, screen) === 1) setCouchSeats(1);
+    const fromCollection = inCollection(this.screen);
     this.screen = screen;
     this.footer.dataset.screen = screen;
     this.dress();
@@ -827,6 +828,8 @@ export class FrontEnd {
     this.footerHints.replaceChildren(...this.hints(screen));
     // (Made with the screen just now.)
     (this.homePage as HomePage | null)?.focus();
+    // (Back on Match Setup from the Collection: on the card that opened it.)
+    if (screen === 'play' && fromCollection) document.getElementById('setup-character')?.focus({ preventScroll: true });
   }
 
   /**

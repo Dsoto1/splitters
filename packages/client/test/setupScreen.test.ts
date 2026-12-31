@@ -72,7 +72,7 @@ beforeAll(async () => {
     body,
     footer: { dataset: {} },
     footerHints: new El('div'),
-    live: { scene: { setLook: none, setShot: none, cover: none, setLoadBar: none } },
+    live: { scene: { setLook: none, setShot: none, cover: none, setLoadBar: none, resetSpin: none } },
     starting: { leave: none },
     screenGone: new AbortController(),
     followSkill: none,
@@ -113,6 +113,24 @@ it('the card says who you play as by the short name they have in Characters, in 
   // (A second word on a line of its own was gone without a sign: "Cyber", on a phone. A name that has no room ends in dots.)
   const css = readFileSync(new URL('../src/frontend/design/menuDesign.css', import.meta.url), 'utf8');
   expect(/#menu \.tt-design \.d-char b \{ display: block;[^}]*\}/.exec(css)![0]).toMatch(/text-overflow: ellipsis; white-space: nowrap;/);
+});
+
+it('back from Characters or the Armory it is on the card that opened them; come to from Home, on nothing yet', () => {
+  const was = page.getElementById;
+  page.getElementById = ((id: string) => body.querySelector(`#${id}`)) as never;
+  try {
+    page.activeElement = null;
+    front.go('play');
+    expect(page.activeElement?.id).not.toBe('setup-character');
+    for (const screen of ['characters', 'armory']) {
+      page.activeElement = null;
+      Object.assign(front, { screen });
+      front.go('play');
+      expect(page.activeElement?.id).toBe('setup-character');
+    }
+  } finally {
+    page.getElementById = was;
+  }
 });
 
 it("the map's sheet follows the window's size while it is open, not after its screen went from under it", () => {
