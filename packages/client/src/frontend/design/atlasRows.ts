@@ -41,7 +41,7 @@ export function sectorRows(o: RowsOptions): HTMLElement {
   const rows = lanes(o.data, o.progress, o.all);
   const nameOf = (id: string) => o.all.find((p) => p.id === id)!.name;
   const joined = new Set(rows.flatMap((r) => r.of));
-  const faces = (ids: readonly string[]) => ids.map((id) => o.someone(id)).map((w) => Object.assign(portrait(w.picture), { title: w.name }));
+  const faces = (ids: readonly string[]) => ids.map((id) => o.someone(id)).map((w) => Object.assign(portrait(w.picture()), { title: w.name }));
 
   /** (Of three and more one stands for all: the card's number and state are beside it.) */
   const shown = (ids: readonly string[]) => (ids.length > 2 ? ids.slice(0, 1) : ids);

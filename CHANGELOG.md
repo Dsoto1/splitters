@@ -17,6 +17,7 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: the memorials stand together on the central green, the bronze eagle has a stone pad by the library's walk, and low stone seats with ways between them edge the parade field where thick walls stood.
 - St. Jasper's Military Academy: the dormitories' shut rooms have solid stone walls outside, where bulletproof windows showed rooms nobody can enter. MapMaker: the Dorm Bay with two rooms shut has that as a choice, Solid wall beside Window.
 - St. Jasper's Military Academy: the officer's flat in Aldergrove Hall has its own front door upstairs, dark oak with a brass knob and a name plate. It is shut at the start; open it by hand.
+- Menus: Story opens sooner once you have unlocked much, and going back to Home again and again no longer fills memory.
 - Characters: Historical is now Icons of History (the 20 real people, oldest first) and Warriors of Time (24); every section says how many you have unlocked, with Unlocked only, Recently unlocked and Random favourite, and Billy and Suzy FunFun lead to each other.
 - Match Setup: Deathmatch and Elimination each offer Free-for-All and Teams on one line, and changing the layout keeps you in the same game. Last Man Standing is now listed as Elimination, Free-for-All.
 - St. Jasper's Military Academy: at Aldergrove Hall's north arch the deep slot beside the stair is closed by a wall, and the pale stones of the arch sit without gaps.
@@ -26,21 +27,30 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: Harlan Pryce's centre stair turns left at a landing on both climbs, so the entrance's arch is free and the seats stand under the upper flight. MapMaker: the Barracks Centre has that as a choice, and the Side Stair comes turning left too.
 - The Battle Axe is an axe only: its trigger swings it, as hard as before (85 damage and a shove). The gun in its haft, its shells and its reload are gone, for bots too. The Blunderbuss stays a weapon of its own.
 - The Battle Axe is held and swung in both hands, fists closed round the haft, in your own view and on other players: back over the shoulder, then chopped down ahead.
+- One of each character at a time: no two players or bots in a match play the same character, outfits included, in every mode. A player's pick comes before a bot's, the bots written into a map included, and between two players the first in the match keeps it.
+- Roulette Bodies: bots have general names, as in Roulette, instead of keeping the name of the first character they played.
 - MapMaker: five pieces for a manor. A wall bookcase as high as a storey, a ladder to lean on it, a great chandelier whose candles glow at night, a longcase clock, and long curtains tied back.
 - MapMaker: the Gym Front's roof can end at its round corner tower, with a dark metal flashing, where its corner stuck out past the stone. The roof end is also a piece by itself, for either side.
 - MapMaker: a new door is opened and shut by hand, with Use; one that opens by itself is the Sensor door in a doorway's Kind list. Pieces with doors have a choice for it. Doors on maps you have made stay as they are.
 - MapMaker: stone seating in curved sections that join round one centre, a Fountain Corner whose three tiers bend round its fountain, and a town fountain with round seating placed as one.
 - MapMaker: Dyed Cloth also comes with a pale toothed band near its foot, in indigo, madder red and weld yellow.
 - The support hand closes round a Foregrip, Titan Grip or Angled Grip, and round the front grip that the Submachine Gun, Rocket Launcher, Swarm Launcher and Flak Cannon have of their own, instead of cupping the gun behind them. On a bare Assault Rifle it holds the handguard clear of the magazine.
+- Short-armed characters (Axolotl, Croakley, Octobuddy, Space Marine) keep the support hand off a bare Assault Rifle's magazine in full-body view, and the Axolotl's fist closes on the Submachine Gun's front grip instead of beside it.
+- Hosting a match with a big crowd sends less: the copies of the match that one friend keeps, to carry it on if you leave, take less than half the data they did.
+- MapMaker: five pieces for a manor. A wall bookcase as high as a storey, a ladder to lean on it, a great chandelier whose candles glow at night, a longcase clock, and long curtains tied back.
+- The support hand closes round a Foregrip, Titan Grip or Angled Grip, and round the front grip that the Submachine Gun, Rocket Launcher, Swarm Launcher and Flak Cannon have of their own, instead of cupping the gun behind them. On a bare Assault Rifle it holds the handguard clear of the magazine.
+- Camp fires, burn barrels, burning wrecks and flares burn golden and orange on Medium and High graphics; the flames were pink and cream.
 - MapMaker: new hanging pieces, 1 m and 2 m wide: a leaf edge for roofs (green palm, dry palm, thatch) that joins without a seam, dyed cloth in soft folds that takes a tint, and vine strands without a net.
 - Bots no longer walk up to a secret bookcase or sliding wall that has shut, on maps with 14 or more glass panes.
 - MapMaker: five pieces for a manor. A wall bookcase as high as a storey, a ladder to lean on it, a great chandelier whose candles glow at night, a longcase clock, and long curtains tied back.
 - MapMaker: a River Canoe, 5.6 m long, empty or loaded with dyed cloth. You can jump into it.
 - MapMaker: Dyed Cloth also comes with a pale toothed band near its foot, in indigo, madder red and weld yellow.
 - Bots no longer walk up to a secret bookcase or sliding wall that has shut, on maps with 14 or more glass panes.
+- MapMaker: two lit windows for closed walls, one square and one tall and pointed: a stone frame, lead bars and amber glass that glows at night.
 - MapMaker: two pieces for jungle maps. The Buttressed Root stands round any tree, or alone as a hollow stump. The Temple Panel is a carved wall panel with a serpent or a sun, painted or in plain stone.
 - MapMaker: the Far Planet, a blue planet to stand past the edge of a map in space, with clouds, a dark side and a bright rim.
 - Bots on their last magazine head for an ammo box within reach instead of wandering past it, and no longer stop at every box for a pistol, a gun still a third full, or with an enemy just out of sight.
+- MapMaker: rock walls in pieces, in pale limestone and warm sandstone: cliff faces 4 m and 8 m high that join sideways and upwards, corners (one with rubble), and a pale boulder.
 - MapMaker: a new wall finish, Figured Damask, with real woven leaves and fruit: deep red, or ivory to tint any colour. The striped Damask Wallpaper is as before.
 - Shops and kitchens are drawn again: shelves, market stalls, counters, checkouts, bakery and produce stands, freezers, fridges, stoves and washing machines, with goods, bread and fruit one can tell apart. Cover and size are as before.
 - MapMaker: Save as set piece can put the piece in place of the blocks it is made of, in one undo step; blocks with a name, in use elsewhere or locked stay.
