@@ -481,10 +481,11 @@ describe('coplanar spots (MapMaker warning and Overlaps highlight)', () => {
     const flush = [block('b1', [0, 0, 0], [4, 1, 4], 'core.concrete'), block('b2', [1.5, 0, 0], [1, 1, 2], 'core.sandstone')];
     expect(coplanarSpots(withBlocks(flush)).some((s) => s.normal[0] === 1)).toBe(true);
     const cover = block('b3', [3, 0, 0], [2, 1, 6], 'core.concrete');
+    const glazed = { ...cover, glass: 'breakable' } as MapEntity;
     expect(coplanarSpots(withBlocks([...flush, cover])).some((s) => s.normal[0] === 1)).toBe(false);
-    expect(coplanarSpots(withBlocks([...flush, { ...cover, glass: true } as MapEntity])).some((s) => s.normal[0] === 1)).toBe(true);
+    expect(coplanarSpots(withBlocks([...flush, glazed])).some((s) => s.normal[0] === 1)).toBe(true);
     // Half covered still shows.
-    expect(coplanarSpots(withBlocks([...flush, { ...cover, position: [3, 0, 3] } as MapEntity])).some((s) => s.normal[0] === 1)).toBe(true);
+    expect(coplanarSpots(withBlocks([...flush, { ...cover, position: [3, 0, 3] }])).some((s) => s.normal[0] === 1)).toBe(true);
   });
 
   it("a set piece's parts against each other are one piece (nothing the author can move); a block flush with a part is a spot", () => {
