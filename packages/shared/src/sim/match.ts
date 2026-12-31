@@ -118,7 +118,7 @@ import { DEFAULT_DEATHMATCH_RULES, akimboAllowed, akimboReady, dropsInPlay, isTe
 import type { CarryOver } from './playlist.ts';
 import { HANDOFF_HOLD_SECONDS, LEAVERS_KEPT, checkpointAge, handoffKey, type BreakthroughCheckpoint, type CheckpointKit, type CheckpointLeaver, type CheckpointPlayer, type CheckpointSquad, type MatchCheckpoint } from '../net/handoff.ts';
 import { AssistTracker, tallied, tallyOf, tallyRow } from './squadScores.ts';
-import { CLASS_DEFS, ClassPlay, classFromSay, classIndex, classesInPlay, type ClassState } from './classes.ts';
+import { CLASS_DEFS, ClassPlay, classCarries, classFromSay, classIndex, classesInPlay, type ClassState } from './classes.ts';
 import { ARENA_DISC, DISC_KNOCK_CREDIT_SECONDS, DISC_SPAWN_GUARD_SECONDS, DISC_POWERS, DISC_POWER_SHOTS, discThrows, dodgeDisc, keepOnDeck, splitVelocities, type DiscPower } from './discs.ts';
 import { FortsMode } from './modes/forts.ts';
 import { createMode, type ModeLogic } from './modes/index.ts';
@@ -198,6 +198,8 @@ const DISC_PICKUP_DELAY = 0.4;
 function lyingItem(p: Projectile): ItemDefinition | undefined {
   return getItem(`core.weapon_${p.weapon.replace(/^core\./, '')}`);
 }
+/** How near a lying spear or disc somebody's feet come to take it up (m, height counted): Match.retrieve, and what bots go for (PickupView.reach). */
+const RETRIEVE_REACH = 1.6;
 /**
  * Start gate: the longest a match waits for its players to load, and the countdown after. 45 s (was 30, 2026-12-08): a
  * first visit on a tablet's line waits for the structures in view of its spawn up to 40 s from its welcome (client
@@ -1773,7 +1775,7 @@ export class Match {
               w.reserve = Math.max(w.reserve, w.def.reserveMax);
             }
             const kind = c.throwable?.kind ?? 'frag';
-            if (this.rules.startingGrenades > 0) c.throwable = { kind, count: Math.max(c.throwable?.count ?? 0, Math.min(this.rules.startingGrenades, THROWABLE_DEFS[kind].max)) };
+            if (this.rules.startingGrenades > 0 && classCarries(c.cls, kind)) c.throwable = { kind, count: Math.max(c.throwable?.count ?? 0, Math.min(this.rules.startingGrenades, THROWABLE_DEFS[kind].max)) };
           }
           this.pendingEvents.push({ e: 'msg', text: 'Resupplied: health, ammo and grenades', secs: 3 });
         },
@@ -3567,7 +3569,7 @@ export class Match {
     for (const p of this.projectiles) {
       if (!p.stuck || !p.spec.retrievable) continue;
       const item = lyingItem(p);
-      if (item) lying.push({ id: `${p.spec.disc ? 'disc' : 'spear'}_${p.id}`, item, pos: p.pos, available: true });
+      if (item) lying.push({ id: `${p.spec.disc ? 'disc' : 'spear'}_${p.id}`, item, pos: p.pos, available: true, reach: RETRIEVE_REACH });
     }
     // Weapons dropped by the fallen count as weapon pickups.
     for (const d of this.drops) lying.push({ id: `drop_${d.id}`, item: d.item, pos: d.pos, available: true });
@@ -3582,6 +3584,8 @@ export class Match {
     }
     const pickups: PickupView[] = [...lying, ...this.pickups.filter((p) => !p.ruledOut && (!restrictedWeapons(this.rules) || !['weapon', 'ammo', 'throwable'].includes(p.item.effect.kind))).map((p) => ({ id: p.id, item: p.item, pos: p.pos, available: p.enabled && this.tick >= p.availableAt, ...(p.enabled && this.tick < p.availableAt ? { respawnIn: (p.availableAt - this.tick) / TICK_RATE } : {}) }))];
     const npcPickups: PickupView[] = [];
+    // The same for a class that carries no grenades (classCarries), made when the first of them thinks.
+    let classPickups: PickupView[] | null = null;
     // Team-only doors block other teams; buttons a bot may press can open the doors in its way.
     const blockersBy = new Map<string | null, ReturnType<Scenario['blockers']>>();
     const blockersFor = (team: string | null) => blockersBy.get(team) ?? blockersBy.set(team, this.scenario.blockers(team)).get(team)!;
@@ -3716,11 +3720,12 @@ export class Match {
         smoke: this.smokeClouds().length ? this.smokeClouds() : undefined,
         nav: this.nav,
         spawnPoints: orderGoal === undefined ? spawnPoints : npc && orderGoal ? [orderGoal.pos] : (c.faction && teamRoam.get(c.faction)) || spawnPoints,
-        pickups: npc ? npcPickups : this.withSupplyStops(this.withoutFull(pickups, c), c),
+        pickups: npc ? npcPickups : this.withSupplyStops(classCarries(c.cls, 'frag') ? this.withoutFull(pickups, c) : (classPickups ??= pickups.filter((p) => p.item.effect.kind !== 'throwable' || p.item.effect.throwable === 'airstrike')), c),
         inventory: this.inventoryOf(c),
         // (An Inverter it couldn't set now is nothing to throw: setLimit.)
         throwables: c.throwable && !this.setLimit(c, THROWABLE_DEFS[c.throwable.kind].projectile) ? c.throwable.count : 0,
-        throwable: c.throwable?.kind ?? null,
+        // (null: none, and it would like some; undefined: a class that carries none, so none to restock for.)
+        throwable: c.throwable?.kind ?? (classCarries(c.cls, 'frag') ? null : undefined),
         struck: c.throwable?.kind === 'rewind' ? (slot: number) => this.assistHits.last(c.slot, slot) : undefined,
         held: c.current,
         reloading: c.reloadTicks > 0,
@@ -5093,7 +5098,7 @@ export class Match {
       // Aim settles back after the recoil along the weapon's curve; the spray recovers.
       if (!fired) recoilIdle(c.gun, firing.kick, gp.accuracy, sprayHold(firing));
       // Classes: G is the class's ability (sentry, overcharge, cloak) when it has one.
-      if (input.buttons & BUTTON_THROW && !frozen && !gun && c.cls && this.classes?.useAbility(c)) {
+      if (input.buttons & BUTTON_THROW && !frozen && !gun && c.cls && this.classes?.useAbility(c, input.viewTick)) {
         // Used.
       } else if (input.buttons & BUTTON_THROW && c.throwCooldown === 0 && c.throwable && c.throwable.count > 0 && !frozen && !unarmed && !gun) {
         const def = THROWABLE_DEFS[c.throwable.kind];
@@ -6867,7 +6872,7 @@ export class Match {
     // A disc that just knocked someone over drops at their feet: not theirs at once.
     if (this.tick < (p.armAt ?? 0)) return false;
     for (const c of this.actors()) {
-      if (!c.alive || distance(c.move.pos, p.pos) > 1.6) continue;
+      if (!c.alive || distance(c.move.pos, p.pos) > RETRIEVE_REACH) continue;
       const w = c.weapons.get(code);
       if (!w || w.mag >= w.def.magazine) continue;
       w.mag++;
@@ -7239,7 +7244,7 @@ export class Match {
     if (gun) {
       const w = owner.weapons.get(gun);
       if (w) w.mag = Math.min(w.def.magazine, w.mag + 1);
-    } else if (!owner.throwable || owner.throwable.kind === 'sandbag') owner.throwable = { kind: 'sandbag', count: Math.min(THROWABLE_DEFS.sandbag.max, (owner.throwable?.count ?? 0) + 1) };
+    } else if (classCarries(owner.cls, 'sandbag') && (!owner.throwable || owner.throwable.kind === 'sandbag')) owner.throwable = { kind: 'sandbag', count: Math.min(THROWABLE_DEFS.sandbag.max, (owner.throwable?.count ?? 0) + 1) };
   }
 
   /**
@@ -7789,7 +7794,7 @@ export class Match {
     const reach = Math.hypot(AMMO_BOX_HALF[0], AMMO_BOX_HALF[2]) + PLAYER.radius;
     if (this.actors().some((c) => c.alive && hypot(c.move.pos.x - pos.x, c.move.pos.z - pos.z) < reach && c.move.pos.y < pos.y + AMMO_BOX_HALF[1] * 2 && c.move.pos.y + PLAYER.height > pos.y)) {
       // Someone stands there: the kit goes back to its thrower rather than being wasted.
-      if (owner?.alive && !owner.throwable) owner.throwable = { kind: 'ammo_box', count: 1 };
+      if (owner?.alive && !owner.throwable && classCarries(owner.cls, 'ammo_box')) owner.throwable = { kind: 'ammo_box', count: 1 };
       return;
     }
     // (A kit thrown by one who has left since: a box of nobody's; it takes none of the newcomer's in their slot.)
@@ -7821,6 +7826,7 @@ export class Match {
 
   /** The throwable a resupply hands out when none is carried (this life's kind of the weapon set's), or null. */
   private resupplySpawnThrowable(c: Combatant): ThrowableKind | null {
+    if (!classCarries(c.cls, 'frag')) return null;
     return this.weaponSet && !restrictedWeapons(this.rules) ? (setLoadout(this.weaponSet, this.rules, { seed: this.seed, slot: c.slot, life: c.spawns ?? 0, sniper: false }).throwable?.kind ?? null) : null;
   }
 
@@ -9739,6 +9745,8 @@ export class Match {
         return used;
       }
       case 'throwable': {
+        // (A class whose G is its ability leaves it for a teammate.)
+        if (!classCarries(c.cls, e.throwable)) return false;
         const max = THROWABLE_DEFS[e.throwable].max;
         // Carrying the other kind: swap to this one.
         if (c.throwable && c.throwable.kind === e.throwable && c.throwable.count >= max) return false;
@@ -10474,7 +10482,7 @@ export class Match {
     // (An older host's record says nothing of these: they keep what their new life here began with.)
     if (kit) {
       const kind = THROWABLES.find((k) => k === kit.g?.[0]);
-      c.throwable = kind ? { kind, count: Math.min(THROWABLE_DEFS[kind].max, kit.g![1]) } : null;
+      c.throwable = kind && classCarries(c.cls, kind) ? { kind, count: Math.min(THROWABLE_DEFS[kind].max, kit.g![1]) } : null;
       c.jetFuel = kit.j === undefined ? null : Math.min(JET.max, kit.j);
       c.breath = Math.max(0, Math.min(BREATH_SECONDS * TICK_RATE, kit.br ?? 0));
       c.glider = kit.gl ? true : undefined;
