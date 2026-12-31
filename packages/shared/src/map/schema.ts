@@ -1711,7 +1711,7 @@ export const BuildingStorey = z.object({
 export type BuildingStorey = z.infer<typeof BuildingStorey>;
 /**
  * Roofs: `flat` (with a parapet, question 4a) and `none`; (MapMaker 2b, the solid wedge) `gable`, `hip`, `lean_to` and
- * `cone` (drawn as a stepped dome) over each rectangle of the roofed bays. A v60-v63 map stores them as drawn then (flat)
+ * `cone` (a dome) over each rectangle of the roofed bays. A v60-v63 map stores them as drawn then (flat)
  * until the building is next edited.
  */
 export const ROOF_KINDS = ['flat', 'none', 'gable', 'hip', 'lean_to', 'cone'] as const;

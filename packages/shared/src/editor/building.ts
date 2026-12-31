@@ -1008,6 +1008,8 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
             const inBay = steps && out ? ([out[0], out[1], inBay0[2]] as typeof inBay0) : inBay0;
             if (steps && out) stepCells.set([Math.floor(out[0] / 2), Math.floor(out[1] / 2)].join(), [Math.floor(out[0] / 2), Math.floor(out[1] / 2)]);
             const cell: [number, number] = [Math.floor(inBay[0] / 2), Math.floor(inBay[1] / 2)];
+            // (A door onto the building's own roof, over a cell of its own, is no way out of it.)
+            if (out && onOwnRoof(b, st.z, out, inBay[2], cell)) continue;
             const key = `${cell.join()},${st.z}:${inBay[2]}`;
             const prev = ports.get(key);
             if (!prev || (prev.kind === 'opening' && kind === 'door')) ports.set(key, { side: inBay[2], cell, level: st.z, kind });
@@ -1018,7 +1020,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     // Whether `p`, a wall across a run, meets it between its windows and clear of their frames (Twin windows at a bay
     // corner, one for the room on each side): there is room for it there.
     const between = (r: Run, p: Run): boolean => {
-      if (age > 1 || !r.opening) return false;
+      if (age > 2 || !r.opening) return false;
       const { style, at } = r.opening;
       return piersOf(style).some(([u0, u1]) => p.c0 - TRIM_PROUD >= at + u0 && p.c1 + TRIM_PROUD <= at + u1);
     };
@@ -1056,7 +1058,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       if (j.inOpening) continue;
       postList.push({ z: st.z, key: j.key, look: chosen && chosen !== 'none' ? chosen : null, auto: j.auto, joint: true });
       if (!chosen || chosen === 'none') continue;
-      specs.push(postSpec(j, chosen, y0, (k) => slabOver(k), has, topY, age > 1));
+      specs.push(postSpec(j, chosen, y0, (k) => slabOver(k), has, topY, age > 2));
     }
     // A post put on a corner where no walls meet (the Post part).
     for (const [k, v] of Object.entries(st.posts ?? {})) {
@@ -1065,7 +1067,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       const quads = cornerBays(X, Y);
       if (!quads.some((q) => bays.has(q))) continue;
       postList.push({ z: st.z, key: k, look: v, auto: false, joint: false });
-      specs.push(postSpec({ key: k, X, Y, arms: [], auto: false, inOpening: false, inside: quads.filter((q) => bays.has(q)) }, v, y0, (q) => bays.has(q) && slabOver(q), has, topY, age > 1));
+      specs.push(postSpec({ key: k, X, Y, arms: [], auto: false, inOpening: false, inside: quads.filter((q) => bays.has(q)) }, v, y0, (q) => bays.has(q) && slabOver(q), has, topY, age > 2));
     }
     const built = buildPosts(specs, Math.min(POST_BUDGET - postPieces.length, MAX_PARTS - parts.length - (b.things?.length ?? 0) - 64));
     // The walls a post meets stop at it (its faces and theirs never on one plane).
@@ -1078,7 +1080,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
         if (a.dir === 'S') a.r.b = Math.min(a.r.b, q.reach.z0);
         // (Cut back as by a wall across, on every side of the building: a wall along x runs on through a corner, so its
         // door stood in the bay's middle with its frame in the post, and one along z clear of it. Until 2026-12-28.)
-        if (age < 1 && (a.r.a > a0 || a.r.b < b0)) cut.set(a.r, { a: a.r.a > a0 || !!cut.get(a.r)?.a, b: a.r.b < b0 || !!cut.get(a.r)?.b });
+        if (age < 2 && (a.r.a > a0 || a.r.b < b0)) cut.set(a.r, { a: a.r.a > a0 || !!cut.get(a.r)?.a, b: a.r.b < b0 || !!cut.get(a.r)?.b });
       }
       postPieces.push(...q.pieces);
       for (let n = 0; n < q.pieces.length; n++) postSites.push(`${st.z}:post:${specs[i]!.key}`);
@@ -1202,7 +1204,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       const pitched = b.roof === 'gable' || b.roof === 'hip' || b.roof === 'lean_to' || b.roof === 'cone' ? b.roof : null;
       if (b.roof !== 'none' && (!pitched || pitched === 'cone')) add('parapet', `${st.z}:parapet:0`, ...parapets(roof, above, top, left));
       if (pitched) {
-        for (const [x0, yy0, x1, yy1] of rects) add('roof', `${st.z}:roof:${bayKey(x0, yy0)}`, ...roofShape(pitched, { x0: (x0 - 1) * BAY, x1: x1 * BAY, z0: (yy0 - 1) * BAY, z1: yy1 * BAY }, top, age > (pitched === 'hip' ? 1 : 2)));
+        for (const [x0, yy0, x1, yy1] of rects) add('roof', `${st.z}:roof:${bayKey(x0, yy0)}`, ...roofShape(pitched, { x0: (x0 - 1) * BAY, x1: x1 * BAY, z0: (yy0 - 1) * BAY, z1: yy1 * BAY }, top, age > (pitched === 'cone' ? 0 : pitched === 'hip' ? 2 : 3)));
       }
     }
     // Stairs from this storey (MapMaker 2b: fitted in their sockets, buildingShapes.ts).
@@ -1210,7 +1212,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     const wellHere = stairwells(b).get(st.z);
     // (Straight flights and ramps side by side, the same way up, join into one wide flight: stairJoins.)
     const joins = stairJoins(st.stairs ?? []);
-    for (const s of st.stairs ?? []) add('stair', `${st.z}:stair:${s.bay}`, ...stairLayout(s, y0, !!wellHere && stairBays(s).some(([x, y]) => wellHere.has(bayKey(x, y))), joins.get(s.bay), age > 1).parts);
+    for (const s of st.stairs ?? []) add('stair', `${st.z}:stair:${s.bay}`, ...stairLayout(s, y0, !!wellHere && stairBays(s).some(([x, y]) => wellHere.has(bayKey(x, y))), joins.get(s.bay), age > 2).parts);
     // (MapMaker 2b) Rails round the stairwells on this storey's floor, but where the stair arrives.
     if (ruleOn(b, 'rails')) add('rail', `${st.z}:rail:0`, ...wellRails(b, st, bays, y0, (k) => slabOver(k)));
     // (v75) Decks and flights of steps: a slab at its height, its legs, its rails; a flight's treads.
@@ -1220,7 +1222,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
   postPieces.forEach((q, i) => add('corner', postSites[i]!, q));
   // (MapMaker 2b) Supports under the storeys standing in the air, down to the floors and ceilings as they are laid here.
   const slabs = parts.filter((q, i): q is BlockPart => q.kind === 'block' && (rules[i] === 'floor' || rules[i] === 'ceiling'));
-  const props = ruleOn(b, 'supports') ? supportParts(b, slabs, age > 3) : { parts: [], posts: [], low: Infinity };
+  const props = ruleOn(b, 'supports') ? supportParts(b, slabs, age > 4) : { parts: [], posts: [], low: Infinity };
   add('support', '0:support:0', ...props.parts);
   // (v61) Its props and lights (docs/STRUCTURE_DESIGNER.md section 7): already in the parts' frame, y from the datum;
   // appended after the derived parts, so every copy has them and a parts-only reader plays them. (v80) Each at an
@@ -1353,15 +1355,16 @@ interface Derivation {
   bare: DerivedBuilding | null;
 }
 /**
- * How old the rules are a building's stored parts were made by: 0 today's; 1 until 2026-12-28, an opening beside a
+ * How old the rules are a building's stored parts were made by: 0 today's; 1 until 2026-12-31, its
+ * domes heaps of stars (roofShape's `older`); 2 until 2026-12-28, an opening beside a
  * post staying in its bay's middle where nothing but the post cuts its wall short (a corner bay's on the north and
- * south); 2 until 2026-12-25, a pair of windows with a wall between the two moved off that wall, and cut in two, a hip
+ * south); 3 until 2026-12-25, a pair of windows with a wall between the two moved off that wall, and cut in two, a hip
  * roof's strips standing out over the slope beside them (roofShape's `older`), and posts and straight stairs reaching
- * over the outline (postSpec's, stairLayout's); 3 until 2026-12-24, its gables and lean-tos open at their ends as well
- * (roofShape's); 4 until 2026-12-22, the posts under a hanging floor standing lower too (supportParts' `older`).
+ * over the outline (postSpec's, stairLayout's); 4 until 2026-12-24, its gables and lean-tos open at their ends as well
+ * (roofShape's); 5 until 2026-12-22, the posts under a hanging floor standing lower too (supportParts' `older`).
  */
-export type RulesAge = 0 | 1 | 2 | 3 | 4;
-const RULES_AGES: readonly RulesAge[] = [0, 1, 2, 3, 4];
+export type RulesAge = 0 | 1 | 2 | 3 | 4 | 5;
+const RULES_AGES: readonly RulesAge[] = [0, 1, 2, 3, 4, 5];
 /** Where each opening's middle is, by style. */
 const openingsAt = (parts: readonly SetPiecePart[]): string[] =>
   parts.flatMap((q) => {
@@ -1592,12 +1595,26 @@ function flooredOn(st: BuildingStorey | undefined, well: ReadonlySet<string> | u
   return !!st && st.bays.includes(k) && !(st.noFloor ?? []).includes(k) && !(well?.has(k) ?? false);
 }
 
-/** The bay a stair arrives in on the storey above its top (frame): the first of its exits with a floor there; null: none. */
-export function stairArrival(b: Pick<BuildingData, 'storeys'>, from: number, s: NonNullable<BuildingStorey['stairs']>[number]): string | null {
+/** Whether a way out of storey `z` over bay `out` leads onto the building itself: a storey below holds that bay, and the cell it faces is one of the building's. */
+function onOwnRoof(b: Pick<BuildingData, 'storeys'>, z: number, out: readonly [number, number, ...unknown[]], side: Side, cell: readonly [number, number]): boolean {
+  if (!b.storeys.some((q) => q.z < z && q.bays.includes(bayKey(out[0], out[1])))) return false;
+  const [cx, cy] = [cell[0] + SIDE_DIRS[side][0], cell[1] + SIDE_DIRS[side][1]];
+  return b.storeys.some((q) => q.bays.some((k) => { const [x, y] = parseBay(k); return Math.floor(x / 2) === cx && Math.floor(y / 2) === cy; }));
+}
+
+/**
+ * The bay a stair arrives in on the storey above its top (frame): the first of its exits with a floor there, else (Roof
+ * access) with the building's flat roof there; null: none.
+ */
+export function stairArrival(b: Pick<BuildingData, 'storeys'> & { roof?: BuildingData['roof'] }, from: number, s: NonNullable<BuildingStorey['stairs']>[number]): string | null {
   const top = from + (s.storeys ?? 1);
   const st = b.storeys.find((q) => q.z === top);
   const well = stairwells(b).get(top);
   for (const [x, y] of stairExits(s)) if (flooredOn(st, well, bayKey(x, y))) return bayKey(x, y);
+  const under = b.storeys.find((q) => q.z === top - 1);
+  if (b.roof !== 'flat' || !st || !under) return null;
+  const roofed = ceilingBays(under, new Set(under.bays));
+  for (const [x, y] of stairExits(s)) if (roofed.has(bayKey(x, y)) && !st.bays.includes(bayKey(x, y))) return bayKey(x, y);
   return null;
 }
 
@@ -2017,7 +2034,7 @@ const cutWindows = ({ parts }: Pick<Held, 'parts'>): BuildingEdgeStyle[] =>
  */
 export function pairsCut(def: Numbered): string[][] {
   const c = derivation(def);
-  if (!c || c.age < 2) return [];
+  if (!c || c.age < 3) return [];
   return [...blocksAlone(c.of, c.age)].flatMap(([site, blocks]) => {
     const n = blocks.findIndex((q) => cutWindows({ parts: [q] }).some(roomForWall));
     const at = blocks.map((_, k) => (k ? `${site}#${k}` : site));

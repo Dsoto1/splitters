@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_an522hcb6ugk4sly",
-      "revision": 240,
-      "contentHash": "sha256:5ae08b63d67602156bad6fa278b2275f6fdea66e6eb378079a42d07133a6b7dc",
+      "versionId": "v_ux6jay5cy3y2uhfl",
+      "revision": 241,
+      "contentHash": "sha256:a9e53fd5617228fe65e36b542dfab8a35bb1782f7d6bd8fee63fe1af17d4cb7b",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-31T08:30:50.016Z"
+      "releasedAt": "2026-12-31T12:56:54.784Z"
     },
     "category": "modern"
   },
@@ -39975,6 +39975,34 @@
       ],
       "kind": "light",
       "yaw": 0,
+      "color": "#ffe0b0",
+      "intensity": 0.6,
+      "range": 8,
+      "fixture": "wall"
+    },
+    {
+      "id": "light_erg1hca0o4",
+      "position": [
+        -31.98,
+        2.35,
+        -135.55
+      ],
+      "kind": "light",
+      "yaw": 1.571,
+      "color": "#ffe0b0",
+      "intensity": 0.6,
+      "range": 8,
+      "fixture": "wall"
+    },
+    {
+      "id": "light_lw3b6oqv9i",
+      "position": [
+        -44.02,
+        2.35,
+        -136.45
+      ],
+      "kind": "light",
+      "yaw": -1.571,
       "color": "#ffe0b0",
       "intensity": 0.6,
       "range": 8,

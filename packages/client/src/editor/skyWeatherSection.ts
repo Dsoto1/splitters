@@ -26,8 +26,10 @@ import {
   INDOOR_AMBIENCE_LABELS,
   type IndoorAmbienceChoice,
   ambienceFor,
+  indoorAmbienceFor,
   type AmbienceChoice,
 } from '@tiletrigger/shared';
+import { hearButton, type HearSound } from './hearSound.ts';
 import { choice } from '../frontend/setupControls.ts';
 
 /**
@@ -41,6 +43,8 @@ export interface SkyWeatherHost {
   run(label: string, cmd: EditCommand): boolean;
   /** Show a time (null: the sky's own look; undefined: the map's) and/or a weather without an edit. */
   preview(hours: number | null | undefined, weather?: MapWeather): void;
+  /** Hearing the ambience chosen here. */
+  readonly hear: HearSound;
 }
 
 const FALL_LABELS: Record<Precipitation, string> = { none: 'None', rain: 'Rain', snow: 'Snow' };
@@ -185,7 +189,9 @@ export function skyWeatherSection(host: SkyWeatherHost): HTMLElement {
     const after = (amb.value || null) as AmbienceChoice | null;
     if (after !== before) host.run(`Ambience: ${after ? AMBIENCE_LABELS[after] : 'by the theme'}`, { kind: 'setAmbience', before, after });
   });
-  wrap.append(line('Ambience', amb));
+  host.hear.rebuilt();
+  const bed = ambienceFor(doc);
+  wrap.append(line('Ambience', amb, hearButton(host.hear, amb.id, bed && { id: `ambience.${bed}`, label: AMBIENCE_LABELS[bed] })));
   // Indoors (map format v59, "Interiors sound like interiors"): under a roof the bed above fades down and this one in.
   const indoor = document.createElement('select');
   indoor.id = 'ed-ambience-indoor';
@@ -196,6 +202,7 @@ export function skyWeatherSection(host: SkyWeatherHost): HTMLElement {
     const after = (indoor.value || null) as IndoorAmbienceChoice | null;
     if (after !== before) host.run(`Indoors: ${after ? INDOOR_AMBIENCE_LABELS[after] : 'none'}`, { kind: 'setIndoorAmbience', before, after });
   });
-  wrap.append(line('Indoors', indoor));
+  const room = indoorAmbienceFor(doc);
+  wrap.append(line('Indoors', indoor, hearButton(host.hear, indoor.id, room && { id: `ambience.indoor.${room}`, label: INDOOR_AMBIENCE_LABELS[room] })));
   return wrap;
 }

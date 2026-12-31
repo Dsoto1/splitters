@@ -43,6 +43,13 @@ describe('blocks a hair apart touch (FACES-NEAR)', () => {
     }
   });
 
+  it('a gap of exactly 1.5 mm is closed wherever it lies, not by the last bit of a sum (HAIR-EDGE)', () => {
+    const faces = (at: number, gap: number) => visibleFaces([block([at - 4, 0, 0], [at, 3.5, 0.3]), block([at + gap, 0, 0], [at + 4, 3.5, 0.3])]).length;
+    const closed = faces(4, G);
+    // (Each end left standing is one face more, each strip over the gap that is missing one less.)
+    expect(new Set(Array.from({ length: 200 }, (_, i) => faces(Math.round((-60 + i * 0.613) * 1000) / 1000, 0.0015)))).toEqual(new Set([closed]));
+  });
+
   it('the surface that goes on over the hair laps 0.4 mm over both edges, as over a join', () => {
     const boxes = [block([0, 0, 0], [4, 3.5, 0.3]), block([4 + G, 0, 0], [8, 3.5, 0.3])];
     // The front faces along the wall, whole and strip.

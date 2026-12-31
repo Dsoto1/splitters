@@ -108,7 +108,9 @@ export class MapProperties {
   constructor(readonly app: EditorApp) {}
 
   /** Map properties' time of day and weather (skyWeatherSection.ts). */
-  readonly skyWeatherHost: SkyWeatherHost = { current: () => this.app.doc, run: (label, cmd) => this.app.run(label, cmd), preview: (h, w) => this.app.view.previewSky(this.app.doc, h, w) };
+  private get skyWeatherHost(): SkyWeatherHost {
+    return { current: () => this.app.doc, run: (label, cmd) => this.app.run(label, cmd), preview: (h, w) => this.app.view.previewSky(this.app.doc, h, w), hear: this.app.hear };
+  }
 
   /** What the card shot (cardShot.ts) needs from the editor. */
   readonly cardHost: CardShotHost = {
@@ -565,7 +567,11 @@ export class MapProperties {
       small.textContent = sub;
       sum.append(h, small);
       d.append(sum);
-      d.addEventListener('toggle', () => keepMapCardOpen(id, d.open));
+      d.addEventListener('toggle', () => {
+        keepMapCardOpen(id, d.open);
+        // (Folded away, its ■ can't be reached.)
+        if (!d.open && d.querySelector('.ed-hear[aria-pressed="true"]')) this.app.hear.stop();
+      });
       root.append(d);
       el = d;
     };

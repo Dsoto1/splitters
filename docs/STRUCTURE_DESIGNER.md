@@ -149,6 +149,7 @@ placement choices while placing and for a selected copy (the same controls chang
   re-seats it in the same undo step. The height is stored as a number (`lift`, section 7), so play never works it out.
   What stands in the building, lies on its roof or hangs on its walls goes up or down with it (27 December 2026;
   `mapThingsRaised`, as onto a plinth), here and under Free.
+  Taken up or down into something that stands there, it is said at once (`pushedIntoWords`), and the edit is done all the same.
 - **Free** sets the datum's height directly: a number field and a slider (0.25 m steps, Shift for 0.05 m), PgUp/PgDn
   for 4 m. It stays at that height whatever the terrain does. Parts below the terrain sink into it; parts above it
   stand on the plinth or float (phase 2's supports fill under them; until then the issues list says "hangs 2.1 m").

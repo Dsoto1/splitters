@@ -71,6 +71,8 @@ function maker(designer: boolean) {
     now,
     history,
     build,
+    /** Another part in hand, or another map. */
+    hand: (tool: Record<string, unknown>) => void Object.assign(app.tool, tool),
     /** The pointer over a bay's middle. */
     over(x: number, y: number): void {
       app.hoverPoint = { x: x * 4 - 2, z: y * 4 - 2 };
@@ -323,5 +325,50 @@ describe.each(EDITORS)('a mirrored building, %s', (_where, designer) => {
     else expect(words(m)).toBe('1 × 1 bay · 4 × 4 m · R26 | Ground | next to Building (mirrored), not joined: turn it back (M) or Open in designer to change it | Drag a rectangle (a click: one bay)');
     click(m);
     expect(buildingsOn(m.history.doc, lib)).toHaveLength(designer ? 1 : 2);
+  });
+});
+
+// (owner, 2026-12-12: "more stair options"; the commands themselves: shared test/stairAccess.test.ts.)
+describe('the Stair part\'s Roof access and Porch steps cards', () => {
+  const click = (m: ReturnType<typeof maker>, shift = false): void => {
+    m.build.pointerDown(shift);
+    m.build.pointerUp();
+  };
+  const room = (m: ReturnType<typeof maker>): void => {
+    m.over(2, 2);
+    m.build.pointerDown(false);
+    m.over(6, 5);
+    m.build.pointerUp();
+  };
+
+  it('Roof access: says which stair and what stands over it, one click builds it, one undo takes it out', () => {
+    const m = maker(false);
+    room(m);
+    m.hand({ part: 'stair', stair: 'roof' });
+    m.over(4, 3);
+    expect(m.build.card()).toMatchObject({ title: 'Roof access', bad: null });
+    expect(words(m)).toMatch(/straight stair climbs \w+ from Ground to the flat roof \| Its opening is walled and roofed, with a door onto the roof/);
+    const before = m.history.doc;
+    click(m);
+    const top = buildingsOn(m.history.doc, lib)[0]!.def.building.storeys.find((s) => s.z === 1)!;
+    expect(JSON.stringify(top.edges)).toContain('"door"');
+    m.history.undo();
+    expect(m.history.doc).toEqual(before);
+    // Outside: why not, and no ask for a click.
+    m.over(20, 20);
+    expect(m.build.card()!.bad).toContain('Click inside a building');
+    expect(words(m)).not.toContain('Click to build');
+  });
+
+  it('Porch steps: on level ground it says none are needed, and R and M turn nothing', () => {
+    const m = maker(false);
+    room(m);
+    m.hand({ part: 'stair', stair: 'porch' });
+    m.over(3, 2);
+    expect(m.build.card()!.title).toBe('Porch steps');
+    expect(m.build.card()!.bad).toBeTruthy();
+    m.build.turn();
+    expect(m.build.mirror()).toBe(false);
+    expect(m.now.said).not.toMatch(/turns|climbs/);
   });
 });

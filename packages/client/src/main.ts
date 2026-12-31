@@ -669,6 +669,7 @@ class App {
       startTest: (req) => this.startTest(req),
       goHome: () => this.showMenu(),
       playWithFriends: (id) => void this.playWithFriends(id),
+      hear: { audio, hush: (on) => music?.setScene(on ? null : musicScene) },
     });
     $('menu').hidden = true;
     this.mode = 'editor';
