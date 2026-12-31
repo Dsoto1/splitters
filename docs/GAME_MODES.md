@@ -192,10 +192,14 @@ soldiers and creatures a map places, don't count.
   at their own next spawn. The bot has its written character again at the first spawn that finds it free. The bots written
   into a co-op mission's map never change: there the player keeps the free character. In the host's own bot set the first
   of two alike keeps the character, and a player's pick beats both.
+- **Another pick on coming back** to a held place (the `look` of the guest's hello) counts from the player's next life,
+  by the same order; the body they left is theirs until then.
 - **Names:** where every life brings another character (Roulette, Random characters) bots have general names, kept for
   the match, since a name after the first character would soon be on another one.
 - **Too few characters** (a narrow Bot characters setting with many bots): some come twice, and a line says so once.
-- **A new host** carries on with everyone's own picks (the checkpoint's `look`).
+- **A new host** carries on with everyone as the character they are (the checkpoint's `look`), and a pick a player waits
+  for comes back with their own hello. Where the match deals the characters `look` is the pick, and they are dealt anew. A bot that keeps its character
+  has that character's size, speed and full health, in the life it is in and in every later one.
 
 Who has what is read from the match's slots when a look is chosen, never per frame, and there is no message for it: a
 spawn event, Roulette's private state and the roster carry the looks as before. The same seed deals the same

@@ -757,16 +757,35 @@ export class GameSession {
     if (slot === this.slot) {
       this.view.setLocalLook(look);
       if (this.local) this.local.scale = this.sizeOf(slot);
-      // The HUD's portrait is the body you play now, not the one picked in the menu.
-      const want = look;
-      this.portraitLook = want;
-      void this.opts.portraitOf?.(want).then((src) => {
-        if (this.portraitLook !== want) return;
-        this.hud.setPortrait(src);
-        this.profileCard?.setPortrait(src);
-      }, () => undefined);
+      this.showPortrait(look);
     }
     this.view.characters.preload({ look });
+  }
+  /**
+   * The HUD's portrait, and your profile card's, is the body you play now, not the one picked in the menu: a dealt one, or
+   * the one you have while somebody else plays your pick (sim/oneOfEach.ts), which the roster alone says as you join.
+   */
+  private showPortrait(look: string): void {
+    if (look === this.portraitLook || !this.opts.portraitOf) return;
+    this.portraitLook = look;
+    void this.opts.portraitOf(look).then((src) => this.portraitLook === look && this.putPortrait(src), () => undefined);
+  }
+  private putPortrait(src: string): void {
+    this.portraitShown = src;
+    this.hud.setPortrait(src);
+    this.profileCard?.setPortrait(src);
+  }
+  /** The portrait the HUD has: for a profile card made after it came. */
+  private portraitShown: string | null = null;
+  /** Your profile card under the scoreboard (profileCard.ts), kept with the character you play, its name too: what draws it afresh. */
+  private ownCard(card: ProfileCard, of: () => ProfileCardData): (final: boolean) => void {
+    this.profileCard = card;
+    if (this.portraitShown) card.setPortrait(this.portraitShown);
+    return (final) => {
+      const look = this.looks.get(this.slot);
+      const d = of();
+      card.update(look ? { ...d, character: cardLook(look).name } : d, this.spectator ? null : this.careerTally, final);
+    };
   }
   /** The look the HUD portrait is (being) shown for: a late portrait for an earlier body doesn't replace a newer one. */
   private portraitLook: string | null = null;
@@ -3393,7 +3412,7 @@ export class GameSession {
         this.hud.minimap.setMap(loaded.map);
         this.minimapMap = loaded.map;
         for (const o of this.others) o.seat.hud.minimap.setMap(loaded.map);
-        void this.opts.portrait?.then((src) => this.portraitLook === null && this.hud.setPortrait(src), () => undefined);
+        void this.opts.portrait?.then((src) => this.portraitLook === null && this.putPortrait(src), () => undefined);
         const geometry = buildMapGeometry(loaded.map);
         // Breakable walls from the geometry just built (sim/breakWalls.ts: the view, the prediction bodies and the effects read them).
         cachedWallSections(loaded.map, geometry);
@@ -3484,9 +3503,8 @@ export class GameSession {
         if (this.opts.career && !this.careerTally) {
           const career = this.opts.career;
           this.careerTally = new CareerTally(() => this.slot, (a, b) => (this.allied ? b >= NPC_ID_BASE : !(this.hud.team(a) && this.hud.team(a)?.id === this.hud.team(b)?.id)), performance.now());
-          const card = (this.profileCard = new ProfileCard(this.opts.portrait));
-          const tally = this.careerTally;
-          this.hud.setProfileCard({ el: card.el, refresh: (final) => card.update(career.card(), this.spectator ? null : tally, final) });
+          const card = new ProfileCard();
+          this.hud.setProfileCard({ el: card.el, refresh: this.ownCard(card, () => career.card()) });
         }
         // Other players' cards: click a row on the pause menu's board or the end-of-match board (playerCard.ts).
         this.playerCard ??= new PlayerCardView(this.opts.portraitOf, loadCard);
@@ -3613,7 +3631,9 @@ export class GameSession {
         this.looks = new Map(msg.players.map((p) => [p.slot, p.look]));
         // Everyone's optic choice per gun (`op`): the guns in their hands are drawn with it (view.ts).
         setRosterOptics(msg.players, this.slot);
-        this.view.setLocalLook(this.looks.get(this.slot));
+        const mine = this.looks.get(this.slot);
+        this.view.setLocalLook(mine);
+        if (mine) this.showPortrait(mine);
         if (this.local) this.local.scale = this.sizeOf(this.slot);
         portraitsFirst(msg.players, this.rules?.fireteams ? [this.slot, ...this.others.map((o) => o.slot)] : []);
         for (const p of msg.players) this.view.characters.preload({ look: p.look });

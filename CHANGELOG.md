@@ -14,6 +14,10 @@ made only on a commit that passed CI on a check branch.
 - Armory: closing the Gunsmith returns to its button (or to the gun shown, not the first in the list), and on a phone its way back and the short section names are wide enough for a finger.
 - Back from your Profile returns to the page you opened it from, and on a touch screen the signs that turn a character or a weapon are easier to hit.
 - Home by controller: the Privacy link can be reached, and Back from Options or your Profile returns to the button that opened it.
+- Fixed: when the host leaves and you are waiting for a character a bot plays, neither of you changes body any more; it is yours once the bot has been down.
+- Fixed: if your link drops and you pick another character before you come back, you play it from your next life (once nobody else has it). Until now you kept the old one for the rest of the match.
+- Fixed: when you join while somebody plays your character, the health panel shows the character you play until yours is free, not the one you picked.
+- Fixed: after the host leaves and a friend carries the match on, bots have their own character's size, speed and health again. Some had another's for the rest of the match.
 - St. Jasper's Military Academy: open doors no longer end in a wall, a pew or a bookcase, and nobody gets stuck behind the basin in the gym's washroom.
 - St. Jasper's Military Academy: DeVarne Hall's four empty offices are furnished and can be entered: two clerks' desks, a store clerk, the dean and a counsellor. Their doors are shut at the start; open them by hand.
 - MapMaker: the Dorm door comes half-glazed, with frosted panes (finish Frosted glass); the Admin Bay's north office can start with its door shut.

@@ -368,10 +368,14 @@ export class RouletteDirector {
     if (s.roll === 'jackpot') {
       c.armor = Math.max(c.armor, JACKPOT_ARMOR);
       this.host.emit({ e: 'rl', a: 'jackpot', s: c.slot, l: c.look });
-    } else if (s.roll === 'tiny') {
-      c.size *= TINY_SIZE;
-      c.speedMul *= TINY_SPEED;
-    }
+    } else this.shrink(c);
+  }
+
+  /** A tiny roll's body, once the match has set the look's own size and speed. */
+  shrink(c: RouletteBody): void {
+    if (this.rollOf(c) !== 'tiny') return;
+    c.size *= TINY_SIZE;
+    c.speedMul *= TINY_SPEED;
   }
 
   /** The look a slot plays this life, its roll (for snapshots and the spawn event). */
