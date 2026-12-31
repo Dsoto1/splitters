@@ -935,7 +935,7 @@ export class Hud {
   setThrowable(t: { kind: string; count: number } | null, alive: boolean): void {
     const text = alive && t ? `${t.kind === 'mine' ? '◎' : '●'} ${t.count}` : '';
     if (this.throwEl.textContent !== text) this.throwEl.textContent = text;
-    setTitle(this.throwEl, t ? `${t.kind === 'mine' ? 'Proximity mines' : 'Grenades'} (hold ${this.keyOf('throw')} to aim, let go to throw)` : '');
+    setTitle(this.throwEl, t ? `${t.kind === 'mine' ? 'Proximity mines' : t.kind === 'airstrike' ? 'Airstrike' : 'Grenades'} (hold ${this.keyOf('throw')} to aim, let go to throw)` : '');
   }
 
   /** The name over the count. Several players on one screen show it, and the fire mode, only for a moment after either changes (`.named`; style.css, .hud-compact). */

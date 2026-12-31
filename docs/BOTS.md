@@ -1617,6 +1617,12 @@ goes the long way round, through a waypoint halfway along and 12 m off to one si
 fire (not a hill keeper: it keeps to its goal). A bot with a grenade lobs one at a fresh fired spot 7 to 24 m away that is out of its sight
 (`considerGrenade`).
 
+**An airstrike has a rule of its own** (`considerAirstrike`). A kill streak gives one, so by the grenades' rule it was
+always "the last one", kept for being pinned behind cover, and most bots died with it in hand. A bot now calls it in as
+soon as an enemy it sees, or saw within 5 s, is 12 to 23 m off: the marker at most 14 m out, the line of bombs reaching
+on to them. Not under a roof, not where a bomb would fall by a teammate (friendly fire on or off), not where the
+nearest would fall on itself; it then backs off while the flare burns.
+
 **The noticed cue** (client, `game/noticedCue.ts`; Options → HUD → Noticed cue, on by default): a small calm eye at the
 screen's edge toward the one or two hostile bots whose meter on you is filling. The eye opens as the meter fills. The
 host sends them only in the player's own private state (`me.nb`, in tenths, at most two; docs/MULTIPLAYER_PROTOCOL.md).
