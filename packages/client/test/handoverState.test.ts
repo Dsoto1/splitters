@@ -1184,7 +1184,7 @@ describe('an EMP and a change of host (docs/weapons/2026-12-26-emp-plan.md, "A c
 // ------------------------------------------------------------------------------------- Bots: their character's own body
 
 describe('A bot has its own character\'s size, speed and full health with the next host', () => {
-  const rules = (mode: string): MatchRules => ({ ...DEFAULT_RULES[mode]!, scoreLimit: 0, killstreaks: false });
+  const rules = (mode: 'core.deathmatch' | 'core.roulette'): MatchRules => ({ ...DEFAULT_RULES[mode], scoreLimit: 0, killstreaks: false });
   const dm = rules('core.deathmatch');
   /** A large, a small and an ordinary character, in turn, each only once. */
   const kinds = [(n: number) => n > 1.1, (n: number) => n < 0.9, (n: number) => n === 1].map((is) => CORE_LOOKS.filter((l) => !l.variantOf && l.id !== 'core.dale' && l.id !== 'core.visitor' && is(matchStats(l.id, dm).size)).map((l) => l.id));
