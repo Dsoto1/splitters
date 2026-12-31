@@ -46,11 +46,41 @@ loss of colour doesn't show in a match. Nothing is mended here.
 - Size, collision box, contacts and surface of both pieces are the same as main's: in the three generated tables only the two flame
   entries differ (the still material's name). Bots plan on those tables, so their paths can't change; no bots were walked for it.
 - Wreck: 300,000 rays, old model against new: none ends elsewhere.
-- Barrel: its box always reached above the rim, so a shot low through the flame can now stop on it. 100,000 rays each, from 4 to 12 m:
-  0.17 % of level shots, 1.48 % of shots aimed right at the flame, 0.35 % from above flew past before and stop now.
-  (Corrected: the first figures, 0.062, 0.475 and 0.137 %, counted shots that the test map's own walls had stopped on the way.)
+- Barrel: its flame stops no shot either (next section).
+
+## No flame stops a shot (31 December)
+
+A shot is tested against the triangles a prop is drawn with, and a prop's own flame was among them, so a brazier's fire stopped
+bullets. Now the flame materials the catalogue already names (`flame.hide`) are left out of the shot shape, in both places that
+make one: a server's (`propShotShapes.ts`) and the page's (`propShotModels.ts`), by one shared list (`flameMaterials`).
+
+50,000 shots for each prop, from standing eyes 4 to 12 m away, each at a random point of the flame's own surface:
+
+| Prop | On our maps | Stopped by the flame, before | of all shots: would have flown past the prop | Stopped by the flame, now |
+|---|---|---|---|---|
+| ge_writing_desk (candle) | 2 | 94.7 % | 65.1 % | 0 |
+| jg_brazier | 19 | 75.7 % | 59.3 % | 0 |
+| sv_campfire | 5 | 79.9 % | 59.8 % | 0 |
+| sv_torch_stand | 16 | 94.0 % | 74.3 % | 0 |
+| dg_woodfire | 5 | 36.0 % | 13.8 % | 0 |
+| burn_barrel (this branch's flame) | 5 | 19.4 % | 8.7 % | 0 |
+| landing_craft_wreck_burning (this branch's flame) | 2 | 0 | 0 | 0 |
+| im_brazier | 0 | 65.2 % | 51.3 % | 0 |
+| im_altar | 1 | 81.1 % | 57.4 % | 0 |
+| eg_torch | 14 | 62.5 % | 61.8 % | 0 |
+| mv_forge | 0 | 99.9 % | 67.1 % | 0 |
+| jt_fire_bowl | 31 | 79.4 % | 55.5 % | 0 |
+| jt_altar_fire | 7 | 64.9 % | 53.6 % | 0 |
+
+- Every one of these props keeps solid parts; none was only a flame.
+- Nothing else changes: of 3,128 prop and kit models 3,112 give the very same triangles. The other 16 are these 13 and three
+  wall and hanging fires that have no collision, so shots never met them.
+- Movement, sight lines and the bots' paths go by the boxes, which are untouched.
+- An earlier figure for the barrel, 1.48 %, was for shots into a square of 60 cm round the flame, not at the flame itself.
 
 ## Checks
 
 - 186 tests in 8 files (props, shot shapes, atlas, surfaces, wedges) and the type check pass. One new test in `propFlames.test.ts`.
+- For the shots: four new tests (`propShotShapes.test.ts`, `propShotModels.test.ts`); three fail without the change. 165 tests in
+  5 files and the type check pass.
 - `pnpm content:check` fails on one thing: the palette pictures of these two pieces are out of date. They are not made here.
