@@ -51,6 +51,19 @@ describe('the lawn trial', () => {
     expect(on.grass.groundGrassOn(null)).toBe(false);
   });
 
+  it('Low gets soft borders only on a lawn with little painted on it', () => {
+    const t = newTerrain(100, 2.5, [0, 0], 'ground.lawn');
+    const painted = (theme: string, share: number): TerrainData => {
+      const g = groundIndex({ ...t, groundTheme: theme }, 'core.pbr_gravel')!;
+      return { ...g.terrain, materials: g.terrain.materials.map((_, i, all) => (i < all.length * share ? g.value : 0)) };
+    };
+    expect(on.grass.softOnLow(painted('ground.lawn', 0.05))).toBe(true);
+    expect(on.grass.softOnLow(painted('ground.lawn', 0.2))).toBe(false);
+    expect(on.grass.softOnLow(painted('ground.meadow', 0.05))).toBe(false);
+    expect(off.grass.softOnLow(painted('ground.lawn', 0.05))).toBe(false);
+    expect(on.grass.softOnLow(null)).toBe(false);
+  });
+
   it('every other ground is drawn number for number as without it', () => {
     const t = worn('ground.meadow');
     expect(plants(on, t)).toEqual(plants(off, t));

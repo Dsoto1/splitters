@@ -197,6 +197,7 @@ import { GodotVfx, type VfxHandle } from './godotVfx.ts';
 import { LastingFx } from './lastingFx.ts';
 import { HeatHaze, exhaustHeat } from './heatHaze.ts';
 import { FIRE_FX, ballPlace, straightDown } from './fireFx.ts';
+import { softOnLow } from '../groundGrass.ts';
 import { PropFlames } from './propFlames.ts';
 import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from './propHoles.ts';
 import { landed, type OwnRound } from './ownRounds.ts';
@@ -2405,7 +2406,8 @@ export class GameView {
     // (the view budget); it collides at full.
     styler.terrainDrawStep = loadGraphicsQuality() === 'low' ? 2 : viewBudget(views, perfOn('viewbudget')).terrainStep;
     // Soft paint borders are a second, see-through layer over the border cells: not on Low.
-    styler.terrainBlend = loadGraphicsQuality() !== 'low';
+    // (On Low too over a lawn with little painted on it: a trial, groundGrass.ts.)
+    styler.terrainBlend = loadGraphicsQuality() !== 'low' || softOnLow(doc.terrain);
     // Breakable walls (shared sim/breakWalls.ts) are drawn apart, so they can go (breakWallVisuals.ts).
     const walls = cachedWallSections(doc, boxes);
     styler.build(doc, boxes, 'map', breakableApart(walls));

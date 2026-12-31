@@ -1,4 +1,4 @@
-import { groundBase, type TerrainData } from '@tiletrigger/shared';
+import { cellGround, groundBase, type TerrainData } from '@tiletrigger/shared';
 
 /**
  * GROUND-GRASS: a mown lawn that doesn't look laid out by the metre. A trial, off unless the address says `?groundgrass=1`
@@ -27,6 +27,21 @@ export function groundGrassAsked(): boolean {
 
 /** Whether this ground is drawn so. */
 export const groundGrassOn = (t: Pick<TerrainData, 'groundTheme'> | null | undefined, on = groundGrassAsked()): boolean => !!t && on && groundBase(t) === LAWN;
+
+/** The most of a map's ground (a share of its cells, as played: its paths laid in) that may be painted for Low to draw soft borders. */
+export const SPARSE_PAINT = 0.08;
+/**
+ * Whether Low draws this ground's painted borders soft, as Medium and High do: each cell on a border is drawn once more, so
+ * only where few are painted. (Of the shipped maps St. Jasper's 5.5 %; under it too, were they lawns: Dustwater, Runway Nine
+ * and the coverage map.)
+ */
+export function softOnLow(t: TerrainData | null | undefined, on = groundGrassAsked()): boolean {
+  if (!t || !groundGrassOn(t, on)) return false;
+  const base = groundBase(t);
+  let painted = 0;
+  for (let i = 0; i < t.materials.length; i++) if (cellGround(t, i) !== base) painted++;
+  return painted <= t.materials.length * SPARSE_PAINT;
+}
 
 /** How a tuft of the carpet stands against today's size, and a taller one. */
 export const CARPET = { wide: 0.7, high: 0.6 } as const;
