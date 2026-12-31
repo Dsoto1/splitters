@@ -209,6 +209,168 @@
       ]
     },
     {
+      "id": "kit.roof.vault_end_tower",
+      "displayName": "Vault End, round corner tower",
+      "category": "Industrial",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's gym, the owner, 30 December 2026: the square roof stood about a metre past the round corner tower's stone). The arched end bay of the Vault Bay with its corner on +x and -z cut to the facets of a round tower of 16 sides, 5 m across, whose middle stands 2.5 m in from both edges: sheet, boards, gable, fascia, window and sill cut together 3 cm inside the stone; a narrow dark metal flashing over and under the joint; an upright of the same metal in the front where the sill stops. Put it where a Vault Bay's arched end would stand. Collides as the bay does, less the corner the tower fills, and its end wall stops shots too. colour: the glass in deep red and purple; clear: pale glass."
+      },
+      "size": [
+        24.0,
+        4.0,
+        8.0
+      ],
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "vaultround",
+        "spring": 1.6,
+        "rise": 2.3,
+        "tie": 0.0,
+        "lamps": 4,
+        "drop": 0.9,
+        "ends": "back",
+        "rib": "arch",
+        "lunette": true,
+        "tower": {
+          "r": 2.499,
+          "sides": 16,
+          "inset": 2.5,
+          "side": 1
+        }
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 40
+        },
+        {
+          "distance": 110
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "colour",
+          "seed": 35200,
+          "look": {
+            "boards": "#dcb07a",
+            "planks": 3,
+            "steel": "#3c4045",
+            "shade": "#2c2f33",
+            "roof": "#55595e",
+            "gable": "#8a4a36",
+            "rib": "#8a5a30",
+            "glass": "#7c2335",
+            "glass2": "#4a2c7a",
+            "fascia": "#2a2c30",
+            "flashing": "#2a2c30"
+          }
+        },
+        {
+          "index": 1,
+          "name": "clear",
+          "seed": 35201,
+          "look": {
+            "boards": "#dcb07a",
+            "planks": 3,
+            "steel": "#3c4045",
+            "shade": "#2c2f33",
+            "roof": "#55595e",
+            "gable": "#8a4a36",
+            "rib": "#8a5a30",
+            "glass": "#bcd3dc",
+            "flashing": "#2a2c30"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.roof.vault_end_tower_mirrored",
+      "displayName": "Vault End, round corner tower (other side)",
+      "category": "Industrial",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: the Vault End with a round corner tower, the tower in the corner on -x and -z."
+      },
+      "size": [
+        24.0,
+        4.0,
+        8.0
+      ],
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "vaultround",
+        "spring": 1.6,
+        "rise": 2.3,
+        "tie": 0.0,
+        "lamps": 4,
+        "drop": 0.9,
+        "ends": "back",
+        "rib": "arch",
+        "lunette": true,
+        "tower": {
+          "r": 2.499,
+          "sides": 16,
+          "inset": 2.5,
+          "side": -1
+        }
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 40
+        },
+        {
+          "distance": 110
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "colour",
+          "seed": 35202,
+          "look": {
+            "boards": "#dcb07a",
+            "planks": 3,
+            "steel": "#3c4045",
+            "shade": "#2c2f33",
+            "roof": "#55595e",
+            "gable": "#8a4a36",
+            "rib": "#8a5a30",
+            "glass": "#7c2335",
+            "glass2": "#4a2c7a",
+            "fascia": "#2a2c30",
+            "flashing": "#2a2c30"
+          }
+        },
+        {
+          "index": 1,
+          "name": "clear",
+          "seed": 35203,
+          "look": {
+            "boards": "#dcb07a",
+            "planks": 3,
+            "steel": "#3c4045",
+            "shade": "#2c2f33",
+            "roof": "#55595e",
+            "gable": "#8a4a36",
+            "rib": "#8a5a30",
+            "glass": "#bcd3dc",
+            "flashing": "#2a2c30"
+          }
+        }
+      ]
+    },
+    {
       "id": "kit.roof.timber_bay",
       "displayName": "Timber Ceiling Bay",
       "category": "Gothic",

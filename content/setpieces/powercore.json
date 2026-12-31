@@ -24,6 +24,7 @@
         {"name":"gallery","kind":"spot","parts":[9,10,11,12]},
         {"name":"gallery_doors","kind":"doorPair","parts":[65,66]}
       ],
+      "options": [{ "name": "doorsOpen", "label": "Doors", "choices": [{ "value": "near", "label": "Open by themselves", "blurb": "As one walks up to them." }, { "value": "hand", "label": "By hand", "blurb": "Use opens them and shuts them again." }] }],
       "parts": [
         {"kind":"tile","tile":"core.room_tall","x":0,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:N":"open","0,0,0:S":"wall","0,0,0:E":"open","0,0,0:W":"wall","0,0,1:N":"open","0,0,1:S":"windows","0,0,1:E":"open","0,0,1:W":"windows"},"glass":{"0,0,1:S":{"role":"glass"},"0,0,1:W":{"role":"glass"}},"surfaces":{"floor":{"role":"floor"},"walls":{"role":"stone"},"solids":{"role":"metal"},"underside":{"role":"stone"},"trim":{"role":"trim"},"roof":{"role":"roof"}}},
         {"kind":"tile","tile":"core.room_tall","x":1,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:N":"open","0,0,0:S":"door","0,0,0:E":"open","0,0,0:W":"open","0,0,1:N":"open","0,0,1:S":"windows","0,0,1:E":"open","0,0,1:W":"open"},"glass":{"0,0,1:S":{"role":"glass"}},"surfaces":{"floor":{"role":"floor"},"walls":{"role":"stone"},"solids":{"role":"metal"},"underside":{"role":"stone"},"trim":{"role":"trim"},"roof":{"role":"roof"}}},

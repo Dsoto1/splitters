@@ -7,6 +7,34 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: open doors no longer end in a wall, a pew or a bookcase, and nobody gets stuck behind the basin in the gym's washroom.
+- St. Jasper's Military Academy: DeVarne Hall's four empty offices are furnished and can be entered: two clerks' desks, a store clerk, the dean and a counsellor. Their doors are shut at the start; open them by hand.
+- MapMaker: the Dorm door comes half-glazed, with frosted panes (finish Frosted glass); the Admin Bay's north office can start with its door shut.
+- St. Jasper's Military Academy: 54 doors to classrooms, offices and halls open and shut by hand; they stand open at the start. MapMaker: Classroom, Admin, Stair End Bays and the Barracks Centre have that as a choice.
+- St. Jasper's Military Academy: the front doors of the six houses and the Lantern Hall's red door open and shut by hand. MapMaker: the Dorm door comes in red too.
+- St. Jasper's Military Academy: every working door is opened and shut by hand, with Use; none opens by itself any more.
+- St. Jasper's Military Academy: birches, spruces and pines stand among the oaks and maples, the parade field is short open grass, and ferns and taller grass grow under trees and along walls.
+- St. Jasper's Military Academy: the three stone tiers by the fountain curve round it, and the gym's roof ends cleanly at the corner tower.
+- St. Jasper's Military Academy: a brick path, a stone landing, a second handrail and a street lantern join the Lantern Hall's gabled door to the brick walk.
+- St. Jasper's Military Academy: Harlan Pryce's entrance is framed by low stepped walls and two piers with lanterns; the pier that hung in the air stands on the ground.
+- St. Jasper's Military Academy: the memorials stand together on the central green, the bronze eagle has a stone pad by the library's walk, and low stone seats with ways between them edge the parade field where thick walls stood.
+- St. Jasper's Military Academy: the dormitories' shut rooms have solid stone walls outside, where bulletproof windows showed rooms nobody can enter. MapMaker: the Dorm Bay with two rooms shut has that as a choice, Solid wall beside Window.
+- St. Jasper's Military Academy: the officer's flat in Aldergrove Hall has its own front door upstairs, dark oak with a brass knob and a name plate. It is shut at the start; open it by hand.
+- MapMaker: a set piece whose stone or other choice can't be kept as loose parts says so in the inspector before you explode or save it.
+- Grand Marquee: the auditorium's six doors match the front, maroon with brass bars. The film still seals them.
+- Dead Reel: maroon glazed doors with brass bars in the lobby, the auditorium and the booth. They open when they did.
+- Hollowmere Manor: the great hall, the secret passage and the crypt have iron-bound oak doors. They seal and open as before.
+- Serene City: the warden's office has glazed swing doors, opened by hand.
+- Grand Marquee: maroon glazed front doors with brass bars, opened by hand.
+- Flatpack Depot: the entrance, exits, staff and yard doors are glazed swing doors, opened by hand.
+- Glasswork Office: six glazed swing doors with push bars, opened by hand, where sliding steel doors stood.
+- Maple Court: the houses have painted double doors and the liquor store glazed ones, opened and shut by hand, where sliding steel doors stood.
+- Dustwater: the saloon doors are opened and shut by hand.
+- Sandfall Colosseum: the sixteen oak street doors are opened and shut by hand.
+- MapMaker: the Gym Front's roof can end at its round corner tower, with a dark metal flashing, where its corner stuck out past the stone. The roof end is also a piece by itself, for either side.
+- MapMaker: a new door is opened and shut by hand, with Use; one that opens by itself is the Sensor door in a doorway's Kind list. Pieces with doors have a choice for it. Doors on maps you have made stay as they are.
+- MapMaker: stone seating in curved sections that join round one centre, a Fountain Corner whose three tiers bend round its fountain, and a town fountain with round seating placed as one.
+- Menus: Story opens sooner once you have unlocked much, and going back to Home again and again no longer fills memory.
 - Characters: Historical is now Icons of History (the 20 real people, oldest first) and Warriors of Time (24); every section says how many you have unlocked, with Unlocked only, Recently unlocked and Random favourite, and Billy and Suzy FunFun lead to each other.
 - Match Setup: Deathmatch and Elimination each offer Free-for-All and Teams on one line, and changing the layout keeps you in the same game. Last Man Standing is now listed as Elimination, Free-for-All.
 - St. Jasper's Military Academy: at Aldergrove Hall's north arch the deep slot beside the stair is closed by a wall, and the pale stones of the arch sit without gaps.
@@ -16,6 +44,9 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: Harlan Pryce's centre stair turns left at a landing on both climbs, so the entrance's arch is free and the seats stand under the upper flight. MapMaker: the Barracks Centre has that as a choice, and the Side Stair comes turning left too.
 - The Battle Axe is an axe only: its trigger swings it, as hard as before (85 damage and a shove). The gun in its haft, its shells and its reload are gone, for bots too. The Blunderbuss stays a weapon of its own.
 - The Battle Axe is held and swung in both hands, fists closed round the haft, in your own view and on other players: back over the shoulder, then chopped down ahead.
+- One of each character at a time: no two players or bots in a match play the same character, outfits included, in every mode. A player's pick comes before a bot's, the bots written into a map included, and between two players the first in the match keeps it.
+- Roulette Bodies: bots have general names, as in Roulette, instead of keeping the name of the first character they played.
+- Short-armed characters (Axolotl, Croakley, Octobuddy, Space Marine) keep the support hand off a bare Assault Rifle's magazine in full-body view, and the Axolotl's fist closes on the Submachine Gun's front grip instead of beside it.
 - Hosting a match with a big crowd sends less: the copies of the match that one friend keeps, to carry it on if you leave, take less than half the data they did.
 - MapMaker: five pieces for a manor. A wall bookcase as high as a storey, a ladder to lean on it, a great chandelier whose candles glow at night, a longcase clock, and long curtains tied back.
 - The support hand closes round a Foregrip, Titan Grip or Angled Grip, and round the front grip that the Submachine Gun, Rocket Launcher, Swarm Launcher and Flak Cannon have of their own, instead of cupping the gun behind them. On a bare Assault Rifle it holds the handguard clear of the magazine.

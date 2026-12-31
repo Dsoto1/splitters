@@ -31,6 +31,6 @@ Low: [day](day-low.jpg), [19:00](dusk-low.jpg), [inside](inside-low.jpg).
 
   [Sheet, High](shade-high.jpg), [sheet, Low](shade-low.jpg): rubble, before (marked "today"), now (marked "new").
 - On Low the bands stand out less from this stone than from rubble, as the trial showed.
-- Not measured again: draws and triangles. The trial had them equal to the last one; since then only the inner parts of the tower's walls are new.
+- **Draws** of the stone's own material (5 places round the hall, 8 ways each, the map's other changes equal): High, the least of five frames differs by -1 to +1 and once by 6 in 40 views; median 219 before, 220 now. Low 185 and 185. The map now draws two limestones, since 43 blocks elsewhere are in Dressed Limestone.
 
 Test: `packages/shared/test/facadeStone.test.ts`. Pictures at 15:00 and 19:00, 960 x 540 each.

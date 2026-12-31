@@ -1,0 +1,8 @@
+[
+  {"op": "set", "id": "door_stalls_west", "door": {"kind": "gym", "parts": {"finish": "maroon", "metal": "brass"}}, "what": "The auditorium's six doors: as the front doors, maroon with brass bars; the film's rules that shut and open them, and that they open by themselves, stay"},
+  {"op": "set", "id": "door_aisle_west", "door": {"kind": "gym", "parts": {"finish": "maroon", "metal": "brass"}}},
+  {"op": "set", "id": "door_pit_west", "door": {"kind": "gym", "parts": {"finish": "maroon", "metal": "brass", "into": "back"}}},
+  {"op": "set", "id": "door_stalls_east", "door": {"kind": "gym", "parts": {"finish": "maroon", "metal": "brass"}}},
+  {"op": "set", "id": "door_aisle_east", "door": {"kind": "gym", "parts": {"finish": "maroon", "metal": "brass"}}},
+  {"op": "set", "id": "door_pit_east", "door": {"kind": "gym", "parts": {"finish": "maroon", "metal": "brass", "into": "front"}}}
+]
