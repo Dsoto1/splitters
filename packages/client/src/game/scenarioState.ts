@@ -269,6 +269,11 @@ export class ScenarioState {
     return this.doorWay.get(i) ?? (this.entities.get(i)?.[0] ?? 0) > 50;
   }
 
+  /** Whether door `i` was told to shut and still stands open, for somebody in its doorway: Use then calls the shutting off. */
+  doorWaits(i: number): boolean {
+    return this.toShut.has(i);
+  }
+
   state(i: number): readonly [number, number] | undefined {
     return this.entities.get(i);
   }

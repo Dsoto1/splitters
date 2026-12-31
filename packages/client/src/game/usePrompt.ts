@@ -107,7 +107,8 @@ export function usePrompt(w: UseWorld, p: UsePlayer): UsePromptLine {
   if (e?.kind === 'door') {
     const locked = sc.state(target!)?.[1] ?? 0;
     // (What Use will do: by the way it was set going, not how far it got.)
-    return line(locked ? 'Locked' : sc.doorOpens(target!) ? 'Close' : 'Open', locked === 1);
+    // (Told to shut and held open by somebody in it: Use lets it stay.)
+    return line(locked ? 'Locked' : sc.doorOpens(target!) ? 'Close' : sc.doorWaits(target!) ? 'Keep open' : 'Open', locked === 1);
   }
   return line(null);
 }

@@ -37,6 +37,60 @@
       ]
     },
     {
+      "id": "kit.manor.balustrade_2m",
+      "displayName": "Wooden Balustrade, 2 m",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {"1": "First version (31 December 2026): the Wooden Balustrade, 2 m long; same profile, half posts and woods, so any two lengths share a post."},
+      "size": [2, 1, 0.2],
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {"kind": "balustrade", "post": 0.24, "pitch": 0.235, "turn": 0.09},
+      "lods": [{"distance": 0}, {"distance": 9}, {"distance": 22}],
+      "variants": [
+        {"index": 0, "name": "walnut", "seed": 88091, "look": {"wood": "#8a5232"}},
+        {"index": 1, "name": "oak", "seed": 88092, "look": {"wood": "#9a6a3e"}},
+        {"index": 2, "name": "white", "seed": 88093, "look": {"wood": "#e4dfd2"}},
+        {"index": 3, "name": "dark", "seed": 88094, "look": {"wood": "#3a2216"}}
+      ]
+    },
+    {
+      "id": "kit.manor.balustrade_1m",
+      "displayName": "Wooden Balustrade, 1 m",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {"1": "First version (31 December 2026): the Wooden Balustrade, 1 m long; same profile, half posts and woods, so any two lengths share a post."},
+      "size": [1, 1, 0.2],
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {"kind": "balustrade", "post": 0.24, "pitch": 0.235, "turn": 0.09},
+      "lods": [{"distance": 0}, {"distance": 9}, {"distance": 22}],
+      "variants": [
+        {"index": 0, "name": "walnut", "seed": 88095, "look": {"wood": "#8a5232"}},
+        {"index": 1, "name": "oak", "seed": 88096, "look": {"wood": "#9a6a3e"}},
+        {"index": 2, "name": "white", "seed": 88097, "look": {"wood": "#e4dfd2"}},
+        {"index": 3, "name": "dark", "seed": 88098, "look": {"wood": "#3a2216"}}
+      ]
+    },
+    {
+      "id": "kit.manor.balustrade_post",
+      "displayName": "Balustrade Post",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {"1": "First version (31 December 2026): a whole newel post for the Wooden Balustrade. Its middle goes on the end of a length and it takes the half post into itself, at a free end, a corner or a junction. Collides as its box."},
+      "size": [0.32, 1.1, 0.32],
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {"kind": "balustradepost"},
+      "lods": [{"distance": 0}, {"distance": 9}, {"distance": 22}],
+      "variants": [
+        {"index": 0, "name": "walnut", "seed": 88101, "look": {"wood": "#8a5232"}},
+        {"index": 1, "name": "oak", "seed": 88102, "look": {"wood": "#9a6a3e"}},
+        {"index": 2, "name": "white", "seed": 88103, "look": {"wood": "#e4dfd2"}},
+        {"index": 3, "name": "dark", "seed": 88104, "look": {"wood": "#3a2216"}}
+      ]
+    },
+    {
       "id": "kit.manor.bookwall",
       "displayName": "Wall Bookcase, Storey High",
       "category": "Furniture",

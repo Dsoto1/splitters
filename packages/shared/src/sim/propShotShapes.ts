@@ -1,6 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { MapDocument, MapEntity } from '../map/schema.ts';
-import { getProp } from '../content/props.ts';
+import { CORE_PROPS, getProp } from '../content/props.ts';
 import { isEnvModel } from '../content/environment.ts';
 import { kitModelFile } from '../content/kitProps.ts';
 
@@ -9,7 +9,7 @@ import { kitModelFile } from '../content/kitProps.ts';
  * numbers: docs/perf/2026-12-04-prop-trimesh-check.md and docs/perf/2026-12-04-prop-shot-shapes.md).
  *
  * A solid prop still collides as its boxes (movement, the navmesh, sight lines). For shots only, PhysicsWorld tests a
- * prop box the ray strikes against the triangles the prop is drawn with: the ray is moved into the placement's own
+ * prop box the ray strikes against the triangles the prop is drawn with (its open flame left out: `flameMaterials`): the ray is moved into the placement's own
  * frame (its position, yaw and scale undone) and cast at its model's one trimesh, made here once per model for the
  * map (level of detail 0, query-only, in a Rapier world of its own that never steps). A ray that goes through the box
  * but misses the triangles goes on to whatever is behind it.
@@ -46,13 +46,23 @@ export function propShotFiles(map: MapDocument): string[] {
   return [...out].sort();
 }
 
+let flamesByFile: Map<string, readonly string[]> | null = null;
+/**
+ * The materials of a model that are its open flame (the catalogue's `flame.hide`): a shot flies through a flame and
+ * stops only on what is solid, so both readers of the triangles (glbShotMesh here, the page's game/propShotModels.ts)
+ * leave these out. Empty for every model without a flame of its own.
+ */
+export const flameMaterials = (file: string): readonly string[] =>
+  (flamesByFile ??= new Map(CORE_PROPS.filter((p) => p.flame?.hide?.length).map((p) => [p.file, p.flame!.hide!]))).get(file) ?? [];
+
 const COMPONENTS: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 
 interface Gltf {
   scene?: number;
   scenes?: { nodes?: number[] }[];
   nodes?: { children?: number[]; mesh?: number; matrix?: number[]; translation?: number[]; rotation?: number[]; scale?: number[]; extras?: { lod?: number } }[];
-  meshes?: { primitives: { attributes: Record<string, number>; indices?: number; mode?: number }[]; extras?: { lod?: number } }[];
+  meshes?: { primitives: { attributes: Record<string, number>; indices?: number; mode?: number; material?: number }[]; extras?: { lod?: number } }[];
+  materials?: { name?: string }[];
   accessors?: { bufferView?: number; byteOffset?: number; componentType: number; normalized?: boolean; count: number; type: string }[];
   bufferViews?: { buffer: number; byteOffset?: number; byteLength: number; byteStride?: number }[];
 }
@@ -114,9 +124,9 @@ function nodeMatrix(n: NonNullable<Gltf['nodes']>[number]): Mat {
  * applied (quantized positions included), the lighter levels left out (nodes or meshes with `extras.lod` 1 or more,
  * and everything under them, as client content/models.ts takeLods), and x mirrored, as Babylon's import into its
  * left-handed space draws every glTF (tools/content/prepare-props.mjs mirrors the collision boxes the same way).
- * Null when the file is not a GLB or has no triangles.
+ * `without`: material names to leave out (`flameMaterials`). Null when the file is not a GLB or has no triangles.
  */
-export function glbShotMesh(bytes: Uint8Array): ShotMesh | null {
+export function glbShotMesh(bytes: Uint8Array, without: readonly string[] = []): ShotMesh | null {
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (bytes.byteLength < 20 || dv.getUint32(0, true) !== 0x46546c67) return null;
   let json: Gltf | null = null;
@@ -140,6 +150,7 @@ export function glbShotMesh(bytes: Uint8Array): ShotMesh | null {
     if (mesh && !((mesh.extras?.lod ?? 0) > 0)) {
       for (const p of mesh.primitives) {
         if ((p.mode ?? 4) !== 4 || p.attributes.POSITION === undefined) continue;
+        if (without.length && p.material !== undefined && without.includes(g.materials?.[p.material]?.name ?? '')) continue;
         const pos = readAccessor(g, bin!, p.attributes.POSITION);
         const first = positions.length / 3;
         for (let i = 0; i < pos.length; i += 3) {
@@ -179,7 +190,7 @@ export class PropShotShapes {
       let mesh: ShotMesh | null = null;
       try {
         const got = read(f);
-        mesh = !got ? null : got instanceof Uint8Array ? glbShotMesh(got) : got;
+        mesh = !got ? null : got instanceof Uint8Array ? glbShotMesh(got, flameMaterials(f)) : got;
       } catch {
         mesh = null;
       }
