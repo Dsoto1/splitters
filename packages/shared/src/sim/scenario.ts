@@ -1381,15 +1381,32 @@ export class Scenario {
       if (!d.e.auto && !moved.has(d.e.id)) this.byHand.add(d.i);
       if (d.e.locked || d.e.team || locks.has(d.e.id) || !(d.e.auto || this.byHand.has(d.i))) this.shutters.push(d);
     }
-  }
-
-  /** Doors by hand that stand shut (or are shutting) and `team` may open, for bots with one on their way: the door's plane and where a hand goes. Undefined: none. */
-  handDoors(team: string | null = null): { door: Aabb; at: Vec3 }[] | undefined {
-    let out: { door: Aabb; at: Vec3 }[] | undefined;
+    // Each door by hand in every square its reach touches, in the doors' own order.
+    this.handSquares.clear();
     for (const i of this.byHand) {
       const d = this.doors.get(i)!;
-      if (d.target === 1 || d.locked || !teamAllows(d.e.team, team)) continue;
-      (out ??= []).push({ door: this.doorPlane(d), at: doorHand(d.e) });
+      const door = { d, door: this.doorPlane(d), at: doorHand(d.e) };
+      const [x0, x1, z0, z1] = [door.at.x - HAND_DOOR_NEAR, door.at.x + HAND_DOOR_NEAR, door.at.z - HAND_DOOR_NEAR, door.at.z + HAND_DOOR_NEAR].map((v) => Math.floor(v / HAND_SQUARE)) as [number, number, number, number];
+      for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
+        const key = handSquare(x, z);
+        const there = this.handSquares.get(key);
+        if (there) there.push(door);
+        else this.handSquares.set(key, [door]);
+      }
+    }
+  }
+  /** The doors by hand by square of the map (handSquare), worked out once: where a door stands never changes, only whether it is shut. */
+  private readonly handSquares = new Map<number, { d: DoorRt; door: Aabb; at: Vec3 }[]>();
+
+  /**
+   * Doors by hand that stand shut (or are shutting), that `team` may open and that have their hand within HAND_DOOR_NEAR of `pos`
+   * over the ground (and a few further off), for a bot with one on its way: the door's plane and where a hand goes. Undefined: none.
+   */
+  handDoors(team: string | null, pos: Vec3): { door: Aabb; at: Vec3 }[] | undefined {
+    let out: { door: Aabb; at: Vec3 }[] | undefined;
+    for (const h of this.handSquares.get(handSquare(Math.floor(pos.x / HAND_SQUARE), Math.floor(pos.z / HAND_SQUARE))) ?? []) {
+      if (h.d.target === 1 || h.d.locked || !teamAllows(h.d.e.team, team)) continue;
+      (out ??= []).push(h);
     }
     return out;
   }
@@ -1717,6 +1734,11 @@ export function pickUsable(map: MapDocument, eye: Vec3, yaw: number, pitch: numb
   return best;
 }
 
+/** A bot is told of the doors by hand this near it (m): as far as it looks for one (bots/brain.ts HAND_AHEAD + 2; handDoorSquares.test.ts). */
+export const HAND_DOOR_NEAR = 5;
+/** The squares doors by hand are kept in (m). */
+const HAND_SQUARE = 8;
+const handSquare = (x: number, z: number): number => (x + 32768) * 65536 + (z + 32768);
 /** Where a hand goes to a door: its middle, at eye height. */
 const doorHand = (e: DoorEntity): Vec3 => ({ ...entityPos(e), y: e.position[1] + Math.min(PLAYER.eyeHeight, 1.5) });
 

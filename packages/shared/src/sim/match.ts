@@ -3561,8 +3561,6 @@ export class Match {
     const shutFor = (team: string | null) => shutBy.get(team) ?? shutBy.set(team, this.scenario.openingsShut(team)).get(team)!;
     const buttonsBy = new Map<string | null, ReturnType<Scenario['doorButtons']>>();
     const doorButtonsFor = (team: string | null) => buttonsBy.get(team) ?? buttonsBy.set(team, this.scenario.doorButtons(team)).get(team)!;
-    const handBy = new Map<string | null, ReturnType<Scenario['handDoors']>>();
-    const handDoorsFor = (team: string | null) => (handBy.has(team) ? handBy.get(team) : handBy.set(team, this.scenario.handDoors(team)).get(team));
     const lifts = this.scenario.liftViews();
     const portals = this.scenario.portalViews();
     const hazards = [
@@ -3702,7 +3700,7 @@ export class Match {
         ice: iceAndBarrels.length ? iceAndBarrels : undefined,
         shut: shutFor(c.faction),
         doorButtons: doorButtonsFor(c.faction),
-        handDoors: handDoorsFor(c.faction),
+        handDoors: this.scenario.handDoors(c.faction, views.get(c.slot)!.pos),
         lifts: lifts.length ? lifts : undefined,
         portals: portals.length ? portals : undefined,
         ziplines: this.zipRides.length ? this.zipRides.map((r) => ({ start: r.start, end: r.end, on: teamAllows(r.team, c.faction) })) : undefined,
