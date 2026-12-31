@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -6,13 +7,13 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import '@babylonjs/core/Meshes/instancedMesh';
-import { CORE_PROPS, type PropEntity, type Vec3 } from '@tiletrigger/shared';
+import { CORE_PROPS, glbShotMesh, type PropEntity, type Vec3 } from '@tiletrigger/shared';
 import type { ModelLibrary } from '../src/content/models.ts';
 import { PropBatches } from '../src/game/propBatches.ts';
 import { createPropNode } from '../src/game/propVisuals.ts';
 import type { LastingFx, LastingPlace } from '../src/game/lastingFx.ts';
 import { lastingFx } from '../src/game/fxMap.ts';
-import { PropFlames } from '../src/game/propFlames.ts';
+import { PropFlames, flameMaterial } from '../src/game/propFlames.ts';
 
 const engines: NullEngine[] = [];
 afterEach(() => {
@@ -109,6 +110,32 @@ describe('fire props (propFlames.ts)', () => {
       expect(Math.abs(f.at[0]), p.id).toBeLessThanOrEqual(p.size[0] / 2 + 0.01);
       expect(Math.abs(f.at[2]), p.id).toBeLessThanOrEqual(p.size[2] / 2 + 0.01);
     }
+  });
+
+  it('the burn barrel and the burning wreck carry a still flame for where no moving one is drawn, and keep their size', () => {
+    // (Low draws no flame effects, and these two had nothing of their own there.)
+    const gltf = (file: string) => {
+      const b = readFileSync(new URL(`../public/${file}`, import.meta.url));
+      return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { materials: { name: string; doubleSided?: boolean; extensions?: Record<string, unknown> }[]; meshes: { primitives: { material: number; attributes: Record<string, number> }[] }[] };
+    };
+    for (const [id, size] of [['prop.burn_barrel', [0.571, 0.95, 0.557]], ['prop.landing_craft_wreck_burning', [5.9, 3.89, 10.006]]] as const) {
+      const p = CORE_PROPS.find((q) => q.id === id)!;
+      expect(p.size, id).toEqual(size);
+      expect(p.collision, id).toEqual(size);
+      expect(p.flame!.hide, id).toEqual(['still_fire']);
+      // One draw, its colours in its corners, no light of the map's on it: the same day and night, and nothing to pulse.
+      const g = gltf(p.file);
+      const parts = g.meshes.flatMap((m) => m.primitives).filter((q) => flameMaterial(g.materials[q.material]!.name, p.flame!.hide!));
+      expect(parts, id).toHaveLength(1);
+      expect(parts[0]!.attributes.COLOR_0, id).toBeDefined();
+      expect(g.materials[parts[0]!.material]!.extensions, id).toHaveProperty('KHR_materials_unlit');
+    }
+    // The wreck that doesn't burn has none.
+    expect(gltf('props/landing_craft_wreck.glb').materials.some((m) => m.name === 'still_fire')).toBe(false);
+    // The barrel's stands over its rim, out of its box.
+    const top = Math.max(...glbShotMesh(new Uint8Array(readFileSync(new URL('../public/props/burn_barrel.glb', import.meta.url))))!.positions.filter((_, i) => i % 3 === 1));
+    expect(top).toBeGreaterThan(1.2);
+    expect(top).toBeLessThan(1.45);
   });
 
   it('a torch merged with the props round it still gives up its painted flame, alone, while the flame effect burns there', async () => {
