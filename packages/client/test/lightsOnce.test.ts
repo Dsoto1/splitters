@@ -9,7 +9,10 @@ describe("a light's numbers once a pass", () => {
   let scene: { getEngine: () => unknown; getRenderId: () => number; activeCamera: object };
   let handed: string[];
   const shadowMap = { map: 1 };
-  const shader = (name: string, places: Record<string, number>) => ({ name, _samplers: places });
+  const shader = (name: string, places: Record<string, number>) => {
+    const it = { name, _samplers: places, program: {}, getPipelineContext: () => it.program };
+    return it;
+  };
   const lamp = (name: string, useUbo = false) => ({ name, _uniformBuffer: { useUbo } });
   let bind: (light: object, index: number, effect: { name: string; _samplers: Record<string, number> }, specular?: boolean, shadows?: boolean) => void;
 
@@ -52,6 +55,15 @@ describe("a light's numbers once a pass", () => {
     expect(lying[3]).toBe(shadowMap);
     // (A texture somewhere else is none of its business.)
     lying[2] = { skin: 1 };
+    bind(sun, 0, wall);
+    expect(handed).toHaveLength(2);
+  });
+
+  it('hands over again to a program built anew', () => {
+    const sun = lamp('sun');
+    const wall = shader('wall', { shadowTexture0: 3 });
+    bind(sun, 0, wall);
+    wall.program = {};
     bind(sun, 0, wall);
     expect(handed).toHaveLength(2);
   });

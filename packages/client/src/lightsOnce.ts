@@ -48,8 +48,10 @@ export function handedOnce(bind: Bind): Bind {
     lightsAsked.all++;
     const engine = scene.getEngine() as unknown as EngineInsides;
     const lying = engine._boundTexturesCache;
-    let slots = given.get(effect);
-    if (!slots) given.set(effect, (slots = []));
+    // (By its compiled program: one built anew after a lost graphics context knows nothing yet.)
+    const program = effect.getPipelineContext() ?? effect;
+    let slots = given.get(program);
+    if (!slots) given.set(program, (slots = []));
     const had = slots[index];
     const render = scene.getRenderId();
     const pass = engine.currentRenderPassId;
