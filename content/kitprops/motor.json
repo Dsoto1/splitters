@@ -162,7 +162,7 @@
       "notes": {
         "1": "First version: plated sides with a rubbing strake, a planked well with ribs and benches, the engine's housing and the wheel at the back, the ramp down on its chains, a winch over it. It collides as the bought Beached LCVP did."
       },
-      "size": [3.28, 2.2, 10.71],
+      "size": [3.279, 2.2, 10.709],
       "surface": "metal",
       "detail": "painted_metal",
       "generator": {
@@ -325,7 +325,7 @@
       "notes": {
         "1": "First version: tracks of ridged shoes round their rollers, a house with a glass cab, a boom of three box sections with a ram under it, a head with its sheaves and the hook on its ropes. It collides as the bought crane did."
       },
-      "size": [3.41, 10, 8.567],
+      "size": [3.409, 10, 8.567],
       "surface": "metal_as_concrete",
       "detail": "painted_metal",
       "generator": {
