@@ -121,12 +121,12 @@ it('back from Characters or the Armory it is on the card that opened them; come 
   try {
     page.activeElement = null;
     front.go('play');
-    expect(page.activeElement?.id).not.toBe('setup-character');
+    expect((page.activeElement as El | null)?.id).not.toBe('setup-character');
     for (const screen of ['characters', 'armory']) {
       page.activeElement = null;
       Object.assign(front, { screen });
       front.go('play');
-      expect(page.activeElement?.id).toBe('setup-character');
+      expect((page.activeElement as El | null)?.id).toBe('setup-character');
     }
   } finally {
     page.getElementById = was;
