@@ -14,6 +14,8 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { ZONE_KINDS, type ZoneSnapshot } from '@tiletrigger/shared';
 import { GodotVfx } from '../src/game/godotVfx.ts';
 import { ImpactVisuals, VEHICLE_SMOKE } from '../src/game/impactVisuals.ts';
+import { PatchFires } from '../src/game/patchFire.ts';
+import type { Splats } from '../src/game/splatDecals.ts';
 import { ZoneVisuals } from '../src/game/arsenalVisuals.ts';
 import { type BlendState, hidesShading, isHidingShading, registerCombineShader, shadesPictureOf } from '../src/game/shadingVeil.ts';
 
@@ -69,7 +71,7 @@ function world(): { engine: NullEngine; scene: Scene; camera: FreeCamera } {
 const markedIn = (scene: Scene): string[] => scene.materials.filter((m) => isHidingShading(m)).map((m) => m.name);
 
 describe('what hides the corner shading behind it (SMOKE-SEE-THROUGH)', () => {
-  it("of the pack effects, only the smoke column's and the poison cloud's: no fire, no blast", () => {
+  it("of the pack effects, the smoke column's, the poison cloud's and every fire's: no blast", () => {
     const played: string[] = [];
     const effects = new Set<string>();
     for (const [key, p] of picks) {
@@ -81,7 +83,16 @@ describe('what hides the corner shading behind it (SMOKE-SEE-THROUGH)', () => {
     }
     // (Every kind of blast and fire was really made.)
     expect(played).toEqual(expect.arrayContaining(['explosion_fx/vfx_ground_explosion_04', 'explosion_fx/vfx_nuke_explosion_01', 'fire_vfx/fire_09', 'fire_vfx/fire_05', 'flame_fx/vfx_basic_bonfire', 'smoke_fx/smoke_thin_vfx_01', 'poison_fx/poison_cloud_vfx_01']));
-    expect([...effects].sort()).toEqual(['poison_fx/poison_cloud_vfx_01', 'smoke_fx/smoke_thin_vfx_01']);
+    const fires = played.filter((k) => /^(fire_vfx|flame_fx)\//.test(k));
+    expect(fires.length).toBeGreaterThan(5);
+    expect(played).toContain('status_fx/vfx_status_flame');
+    expect([...effects].sort()).toEqual([...fires, 'poison_fx/poison_cloud_vfx_01', 'smoke_fx/smoke_thin_vfx_01', 'status_fx/vfx_status_flame'].sort());
+  });
+
+  it('burning patches: every card of theirs', () => {
+    const { scene } = world();
+    (new PatchFires(scene, { burn: () => {} } as unknown as Splats) as unknown as { makeCards(): void }).makeCards();
+    expect(markedIn(scene).sort()).toEqual(['patchCoreMat', 'patchEmberMat', 'patchFlameMat', 'patchSmokeMat']);
   });
 
   it("of the ground hazards, the smoke grenade's cloud and the toxic cloud", () => {
