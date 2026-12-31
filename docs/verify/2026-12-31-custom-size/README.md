@@ -8,7 +8,7 @@
 - **MapMaker's Play Test ▾** (`play-test.jpg`). The same two. Recommended is what a test always was: the map's saved teams, or you and the bots picked. Custom size counts per team, or everyone in a mode without teams, up to what the device runs (64, a phone 16), and warns with Match Setup's own words. After one test it is Recommended again.
 - Not changed: saved maps, a map's own size, Quick Play, modes, the device's limits. Nothing new in the map file.
 
-**Tried in a browser:** mouse, touch at two phone sizes, a pretend controller in Match Setup (it reaches both buttons and the counts). On Iron Maw (saved 16v16) a test at 24 per team had 48 players, one at 5 had 10, the next one 32 again, and the map was the same to the letter. Not tried: a real phone or controller, a controller in MapMaker (it has none), hosting online at a size of one's own.
+**Tried in a browser:** mouse, touch at two phone sizes, a pretend controller in Match Setup (it reaches both buttons and the counts). On Iron Maw (saved 16v16) a test at 24 per team had 48 players, one at 5 had 10, the next one 32 again, and the map was the same to the letter. Not tried: a real phone or controller, a controller on the Play Test menu (MapMaker's top bar can't be reached with one; only its New map window takes one; keys and touch do), hosting online at a size of one's own.
 
 **To know:** Recommended in a Play Test isn't held to a phone's 16, as before: a map saved at 16v16 starts 32 there.
 
