@@ -78,6 +78,25 @@ make one: a server's (`propShotShapes.ts`) and the page's (`propShotModels.ts`),
 - Movement, sight lines and the bots' paths go by the boxes, which are untouched.
 - An earlier figure for the barrel, 1.48 %, was for shots into a square of 60 cm round the flame, not at the flame itself.
 
+### Fired in the running game (`shots.jpg`)
+
+The built page on Low, the match in its own worker, from 8 m with a wall 6 m behind; "now" is the round 4204924aca, "today" main
+573d828936. Where the match and the page put the marks:
+
+| 10 rounds each | Rifle, today | Rifle, now | Pistol, today | Pistol, now |
+|---|---|---|---|---|
+| Fire bowl's flame | 7 leave a mark in the flame, all 10 reach the wall | **10 on the wall only** | 10 stopped in the flame | **10 on the wall** |
+| Torch stand's flame | 10 mark the flame, 1 stops there | **10 on the wall only** | 10 stopped in the flame | **10 on the wall** |
+| Barrel's flame | 10 on the wall (main has no flame there) | 10 on the wall | not fired | not fired |
+| The bowl itself | 5 stop in it, 5 on the wall | the same | 10 stop | 10 stop |
+| The torch's holder | 10 mark it, 5 go on to the wall | 10 mark it, 10 go on to the wall | 6 of 6 stop | 6 of 6 stop |
+| The barrel itself | 10 stop | 9 stop, all that were fired | not fired | not fired |
+
+A rifle round goes through thin things and loses force on the way, so it left its mark in a flame and flew on; a pistol round stopped
+there. The torch's holder lets a rifle round out behind it more often now, as the flame no longer lies in its way. The middle of the
+barrel's flame stands above its box, so shots there passed before this change too. No guest online was tried: a guest's page reads
+the shapes with the same code as this one.
+
 ## Checks
 
 - 186 tests in 8 files (props, shot shapes, atlas, surfaces, wedges) and the type check pass. One new test in `propFlames.test.ts`.
