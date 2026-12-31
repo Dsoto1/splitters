@@ -28,6 +28,11 @@ export interface ZombieHost {
   cleared?(wave: number): void;
   /** Where a living zombie is; null once it is down. */
   zombieAt(id: number): Vec3 | null;
+  /**
+   * Is it in a fight (a soldier who fired a moment ago)? It trades shots from cover and comes no nearer, but it isn't
+   * lost. Zombies have to come close: never.
+   */
+  fighting?(id: number): boolean;
   /** Take one that got lost off the field, with no kill for anybody. */
   takeAway(id: number): void;
   /** Bring a fallen player back. */
@@ -48,8 +53,9 @@ const SPAWN_REACH = 70;
 /** Further up or down than this, a player isn't on their floor: near is no longer with them. */
 const SAME_FLOOR = 2.5;
 /**
- * One that comes no nearer to anybody for this long, out of everybody's sight and further than SPAWN_CLEAR (or a floor
- * up or down), is lost (stuck, or on ground it can't leave): it rises again elsewhere, so a wave can always be beaten.
+ * One that comes no nearer to anybody for this long and isn't in a fight (soldiers: ZombieHost.fighting), out of
+ * everybody's sight and further than SPAWN_CLEAR (or a floor up or down), is lost (stuck, or on ground it can't leave):
+ * it rises again elsewhere, so a wave can always be beaten.
  */
 export const ZOMBIE_LOST_SECONDS = 30;
 /** After a change of host in a wave, the first of those left rises this much later (s): everyone has time to reconnect. */
@@ -202,7 +208,7 @@ export class ZombieSurvival {
       const at = this.host.zombieAt(id)!;
       const near = nearest(players, at);
       const by = players.some((p) => horizontalDistance(p.pos, at) < SPAWN_CLEAR && Math.abs(p.pos.y - at.y) < SAME_FLOOR);
-      if (near < z.near - 1 || by) Object.assign(z, { near: Math.min(z.near, near), since: tick });
+      if (near < z.near - 1 || by || this.host.fighting?.(id)) Object.assign(z, { near: Math.min(z.near, near), since: tick });
       if (tick - z.since < ZOMBIE_LOST_SECONDS * TICK_RATE) continue;
       if (this.inSight(players, at)) Object.assign(z, { near, since: tick });
       else {

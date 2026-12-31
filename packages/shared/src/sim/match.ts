@@ -1032,6 +1032,8 @@ function* carriedDefs(c: { weapons: Map<number, { def: WeaponDefinition }> }): I
 
 /** How long a page's word on its hands holds (it says one every second: sim/inputs.ts `sp`); after that the view counts. */
 const HAND_SAID_TICKS = 5 * TICK_RATE;
+/** A wave's soldier that fired this lately is in a fight, not lost (ZombieHost.fighting). */
+const SOLDIER_FIGHT_TICKS = 5 * TICK_RATE;
 
 export class Match {
   readonly geometry: WorldBox[];
@@ -1723,6 +1725,10 @@ export class Match {
           return id;
         },
         zombieAt: (id) => this.waveNpcAt(id),
+        fighting: (id) => {
+          const c = this.npcs.get(id);
+          return !!c && this.waveSoldier(c) && match.tick - (this.lastShot.get(id) ?? -Infinity) < SOLDIER_FIGHT_TICKS;
+        },
         takeAway: (id) => this.removeNpc(id),
         revive: (slot) => {
           const c = this.slots[slot];
@@ -3666,9 +3672,9 @@ export class Match {
       const aware = this.mode && !c.npc ? this.mode.botAwareness(c) : Infinity;
       const npc = c.npc;
       // Dormant NPCs (no enemy within earshot of the squad's area) skip thinking entirely.
-      // Zombies always know where the living are.
+      // Zombies always know where the living are, and a wave's soldiers come for them from wherever they rose.
       const shambler = npc?.role === 'zombie';
-      if (npc && !shambler && c.alive && !c.bot.lastSeen && !this.encounters.roaming(c.slot) && !hostiles.some((o) => horizontalDistance(o.move.pos, c.move.pos) < 70)) {
+      if (npc && !shambler && !this.waveSoldier(c) && c.alive && !c.bot.lastSeen && !this.encounters.roaming(c.slot) && !hostiles.some((o) => horizontalDistance(o.move.pos, c.move.pos) < 70)) {
         c.queue.push({ seq: c.lastSeq + 1, forward: 0, right: 0, yaw: c.yaw, pitch: c.pitch, buttons: 0 });
         continue;
       }
@@ -3984,7 +3990,7 @@ export class Match {
 
   private botGoalOf(c: Combatant, hostiles: Combatant[], zombies: boolean, coop: boolean): { pos: Vec3; radius: number } | null {
     const npc = c.npc;
-    if (npc) return npc.role === 'zombie' ? this.nearestGoal(c, hostiles, 1.5) : this.encounters.goalFor(c.slot);
+    if (npc) return npc.role === 'zombie' ? this.nearestGoal(c, hostiles, 1.5) : this.waveSoldier(c) ? this.waveOrder(c, hostiles) : this.encounters.goalFor(c.slot);
     // Fireteams: a squad member does what its squad was told (its leader's order, following its leader), unless it
     // carries the objective (a flag, the bomb: what keeps a carrier out of vehicles), which it takes where it goes.
     const told = this.fireteamGoal(c);
@@ -4293,6 +4299,23 @@ export class Match {
       }
     }
     return best ? { pos: best, radius } : null;
+  }
+
+  /**
+   * A soldier of a wave (sim/holdout.ts): nobody's squad, so the encounters have no orders for it. Without any it roamed
+   * between the starts, or slept with nobody within 70 m, until it was taken for lost (HOLDOUT-LOST).
+   */
+  private waveSoldier(c: Combatant): boolean {
+    return !!this.zombies && !!c.npc && c.npc.role !== 'zombie' && this.encounters.encounterOf(c.slot) === undefined;
+  }
+
+  /**
+   * Where it goes: for the nearest of the players, whatever it hears on the way (OrderGoal.push), until it has one in its
+   * sights; then it fights as its role does.
+   */
+  private waveOrder(c: Combatant, hostiles: Combatant[]): OrderGoal | null {
+    const g = this.nearestGoal(c, hostiles, 2);
+    return g && c.bot!.target === null ? { ...g, push: true } : g;
   }
 
   /** Zombies: Player Bots stay with the humans and let the horde come to them; alone, they go hunting. */

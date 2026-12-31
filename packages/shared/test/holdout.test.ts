@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CORE_BOT_PROFILES, DEFAULT_RULES, MIXED_SOLDIERS_MAX, PICKABLE_LOOKS, SOLDIER_LOOKS, TICK_RATE, WAVE_KINDS, hordeInWave, hordeToughness, initPhysics, loadMap, waveEnemies, waveLook, waveToughness, zombieToughness, zombiesInWave, type MatchRules } from '../src/index.ts';
+import { CORE_BOT_PROFILES, DEFAULT_RULES, MIXED_SOLDIERS_MAX, PICKABLE_LOOKS, SOLDIER_LOOKS, TICK_RATE, WAVE_KINDS, ZOMBIE_LOST_SECONDS, ZombieSurvival, hordeInWave, hordeToughness, initPhysics, loadMap, waveEnemies, waveLook, waveToughness, zombieToughness, zombiesInWave, type MatchRules } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
 import { lookHitbox } from '../src/sim/lookHitbox.ts';
 
@@ -88,4 +88,63 @@ describe('holdout', () => {
     expect([...roles].some((r) => r !== 'zombie')).toBe(true);
     expect(roles).not.toContain('heavy');
   }, 120_000);
+
+  it('a soldier who rises far from everybody comes for the players, by itself and past any noise', () => {
+    const r = loadMap(readFileSync(new URL('../../../maps/crossroads.json', import.meta.url), 'utf8'));
+    if (!r.ok) throw new Error('crossroads did not load');
+    const m = new Match(r.map, { ...ZOMBIES, enemies: 'soldiers' }, 1);
+    const ann = m.addHuman('Ann')!;
+    ann.invulnerable = true;
+    let one = m.actors().find((c) => c.npc);
+    for (let t = 0; t < 20 * TICK_RATE && !one; t++) {
+      m.step();
+      one = m.actors().find((c) => c.npc);
+    }
+    const off = (p: { x: number; z: number }) => Math.hypot(p.x - ann.move.pos.x, p.z - ann.move.pos.z);
+    // Further than anybody's earshot (70 m), where it used to stand still, and nothing seen yet.
+    const places = m.nav.mainPlaces();
+    ann.move = { pos: { ...places.reduce((a, b) => (b.x + b.z < a.x + a.z ? b : a)) }, velY: 0, grounded: true };
+    const far = places.reduce((a, b) => (off(b) > off(a) ? b : a));
+    expect(off(far)).toBeGreaterThan(72);
+    one!.move = { pos: { ...far }, velY: 0, grounded: true };
+    const from = off(far);
+    let nearest = from;
+    for (let t = 0; t < 25 * TICK_RATE && one!.alive; t++) {
+      m.step();
+      nearest = Math.min(nearest, off(one!.move.pos));
+    }
+    expect(nearest).toBeLessThan(from - 30);
+  }, 120_000);
+
+  it('who comes no nearer for long is lost and rises again, but not while it is in a fight', () => {
+    const gone: number[] = [];
+    let tick = 0;
+    let fires = true;
+    const me = { slot: 0, alive: true, pos: { x: 0, y: 0, z: 0 }, eye: { x: 0, y: 1.6, z: 0 }, bot: false };
+    const waves = new ZombieSurvival({
+      get tick() {
+        return tick;
+      },
+      players: () => [me],
+      spawnSpots: () => [{ x: 30, y: 0, z: 0 }],
+      inPlay: () => true,
+      sees: () => false,
+      spawnZombie: () => 7,
+      zombieAt: () => ({ x: 30, y: 0, z: 0 }),
+      fighting: () => fires,
+      takeAway: (id) => void gone.push(id),
+      revive: () => {},
+      emit: () => {},
+      defeat: () => {},
+      random: () => 0,
+    });
+    const play = (seconds: number) => {
+      for (let t = 0; t < seconds * TICK_RATE; t++, tick++) waves.step();
+    };
+    play(60);
+    expect(gone).toEqual([]);
+    fires = false;
+    play(ZOMBIE_LOST_SECONDS + 2);
+    expect(gone.length).toBeGreaterThan(0);
+  });
 });
