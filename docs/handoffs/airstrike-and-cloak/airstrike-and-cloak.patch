@@ -1,0 +1,386 @@
+From e1e1b5454381758484dbfefca1ba2727094b6df2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 08:34:17 +0000
+Subject: [PATCH] Classes: G ends a running cloak before it calls an airstrike,
+ and no press meant for the ability throws one
+
+A cloaked Shade with an airstrike in hand could not uncloak on purpose: G called the strike first. While the cloak runs G ends it, and the next press calls the airstrike; the class line, the phone's button and the throw's arc go by the same rule. An airstrike counts for a press only once the player has seen it for a quarter of a second (the input's own viewTick), so one that arrives as they press G for the ability stays in their hand. A Shade under a Medic's overcharge is no longer told they are cloaked. Nothing new in the snapshot or the record; bots as before.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
+---
+ CHANGELOG.md                             |  1 +
+ docs/GAME_MODES.md                       |  5 +-
+ packages/client/src/game/session.ts      |  6 +-
+ packages/client/src/game/statusLines.ts  | 13 ++--
+ packages/client/test/statusLines.test.ts | 13 +++-
+ packages/shared/src/sim/classes.ts       | 38 ++++++++--
+ packages/shared/src/sim/match.ts         |  2 +-
+ packages/shared/test/classes.test.ts     | 89 ++++++++++++++++++++++++
+ 8 files changed, 151 insertions(+), 16 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 42e174410f..6f92c32230 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
+ made only on a commit that passed CI on a check branch.
+ 
+ ## Unreleased
++- Classes: a cloaked Shade with an airstrike in hand can uncloak with G again; the next press calls the airstrike. An airstrike that arrives just as you press G for your ability is no longer thrown by that press.
+ - Classes: a Mechanic, Medic or Shade leaves grenades and mines for teammates (G is their ability, so they could never throw them), and an airstrike from a kill streak can now be called in with G before the ability is back.
+ - Phones and tablets: in Classes the Mechanic, Medic and Shade always have a button for their Sentry, Overcharge or Cloak, with its recharge on it, and the class screen's cards can be tapped.
+ - Phones and tablets: in Roulette, Reroll can be tapped, and when you are down the damage list, your next character, Reroll and the watch buttons no longer cover one another; the streak pick has the screen to itself.
+diff --git a/docs/GAME_MODES.md b/docs/GAME_MODES.md
+index 07ab356420..2b3da3da17 100644
+--- a/docs/GAME_MODES.md
++++ b/docs/GAME_MODES.md
+@@ -632,7 +632,10 @@ weapons, health and speed. Classes replace character sizes' health and speed
+   mines: they leave the pickups lying for teammates (bots don't walk to them),
+   and a resupply gives them none. A kill streak's airstrike is theirs all the
+   same: while they hold it G calls it in (the class line and the phone's button
+-  say so), then G is the ability again. A class starts with its own throwables
++  say so), then G is the ability again. Two presses never call it in: one while
++  a Shade is cloaked (G ends the cloak, the next press calls it), and one made
++  before it had been on the screen for a quarter of a second (that was meant for
++  the ability). A class starts with its own throwables
+   only: whatever the class before held is gone, an airstrike too.
+   - Mechanic: builds the map's **sentry gun** mount on the floor ahead
+     (one per Mechanic; kills are the Mechanic's). It is also a
+diff --git a/packages/client/src/game/session.ts b/packages/client/src/game/session.ts
+index 2087b7af5a..2322b0d1eb 100644
+--- a/packages/client/src/game/session.ts
++++ b/packages/client/src/game/session.ts
+@@ -325,7 +325,7 @@ import type { Ear } from '../audio/ears.ts';
+ import { topScorer } from '../audio/announcer.ts';
+ import { ownLine, streakLine } from './ownLines.ts';
+ import { RespawnWait } from './respawnWait.ts';
+-import { abilityButton, statusLines } from './statusLines.ts';
++import { abilityButton, endsCloak, statusLines } from './statusLines.ts';
+ import { streakLabel } from './streakLabel.ts';
+ import { Dive } from './dive.ts';
+ import { LowHealthWarning } from './lowHealth.ts';
+@@ -6322,8 +6322,8 @@ export class GameSession {
+       const modeShown = pairMode ? { label: pairMode === 'pair' ? 'Pair' : 'One gun', mode: 'semi', burst: pairMode === 'pair' ? { count: 2 } : null } : local.fireMode();
+       this.hud.setFireMode(local.alive && !handsBusy && !(seatGun && this.seat) ? modeShown : null, pairMode ? 2 : local.weapon ? fireModeCount(local.weapon) : 1);
+       this.hud.setThrowable(local.throwable, local.alive);
+-      // Holding G: show where the throw will go (bounces and the blast area).
+-      const aiming = this.input.throwAiming && local.alive && local.throwable && !handsBusy ? local.throwable.kind : null;
++      // Holding G: show where the throw will go (bounces and the blast area). Cloaked, G only ends the cloak.
++      const aiming = this.input.throwAiming && local.alive && local.throwable && !handsBusy && !endsCloak(this.myClass) ? local.throwable.kind : null;
+       if (aiming) {
+         const spec = THROWABLE_DEFS[aiming].projectile;
+         const path = predictThrow(spec, local.state.pos, this.input.yaw, this.input.pitch, 0.12, (o, d, len) => this.view.raycastLevel(o, d, len));
+diff --git a/packages/client/src/game/statusLines.ts b/packages/client/src/game/statusLines.ts
+index 32dc7a61fd..d0520abead 100644
+--- a/packages/client/src/game/statusLines.ts
++++ b/packages/client/src/game/statusLines.ts
+@@ -7,12 +7,15 @@ export interface StatusLine {
+ 
+ const className = (index: number | undefined): string => CLASS_DEFS[CLASS_IDS[index ?? -1] ?? 'rocketeer'].name.toUpperCase();
+ 
++/** Whether the ability's button ends a running cloak now, an airstrike in hand or not (`cls`: PrivateState.cl; the host's rule, shared sim/classes.ts useAbility). */
++export const endsCloak = (cls: readonly number[] | null): boolean => !!cls && cls[3] === 1 && CLASS_DEFS[CLASS_IDS[cls[0]!] ?? 'rocketeer'].ability === 'cloak';
++
+ /**
+  * What a power disc and a class say on the status line, for every player on the screen their own: the disc's kind and the
+  * throws left of it (Disc Arena); the class, its ability (how far it is, ready or running, and the button that starts it)
+  * and the class asked for next. `disc` and `cls` are the snapshot's own words for the player (PrivateState.dp and .cl),
+  * `sentryUp` is whether the sentry they built stands, `airstrike` whether they hold one (a kill streak's: the ability's
+- * button calls it in first), `key` names an action's button on what they play with.
++ * button calls it in first, but ends a running cloak before that), `key` names an action's button on what they play with.
+  */
+ export function statusLines(o: { disc: readonly number[] | null; cls: readonly number[] | null; sentryUp: boolean; airstrike?: boolean; key: (action: string) => string }): StatusLine[] {
+   const out: StatusLine[] = [];
+@@ -26,11 +29,12 @@ export function statusLines(o: { disc: readonly number[] | null; cls: readonly n
+   const name = o.key('throw');
+   const button = name && ` (${name})`;
+   const key = o.airstrike ? '' : button;
++  const uncloak = !!o.airstrike && endsCloak(cl);
+   let says = '';
+   if (ability === 'sentry') says = o.sentryUp ? 'SENTRY UP' : pct >= 100 ? `SENTRY READY${key}` : `SENTRY ${pct}%`;
+   else if (ability === 'overcharge') says = active ? 'OVERCHARGED' : pct >= 100 ? `OVERCHARGE READY${key}` : `OVERCHARGE ${pct}%`;
+   else if (ability === 'cloak') says = active ? `CLOAKED ${pct}%` : `CLOAK ${pct}%${key}`;
+-  if (ability && o.airstrike) says += ` · AIRSTRIKE${button}`;
++  if (ability && o.airstrike) says += uncloak ? ` · UNCLOAK${button}, THEN AIRSTRIKE` : ` · AIRSTRIKE${button}`;
+   const next = cl[1] !== cl[0] ? ` → ${className(cl[1])} NEXT` : '';
+   out.push({ text: `${className(cl[0])}${says ? ` · ${says}` : ''}${next}`, color: active ? '#ffd24a' : '#cfe8ff' });
+   return out;
+@@ -39,11 +43,12 @@ export function statusLines(o: { disc: readonly number[] | null; cls: readonly n
+ /**
+  * Touch's Throw button for a class with an ability (touchControls.ts): what it does in a word, how far it is as the line
+  * above says it, and whether a tap does it now (the host's own rule, shared sim/classes.ts useAbility); null for a class
+- * without one. The cloak ends with the same tap. An airstrike in hand (`airstrike`) is what the tap calls in first.
++ * without one. The cloak ends with the same tap. An airstrike in hand (`airstrike`) is what the tap calls in first,
++ * but for a running cloak: that ends, and the next tap calls it.
+  */
+ export function abilityButton(cls: readonly number[] | null, sentryUp: boolean, airstrike = false): { word: string; state: string; ready: boolean } | null {
+   if (!cls) return null;
+-  if (airstrike && CLASS_DEFS[CLASS_IDS[cls[0]!] ?? 'rocketeer'].ability) return { word: 'Airstrike', state: 'ready', ready: true };
++  if (airstrike && !endsCloak(cls) && CLASS_DEFS[CLASS_IDS[cls[0]!] ?? 'rocketeer'].ability) return { word: 'Airstrike', state: 'ready', ready: true };
+   const pct = cls[2]!;
+   const active = cls[3] === 1;
+   const charge = pct >= 100 ? 'ready' : `${pct}%`;
+diff --git a/packages/client/test/statusLines.test.ts b/packages/client/test/statusLines.test.ts
+index 8cc1128dc5..9de970af45 100644
+--- a/packages/client/test/statusLines.test.ts
++++ b/packages/client/test/statusLines.test.ts
+@@ -1,6 +1,6 @@
+ import { CLASS_IDS, DISC_POWERS } from '@tiletrigger/shared';
+ import { describe, expect, it } from 'vitest';
+-import { abilityButton, statusLines } from '../src/game/statusLines.ts';
++import { abilityButton, endsCloak, statusLines } from '../src/game/statusLines.ts';
+ 
+ const cls = (id: string, next = id, pct = 0, active = 0) => [CLASS_IDS.indexOf(id as (typeof CLASS_IDS)[number]), CLASS_IDS.indexOf(next as (typeof CLASS_IDS)[number]), pct, active];
+ const says = (o: Partial<Parameters<typeof statusLines>[0]>) => statusLines({ disc: null, cls: null, sentryUp: false, key: () => 'LB', ...o }).map((l) => l.text);
+@@ -39,12 +39,21 @@ describe('a power disc and a class on the status line (every player on the scree
+ 
+   it('an airstrike in hand has the button of the ability until it is thrown', () => {
+     expect(says({ cls: cls('mechanic', 'mechanic', 100), airstrike: true })).toEqual(['MECHANIC · SENTRY READY · AIRSTRIKE (LB)']);
+-    expect(says({ cls: cls('shade', 'shade', 60, 1), airstrike: true, key: () => '' })).toEqual(['SHADE · CLOAKED 60% · AIRSTRIKE']);
++    expect(says({ cls: cls('shade', 'shade', 60), airstrike: true, key: () => '' })).toEqual(['SHADE · CLOAK 60% · AIRSTRIKE']);
++    expect(says({ cls: cls('medic', 'medic', 0, 1), airstrike: true })).toEqual(['MEDIC · OVERCHARGED · AIRSTRIKE (LB)']);
+     expect(says({ cls: cls('runner'), airstrike: true })).toEqual(['RUNNER']);
+     for (const id of ['mechanic', 'medic', 'shade'] as const) expect(abilityButton(cls(id, id, 10), false, true)).toEqual({ word: 'Airstrike', state: 'ready', ready: true });
+     expect(abilityButton(cls('runner'), false, true)).toBeNull();
+   });
+ 
++  it('but while a cloak runs, the button ends that first and says so', () => {
++    const cloaked = cls('shade', 'shade', 60, 1);
++    expect(says({ cls: cloaked, airstrike: true })).toEqual(['SHADE · CLOAKED 60% · UNCLOAK (LB), THEN AIRSTRIKE']);
++    expect(says({ cls: cloaked, airstrike: true, key: () => '' })).toEqual(['SHADE · CLOAKED 60% · UNCLOAK, THEN AIRSTRIKE']);
++    expect(abilityButton(cloaked, false, true)).toEqual({ word: 'Uncloak', state: '60%', ready: true });
++    expect([endsCloak(cloaked), endsCloak(cls('shade', 'shade', 60)), endsCloak(cls('medic', 'medic', 0, 1)), endsCloak(null)]).toEqual([true, false, false, false]);
++  });
++
+   it("that button says what the ability does and how far it is, ready when the host would take it", () => {
+     const b = (id: Parameters<typeof cls>[0], pct = 100, active = 0, up = false) => {
+       const got = abilityButton(cls(id, id, pct, active), up);
+diff --git a/packages/shared/src/sim/classes.ts b/packages/shared/src/sim/classes.ts
+index 5ae68579e8..63011057d3 100644
+--- a/packages/shared/src/sim/classes.ts
++++ b/packages/shared/src/sim/classes.ts
+@@ -90,7 +90,7 @@ export function pickBotClass(taken: readonly ClassId[], limit: number | undefine
+ /**
+  * Whether a class may hold a throwable of this kind. G is the ability of a Mechanic, Medic or Shade instead of a grenade,
+  * so none that lies about or is handed out goes in their hand (it stays for a teammate); only the airstrike does, which
+- * a kill streak earns: G calls it in, then is the ability again (useAbility).
++ * a kill streak earns: G calls it in, then is the ability again (useAbility; a running cloak ends first).
+  */
+ export const classCarries = (cls: Pick<ClassState, 'id'> | null | undefined, kind: ThrowableKind): boolean => kind === 'airstrike' || !cls || !CLASS_DEFS[cls.id].ability;
+ 
+@@ -140,9 +140,14 @@ const SWAP_GRACE_SECONDS = 8;
+ /** The sentry's dispenser: reach (m), health per second, and a share of each weapon's pickup ammo per second. */
+ export const DISPENSER = ABILITIES.sentry.dispenser;
+ 
++/** An airstrike must have been on a player's screen this long before G calls it in (seconds): a press made sooner was meant for the ability. */
++const AIRSTRIKE_SEEN_SECONDS = 0.25;
++
+ export class ClassPlay {
+   /** Overcharged players (Medics and their patients): slot -> tick it ends. */
+   private readonly overcharged = new Map<number, number>();
++  /** Who holds an airstrike: slot -> tick it was first seen in their hand (step). */
++  private readonly airstrikes = new Map<number, number>();
+ 
+   constructor(private readonly host: ClassHost) {}
+ 
+@@ -211,6 +216,7 @@ export class ClassPlay {
+   onLeave(c: Combatant): void {
+     this.host.removeSentry(c.slot);
+     this.overcharged.delete(c.slot);
++    this.airstrikes.delete(c.slot);
+   }
+ 
+   /**
+@@ -225,6 +231,7 @@ export class ClassPlay {
+   reset(): void {
+     for (const c of this.host.combatants()) this.host.removeSentry(c.slot);
+     this.overcharged.clear();
++    this.airstrikes.clear();
+   }
+ 
+   airJumps(c: Combatant): number {
+@@ -239,13 +246,31 @@ export class ClassPlay {
+     return (this.overcharged.get(c.slot) ?? 0) > this.host.tick;
+   }
+ 
+-  /** G: the class's ability, when it has one (true: G was used for it, so no grenade). An airstrike in hand goes first. */
+-  useAbility(c: Combatant): boolean {
++  /**
++   * Whether this press of G calls in the airstrike `c` holds instead of the ability. Not while they are cloaked: G ends the
++   * cloak, as always, and the next press calls it. And not the press that was on its way as it arrived: what they saw
++   * (`viewTick`, the input's own) must have shown it for a moment. A bot presses for the one it has decided on
++   * (botInput), so only one that came this very tick is left.
++   */
++  private callsAirstrike(c: Combatant, viewTick: number | undefined): boolean {
++    if (c.throwable?.kind !== 'airstrike') return false;
++    const since = this.airstrikes.get(c.slot);
++    if (since === undefined) return false;
++    if (c.bot) return true;
++    return !this.cloaked(c) && (viewTick || this.host.tick) - since >= AIRSTRIKE_SEEN_SECONDS * TICK_RATE;
++  }
++
++  /** G: the class's ability, when it has one (true: G was used for it, so nothing is thrown). `viewTick`: what the player saw as they pressed. */
++  useAbility(c: Combatant, viewTick?: number): boolean {
+     const def = this.def(c);
+     const st = c.cls;
+-    if (!def?.ability || !st || c.throwable?.kind === 'airstrike') return false;
++    if (!def?.ability || !st) return false;
+     const tick = this.host.tick;
++    const strike = this.callsAirstrike(c, viewTick);
++    if (strike && c.bot) return false;
++    // (Also what keeps one press from ending the cloak and calling the airstrike.)
+     if (tick < st.readyAt) return true;
++    if (strike) return false;
+     st.readyAt = tick + Math.round(TICK_RATE * 0.4);
+     if (def.ability === 'sentry') {
+       if (st.charge < 1 || this.host.sentryOf(c.slot)) return true;
+@@ -296,6 +321,8 @@ export class ClassPlay {
+     const all = this.host.combatants();
+     for (const c of all) {
+       const st = c.cls;
++      if (c.throwable?.kind !== 'airstrike') this.airstrikes.delete(c.slot);
++      else if (!this.airstrikes.has(c.slot)) this.airstrikes.set(c.slot, tick);
+       if (!st || !c.alive) continue;
+       const ability = CLASS_DEFS[st.id].ability;
+       if (ability === 'sentry' && st.charge < 1 && !this.host.sentryOf(c.slot)) st.charge = Math.min(1, st.charge + 1 / (SENTRY_REBUILD_SECONDS * TICK_RATE));
+@@ -341,7 +368,8 @@ export class ClassPlay {
+   privateState(c: Combatant): Pick<PrivateState, 'cl'> {
+     const st = c.cls;
+     if (!st) return {};
+-    const active = this.cloaked(c) || this.isOvercharged(c) ? 1 : 0;
++    // (A Shade's is the cloak alone: under a Medic's overcharge their screen said "Cloaked", and G "Uncloak", when they weren't.)
++    const active = (CLASS_DEFS[st.id].ability === 'cloak' ? this.cloaked(c) : this.isOvercharged(c)) ? 1 : 0;
+     return { cl: [classIndex(st.id), classIndex(st.next ?? st.id), Math.round(st.charge * 100), active, (c.move.airJumps ?? 0) + (c.move.jumpHeld ? 4 : 0)] };
+   }
+ 
+diff --git a/packages/shared/src/sim/match.ts b/packages/shared/src/sim/match.ts
+index 14ccab4775..a386ba171b 100644
+--- a/packages/shared/src/sim/match.ts
++++ b/packages/shared/src/sim/match.ts
+@@ -5090,7 +5090,7 @@ export class Match {
+       // Aim settles back after the recoil along the weapon's curve; the spray recovers.
+       if (!fired) recoilIdle(c.gun, firing.kick, gp.accuracy, sprayHold(firing));
+       // Classes: G is the class's ability (sentry, overcharge, cloak) when it has one.
+-      if (input.buttons & BUTTON_THROW && !frozen && !gun && c.cls && this.classes?.useAbility(c)) {
++      if (input.buttons & BUTTON_THROW && !frozen && !gun && c.cls && this.classes?.useAbility(c, input.viewTick)) {
+         // Used.
+       } else if (input.buttons & BUTTON_THROW && c.throwCooldown === 0 && c.throwable && c.throwable.count > 0 && !frozen && !unarmed && !gun) {
+         const def = THROWABLE_DEFS[c.throwable.kind];
+diff --git a/packages/shared/test/classes.test.ts b/packages/shared/test/classes.test.ts
+index 30315097cf..642565174d 100644
+--- a/packages/shared/test/classes.test.ts
++++ b/packages/shared/test/classes.test.ts
+@@ -26,6 +26,7 @@ import {
+   type MapDocument,
+   type MatchRules,
+   type MoveState,
++  type Vec3,
+ } from '../src/index.ts';
+ import { Match, initNavigation, type Combatant } from '../src/match.ts';
+ import { makeMap } from './helpers.ts';
+@@ -299,6 +300,7 @@ describe('Classes', () => {
+         s.a.streak = 9;
+         reward.streakReward(s.a);
+         expect(s.a.throwable).toEqual({ kind: 'airstrike', count: 1 });
++        s.step(20); // (On their screen for a moment: below, "arrives just as".)
+         throwNow(s, s.a);
+         expect([id, s.a.throwable, s.a.cls!.activeUntil, s.a.cls!.charge]).toEqual([id, null, 0, 1]);
+         expect(s.events.filter((e) => e.e === 'throw')).toHaveLength(1);
+@@ -311,6 +313,93 @@ describe('Classes', () => {
+       }
+     });
+ 
++    /** `id` with a full charge and an airstrike that has been on their screen for a while. */
++    const armed = (id: ClassId) => {
++      const s = setup();
++      s.pick(s.a, id);
++      s.a.cls!.charge = 1;
++      s.put(s.a, 10, 4, Math.PI / 2);
++      return s;
++    };
++    const thrown = (s: ReturnType<typeof setup>) => s.events.filter((e) => e.e === 'throw').length;
++    const running = (s: ReturnType<typeof setup>) => s.match.privateState(s.a.slot)?.cl?.[3] === 1;
++
++    it('a cloaked Shade ends the cloak with G, airstrike in hand or not; the next press calls it in', () => {
++      const s = armed('shade');
++      throwNow(s, s.a);
++      expect(running(s)).toBe(true);
++      give(s.a, 'airstrike');
++      s.step(60);
++      expect(running(s)).toBe(true);
++      // The button down for several ticks is one press: the cloak ends, nothing is thrown.
++      s.held.set(s.a, { yaw: s.a.yaw, pitch: 0, buttons: BUTTON_THROW });
++      s.step(6);
++      s.held.delete(s.a);
++      expect([running(s), thrown(s), s.a.throwable?.kind]).toEqual([false, 0, 'airstrike']);
++      s.step(30);
++      throwNow(s, s.a);
++      expect([running(s), thrown(s), s.a.throwable]).toEqual([false, 1, null]);
++    });
++
++    it("a Medic's running overcharge goes on to its own end when they call in an airstrike", () => {
++      const left = (strike: boolean) => {
++        const s = armed('medic');
++        throwNow(s, s.a);
++        expect(running(s)).toBe(true);
++        if (strike) give(s.a, 'airstrike');
++        s.step(60);
++        throwNow(s, s.a);
++        expect([running(s), thrown(s)]).toEqual([true, strike ? 1 : 0]);
++        let n = 0;
++        while (running(s) && n < 1000) s.step(1), n++;
++        return n;
++      };
++      const plain = left(false);
++      expect(plain).toBeGreaterThan(60);
++      expect(left(true)).toBe(plain);
++    });
++
++    it("a Mechanic's sentry stays where it stands when they call in an airstrike", () => {
++      const s = armed('mechanic');
++      const { host } = (s.match as unknown as { classes: { host: { sentryOf(slot: number): Vec3 | null } } }).classes;
++      throwNow(s, s.a);
++      const at = host.sentryOf(s.a.slot);
++      expect(at).not.toBeNull();
++      give(s.a, 'airstrike');
++      s.step(60);
++      throwNow(s, s.a);
++      expect([thrown(s), host.sentryOf(s.a.slot)]).toEqual([1, at]);
++    });
++
++    it.each(three)('an airstrike that arrives just as a %s presses G is not thrown by that press', (id) => {
++      const used = (s: ReturnType<typeof setup>) => (id === 'mechanic' ? s.match.mountSnapshots().some((m) => m[0] === BUILT_MOUNT_BASE + s.a.slot) : running(s));
++      // In the very tick, and pressed 150 ms after the host gave it.
++      for (const late of [0, 9]) {
++        const s = armed(id);
++        give(s.a, 'airstrike');
++        s.step(late);
++        throwNow(s, s.a);
++        expect([late, thrown(s), used(s), s.a.throwable?.kind]).toEqual([late, 0, true, 'airstrike']);
++      }
++      // A slow line: the host has had it for 30 ticks, but the picture they pressed at (viewTick) is from before it.
++      const s = armed(id);
++      const before = s.match.tick;
++      give(s.a, 'airstrike');
++      s.step(30);
++      s.match.queueInputs(s.a.slot, [{ seq: 1e6, forward: 0, right: 0, yaw: s.a.yaw, pitch: 0, buttons: BUTTON_THROW, viewTick: before }]);
++      s.events.push(...s.match.step());
++      expect([thrown(s), used(s)]).toEqual([0, true]);
++    });
++
++    it("a Shade under a Medic's overcharge is not told they are cloaked", () => {
++      const s = armed('medic');
++      s.pick(s.mate, 'shade');
++      s.put(s.mate, 12, 4);
++      s.a.cls!.patient = s.mate.slot;
++      throwNow(s, s.a);
++      expect([running(s), s.match.privateState(s.mate.slot)?.cl?.[3]]).toEqual([true, 0]);
++    });
++
+     it('a new class starts with its own throwables: none of the old one stay in the hand', () => {
+       const s = setup();
+       s.pick(s.a, 'rocketeer');
+-- 
+2.43.0
+
