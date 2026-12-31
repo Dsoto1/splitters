@@ -2,6 +2,8 @@
 
 Core-feel, 2026-12-31. Measured only, nothing built. Code: lane A's `wip/fixes-20261226-campaign` (12e3a1f32e), which holds DOOR-TICKS.
 
+**Closed by the lead, 31 Dec: left as it is.** What would reopen it: ticks with a driven Hauler showing up as hitches in a recording of the owner's.
+
 **In short:** the updates that doors and vehicles ask for are needed, and joining them saves almost nothing. The engine already looks only at what moved. One thing is dear without need: a vehicle's probe (the capsule that feels the way for it) is switched off, and moving a switched-off shape costs 0.6 to 1.2 ms on St. Jasper's. Leaving it on saves that, but matches then don't stay the same move for move, so I did not build it.
 
 ## Who asks, and what it costs
