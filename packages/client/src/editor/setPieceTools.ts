@@ -115,6 +115,7 @@ import {
   parseBay,
   type StructureGround,
   withStorableFront,
+  trimLost,
   type StructureSeat,
   type DoorStyle,
   type EditCommand,
@@ -1607,8 +1608,10 @@ export class SetPieceTools {
     acts.append(explode, saveAs);
     // What its parts can't keep, said before the button is pressed (the message after says it again).
     const lost = withStorableFront(p, def).note;
-    if (lost) {
-      const warn = small(`As parts (Explode or Save): ${lost.charAt(0).toLowerCase()}${lost.slice(1)}.`);
+    const trim = trimLost(p, def, this.app.doc.classicStructure.theme, withMapLooks(this.app.doc, this.app.placeLib));
+    if (lost || trim) {
+      const says = (when: string, what?: string) => (what ? [`${when}: ${what.charAt(0).toLowerCase()}${what.slice(1)}.`] : []);
+      const warn = small([...says('As parts (Explode or Save)', lost), ...says('Exploded', trim)].join(' '));
       warn.id = 'ed-sp-parts-lose';
       el.append(warn);
     }
