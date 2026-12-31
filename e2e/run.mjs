@@ -7747,6 +7747,8 @@ async function editorshellFlow(browser) {
   d = await doc();
   check(named, `the name given is the map's, shown in the title, and it is saved (${JSON.stringify({ name: d.metadata.name, title: await page.textContent('#ed-title-name'), dirty: await page.evaluate(() => document.getElementById('ed-dirty').classList.contains('on')) })})`);
   await page.evaluate(() => window.__editor.run('Spawn', { kind: 'addEntities', entities: [{ id: 'shell_spawn2', kind: 'spawn', position: [12, 0, 12], yaw: 0, team: null }] }));
+  // (The unsaved dot follows on a frame after the edit: seen before the Save, or the wait below ends on the dot of before the edit.)
+  await page.waitForFunction(() => document.getElementById('ed-dirty').classList.contains('on'), null, { timeout: T(10000) }).catch(() => {});
   await page.keyboard.press('Control+KeyS');
   await page.waitForFunction(() => !document.getElementById('ed-dirty').classList.contains('on'), null, { timeout: T(10000) }).catch(() => {});
   const second = await page.evaluate(() => ({ dialog: document.getElementById('ed-save-dialog').open, dirty: document.getElementById('ed-dirty').classList.contains('on') }));
