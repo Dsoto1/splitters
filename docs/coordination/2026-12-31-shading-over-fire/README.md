@@ -2,7 +2,7 @@
 
 Core-feel, 2026-12-31. Trial, off: `wip/shading-over-fire` 557bf28257 on `wip/lane-b-drawing-20261231` 3530dd17be. Try it with `?perfon=fireshade`.
 
-**In short:** the fault is still there on High with one view: a fighter shows through a camp fire, and through a vehicle's blast. The trial takes it away. It does not take away the blast's hard white ball itself: that is how the effect is drawn. With Reduce flashing off, a vehicle's blast close by gets whiter.
+**In short:** the fault is still there on High with one view: a fighter shows through a camp fire, and through a vehicle's blast. With the trial High hides them as Medium does (`medium.jpg`: High before, High with the trial, Medium): nothing left behind the camp fire, a faint shade in the vehicle's blast on both. It does not take away the blast's hard white ball itself: that is how the effect is drawn. With Reduce flashing off, a vehicle's blast close by gets whiter.
 
 ## Pictures
 
@@ -37,4 +37,4 @@ Smoke's way since 24 December (`shadingVeil.ts`): a marked effect takes what it 
 1. Fires and blasts as built; or
 2. fires only (leave `explosion_fx` and the plain fireball out): nothing gets whiter in a blast, but a fighter goes on showing through it.
 
-I would take 1: with the default setting nothing turns white, and today a blast shows High players somebody that Low and Medium players don't see. The white ball would be a job of its own in the effect.
+I would take 1: with the default setting nothing turns white, and today a blast shows High players a figure that on Medium is only a faint shade. The white ball would be a job of its own in the effect.
