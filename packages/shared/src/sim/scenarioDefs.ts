@@ -3,7 +3,7 @@ import { propMaterial } from './gunplay.ts';
 import { boxQuat, dynamicBlockIds, envHalfSize, isBreakableProp, quatRotate, type Rot, type WorldBox } from '../map/geometry.ts';
 import { placementShapes, type EnvWorldShape } from '../map/environment.ts';
 import { getEnvSpecies, isEnvModel } from '../content/environment.ts';
-import type RAPIER from '@dimforge/rapier3d-compat';
+import RAPIER from '@dimforge/rapier3d-compat';
 import type { DestructibleModel, MapDocument, MapEntity, TargetEntity, TrapKind } from '../map/schema.ts';
 import type { Vec3 } from '../math.ts';
 import { PLAYER, TICK_RATE } from './constants.ts';
@@ -213,7 +213,24 @@ export interface LeafMotion {
   seconds: number;
   /** A swing's side of the door along z, or `away`: from whoever opens it (leafBox's `side`). */
   into?: 1 | -1 | 'away';
+  /** Under an arch: its top as it is drawn, from its hinge inwards ([metres from the hinge, metres over its lower edge]). None: straight across. */
+  head?: readonly (readonly [number, number])[];
 }
+
+/** The planks of an Arched door's leaf (the client's scenarioVisuals.ts archedDoor): each up to where the arch is at its inner edge, so the first stands over its springing. Its body runs over their outer corners. */
+const ARCH_PLANKS = 8;
+const ARCHED_HEAD = ((r: number, top: number): LeafMotion['head'] => {
+  const at = (k: number) => top - r + Math.sqrt(r * r - (r * (1 - (k + 1) / ARCH_PLANKS)) ** 2);
+  return [...Array.from({ length: ARCH_PLANKS }, (_, k) => [(k * r) / ARCH_PLANKS, at(k)] as const), [r, top]];
+})(DOORWAY_SIZES.door_arched.width / 2, DOORWAY_SIZES.door_arched.height);
+/** The arc a Chapel leaf ends on, from `spring` at its hinge to its height at the other edge (tools/content/kit/doors.mjs headArc): half a round head, or half a pointed one. */
+function arcHead(width: number, height: number, spring: number): LeafMotion['head'] {
+  const r = (width * width + (height - spring) ** 2) / (2 * width);
+  const turn = Math.acos((r - width) / r);
+  return Array.from({ length: 13 }, (_, i) => [r - r * Math.cos((i / 12) * turn), spring + r * Math.sin((i / 12) * turn)] as const);
+}
+/** Where the arch springs in the kit's leaves (tools/content/build-style-props.mjs, `kit.door.leaf_chapel` and `leaf_gothic`). */
+const SPRINGS: Partial<Record<ReturnType<typeof doorwayOf>, number>> = { door_round: 1.7, door_gothic: 1 };
 
 /** How much of a Portcullis hangs out of its lintel when it is up, metres. */
 const PORTCULLIS_HANGS = 0.3;
@@ -233,7 +250,7 @@ function olderLeaves(e: DoorShape): readonly LeafMotion[] | null {
     case 'vault': return [{ kind: 'swing', ...one, thick: 0.55, travel: Math.PI * 0.6, into: 1 }];
     case 'portcullis': return [{ kind: 'rise', ...one, thick: 0.12, travel: height - PORTCULLIS_HANGS }];
     case 'saloon': return pair(0, { thick: 0.06, into: 1, foot: 0.69, height: 1.42 });
-    case 'arched': return pair(0, { thick: 0.12, into: -1 });
+    case 'arched': return pair(0, { thick: 0.12, into: -1, head: ARCHED_HEAD });
     // (In a lining of 6 cm; at the room size it is one leaf.)
     case 'painted': return w > 2.5 ? pair(0.06, { thick: 0.09, into: 1, height: height - 0.06 }) : [{ kind: 'swing', ...one, at: w / 2 - 0.06, width: w - 0.12, height: height - 0.06, thick: 0.09, travel: Math.PI / 2, into: 1 }];
     default: return null;
@@ -253,8 +270,10 @@ export function doorMotion(e: DoorShape): readonly LeafMotion[] {
     const at = half - make.lining;
     const width = (2 * at) / make.leaves;
     const height = doorHeight(e) - make.lining;
+    const spring = SPRINGS[doorwayOf(e.style, e.size, e.parts)];
+    const head = spring && motion === 'swing' ? { head: arcHead(width, height, spring) } : {};
     const side = into === 'away' ? into : into === 'front' ? 1 : -1;
-    const leaf = (way: 1 | -1): LeafMotion => ({ kind: motion, at: -way * at, way, width, height, thick: make.thick, travel: motion === 'swing' ? make.turn : motion === 'slide' ? width : height, seconds: make.seconds, ...(motion === 'swing' ? { into: side } : {}) });
+    const leaf = (way: 1 | -1): LeafMotion => ({ kind: motion, at: -way * at, way, width, height, thick: make.thick, travel: motion === 'swing' ? make.turn : motion === 'slide' ? width : height, seconds: make.seconds, ...(motion === 'swing' ? { into: side } : {}), ...head });
     return make.leaves === 2 ? [leaf(1), leaf(-1)] : [leaf(parts.hinge === 'left' ? 1 : -1)];
   }
   const older = olderLeaves(e);
@@ -275,6 +294,13 @@ export function leafBox(m: LeafMotion, o: Vec3, yaw: number, open: number, side:
   }
   const x = m.at + m.way * half.x;
   return { center: localToWorld(o, yaw, m.kind === 'slide' ? x - m.way * go : x, m.kind === 'rise' ? up + go : up, 0), half, yaw };
+}
+
+/** A leaf under an arch as it is drawn, for shots and looks once it stands in the open: its outline through its thickness, round its body's middle (leafBox). */
+function leafShape(m: LeafMotion): RAPIER.Shape {
+  const x = (u: number) => m.way * (u - m.width / 2);
+  const outline = [[0, 0], ...m.head!, [m.width, 0]].map(([u, y]) => [x(u!), y! - m.height / 2]);
+  return new RAPIER.ConvexPolyhedron(new Float32Array(outline.flatMap(([u, y]) => [u!, y!, -m.thick / 2, u!, y!, m.thick / 2])), null);
 }
 
 /** The bodies of a door's leaves (doorMotion); `open` 0..1. */
@@ -732,6 +758,7 @@ export class ScenarioBodies {
     const door = this.doors.get(index);
     const e = this.map.entities[index];
     if (!door || e?.kind !== 'door' || (this.doorOpen.get(index) === open && this.sideOf(index) === side)) return;
+    const was = this.doorOpen.get(index) ?? 0;
     this.doorOpen.set(index, open);
     this.doorSide.set(index, side);
     door.leaves.forEach((c, k) => {
@@ -739,6 +766,8 @@ export class ScenarioBodies {
       const b = leafBox(m, entityPos(e), e.yaw, open, side);
       if (m.kind === 'swing') {
         // Shut, a wall like any other. Once it moves it stops shots wherever it stands, and never a body: nobody is caught by it.
+        // (Under an arch it has its curve then: shut, the wall over the doorway fills what its straight box has over it.)
+        if (m.head && open > 0 !== was > 0) c.setShape(open > 0 ? leafShape(m) : new RAPIER.Cuboid(b.half.x, b.half.y, b.half.z));
         this.physics.setBoxPose(c, b.center, b.yaw);
         this.physics.setShotsOnly(c, open > 0);
         return;
