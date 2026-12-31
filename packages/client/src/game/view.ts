@@ -282,7 +282,8 @@ import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, sel
 import { armsAlone, fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
 import { FirstPersonBodyRig, cutAhead } from './firstPersonBody.ts';
-import { WORLD_GRADE, edgeOfPage, edgeOfView, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
+import { setMatchSaturation } from '../skyGradeView.ts';
+import { edgeOfPage, edgeOfView, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
 import { takeOverViewmodel } from './viewmodelSwap.ts';
 import { GUN_LENS, gunLens, hasGunLens } from './gunLens.ts';
 import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, casingSide, easeUp, pairPlace, pairReloadDip, stepPairUp } from './pairView.ts';
@@ -3062,12 +3063,9 @@ export class GameView {
     if (strength >= 1.3 && near) anim.trigger(zone === 1 ? 'hit_head' : 'hit');
   }
 
-  /** The low-health warning's grey (lowHealth.ts): colour taken off the world grade's saturation (`delta` ≤ 0). */
+  /** The low-health warning's grey (lowHealth.ts): colour taken off the world's (`delta` ≤ 0), beside the sky's own part (skyGradeView.ts). */
   setGradeSaturation(delta: number): void {
-    const c = this.scene.imageProcessingConfiguration.colorCurves;
-    if (!c) return;
-    const v = WORLD_GRADE.saturation + Math.round(delta * 2) / 2;
-    if (c.globalSaturation !== v) c.globalSaturation = v;
+    setMatchSaturation(this.scene, delta, !!this.dayCycle?.smooth);
   }
 
   cameraPosition(): Vec3 {

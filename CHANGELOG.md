@@ -270,6 +270,7 @@ made only on a commit that passed CI on a check branch.
 - A Blast door stops shots, players and vehicles at the steel you see; they went 10 cm into it before.
 - On Low quality the burn barrel and the burning landing craft show a still flame; before, neither showed any fire. Medium and High keep their moving flames; past about 70 m, where no moving flame is drawn, the still one now shows there too.
 - Bullets fly through fire: the flames of braziers, torches, fire bowls and camp fires no longer stop a shot, only what holds them does.
+- On Medium and High, low health greys the picture again: while the day runs, as it does in most matches, the grey was lost. In split screen nobody's health greys the shared picture any more. On Low, a night or a storm no longer changes colour with a jump every few seconds.
 
 ## 0.13.0 (2026-12-28)
 **In short:**
