@@ -20,6 +20,7 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: the last seven doors of the older oak kind are the oak double doors of the other halls; the paving before Aldergrove Hall is whole again, and doorsteps join four doors to their paths.
 - The first glint of a sniper's scope in a match no longer costs a moment: it is made ready while the match loads.
 - Map cards: on the small plan, houses on hills have their walls, floors and furniture (Iron Coast, Sunken Kingdom, Shingle Point and 13 more maps); before, they were pale empty squares.
+- Open arched and pointed doors (the Chapel door, the Arched door) no longer stop shots in the empty air above their curve.
 - High graphics: the shading in corners is smooth on walls seen at a slant, so the pale seam along St. Jasper's upstairs corridors shimmers less, and trees have no dark rim against the sky.
 - MapMaker: doors in what you save as a set piece keep the kind you chose; before, a Blast door could come back as an Oak or a sliding one.
 - MapMaker: the list of sides for walls that wear trim shows the sides they are marked on, not always both.
