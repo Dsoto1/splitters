@@ -142,6 +142,7 @@ import { TerrainTools } from './terrainTools.ts';
 import { TopBar } from './topBar.ts';
 import { LeftRail } from './leftRail.ts';
 import { MapSettingsView } from './mapSettingsView.ts';
+import { HearSound, type HearHost } from './hearSound.ts';
 import { RightDock } from './rightDock.ts';
 import { MinimapPanel } from './minimapPanel.ts';
 import { TileViewPanel } from './tileViewPanel.ts';
@@ -176,6 +177,8 @@ export interface EditorHost {
   goHome(): void;
   /** File → Play with friends… (MapMaker 2a): the menu's Match Setup on this saved map, set to Host online. */
   playWithFriends?(mapId: string): void;
+  /** Hearing a sound where it is chosen (hearSound.ts). */
+  hear: HearHost;
 }
 
 /**
@@ -237,6 +240,8 @@ export class EditorApp {
   /** MapMaker UI spec Phase 4a: Tile View, in the dock in the minimap's place while open (tileViewPanel.ts). */
   readonly tileView: TileViewPanel;
   readonly mapSettings: MapSettingsView;
+  /** The ambience heard in Map settings. */
+  readonly hear: HearSound;
   readonly rail: LeftRail;
   readonly toolBar: ToolBar;
   readonly viewMenu: ViewMenu;
@@ -412,6 +417,7 @@ export class EditorApp {
   hoverFace: BoxHit | null = null;
 
   constructor(readonly host: EditorHost) {
+    this.hear = new HearSound(host.hear);
     this.input = new EditorInput(this);
     this.hover = new Hover(this);
     this.placing = new Placing(this);
@@ -763,6 +769,7 @@ export class EditorApp {
     this.keys.clear();
     this.input.drag = null;
     this.looking = null;
+    this.hear.stop();
     $('editor').hidden = true;
     if (park) parkEditor($('editor'));
   }
