@@ -325,7 +325,7 @@ import type { Ear } from '../audio/ears.ts';
 import { topScorer } from '../audio/announcer.ts';
 import { ownLine, streakLine } from './ownLines.ts';
 import { RespawnWait } from './respawnWait.ts';
-import { abilityButton, statusLines } from './statusLines.ts';
+import { abilityButton, endsCloak, statusLines } from './statusLines.ts';
 import { streakLabel } from './streakLabel.ts';
 import { Dive } from './dive.ts';
 import { LowHealthWarning } from './lowHealth.ts';
@@ -6322,8 +6322,8 @@ export class GameSession {
       const modeShown = pairMode ? { label: pairMode === 'pair' ? 'Pair' : 'One gun', mode: 'semi', burst: pairMode === 'pair' ? { count: 2 } : null } : local.fireMode();
       this.hud.setFireMode(local.alive && !handsBusy && !(seatGun && this.seat) ? modeShown : null, pairMode ? 2 : local.weapon ? fireModeCount(local.weapon) : 1);
       this.hud.setThrowable(local.throwable, local.alive);
-      // Holding G: show where the throw will go (bounces and the blast area).
-      const aiming = this.input.throwAiming && local.alive && local.throwable && !handsBusy ? local.throwable.kind : null;
+      // Holding G: show where the throw will go (bounces and the blast area). Cloaked, G only ends the cloak.
+      const aiming = this.input.throwAiming && local.alive && local.throwable && !handsBusy && !endsCloak(this.myClass) ? local.throwable.kind : null;
       if (aiming) {
         const spec = THROWABLE_DEFS[aiming].projectile;
         const path = predictThrow(spec, local.state.pos, this.input.yaw, this.input.pitch, 0.12, (o, d, len) => this.view.raycastLevel(o, d, len));

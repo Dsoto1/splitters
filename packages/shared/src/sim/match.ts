@@ -5090,7 +5090,7 @@ export class Match {
       // Aim settles back after the recoil along the weapon's curve; the spray recovers.
       if (!fired) recoilIdle(c.gun, firing.kick, gp.accuracy, sprayHold(firing));
       // Classes: G is the class's ability (sentry, overcharge, cloak) when it has one.
-      if (input.buttons & BUTTON_THROW && !frozen && !gun && c.cls && this.classes?.useAbility(c)) {
+      if (input.buttons & BUTTON_THROW && !frozen && !gun && c.cls && this.classes?.useAbility(c, input.viewTick)) {
         // Used.
       } else if (input.buttons & BUTTON_THROW && c.throwCooldown === 0 && c.throwable && c.throwable.count > 0 && !frozen && !unarmed && !gun) {
         const def = THROWABLE_DEFS[c.throwable.kind];

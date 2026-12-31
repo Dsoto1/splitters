@@ -632,7 +632,10 @@ weapons, health and speed. Classes replace character sizes' health and speed
   mines: they leave the pickups lying for teammates (bots don't walk to them),
   and a resupply gives them none. A kill streak's airstrike is theirs all the
   same: while they hold it G calls it in (the class line and the phone's button
-  say so), then G is the ability again. A class starts with its own throwables
+  say so), then G is the ability again. Two presses never call it in: one while
+  a Shade is cloaked (G ends the cloak, the next press calls it), and one made
+  before it had been on the screen for a quarter of a second (that was meant for
+  the ability). A class starts with its own throwables
   only: whatever the class before held is gone, an airstrike too.
   - Mechanic: builds the map's **sentry gun** mount on the floor ahead
     (one per Mechanic; kills are the Mechanic's). It is also a
