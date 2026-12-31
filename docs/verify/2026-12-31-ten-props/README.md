@@ -16,7 +16,7 @@ names these pieces. For the "after" pictures on a map the aliases were put into 
 | `mining_haul_truck` | `kit.motor.haul_truck` | 1,027 / 600 | 13,950 / 7,944, 2,466, 760 | 1.6 / 3.1 % | 4.4 % | 0.39 m² | Iron Maw, test map |
 | `vehicle_raider_buggy` | `kit.motor.raider_buggy` | 1,118 / 512 | 15,983 / 6,872, 2,292, 792 | 7.7 / 3.7 % | 13 % | 0.12 m² | none |
 
-Each piece has the old one's collision boxes and material; people's ground is the same but for 0.04 m² or less, bots' ground the same
+Each piece has the old one's collision boxes and material (the jerrycan's box is 0.193 m deep, the old can's was rounded up to 0.2); people's ground is the same but for 0.04 m² or less, bots' ground the same
 (`tools/content/compare-pieces.mts`). The tool flags the five vehicles for openings of 12 cm and more that weren't there. The haul truck's
 were 1.61 m² at first: from the side one saw through between the cab and the body, and under the body over the back axle. The frame under
 the body and a tank behind the cab closed both. What is left, 0.39 m² at most 0.16 m² in one place,
