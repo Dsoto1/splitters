@@ -1870,9 +1870,8 @@ export const ROOF_STAIRS: readonly BuildingStair['kind'][] = ['straight', 'u', '
 
 /**
  * Roof access (owner, 2026-12-12: "more stair options"): a way up from the top floor to a flat roof. A stair at map bay
- * (bx, by), its opening in the roof housed: walls and a roof of its own round it, and a door onto the roof where the
- * stair arrives. Where that landing lies at the building's edge a half wall stands, as the parapet did. (A stair alone
- * reaches a roof too, with its opening left bare.) All of it ordinary parts of the building: each is then changed or
+ * (bx, by), its opening in the roof housed: walls and a roof of its own round it, and a door straight onto the roof where
+ * the stair arrives. (A stair alone reaches a roof too, with its opening left bare and a landing floor of its own.) All of it ordinary parts of the building: each is then changed or
  * erased on its own. `kind`: that stair; absent, the first of ROOF_STAIRS that fits there.
  */
 export function roofAccessCommand(doc: MapDocument, bx: number, by: number, level: number, dir?: Side, library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string; kind?: BuildingStair['kind']; options?: StairOptions } = {}): Result<{ command: EditCommand; placement: string; dir: Side; stair: BuildingStair['kind']; blocked?: boolean }> {
@@ -1908,11 +1907,11 @@ function roofStair(doc: MapDocument, bx: number, by: number, level: number, kind
   const wide = wideExit(stair);
   const landing = new Set([arrival, ...(wide ? [bayKey(wide[0], wide[1])] : [])]);
   if ([...well, ...landing].some((k) => upper.has(k))) return { error: `There is a floor over this already (${levelName(level + 1)}): click on the top floor, or use Stair` };
-  const under = new Set(from.bays);
-  const set = new Set(up.bays);
-  const edges = { ...(up.edges ?? {}) };
-  const roofed = (k: string) => under.has(k) && !set.has(k);
-  let door: string | null = null;
+  // It steps off onto the roof itself: the landing Stair brings is taken out again, and the roof is whole there.
+  const bays = up.bays.filter((k) => !landing.has(k));
+  const set = new Set(bays);
+  const edges = rekeyEdges(set, up.edges);
+  let door = false;
   for (const k of well) {
     const [x, y] = parseBay(k);
     for (const side of SIDES) {
@@ -1920,25 +1919,16 @@ function roofStair(doc: MapDocument, bx: number, by: number, level: number, kind
       if (well.has(n)) continue;
       const g = gridEdgeOf(x, y, side);
       const e = canonicalEdgeKey(set, g)!;
-      // The door: where the stair leads off its top.
+      // The door: where the stair leads off its top. Round the rest walls (an outer side's is there by itself).
       if (landing.has(n) && leadsOff(stair, k, n)) {
         edges[e] = edgeChoice('door', false, HAND_DOOR);
-        door ??= e;
+        door = true;
       } else if (isOutline(set, g)) delete edges[e];
       else edges[e] = 'wall';
     }
   }
   if (!door) return { error: 'It has no roof to step off onto there: turn it (R)' };
-  for (const k of landing) {
-    const [x, y] = parseBay(k);
-    for (const side of SIDES) {
-      const n = bayKey(x + SIDE_DIRS[side][0], y + SIDE_DIRS[side][1]);
-      const g = gridEdgeOf(x, y, side);
-      if (!isOutline(set, g)) continue;
-      // Onto the roof beside it: open. Over the building's edge: a half wall, where its parapet would stand.
-      edges[canonicalEdgeKey(set, g)!] = roofed(n) ? 'open' : 'half';
-    }
-  }
+  up.bays = bays;
   up.edges = sortRecord(edges);
   const r = writeBuilding(after, b, building, library);
   if ('error' in r) return r;

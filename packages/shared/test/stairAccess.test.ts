@@ -2,8 +2,12 @@
 // a stair from the top floor to a flat roof with its opening housed, and Porch steps, a few steps from the ground up to one door.
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  BOT_DIFFICULTIES,
+  CORE_BOT_PROFILES,
+  DEFAULT_ELIM_RULES,
   MAP_FORMAT_VERSION,
   PhysicsWorld,
+  TICK_RATE,
   applyCommand,
   buildMapGeometry,
   buildingAt,
@@ -36,7 +40,7 @@ import {
   type Side,
   type Vec3,
 } from '../src/index.ts';
-import { NavWorld, initNavigation } from '../src/match.ts';
+import { Match, NavWorld, initNavigation } from '../src/match.ts';
 import { structureDatum } from '../src/map/structureGround.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -82,12 +86,11 @@ describe('Roof access', () => {
       const b = buildingsOn(up)[0]!;
       expect(buildingsOn(up).length).toBe(1);
       const top = b.def.building.storeys.find((s) => s.z === 1)!;
-      // Walled all round but for one door; a roof over the opening, none over the landing.
+      // Walled all round but for one door, and a roof over all of it: it steps straight onto the building's own roof.
       const styles = Object.values(top.edges ?? {}).map((e) => (typeof e === 'string' ? e : e.style));
       expect(styles.filter((s) => s === 'door').length).toBe(1);
-      const well = new Set(top.bays);
-      const dry = ceilingBays(top, well);
-      expect(dry.size).toBe(top.bays.length - (kind === 'l' && !dry.size ? 0 : 1));
+      expect(styles.filter((s) => s !== 'door' && s !== 'wall')).toEqual([]);
+      expect(ceilingBays(top, new Set(top.bays)).size).toBe(top.bays.length);
       expect(buildingChecks(b.def.building)).toEqual([]);
       expect(checkSetPieceDefinition(b.def)).toEqual([]);
       const map = played(up);
@@ -109,14 +112,15 @@ describe('Roof access', () => {
     expect(housed).toBeLessThanOrEqual(plain);
   });
 
-  it('from the second floor too, and with the landing at the edge a half wall keeps you on the roof', () => {
+  it('from the second floor too, and at the building\'s edge its parapet stays', () => {
     const doc = house(2);
     expect(roofAccessCommand(doc, 4, 3, 0, 'N')).toMatchObject({ error: expect.stringContaining('floor over this') });
     let up = run(doc, stairCommand(doc, 2, 3, 0, 'straight', 'N'));
     up = run(up, roofAccessCommand(up, 4, 3, 1, 'N', undefined, { kind: 'straight' }));
-    const top = buildingsOn(up)[0]!.def.building.storeys.find((s) => s.z === 2)!;
-    // Its landing is the north row's bay: a half wall over the north wall, open to the roof either side.
-    expect(Object.values(top.edges ?? {}).filter((e) => e === 'half').length).toBe(1);
+    // It arrives in the north row: the parapet over that wall runs on past it, as long as before.
+    const parapet = (d: MapDocument) => { const q = deriveBuilding(buildingsOn(d)[0]!.def.building); return q.parts.filter((p, i) => q.rules[i] === 'parapet' && p.kind === 'block' && p.size[0] === 20 && p.size[1] > 0.5 && p.position[1] === 8).length; };
+    expect(parapet(doc)).toBe(2);
+    expect(parapet(up)).toBe(2);
     const nav = navOf(played(up));
     const [x, z] = mapBayCentre(6, 2);
     expect(arrives(nav, outside, { x, y: 8, z })).toBeLessThan(0.6);
@@ -193,4 +197,38 @@ describe('Porch steps', () => {
     const raised = run(slope, plinthCommand(slope, buildingsOn(slope)[0]!.placement.id, 0.5));
     expect(porchStepsCommand(raised, door, 0)).toMatchObject({ error: expect.stringContaining('plinth') });
   });
+});
+
+describe('bots in a match', () => {
+  for (const kind of ['straight', 'u', 'l'] as const)
+    it(`four go up the porch steps, in at the door, up a ${kind} stair and out onto the roof, and down and out again`, () => {
+      let doc = house(1, blank(0.1));
+      doc = run(doc, porchStepsCommand(doc, { bay: [3, 2], side: 'S' }, 0));
+      doc = run(doc, roofAccessCommand(doc, 4, 3, 0, 'N', undefined, { kind }));
+      const [x, z] = mapBayCentre(3, 0);
+      const spawns = ['tide', 'embers'].flatMap((faction, k) => [0, 1, 2, 3].map((i) => ({ id: `spawn_${k}${i}`, kind: 'spawn' as const, position: [x - 8 + i * 2 + k * 9, -1.1, z - 12] as [number, number, number], yaw: 0, faction })));
+      const map = played({ ...doc, entities: [...doc.entities, ...spawns] } as MapDocument);
+      const m = new Match(map, { ...DEFAULT_ELIM_RULES, startingWeapons: ['core.knife'], startingGrenades: 0, timeLimitSeconds: 0 }, 3) as unknown as {
+        mode: { host: { teams: { id: string }[] }; botGoal: unknown };
+        addBot(...a: unknown[]): void;
+        combatants(): { slot: number; alive: boolean; move: { pos: Vec3 } }[];
+        step(): void;
+      };
+      const team = m.mode.host.teams[0]!.id;
+      for (let i = 0; i < 4; i++) m.addBot(`b${i}`, CORE_BOT_PROFILES[i], BOT_DIFFICULTIES.normal, true, { team });
+      const roof = { x: mapBayCentre(6, 2)[0], y: 4, z: mapBayCentre(6, 2)[1] };
+      const ground = { x, y: -1.1, z };
+      let goal: Vec3 = roof;
+      m.mode.botGoal = () => ({ pos: goal, radius: 2, push: true });
+      for (let t = 0; t < 30 && m.combatants().some((c) => !c.alive); t++) m.step();
+      for (const to of [roof, ground]) {
+        goal = to;
+        const there = new Set<number>();
+        for (let t = 0; t < 45 * TICK_RATE && there.size < 4; t++) {
+          m.step();
+          for (const c of m.combatants()) if (Math.hypot(c.move.pos.x - to.x, c.move.pos.z - to.z) < 3.5 && Math.abs(c.move.pos.y - to.y) < 1) there.add(c.slot);
+        }
+        expect(there.size, to === roof ? 'on the roof' : 'out on the ground').toBe(4);
+      }
+    }, 60000);
 });
