@@ -549,6 +549,7 @@ Everything else keeps its place below these.
 
 ## Bugs
 
+- S · B (GPT, 12-31; from the code, no upload known to be hit) · **PICK-UPLOAD-SIZE: a Community Pick goes up as indented text** and the hub refuses more than 3 MiB of it once unpacked, though the same map as plain JSON would fit; the page may even read it as a success or failure wrongly (HTTP 200 with a refusal). Compare both forms on a map near the limit, plain and gzipped, its identity unchanged, status `pick`, and after a reload. Page only; nothing in the hub changes without the owner's backup.
 - **DOOR-TWO-PRESSES, SPEAR-TOO-HIGH (08:17 UTC 12-31, core-feel, claimed):** see HANDOFF. **ARCHED-LEAF-CORNER (small, left):** the five arched chapel doors stop shots with a straight box, so an open leaf's upper outer corner stops rounds in empty air, all over 2.2 m up.
 - **Map notes, two blast doors onto a drop (07:19 UTC 12-31, found by lane A's Helper 3; no edit):** Iron Coast's at (48, 16, 4), 1.1 m, and the Spillway's at (0, 4, 20), 0.6 m: whoever steps out can't walk back up.
 - **BOT-AIRSTRIKE-LATE (07:19 UTC 12-31, found by lane B's campus session, small):** bots hold a kill streak's airstrike for long: in 12 Classes TDM matches Mechanics, Medics and Shades held one for 201 seconds in all and threw two, without their ability meanwhile. When a bot throws is decided in `brain.ts`; for the pass on bots.
