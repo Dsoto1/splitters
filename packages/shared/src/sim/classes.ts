@@ -87,6 +87,13 @@ export function pickBotClass(taken: readonly ClassId[], limit: number | undefine
   return best;
 }
 
+/**
+ * Whether a class may hold a throwable of this kind. G is the ability of a Mechanic, Medic or Shade instead of a grenade,
+ * so none that lies about or is handed out goes in their hand (it stays for a teammate); only the airstrike does, which
+ * a kill streak earns: G calls it in, then is the ability again (useAbility; a running cloak ends first).
+ */
+export const classCarries = (cls: Pick<ClassState, 'id'> | null | undefined, kind: ThrowableKind): boolean => kind === 'airstrike' || !cls || !CLASS_DEFS[cls.id].ability;
+
 /** A player's class: what they play now, what they asked for next, and their ability's state. */
 export interface ClassState {
   id: ClassId;
@@ -133,9 +140,14 @@ const SWAP_GRACE_SECONDS = 8;
 /** The sentry's dispenser: reach (m), health per second, and a share of each weapon's pickup ammo per second. */
 export const DISPENSER = ABILITIES.sentry.dispenser;
 
+/** An airstrike must have been on a player's screen this long before G calls it in (seconds): a press made sooner was meant for the ability. */
+const AIRSTRIKE_SEEN_SECONDS = 0.25;
+
 export class ClassPlay {
   /** Overcharged players (Medics and their patients): slot -> tick it ends. */
   private readonly overcharged = new Map<number, number>();
+  /** Who holds an airstrike: slot -> tick it was first seen in their hand (step). */
+  private readonly airstrikes = new Map<number, number>();
 
   constructor(private readonly host: ClassHost) {}
 
@@ -204,6 +216,7 @@ export class ClassPlay {
   onLeave(c: Combatant): void {
     this.host.removeSentry(c.slot);
     this.overcharged.delete(c.slot);
+    this.airstrikes.delete(c.slot);
   }
 
   /**
@@ -218,6 +231,7 @@ export class ClassPlay {
   reset(): void {
     for (const c of this.host.combatants()) this.host.removeSentry(c.slot);
     this.overcharged.clear();
+    this.airstrikes.clear();
   }
 
   airJumps(c: Combatant): number {
@@ -232,13 +246,31 @@ export class ClassPlay {
     return (this.overcharged.get(c.slot) ?? 0) > this.host.tick;
   }
 
-  /** G: the class's ability, when it has one (true: G was used for it, so no grenade). */
-  useAbility(c: Combatant): boolean {
+  /**
+   * Whether this press of G calls in the airstrike `c` holds instead of the ability. Not while they are cloaked: G ends the
+   * cloak, as always, and the next press calls it. And not the press that was on its way as it arrived: what they saw
+   * (`viewTick`, the input's own) must have shown it for a moment. A bot presses for the one it has decided on
+   * (botInput), so only one that came this very tick is left.
+   */
+  private callsAirstrike(c: Combatant, viewTick: number | undefined): boolean {
+    if (c.throwable?.kind !== 'airstrike') return false;
+    const since = this.airstrikes.get(c.slot);
+    if (since === undefined) return false;
+    if (c.bot) return true;
+    return !this.cloaked(c) && (viewTick || this.host.tick) - since >= AIRSTRIKE_SEEN_SECONDS * TICK_RATE;
+  }
+
+  /** G: the class's ability, when it has one (true: G was used for it, so nothing is thrown). `viewTick`: what the player saw as they pressed. */
+  useAbility(c: Combatant, viewTick?: number): boolean {
     const def = this.def(c);
     const st = c.cls;
     if (!def?.ability || !st) return false;
     const tick = this.host.tick;
+    const strike = this.callsAirstrike(c, viewTick);
+    if (strike && c.bot) return false;
+    // (Also what keeps one press from ending the cloak and calling the airstrike.)
     if (tick < st.readyAt) return true;
+    if (strike) return false;
     st.readyAt = tick + Math.round(TICK_RATE * 0.4);
     if (def.ability === 'sentry') {
       if (st.charge < 1 || this.host.sentryOf(c.slot)) return true;
@@ -289,6 +321,8 @@ export class ClassPlay {
     const all = this.host.combatants();
     for (const c of all) {
       const st = c.cls;
+      if (c.throwable?.kind !== 'airstrike') this.airstrikes.delete(c.slot);
+      else if (!this.airstrikes.has(c.slot)) this.airstrikes.set(c.slot, tick);
       if (!st || !c.alive) continue;
       const ability = CLASS_DEFS[st.id].ability;
       if (ability === 'sentry' && st.charge < 1 && !this.host.sentryOf(c.slot)) st.charge = Math.min(1, st.charge + 1 / (SENTRY_REBUILD_SECONDS * TICK_RATE));
@@ -334,7 +368,8 @@ export class ClassPlay {
   privateState(c: Combatant): Pick<PrivateState, 'cl'> {
     const st = c.cls;
     if (!st) return {};
-    const active = this.cloaked(c) || this.isOvercharged(c) ? 1 : 0;
+    // (A Shade's is the cloak alone: under a Medic's overcharge their screen said "Cloaked", and G "Uncloak", when they weren't.)
+    const active = (CLASS_DEFS[st.id].ability === 'cloak' ? this.cloaked(c) : this.isOvercharged(c)) ? 1 : 0;
     return { cl: [classIndex(st.id), classIndex(st.next ?? st.id), Math.round(st.charge * 100), active, (c.move.airJumps ?? 0) + (c.move.jumpHeld ? 4 : 0)] };
   }
 
@@ -386,16 +421,18 @@ export class ClassPlay {
     if (!st || !c.alive || !c.bot || c.mount) return;
     const state = c.bot.state;
     const fighting = state === 'engage' || state === 'cover';
+    // (An airstrike in hand is thrown where the bot aims one, by its own plan: not let go here for the ability.)
+    const press = c.throwable?.kind === 'airstrike' ? 0 : BUTTON_THROW;
     switch (st.id) {
       case 'mechanic': {
         // At the objective, in a fight, or once it has been on its way a while: anywhere is better than nowhere.
         const near = !goal || horizontalDistance(goal.pos, c.move.pos) < goal.radius + 8;
         const alive = this.host.tick - st.spawnTick;
-        if (st.charge >= 1 && !this.host.sentryOf(c.slot) && c.move.grounded && alive > TICK_RATE * 2 && (near || fighting || alive > TICK_RATE * 10)) input.buttons |= BUTTON_THROW;
+        if (st.charge >= 1 && !this.host.sentryOf(c.slot) && c.move.grounded && alive > TICK_RATE * 2 && (near || fighting || alive > TICK_RATE * 10)) input.buttons |= press;
         break;
       }
       case 'medic': {
-        if (st.charge >= 1 && (fighting || c.health < c.maxHealth * 0.5)) input.buttons |= BUTTON_THROW;
+        if (st.charge >= 1 && (fighting || c.health < c.maxHealth * 0.5)) input.buttons |= press;
         const patient = this.bestPatient(c, 9);
         if (!patient || patient.health >= patient.maxHealth || (fighting && patient.health > patient.maxHealth * 0.5)) break;
         const eye = { x: c.move.pos.x, y: c.move.pos.y + PLAYER.eyeHeight * c.size, z: c.move.pos.z };
@@ -409,7 +446,7 @@ export class ClassPlay {
         break;
       }
       case 'shade':
-        if (!this.cloaked(c) && st.charge >= 0.9 && (state === 'roam' || state === 'advance' || state === 'chase' || state === 'investigate')) input.buttons |= BUTTON_THROW;
+        if (!this.cloaked(c) && st.charge >= 0.9 && (state === 'roam' || state === 'advance' || state === 'chase' || state === 'investigate')) input.buttons |= press;
         break;
     }
   }
