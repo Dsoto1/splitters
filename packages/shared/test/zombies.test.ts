@@ -130,6 +130,9 @@ describe('zombie survival director', () => {
     }
     expect([state.zombies.has(stuck), state.zombies.has(coming), state.zombies.has(near)]).toEqual([false, true, true]);
     expect(z.left).toBe(left);
+    // Close by it gets twice as long (it may be behind a door), but not for ever.
+    run(z, state, ZOMBIE_LOST_SECONDS);
+    expect([state.zombies.has(near), z.left]).toEqual([false, left]);
     // Right under somebody, on a floor with no way up, is as lost as far away.
     const under = fakeHost(1);
     const z3 = new ZombieSurvival(under.host);

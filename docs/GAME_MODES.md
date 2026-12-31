@@ -562,7 +562,7 @@ of zombies (`sim/zombies.ts`).
   the walls or under the map, however large).
 - **A wave can always be beaten.** One that comes no nearer to anybody for 30 s
   (`ZOMBIE_LOST_SECONDS`), out of everybody's sight and over 16 m away or on
-  another floor, rises again elsewhere. Horde goes by both rules too.
+  another floor, rises again elsewhere; closer by, after twice as long. Horde goes by both rules too.
 - **Zombies** are an NPC kind on the soldiers' rig with Quaternius' zombie
   clips (UAL2): they shamble at the nearest living player and claw (no
   weapon). They always know where you are. They are also an encounter

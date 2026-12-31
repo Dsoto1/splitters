@@ -55,7 +55,8 @@ const SAME_FLOOR = 2.5;
 /**
  * One that comes no nearer to anybody for this long and isn't in a fight (soldiers: ZombieHost.fighting), out of
  * everybody's sight and further than SPAWN_CLEAR (or a floor up or down), is lost (stuck, or on ground it can't leave):
- * it rises again elsewhere, so a wave can always be beaten.
+ * it rises again elsewhere, so a wave can always be beaten. Nearer than that it may only be behind a door: it gets twice
+ * as long (one in a hollow two steps from six players held a wave up for good).
  */
 export const ZOMBIE_LOST_SECONDS = 30;
 /** After a change of host in a wave, the first of those left rises this much later (s): everyone has time to reconnect. */
@@ -208,7 +209,8 @@ export class ZombieSurvival {
       const at = this.host.zombieAt(id)!;
       const near = nearest(players, at);
       const by = players.some((p) => horizontalDistance(p.pos, at) < SPAWN_CLEAR && Math.abs(p.pos.y - at.y) < SAME_FLOOR);
-      if (near < z.near - 1 || by || this.host.fighting?.(id)) Object.assign(z, { near: Math.min(z.near, near), since: tick });
+      if (near < z.near - 1 || this.host.fighting?.(id)) Object.assign(z, { near: Math.min(z.near, near), since: tick });
+      else if (by) z.since += TICK_RATE / 2;
       if (tick - z.since < ZOMBIE_LOST_SECONDS * TICK_RATE) continue;
       if (this.inSight(players, at)) Object.assign(z, { near, since: tick });
       else {
