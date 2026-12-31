@@ -568,6 +568,7 @@ Everything else keeps its place below these.
 
 ## Bugs
 
+- **DOOR-TWO-PRESSES, SPEAR-TOO-HIGH (08:17 UTC 12-31, core-feel, claimed):** see HANDOFF. **ARCHED-LEAF-CORNER (small, left):** the five arched chapel doors stop shots with a straight box, so an open leaf's upper outer corner stops rounds in empty air, all over 2.2 m up.
 - **Map notes, two blast doors onto a drop (07:19 UTC 12-31, found by lane A's Helper 3; no edit):** Iron Coast's at (48, 16, 4), 1.1 m, and the Spillway's at (0, 4, 20), 0.6 m: whoever steps out can't walk back up.
 - **BOT-AIRSTRIKE-LATE (07:19 UTC 12-31, found by lane B's campus session, small):** bots hold a kill streak's airstrike for long: in 12 Classes TDM matches Mechanics, Medics and Shades held one for 201 seconds in all and threw two, without their ability meanwhile. When a bot throws is decided in `brain.ts`; for the pass on bots.
 - **PHONE-TOUCH, MINIMAP-GROUND, SEAM-RELIEF (lane B, 01:41 UTC 12-31):** claimed, see HANDOFF. A class ability without a grenade and Roulette's Reroll don't work by touch; buildings on ground over 1 m are missing on the minimap; a wall seam shimmers on St. Jasper's (owner's report).
