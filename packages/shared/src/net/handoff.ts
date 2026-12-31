@@ -27,10 +27,14 @@ import type { TallyRow } from '../sim/squadScores.ts';
  * carries besides their weapons' magazines and reserves (`kit`), and a round of Breakthrough that has begun, or waits
  * with nobody on one side (`b`, `e` in `bt`, `g` in `lf`); 7, how long a place is still kept for someone whose link was
  * gone already (`hold`); 8, Last Man Standing at all, and its round (`ls`): a build that reads less is told to reload
- * before it takes a place there (modeRefusal).
+ * before it takes a place there (modeRefusal); 9, checkpoints in a compressed stream of their own (net/peerZip.ts):
+ * nothing more in them.
  * An older successor carries the match on all the same, from what it reads (docs/MULTIPLAYER_PROTOCOL.md, "Host leaves").
  */
-export const CHECKPOINT_READS = 8;
+export const CHECKPOINT_READS = 9;
+
+/** From this `hv` on a build reads the link's second compressed stream, which its checkpoints then come in (net/peerZip.ts). */
+export const CHECKPOINT_STREAM_READS = 9;
 
 /** Modes a build only knows since it reads this much of a checkpoint (its hello's `hv`; none: an older build). */
 const MODE_READS: Partial<Record<GameMode, number>> = { 'core.lastman': 8 };

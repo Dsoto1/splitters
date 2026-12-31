@@ -13,8 +13,10 @@
 // So movement, shots and bots are the same in a concrete tunnel and, later, a brick sewer of the same shape.
 
 const SIDES = ['N', 'E', 'S', 'W'];
-const EIGHTHS = [0, 1, 2, 3].map((i) => Math.round(((i * Math.PI) / 4) * 1000) / 1000);
+const EIGHTHS = [0, 1, 2, 3].map((i) => Math.round(((i * Math.PI) / 4) * 1e6) / 1e6);
 const r3 = (v) => Math.round(v * 1000) / 1000;
+/** A turn (radians), to six decimals: to three, a quarter turn is 0.2 thousandths out, and a piece turned beside a wall missed it by a few hundredths of a millimetre, so both were drawn. A tilt (`pitch`) stays at three: no side lies along it, and the slope's floor, fitted to its cell that way, stands out over the edge with more. */
+const turn = (v) => Math.round(v * 1e6) / 1e6;
 /**
  * The places from `from` to `to` (short of `to` by `margin`) on a beat of `every` m kept on the cell's lattice: half a
  * beat past a multiple of it (every is a whole fraction of the 8 m cell), so a joint, a set or a sleeper falls in the
@@ -116,11 +118,11 @@ function moduleParts(profile, family, shape) {
   // k quarter turns: its centre turns and a yaw carries the turn, as a turned tile's tilted boxes do (geometry.ts).
   const drawRolled = (k, [x0, y0, z0, x1, y1, z1], roll, material, tint, tex) => {
     const t = roll && tex !== undefined ? { tex } : {};
-    if (!k) return trims.push({ box: [x0, y0, z0, x1, y1, z1].map(r3), kind: 'trim', ...(roll ? { roll: r3(roll) } : {}), ...t, ...surf(material, tint) });
+    if (!k) return trims.push({ box: [x0, y0, z0, x1, y1, z1].map(r3), kind: 'trim', ...(roll ? { roll: turn(roll) } : {}), ...t, ...surf(material, tint) });
     const [tx, , tz] = turnBox([(x0 + x1) / 2, 0, (z0 + z1) / 2, (x0 + x1) / 2, 0, (z0 + z1) / 2], k);
     const hx = (x1 - x0) / 2;
     const hz = (z1 - z0) / 2;
-    trims.push({ box: [tx - hx, y0, tz - hz, tx + hx, y1, tz + hz].map(r3), kind: 'trim', yaw: r3((k * Math.PI) / 2), ...(roll ? { roll: r3(roll) } : {}), ...t, ...surf(material, tint) });
+    trims.push({ box: [tx - hx, y0, tz - hz, tx + hx, y1, tz + hz].map(r3), kind: 'trim', yaw: turn((k * Math.PI) / 2), ...(roll ? { roll: turn(roll) } : {}), ...t, ...surf(material, tint) });
   };
   // The passage runs on one line, north–south (a straight, a dead end, a portal, a shaft): its lining runs through
   // the middle square too. At a junction or a curve each arm is lined from the middle square out.
@@ -279,7 +281,7 @@ function moduleParts(profile, family, shape) {
     const r = trim.rails;
     const segs = 12;
     const at = (rad, a) => [E - rad * Math.cos(a), -E + rad * Math.sin(a)];
-    const yawed = (cx, cz, yaw, hx, hz, y1, material, tint) => trims.push({ box: [cx - hx, 0, cz - hz, cx + hx, y1, cz + hz].map(r3), kind: 'trim', yaw: r3(yaw), ...surf(material, tint) });
+    const yawed = (cx, cz, yaw, hx, hz, y1, material, tint) => trims.push({ box: [cx - hx, 0, cz - hz, cx + hx, y1, cz + hz].map(r3), kind: 'trim', yaw: turn(yaw), ...surf(material, tint) });
     for (const sx of [-1, 1]) {
       const rad = E + (sx * r.gauge) / 2;
       for (let i = 0; i < segs; i++) {
@@ -405,7 +407,7 @@ function moduleParts(profile, family, shape) {
       // A cave mouth: no masonry. The hill's broken rock either side of the opening (big blocks, set a little askew),
       // a slab of rock over it, and boulders tumbling down to the ends of the apron instead of wing walls. Its own
       // collision (a shape of its own, like the outfall).
-      const yawed = (box, yaw, material = m.headwall) => solids.push({ box: box.map(r3), kind: 'wall', yaw: r3(yaw), ...surf(material) });
+      const yawed = (box, yaw, material = m.headwall) => solids.push({ box: box.map(r3), kind: 'wall', yaw: turn(yaw), ...surf(material) });
       for (const sx of [-1, 1]) {
         yawed([Math.min(sx * (w + 0.05), sx * (E - 0.1)), 0, front - 0.2, Math.max(sx * (w + 0.05), sx * (E - 0.1)), h.top - 0.2, back], sx * 0.04);
         yawed([Math.min(sx * (w + 0.3), sx * (E - 0.1)), 0, front - 0.9, Math.max(sx * (w + 0.3), sx * (E - 0.1)), clear, front + 0.2], -sx * 0.06, m.trim);
@@ -991,7 +993,7 @@ function jointParts(data, a, b, aid, shape) {
   const surf = (material, tint) => ({ surface: tint ? { material, tint } : { material } });
   const extra = [];
   const draw = (box, material, tint) => extra.push({ box: box.map(r3), kind: 'trim', ...surf(material, tint) });
-  const drawRolled = (box, roll, material) => extra.push({ box: box.map(r3), kind: 'trim', ...(roll ? { roll: r3(roll) } : {}), ...surf(material) });
+  const drawRolled = (box, roll, material) => extra.push({ box: box.map(r3), kind: 'trim', ...(roll ? { roll: turn(roll) } : {}), ...surf(material) });
   // A frame round the opening at the joint, in a material: jambs and a head standing `t` in from the walls.
   const frame = (material, t = 0.15, d0 = -0.2, d1 = 0.2) => {
     for (const sx of [-1, 1]) draw([Math.min(sx * w, sx * (w - t)), 0, d0, Math.max(sx * w, sx * (w - t)), clear, d1], material);

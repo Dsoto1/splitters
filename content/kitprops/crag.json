@@ -1,0 +1,600 @@
+{
+  "$comment": "Crags (tools/content/kit/crag.mjs): a rock wall in pieces, 4 m or 8 m high. A face stands every 8 m along, the next one on its top; forms and heights join in any order. A corner goes on from a face's +x side and turns.",
+  "type": "crag",
+  "props": [
+    {
+      "id": "kit.crag.face_a",
+      "displayName": "Cliff Face A",
+      "category": "Rocks & Wood",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (30 December 2026): 8 m of broken rock wall, 4 m high."
+      },
+      "size": [
+        8,
+        4.9,
+        3
+      ],
+      "bounds": "within",
+      "surface": "stone",
+      "detail": "stone",
+      "generator": {
+        "kind": "cragface",
+        "shape": 12,
+        "tall": 4,
+        "strips": 12,
+        "breaks": [
+          0,
+          1
+        ],
+        "wide": [
+          0.7,
+          3.5
+        ],
+        "front": [
+          0.3,
+          1.4
+        ],
+        "rough": 0.34,
+        "back": 0.14,
+        "deep": -0.6
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 30
+        },
+        {
+          "distance": 75
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "limestone",
+          "seed": 93100,
+          "look": {
+            "rock": "#c6beae",
+            "warm": "#d3a873",
+            "crack": "#372f27",
+            "grass": "#7d9444"
+          }
+        },
+        {
+          "index": 1,
+          "name": "sandstone",
+          "seed": 93101,
+          "look": {
+            "rock": "#a97f5a",
+            "warm": "#b98d58",
+            "crack": "#331f14",
+            "grass": "#7f8747"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.crag.face_b",
+      "displayName": "Cliff Face B",
+      "category": "Rocks & Wood",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (30 December 2026): the second form of the wall."
+      },
+      "size": [
+        8,
+        4.9,
+        3
+      ],
+      "bounds": "within",
+      "surface": "stone",
+      "detail": "stone",
+      "generator": {
+        "kind": "cragface",
+        "shape": 28,
+        "tall": 4,
+        "strips": 12,
+        "breaks": [
+          0,
+          1
+        ],
+        "wide": [
+          0.7,
+          3.5
+        ],
+        "front": [
+          0.3,
+          1.4
+        ],
+        "rough": 0.34,
+        "back": 0.14,
+        "deep": -0.6
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 30
+        },
+        {
+          "distance": 75
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "limestone",
+          "seed": 93110,
+          "look": {
+            "rock": "#c6beae",
+            "warm": "#d3a873",
+            "crack": "#372f27",
+            "grass": "#7d9444"
+          }
+        },
+        {
+          "index": 1,
+          "name": "sandstone",
+          "seed": 93111,
+          "look": {
+            "rock": "#a97f5a",
+            "warm": "#b98d58",
+            "crack": "#331f14",
+            "grass": "#7f8747"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.crag.tall_a",
+      "displayName": "Tall Cliff Face A",
+      "category": "Rocks & Wood",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (30 December 2026): 8 m of broken rock wall, 8 m high."
+      },
+      "size": [
+        8,
+        8.9,
+        3
+      ],
+      "bounds": "within",
+      "surface": "stone",
+      "detail": "stone",
+      "generator": {
+        "kind": "cragface",
+        "shape": 31,
+        "tall": 8,
+        "strips": 12,
+        "breaks": [
+          1,
+          2
+        ],
+        "wide": [
+          0.7,
+          3.5
+        ],
+        "front": [
+          0.3,
+          1.4
+        ],
+        "rough": 0.34,
+        "back": 0.14,
+        "deep": -0.6
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 30
+        },
+        {
+          "distance": 75
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "limestone",
+          "seed": 93150,
+          "look": {
+            "rock": "#c6beae",
+            "warm": "#d3a873",
+            "crack": "#372f27",
+            "grass": "#7d9444"
+          }
+        },
+        {
+          "index": 1,
+          "name": "sandstone",
+          "seed": 93151,
+          "look": {
+            "rock": "#a97f5a",
+            "warm": "#b98d58",
+            "crack": "#331f14",
+            "grass": "#7f8747"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.crag.tall_b",
+      "displayName": "Tall Cliff Face B",
+      "category": "Rocks & Wood",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (30 December 2026): the second form of the tall wall."
+      },
+      "size": [
+        8,
+        8.9,
+        3
+      ],
+      "bounds": "within",
+      "surface": "stone",
+      "detail": "stone",
+      "generator": {
+        "kind": "cragface",
+        "shape": 47,
+        "tall": 8,
+        "strips": 12,
+        "breaks": [
+          1,
+          2
+        ],
+        "wide": [
+          0.7,
+          3.5
+        ],
+        "front": [
+          0.3,
+          1.4
+        ],
+        "rough": 0.34,
+        "back": 0.14,
+        "deep": -0.6
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 30
+        },
+        {
+          "distance": 75
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "limestone",
+          "seed": 93160,
+          "look": {
+            "rock": "#c6beae",
+            "warm": "#d3a873",
+            "crack": "#372f27",
+            "grass": "#7d9444"
+          }
+        },
+        {
+          "index": 1,
+          "name": "sandstone",
+          "seed": 93161,
+          "look": {
+            "rock": "#a97f5a",
+            "warm": "#b98d58",
+            "crack": "#331f14",
+            "grass": "#7f8747"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.crag.end",
+      "displayName": "Cliff Corner with Rubble",
+      "category": "Rocks & Wood",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (30 December 2026): the wall turns a corner, rubble at its foot."
+      },
+      "size": [
+        5.92,
+        4.9,
+        5.92
+      ],
+      "bounds": "within",
+      "surface": "stone",
+      "detail": "stone",
+      "generator": {
+        "kind": "cragend",
+        "shape": 4303,
+        "half": 2.6,
+        "round": 1.6,
+        "wide": [
+          0.7,
+          2.1
+        ],
+        "front": [
+          0.45,
+          1.2
+        ],
+        "stones": 16,
+        "strips": 7,
+        "cells": [
+          7,
+          7
+        ],
+        "rough": 0.24,
+        "tall": 4,
+        "breaks": [
+          0,
+          1
+        ],
+        "back": 0.14,
+        "deep": -0.25
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 30
+        },
+        {
+          "distance": 75
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "limestone",
+          "seed": 93120,
+          "look": {
+            "rock": "#c6beae",
+            "warm": "#d3a873",
+            "crack": "#372f27",
+            "grass": "#7d9444"
+          }
+        },
+        {
+          "index": 1,
+          "name": "sandstone",
+          "seed": 93121,
+          "look": {
+            "rock": "#a97f5a",
+            "warm": "#b98d58",
+            "crack": "#331f14",
+            "grass": "#7f8747"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.crag.corner",
+      "displayName": "Cliff Corner",
+      "category": "Rocks & Wood",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (30 December 2026): the wall turns a corner, for the courses above the first."
+      },
+      "size": [
+        5.92,
+        4.9,
+        5.92
+      ],
+      "bounds": "within",
+      "surface": "stone",
+      "detail": "stone",
+      "generator": {
+        "kind": "cragend",
+        "shape": 4505,
+        "half": 2.6,
+        "round": 1.6,
+        "wide": [
+          0.7,
+          2.1
+        ],
+        "front": [
+          0.45,
+          1.2
+        ],
+        "stones": 0,
+        "strips": 7,
+        "cells": [
+          7,
+          7
+        ],
+        "rough": 0.24,
+        "tall": 4,
+        "breaks": [
+          0,
+          1
+        ],
+        "back": 0.14,
+        "deep": -0.25
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 30
+        },
+        {
+          "distance": 75
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "limestone",
+          "seed": 93130,
+          "look": {
+            "rock": "#c6beae",
+            "warm": "#d3a873",
+            "crack": "#372f27",
+            "grass": "#7d9444"
+          }
+        },
+        {
+          "index": 1,
+          "name": "sandstone",
+          "seed": 93131,
+          "look": {
+            "rock": "#a97f5a",
+            "warm": "#b98d58",
+            "crack": "#331f14",
+            "grass": "#7f8747"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.crag.tall_corner",
+      "displayName": "Tall Cliff Corner",
+      "category": "Rocks & Wood",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (30 December 2026): the tall wall turns a corner."
+      },
+      "size": [
+        5.92,
+        8.9,
+        5.92
+      ],
+      "bounds": "within",
+      "surface": "stone",
+      "detail": "stone",
+      "generator": {
+        "kind": "cragend",
+        "shape": 4713,
+        "half": 2.6,
+        "round": 1.6,
+        "wide": [
+          0.7,
+          2.1
+        ],
+        "front": [
+          0.45,
+          1.2
+        ],
+        "stones": 0,
+        "strips": 7,
+        "cells": [
+          7,
+          7
+        ],
+        "rough": 0.24,
+        "tall": 8,
+        "breaks": [
+          1,
+          2
+        ],
+        "back": 0.14,
+        "deep": -0.25
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 30
+        },
+        {
+          "distance": 75
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "limestone",
+          "seed": 93170,
+          "look": {
+            "rock": "#c6beae",
+            "warm": "#d3a873",
+            "crack": "#372f27",
+            "grass": "#7d9444"
+          }
+        },
+        {
+          "index": 1,
+          "name": "sandstone",
+          "seed": 93171,
+          "look": {
+            "rock": "#a97f5a",
+            "warm": "#b98d58",
+            "crack": "#331f14",
+            "grass": "#7f8747"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.crag.boulder",
+      "displayName": "Pale Boulder",
+      "category": "Rocks & Wood",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (30 December 2026): a worn boulder of the same rock."
+      },
+      "size": [
+        2.3,
+        1.5,
+        1.9
+      ],
+      "bounds": "within",
+      "surface": "stone",
+      "detail": "stone",
+      "generator": {
+        "kind": "cragboulder",
+        "shape": 4404,
+        "cuts": 9,
+        "points": 110,
+        "cells": [
+          5,
+          3
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 50
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "limestone",
+          "seed": 93140,
+          "look": {
+            "rock": "#c6beae",
+            "warm": "#d3a873",
+            "crack": "#453d33",
+            "grass": "#7d9444"
+          }
+        },
+        {
+          "index": 1,
+          "name": "sandstone",
+          "seed": 93141,
+          "look": {
+            "rock": "#a97f5a",
+            "warm": "#b98d58",
+            "crack": "#3f2618",
+            "grass": "#7f8747"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -631,7 +631,12 @@ export const FX_MAP = {
     "fire.flare": {
       "pack": "flame_fx",
       "effect": "vfx_basic_fire_01",
-      "scale": 0.3
+      "scale": 0.3,
+      "colors": {
+        "primary": "#ff4006",
+        "secondary": "#4d1401",
+        "emission": 12
+      }
     },
     "smoke.flare": {
       "pack": "smoke_fx",
@@ -725,7 +730,12 @@ export const FX_MAP = {
       "pack": "flame_fx",
       "effect": "vfx_basic_bonfire",
       "scale": 1,
-      "decor": true
+      "decor": true,
+      "colors": {
+        "primary": "#ff4006",
+        "secondary": "#4d1401",
+        "emission": 12
+      }
     },
     "loot.weapon": {
       "pack": "loot_fx",

@@ -1999,7 +1999,7 @@ function setFrame(m: ShaderMaterial, w: FrameWay): void {
 }
 
 /** Uniform values from the Godot material (and the effect root's shared colours), falling back to the shader's defaults. */
-function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefined, billboardAlign: boolean, key: string, cache: Map<string, ShaderMaterial>, gain = 1, tint?: string): ShaderMaterial | null {
+function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefined, billboardAlign: boolean, key: string, cache: Map<string, ShaderMaterial>, gain = 1, tint?: string, colors?: FxColors): ShaderMaterial | null {
   const portKey = portName(set, String((mat.shader as Json | undefined)?.shader ?? ''));
   if (!portKey) return null;
   const port = PORTS[portKey]!;
@@ -2026,6 +2026,10 @@ function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefine
   if (SMOKE_EFFECTS.has(key.split('/', 2).join('/'))) hidesShading(m);
   const tinted = tint ? hexColor(tint) : null;
   const param = (k: string): unknown => {
+    // An effect's own colours put in place of the pack's (content/vfx.json `colors`).
+    if (colors && k === 'primary_color') return { '@Color': hexColor(colors.primary) };
+    if (colors && k === 'secondary_color') return { '@Color': hexColor(colors.secondary) };
+    if (colors && k === 'emission') return colors.emission;
     // A tint (content/vfx.json `tint`) takes the effect's own colour: the secondary (and tertiary) one its controller sets.
     if (tinted && (k === 'secondary_color' || k === 'tertiary_color')) return { '@Color': tinted };
     // ...and the white-hot core takes a pale wash of it, so the whole burst reads as that colour.
@@ -2767,6 +2771,8 @@ export interface VfxOptions extends VfxPlace {
   fadeIn?: number;
   /** Recolour it (#rrggbb): its secondary and tertiary colours, the ones Binbun's effect controllers set, and a pale wash of it on its core (content/vfx.json `tint`). */
   tint?: string;
+  /** Its flame drawn in these colours in place of the pack's, its shape and motion as they are (content/vfx.json `colors`). */
+  colors?: FxColors;
   /**
    * Held still (Reduce flashing's steady glow): its shaders' clock stays at zero, so nothing in it scrolls, bobs or
    * twinkles, and its particles are left out. Materials of its own (cached like a tint's).
@@ -2798,6 +2804,13 @@ export interface VfxOptions extends VfxPlace {
    * `?perfoff=farblast`: stepped and thrown like any other effect).
    */
   blast?: boolean;
+}
+
+/** A flame's own colours (content/vfx.json `colors`): its heart, its tips (#rrggbb) and how bright it glows. */
+export interface FxColors {
+  readonly primary: string;
+  readonly secondary: string;
+  readonly emission: number;
 }
 
 /**
@@ -3060,7 +3073,7 @@ export class GodotVfx {
     const wanted = (name: string) => (!opts.only || opts.only.includes(name)) && !opts.skip?.includes(name);
     // A tinted play draws with materials of its own (cached by tint).
     const slow = opts.slow !== undefined && opts.slow > 0 && opts.slow < 1 ? opts.slow : 1;
-    const tk = `${opts.tint ? `#t${opts.tint}` : ''}${opts.steady ? '#still' : ''}${slow < 1 ? `#slow${slow}` : ''}`;
+    const tk = `${opts.tint ? `#t${opts.tint}` : ''}${opts.colors ? `#c${opts.colors.primary}${opts.colors.secondary}${opts.colors.emission}` : ''}${opts.steady ? '#still' : ''}${slow < 1 ? `#slow${slow}` : ''}`;
     const byName = new Map(fx.nodes.map((n) => [String(n.name), n]));
     // A node's place in the effect: its own transform under its parents' (Godot nests them).
     const placeOf = (node: Json): Matrix => {
@@ -3097,7 +3110,7 @@ export class GodotVfx {
         const matSpec = (node.material_override ?? meshSpec?.material) as Json | undefined;
         if (!meshSpec || !matSpec) continue;
         const align = num(node.transform_align, 0) === 1 || num(node.transform_align, 0) === 3;
-        const material = materialFor(this.scene, matSpec, fx.root, fx.set, align, `${pack}/${effect}/${name}${tk}`, this.materials, 1, opts.tint);
+        const material = materialFor(this.scene, matSpec, fx.root, fx.set, align, `${pack}/${effect}/${name}${tk}`, this.materials, 1, opts.tint, opts.colors);
         if (!material) continue;
         if (slow < 1) this.slowed.set(material, slow);
         const subName = typeof node.sub_emitter === 'string' ? node.sub_emitter.replace(/^\.\.\//, '') : null;
@@ -3118,13 +3131,13 @@ export class GodotVfx {
         if (far) e.size = far.size;
         if (opts.trail) e.leaveTrail(root);
         if (opts.prefill && loop) e.prefill = true;
-        if (dim) pieces.push({ meshes: e.mesh2 ? [e.mesh, e.mesh2] : [e.mesh], at: (s) => (s >= GAIN_STEPS ? material : materialFor(this.scene, matSpec, fx.root, fx.set, align, `${pack}/${effect}/${name}${tk}#g${s}`, this.materials, s / GAIN_STEPS, opts.tint)) });
+        if (dim) pieces.push({ meshes: e.mesh2 ? [e.mesh, e.mesh2] : [e.mesh], at: (s) => (s >= GAIN_STEPS ? material : materialFor(this.scene, matSpec, fx.root, fx.set, align, `${pack}/${effect}/${name}${tk}#g${s}`, this.materials, s / GAIN_STEPS, opts.tint, opts.colors)) });
         emitters.set(name, e);
       } else if (node.type === 'MeshInstance3D') {
         const meshSpec = node.mesh as Json | undefined;
         const matSpec = (node.material_override ?? node['surface_material_override/0'] ?? meshSpec?.material) as Json | undefined;
         if (!meshSpec || !matSpec) continue;
-        const material = materialFor(this.scene, matSpec, fx.root, fx.set, false, `${pack}/${effect}/${name}${tk}`, this.materials, 1, opts.tint);
+        const material = materialFor(this.scene, matSpec, fx.root, fx.set, false, `${pack}/${effect}/${name}${tk}`, this.materials, 1, opts.tint, opts.colors);
         if (!material) continue;
         if (opts.steady) this.still.add(material);
         else if (slow < 1) this.slowed.set(material, slow);
@@ -3132,7 +3145,7 @@ export class GodotVfx {
         const mesh = piece.mesh;
         mesh.material = material;
         mesh.setEnabled(true);
-        if (dim) pieces.push({ meshes: [mesh], at: (s) => (s >= GAIN_STEPS ? material : materialFor(this.scene, matSpec, fx.root, fx.set, false, `${pack}/${effect}/${name}${tk}#g${s}`, this.materials, s / GAIN_STEPS, opts.tint)) });
+        if (dim) pieces.push({ meshes: [mesh], at: (s) => (s >= GAIN_STEPS ? material : materialFor(this.scene, matSpec, fx.root, fx.set, false, `${pack}/${effect}/${name}${tk}#g${s}`, this.materials, s / GAIN_STEPS, opts.tint, opts.colors)) });
         const prop = new Prop(piece, name, placeOf(node));
         prop.decay = num(matSpec['shader_parameter/effect_decay'], 0);
         props.push(prop);
