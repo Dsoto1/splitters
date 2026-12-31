@@ -982,6 +982,8 @@ const BLOCKED_HOLD = 3;
 const ALLY_LINE_RADIUS = 0.7;
 const ALLY_LINE_SPREAD = 0.02;
 const ALLY_BLAST_PAD = 0.8;
+/** How far off a bot marks an airstrike at most (m): about as far as the flare carries on the level (considerAirstrike). */
+const STRIKE_THROW = 14;
 /** Suppression: fire at the spot an enemy went out of sight for this long (s), only while the rounds reach it. */
 const SUPPRESS_SECONDS = 1.5;
 /** Support (weaponRole.ts): keeps firing on where an enemy went out of sight this long (s), its lane held. */
@@ -5864,6 +5866,7 @@ export class BotBrain {
     const eye = ownEye(me);
     // A walker (the sheep) goes its own way: thrown short, it waddles the rest of the way to them.
     const walking = THROWABLE_DEFS[view.throwable].projectile;
+    if (walking.airstrike) return this.considerAirstrike(view, target, eye, walking, walking.airstrike);
     if (walking.walker) return this.considerWalker(view, target, eye, walking);
     let at: Vec3 | null = null;
     if (!target && this.lastKnown && tick - this.lastKnown.tick > TICK_RATE * 0.6 && tick - this.lastKnown.tick < TICK_RATE * 5) {
@@ -5910,6 +5913,41 @@ export class BotBrain {
       return;
     }
     this.throwPlan = { yaw: sol.yaw, pitch: sol.pitch, until: tick + TICK_RATE };
+  }
+
+  /**
+   * An airstrike (a kill streak's; one is all there ever is, so it is never kept as "the last one"): called on an enemy
+   * in sight, or seen a moment ago, as soon as one is far enough off. Its bombs fall in a line along the throw, so the
+   * marker may lie short of them (its throw carries some 14 m). Only under open sky, with the nearest bomb clear of
+   * itself and none by a teammate, whatever friendly fire says. Then it backs off while the flare burns: on its way on, it
+   * walked into its own bombs (three strikes in ten).
+   */
+  private considerAirstrike(view: BotWorldView, target: CombatantView | undefined, eye: Vec3, spec: ProjectileSpec, strike: NonNullable<ProjectileSpec['airstrike']>): void {
+    const tick = view.tick;
+    const me = view.self;
+    const goal = target?.pos ?? (this.lastKnown && tick - this.lastKnown.tick < TICK_RATE * 5 ? this.lastKnown.pos : null);
+    if (!goal) return;
+    const half = ((strike.count - 1) / 2) * strike.spacing;
+    const blast = strike.bomb.splashRadius;
+    const clear = half + blast + 0.5;
+    const d = horizontalDistance(me.pos, goal);
+    if (d < clear || d > STRIKE_THROW + half + blast / 2) return;
+    const k = Math.min(1, STRIKE_THROW / d);
+    const at = { x: me.pos.x + (goal.x - me.pos.x) * k, y: goal.y, z: me.pos.z + (goal.z - me.pos.z) * k };
+    const sol = solveThrow(view.physics, eye, at, spec);
+    const from = sol?.impact;
+    const [fx, fz] = [(goal.x - me.pos.x) / d, (goal.z - me.pos.z) / d];
+    const bombs = Array.from({ length: strike.count }, (_, i) => i * strike.spacing - half);
+    if (
+      !from ||
+      horizontalDistance(from, me.pos) < clear ||
+      !view.physics.lineOfSight({ x: from.x, y: from.y + 1, z: from.z }, { x: from.x, y: from.y + strike.height, z: from.z }) ||
+      bombs.some((o) => this.allyNear(view, from.x + fx * o, from.y, from.z + fz * o, blast + ALLY_BLAST_PAD))
+    ) {
+      this.nextThrow = tick + TICK_RATE / 2;
+      return;
+    }
+    this.throwPlan = { yaw: sol.yaw, pitch: sol.pitch, until: tick + TICK_RATE, clear: from, fuse: spec.fuseSeconds };
   }
 
   /**
