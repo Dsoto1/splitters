@@ -4,7 +4,8 @@ import { groundBase, type TerrainData } from '@tiletrigger/shared';
  * GROUND-GRASS: a mown lawn that doesn't look laid out by the metre. A trial, off unless the address says `?groundgrass=1`
  * (docs/verify/2026-12-31-ground-grass), and only on ground whose Ground theme is the lawn (St. Jasper's).
  *
- * What it changes is worked out once, as the ground is built: nothing is added to a picture, no draw, no texture, no shader.
+ * What it changes is worked out once, as the ground is built: nothing is added to a picture, no draw and no texture. (The lawn's own
+ * colour goes on by a line in the merged ground's shader, levelMerge.ts `lawn`: on this ground alone.)
  * - the lawn's own colour goes a little lighter, darker, drier over 10 to 30 m, by its corners (the merged ground carries a
  *   tint a corner already), and its picture is laid a little out of line, so its rows don't show;
  * - the carpet's tufts stand shorter and narrower than the taller ones among them (foliage.ts), the same ones in the same places;
@@ -36,8 +37,8 @@ export const LAWN_SCALE = 2.2;
 /** How far the picture is pushed out of line (m). */
 const WARP = 0.45;
 /** How much lighter or darker, and how much drier or greener, at the most (shares of the colour). */
-const SHADE = 0.27;
-const DRY = 0.38;
+const SHADE = 0.17;
+const DRY = 0.25;
 /** The outermost metres of the ground go back to the plain lawn, which the land past the border is drawn in. */
 const RIM = 20;
 
@@ -70,7 +71,7 @@ export function lawnColour(t: TerrainData, x: number, z: number, out: { [i: numb
   const dry = (hills(x, z, 34, 3) * 0.6 + hills(x, z, 13, 4) * 0.4) * DRY * rim;
   out[at] = 1 + light + dry;
   out[at + 1] = 1 + light + dry * 0.25;
-  out[at + 2] = 1 + light - dry * 0.6;
+  out[at + 2] = 1 + light - dry * 0.4;
 }
 
 /** Where in its picture the lawn is read at a corner of the ground (metres, before the picture's own scale). */

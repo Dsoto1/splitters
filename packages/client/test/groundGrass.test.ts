@@ -5,12 +5,12 @@ import { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { groundIndex, newMapDocument, newTerrain, type MapDocument, type TerrainData } from '@tiletrigger/shared';
 
-type Mod = { grass: typeof import('../src/groundGrass.ts'); foliage: typeof import('../src/foliage.ts'); meshes: typeof import('../src/mapMeshes.ts'); paths: typeof import('../src/pathMeshes.ts') };
+type Mod = { grass: typeof import('../src/groundGrass.ts'); foliage: typeof import('../src/foliage.ts'); meshes: typeof import('../src/mapMeshes.ts'); paths: typeof import('../src/pathMeshes.ts'); merge: typeof import('../src/levelMerge.ts') };
 /** The drawing as the page's address asks for it. */
 async function asked(search: string): Promise<Mod> {
   vi.resetModules();
   vi.stubGlobal('location', { search });
-  const mod = { grass: await import('../src/groundGrass.ts'), foliage: await import('../src/foliage.ts'), meshes: await import('../src/mapMeshes.ts'), paths: await import('../src/pathMeshes.ts') };
+  const mod = { grass: await import('../src/groundGrass.ts'), foliage: await import('../src/foliage.ts'), meshes: await import('../src/mapMeshes.ts'), paths: await import('../src/pathMeshes.ts'), merge: await import('../src/levelMerge.ts') };
   mod.grass.groundGrassAsked();
   vi.unstubAllGlobals();
   return mod;
@@ -23,9 +23,9 @@ beforeAll(async () => {
 });
 
 const ground = (theme: string): TerrainData => ({ ...newTerrain(60, 2.5, [0, 0], theme), foliage: [] });
-/** Earth painted in a strip and a patch of it. */
+/** Gravel painted in a strip and a patch of it. */
 function worn(theme: string): TerrainData {
-  const g = groundIndex(ground(theme), 'core.packed_dirt')!;
+  const g = groundIndex(ground(theme), 'core.pbr_gravel')!;
   const w = g.terrain.cols - 1;
   return { ...g.terrain, materials: g.terrain.materials.map((m, i) => ((i % w > 8 && i % w < 11) || (i % w < 4 && i > 9 * w && i < 14 * w) ? g.value : m)) };
 }
@@ -121,6 +121,29 @@ describe('the lawn trial', () => {
       met++;
     }
     expect(met).toBeGreaterThan(20);
+  });
+
+  it("the merged ground carries the lawn's colour, marked as such, and every other surface what it had", () => {
+    const group = (m: Mod) => {
+      const sources = drawn(m, worn('ground.lawn')).styler.mergeSources();
+      const all = [...m.merge.mergeGeometry(m.merge.planLayers(sources).get(512)!, (x) => ({ positions: x.getVerticesData('position')!, normals: x.getVerticesData('normal')!, uvs: x.getVerticesData('uv')!, indices: x.getIndices()! })).values()];
+      return { a: all.flatMap((c) => c.a), b: all.flatMap((c) => c.b), sources };
+    };
+    const [was, now] = [group(off), group(on)];
+    expect(now.a.length).toBe(was.a.length);
+    let lawns = 0;
+    let varied = 0;
+    for (let i = 0; i < now.a.length; i += 4) {
+      if (now.b[i + 3] !== -1) {
+        expect([...now.a.slice(i, i + 4), ...now.b.slice(i, i + 4)]).toEqual([...was.a.slice(i, i + 4), ...was.b.slice(i, i + 4)]);
+        continue;
+      }
+      lawns++;
+      if (Math.abs(now.a[i + 1]! - was.a[i + 1]!) > 0.03) varied++;
+    }
+    expect(lawns).toBeGreaterThan(500);
+    expect(varied).toBeGreaterThan(lawns / 10);
+    expect(lawns * 4).toBeLessThan(now.a.length);
   });
 
   it('a dirt trail is gone at its edge and whole in its middle, casts nothing, and lies under the marks', () => {
