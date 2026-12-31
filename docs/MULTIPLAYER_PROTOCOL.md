@@ -723,9 +723,9 @@ isn't predicted, so clients only draw it. One optional snapshot field and one
 input bit, so `PROTOCOL_VERSION` stays 4:
 
 - **`ms: number[][]`**, one entry per living vehicle with suspension:
-  `[mount index, body height (cm), pitch (mrad, + nose up), roll (mrad, +
+  `[mount index, body height (cm, to a tenth), pitch (mrad, + nose up), roll (mrad, +
   leaning right), steering (-100..100), ...each wheel's hub offset (cm, +
-  compressed)]`, all integers. Absent when there are none. It is a
+  compressed)]`, all integers but the height. Absent when there are none. It is a
   `REPEATABLE` field (sent only when it changed; parked vehicles settle and
   stop changing). Older clients ignore it and draw the body settling to the
   ground as before; with an older host the client does the same.
