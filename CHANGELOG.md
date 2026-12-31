@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Matches with bots on maps with many doors and windows, such as St. Jasper's, take about a tenth less computing.
 - Doors: at a door told to shut that somebody in the doorway holds open, the prompt says Keep open, which is what the next press does.
 - Phones and tablets: the hints in a match name the button on the screen (USE, Jump, Throw) while you play by touch; a tablet's keyboard or controller gets its own keys back as soon as you use it.
 - Characters by controller: Recently unlocked no longer stops the controller for good, and an empty list no longer blocks the way up from the row under it.
