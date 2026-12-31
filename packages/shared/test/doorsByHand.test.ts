@@ -3,8 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON, DOOR_USE_REACH, PLAYER, TICK_RATE, distance, initPhysics, loadMap, pickUsable, viewDirection, type MapDocument, type MapEntity, type ScenarioActor } from '../src/index.ts';
-import { initNavigation } from '../src/match.ts';
+import { BUTTON, BUTTON_USE, DOOR_USE_REACH, PLAYER, TICK_RATE, distance, initPhysics, loadMap, pickUsable, viewDirection, type MapDocument, type MapEntity, type ScenarioActor } from '../src/index.ts';
+import { Match, initNavigation } from '../src/match.ts';
 import { EAST, bareScenario, twoRooms } from './kit20.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -66,6 +66,171 @@ describe('a door by hand', () => {
     expect(run(5)).toBe(half);
     other.pos = at(-10);
     expect(run(1)).toBe(0);
+  });
+});
+
+describe('two people at one door by hand', () => {
+  const setup = (doors: MapEntity[] = [door()], other: Partial<ScenarioActor> = {}) => {
+    const people: ScenarioActor[] = [{ slot: 0, alive: true, pos: at(2.5), team: 'tide' }, { slot: 1, alive: true, pos: at(5.5), team: 'embers', ...other }];
+    const { scenario, events, tick } = bareScenario(twoRooms(doors), people);
+    const run = (seconds: number) => {
+      for (let i = 0; i < Math.round(seconds * TICK_RATE); i++, tick.n++) scenario.step();
+    };
+    // (From the west looking east, or from the east looking west.)
+    const press = (slot: number, bot = false) => {
+      const p = people[slot]!.pos;
+      scenario.use(slot, { x: p.x, y: PLAYER.eyeHeight, z: p.z }, p.x < 4 ? EAST : -EAST, 0, bot);
+    };
+    const open = (id = 'door_1') => scenario.doorOpen(id);
+    return { scenario, people, events, run, press, open };
+  };
+
+  it.each([[0, 1], [0.1, 1], [0.33, 1], [0.5, 0]])('both read "Open" and the second presses %s s after the first: the door ends at %s', (gap, end) => {
+    const { events, run, press, open } = setup();
+    press(0);
+    run(gap);
+    press(1);
+    run(3);
+    expect(open()).toBe(end);
+    // (The press that does nothing makes no sound and no refusal either.)
+    expect(events.filter((e) => e.e === 'use')).toHaveLength(end === 1 ? 1 : 2);
+  });
+
+  it('the same from the same side, and when both want an open door shut', () => {
+    const { people, run, press, open } = setup();
+    people[1]!.pos = at(2.5, 0.6);
+    press(0);
+    run(0.1);
+    press(1);
+    run(3);
+    expect(open()).toBe(1);
+    press(1);
+    run(0.2);
+    press(0);
+    run(3);
+    expect(open()).toBe(0);
+  });
+
+  it("one's own second press counts at once, also after somebody else's that did nothing", () => {
+    const { run, press, open } = setup();
+    press(0);
+    run(0.1);
+    press(0);
+    run(3);
+    expect(open()).toBe(0);
+    press(0);
+    run(0.1);
+    press(1);
+    run(0.1);
+    press(0);
+    run(3);
+    expect(open()).toBe(0);
+  });
+
+  it('a press that did nothing holds the door no longer: 0.5 s after the first, the other shuts it', () => {
+    const { run, press, open } = setup();
+    press(0);
+    run(0.3);
+    press(1);
+    run(0.2);
+    press(1);
+    run(3);
+    expect(open()).toBe(0);
+  });
+
+  it('two doors side by side, each pressed by one of them in the same tick: both open', () => {
+    const { people, run, press, open } = setup([door({ position: [4, 0, -1.5] }), door({ id: 'door_2', position: [4, 0, 1.5] })]);
+    people[0]!.pos = at(2.5, -1.5);
+    people[1]!.pos = at(5.5, 1.5);
+    press(0);
+    press(1);
+    run(3);
+    expect([open(), open('door_2')]).toEqual([1, 1]);
+  });
+
+  it("a person's press just after a bot's leaves it open", () => {
+    const { run, press, open } = setup();
+    press(0, true);
+    run(0.1);
+    press(1);
+    run(3);
+    expect(open()).toBe(1);
+  });
+
+  it('somebody who shuts it on purpose right after another opened it: not within 0.4 s, at once from then on', () => {
+    for (const [wait, end] of [[0.2, 1], [0.38, 1], [0.4, 0], [1, 0]] as const) {
+      const { run, press, open } = setup();
+      press(0);
+      run(wait);
+      press(1);
+      run(3);
+      expect(open(), `after ${wait} s`).toBe(end);
+    }
+  });
+
+  it('one player pressing again and again turns it each time, as before, and a second player in between changes nothing', () => {
+    for (const presses of [2, 3, 4, 5]) {
+      const { run, press, open } = setup();
+      for (let i = 0; i < presses; i++) {
+        press(0);
+        run(0.1);
+        press(1);
+        run(0.05);
+      }
+      run(3);
+      expect(open(), `${presses} presses`).toBe(presses % 2);
+    }
+  });
+
+  it('a locked door, and one of the other team, refuse both as before', () => {
+    const locked = setup([door({ locked: true })]);
+    locked.press(0);
+    locked.press(1);
+    expect(locked.events.filter((e) => e.e === 'use').map((e) => 'ok' in e && e.ok)).toEqual([0, 0]);
+    const team = setup([door({ team: 'tide' })]);
+    team.press(0);
+    team.press(1);
+    team.run(3);
+    expect(team.events.filter((e) => e.e === 'use').map((e) => 'ok' in e && e.ok)).toEqual([1, 0]);
+    expect(team.open()).toBe(1);
+  });
+});
+
+describe('two people at one door, over a network with delay', () => {
+  /**
+   * The first presses, 50 ms from the host; the second, `ms` there and back, presses `after` ticks later if their screen
+   * still shows the door shut (it is 0.1 s behind what the host last sent them). Whether they pressed, and the door at the end.
+   */
+  const play = (ms: number, after: number) => {
+    const m = new Match(twoRooms([door()]), undefined, 3);
+    const people = [m.addHuman('one')!, m.addHuman('two')!];
+    m.step();
+    people.forEach((c, i) => (c.move = { ...c.move, pos: { x: i ? 5.5 : 2.5, y: 0.02, z: 0 }, velY: 0, grounded: true }));
+    const way = [Math.round((0.05 * TICK_RATE) / 2), Math.round((ms / 1000 / 2) * TICK_RATE)];
+    const seen: number[] = [];
+    const sent = [new Map<number, number>(), new Map<number, number>()];
+    let pressed = false;
+    for (let t = 0; t < 3 * TICK_RATE; t++) {
+      if (t === 60) sent[0]!.set(t + way[0]!, BUTTON_USE);
+      if (t === 60 + after && !(seen[t - way[1]! - TICK_RATE / 10] ?? 0)) {
+        pressed = true;
+        sent[1]!.set(t + way[1]!, BUTTON_USE);
+      }
+      people.forEach((c, i) => m.queueInputs(c.slot, [{ seq: t + 1, forward: 0, right: 0, yaw: i ? -EAST : EAST, pitch: 0, buttons: sent[i]!.get(t) ?? 0 }]));
+      m.step();
+      seen.push(m.scenario.doorOpen('door_1')!);
+    }
+    return { pressed, open: seen.at(-1)! };
+  };
+
+  it.each([50, 100, 200, 300])('%s ms there and back: whoever still sees it shut may press, and it opens', (ms) => {
+    let both = 0;
+    for (let after = 0; after < 40; after++) {
+      const { pressed, open } = play(ms, after);
+      if (pressed) both++;
+      expect(open, `${after} ticks later`).toBe(1);
+    }
+    expect(both).toBeGreaterThan(5);
   });
 });
 

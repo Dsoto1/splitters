@@ -16,6 +16,7 @@ import {
   BUTTON,
   DESTRUCTIBLE_SPECS,
   DOOR,
+  DOOR_SHARED_PRESS_SECONDS,
   DOOR_USE_REACH,
   ScenarioBodies,
   TRAP_SPECS,
@@ -87,6 +88,8 @@ interface DoorRt {
   e: DoorEntity;
   open: number;
   target: 0 | 1;
+  /** Who last turned it by pressing Use, and when (DOOR_SHARED_PRESS_SECONDS). */
+  pressed?: { slot: number; tick: number };
   locked: boolean;
   lastNear: number;
   /** Where a door that opens away from people stands or last stood, along its z. */
@@ -927,6 +930,8 @@ export class Scenario {
         this.host.emit({ e: 'use', s: slot, i, ok: 0 });
         return;
       }
+      if (d.pressed && d.pressed.slot !== slot && tick - d.pressed.tick < DOOR_SHARED_PRESS_SECONDS * TICK_RATE) return;
+      d.pressed = { slot, tick };
       this.host.emit({ e: 'use', s: slot, i, ok: 1 });
       this.setDoor(d, d.target === 1 ? 0 : 1, slot);
     }
