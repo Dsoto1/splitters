@@ -15,7 +15,7 @@ type S = [string, string | null];
 // coat that stops shots as stone does, tinted. Floors: Dark Concrete.
 const B = 'core.pbr_bunker_panels', COAT = 'core.pbr_plaster_on_stone', PIER: S = [B, '#d8c8bc'], CON: S = [B, '#fff0e4'], WALL: S = [B, '#fff0e4'], EDGE: S = [COAT, '#6b6257'], FLOOR: S = ['core.pbr_concrete_dark', '#a89e96'], SLAB: S = [COAT, '#574e45'], STEP: S = [B, '#e6d8cc'],
   ORANGE: S = [COAT, '#5e3022'], BLUE: S = [COAT, '#2b425c'], GREEN: S = [COAT, '#3c4a34'], DOOR: S = ['core.pbr_steel', '#5a6044'], HAZ: S = ['core.hazard', null],
-  STEEL: S = ['core.pbr_steel', '#4a4b4e'], WHITE: S = ['core.paint_matte', '#b8b0a0'], RED: S = ['core.paint_gloss', '#66291a'], PALE: S = [COAT, '#746a5e'], YEL: S = ['core.paint_gloss', '#a8741c'], CRATE = '#a39c90';
+  STEEL: S = ['core.pbr_steel', '#4a4b4e'], WHITE: S = ['core.paint_matte', '#b8b0a0'], PIPES: S = ['core.paint_matte', process.env.PIPES ?? '#3f211b'], RED: S = ['core.paint_gloss', '#66291a'], PALE: S = [COAT, '#746a5e'], YEL: S = ['core.paint_gloss', '#a8741c'], CRATE = '#a39c90';
 let things: any[] = []; let n = 0; const groups: [string, any[]][] = [];
 const id = (k: string) => `${k}_a${(++n).toString(36).padStart(4, '0')}`; const r = (v: number) => Math.round(v * 1000) / 1000;
 const group = (name: string, f: () => void) => { const old = things; things = []; f(); groups.push([name, things]); things = old; };
@@ -47,9 +47,13 @@ const DIG: Record<string, number[][]> = { '0': [[0, 1.6, 0, .28], [0, 1.6, .72, 
 const number = (t: string, x: number, y: number, z: number, h: number, dir = 1) => { [...t].forEach((c, i) => { for (const q of DIG[c]!) { const isY = c === '0' && q[0] === 0 || c === '1' && q[2] === .38 || c === '5' && (q[0] === .9 || q[1] === .94 && q[2] === .72); const [y0, y1, x0, x1] = isY ? q : [q[2], q[3], q[0], q[1]]; const k = h / 1.6, u = (v: number) => x - dir * (i * 1.3 + v!) * k; box(u(x0!), u(x1!), y + y0! * k, y + y1! * k, z, z + 0.05 * dir, WHITE); } }); };
 /** A wide louvred vent on a wall, its foot well over the floor: no door. c its middle along the wall, face the wall's face, looking dir. */
 const vent = (c: number, y: number, face: number, dir: number, along: 'x' | 'z', w: number, h: number) => { const b = (a0: number, a1: number, y0: number, y1: number, t0: number, t1: number, s: S) => along === 'x' ? box(a0, a1, y0, y1, face + dir * t0, face + dir * t1, s) : box(face + dir * t0, face + dir * t1, y0, y1, a0, a1, s);
-  const F = 0.1; b(c - w / 2, c + w / 2, y, y + h, 0, 0.05, ['core.pbr_steel', '#17181a']); b(c - w / 2 - F, c + w / 2 + F, y - F, y, 0, 0.16, STEEL); b(c - w / 2 - F, c + w / 2 + F, y + h, y + h + F, 0, 0.16, STEEL); for (const q of [-1, 1]) b(c + q * w / 2, c + q * (w / 2 + F), y, y + h, 0, 0.16, STEEL); b(c - 0.04, c + 0.04, y, y + h, 0.05, 0.14, STEEL);
+  const F = 0.1; b(c - w / 2, c + w / 2, y, y + h, 0, 0.05, STEEL); b(c - w / 2 - F, c + w / 2 + F, y - F, y, 0, 0.16, STEEL); b(c - w / 2 - F, c + w / 2 + F, y + h, y + h + F, 0, 0.16, STEEL); for (const q of [-1, 1]) b(c + q * w / 2, c + q * (w / 2 + F), y, y + h, 0, 0.16, STEEL); b(c - 0.04, c + 0.04, y, y + h, 0.05, 0.14, STEEL);
   // The slats lie across the wall's own axis: they tilt towards the hall.
-  const n = Math.round(h / 0.22); for (let k = 0; k < n; k++) { const cy = y + (k + 0.5) * h / n, at = face + dir * 0.1; const e: any = { id: id('block'), kind: 'block', position: along === 'x' ? [r(c), r(cy - 0.09), r(at)] : [r(at), r(cy - 0.09), r(c)], size: along === 'x' ? [r(w), 0.18, 0.05] : [0.05, 0.18, r(w)], yaw: 0, material: 'core.pbr_steel', tint: '#a4a6a8', behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 }; if (along === 'x') e.pitch = r(-dir * 0.6); else e.roll = r(dir * 0.6); things.push(e); } };
+  const n = Math.round(h / 0.3); for (let k = 0; k < n; k++) { const cy = y + (k + 0.5) * h / n, at = face + dir * 0.1; const e: any = { id: id('block'), kind: 'block', position: along === 'x' ? [r(c), r(cy - 0.11), r(at)] : [r(at), r(cy - 0.11), r(c)], size: along === 'x' ? [r(w), 0.22, 0.05] : [0.05, 0.22, r(w)], yaw: 0, material: 'core.pbr_steel', tint: TRIM[1], behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 }; if (along === 'x') e.pitch = r(-dir * 0.6); else e.roll = r(dir * 0.6); things.push(e); } };
+/** A round pipe along x of plain blocks: `sides` (8 or 16) flats, two to a block, each turned a step further round. Far cheaper than the kit's piece, for one seen only from across the hall. */
+const barrel = (x0: number, x1: number, y: number, z: number, R: number, sides: number) => { const w = 2 * R * Math.tan(Math.PI / sides); for (let k = 0; k < sides / 2; k++) { let a = k * 2 * Math.PI / sides, turned = false; // (a block tilts 45 degrees at most: past that it is the same block lying down)
+  if (a > Math.PI * 0.75 + 0.001) a -= Math.PI; else if (a > Math.PI / 4 + 0.001) { a -= Math.PI / 2; turned = true; }
+  tilted('x', (x0 + x1) / 2, y, z, Math.abs(x1 - x0), turned ? w : 2 * R, turned ? 2 * R : w, 0, PIPES); const e = things.at(-1); delete e.roll; if (Math.abs(a) > 0.001) e.pitch = r(a); } };
 /** A flight of 16 steps rising 4 m; axis 'z' or 'x', from a (foot) to b (head); across c0..c1. sides: slanted guards, 1.15 m over the steps (tall: 2 m), with a steel
  * cap, each ending in an upright newel on its landing. inset: that side's guard stands on the steps, in line with the gallery's parapet. under: a smooth underside. */
 const flight = (axis: 'x' | 'z', a: number, b: number, c0: number, c1: number, y: number, solid: boolean, sides: (0 | 1)[] = [], sideStyle: S = EDGE, up = 4, tall: number[] = [], o: { inset?: number; under?: boolean; foot?: boolean } = {}) => { const N = Math.round(up / 0.25), d = (b - a) / N;
@@ -84,8 +88,8 @@ group('Shaft', () => {
   for (const x of [-16.2, 16.2]) for (const z of [-12.2, -5.2, 5.2, 12.2]) box(x - 0.6, x + 0.6, G, TOP, z - 0.6, z + 0.6, PIER);
   for (const x of [-5.4, 5.4]) { box(x - 0.6, x + 0.6, G, TOP, 11.6, 12.8, PIER); }
   // South galleries, two of them (8 and 16).
-  for (const y of [L1, L3]) { box(-16.15, 16.15, y - 0.35, y, 12.1, 16, FLOOR); parapet('x', -15.6, 15.6, 12, 12.4, y, [[-15.6, -13], [-9.5, -7], [-1.5, 1.5], [7, 9.5], [13, 15.6]], EDGE, [], 0.75); for (const x of [-8, 8]) vent(x, y + 1.75, 16, -1, 'x', 4.4, 0.9); light(0, y + 3.15, 15.88, { yaw: Math.PI, range: 11, reach: 11, intensity: 1.7 }); }
-  for (const x of [-10.5, 10.5]) { vent(x, G + 1.75, 16, -1, 'x', 4.4, 1.1); light(x * 0.62, G + 3.3, 15.88, { yaw: Math.PI, reach: 11 }); } light(0, G + 3.3, 15.88, { yaw: Math.PI });
+  for (const y of [L1, L3]) { box(-16.15, 16.15, y - 0.35, y, 12.1, 16, FLOOR); parapet('x', -15.6, 15.6, 12, 12.4, y, [[-15.6, -13], [-9.5, -7], [-1.5, 1.5], [7, 9.5], [13, 15.6]], EDGE, [], 0.75); for (const x of [-8, 8]) vent(x, y + 1.75, 16, -1, 'x', 4.4, 0.9); light(0, y + 3.15, 15.88, { yaw: Math.PI, range: 11, intensity: 1.7 }); }
+  for (const x of [-10.5, 10.5]) { vent(x, G + 1.75, 16, -1, 'x', 4.4, 1.1); light(x * 0.62, G + 3.3, 15.88, { yaw: Math.PI }); } light(0, G + 3.3, 15.88, { yaw: Math.PI });
   // Hazard edge under the south galleries' front.
   box(-15.6, 15.6, G, G + 0.02 + 0.08, 12.02, 12.12, HAZ);
 });
@@ -138,7 +142,7 @@ const wing = (s: -1 | 1) => { const X = (v: number) => s * v; const name = s < 0
     for (const [x, y, z] of [[21.3, L1, 1.4], [20.6, L2, 13.2], [19.3, L2, -2.2], [20.6, L3, 13.2], [19.3, L3, -3.4]] as const) capped(X(x - 0.8), X(x + 0.8), y, y + 1.3, z - 0.2, z + 0.2, EDGE);
     for (const y of [L2, L3]) capped(X(22), X(23.6), y, y + 1.95, 6.9, 7.3, EDGE);
     // A return wall at the head of each open flight breaks the line up and down it.
-    for (const y of [L2, L3]) capped(X(16), X(16.4), y - 0.36, y + 2.3, 12, 13.6, EDGE); capped(X(18.6), X(20.2), L1, L1 + 1.95, -8.4, -8, EDGE);
+    for (const y of [L2, L3]) capped(X(16), X(16.4), y - 0.2, y + 2.3, 12, 13.6, EDGE); capped(X(18.6), X(20.2), L1, L1 + 1.95, -8.4, -8, EDGE);
     capped(X(18.4), X(20.8), G, G + 1.3, -9.4, -9, EDGE); capped(X(18.4), X(20.8), G, G + 1.95, 9, 9.4, EDGE);
     // Tall screens on the shaft's edge: beside the last flight, and at each level where the way turns.
     capped(X(15.97), X(16.43), L3 + 1.1, C + 3, -11.6, -3.2, CON);
@@ -171,7 +175,7 @@ const wing = (s: -1 | 1) => { const X = (v: number) => s * v; const name = s < 0
     // Crane on the wall, reels, crates, shutter doors.
     bx(33, 47, L1 + 2.6, L1 + 3.2, -17.6, -16.9, YEL); bx(33, 47, L1 + 3.2, L1 + 3.35, -17.8, -16.7, STEEL); for (const x of [34, 40, 46]) bx(x - 0.15, x + 0.15, L1 + 2.2, L1 + 2.6, -18, -16.9, STEEL); bx(41.4, 42.6, L1 + 1.9, L1 + 2.6, -17.8, -16.7, YEL); bx(41.95, 42.05, L1 + 0.2, L1 + 1.9, -17.3, -17.2, STEEL); bx(41.75, 42.25, L1 - 0.35, L1 + 0.2, -17.4, -17.1, YEL);
     for (const x of [38.4, 40.8]) prop('kit.spool.cable', X(x), G, F(-15.4), 90, { scale: 1.4, variant: 1, tint: '#2f5687' });
-    for (const z of [-6.2, 3.2]) vent(F(z), G + 2.3, X(50), s < 0 ? 1 : -1, 'z', 4.4, 1.3); light(X(49.88), G + 4.15, wl(-1.5), { yaw: s < 0 ? Math.PI / 2 : -Math.PI / 2, reach: 11 });
+    for (const z of [-6.2, 3.2]) vent(F(z), G + 2.3, X(50), s < 0 ? 1 : -1, 'z', 4.4, 1.3); light(X(49.88), G + 4.15, wl(-1.5), { yaw: s < 0 ? Math.PI / 2 : -Math.PI / 2 });
     prop('kit.crate.factory_long', X(45.5), G, F(3.5), 90, { tint: CRATE }); prop('kit.crate.factory', X(37.4), G, F(2.4), 0, { tint: CRATE }); prop('kit.crate.factory', X(37.4), G, F(-3.4), 90, { tint: CRATE }); prop('kit.crate.cargo_stack', X(47.6), G, F(10.6), 0, { tint: CRATE }); if (process.env.BEND === '0') { prop('kit.drum.steel', X(48.8), G, F(-16.6), 0); prop('kit.drum.steel', X(48), G, F(-17), 0); } // (There the valve stands now.)
     prop('kit.crate.framed', X(33), G, F(9), 0);
     capped(X(41.6), X(44.6), G, G + 1.2, F(6.8), F(7.2), EDGE); 
@@ -185,9 +189,9 @@ group('Control (Tide)', () => {
   // Deck along the north side, blue parapet, and the climbs' heads.
   box(-22.3, 22.3, C - 0.4, C, -16, -12.1, FLOOR); for (const s of [-1, 1]) box(s * 22.3, s * 26, C - 0.4, C, -16, -12, FLOOR); box(-16, 16, C - 0.9, C - 0.4, -12.4, -12, EDGE); parapet('x', -22.3, 22.3, -12.4, -12, C, [[-22.3, -19.6], [-15.4, -12.4], [-7.4, -4.6], [4.6, 7.4], [12.4, 15.4], [19.6, 22.3]], BLUE, QUICK === 3 ? [[-19.4, -17], [17, 19.4]] : [], 0.4); 
   // Facade under it: bands, ribs, vents and pipes. (Nothing here that looks like a door: the wall is solid.)
-  box(-16, 16, 9.4, C - 0.4, -12.9, -12.4, WALL); for (const y of [12.6, 16.4]) box(-15.6, 15.6, y, y + 0.7, -12.4, -11.9, EDGE); for (const x of [-10.4, 0, 10.4]) box(x - 0.5, x + 0.5, 9.9, C - 0.9, -12.4, -11.8, CON); for (const x of [-5.2, 5.2]) vent(x, 13.95, -12.4, 1, 'x', 6.4, 1.7); for (const x of [-10.4, 10.4]) light(x, 15, -11.68, { reach: 11, intensity: 1.35 });
+  box(-16, 16, 9.4, C - 0.4, -12.9, -12.4, WALL); for (const y of [12.6, 16.4]) box(-15.6, 15.6, y, y + 0.7, -12.4, -11.9, EDGE); for (const x of [-10.4, 0, 10.4]) box(x - 0.5, x + 0.5, 9.9, C - 0.9, -12.4, -11.8, CON); for (const x of [-5.2, 5.2]) vent(x, 13.95, -12.4, 1, 'x', 6.4, 1.7); for (const x of [-10.4, 10.4]) light(x, 15, -11.68, { intensity: 1.35 });
   // Two red pipes, one over the other, from rib to rib (five lengths of 1.88 m each half).
-  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) for (const y of [10.55, 11.6]) prop('kit.pipebend.straight', s * (0.5 + 1.88 * (i + 0.5)), y - 0.376, -12, 0, { scale: 0.47, variant: 1, tint: PIPE });
+  for (const s of [-1, 1]) for (const y of [10.55, 11.6]) { barrel(s * 0.5, s * 9.9, y, -12, 0.3, 16); for (const i of [0, 1, 2, 3]) { const x = s * (0.56 + 3.093 * i); barrel(x - 0.06, x + 0.06, y, -12, 0.375, 8); } }
   // Control room: front with a slanted window, two doors, the 05.
   wallZ(-26, 26, C, TOP, -16.4, -16, BLUE, [[-13.6, -10.8, C, C + 2.9], [10.8, 13.6, C, C + 2.9], ...(NEAR === 1 ? [[-22.6, -19.6, C, C + 2.9], [19.6, 22.6, C, C + 2.9]] : []), [-10.2, 6, C + 1, C + 4.1]]);
   const a = 0.26; for (let i = 0; i < 6; i++) things.push({ id: id('block'), kind: 'block', position: [r(-10.2 + 1.35 + i * 2.7), C + 1.02, -15.82], size: [2.6, 3.16, 0.08], yaw: 0, material: 'core.pbr_steel', tint: '#6e5430', behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120, glass: 'reinforced', pitch: a });
