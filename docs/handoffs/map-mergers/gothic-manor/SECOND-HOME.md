@@ -2,7 +2,7 @@
 
 **Map:** a copy of Ravenscroft Hall, because it has a dark galleried library, where bookcases, ladder, rails and a chandelier each have a job, and closed outside walls for the lit windows.
 
-**Result:** all six pieces work there without a change to scale or collision, and no view needs more than one draw more. One needs mending: **a fighter before the bookcase's pale books is harder to see.** The windows don't outshine anybody, but they light up only when the map's clock says night.
+**Result:** all six pieces work there without a change to scale or collision, and no view needs more than one draw more. A fighter before a bookcase is harder to see than before the bare red wall, but still clearer than at the manor's own spots before books. The windows don't outshine anybody, but they light up only when the map's clock says night.
 
 ![Before beside after, High and Low](second-home.jpg)
 
@@ -44,11 +44,49 @@ Most of the saving comes from the two old lamp fixtures that went, not from the 
 At night the lit glass makes a fighter easier to see: a dark shape before amber. By day the unlit windows cost up to about 8 %.
 
 ## What the pieces need, worst first
-1. **Bookcase: a look without pale books.** Before it a fighter loses 14 to 21 % of their contrast under the gallery and 36 to 39 % on it. Tinting the whole piece darker (`#8c7464`) made it worse on Low, 19.9 → 18.2 and 15.6 → 13.6, because the pale spines then come closer to the uniform's own brightness. (High fell too, but this map's lamps flicker there, so I don't lean on it.) What I would build: a third look with dark leather only. Not tried.
+1. **Bookcase: leave it as it is.** Before it a fighter loses 14 to 21 % of their contrast under the gallery and 31 to 39 % on it. I first wanted a look with dark leather only. **Built and measured on 31 December: it doesn't help, so it isn't in the patch** ([below](#dark-books-tried-and-dropped)).
 2. **Lit windows: a way to be lit in a dark day map.** Under this map's storm sky they are plain brown glass, though its text speaks of a stormy night. Either the map gets a night hour, or the glow follows how dark the sky is. That is a rule for all glowing panes, so not mine to change.
-3. **Balustrade: shorter lengths and an end post.** There is only the 4 m piece. The gallery's last 1.2 m stay without it, and a free end shows a newel post cut in half. Wanted: 1 m and 2 m lengths, and one whole post.
+3. **Balustrade: shorter lengths and an end post.** There was only the 4 m piece. **Built on 31 December** ([below](#shorter-balustrades-and-a-post)).
 4. **Balustrade over solid boards** reads as a panelled front, because the boards swallow the balusters. It looks fine, but it isn't a see-through rail; the library's boards belong to its tile.
 5. **Pointed window: mind openings beside it.** At 2.5 m it exactly fills the wall between two upper windows, and its frame shows as a pale sliver from inside.
 6. **Ladder:** a player walks through it, as intended.
 
 Not tested: a real graphics card, a bot match, the flicker check in this map.
+
+## Dark books, tried and dropped
+Two versions of the bookcase with the same shelves: brown leather only, and oxblood leather only. Same fighters, same places, mean of four pictures (software), more is better:
+
+| Fighter | Preset | No case | Pale books, as now | Brown | Oxblood |
+|---|---|---|---|---|---|
+| Ravenscroft, under the gallery, left | High | 18.5 | **15.8** | 15.9 | 15.6 |
+| | Low | 25.0 | **19.6** | 18.9 | 19.0 |
+| Ravenscroft, under the gallery, right | High | 17.2 | **14.6** | 12.1 | 13.0 |
+| | Low | 19.1 | **15.5** | 13.4 | 14.3 |
+| Ravenscroft, on the gallery, 13 m | High | 26.6 | 18.4 | 18.9 | 18.3 |
+| | Low | 27.2 | 16.6 | 16.7 | 17.4 |
+| Manor, library, first soldier, 14 m | High | | **12.2** | 6.4 | 7.4 |
+| | Low | | **14.1** | 9.1 | 9.9 |
+| Manor, library, second soldier | High | | 10.4 | 9.8 | 9.7 |
+| | Low | | 11.6 | 11.7 | 11.6 |
+| Manor, on the gallery, left, 17 m | High | | 6.8 | 6.3 | 6.6 |
+| | Low | | 6.8 | 6.4 | 6.6 |
+| Manor, on the gallery, right, 17 m | High | | 17.4 | 17.1 | 17.1 |
+| | Low | | 20.3 | 20.2 | 20.2 |
+
+- **Why:** the bare wall helps because it is red behind a green uniform, not because it is dark. A case takes that red away whatever the books' colour, and the pale spines are what gives some of it back.
+- **The manor's play file keeps its pale books.** Dark ones cost the first soldier 39 to 48 % on High and 30 to 35 % on Low.
+- **For a map maker:** on a coloured wall, leave the spots where fighters stand free, or put the case where they pass and don't stop.
+- **Seen on the way:** on the manor's gallery the left soldier stands out at only 6.8 across the hall, with any books. That spot wasn't on the manor's list of measured places. More light there would help; not tried.
+
+## Shorter balustrades and a post
+
+| Piece | Size | Triangles near / middle / far | File |
+|---|---|---|---|
+| `kit.manor.balustrade_2m` | 2 × 1 × 0.2 m | 732 / 396 / 144 | 75 KB |
+| `kit.manor.balustrade_1m` | 1 × 1 × 0.2 m | 364 / 220 / 112 | 44 KB |
+| `kit.manor.balustrade_post` | 0.32 × 1.1 × 0.32 m | 44 / 32 / 30 | 11 KB |
+
+- **The lengths** come from the 4 m piece's own generator: same profile, same four woods. Each ends in half a post, so any two share one whole post.
+- **The post** goes with its middle on a length's end. It is a little stouter and 10 cm higher, and takes the half post into itself. One piece serves as free end, corner and junction.
+- **Shots** (rays, 1 cm apart): 69 % pass between the balusters of the 4 m and 2 m lengths, 64 % through the 1 m; none through the hand rail, the foot rail, a joint or a post.
+- **On foot:** rails stop a player; nobody catches on a joint or a post walking along them.
