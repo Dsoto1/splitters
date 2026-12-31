@@ -13,6 +13,10 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's: four stair windows that had the stair's own steps right behind them are solid stone now.
 - Match Setup: "Recommended" and "Custom size" stand beside the players, with the real total of people and bots; Recommended brings the map's own size back.
 - MapMaker: Play Test's ▾ menu has "Custom size", so many per team or in all, up to what your device runs, for the next test only. Your map keeps its numbers.
+- Zombies: their hands are empty again; they were drawn holding a knife.
+- Kill feed: a zombie's kill says Claws (it showed a knife), and names without a picture (Punch, Barrel) no longer run into the players' names.
+- Split screen: the second player's kill feed and kill cam name zombies and other characters of the map (they said Enemy).
+- Split screen with Random characters: the other players' own hands change with their new character too.
 - The Gun Buggy, Supply Buggy, Armored Rover and Troop Truck no longer jolt over kerbs, steps and landings: long springs carry the body, and the wheels rise and fall with the ground. They drive as before.
 - MapMaker: a building's Dome roof is round, of tilted panels; before, it was a heap of stepped stars. Domes you saved stay as they are until you next edit their building.
 - St. Jasper's: fourteen blocks no longer draw an end nobody sees in the joint to their neighbour.

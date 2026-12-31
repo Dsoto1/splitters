@@ -21,6 +21,7 @@ import { PingBoard } from './pings.ts';
 import { ChatBox } from './chatBox.ts';
 import { chatHears } from '@tiletrigger/shared/chat';
 import { SquadHud, type SquadMate } from './squadHud.ts';
+import { clawed } from './claws.ts';
 import type { ModeHud } from './modeHud.ts';
 import { loadFirstPersonMode } from './graphicsSettings.ts';
 import type { EndReason } from './careerTally.ts';
@@ -78,6 +79,8 @@ export interface SeatHost {
   /** What broke the tie, when a tie-break decided the match, or that nobody won. */
   winWhy?(): EndReason | null;
   rules(): MatchRules | null;
+  /** The NPCs' names for this seat's kill feed and kill cam. */
+  nameNpcs(hud: Hud): void;
   scores(): ScoreEntry[];
   allied(): boolean;
   /** The pause menu is up, the match is loading, or the first player has not started: nobody plays. */
@@ -359,8 +362,9 @@ export class SeatPlayer {
   /** The character the portrait in their HUD shows (a late portrait for an earlier body doesn't replace a newer one). */
   private portraitLook: string | null = null;
 
-  /** Their HUD's portrait is the character they play now: the couch screen's pick, or Random characters' next body. */
+  /** Their HUD's portrait and their own arms are the character they play now: the couch screen's pick, Random characters' next body, or a zombie's once they turned. */
   showLook(look: string): void {
+    this.wearArms(look);
     if (look === this.portraitLook) return;
     this.portraitLook = look;
     void this.host.portraitOf(look).then((src) => this.portraitLook === look && this.seat.hud.setPortrait(src), () => undefined);
@@ -371,6 +375,7 @@ export class SeatPlayer {
     this.seat.slot = slot;
     const hud = this.seat.hud;
     hud.self = slot;
+    this.host.nameNpcs(hud);
     hud.setTeams(teams);
     hud.setModeLabel(mode);
     hud.setMapName(map);
@@ -419,7 +424,6 @@ export class SeatPlayer {
 
   roster(players: RosterEntry[]): void {
     this.seat.hud.setRoster(players);
-    // This seat's own arms in its view are its character's.
     const mine = players.find((p) => p.slot === this.slot);
     this.seat.hud.setAwayLine(mine?.bot ? awayLine('pad') : null);
     if (mine?.look) this.showLook(mine.look);
@@ -433,8 +437,11 @@ export class SeatPlayer {
       hud.showMessage(watching ? 'Spectating · Menu, then Join game, to play again' : 'You joined the game', 3);
       if (watching && this.seat.local) this.seat.local.alive = false;
     }
-    const look = mine?.look;
-    if (look === undefined || look === this.look) return;
+  }
+
+  /** This seat's own arms in its view are its character's. */
+  private wearArms(look: string): void {
+    if (look === this.look) return;
     this.look = look;
     const { view } = this.host;
     view.useSeat(this.index);
@@ -780,7 +787,7 @@ export class SeatPlayer {
         view.setCamera(pose.pos, pose.yaw, pose.pitch, fov);
         const hp = host.health(kc.killer);
         const npc = kc.killer >= NPC_ID_BASE;
-        hud.setKillCam({ name: hud.name(kc.killer), color: npc ? '#e74c3c' : (hud.team(kc.killer)?.color ?? slotColor(kc.killer)), weapon: kc.weapon, hp: k?.alive === false ? 0 : hp === undefined ? null : Math.round(hp * PLAYER.maxHealth), team: npc ? -1 : hud.teamIndex(kc.killer), skip: 'LB / RB: skip' });
+        hud.setKillCam({ name: hud.name(kc.killer), color: npc ? '#e74c3c' : (hud.team(kc.killer)?.color ?? slotColor(kc.killer)), weapon: hud.struckWith(kc.killer, kc.weapon), hp: k?.alive === false ? 0 : hp === undefined ? null : Math.round(hp * PLAYER.maxHealth), team: npc ? -1 : hud.teamIndex(kc.killer), skip: 'LB / RB: skip' });
         hud.setSpectating(null);
         return pose;
       }
@@ -1017,7 +1024,9 @@ export class SeatPlayer {
     input.swapTriggers = !input.pairTrigger && !!local.weapon?.alt?.first && !local.seatGun;
     input.breathScope = !!local.weapon && (!!local.weapon.view.zoomFov || !!eyepieceOf(local.weapon, opticFor(local.weapon, this.slot)));
 
-    view.setViewmodel(weapon);
+    const claws = clawed(host.rules(), hud.team(this.slot)?.id, this.look);
+    view.setViewmodel(weapon, claws);
+    hud.clawed = claws;
     view.refreshOptics();
     const pairSpec = weapon && local.paired ? akimboOf(weapon) : null;
     const [turn1, turn2] = pairSpec ? local.pairReloading() : [true, false];
@@ -1138,7 +1147,7 @@ export class SeatPlayer {
    */
   private updateWheel(local: LocalPlayer, current: number): void {
     const input = this.seat.input;
-    input.canOpenWheel = local.alive && !this.spectator && !this.ride && local.inventory.size > 0;
+    input.canOpenWheel = local.alive && !this.spectator && !this.ride && !this.seat.hud.clawed && local.inventory.size > 0;
     input.inVehicle = local.alive && !!this.ride;
     if (input.wheelOpen && input.wheelKind === 'weapon' && !input.canOpenWheel) input.closeWheel(false);
     if (input.wheelOpen && input.wheelKind === 'weapon') {
