@@ -1587,6 +1587,11 @@ Round pieces are `rise`: rings from the foot up, each skin run 2.5 cm past every
 collision boxes come from the same rings (`round`). Screens are `panes` as lamps are. A one-sided piece stands as the old one stood: `swapped`
 turns the left and the right about. Numbers and pictures: docs/verify/2026-12-28-station/.
 
+#### Works (31 December 2026)
+
+`content/kitprops/works.json` (`tools/content/kit/workyard.mjs`): the air cargo case, switch cabinet, smith's bench, jerrycan and village well. Helpers
+worth reusing: `block` (a box with cut edges, plain when the cut is 0) and `wedge` (one convex outline pushed along an axis).
+
 #### Crates and barriers (in place of the Meshy set, 2026-12-13)
 
 Owner, 2026-12-13: "start crates and barriers next" (docs/PROP_QUALITY.md's "in-house rebuild" crates and barriers).
