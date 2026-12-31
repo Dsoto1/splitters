@@ -10,6 +10,7 @@ made only on a commit that passed CI on a check branch.
 - Split screen: fires, smoke, torches and the light of shots and blasts near one player are drawn however far off player 1 is. They vanished for everyone once player 1 was some 70 m away.
 - St. Jasper's Military Academy: no more pale gap beside the spire of Lantern Hall's roof, and no dashed line where its rounded end meets the ridge.
 - Norman Shores: the six jet skis lie at their boathouses' gates, facing the lake; before, they pointed at their own jetty, and bots could get stuck there and jump into the water.
+- When you are shot, your own blood no longer hangs before your eyes as red balls and pale spheres. Other players still see it, and it still marks walls and floors.
 - A server's admin is no longer offered a time limit for Fort Wars, which plays to its score.
 - Bots call in an airstrike they have earned when an enemy is in reach, instead of holding it until they fall, and stay clear of its bombs.
 - Classes: a cloaked Shade with an airstrike in hand can uncloak with G again; the next press calls the airstrike. An airstrike that arrives just as you press G for your ability is no longer thrown by that press.
