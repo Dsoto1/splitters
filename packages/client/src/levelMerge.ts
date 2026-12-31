@@ -43,6 +43,34 @@ export function levelMipBias(devicePixelRatio: number, renderRatio: number): num
   return shown <= 1.5 ? 0 : Math.min(1, Math.round(Math.log2(shown / 1.5) * 100) / 100);
 }
 
+/**
+ * Lamps run into full light softly (docs/LOOK.md, "Lamps near a wall"). The material cuts the summed light at 1, each
+ * colour by itself: close to a lamp all three pass it, so a wall lost the lamp's colour and its own grain and turned flat
+ * white, with a hard edge to the next bay. Here the lamps' share of the light has the room the sun, sky and shade lift
+ * leave under 1: up to `LAMP_KNEE` of it nothing changes, past that it nears the limit without reaching it, the three
+ * colours together, so the light keeps its colour. Where the day alone fills the room, lamps add nothing (as before).
+ */
+export const LAMP_KNEE = 0.75;
+
+/** What a lamp's strongest colour `lamp` comes to with `room` left under full light: the shader's own sum, for the test. */
+export function softLamp(lamp: number, room: number): number {
+  const knee = LAMP_KNEE * room;
+  if (lamp <= knee) return lamp;
+  const rest = Math.max(room - knee, 1e-3);
+  return knee + rest * (1 - Math.exp((knee - lamp) / rest));
+}
+
+/** The shader's pieces: Babylon's own lines (lightFragment, default.fragment), told apart by `LEVELLAMPS`. */
+export const LAMP_CODE: Record<string, string> = {
+  '!(info=computeClusteredLighting\\([^;]*;)': '$1\n#ifdef LEVELLAMPS\nlevelLamps+=info.diffuse;\n#endif\n',
+  '!(vec3 diffuseBase=vec3\\(0\\.,0\\.,0\\.\\);)': '$1\n#ifdef LEVELLAMPS\nvec3 levelLamps=vec3(0.);\n#endif\n',
+  '!vec3 finalDiffuse=clamp\\(diffuseBase\\*diffuseColor\\+emissiveColor\\+vAmbientColor,0\\.0,1\\.0\\)\\*baseColor\\.rgb;':
+    `\n#ifdef LEVELLAMPS\nvec3 levelLit=levelLamps*diffuseColor;vec3 levelDay=diffuseBase*diffuseColor-levelLit+emissiveColor+vAmbientColor;` +
+    `float levelRoom=max(0.,1.-max(levelDay.r,max(levelDay.g,levelDay.b)));float levelMost=max(levelLit.r,max(levelLit.g,levelLit.b));float levelKnee=${LAMP_KNEE.toFixed(2)}*levelRoom;` +
+    `if(levelMost>levelKnee){float rest=max(levelRoom-levelKnee,1e-3);levelLit*=(levelKnee+rest*(1.-exp((levelKnee-levelMost)/rest)))/levelMost;}\n` +
+    `vec3 finalDiffuse=clamp(levelDay+levelLit,0.0,1.0)*baseColor.rgb;\n#else\nvec3 finalDiffuse=clamp(diffuseBase*diffuseColor+emissiveColor+vAmbientColor,0.0,1.0)*baseColor.rgb;\n#endif\n`,
+};
+
 /** Merged level meshes are cut into squares this big (m): the whole level in view is a few draws, and far parts cull. */
 export const MERGE_CHUNK = 128;
 
@@ -79,8 +107,11 @@ export class LevelArrayPlugin extends MaterialPluginBase {
     /** Mip level bias of the surface lookups (`levelMipBias`): blurrier, steadier textures on a magnified low-res view. */
     private readonly mipBias = 0,
   ) {
-    super(material, 'LevelArray', 200, { LEVELARRAY: false }, true, true);
+    super(material, 'LevelArray', 200, { LEVELARRAY: false, LEVELLAMPS: false }, true, true);
   }
+
+  /** Lamps run into full light softly (above); `?perfoff=softlamps` cuts them at 1. */
+  softLamps = perfOn('softlamps');
 
   override getClassName(): string {
     return 'LevelArrayPlugin';
@@ -88,6 +119,7 @@ export class LevelArrayPlugin extends MaterialPluginBase {
 
   override prepareDefines(defines: Record<string, unknown>): void {
     defines['LEVELARRAY'] = true;
+    defines['LEVELLAMPS'] = this.softLamps;
   }
 
   override getAttributes(attributes: string[]): void {
@@ -121,6 +153,7 @@ export class LevelArrayPlugin extends MaterialPluginBase {
       };
     }
     return {
+      ...LAMP_CODE,
       CUSTOM_FRAGMENT_DEFINITIONS: 'uniform highp sampler2DArray levelColors;\nuniform highp sampler2DArray levelNormals;\nvarying vec4 vLevelA;\nvarying vec4 vLevelB;',
       // Tint: the per-style material's diffuse colour.
       '!vec3 diffuseColor=vDiffuseColor\\.rgb;': 'vec3 diffuseColor=vLevelA.rgb;',
