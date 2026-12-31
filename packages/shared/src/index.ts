@@ -69,6 +69,7 @@ export * from './sim/offhand.ts';
 export * from './sim/hitbox.ts';
 export * from './sim/lookHitbox.ts';
 export * from './sim/characterStats.ts';
+export * from './sim/oneOfEach.ts';
 export * from './sim/randomLooks.ts';
 export * from './sim/roulette.ts';
 export * from './sim/fireteams.ts';

@@ -1,0 +1,171 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1172. Doors that swung into something, and a gap at a wash basin (lane B's check of the grounds, 31 December). Three single leaves of 3 m, which turned past a right angle into a wall or a pew, are the Oak entrance's two leaves; two bookcases, a serving line and a paving slab stand clear of the leaves beside them; the basin in the gym's washroom stands 40 cm nearer the tower, so nobody fits between them"
+  },
+  {
+   "op": "door",
+   "edge": [
+    3,
+    11,
+    "N"
+   ],
+   "level": 0,
+   "kind": "entrance",
+   "opens": "press",
+   "what": "Lantern Hall's side door: into the wall and over its window"
+  },
+  {
+   "op": "door",
+   "edge": [
+    -23,
+    -32,
+    "E"
+   ],
+   "level": -1,
+   "kind": "entrance",
+   "opens": "press",
+   "what": "the piano hall's west door: into the wall"
+  },
+  {
+   "op": "door",
+   "edge": [
+    28,
+    -17,
+    "N"
+   ],
+   "level": 0,
+   "kind": "entrance",
+   "opens": "press",
+   "what": "the red chapel's rear door: into a pew"
+  },
+  {
+   "op": "move",
+   "id": "prop_lpltzgc0hu",
+   "to": [
+    4.83,
+    -4,
+    58.53
+   ],
+   "what": "the basement's bookcase, 33 cm north, off the double door's leaf"
+  },
+  {
+   "op": "move",
+   "id": "prop_lpltzgc0hu",
+   "to": [
+    null,
+    -4,
+    null
+   ],
+   "what": "and at its height"
+  },
+  {
+   "op": "move",
+   "id": "prop_swwfpk5izw",
+   "to": [
+    -78.05,
+    -0.65,
+    -124.6
+   ],
+   "what": "the serving line, 10 cm from the kitchen door's leaf"
+  },
+  {
+   "op": "move",
+   "id": "prop_swwfpk5izw",
+   "to": [
+    null,
+    -0.65,
+    null
+   ],
+   "what": "and at its height"
+  },
+  {
+   "op": "move",
+   "id": "block_z4fcyhg13h",
+   "to": [
+    42.05,
+    0,
+    24
+   ],
+   "what": "the paving slab before Aldergrove Hall, 15 cm out from the door's leaf"
+  },
+  {
+   "op": "move",
+   "id": "block_z4fcyhg13h",
+   "to": [
+    null,
+    0,
+    null
+   ],
+   "what": "and at its height"
+  },
+  {
+   "op": "hide",
+   "id": "setpiece_09gm2dvodk",
+   "parts": [
+    83,
+    84
+   ]
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.bookcase.wide",
+   "x": -4.38,
+   "z": -71.68,
+   "pos": [
+    -4.38,
+    0,
+    -71.68
+   ],
+   "facing": 270,
+   "rowSelects": {
+    "Variant": 2
+   },
+   "what": "the study's bookcase, 22 cm on from the door's leaf"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.bookcase.wide",
+   "x": -4.38,
+   "z": -69.56,
+   "pos": [
+    -4.38,
+    0,
+    -69.56
+   ],
+   "facing": 270,
+   "rowSelects": {
+    "Variant": 2
+   },
+   "what": "and the one beside it, 24 cm on"
+  },
+  {
+   "op": "hide",
+   "id": "setpiece_ythybqd2qr",
+   "parts": [
+    114,
+    115,
+    118,
+    119,
+    122
+   ]
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.cabinet.sink_mirror",
+   "x": 113.4,
+   "z": 4.73,
+   "pos": [
+    113.4,
+    0,
+    4.73
+   ],
+   "facing": 0,
+   "rowSelects": {
+    "Variant": 0
+   },
+   "what": "the washroom's basin, 40 cm nearer the tower"
+  }
+ ]
+}

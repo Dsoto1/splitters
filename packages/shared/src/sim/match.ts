@@ -77,6 +77,7 @@ const NO_MODS: AttachmentMods = Object.freeze({});
 import { SHIELD_ZONE, lastHit, shapesFor, type LookHitbox, type ShieldShape } from './hitbox.ts';
 import { lookHitbox, npcHitbox } from './lookHitbox.ts';
 import { classStats, matchStats, type CharacterStats } from './characterStats.ts';
+import { charactersTaken, freeLook, givesWay, mayWear, type LookPick } from './oneOfEach.ts';
 import { randomLook } from './randomLooks.ts';
 import { RouletteDirector } from './roulette.ts';
 import { RESOURCE_BUDGETS } from '../map/budgets.ts';
@@ -144,7 +145,7 @@ import { ambientCarEntities, trackGeometry, type TrackGeometry } from '../map/tr
 import { chargeIntoMelee } from './creatures.ts';
 import { DEFAULT_LOOK, botLookOrder, botVariantPick, getLook, locomotionOf, lookBase } from '../content/looks.ts';
 import { BOT_NAMES, botNameFor } from '../content/botNames.ts';
-import { castLooks, castVariants, validBotCast } from '../content/botThemes.ts';
+import { castAllows, castLooks, castVariants, validBotCast } from '../content/botThemes.ts';
 import { NPC_DAMAGE_TO_PLAYERS, NPC_ID_BASE, NPC_ROLE_PROFILES, NPC_ROLE_SPECS, mapFactions, mapTeams, matchTeams, relation, validLookId } from './npc.ts';
 import {
   BULLET_LIFETIME, BULLET_SUBSTEPS, MATERIAL_BALLISTICS, MAX_PENETRATIONS, PENETRATION_MIN_ENERGY, penetrationLoss, MAX_RICOCHETS, NEAR_INSTANT_M,
@@ -471,8 +472,13 @@ export interface Combatant {
   hitScale: number;
   /** Character stats it plays with (sim/characterStats.ts): its look's, its size class's, or standard. */
   stats: CharacterStats;
-  /** Random characters (rules.randomCharacters): the look it chose, kept while it plays random ones; and lives begun. */
+  /**
+   * The look it chose, kept while it plays another: random ones (rules.randomCharacters), or a free one while somebody
+   * else plays its character (sim/oneOfEach.ts); and lives begun with random ones.
+   */
   ownLook?: string;
+  /** How its look was chosen (sim/oneOfEach.ts: who gives way); absent until it is. */
+  pick?: LookPick;
   /** A weapon put in hand at each spawn (the Armory's Try it in the range: Match holdOnSpawn). */
   hand?: string;
   lives?: number;
@@ -1520,6 +1526,7 @@ export class Match {
       emit: (ev) => match.pendingEvents.push(ev),
       weaponSet: () => match.weaponSet,
       baseGravity: base,
+      taken: (slot) => this.charactersTaken(slot),
     });
   }
 
@@ -1527,6 +1534,7 @@ export class Match {
   private swapLook(c: Combatant, look: string): void {
     const share = c.maxHealth > 0 ? c.health / c.maxHealth : 1;
     c.look = look;
+    this.roulette?.took(c.slot, lookBase(look));
     this.applyBodySize(c);
     c.health = Math.max(1, Math.round(share * c.maxHealth));
     if (c.bot) c.bot.playAs(this.bodyProfile(c));
@@ -2140,7 +2148,7 @@ export class Match {
   /** `left`: they are back in the match they left (leaver). */
   addHuman(name: string, look?: string, team?: string | null, left?: Spectator): Combatant | null {
     const c = this.addCombatant('human', name, team, undefined, left);
-    if (c) this.chooseLook(c, validLookId(look));
+    if (c) this.chooseLook(c, validLookId(look), 'own');
     return c;
   }
 
@@ -2148,14 +2156,15 @@ export class Match {
    * `asCharacter`: play the look's own profile (under the match's bot style) instead of `profile` when it has one.
    * `o`: a bot of the host's bot set: its team (a faction ID), look, and own skill, style and squad.
    */
-  addBot(name: string | ((look: string) => string), profile: BotProfile, difficulty: BotDifficulty = BOT_DIFFICULTIES.normal, asCharacter = false, o?: { team?: string; look?: string; botSet?: NonNullable<Combatant['botSet']> }): Combatant | null {
+  addBot(name: string | ((look: string) => string), profile: BotProfile, difficulty: BotDifficulty = BOT_DIFFICULTIES.normal, asCharacter = false, o?: { team?: string; look?: string; botSet?: NonNullable<Combatant['botSet']>; mapCast?: boolean }): Combatant | null {
     const team = o?.team !== undefined && this.teams?.some((t) => t.id === o.team) ? o.team : undefined;
     const c = this.addCombatant('bot', typeof name === 'string' ? name : '', team);
     if (c) {
       const own = o?.look ? validLookId(o.look) : this.botLook(c.slot);
+      const pick = !o?.look ? 'auto' : !o.mapCast ? 'host' : this.rules.mode === 'core.coop' ? 'story' : 'map';
       // A random bot is named after what it wears (BotFiller: the look's own name, else its theme's).
       if (typeof name === 'function') c.name = name(own);
-      this.chooseLook(c, own);
+      this.chooseLook(c, own, pick);
       if (o?.botSet) c.botSet = { ...o.botSet };
       const skill = c.botSet?.skill ? BOT_DIFFICULTIES[c.botSet.skill] : difficulty;
       c.bot = new BotBrain(c.slot, asCharacter ? profileFor(c.ownLook ?? c.look, profile, c.botSet?.style ?? this.rules.botStyle) : profile, skill, this.seed);
@@ -2186,7 +2195,8 @@ export class Match {
   /**
    * A random bot's look for its slot: the match's own shuffle of the looks the bot-characters setting allows (all:
    * the whole core roster), each bot a different look until the pool runs out. The deal starts at the slot's place
-   * and steps past characters other random bots already wear (a set's hand picks and away players' bodies count too).
+   * and steps past characters anybody in the match has (people, a set's hand picks, a pick somebody waits for, the looks
+   * of people who watch or may be back: sim/oneOfEach.ts).
    * The deal is of characters (base looks: Ziggy with ten looks is no likelier than anyone); the bot then wears one of
    * that character's looks, the base included, by the seed and its slot (botVariantPick; seed 1: the base).
    */
@@ -2196,19 +2206,73 @@ export class Match {
     let order = this.botDeals.get(key);
     if (!order) this.botDeals.set(key, (order = botLookOrder(castLooks(cast), this.seed)));
     // By character: a bot in Cowboy Ziggy wears Ziggy, so no other bot is dealt Ziggy while others are left.
-    const worn = new Set<string>();
-    for (const c of this.combatants()) if (c.kind === 'bot' && c.slot !== slot) worn.add(lookBase(c.ownLook ?? c.look));
-    const start = slot % order.length;
-    let base = order[start]!;
-    for (let k = 0; k < order.length; k++) {
-      const id = order[(start + k) % order.length]!;
-      if (!worn.has(id)) {
-        base = id;
-        break;
-      }
+    const at = slot % order.length;
+    const deal = [...order.slice(at), ...order.slice(0, at)];
+    const taken = this.charactersTaken(slot, false);
+    let base = deal.find((id) => !taken.has(id));
+    if (!base) {
+      // One of somebody who left and may be back; else, with more bots than the setting has characters, some come twice
+      // (said once), a bot's before a person's.
+      const here = this.charactersTaken(slot, false, false);
+      const people = this.peoplesPicks(slot);
+      base = deal.find((id) => !here.has(id));
+      if (!base) this.tellShort();
+      base ??= deal.find((id) => !people.has(id)) ?? deal[0]!;
     }
     return botVariantPick(castVariants(cast, base), this.seed, slot) ?? base;
   }
+
+  private shortTold = false;
+  private tellShort(): void {
+    if (this.shortTold) return;
+    this.shortTold = true;
+    this.pendingEvents.push({ e: 'msg', text: 'Fewer characters to choose from than players: some appear twice', secs: 4 });
+  }
+
+  /** Whether the match deals the characters (Roulette, random characters), rather than everyone keeping their own. */
+  get dealsLooks(): boolean {
+    return !!this.roulette || !!this.rules.randomCharacters;
+  }
+
+  /** The characters a draw for `slot` leaves alone (sim/oneOfEach.ts charactersTaken), those of people who watch and (`gone`) of people who left and may be back included. */
+  private charactersTaken(slot: number, dealt = this.dealsLooks, gone = true): Set<string> {
+    return charactersTaken(this.slots, slot, dealt, dealt ? [] : [...this.spectators.values(), ...(gone ? this.leavers.values() : [])].map((s) => s.look));
+  }
+
+  /** The characters the people in the match picked, but for `slot`. */
+  private peoplesPicks(slot: number): Set<string> {
+    return new Set(this.combatants().filter((c) => c.slot !== slot && c.pick === 'own').map((c) => lookBase(c.ownLook ?? c.look)));
+  }
+
+  private mayWear(c: Combatant, look: string): boolean {
+    return mayWear(this.slots, c, look, [...this.spectators.values()].map((s) => s.look));
+  }
+
+  /** A free character for whoever can't have `pick` just now: one that plays the same (size, health, speed) while there is one; every one taken, `pick`. */
+  private standIn(c: Combatant, pick: string): string {
+    const own = matchStats(pick, this.rules);
+    const same = (l: string): boolean => {
+      const s = matchStats(l, this.rules);
+      return (Object.keys(own) as (keyof CharacterStats)[]).every((k) => s[k] === own[k]);
+    };
+    const look = freeLook(this.seed, c.slot, c.spawns ?? 0, this.charactersTaken(c.slot, false), same);
+    if (!look) this.tellShort();
+    return look ?? pick;
+  }
+
+  /** Says to a person who plays another character than they picked why that is: as they join, or once their client has loaded (ready). */
+  private tellStandIn(c: Combatant): void {
+    if (c.kind !== 'human' || this.dealsLooks || c.ownLook === undefined || c.look === c.ownLook) return;
+    this.pendingEvents.push({ e: 'msg', text: `Somebody plays ${getLook(c.ownLook).name}: you are ${getLook(c.look).name} until a spawn finds them free`, secs: 5, s: c.slot });
+  }
+
+  /** A host handoff: `c` wears what it wore under the old host, unless somebody has that character here. */
+  restoreLook(c: Combatant, look: string): void {
+    if (!this.charactersTaken(c.slot).has(lookBase(look))) c.look = look;
+  }
+
+  /** How a random bot is named for a look (BotFiller): it takes a name for the character it changes to. */
+  nameBot: ((look: string, self: Combatant) => string) | null = null;
 
   /**
    * The bot-characters setting changed mid-match: a random bot (not the host's set's, not playing for an away
@@ -2220,7 +2284,13 @@ export class Match {
     const pool = castLooks(cast);
     for (const c of this.combatants()) {
       // A variant counts as its character (botLook): kept while its character, and that look of it, are allowed.
-      if (c.kind !== 'bot' || c.away || c.botSet || (pool.some((l) => l.id === lookBase(c.look)) && castVariants(cast, lookBase(c.look)).some((l) => l.id === c.look))) continue;
+      if (c.kind !== 'bot' || c.away || c.botSet) continue;
+      // While the match deals the characters, the setting has a say in what the bot wears after that only.
+      if (this.dealsLooks && c.ownLook !== undefined) {
+        if (!castAllows(cast, c.ownLook)) c.ownLook = this.botLook(c.slot);
+        continue;
+      }
+      if ((pool.some((l) => l.id === lookBase(c.look)) && castVariants(cast, lookBase(c.look)).some((l) => l.id === c.look))) continue;
       c.look = this.botLook(c.slot);
       this.applyBodySize(c);
       c.name = name(c.look, c);
@@ -2258,7 +2328,10 @@ export class Match {
     // Someone back: a bot that sits out makes room first, so their side loses nobody, or one that stands where its place is theirs (as in BotFiller.rejoin).
     const room = left && (this.roomFrom(left, want) ?? 'down');
     const life = (c: Combatant) => (room && this.hasLife(c) !== (room === 'up') ? 1 : 0);
-    bots.sort((a, b) => mine(a) - mine(b) || near(a) - near(b) || people(a.faction) - people(b.faction) || life(a) - life(b) || setRank(a) - setRank(b) || score(a) - score(b) || a.kills - b.kills || b.slot - a.slot);
+    // Among bots alike, the one who plays the character they come as: it is theirs at once.
+    const pick = lookBase(validLookId(look));
+    const same = (c: Combatant) => (!this.dealsLooks && c.pick !== 'story' && lookBase(c.look) === pick ? 0 : 1);
+    bots.sort((a, b) => mine(a) - mine(b) || near(a) - near(b) || people(a.faction) - people(b.faction) || life(a) - life(b) || setRank(a) - setRank(b) || same(a) - same(b) || score(a) - score(b) || a.kills - b.kills || b.slot - a.slot);
     const out = bots[0]!;
     const from = out.name;
     this.botThought.delete(out.slot);
@@ -2289,7 +2362,7 @@ export class Match {
   keepLeaver(key: string, slot: number): void {
     const c = this.slots[slot];
     const out = this.satOut();
-    const s = c ? this.leftWith({ team: (this.teams && c.faction) || undefined, out: out !== null && !this.hasLife(c) ? out : undefined }) : this.spectators.get(slot);
+    const s = c ? this.leftWith({ look: c.ownLook ?? c.look, team: (this.teams && c.faction) || undefined, out: out !== null && !this.hasLife(c) ? out : undefined }) : this.spectators.get(slot);
     // (Whoever has only watched, since an earlier match or since before play began, is new to this one.)
     if (s?.match === this.matchNo && !s.early) this.remember(handoffKey(key), s);
   }
@@ -2366,6 +2439,8 @@ export class Match {
     if (!c || c.kind !== 'human') return null;
     const from = c.name;
     c.kind = 'bot';
+    c.pick = 'auto';
+    if (!this.dealsLooks) c.ownLook = undefined;
     c.name = name;
     delete c.party;
     c.queue = [];
@@ -2415,7 +2490,12 @@ export class Match {
     c.botSet = { index, ...(entry.skill ? { skill: entry.skill } : {}), ...(entry.style ? { style: entry.style } : {}), ...(entry.squad ? { squad: entry.squad } : {}) };
     c.name = entry.name;
     const look = entry.look ? validLookId(entry.look) : c.look;
-    const relook = look !== c.look;
+    c.pick = entry.look ? 'host' : 'auto';
+    // (Somebody's, or the match deals the characters: it is the bot's at the first spawn that finds it free.)
+    const wait = entry.look !== undefined && (this.dealsLooks ? c.ownLook !== undefined : !this.mayWear(c, look));
+    if (wait) c.ownLook = look;
+    else if (!this.dealsLooks) c.ownLook = undefined;
+    const relook = !wait && look !== c.look;
     if (relook) {
       c.look = look;
       this.applyBodySize(c);
@@ -2432,6 +2512,8 @@ export class Match {
     if (!c.botSet) return;
     const own = c.botSet.skill !== undefined || c.botSet.style !== undefined;
     delete c.botSet;
+    c.pick = 'auto';
+    if (!this.dealsLooks) c.ownLook = undefined;
     c.name = name;
     if (own) this.rebrain(c, difficulty);
     this.squadLeads = null;
@@ -2493,21 +2575,37 @@ export class Match {
    * A player's or bot's own choice of look: worn now, or (while Random characters gives it random ones) kept for
    * when that goes off.
    */
-  private chooseLook(c: Combatant, look: string): void {
+  private chooseLook(c: Combatant, look: string, pick: LookPick): void {
+    c.pick = pick;
     if (c.ownLook !== undefined) {
       c.ownLook = look;
       return;
     }
-    c.look = look;
+    // Before play begins a bot who has it comes in again as somebody else. In play it keeps it until it is down.
+    const early = this.phase === 'waiting' || this.phase === 'countdown';
+    const again = early && !this.dealsLooks ? this.combatants().filter((o) => o !== c && o.alive && givesWay(o.pick, pick) && lookBase(o.look) === lookBase(look)) : [];
+    for (const o of again) o.alive = false;
+    const free = this.dealsLooks || pick === 'auto' || this.mayWear(c, look);
+    if (!free) {
+      c.ownLook = look;
+      c.look = this.standIn(c, look);
+      if (this.readySlots.has(c.slot)) this.tellStandIn(c);
+    } else c.look = look;
     this.applyBodySize(c);
+    for (const o of again) {
+      this.leaveMount(o, false);
+      this.spawnOrQueue(o);
+    }
   }
 
   /**
-   * Random characters: a player or bot (not an NPC) starting a life plays a random roster look (sim/randomLooks.ts),
-   * its own choice kept for when the setting goes off again. True when its look changed (the spawn event carries it).
+   * A player or bot (not an NPC) starting a life: the character it plays, nobody else's (sim/oneOfEach.ts). Random
+   * characters: a random roster look (sim/randomLooks.ts), its own choice kept for when the setting goes off again. Else
+   * its own, or a free one while somebody has it. True when its look changed (the spawn event carries it).
    */
   private relookOnSpawn(c: Combatant): boolean {
     if (c.kind === 'npc') return false;
+    const was = c.look;
     if (this.roulette) {
       // Roulette: the next card of the player's own deck (or the streak pick chosen), every life.
       c.ownLook ??= c.look;
@@ -2519,16 +2617,35 @@ export class Match {
     if (this.rules.randomCharacters) {
       c.ownLook ??= c.look;
       c.lives = (c.lives ?? 0) + 1;
-      const look = randomLook(this.seed, c.slot, c.lives, c.look);
-      if (look === c.look) return false;
-      c.look = look;
+      c.look = randomLook(this.seed, c.slot, c.lives, c.look, undefined, this.charactersTaken(c.slot));
     } else {
-      if (c.ownLook === undefined) return false;
-      const own = c.ownLook;
-      c.ownLook = undefined;
-      if (own === c.look) return false;
-      c.look = own;
+      // (Just made: its look is chosen in a moment.)
+      if (!c.pick) return false;
+      const own = c.ownLook ?? c.look;
+      if (this.mayWear(c, own)) {
+        c.ownLook = undefined;
+        c.look = own;
+      } else if (c.pick === 'auto') {
+        c.ownLook = undefined;
+        // (None free: it plays on as it is, unless a person wants the character.)
+        const next = this.botLook(c.slot);
+        if (!this.charactersTaken(c.slot).has(lookBase(next)) || this.peoplesPicks(c.slot).has(lookBase(c.look))) c.look = next;
+        if (c.look !== was && c.bot) {
+          if (this.nameBot && !c.botSet && !c.away) {
+            c.name = this.nameBot(c.look, c);
+            // Everyone's roster says the new name.
+            this.teamMoved++;
+          }
+          this.rebrain(c, c.bot.difficulty);
+          this.rolesFor = -1;
+        }
+      } else {
+        // The one it has meanwhile, while that is free.
+        if (c.ownLook === undefined || !this.mayWear(c, c.look)) c.look = this.standIn(c, own);
+        c.ownLook = own;
+      }
     }
+    if (c.look === was) return false;
     this.applyBodySize(c);
     return true;
   }
@@ -3003,7 +3120,7 @@ export class Match {
   spectate(slot: number): boolean {
     const c = this.asking(slot);
     if (!c || c.kind !== 'human') return false;
-    const s: Spectator = { name: c.name, look: c.look, kills: c.kills, deaths: c.deaths, selfKills: c.selfKills, objective: c.objective, assists: c.assists, since: this.tick, ...(c.account ? { account: true } : {}), ...(c.party ? { party: c.party } : {}), ...(c.rankPoints !== undefined ? { rankPoints: c.rankPoints } : {}), ...(c.optics ? { optics: c.optics } : {}), ...(c.emblem ? { emblem: c.emblem } : {}), ...(c.title ? { title: c.title } : {}), match: this.matchNo, ...(this.teams && c.faction ? { team: c.faction } : {}) };
+    const s: Spectator = { name: c.name, look: c.ownLook ?? c.look, kills: c.kills, deaths: c.deaths, selfKills: c.selfKills, objective: c.objective, assists: c.assists, since: this.tick, ...(c.account ? { account: true } : {}), ...(c.party ? { party: c.party } : {}), ...(c.rankPoints !== undefined ? { rankPoints: c.rankPoints } : {}), ...(c.optics ? { optics: c.optics } : {}), ...(c.emblem ? { emblem: c.emblem } : {}), ...(c.title ? { title: c.title } : {}), match: this.matchNo, ...(this.teams && c.faction ? { team: c.faction } : {}) };
     const out = this.satOut();
     if (this.phase === 'waiting' || this.phase === 'countdown') s.early = true;
     if (this.phase === 'playing' && (!c.alive || this.zombies)) {
@@ -3042,7 +3159,7 @@ export class Match {
     this.spectators.delete(slot);
     const c = this.addCombatant('human', s.name, team, slot, s.match === this.matchNo && !s.early ? s : undefined);
     if (!c) return null;
-    this.chooseLook(c, validLookId(s.look));
+    this.chooseLook(c, validLookId(s.look), 'own');
     if (s.account) c.account = true;
     if (s.party) c.party = s.party;
     if (s.rankPoints !== undefined) c.rankPoints = s.rankPoints;
@@ -10136,7 +10253,8 @@ export class Match {
         ...(c.slot === successor ? { succ: 1 as const } : {}),
         ...(c.account ? { acct: 1 as const } : {}),
         ...(person && c.party ? { py: c.party } : {}),
-        look: c.look,
+        // (A person's own pick, which they play after it too: what they are dealt meanwhile is not theirs.)
+        look: person ? (c.ownLook ?? c.look) : c.look,
         team: c.faction,
         k: c.kills,
         d: c.deaths,
@@ -10399,6 +10517,8 @@ export class Match {
 
   /** A client finished loading. Late joiners just play; the first ones start the countdown. */
   ready(slot: number): void {
+    const c = this.slots[slot];
+    if (c && !this.readySlots.has(slot)) this.tellStandIn(c);
     this.readySlots.add(slot);
   }
 
@@ -11308,6 +11428,7 @@ export class BotFiller {
     this.dealer = new ProfileDealer(match.seed);
     this.chosen = botSetInUse(opts.botSet);
     this.set = this.chosen ? opts.botSet! : mapBotSet(match.map);
+    match.nameBot = (look, self) => (this.namesByLook ? this.nameFor(look, self) : self.name);
   }
 
   /** The set the host chose (null: theirs is none, so the next map's own bots play), for a map change to carry on. */
@@ -11330,6 +11451,11 @@ export class BotFiller {
     return this.dealer.deal(side);
   }
 
+  /** Whether a random bot is named after its character. */
+  private get namesByLook(): boolean {
+    return !this.match.dealsLooks && this.match.rules.themedNames !== false;
+  }
+
   /**
    * A random bot's name for what it wears (content/botNames.ts): the look's own name, else its theme's next free
    * name, else a general one. Never a name in use in the match (players, bots, spectators) or the host's set's;
@@ -11342,8 +11468,8 @@ export class BotFiller {
     if (this.set) for (const e of this.set.entries) used.add(e.name.toLowerCase());
     // Roulette: every life wears another look, so a name after one ("Biscuit", the cat) soon names the wrong
     // character (the owner aimed at the old man and read "Biscuit"): a general name, kept for the match.
-    // Themed names off (rules.themedNames): a general name for every random bot.
-    const from = this.match.roulette || this.match.rules.themedNames === false ? undefined : look;
+    // So too with random characters in any other mode. Themed names off (rules.themedNames): a general name for every random bot.
+    const from = this.namesByLook ? look : undefined;
     // Matches differ in which names come up (the seed); seed 1 (tests, default) takes each list in order.
     return botNameFor(from, (n) => used.has(n.toLowerCase()), (this.match.seed - 1) * 37);
   }
@@ -11421,7 +11547,7 @@ export class BotFiller {
     const e = p.entry;
     const profile = CORE_BOT_PROFILES[this.placeOnSide(p.index) % CORE_BOT_PROFILES.length]!;
     const botSet = { index: p.index, ...(e.skill ? { skill: e.skill } : {}), ...(e.style ? { style: e.style } : {}), ...(e.squad ? { squad: e.squad } : {}) };
-    return !!this.match.addBot(e.name, profile, this.difficulty, true, { ...(p.team ? { team: p.team } : {}), ...(e.look ? { look: e.look } : {}), botSet });
+    return !!this.match.addBot(e.name, profile, this.difficulty, true, { ...(p.team ? { team: p.team } : {}), ...(e.look ? { look: e.look, mapCast: !this.chosen } : {}), botSet });
   }
 
   /**
@@ -11623,7 +11749,7 @@ export class BotFiller {
         const profile = this.nextProfile(p.team);
         const c = this.match.addBot(p.name, profile, this.difficulty, true);
         if (!c) continue;
-        c.look = validLookId(p.look);
+        this.match.restoreLook(c, validLookId(p.look));
         this.match.restoreCombatant(c, p);
         placed.set(i, c);
         continue;
@@ -11725,6 +11851,8 @@ export class BotFiller {
     if (!c?.away) return;
     if (c.away.key) this.match.keepLeaver(c.away.key, slot);
     delete c.away;
+    c.pick = 'auto';
+    if (!this.match.dealsLooks) c.ownLook = undefined;
     delete c.party;
     c.name = this.nameFor(c.look, c);
     this.warned.delete(slot);

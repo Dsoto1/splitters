@@ -7,7 +7,9 @@ import { KINDS } from '../kitprops.mjs';
 const read = (file) => JSON.parse(readFileSync(new URL(`../../../content/kitprops/${file}.json`, import.meta.url), 'utf8')).props;
 const leaves = read('door').filter((p) => p.generator.kind === 'doorleaf');
 const hardware = read('hardware').flatMap((p) => [0, 1, 2].map((level) => ({ p, level, name: `${p.id} level ${level}`, m: KINDS.doorhardware(p.variants[0].seed, p.size, p.generator, p.variants[0].look, level) })));
-const made = leaves.flatMap((p) => [0, 1, 2].map((level) => ({ p, level, name: `${p.id} level ${level}`, m: KINDS.doorleaf(p.variants[0].seed, p.size, p.generator, p.variants[0].look, level) })));
+// (Each leaf in its first look, and the dorm leaf with its frosted panes as well.)
+const looks = (p) => p.variants.filter((v) => v.index === 0 || v.name === 'sand');
+const made = leaves.flatMap((p) => looks(p).flatMap((v) => [0, 1, 2].map((level) => ({ p, v, level, name: `${p.id} ${v.name} level ${level}`, m: KINDS.doorleaf(v.seed, p.size, p.generator, v.look, level) }))));
 const corners = (m) => Array.from({ length: m.vertexCount }, (_, i) => ({ at: m.P.slice(i * 3, i * 3 + 3), n: m.N.slice(i * 3, i * 3 + 3), c: m.C.slice(i * 3, i * 3 + 3) }));
 const key = (v) => v.map((x) => (Math.round(x * 1e4) / 1e4 + 0).toFixed(4)).join(' ');
 
@@ -22,6 +24,22 @@ describe('door leaves', () => {
       'kit.door.leaf_panel': [1.88, 2.54],
       'kit.door.leaf_utility': [1.88, 2.54],
     });
+  });
+
+  it('a frosted pane is drawn on the leaf: its body is the whole slab, with no hole to see or shoot through', () => {
+    const [oak, frosted] = ['oak', 'sand'].map((n) => made.find((x) => x.p.id === 'kit.door.leaf_dorm' && x.v.name === n && x.level === 0).m);
+    expect(frosted.boxes).toEqual(oak.boxes);
+    // Covered from edge to edge on both sides: the area that looks out of each face is the slab's.
+    const area = (m) => {
+      let sum = 0;
+      for (let i = 0; i < m.I.length; i += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => m.P.slice(m.I[i + k] * 3, m.I[i + k] * 3 + 3));
+        // (The hinges and the kick plate lie on the wood: counted on both leaves alike.)
+        sum += Math.max(0, ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2);
+      }
+      return sum;
+    };
+    expect(area(frosted)).toBeCloseTo(area(oak), 4);
   });
 
   it('under paint the wood’s grain hardly shows; bare oak keeps all of it', () => {

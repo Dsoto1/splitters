@@ -1,0 +1,3 @@
+[
+  {"op": "set", "id": "saloon_doors", "door": {"opens": "press"}, "what": "The saloon's swing doors: opened and shut by hand (owner, 30 December 2026: ordinary doors by hand)"}
+]

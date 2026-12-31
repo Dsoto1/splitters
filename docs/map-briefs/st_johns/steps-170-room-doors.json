@@ -1,0 +1,191 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1170. The halls' room doors of 2 m are working doors, opened and shut by hand, open at the start (the lead, 30 December, after the owner's word on old leaves at usable openings): classrooms, offices, Harlan Pryce's centre, stair ends. The four shut offices in DeVarne are bare rooms and stay shut"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_7urz05z2la",
+   "name": "leaves",
+   "value": "working",
+   "what": "classroom_bay: 2 doors"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_qcan2p1sny",
+   "name": "leaves",
+   "value": "working",
+   "what": "classroom_bay: 2 doors"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_09gm2dvodk",
+   "name": "leaves",
+   "value": "working",
+   "what": "classroom_bay: 2 doors"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_9r2a7ls4yz",
+   "name": "leaves",
+   "value": "working",
+   "what": "classroom_bay: 2 doors"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_baztjd0j6a",
+   "name": "leaves",
+   "value": "working",
+   "what": "classroom_bay: 2 doors"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_6jgr7yymo2",
+   "name": "leaves",
+   "value": "working",
+   "what": "classroom_bay: 2 doors"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_4oexne37n8",
+   "name": "leaves",
+   "value": "working",
+   "what": "classroom_bay: 2 doors"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_u3afzkzz6y",
+   "name": "leaves",
+   "value": "working",
+   "what": "classroom_bay: 2 doors"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_w3q2c4ep3m",
+   "name": "leaves",
+   "value": "working",
+   "what": "classroom_bay: 2 doors"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_btma7axgtp",
+   "name": "leaves",
+   "value": "working",
+   "what": "classroom_bay: 2 doors"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_kljjy1wder",
+   "name": "leaves",
+   "value": "working",
+   "what": "classroom_bay: 2 doors"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_a3c0dpzi2u",
+   "name": "leaves",
+   "value": "working",
+   "what": "stair_end_bay_3: 1 door"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_9b80ywk7n9",
+   "name": "leaves",
+   "value": "working",
+   "what": "classroom_entry_bay: 1 door"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_ag9260atkh",
+   "name": "leaves",
+   "value": "working",
+   "what": "stair_end_bay_3: 2 doors"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_ka6c1w4v2q",
+   "name": "offices",
+   "value": "open_working",
+   "what": "admin_bay: 2 doors"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_crm2m21nqd",
+   "name": "offices",
+   "value": "open_working",
+   "what": "admin_bay: 2 doors"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_9cshnpy6uq",
+   "name": "leaves",
+   "value": "working",
+   "what": "admin_entry_bay: 1 door"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_p14lhym3jh",
+   "name": "offices",
+   "value": "shut_working",
+   "what": "admin_bay: 1 door"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_epag2eq99f",
+   "name": "offices",
+   "value": "open_working",
+   "what": "admin_bay: 2 doors"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_brqcimfk71",
+   "name": "offices",
+   "value": "shut_working",
+   "what": "admin_bay: 1 door"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_hvniykvsk4",
+   "name": "offices",
+   "value": "open_working",
+   "what": "admin_bay: 2 doors"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_w8iuxq0kyb",
+   "name": "offices",
+   "value": "shut_working",
+   "what": "admin_bay: 1 door"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_fy2ntlhscm",
+   "name": "offices",
+   "value": "shut_working",
+   "what": "admin_bay: 1 door"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_a44lnoce82",
+   "name": "leaves",
+   "value": "working",
+   "what": "admin_entry_bay: 1 door"
+  },
+  {
+   "op": "hide",
+   "id": "setpiece_a44lnoce82",
+   "parts": [
+    84
+   ],
+   "what": "but not where another door hangs already"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_stvv4tctvq",
+   "name": "leaves",
+   "value": "working",
+   "what": "barracks_centre: 14 doors"
+  }
+ ]
+}

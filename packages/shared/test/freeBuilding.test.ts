@@ -131,7 +131,7 @@ describe('a part on open ground starts its own small structure', () => {
   it('an Opening on open ground brings its wall: a door stands on its own (its leaf hung), a wide one at a corner spans two bays', () => {
     let doc = run(blank(), openingCommand(blank(), { bay: [5, 5], side: 'E' }, 0, 'door'));
     let b = only(doc);
-    expect(b.def.building.storeys[0]!.edges).toMatchObject({ '0,0:E': 'door' });
+    expect(b.def.building.storeys[0]!.edges).toMatchObject({ '0,0:E': { style: 'door', door: { press: true } } });
     expect(blocks(b.def.building).doors).toHaveLength(1);
     valid(doc);
     doc = run(blank(), openingCommand(blank(), { bay: [5, 5], side: 'S' }, 0, 'wide', true));

@@ -25,7 +25,7 @@ import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { hangsThere, supportBoxes } from '../map/settle.ts';
 import { seatAt, structureDatum } from '../map/structureGround.ts';
 import { PLAYER } from '../sim/constants.ts';
-import { BAY, OPPOSITE, PLINTH_HEIGHTS, shiftBuilding, bayCell, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, storeyStyled, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingEdge, openingRefusal, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, rulesAgeOf, sortRecord, stairBays, stairwells, type GridEdge, type RulesAge } from './building.ts';
+import { BAY, HAND_DOOR, OPPOSITE, PLINTH_HEIGHTS, shiftBuilding, bayCell, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, storeyStyled, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingEdge, openingRefusal, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, rulesAgeOf, sortRecord, stairBays, stairwells, type GridEdge, type RulesAge } from './building.ts';
 import { edgeKind, pieceAsItStands } from './buildingJoins.ts';
 import { heldAlike, holding, holdsOwn, isAddress, ownBuilding, pieceWith, placesChanged, putEdge, withoutHeld, withoutOwnAt, withoutSame, type Places } from './ownChanges.ts';
 import { inTheEarth } from './groundFloor.ts';
@@ -1697,7 +1697,9 @@ export function openingCommand(doc: MapDocument, e: MapEdge, level: number, styl
   // (v66) A doorway made a doorway again keeps the door set on its card (its kind, lock, how it opens). (A Room doorway is an
   // opening without one: only one that has a door keeps it.)
   const was = edges[key];
-  const kept = DOORWAY_EDGES.has(style) || (style === 'door_room' && was && edgeStyleOf(was).style === style) ? edgeDoorOf(was) : undefined;
+  // A new doorway's door is opened by hand (owner, 2026-12-30); one that stood there already opens as it did, also a doorway made another shape.
+  const doorway = DOORWAY_EDGES.has(style);
+  const kept = doorway || (style === 'door_room' && was && edgeStyleOf(was).style === style) ? (edgeDoorOf(was) ?? (doorway && !(was && DOORWAY_EDGES.has(edgeStyleOf(was).style)) ? HAND_DOOR : undefined)) : undefined;
   edges[key] = edgeChoice(style, corner, kept);
   // The other half of a corner opening is its wall; a choice stored there before goes (inside the building, the wall
   // is stored: there is none there by itself).
@@ -1724,7 +1726,7 @@ function freeOpening(doc: MapDocument, e: MapEdge, level: number, style: Buildin
   if (!styleFits(style, corner ? BAY : BAY / 2)) return { error: corner ? 'Too wide for two bays of wall' : 'Too wide for one bay: put it at a bay corner (it then spans two bays)' };
   if (corner && edgeOn(doc, next, level, library)) return { error: 'At a bay corner an opening spans two bays, and a building’s wall already stands in the second: point at the middle of the bay for a one-bay opening' };
   const bays: [number, number][] = corner ? [[e.bay[0], e.bay[1]], [next.bay[0], next.bay[1]]] : [[e.bay[0], e.bay[1]]];
-  const walls = new Map<string, BuildingEdge>([[mapEdgeKey(e), corner ? { style, anchor: 'corner' } : style]]);
+  const walls = new Map<string, BuildingEdge>([[mapEdgeKey(e), edgeChoice(style, corner, DOORWAY_EDGES.has(style) ? HAND_DOOR : undefined)]]);
   if (corner) walls.set(mapEdgeKey(next), 'wall');
   return freePiece(doc, bays, level, library, { walls, floor: false, inPlace });
 }

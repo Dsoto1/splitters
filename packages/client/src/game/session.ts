@@ -3752,6 +3752,14 @@ export class GameSession {
           this.rlJackpot = new Set([...kept, ...msg.players.filter((p) => ((p.fx ?? 0) & FX_JACKPOT) !== 0).map((p) => p.s)]);
           const mine = msg.players.find((p) => p.s === this.slot);
           this.rouletteHud.state(msg.me?.rp, mine ? mine.alive === 1 : true, msg.phase);
+          // A card dealt again meanwhile (somebody else plays it now: sim/oneOfEach.ts): the new one loads now, once.
+          const rp = msg.me?.rp;
+          for (let i = -1; rp && !this.rlLater && i < (rp.o?.length ?? 0); i++) {
+            const card = i < 0 ? rp.n : rp.o![i]!;
+            if (this.rlLoaded.has(card)) continue;
+            this.rlLoaded.add(card);
+            void this.view.characters.preload({ look: card });
+          }
           this.rouletteHud.phase(msg.phase);
         }
         // Door and crate colliders first, so reconciliation replays against the same world as the server.

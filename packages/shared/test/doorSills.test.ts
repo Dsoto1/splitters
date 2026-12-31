@@ -64,6 +64,8 @@ const block = (at: [number, number, number], size: [number, number, number], pit
 function walkIn(d: MapDocument, { wall, out, floor } = { wall: WALL_Z, out: -1, floor: 0 }): { people: boolean; bots: boolean } {
   const r = loadMap(serializeMap(d));
   if (!r.ok) throw new Error(JSON.stringify(r.issues));
+  // (Its door stands open: the sill is what is asked about here.)
+  for (const e of r.map.entities) if (e.kind === 'door') e.startOpen = true;
   const m = new Match(r.map, { ...DEFAULT_RULES['core.tdm']!, scoreLimit: 0, timeLimitSeconds: 0 }, 1);
   const me = m.addHuman('p')!;
   m.step();

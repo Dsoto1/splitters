@@ -113,12 +113,18 @@ const shows = (b: HTMLElement): boolean => !b.hidden && b.getClientRects().lengt
 const dotted = (text: string): (string | HTMLElement)[] => text.split(' · ').flatMap((t, i) => (i ? [el('i', { textContent: ' · ' }), t] : [t]));
 
 /** The painting, one element for as long as the page is open: Home drawn again shows it at once, never the empty ground first. (One that didn't come is asked for again then.) */
-let painting: { src: string; img: HTMLImageElement } | null = null;
-const paint = (src: string): HTMLImageElement => {
-  if (painting?.src === src) return painting.img;
+let painting: { src: string; img: HTMLImageElement; /** What the page that shows it does if it doesn't come. (The last page only: the painting outlives them all.) */ gone: () => void } | null = null;
+const paint = (src: string, gone: () => void): HTMLImageElement => {
+  if (painting?.src === src) {
+    painting.gone = gone;
+    return painting.img;
+  }
   const img = el('img', { alt: '', src, decoding: 'async', fetchPriority: 'high' });
-  painting = { src, img };
-  img.addEventListener('error', () => painting?.img === img && (painting = null), { once: true });
+  const mine = (painting = { src, img, gone });
+  img.addEventListener('error', () => {
+    if (painting === mine) painting = null;
+    mine.gone();
+  }, { once: true });
   return img;
 };
 /** Paintings that didn't come: Home stands on their other one from then on, and asks for them again each time it is drawn, until they are there. */
@@ -230,22 +236,17 @@ export function home(o: HomeOptions): HomePage {
       again.src = a.src;
       return stand(a.other);
     }
-    const art = paint(a.src);
+    const art = paint(a.src, () => {
+      if (a.other) return (missing.add(a.src), stand(a.other));
+      // (Nobody is there to be named; and a picture that failed draws a line round its empty place.)
+      star.remove();
+      art.remove();
+    });
     whose.textContent = a.name;
     star.style.setProperty('--h-letters', String(a.name.length));
     behind.classList.toggle('h-beside', !!a.beside);
     behind.style.setProperty('--h-face', String(a.face));
     behind.replaceChildren(art);
-    art.addEventListener(
-      'error',
-      () => {
-        if (a.other) return (missing.add(a.src), stand(a.other));
-        // (Nobody is there to be named; and a picture that failed draws a line round its empty place.)
-        star.remove();
-        art.remove();
-      },
-      { once: true },
-    );
   };
   stand(o.art);
   direct.addEventListener('click', () => o.direct.act());

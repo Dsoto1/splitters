@@ -1,0 +1,262 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1166. Every ordinary door on the campus is opened by hand, with Use, and shut the same way (owner, MODULAR-DOORS, 30 December): the 24 that opened as one walked up. Kinds, parts and places stay"
+  },
+  {
+   "op": "set",
+   "id": "door_i95s2rzot8",
+   "door": {
+    "opens": "press"
+   },
+   "what": "a loose door, by hand"
+  },
+  {
+   "op": "set",
+   "id": "door_0s4vlqtsu3",
+   "door": {
+    "opens": "press"
+   },
+   "what": "a loose door, by hand"
+  },
+  {
+   "op": "set",
+   "id": "door_fh1x1omkty",
+   "door": {
+    "opens": "press"
+   },
+   "what": "a loose door, by hand"
+  },
+  {
+   "op": "set",
+   "id": "door_n44uloi1to",
+   "door": {
+    "opens": "press"
+   },
+   "what": "a loose door, by hand"
+  },
+  {
+   "op": "set",
+   "id": "door_e6a1yjd9pi",
+   "door": {
+    "opens": "press"
+   },
+   "what": "a loose door, by hand"
+  },
+  {
+   "op": "set",
+   "id": "door_xjyq3gequa",
+   "door": {
+    "opens": "press"
+   },
+   "what": "a loose door, by hand"
+  },
+  {
+   "op": "set",
+   "id": "door_xdqdp2fota",
+   "door": {
+    "opens": "press"
+   },
+   "what": "a loose door, by hand"
+  },
+  {
+   "op": "set",
+   "id": "door_rysbvgwl4j",
+   "door": {
+    "opens": "press"
+   },
+   "what": "a loose door, by hand"
+  },
+  {
+   "op": "set",
+   "id": "door_rcbbe4r4t4",
+   "door": {
+    "opens": "press"
+   },
+   "what": "a loose door, by hand"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_tb0jpttlgd",
+   "name": "doorsOpen",
+   "value": "hand",
+   "what": "Aldergrove's round tower door, by hand"
+  },
+  {
+   "op": "door",
+   "edge": [
+    3,
+    11,
+    "N"
+   ],
+   "level": 0,
+   "kind": "oak",
+   "opens": "press",
+   "what": "a building's door, by hand"
+  },
+  {
+   "op": "door",
+   "edge": [
+    2,
+    13,
+    "N"
+   ],
+   "level": 0,
+   "kind": "oak",
+   "opens": "press",
+   "what": "a building's door, by hand"
+  },
+  {
+   "op": "door",
+   "edge": [
+    3,
+    14,
+    "E"
+   ],
+   "level": 0,
+   "kind": "chapel",
+   "parts": {
+    "finish": "oak"
+   },
+   "opens": "press",
+   "what": "a building's door, by hand"
+  },
+  {
+   "op": "door",
+   "edge": [
+    28,
+    -17,
+    "N"
+   ],
+   "level": 0,
+   "kind": "oak",
+   "opens": "press",
+   "what": "a building's door, by hand"
+  },
+  {
+   "op": "door",
+   "edge": [
+    32,
+    -13,
+    "N"
+   ],
+   "level": 0,
+   "kind": "oak",
+   "opens": "press",
+   "what": "a building's door, by hand"
+  },
+  {
+   "op": "door",
+   "edge": [
+    25,
+    -15,
+    "E"
+   ],
+   "level": 0,
+   "kind": "chapel",
+   "parts": {
+    "finish": "oak",
+    "top": "pointed"
+   },
+   "opens": "press",
+   "what": "a building's door, by hand"
+  },
+  {
+   "op": "door",
+   "edge": [
+    -8,
+    -34,
+    "E"
+   ],
+   "level": 0,
+   "kind": "oak",
+   "opens": "press",
+   "what": "a building's door, by hand"
+  },
+  {
+   "op": "door",
+   "edge": [
+    -11,
+    -33,
+    "E"
+   ],
+   "level": 0,
+   "kind": "oak",
+   "opens": "press",
+   "what": "a building's door, by hand"
+  },
+  {
+   "op": "door",
+   "edge": [
+    -21,
+    -36,
+    "N"
+   ],
+   "level": -1,
+   "kind": "oak",
+   "opens": "press",
+   "what": "a building's door, by hand"
+  },
+  {
+   "op": "door",
+   "edge": [
+    -19,
+    -32,
+    "N"
+   ],
+   "level": -1,
+   "kind": "oak",
+   "opens": "press",
+   "what": "a building's door, by hand"
+  },
+  {
+   "op": "door",
+   "edge": [
+    -21,
+    -28,
+    "N"
+   ],
+   "level": -1,
+   "kind": "entrance",
+   "opens": "press",
+   "what": "a building's door, by hand"
+  },
+  {
+   "op": "door",
+   "edge": [
+    -19,
+    -28,
+    "N"
+   ],
+   "level": -1,
+   "kind": "entrance",
+   "opens": "press",
+   "what": "a building's door, by hand"
+  },
+  {
+   "op": "door",
+   "edge": [
+    -23,
+    -32,
+    "E"
+   ],
+   "level": -1,
+   "kind": "oak",
+   "opens": "press",
+   "what": "a building's door, by hand"
+  },
+  {
+   "op": "door",
+   "edge": [
+    39,
+    -32,
+    "E"
+   ],
+   "level": -2,
+   "kind": "oak",
+   "opens": "press",
+   "what": "a building's door, by hand"
+  }
+ ]
+}

@@ -4920,7 +4920,7 @@ async function editorbuildFlow(browser) {
     const door = await page.evaluate(() => {
       const ed = window.__editor;
       const p = (ed.doc.setPieces ?? []).find((s) => s.x >= 5);
-      return Object.values(ed.pieceDef(p.piece)?.building?.storeys[0]?.edges ?? {}).filter((v) => v === 'door').length;
+      return Object.values(ed.pieceDef(p.piece)?.building?.storeys[0]?.edges ?? {}).filter((v) => (v.style ?? v) === 'door').length;
     });
     check(door === 1 && /builds the wall/.test(card), `the door is stored once, its wall built with it (${door}, ${card})`);
     if (shots) await shot('joined');
@@ -8837,7 +8837,21 @@ async function editorwallsFlow(browser) {
   await settle();
   let doors = await played();
   const oak = doors.find((d) => d.style === 'oak');
-  check(!!oak && /_d1$/.test(oak.id) && oak.auto, `Kind: the derived door is an oak door, its id from its ref (${JSON.stringify(doors)})`);
+  check(!!oak && /_d1$/.test(oak.id) && !oak.auto, `Kind: the derived door is an oak door, opened by hand as every new one, its id from its ref (${JSON.stringify(doors)})`);
+  // The sensor door: a kind that opens by itself; another kind in its place is opened by hand again.
+  await page.selectOption('#ed-wall-door-kind', 'sensor');
+  await settle();
+  doors = await played();
+  check(doors.some((d) => d.id === oak.id && d.auto && d.style === 'sliding') && (await page.inputValue('#ed-wall-door-kind')) === 'sensor' && (await page.inputValue('#ed-wall-door-opens')) === 'near', `Sensor door: a sliding door that opens by itself (${JSON.stringify(doors)})`);
+  await shot('after-sensor-door');
+  await page.selectOption('#ed-wall-door-kind', 'oak');
+  await settle();
+  doors = await played();
+  check(doors.some((d) => d.id === oak.id && !d.auto && d.style === 'oak') && (await page.inputValue('#ed-wall-door-opens')) === 'press', `an oak door in its place is opened by hand (${JSON.stringify(doors)})`);
+  await page.selectOption('#ed-wall-door-opens', 'near');
+  await settle();
+  doors = await played();
+  check(doors.some((d) => d.id === oak.id && d.auto && d.style === 'oak'), `Opened by walking up: it opens by itself (${JSON.stringify(doors)})`);
   await page.selectOption('#ed-wall-door-opens', 'press');
   await settle();
   doors = await played();
@@ -12115,7 +12129,8 @@ async function editorSetPieceChecks(browser) {
   check(moved.x === 3 && moved.y === 1 && back.x === 2 && back.y === 1, `dragging it moves it a cell; one undo puts it back (${moved.x},${moved.y} → ${back.x},${back.y})`);
   // An override: hide a part (the inspector's parts list), in one undo step.
   await page.click('#ed-inspector .ed-sp-parts input[data-part="2"]');
-  check(JSON.stringify((await doc()).setPieces[0].overrides) === '{"hide":[2]}', 'unticking a part hides it on this placement');
+  const hides = (await doc()).setPieces[0].overrides;
+  check(JSON.stringify(hides.hide) === '[2]' && JSON.stringify(Object.keys(hides).sort()) === '["hide","options"]' && JSON.stringify(hides.options) === '{"doorsOpen":"hand"}', `unticking a part hides it on this placement, and its doors stay by hand (${JSON.stringify(hides)})`);
   await page.keyboard.press('Control+KeyZ');
 
   // Explode to tiles: its parts become ordinary pieces, selected; one undo brings the set piece back.
@@ -12131,6 +12146,26 @@ async function editorSetPieceChecks(browser) {
   await page.keyboard.press('Control+KeyZ');
   const unexploded = counts(await doc());
   check(exploded.pieces === 0 && exploded.tiles > before.tiles && exSel.tiles.every((id) => id.startsWith(`sp_${gate.id}_`)) && exSel.tiles.length + exSel.entities.length === exploded.tiles + exploded.entities - before.tiles - before.entities && JSON.stringify(unexploded) === JSON.stringify(before), `Explode to tiles makes its parts ordinary pieces, selected; one undo puts it back (${JSON.stringify({ before, exploded, unexploded })})`);
+
+  // A hall front in another stone: the inspector says what loose parts can't keep before Explode is pressed, the message says it after; in rubble, neither.
+  await page.evaluate(() => window.__editor.run('Hall', { kind: 'addSetPieces', setPieces: [{ id: 'hall', piece: 'setpiece.dorm_bay', x: 12, y: 12, z: 0, rotation: 0, mirror: false, pack: 'collegiate', overrides: { options: { stone: 'buff' } } }] }));
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: ['hall'] }));
+  await settle();
+  const warned = await page.evaluate(() => document.getElementById('ed-sp-parts-lose')?.textContent ?? '');
+  await shot('explode-warns');
+  await page.click('#ed-sp-explode');
+  await settle();
+  const told = await page.textContent('#ed-toast');
+  await page.keyboard.press('Control+KeyZ');
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: ['hall'] }));
+  await settle();
+  await page.selectOption('#ed-sp-insp-opt-stone', { index: 0 });
+  await settle();
+  const plain = await page.evaluate(() => !!document.getElementById('ed-sp-parts-lose'));
+  await page.keyboard.press('Control+KeyZ');
+  await page.keyboard.press('Control+KeyZ');
+  const gone = !(await doc()).setPieces.some((p) => p.id === 'hall');
+  check(/goes back from buff limestone to rubble/.test(warned) && /goes back from buff limestone to rubble/.test(told) && !plain && gone, `a hall's stone: the inspector warns before Explode (${warned}), the message says it after, and in rubble it says nothing`);
 
   // Save selection as set piece: a box drag over the starter room; named; in My set pieces; exported, deleted, imported.
   await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
@@ -29481,7 +29516,13 @@ async function splitRide(browser, map, { assist = null, gamemode = 'core.tdm', s
     const at = [b.pos[0] + side * k + 0.4 * s, b.pos[1] + 0.2, b.pos[2] - side * s + 0.4 * k];
     return { at, yaw: Math.atan2(b.pos[0] - at[0], b.pos[2] - at[2]) };
   };
-  return { context, page, errs, second, tap, hold, stick, put, look, prompted, noted, until, state, view2, interior, mount, empty, beside };
+  // Both players at one eye look out of each other's bodies, and no two in a match are the same character (one of each,
+  // shared/src/sim/oneOfEach.ts), so each view had another body's inside in it: the players' own characters are left
+  // out of every view, for the flows that hold one view's brightness against the other's.
+  const noBodies = () => page.evaluate(() => {
+    window.__cs.view.maskAvatar = (a) => { for (const m of a.root.getChildMeshes(false)) m.layerMask = 0; };
+  });
+  return { context, page, errs, second, tap, hold, stick, put, look, prompted, noted, until, state, view2, interior, mount, empty, beside, noBodies };
 }
 
 /**
@@ -29624,7 +29665,8 @@ async function splitscreen6Flow(browser) {
  * half is on average.
  */
 async function spliteyesFlow(browser) {
-  const { context, page, errs, second, put, look } = await splitRide(browser, 'cedar_lane', { stepped: true, size: { width: 640, height: 360 } });
+  const { context, page, errs, second, put, look, noBodies } = await splitRide(browser, 'cedar_lane', { stepped: true, size: { width: 640, height: 360 } });
+  await noBodies();
   // No end to the match: a slow runner passes Team Deathmatch's 10 minutes, and the first player's end panel darkened
   // their half between the eye check's two pictures (SS6-EYE, run 50895310579: 65.2 to 46.1).
   await sim(page, (m) => void (m.phaseEndTick = Infinity));
@@ -29759,7 +29801,8 @@ async function splitdriveFlow(browser) {
  * same rooms from the same eye, in four directions, and each half of the screen must be as bright as the other.
  */
 async function splitlampsFlow(browser) {
-  const { context, page, errs, put, look } = await splitRide(browser, 'halcyon_station');
+  const { context, page, errs, put, look, noBodies } = await splitRide(browser, 'halcyon_station');
+  await noBodies();
   const frames = (n) => page.evaluate((n) => new Promise((r) => { let i = 0; const f = () => (++i > n ? r() : requestAnimationFrame(f)); f(); }), n);
   const lamps = await page.evaluate(() => {
     const lights = window.__cs.view.scene.lights;
@@ -30275,7 +30318,8 @@ async function splitwaterFlow(browser) {
 // about half as bright as the first. Both players at the same eye in Qasr Medina's sunlit streets: each half of the screen as
 // bright as the other, in four directions. (The unit: client/test/seatShadowDepth.test.ts.)
 async function splitsunFlow(browser) {
-  const { context, page, errs, put, look } = await splitRide(browser, 'qasr_medina', { graphics: 'high' });
+  const { context, page, errs, put, look, noBodies } = await splitRide(browser, 'qasr_medina', { graphics: 'high' });
+  await noBodies();
   const frames = (n) => page.evaluate((n) => new Promise((r) => { let i = 0; const f = () => (++i > n ? r() : requestAnimationFrame(f)); f(); }), n);
   const at = await page.evaluate(() => { const p = window.__couch.seats[0].seat.local.state.pos; return [p.x, p.y, p.z]; });
   await put(null, at);
@@ -36619,19 +36663,20 @@ async function slidepeekOnline(browser, errors, pic, { SPRINT, CROUCH, LEAN_R })
   // either would walk them off their spots.)
   start('pnpm', ['--filter', '@tiletrigger/server', 'start'], { PORT: String(port), BOT_FILL: '0', QUIET_STATS: '1', MAP_VOTE: '0', AFK_SECONDS: '0', MAP: fileURLToPath(new URL('../maps/void_yard.json', import.meta.url)), E2E_START_AT: JSON.stringify({ Alice: ALICE_AT, Bob: BOB_AT }) });
   await sleep(4000);
-  const join = async (name) => {
+  const join = async (name, look) => {
     const p = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
     livePages.add(p);
     p.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
-    // (A fixed, kept character for both: the roster's changes don't change the run.)
-    await p.goto(`${CLIENT}/?autojoin&name=${name}&look=core.dale&server=ws://127.0.0.1:${port}`);
+    // (A fixed, kept character for each, both of the standard build: the roster's changes don't change the run. Two, since
+    // nobody plays somebody else's: Bob, picking Alice's, would have one of the match's choosing.)
+    await p.goto(`${CLIENT}/?autojoin&name=${name}&look=${look}&server=ws://127.0.0.1:${port}`);
     await p.waitForFunction(() => window.__cs?.local, null, { timeout: T(30000) });
     await playWithoutMouse(p);
     await p.addStyleTag({ content: '#pause, #message { display: none !important; }' });
     return p;
   };
-  const alice = await join('Alice');
-  const bob = await join('Bob');
+  const alice = await join('Alice', 'core.dale');
+  const bob = await join('Bob', 'core.visitor');
   // (A countdown first: both in play and alive.)
   for (const p of [alice, bob]) await p.waitForFunction(() => window.__cs.phase() === 'playing' && window.__cs.local.alive, null, { timeout: T(60000) });
   // Both pages through the shader warm-up (GameView.prewarm), which a CPU-rendered page finishes in the background

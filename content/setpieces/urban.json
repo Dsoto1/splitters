@@ -203,6 +203,7 @@
         { "side": "S", "cell": [1, 0], "level": 0, "kind": "opening" },
         { "side": "N", "cell": [1, 1], "level": 0, "kind": "door" }
       ],
+      "options": [{ "name": "doorsOpen", "label": "Doors", "choices": [{ "value": "near", "label": "Open by themselves", "blurb": "As one walks up to them." }, { "value": "hand", "label": "By hand", "blurb": "Use opens them and shuts them again." }] }],
       "parts": [
         { "kind": "tile", "tile": "core.platform", "x": 0, "y": 0, "z": 0, "rotation": 0, "surfaces": { "floor": { "role": "paving" } } },
         { "kind": "tile", "tile": "core.platform", "x": 1, "y": 0, "z": 0, "rotation": 0, "surfaces": { "floor": { "role": "paving" } } },

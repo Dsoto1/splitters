@@ -10,7 +10,7 @@ import { SetPieceDefinition, type MapDocument, type MapEntity, type Rotation, ty
 import { checkSetPieceDefinition } from '../map/setPieceCheck.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { TILE_ALIASES, placementsForTiles } from '../map/setPieceAliases.ts';
-import { ROLE_THEME_SLOT, SET_PIECE_GRID, piecesFor, placementPack, setPieceMirrorProblem, setPieceParts, setPiecePorts, tileMirrorAxis, withMapLooks, withStorableFront, type SetPieceLibrary, type SetPieceRolePack } from '../map/setPieces.ts';
+import { DOORS_OPEN, ROLE_THEME_SLOT, SET_PIECE_GRID, piecesFor, placementPack, setPieceMirrorProblem, setPieceParts, setPiecePorts, tileMirrorAxis, withMapLooks, withStorableFront, type SetPieceLibrary, type SetPieceRolePack } from '../map/setPieces.ts';
 import { parseGridEdgeKey } from './building.ts';
 import { edgesLeftToNeighbours, pieceAsItStands } from './buildingJoins.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
@@ -37,7 +37,10 @@ export function placeSetPieceCommand(
 ): { command: EditCommand; placement: SetPiecePlacement } | { error: string } {
   const def = piecesFor(doc, opts.library ?? builtInSetPieces()).get(piece);
   if (def?.family === 'groups') return { error: asThings(def) };
-  const placement: SetPiecePlacement = { id: newId('setpiece'), piece, x, y, z, rotation, mirror: !!opts.mirror, ...(opts.pack ? { pack: opts.pack } : {}), ...(opts.overrides ? { overrides: opts.overrides } : {}) };
+  // (A new copy's doors are opened by hand, unless whoever places it says how: owner, 2026-12-30.)
+  const byHand = !opts.overrides?.options?.[DOORS_OPEN] && def?.options?.some((o) => o.name === DOORS_OPEN);
+  const overrides = byHand ? { ...opts.overrides, options: { ...opts.overrides?.options, [DOORS_OPEN]: 'hand' } } : opts.overrides;
+  const placement: SetPiecePlacement = { id: newId('setpiece'), piece, x, y, z, rotation, mirror: !!opts.mirror, ...(opts.pack ? { pack: opts.pack } : {}), ...(overrides ? { overrides } : {}) };
   const check = checkSetPiecePlacement(doc, [placement], [], opts.catalog, opts.library);
   if (!check.ok) return { error: check.reason };
   return { command: { kind: 'addSetPieces', setPieces: [placement] }, placement };

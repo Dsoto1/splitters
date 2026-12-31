@@ -2,6 +2,7 @@
 // opening, paint or a left-out part of its own, and the others stay as they are. The measure all through is Make unique: a
 // copy changed alone shows exactly what the same edit makes of a structure of its own.
 import { describe, expect, it } from 'vitest';
+import { definitionWith } from '../src/editor/building.ts';
 import {
   EditHistory,
   MapActions,
@@ -190,6 +191,10 @@ describe('one copy’s walls and openings', () => {
     expect(walled && expandSetPieces(walled, lib).map.entities.filter((e) => e.kind === 'door').map((e) => e.id)).toEqual(['sp_copyA_d1', 'sp_copyC_d1']);
     const door = run(walled, onlyThisCopy(walled, 'copyB', (d) => openingCommand(d, B(0, 0, 'S'), 0, 'door', false, lib), lib));
     expect(door.setPieces).toEqual(doc.setPieces);
+    // Also where the structure's doorway says nothing of its door (maps before 30 December 2026).
+    const old: MapDocument = { ...doc, setPieceDefs: doc.setPieceDefs!.map((d) => (d.building ? definitionWith(d, { ...d.building, storeys: d.building.storeys.map((st) => ({ ...st, edges: { ...st.edges, '0,0:S': 'door' as const } })) }) : d)) };
+    const gone = run(old, onlyThisCopy(old, 'copyB', EDITS['the door walled up']!, lib));
+    expect(run(gone, onlyThisCopy(gone, 'copyB', (d) => openingCommand(d, B(0, 0, 'S'), 0, 'door', false, lib), lib)).setPieces).toEqual(old.setPieces);
   });
 
   it('on a copy that is turned, the wall that was meant', () => {
