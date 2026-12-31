@@ -162,28 +162,26 @@ export function takeLost(host: RiseHost, up: Risen, players: readonly Prey[]): n
 export function risePlace(host: RiseHost, players: readonly Prey[]): Vec3 | null {
   const spots = host.spawnSpots();
   if (!spots.length) return null;
-  // One by one, so only the places drawn are asked about.
-  const draw = (from: Vec3[]): Vec3 | null => {
+  // One by one, so only the places drawn are asked about (a look from every player to every place was 25 ms in one tick
+  // with twelve of them spread out).
+  const draw = (from: Vec3[], good: (s: Vec3) => boolean = () => true): Vec3 | null => {
     while (from.length) {
       const i = Math.floor(host.random() * from.length);
       const s = from[i]!;
-      if (host.inPlay(s)) return s;
+      if (host.inPlay(s) && good(s)) return s;
       from[i] = from[from.length - 1]!;
       from.pop();
     }
     return null;
   };
   if (!players.length) return draw([...spots]) ?? spots[0]!;
-  const near = (s: Vec3) => nearest(players, s);
-  const hidden = (s: Vec3) => !inSight(host, players, s);
-  const good = spots.filter((s) => {
-    const d = near(s);
-    return d >= SPAWN_CLEAR && d <= SPAWN_REACH && hidden(s);
-  });
-  const at = draw(good);
+  const near = new Map(spots.map((s) => [s, nearest(players, s)]));
+  const seen = new Set<Vec3>();
+  const hidden = (s: Vec3) => !seen.has(s) && (!inSight(host, players, s) || (seen.add(s), false));
+  const at = draw(spots.filter((s) => near.get(s)! >= SPAWN_CLEAR && near.get(s)! <= SPAWN_REACH), hidden);
   if (at) return at;
-  const byDistance = [...spots].sort((a, b) => near(b) - near(a));
-  return byDistance.find((s) => near(s) >= SPAWN_CLEAR && hidden(s) && host.inPlay(s)) ?? byDistance.find((s) => host.inPlay(s)) ?? byDistance[0]!;
+  const byDistance = [...spots].sort((a, b) => near.get(b)! - near.get(a)!);
+  return byDistance.find((s) => near.get(s)! >= SPAWN_CLEAR && host.inPlay(s) && hidden(s)) ?? byDistance.find((s) => host.inPlay(s)) ?? byDistance[0]!;
 }
 
 export class ZombieSurvival {
