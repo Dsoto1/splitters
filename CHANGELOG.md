@@ -222,7 +222,7 @@ made only on a commit that passed CI on a check branch.
 - A scorch, a pool or blood lying across grass, a path and a road is evenly dark; before, a hard-edged black block could show where they met.
 - MapMaker: edits on big maps take about a quarter less time; the ground under floors is only worked out again round the change.
 - A Blast door stops shots, players and vehicles at the steel you see; they went 10 cm into it before.
-- On Medium and High, low health greys the picture again: while the day runs, as it does in most matches, the grey was lost. On Low, a night or a storm no longer changes colour with a jump every few seconds.
+- On Medium and High, low health greys the picture again: while the day runs, as it does in most matches, the grey was lost. In split screen nobody's health greys the shared picture any more. On Low, a night or a storm no longer changes colour with a jump every few seconds.
 
 ## 0.13.0 (2026-12-28)
 **In short:**

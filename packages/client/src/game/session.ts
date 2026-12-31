@@ -5441,7 +5441,7 @@ export class GameSession {
     } else this.hud.setHold(null, 0);
     this.hud.setCharge(local.chargeNow);
     const calm = reduceFlashing();
-    const w = this.lowHealth.update(now, local.health / PLAYER.maxHealth, local.alive && !this.spectator, calm);
+    const w = this.lowHealth.update(now, local.health / PLAYER.maxHealth, local.alive && !this.spectator, calm, this.others.length > 0);
     const breaths = this.dive.step(dt, { alive: local.alive && !this.spectator, under: local.under, used: local.breath });
     this.hud.setAir(this.dive.shown, this.dive.left);
     this.opts.audio.setUnder(this.dive.muffled);

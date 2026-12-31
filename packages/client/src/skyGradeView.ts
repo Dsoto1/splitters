@@ -1,6 +1,7 @@
 import type { Scene } from '@babylonjs/core/scene';
 import { NEUTRAL_GRADE, type SkyGrade } from '@tiletrigger/shared';
 import { WORLD_GRADE } from './game/graphicsSettings.ts';
+import { LOW_HEALTH } from './game/lowHealth.ts';
 
 /**
  * The sky's grade on the world's (shared map/skyGrade.ts; docs/LOOK.md, "The grade per sky"): its tints into the
@@ -20,7 +21,11 @@ export const skyGradeSwitch = { on: true };
  *
  * A match shows the sky's part only under a day that runs smoothly (Medium and High): `skyShown`. Under a standing sky,
  * and on Low, matches were always drawn without it and keep that look (chosen 2026-12-30). MapMaker shows it.
+ *
+ * Low health never takes the picture below GREYEST, the grey the warning was designed to end in, however little colour the
+ * sky leaves: a night greys to the same as noon. A sky lower than that by itself stays where it is.
  */
+const GREYEST = WORLD_GRADE.saturation - LOW_HEALTH.desaturate;
 const saturations = new WeakMap<Scene, { sky: number; own: number; skyShown: boolean }>();
 
 function showSaturation(scene: Scene, change: { sky?: number; own?: number; skyShown?: boolean }): void {
@@ -31,7 +36,8 @@ function showSaturation(scene: Scene, change: { sky?: number; own?: number; skyS
   if (change.sky !== undefined) p.sky = change.sky;
   if (change.own !== undefined) p.own = change.own;
   if (change.skyShown !== undefined) p.skyShown = change.skyShown;
-  const sum = Math.max(-100, Math.min(100, WORLD_GRADE.saturation + (p.skyShown ? p.sky : 0) + p.own));
+  const world = WORLD_GRADE.saturation + (p.skyShown ? p.sky : 0);
+  const sum = Math.max(-100, Math.min(100, Math.max(world + p.own, Math.min(world, GREYEST))));
   if (c.globalSaturation !== sum) c.globalSaturation = sum;
 }
 
