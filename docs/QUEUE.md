@@ -568,6 +568,7 @@ Everything else keeps its place below these.
 
 ## Bugs
 
+- **Map notes, two blast doors onto a drop (07:19 UTC 12-31, found by lane A's Helper 3; no edit):** Iron Coast's at (48, 16, 4), 1.1 m, and the Spillway's at (0, 4, 20), 0.6 m: whoever steps out can't walk back up.
 - **BOT-AIRSTRIKE-LATE (07:19 UTC 12-31, found by lane B's campus session, small):** bots hold a kill streak's airstrike for long: in 12 Classes TDM matches Mechanics, Medics and Shades held one for 201 seconds in all and threw two, without their ability meanwhile. When a bot throws is decided in `brain.ts`; for the pass on bots.
 - **PHONE-TOUCH, MINIMAP-GROUND, SEAM-RELIEF (lane B, 01:41 UTC 12-31):** claimed, see HANDOFF. A class ability without a grenade and Roulette's Reroll don't work by touch; buildings on ground over 1 m are missing on the minimap; a wall seam shimmers on St. Jasper's (owner's report).
 - **STORY-NAMES-DRAW and HOME-KEPT (21:29 UTC 12-30, found by the Architecture session; menu files, lane A's; offered back):** S. Story's row tooltips start portraits only to read names (`atlasRows.ts:50`: 5.7 MB and about 0.3 s with a much-unlocked save); each return to Home keeps the old page through a listener on the shared painting (`home.ts:236`). Numbers: 1d54ff516 on `wip/stj-architecture`, docs/handoffs/map-mergers/story-rows/README.md.
