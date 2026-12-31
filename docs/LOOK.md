@@ -643,6 +643,18 @@ props) reflected nothing, and the guns' metal parts a painted gradient in the li
 - **Cost:** docs/perf/2026-12-04-sky-reflections.md: 18 small draws on a frame that redraws the cube (the first, then
   only when the sky changes), none otherwise; one more cube sample per PBR pixel.
 
+## A vehicle's blast (godotVfx.ts explosion_fireball)
+
+- The pack's core is a sphere in one flat white, cut out hard: 5 m from a wreck it covered 44 % of the screen nearly white
+  (Reduce flashing off, noon), then broke into flat white ribbons. A blast whose colours in content/vfx.json say
+  `fireball` draws it as fire: a small white heart gone within a tenth of a second, yellow and orange round it, a red rim
+  that goes over into smoke, an edge that fades, holes as it dies. Same sphere, same noise, same number of draws.
+- Close by the ball is smaller than the pack's, so that its front is not thinned out by `NEAR_FADE` (a fighter behind it
+  stays hidden); from 12 m on it has the pack's size. Seen from inside, its far side is thin.
+- All of it takes its cover out of High's corner shading (`hidesShading`), so nobody shows through as a dark figure.
+- Only the vehicle's blast has it. The tank's shell plays the same effect as the pack has it: giving it `colors` with
+  `fireball` in content/vfx.json is all it takes. `?perfoff=fireball`: as it was.
+
 ## Heat haze (over fires, fresh blasts and vehicle exhausts; game/heatHaze.ts)
 
 Look pass 1, item 6 (docs/TECH_ROADMAP.md, FX 2). The air over a fire, a blast that just went off and a driven

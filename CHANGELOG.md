@@ -282,6 +282,7 @@ made only on a commit that passed CI on a check branch.
 - Bullets fly through fire: the flames of braziers, torches, fire bowls and camp fires no longer stop a shot, only what holds them does.
 - On Medium and High, low health greys the picture again: while the day runs, as it does in most matches, the grey was lost. In split screen nobody's health greys the shared picture any more. On Low, a night or a storm no longer changes colour with a jump every few seconds.
 - High graphics: a fighter behind a camp fire, a burning patch or a burning wreck no longer shows through the flames as a dark figure.
+- A vehicle blows up in a ball of fire with smoke at its edge, no longer in a flat white ball that whited out much of the screen close by; on High nobody shows through it.
 
 ## 0.13.0 (2026-12-28)
 **In short:**

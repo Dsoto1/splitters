@@ -2075,7 +2075,8 @@ function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefine
     // An effect's own colours put in place of the pack's (content/vfx.json `colors`).
     if (colors && k === 'primary_color') return { '@Color': hexColor(colors.primary) };
     if (colors && k === 'secondary_color') return { '@Color': hexColor(colors.secondary) };
-    if (colors && k === 'emission') return colors.emission;
+    // (The embers thrown out of a ball of fire glow as it does: darker, two of them before it looked like eyes.)
+    if (colors && k === 'emission') return colors.fireball && portKey === 'explosion_bits' ? colors.emission * 3 : colors.emission;
     // A tint (content/vfx.json `tint`) takes the effect's own colour: the secondary (and tertiary) one its controller sets.
     if (tinted && (k === 'secondary_color' || k === 'tertiary_color')) return { '@Color': tinted };
     // ...and the white-hot core takes a pale wash of it, so the whole burst reads as that colour.
