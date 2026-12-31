@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_p2hmioj6k6kv3v6l",
-      "revision": 236,
-      "contentHash": "sha256:af40a24b01305151628562f16358303ac9763e13ea9d9f142e2bd28213c9b417",
+      "versionId": "v_vwbbmwwhm45woxeq",
+      "revision": 237,
+      "contentHash": "sha256:e71ff51efe253049df206709a2ba00da65e6bfbe6499efa2456c405dec54b0a0",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-31T01:36:20.696Z"
+      "releasedAt": "2026-12-31T02:45:25.596Z"
     },
     "category": "modern"
   },
@@ -44551,6 +44551,20 @@
           66,
           67
         ],
+        "paint": {
+          "0": {
+            "underside": {
+              "material": "core.pbr_plaster_white",
+              "tint": null
+            }
+          },
+          "1": {
+            "underside": {
+              "material": "core.pbr_plaster_white",
+              "tint": null
+            }
+          }
+        },
         "options": {
           "south": "registrar",
           "north": "meeting",
@@ -44571,6 +44585,20 @@
           21,
           22
         ],
+        "paint": {
+          "0": {
+            "underside": {
+              "material": "core.pbr_plaster_white",
+              "tint": null
+            }
+          },
+          "1": {
+            "underside": {
+              "material": "core.pbr_plaster_white",
+              "tint": null
+            }
+          }
+        },
         "options": {
           "south": "waiting",
           "offices": "open_working"
@@ -44592,6 +44620,20 @@
           74,
           75
         ],
+        "paint": {
+          "0": {
+            "underside": {
+              "material": "core.pbr_plaster_white",
+              "tint": null
+            }
+          },
+          "1": {
+            "underside": {
+              "material": "core.pbr_plaster_white",
+              "tint": null
+            }
+          }
+        },
         "options": {
           "north": "duty",
           "leaves": "working"

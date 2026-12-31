@@ -1,4 +1,6 @@
 {
+ "setpiece.admin_bay#0": "tile core.room 0,0,0",
+ "setpiece.admin_bay#1": "tile core.room 0,1,0",
  "setpiece.admin_bay#108": "prop kit.table.desk",
  "setpiece.admin_bay#109": "prop kit.seat.office",
  "setpiece.admin_bay#117": "prop kit.table.desk",
@@ -27,6 +29,8 @@
  "setpiece.admin_bay#67": "prop kit.seat.office",
  "setpiece.admin_bay#87": "prop kit.table.desk",
  "setpiece.admin_bay#88": "prop kit.seat.office",
+ "setpiece.admin_entry_bay#0": "tile core.room 0,0,0",
+ "setpiece.admin_entry_bay#1": "tile core.room 0,1,0",
  "setpiece.admin_entry_bay#26": "prop kit.table.desk",
  "setpiece.admin_entry_bay#27": "prop kit.seat.office",
  "setpiece.admin_entry_bay#29": "prop kit.door.oak_open",

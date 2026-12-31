@@ -1,6 +1,6 @@
 # St. Jasper's, walked through (31 December 2026)
 
-On the map with steps 171 to 173. One sheet: [dusk (19:00) and night (23:00), High and Low](dusk-night.jpg).
+On the map with steps 171 to 173 (and 174, the basement's ceiling). One sheet: [dusk (19:00) and night (23:00), High and Low](dusk-night.jpg).
 
 ## 1. The dean's desk (step 173)
 Bare before; now the Officer's Desk with its Chair in the dark look: lamp, blotter, books. One prop fewer: 1,435 of 1,500, kinds 117 of 120.
@@ -25,6 +25,6 @@ Not covered: other body sizes, vehicles on the way, people in each other's way, 
 ## 4. Dusk and night
 Nothing floats, on High or Low, in the four offices, on the parade field, the central green, by the eagle, at Pryce's piers and at the Lantern Hall's doorway. Three things to know:
 
-- **DeVarne's basement ceiling is black** at every hour, by day as well (10, 7, 4 of 255 in the afternoon). It is the piece's dark walnut under a ceiling no lamp shines at, in the whole basement and not only in the two offices. A paler ceiling is paint only, but it changes that floor's look: not done.
-- **Tufts of tall grass are much lighter than the lawn** at dusk and night, up to about 125 against 25 on Low. That is how the plants are lit, not the map.
+- **DeVarne's basement ceiling was black** at every hour, by day as well: dark walnut that no lamp shines at. Painted in the upper floors' white plaster (step 174, the lead's word): [before and now](basement-ceiling.jpg), day, dusk and night, High and Low. The beams stay dark. Paint only: no prop, block or lamp more.
+- **Tufts of tall grass are much lighter than the lawn** at dusk and night. That is how the plants are lit, not the map; mended on a branch of its own (`wip/stj-grass-dusk-20261231`).
 - **A pale cone among the trees west of the parade field,** at dusk on Low only; on High the low sun or moon glows pink at that place. Probably the same light drawn in another way; the cause was not looked for.
