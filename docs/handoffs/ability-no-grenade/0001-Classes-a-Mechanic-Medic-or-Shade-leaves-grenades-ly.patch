@@ -1,0 +1,444 @@
+From 9b2b49cc3b4ff67e6a3a81a409874107b494ddfa Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 06:49:49 +0000
+Subject: [PATCH] Classes: a Mechanic, Medic or Shade leaves grenades lying,
+ and an earned airstrike goes before the ability
+
+G is their ability instead of a grenade (docs/GAME_MODES.md), so a grenade or mine in their hand could never be thrown.
+Now no pickup, resupply, returned bag or box, wave breather or restored record puts one there (classCarries), and their
+bots are shown none to fetch. A kill streak's airstrike is theirs: G calls it in first, the class line and the phone's
+button say so, and the ability is back once it is thrown. Nothing new in the snapshot or the record.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
+---
+ CHANGELOG.md                             |   1 +
+ docs/GAME_MODES.md                       |   7 +-
+ packages/client/src/game/hud.ts          |   2 +-
+ packages/client/src/game/seatPlayer.ts   |   2 +-
+ packages/client/src/game/session.ts      |   4 +-
+ packages/client/src/game/statusLines.ts  |  14 +--
+ packages/client/test/statusLines.test.ts |   8 ++
+ packages/shared/src/sim/classes.ts       |  19 ++--
+ packages/shared/src/sim/match.ts         |  20 +++--
+ packages/shared/test/classes.test.ts     | 109 +++++++++++++++++++++++
+ 10 files changed, 164 insertions(+), 22 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 0abe0b9706..c49df7b6a4 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
+ made only on a commit that passed CI on a check branch.
+ 
+ ## Unreleased
++- Classes: a Mechanic, Medic or Shade leaves grenades and mines for teammates (G is their ability, so they could never throw them), and an airstrike from a kill streak can now be called in with G before the ability is back.
+ - Phones and tablets: in Classes the Mechanic, Medic and Shade always have a button for their Sentry, Overcharge or Cloak, with its recharge on it, and the class screen's cards can be tapped.
+ - Phones and tablets: in Roulette, Reroll can be tapped, and when you are down the damage list, your next character, Reroll and the watch buttons no longer cover one another; the streak pick has the screen to itself.
+ - Parachute and gliding lines no longer start with the Use key, which has nothing to do with them.
+diff --git a/docs/GAME_MODES.md b/docs/GAME_MODES.md
+index 3ae128475f..07ab356420 100644
+--- a/docs/GAME_MODES.md
++++ b/docs/GAME_MODES.md
+@@ -628,7 +628,12 @@ weapons, health and speed. Classes replace character sizes' health and speed
+   so it works over every transport.
+ - **Limits.** `MatchRules.classLimit` caps players per team in one class
+   (Arcade: Max 1 / Max 2). Full classes are dimmed on the class screen.
+-- **Abilities (G, instead of a grenade).**
++- **Abilities (G, instead of a grenade).** These three carry no grenades or
++  mines: they leave the pickups lying for teammates (bots don't walk to them),
++  and a resupply gives them none. A kill streak's airstrike is theirs all the
++  same: while they hold it G calls it in (the class line and the phone's button
++  say so), then G is the ability again. A class starts with its own throwables
++  only: whatever the class before held is gone, an airstrike too.
+   - Mechanic: builds the map's **sentry gun** mount on the floor ahead
+     (one per Mechanic; kills are the Mechanic's). It is also a
+     **dispenser**: teammates within 3.5 m get 10 HP/s and ammo each second.
+diff --git a/packages/client/src/game/hud.ts b/packages/client/src/game/hud.ts
+index d4039c028f..5afd2b506f 100644
+--- a/packages/client/src/game/hud.ts
++++ b/packages/client/src/game/hud.ts
+@@ -935,7 +935,7 @@ export class Hud {
+   setThrowable(t: { kind: string; count: number } | null, alive: boolean): void {
+     const text = alive && t ? `${t.kind === 'mine' ? '◎' : '●'} ${t.count}` : '';
+     if (this.throwEl.textContent !== text) this.throwEl.textContent = text;
+-    setTitle(this.throwEl, t ? `${t.kind === 'mine' ? 'Proximity mines' : 'Grenades'} (hold ${this.keyOf('throw')} to aim, let go to throw)` : '');
++    setTitle(this.throwEl, t ? `${t.kind === 'mine' ? 'Proximity mines' : t.kind === 'airstrike' ? 'Airstrike' : 'Grenades'} (hold ${this.keyOf('throw')} to aim, let go to throw)` : '');
+   }
+ 
+   /** The name over the count. Several players on one screen show it, and the fire mode, only for a moment after either changes (`.named`; style.css, .hud-compact). */
+diff --git a/packages/client/src/game/seatPlayer.ts b/packages/client/src/game/seatPlayer.ts
+index db9e0e7910..a918bebea4 100644
+--- a/packages/client/src/game/seatPlayer.ts
++++ b/packages/client/src/game/seatPlayer.ts
+@@ -1077,7 +1077,7 @@ export class SeatPlayer {
+     hud.setFireMode(local.alive && !handsBusy && !onGun ? modeShown : null, pairMode ? 2 : local.weapon ? fireModeCount(local.weapon) : 1);
+     hud.setThrowable(local.throwable, local.alive);
+     // (The first player's lines, session.ts: what runs out for them, their streak, their power disc and their class.)
+-    hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, sentryUp: !!host.mounts()?.get(BUILT_MOUNT_BASE + this.slot)?.alive, key: padKey }));
++    hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, airstrike: local.throwable?.kind === 'airstrike', sentryUp: !!host.mounts()?.get(BUILT_MOUNT_BASE + this.slot)?.alive, key: padKey }));
+     hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, streakLabel(this.streak, host.rules()), local.power);
+     hud.setCountMessage(this.respawnWait.text(input.respawnAsked, this.respawnIn, local.alive, now));
+     input.respawnAsked = false;
+diff --git a/packages/client/src/game/session.ts b/packages/client/src/game/session.ts
+index cbe3289c40..2087b7af5a 100644
+--- a/packages/client/src/game/session.ts
++++ b/packages/client/src/game/session.ts
+@@ -5301,7 +5301,7 @@ export class GameSession {
+     const alt = trigger2 && def?.alt ? { word: altWord(def.alt.label), ...trigger2, ...(this.hud.emp.out ? { left: null } : {}) } : null;
+     const mode = alive && !!def && !local.paired && fireModeCount(def) > 1;
+     const reload = plant || (alive && !!def && (local.reloadTicks > 0 || local.canReload));
+-    return { use: alive && (this.useHere || !!this.holdUse), reload, throw: alive && !this.seat && (local.throwable?.count ?? 0) > 0, plant, alt, mode, ability: alive && !this.seat && this.classesOn ? abilityButton(this.myClass, this.sentryUp()) : null };
++    return { use: alive && (this.useHere || !!this.holdUse), reload, throw: alive && !this.seat && (local.throwable?.count ?? 0) > 0, plant, alt, mode, ability: alive && !this.seat && this.classesOn ? abilityButton(this.myClass, this.sentryUp(), local.throwable?.kind === 'airstrike') : null };
+   }
+ 
+   /** The match's world as a Use prompt needs it (usePrompt.ts), the same for every player on the screen; null before the map is in. */
+@@ -6345,7 +6345,7 @@ export class GameSession {
+       this.input.breathScope = !!local.weapon && (!!local.weapon.view.zoomFov || !!eyepieceOf(local.weapon, opticFor(local.weapon)));
+       this.hud.setMessageMenu(this.input.msgMenu && this.rules?.emotes !== false, QUICK_MESSAGES);
+       this.hud.setClassMenu(this.classesOn && this.input.classMenu, this.classesOn ? { current: this.myClass?.[0] ?? null, next: this.myClass?.[1] ?? null, full: this.classesFull(), fav: this.favClassIndex(), ...(seatPad(this.input.padChoice) ? { cursor: this.input.classCursor } : {}), pick: (i) => this.input.chooseClass(i) } : null);
+-      this.hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, sentryUp: this.sentryUp(), key: (a) => (a === 'throw' && touchHints() ? '' : hintKey(a)) }));
++      this.hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, sentryUp: this.sentryUp(), airstrike: local.throwable?.kind === 'airstrike', key: (a) => (a === 'throw' && touchHints() ? '' : hintKey(a)) }));
+       this.hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, streakLabel(this.streak, this.rules), local.power);
+       // A spectator isn't waiting to respawn: no "Respawning…".
+       this.hud.setCountMessage(this.respawnWait.text(this.input.respawnAsked, this.respawnIn, local.alive, now));
+diff --git a/packages/client/src/game/statusLines.ts b/packages/client/src/game/statusLines.ts
+index 9f9dad2ed0..32dc7a61fd 100644
+--- a/packages/client/src/game/statusLines.ts
++++ b/packages/client/src/game/statusLines.ts
+@@ -11,9 +11,10 @@ const className = (index: number | undefined): string => CLASS_DEFS[CLASS_IDS[in
+  * What a power disc and a class say on the status line, for every player on the screen their own: the disc's kind and the
+  * throws left of it (Disc Arena); the class, its ability (how far it is, ready or running, and the button that starts it)
+  * and the class asked for next. `disc` and `cls` are the snapshot's own words for the player (PrivateState.dp and .cl),
+- * `sentryUp` is whether the sentry they built stands, `key` names an action's button on what they play with.
++ * `sentryUp` is whether the sentry they built stands, `airstrike` whether they hold one (a kill streak's: the ability's
++ * button calls it in first), `key` names an action's button on what they play with.
+  */
+-export function statusLines(o: { disc: readonly number[] | null; cls: readonly number[] | null; sentryUp: boolean; key: (action: string) => string }): StatusLine[] {
++export function statusLines(o: { disc: readonly number[] | null; cls: readonly number[] | null; sentryUp: boolean; airstrike?: boolean; key: (action: string) => string }): StatusLine[] {
+   const out: StatusLine[] = [];
+   if (o.disc) out.push({ text: `${DISC_POWER_LABELS[DISC_POWERS[o.disc[0]!] ?? 'fast'].toUpperCase()} ×${o.disc[1]}`, color: '#5ff2ff' });
+   const cl = o.cls;
+@@ -23,11 +24,13 @@ export function statusLines(o: { disc: readonly number[] | null; cls: readonly n
+   const active = cl[3] === 1;
+   // (On a phone the ability has a button that says what it does: no key named, `key` gives ''.)
+   const name = o.key('throw');
+-  const key = name && ` (${name})`;
++  const button = name && ` (${name})`;
++  const key = o.airstrike ? '' : button;
+   let says = '';
+   if (ability === 'sentry') says = o.sentryUp ? 'SENTRY UP' : pct >= 100 ? `SENTRY READY${key}` : `SENTRY ${pct}%`;
+   else if (ability === 'overcharge') says = active ? 'OVERCHARGED' : pct >= 100 ? `OVERCHARGE READY${key}` : `OVERCHARGE ${pct}%`;
+   else if (ability === 'cloak') says = active ? `CLOAKED ${pct}%` : `CLOAK ${pct}%${key}`;
++  if (ability && o.airstrike) says += ` · AIRSTRIKE${button}`;
+   const next = cl[1] !== cl[0] ? ` → ${className(cl[1])} NEXT` : '';
+   out.push({ text: `${className(cl[0])}${says ? ` · ${says}` : ''}${next}`, color: active ? '#ffd24a' : '#cfe8ff' });
+   return out;
+@@ -36,10 +39,11 @@ export function statusLines(o: { disc: readonly number[] | null; cls: readonly n
+ /**
+  * Touch's Throw button for a class with an ability (touchControls.ts): what it does in a word, how far it is as the line
+  * above says it, and whether a tap does it now (the host's own rule, shared sim/classes.ts useAbility); null for a class
+- * without one. The cloak ends with the same tap.
++ * without one. The cloak ends with the same tap. An airstrike in hand (`airstrike`) is what the tap calls in first.
+  */
+-export function abilityButton(cls: readonly number[] | null, sentryUp: boolean): { word: string; state: string; ready: boolean } | null {
++export function abilityButton(cls: readonly number[] | null, sentryUp: boolean, airstrike = false): { word: string; state: string; ready: boolean } | null {
+   if (!cls) return null;
++  if (airstrike && CLASS_DEFS[CLASS_IDS[cls[0]!] ?? 'rocketeer'].ability) return { word: 'Airstrike', state: 'ready', ready: true };
+   const pct = cls[2]!;
+   const active = cls[3] === 1;
+   const charge = pct >= 100 ? 'ready' : `${pct}%`;
+diff --git a/packages/client/test/statusLines.test.ts b/packages/client/test/statusLines.test.ts
+index cd3975ff9b..8cc1128dc5 100644
+--- a/packages/client/test/statusLines.test.ts
++++ b/packages/client/test/statusLines.test.ts
+@@ -37,6 +37,14 @@ describe('a power disc and a class on the status line (every player on the scree
+     expect(says({ cls: cls('shade', 'shade', 60), key: () => '' })).toEqual(['SHADE · CLOAK 60%']);
+   });
+ 
++  it('an airstrike in hand has the button of the ability until it is thrown', () => {
++    expect(says({ cls: cls('mechanic', 'mechanic', 100), airstrike: true })).toEqual(['MECHANIC · SENTRY READY · AIRSTRIKE (LB)']);
++    expect(says({ cls: cls('shade', 'shade', 60, 1), airstrike: true, key: () => '' })).toEqual(['SHADE · CLOAKED 60% · AIRSTRIKE']);
++    expect(says({ cls: cls('runner'), airstrike: true })).toEqual(['RUNNER']);
++    for (const id of ['mechanic', 'medic', 'shade'] as const) expect(abilityButton(cls(id, id, 10), false, true)).toEqual({ word: 'Airstrike', state: 'ready', ready: true });
++    expect(abilityButton(cls('runner'), false, true)).toBeNull();
++  });
++
+   it("that button says what the ability does and how far it is, ready when the host would take it", () => {
+     const b = (id: Parameters<typeof cls>[0], pct = 100, active = 0, up = false) => {
+       const got = abilityButton(cls(id, id, pct, active), up);
+diff --git a/packages/shared/src/sim/classes.ts b/packages/shared/src/sim/classes.ts
+index 8e14639b64..5ae68579e8 100644
+--- a/packages/shared/src/sim/classes.ts
++++ b/packages/shared/src/sim/classes.ts
+@@ -87,6 +87,13 @@ export function pickBotClass(taken: readonly ClassId[], limit: number | undefine
+   return best;
+ }
+ 
++/**
++ * Whether a class may hold a throwable of this kind. G is the ability of a Mechanic, Medic or Shade instead of a grenade,
++ * so none that lies about or is handed out goes in their hand (it stays for a teammate); only the airstrike does, which
++ * a kill streak earns: G calls it in, then is the ability again (useAbility).
++ */
++export const classCarries = (cls: Pick<ClassState, 'id'> | null | undefined, kind: ThrowableKind): boolean => kind === 'airstrike' || !cls || !CLASS_DEFS[cls.id].ability;
++
+ /** A player's class: what they play now, what they asked for next, and their ability's state. */
+ export interface ClassState {
+   id: ClassId;
+@@ -232,11 +239,11 @@ export class ClassPlay {
+     return (this.overcharged.get(c.slot) ?? 0) > this.host.tick;
+   }
+ 
+-  /** G: the class's ability, when it has one (true: G was used for it, so no grenade). */
++  /** G: the class's ability, when it has one (true: G was used for it, so no grenade). An airstrike in hand goes first. */
+   useAbility(c: Combatant): boolean {
+     const def = this.def(c);
+     const st = c.cls;
+-    if (!def?.ability || !st) return false;
++    if (!def?.ability || !st || c.throwable?.kind === 'airstrike') return false;
+     const tick = this.host.tick;
+     if (tick < st.readyAt) return true;
+     st.readyAt = tick + Math.round(TICK_RATE * 0.4);
+@@ -386,16 +393,18 @@ export class ClassPlay {
+     if (!st || !c.alive || !c.bot || c.mount) return;
+     const state = c.bot.state;
+     const fighting = state === 'engage' || state === 'cover';
++    // (An airstrike in hand is thrown where the bot aims one, by its own plan: not let go here for the ability.)
++    const press = c.throwable?.kind === 'airstrike' ? 0 : BUTTON_THROW;
+     switch (st.id) {
+       case 'mechanic': {
+         // At the objective, in a fight, or once it has been on its way a while: anywhere is better than nowhere.
+         const near = !goal || horizontalDistance(goal.pos, c.move.pos) < goal.radius + 8;
+         const alive = this.host.tick - st.spawnTick;
+-        if (st.charge >= 1 && !this.host.sentryOf(c.slot) && c.move.grounded && alive > TICK_RATE * 2 && (near || fighting || alive > TICK_RATE * 10)) input.buttons |= BUTTON_THROW;
++        if (st.charge >= 1 && !this.host.sentryOf(c.slot) && c.move.grounded && alive > TICK_RATE * 2 && (near || fighting || alive > TICK_RATE * 10)) input.buttons |= press;
+         break;
+       }
+       case 'medic': {
+-        if (st.charge >= 1 && (fighting || c.health < c.maxHealth * 0.5)) input.buttons |= BUTTON_THROW;
++        if (st.charge >= 1 && (fighting || c.health < c.maxHealth * 0.5)) input.buttons |= press;
+         const patient = this.bestPatient(c, 9);
+         if (!patient || patient.health >= patient.maxHealth || (fighting && patient.health > patient.maxHealth * 0.5)) break;
+         const eye = { x: c.move.pos.x, y: c.move.pos.y + PLAYER.eyeHeight * c.size, z: c.move.pos.z };
+@@ -409,7 +418,7 @@ export class ClassPlay {
+         break;
+       }
+       case 'shade':
+-        if (!this.cloaked(c) && st.charge >= 0.9 && (state === 'roam' || state === 'advance' || state === 'chase' || state === 'investigate')) input.buttons |= BUTTON_THROW;
++        if (!this.cloaked(c) && st.charge >= 0.9 && (state === 'roam' || state === 'advance' || state === 'chase' || state === 'investigate')) input.buttons |= press;
+         break;
+     }
+   }
+diff --git a/packages/shared/src/sim/match.ts b/packages/shared/src/sim/match.ts
+index 6fec0371ad..14ccab4775 100644
+--- a/packages/shared/src/sim/match.ts
++++ b/packages/shared/src/sim/match.ts
+@@ -118,7 +118,7 @@ import { DEFAULT_DEATHMATCH_RULES, akimboAllowed, akimboReady, dropsInPlay, isTe
+ import type { CarryOver } from './playlist.ts';
+ import { HANDOFF_HOLD_SECONDS, LEAVERS_KEPT, checkpointAge, handoffKey, type BreakthroughCheckpoint, type CheckpointKit, type CheckpointLeaver, type CheckpointPlayer, type CheckpointSquad, type MatchCheckpoint } from '../net/handoff.ts';
+ import { AssistTracker, tallied, tallyOf, tallyRow } from './squadScores.ts';
+-import { CLASS_DEFS, ClassPlay, classFromSay, classIndex, classesInPlay, type ClassState } from './classes.ts';
++import { CLASS_DEFS, ClassPlay, classCarries, classFromSay, classIndex, classesInPlay, type ClassState } from './classes.ts';
+ import { ARENA_DISC, DISC_KNOCK_CREDIT_SECONDS, DISC_SPAWN_GUARD_SECONDS, DISC_POWERS, DISC_POWER_SHOTS, discThrows, dodgeDisc, keepOnDeck, splitVelocities, type DiscPower } from './discs.ts';
+ import { FortsMode } from './modes/forts.ts';
+ import { createMode, type ModeLogic } from './modes/index.ts';
+@@ -1772,7 +1772,7 @@ export class Match {
+               w.reserve = Math.max(w.reserve, w.def.reserveMax);
+             }
+             const kind = c.throwable?.kind ?? 'frag';
+-            if (this.rules.startingGrenades > 0) c.throwable = { kind, count: Math.max(c.throwable?.count ?? 0, Math.min(this.rules.startingGrenades, THROWABLE_DEFS[kind].max)) };
++            if (this.rules.startingGrenades > 0 && classCarries(c.cls, kind)) c.throwable = { kind, count: Math.max(c.throwable?.count ?? 0, Math.min(this.rules.startingGrenades, THROWABLE_DEFS[kind].max)) };
+           }
+           this.pendingEvents.push({ e: 'msg', text: 'Resupplied: health, ammo and grenades', secs: 3 });
+         },
+@@ -3574,6 +3574,8 @@ export class Match {
+     }
+     const pickups: PickupView[] = [...lying, ...this.pickups.filter((p) => !p.ruledOut && (!restrictedWeapons(this.rules) || !['weapon', 'ammo', 'throwable'].includes(p.item.effect.kind))).map((p) => ({ id: p.id, item: p.item, pos: p.pos, available: p.enabled && this.tick >= p.availableAt, ...(p.enabled && this.tick < p.availableAt ? { respawnIn: (p.availableAt - this.tick) / TICK_RATE } : {}) }))];
+     const npcPickups: PickupView[] = [];
++    // The same for a class that carries no grenades (classCarries), made when the first of them thinks.
++    let classPickups: PickupView[] | null = null;
+     // Team-only doors block other teams; buttons a bot may press can open the doors in its way.
+     const blockersBy = new Map<string | null, ReturnType<Scenario['blockers']>>();
+     const blockersFor = (team: string | null) => blockersBy.get(team) ?? blockersBy.set(team, this.scenario.blockers(team)).get(team)!;
+@@ -3710,11 +3712,12 @@ export class Match {
+         smoke: this.smokeClouds().length ? this.smokeClouds() : undefined,
+         nav: this.nav,
+         spawnPoints: orderGoal === undefined ? spawnPoints : npc && orderGoal ? [orderGoal.pos] : (c.faction && teamRoam.get(c.faction)) || spawnPoints,
+-        pickups: npc ? npcPickups : this.withSupplyStops(this.withoutFull(pickups, c), c),
++        pickups: npc ? npcPickups : this.withSupplyStops(classCarries(c.cls, 'frag') ? this.withoutFull(pickups, c) : (classPickups ??= pickups.filter((p) => p.item.effect.kind !== 'throwable' || p.item.effect.throwable === 'airstrike')), c),
+         inventory: this.inventoryOf(c),
+         // (An Inverter it couldn't set now is nothing to throw: setLimit.)
+         throwables: c.throwable && !this.setLimit(c, THROWABLE_DEFS[c.throwable.kind].projectile) ? c.throwable.count : 0,
+-        throwable: c.throwable?.kind ?? null,
++        // (null: none, and it would like some; undefined: a class that carries none, so none to restock for.)
++        throwable: c.throwable?.kind ?? (classCarries(c.cls, 'frag') ? null : undefined),
+         struck: c.throwable?.kind === 'rewind' ? (slot: number) => this.assistHits.last(c.slot, slot) : undefined,
+         held: c.current,
+         reloading: c.reloadTicks > 0,
+@@ -7233,7 +7236,7 @@ export class Match {
+     if (gun) {
+       const w = owner.weapons.get(gun);
+       if (w) w.mag = Math.min(w.def.magazine, w.mag + 1);
+-    } else if (!owner.throwable || owner.throwable.kind === 'sandbag') owner.throwable = { kind: 'sandbag', count: Math.min(THROWABLE_DEFS.sandbag.max, (owner.throwable?.count ?? 0) + 1) };
++    } else if (classCarries(owner.cls, 'sandbag') && (!owner.throwable || owner.throwable.kind === 'sandbag')) owner.throwable = { kind: 'sandbag', count: Math.min(THROWABLE_DEFS.sandbag.max, (owner.throwable?.count ?? 0) + 1) };
+   }
+ 
+   /**
+@@ -7783,7 +7786,7 @@ export class Match {
+     const reach = Math.hypot(AMMO_BOX_HALF[0], AMMO_BOX_HALF[2]) + PLAYER.radius;
+     if (this.actors().some((c) => c.alive && hypot(c.move.pos.x - pos.x, c.move.pos.z - pos.z) < reach && c.move.pos.y < pos.y + AMMO_BOX_HALF[1] * 2 && c.move.pos.y + PLAYER.height > pos.y)) {
+       // Someone stands there: the kit goes back to its thrower rather than being wasted.
+-      if (owner?.alive && !owner.throwable) owner.throwable = { kind: 'ammo_box', count: 1 };
++      if (owner?.alive && !owner.throwable && classCarries(owner.cls, 'ammo_box')) owner.throwable = { kind: 'ammo_box', count: 1 };
+       return;
+     }
+     // (A kit thrown by one who has left since: a box of nobody's; it takes none of the newcomer's in their slot.)
+@@ -7815,6 +7818,7 @@ export class Match {
+ 
+   /** The throwable a resupply hands out when none is carried (this life's kind of the weapon set's), or null. */
+   private resupplySpawnThrowable(c: Combatant): ThrowableKind | null {
++    if (!classCarries(c.cls, 'frag')) return null;
+     return this.weaponSet && !restrictedWeapons(this.rules) ? (setLoadout(this.weaponSet, this.rules, { seed: this.seed, slot: c.slot, life: c.spawns ?? 0, sniper: false }).throwable?.kind ?? null) : null;
+   }
+ 
+@@ -9733,6 +9737,8 @@ export class Match {
+         return used;
+       }
+       case 'throwable': {
++        // (A class whose G is its ability leaves it for a teammate.)
++        if (!classCarries(c.cls, e.throwable)) return false;
+         const max = THROWABLE_DEFS[e.throwable].max;
+         // Carrying the other kind: swap to this one.
+         if (c.throwable && c.throwable.kind === e.throwable && c.throwable.count >= max) return false;
+@@ -10468,7 +10474,7 @@ export class Match {
+     // (An older host's record says nothing of these: they keep what their new life here began with.)
+     if (kit) {
+       const kind = THROWABLES.find((k) => k === kit.g?.[0]);
+-      c.throwable = kind ? { kind, count: Math.min(THROWABLE_DEFS[kind].max, kit.g![1]) } : null;
++      c.throwable = kind && classCarries(c.cls, kind) ? { kind, count: Math.min(THROWABLE_DEFS[kind].max, kit.g![1]) } : null;
+       c.jetFuel = kit.j === undefined ? null : Math.min(JET.max, kit.j);
+       c.breath = Math.max(0, Math.min(BREATH_SECONDS * TICK_RATE, kit.br ?? 0));
+       c.glider = kit.gl ? true : undefined;
+diff --git a/packages/shared/test/classes.test.ts b/packages/shared/test/classes.test.ts
+index 50aecd767a..30315097cf 100644
+--- a/packages/shared/test/classes.test.ts
++++ b/packages/shared/test/classes.test.ts
+@@ -258,6 +258,115 @@ describe('Classes', () => {
+     expect((match.playerSnapshots().find((p) => p.s === a.slot)?.fx ?? 0) & FX_CLOAK).toBe(0);
+   });
+ 
++  describe('no grenades for a class whose G is its ability (classCarries)', () => {
++    const three = ['mechanic', 'medic', 'shade'] as const;
++    /** The yard with a pickup of `item` in its middle. */
++    const withPickup = (item: string): MapDocument => {
++      const map = yard();
++      map.entities.push({ id: 'lying', kind: 'pickup', item, position: [20, 0, 8], yaw: 0 } as unknown as MapDocument['entities'][number]);
++      return map;
++    };
++    const give = (p: Combatant, kind: 'airstrike' | 'frag') => (p.throwable = { kind, count: 1 });
++    const throwNow = (s: ReturnType<typeof setup>, p: Combatant) => {
++      s.held.set(p, { yaw: p.yaw, pitch: 0, buttons: BUTTON_THROW });
++      s.step(1);
++      s.held.delete(p);
++    };
++
++    it.each(['core.grenades', 'core.mines', 'core.sandbags'])('they leave %s lying; anyone else takes it', (item) => {
++      const s = setup(tdm, withPickup(item));
++      for (const id of three) {
++        s.pick(s.a, id);
++        s.put(s.a, 20, 8);
++        s.step(3);
++        expect([id, s.a.throwable]).toEqual([id, null]);
++      }
++      expect(s.events.some((e) => e.e === 'pickup')).toBe(false);
++      s.put(s.a, 10, 4);
++      s.pick(s.mate, 'runner');
++      s.put(s.mate, 20, 8);
++      s.step(3);
++      expect(s.mate.throwable?.count).toBeGreaterThan(0);
++    });
++
++    it('an airstrike they earned is called in with G, and the ability is back after it', () => {
++      for (const id of three) {
++        const s = setup();
++        s.pick(s.a, id);
++        s.a.cls!.charge = 1;
++        s.put(s.a, 10, 4, Math.PI / 2);
++        const reward = s.match as unknown as { streakReward: (c: Combatant) => void };
++        s.a.streak = 9;
++        reward.streakReward(s.a);
++        expect(s.a.throwable).toEqual({ kind: 'airstrike', count: 1 });
++        throwNow(s, s.a);
++        expect([id, s.a.throwable, s.a.cls!.activeUntil, s.a.cls!.charge]).toEqual([id, null, 0, 1]);
++        expect(s.events.filter((e) => e.e === 'throw')).toHaveLength(1);
++        s.step(2);
++        throwNow(s, s.a);
++        // (The ability this time: a sentry stands, an overcharge or a cloak runs.)
++        const used = id === 'mechanic' ? s.match.mountSnapshots().some((m) => m[0] === BUILT_MOUNT_BASE + s.a.slot) : s.match.privateState(s.a.slot)?.cl?.[3] === 1;
++        expect([id, used]).toEqual([id, true]);
++        expect(s.events.filter((e) => e.e === 'throw')).toHaveLength(1);
++      }
++    });
++
++    it('a new class starts with its own throwables: none of the old one stay in the hand', () => {
++      const s = setup();
++      s.pick(s.a, 'rocketeer');
++      expect(s.a.throwable?.kind).toBe('frag');
++      s.pick(s.a, 'mechanic');
++      expect(s.a.throwable).toBeNull();
++      s.pick(s.a, 'breacher');
++      expect(s.a.throwable).toEqual({ kind: 'mine', count: 3 });
++      give(s.a, 'airstrike');
++      s.pick(s.a, 'shade');
++      expect(s.a.throwable).toBeNull();
++    });
++
++    it('nothing else puts one in their hand: a resupply, a bag or a box that comes back, a record from before', () => {
++      const s = setup();
++      const m = s.match as unknown as { resupplySpawnThrowable: (c: Combatant) => string | null; coverBack: (c: Combatant, gun: number) => void };
++      s.pick(s.a, 'runner');
++      expect(m.resupplySpawnThrowable(s.a)).toBe('frag');
++      give(s.a, 'frag');
++      const record = s.match.checkpointPlayers(() => null, null).find((p) => p.name === s.a.name)!;
++      s.pick(s.a, 'medic');
++      expect(m.resupplySpawnThrowable(s.a)).toBeNull();
++      m.coverBack(s.a, 0);
++      expect(s.a.throwable).toBeNull();
++      s.match.restoreCombatant(s.a, { ...record, team: null });
++      expect([s.a.cls!.id, s.a.throwable]).toEqual(['medic', null]);
++    });
++
++    it('a bot of theirs is shown no grenades to fetch or restock; one with an airstrike keeps it for its own aim', () => {
++      const s = setup(tdm, withPickup('core.grenades'));
++      const bot = s.match.addBot('bot', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal)!;
++      const seen: { pickups: number; throwable: unknown }[] = [];
++      const think = bot.bot!.think.bind(bot.bot!);
++      bot.bot!.think = (view) => {
++        seen.push({ pickups: view.pickups.filter((p) => p.item.effect.kind === 'throwable').length, throwable: view.throwable });
++        const input = think(view);
++        return { ...input, buttons: input.buttons & ~BUTTON_THROW };
++      };
++      s.step(3);
++      const as = (id: ClassId) => {
++        Object.assign(bot.cls!, { id, next: id, charge: 1, activeUntil: 0, readyAt: 0, spawnTick: -1e6 });
++        bot.throwable = null;
++        seen.length = 0;
++        s.step(4);
++        return seen.at(-1);
++      };
++      expect(as('runner')).toEqual({ pickups: 1, throwable: null });
++      for (const id of three) expect(as(id)).toEqual({ pickups: 0, throwable: undefined });
++      Object.assign(bot.cls!, { id: 'mechanic', next: 'mechanic', charge: 1, readyAt: 0 });
++      s.match.mountSnapshots();
++      give(bot, 'airstrike');
++      s.step(60 * 3);
++      expect(bot.throwable).toEqual({ kind: 'airstrike', count: 1 });
++    });
++  });
++
+   it('bots take a balanced mix of classes and play a CTF round on Twin Spires with them', () => {
+     const r = loadMap(readFileSync(new URL('../../../maps/twin_spires.json', import.meta.url), 'utf8'));
+     if (!r.ok) throw new Error('twin_spires failed to load');
+-- 
+2.43.0
+
