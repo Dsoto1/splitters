@@ -7,6 +7,7 @@ import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { installEnvironmentBrdf } from './content/brdf.ts';
 import { gradeOnce } from './gradeOnce.ts';
+import { lightsOnce } from './lightsOnce.ts';
 import { installGlStateCache, type GlStateCacheStats } from './glStateCache.ts';
 import { perfOn } from './game/perfSwitches.ts';
 import { installPictureRetry } from './pictureRetry.ts';
@@ -106,6 +107,8 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<{ engine:
   if (gl && perfOn('glcache')) glCacheStats = installGlStateCache(gl, perfOn('gllean')).stats;
   // The picture's grading only to shaders that take it (gradeOnce.ts; `?perfoff=gradeonce`).
   if (perfOn('gradeonce')) gradeOnce();
+  // A light's numbers handed to a shader once a pass (lightsOnce.ts; `?perfoff=lightsonce`).
+  if (perfOn('lightsonce')) lightsOnce();
   // `?glnames=1`: each compiled program named in a Safari Graphics recording (game/glNames.ts; nothing without it).
   installGlNames(engine as unknown as GlNamesEngine, location.search);
   return { engine, kind: 'WebGL2', canvas, note };
