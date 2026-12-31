@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CORE_BOT_PROFILES, DEFAULT_RULES, initPhysics } from '@tiletrigger/shared';
+import { CORE_BOT_PROFILES, DEFAULT_RULES, getLook, initPhysics } from '@tiletrigger/shared';
 import { Match, initNavigation, type Combatant } from '@tiletrigger/shared/match';
 import { makeMap } from '../../shared/test/helpers.ts';
+import type { ProfileCard, ProfileCardData } from '../src/game/profileCard.ts';
 
 // The health panel's portrait is the character played: whoever joins while a bot plays their pick has another until a spawn
 // finds it free (sim/oneOfEach.ts), and only the roster says so as they join. The session's own handler over a match's own messages.
@@ -49,13 +50,15 @@ function page(me: Combatant, others: Combatant[] = [], of: ((look: string) => Pr
   const seats = others.map((c, i) =>
     mostly({ ...proto(SeatPlayer.prototype, ['roster', 'showLook']), index: i + 1, slot: c.slot, portraitLook: null, spectator: false, seat: mostly({ hud: hud(c.slot), local: null }), host: mostly({ portraitOf: of }) }));
   const session = mostly({
-    ...proto(GameSession.prototype, ['onMessage', 'relook', 'showPortrait', 'putPortrait']),
+    ...proto(GameSession.prototype, ['onMessage', 'relook', 'showPortrait', 'putPortrait', 'ownCard']),
     slot: me.slot, others: seats, hud: hud(me.slot), looks: new Map(), lastRoster: null, portraitLook: null, closed: false, spectator: false, local: null, rouletteHud: null, playerCard: null, scores: [],
     profileCard: { setPortrait: (src: string) => void card.push(src) }, opts: { portraitOf: of }, rules: null, peerHost: null, hp: new Map(), npcInfo: new Map(), shieldedSlots: new Set(), blockedHits: new Set(),
-  }) as unknown as { onMessage(m: unknown): void };
+  }) as unknown as { onMessage(m: unknown): void; ownCard(card: ProfileCard, of: () => ProfileCardData): (final: boolean) => void };
   let tick = 100;
   return {
     card,
+    /** The card as a match's screens make it, `with` what its text is made from. */
+    made: (into: { setPortrait(src: string): void; update(d: ProfileCardData): void }) => session.ownCard(into as never, () => ({ name: 'P0', character: 'their pick' }) as ProfileCardData),
     pictures: (c: Combatant) => shown.get(c.slot)!,
     roster: (m: Match) => session.onMessage({ t: 'roster', players: m.roster() }),
     say: (ev: unknown[]) => session.onMessage({ t: 'snapshot', tick: tick++, ack: 0, phase: 'playing', timeLeft: 60, players: [], np: [], pr: [], pk: [], ev, score: [], me: null, md: null }),
@@ -97,6 +100,18 @@ describe('the health panel shows the character you play', () => {
     await settled();
     expect(a.look).toBe('core.knight');
     expect([p.pictures(a), p.pictures(b)]).toEqual([[first[0], 'core.knight'], [first[1]]]);
+  });
+
+  it('the profile card under the scoreboard has the face and the name of the character played, made late as well', async () => {
+    const { m, people } = match(['core.knight']);
+    const me = people[0]!;
+    const p = page(me);
+    p.roster(m);
+    await settled();
+    const [faces, names]: [string[], string[]] = [[], []];
+    const refresh = p.made({ setPortrait: (src) => void faces.push(src), update: (d) => void names.push(d.character) });
+    refresh(false);
+    expect([faces, names]).toEqual([[me.look], [getLook(me.look).name]]);
   });
 
   it('a picture that comes late does not cover a newer one', async () => {

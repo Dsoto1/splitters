@@ -32,7 +32,10 @@ host's page drew all 13 at the match's size, and its own player's predicted size
 The portrait followed spawns only, and the character somebody has as they join comes with the roster alone. The roster sets it
 too now, for the profile card as well. Further seats on one screen already did so.
 
-Tests (`ownPortrait.test.ts`, all 3 fail without the mend): the stand-in at once and the pick from the spawn that gives it; two on one
+The profile card under the scoreboard has the face and the name of the character played as well (it named the pick), also when it is made
+after the picture has come.
+
+Tests (`ownPortrait.test.ts`, all 4 fail without the mend): the card; the stand-in at once and the pick from the spawn that gives it; two on one
 screen with one pick; a picture that comes late does not cover a newer one.
 
 ![The panels](panels.jpg)

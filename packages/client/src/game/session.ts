@@ -770,8 +770,21 @@ export class GameSession {
     void this.opts.portraitOf(look).then((src) => this.portraitLook === look && this.putPortrait(src), () => undefined);
   }
   private putPortrait(src: string): void {
+    this.portraitShown = src;
     this.hud.setPortrait(src);
     this.profileCard?.setPortrait(src);
+  }
+  /** The portrait the HUD has: for a profile card made after it came. */
+  private portraitShown: string | null = null;
+  /** Your profile card under the scoreboard (profileCard.ts), kept with the character you play, its name too: what draws it afresh. */
+  private ownCard(card: ProfileCard, of: () => ProfileCardData): (final: boolean) => void {
+    this.profileCard = card;
+    if (this.portraitShown) card.setPortrait(this.portraitShown);
+    return (final) => {
+      const look = this.looks.get(this.slot);
+      const d = of();
+      card.update(look ? { ...d, character: cardLook(look).name } : d, this.spectator ? null : this.careerTally, final);
+    };
   }
   /** The look the HUD portrait is (being) shown for: a late portrait for an earlier body doesn't replace a newer one. */
   private portraitLook: string | null = null;
@@ -3489,9 +3502,8 @@ export class GameSession {
         if (this.opts.career && !this.careerTally) {
           const career = this.opts.career;
           this.careerTally = new CareerTally(() => this.slot, (a, b) => (this.allied ? b >= NPC_ID_BASE : !(this.hud.team(a) && this.hud.team(a)?.id === this.hud.team(b)?.id)), performance.now());
-          const card = (this.profileCard = new ProfileCard());
-          const tally = this.careerTally;
-          this.hud.setProfileCard({ el: card.el, refresh: (final) => card.update(career.card(), this.spectator ? null : tally, final) });
+          const card = new ProfileCard();
+          this.hud.setProfileCard({ el: card.el, refresh: this.ownCard(card, () => career.card()) });
         }
         // Other players' cards: click a row on the pause menu's board or the end-of-match board (playerCard.ts).
         this.playerCard ??= new PlayerCardView(this.opts.portraitOf, loadCard);

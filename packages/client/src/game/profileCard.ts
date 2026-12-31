@@ -64,7 +64,7 @@ export class ProfileCard {
   private readonly text: HTMLElement;
   private key = '';
 
-  constructor(portrait?: Promise<string>) {
+  constructor() {
     this.el = document.createElement('div');
     this.el.id = 'profile-card';
     this.el.className = 'profile-card';
@@ -74,16 +74,9 @@ export class ProfileCard {
     this.text = document.createElement('div');
     this.text.className = 'pc-text';
     this.el.append(this.img, this.text);
-    void portrait?.then(
-      (src) => {
-        this.img.src = src;
-        this.img.hidden = false;
-      },
-      () => undefined,
-    );
   }
 
-  /** Point the portrait at another picture (Random characters gave you a new body). */
+  /** The portrait, or another one (the character you play now: session.ts putPortrait). */
   setPortrait(src: string): void {
     this.img.src = src;
     this.img.hidden = false;
