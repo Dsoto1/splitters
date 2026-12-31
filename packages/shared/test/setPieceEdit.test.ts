@@ -39,7 +39,9 @@ import {
   type EdgeStyle,
   type EditCommand,
   type MapDocument,
+  setPieceParts,
   type MapEntity,
+  type SetPieceDefinition,
   type SetPiecePlacement,
 } from '../src/index.ts';
 import { makeMap } from './helpers.ts';
@@ -227,6 +229,25 @@ describe('set pieces: commands and undo', () => {
     const part = exploded.classicStructure.tiles.find((t) => t.id === `sp_${placement.id}_0`)!;
     expect(part).toBeDefined();
     expect(buildMapGeometry(exploded)).toEqual(buildMapGeometry(played));
+  });
+
+  it('save selection as a set piece: a door keeps the kind chosen for it, whatever style the piece is placed in', () => {
+    const kinds = ['blast', 'oak', 'saloon', 'vault', undefined] as const;
+    const at = (style: (typeof kinds)[number], i: number): MapEntity => ({ id: `door_${i}`, kind: 'door', position: [i * 4, 0, 0], yaw: 0, startOpen: false, locked: false, auto: false, ...(style ? { style } : {}) });
+    const doc: MapDocument = { ...base(), entities: kinds.map(at) };
+    const made = setPieceFromSelection(doc, { tiles: [], entities: doc.entities.map((e) => e.id) }, [0, 0, 0]);
+    if ('error' in made) throw new Error(made.error);
+    const placed = (def: SetPieceDefinition, pack?: string) => setPieceParts({ id: 'copy', piece: def.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false, ...(pack ? { pack } : {}) }, def, doc.classicStructure.theme, library).entities.map((e) => (e as { style?: string }).style);
+    for (const pack of [undefined, 'medieval', 'military', 'frontier']) expect(placed(made.definition, pack)).toEqual([...kinds]);
+    // A set piece's own door that is its style's stays its style's; one its copy has another kind of is that kind.
+    const gate = (overrides?: object): SetPieceDefinition => {
+      const r = setPieceFromSelection({ ...doc, entities: [], setPieces: [{ id: 'gate', piece: 'setpiece.courtyard_gate', x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'medieval', ...(overrides ? { overrides } : {}) }] }, { tiles: [], entities: [], setPieces: ['gate'] }, [0, 0, 0]);
+      if ('error' in r) throw new Error(r.error);
+      return r.definition;
+    };
+    const styles = (d: SetPieceDefinition) => [...new Set(d.parts.flatMap((q) => (q.kind === 'door' ? [JSON.stringify(q.style)] : [])))];
+    expect(styles(gate())).toEqual(['{"role":"door"}']);
+    expect(styles(gate({ roles: { door: 'blast' } }))).toEqual(['"blast"']);
   });
 
   it('save selection as a set piece: the parts of a placed piece make the same piece again, roles and all', () => {

@@ -1,9 +1,9 @@
 // The house walkthrough (2026-12-12): File → Open and the Map card showed a plan with spawn dots on bare ground for a
 // map made with the Build tool. MapMaker's map is the map as made, where a building is one placement, and the plan
 // drew only what was already floors and walls. frontend/mapPlan.ts planMap works the buildings out first.
-import { describe, expect, it } from 'vitest';
-import { applyCommand, buildMapGeometry, loadMap, newMapDocument, roomCommand, type MapDocument, type WorldBox } from '@tiletrigger/shared';
-import { planMap } from '../src/frontend/mapPlan.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { applyCommand, buildMapGeometry, loadMap, newMapDocument, newTerrain, roomCommand, type MapDocument, type WorldBox } from '@tiletrigger/shared';
+import { drawMapPlan, planMap } from '../src/frontend/mapPlan.ts';
 
 const blank = (): MapDocument => {
   const d = newMapDocument('Plan');
@@ -57,5 +57,41 @@ describe('the plan of a map as MapMaker holds it', () => {
     // And the plan's own map, handed back in, is not worked out again.
     const once = planMap(withRoom());
     expect(planMap(once)).toBe(once);
+  });
+});
+
+// The plan on a map card measured its ground floor from the map's zero: on a hill a house had no walls and see-through floors.
+describe('the plan on a map card, on a hill', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const [GROUND, UPPER, WALL] = ['#22314c', 'rgba(79, 107, 255, 0.22)', '#a9c0e0'];
+
+  /** What the plan of a new map's room is drawn with, `level` storeys up, on terrain `y` metres high. */
+  function filled(level: number, y: number): string[] {
+    const out: string[] = [];
+    let style = '';
+    const g = new Proxy({} as Record<string, unknown>, {
+      get: (t, k) => (k === 'fillRect' ? (...at: number[]) => void out.push(`${style} ${at.map((v) => v.toFixed(1)).join()}`) : (t[k as string] ?? (() => undefined))),
+      set: (t, k, v) => ((t[k as string] = v), k === 'fillStyle' && (style = String(v)), true),
+    });
+    vi.stubGlobal('window', { devicePixelRatio: 1 });
+    const doc = newMapDocument('Hill');
+    doc.classicStructure.tiles = doc.classicStructure.tiles.map((t) => ({ ...t, z: level }));
+    const flat = newTerrain(80, 2);
+    const terrain = { ...flat, baseY: 0, heights: flat.heights.map(() => Math.round(y * 100)) };
+    drawMapPlan({ clientWidth: 360, clientHeight: 170, getContext: () => g } as unknown as HTMLCanvasElement, { ...doc, terrain });
+    return out.filter((s) => [GROUND, UPPER, WALL].some((c) => s.startsWith(c!)));
+  }
+
+  it('draws a room there as the same room on the flat, and a storey above as before', () => {
+    const lh = newMapDocument('Hill').classicStructure.levelHeight;
+    // (Terrain, flat at zero: a map's ground changes what the plan frames.)
+    const flat = filled(0, 0);
+    expect(flat.some((s) => s.startsWith(GROUND!))).toBe(true);
+    expect(flat.some((s) => s.startsWith(WALL!))).toBe(true);
+    expect(filled(2, 2 * lh)).toEqual(flat);
+    // Two storeys over flat ground: see-through floors, no walls.
+    const up = filled(2, 0);
+    expect(up.length).toBeGreaterThan(0);
+    expect(up.every((s) => s.startsWith(UPPER!))).toBe(true);
   });
 });
