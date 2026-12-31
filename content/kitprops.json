@@ -70,14 +70,14 @@
       "flatwagon": 170000,
       "locomotive": 320000, "passenger": 255000, "hopperwagon": 187000, "containercar": 231000, "tankcar": 218000, "diesel": 256000, "metrocar": 207000, "lightwagon": 164000,
       "storagetank": 200000, "watertower": 200000, "armytruck": 200000,
-      "armouredtruck": 690000, "landingcraft": 400000, "crawlercrane": 600000, "haultruck": 600000, "raiderbuggy": 580000,
+      "armouredtruck": 760000, "landingcraft": 400000, "crawlercrane": 600000, "haultruck": 680000, "raiderbuggy": 600000,
       "cargocase": 245000, "switchcabinet": 175000, "smithbench": 235000, "tiledwell": 268000
     },
     "triangles": {
       "litwindow": [760, 360, 180],
       "cragface": [1100, 420, 60], "cragend": [1100, 420, 150], "cragboulder": [180, 90, 40],
       "boxtruck": [1800, 560, 330],
-      "armouredtruck": [7600, 2700, 900], "landingcraft": [4100, 1300, 420], "crawlercrane": [6300, 2100, 480], "haultruck": [6400, 2400, 740], "raiderbuggy": [6100, 2300, 770],
+      "armouredtruck": [9500, 2900, 900], "landingcraft": [4100, 1300, 420], "crawlercrane": [6300, 2100, 480], "haultruck": [8000, 2500, 760], "raiderbuggy": [7000, 2400, 820],
       "cargocase": [2600, 900, 80], "switchcabinet": [2200, 920, 40], "smithbench": [2400, 980, 300], "jerrycan": [980, 580, 170], "tiledwell": [3150, 850, 400],
       "bookwall": [1200, 400, 180], "curtains": [1000, 260, 90], "longcaseclock": [300, 200, 100], "libraryladder": [160, 140, 60], "manorchandelier": [900, 450, 380],
       "toplantern": [720, 200, 72], "streetlamp": [800, 220, 90], "steelframe": [1600, 200, 150], "shaftcolumn": [800, 280, 50], "pipesection": [1300, 264, 80], "hearth": [900, 150, 60], "coinpile": [1500, 240, 60], "railpanel": [190, 44, 38], "framestand": [240, 90, 56], "transitcase": [480, 112, 20], "cargobox": [616, 74, 12], "hoopvessel": [1220, 334, 92], "muckskip": [612, 120, 58], "portalframe": [684, 180, 112],

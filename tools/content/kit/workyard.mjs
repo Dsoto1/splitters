@@ -390,7 +390,7 @@ export function jerrycanMesh(seed, size, g, look, level) {
     // The side: a flat rim, a field pressed in, a cross and a boss left standing in it.
     if (level === 2) { sheet(m, ring(inner, F), [0, 0, s], paint); continue; }
     const field = [[-0.128, 0.048], [0.128, 0.048], [0.128, 0.262], [0.086, 0.318], [-0.128, 0.318]];
-    const deep = 0.007;
+    const deep = 0.012;
     const low = drawnIn(field, 0.011);
     // The rim between the outline and the field: fans from the field's corners.
     const near2 = (p) => field.reduce((b, f, i) => (Math.hypot(f[0] - p[0], f[1] - p[1]) < Math.hypot(field[b][0] - p[0], field[b][1] - p[1]) ? i : b), 0);
@@ -408,12 +408,12 @@ export function jerrycanMesh(seed, size, g, look, level) {
       const L = Math.hypot(ex - cx, ey - cy);
       const [u, v] = [(ex - cx) / L, (ey - cy) / L];
       const P = (t, w, o) => [cx + u * t - v * w, cy + v * t + u * w, F - s * (deep - o)];
-      const [t0, t1, w, h] = [0.028, L, 0.016, 0.0062];
+      const [t0, t1, w, h] = [0.028, L, 0.017, 0.0108];
       quadN(m, P(t0, -w * 0.45, h), P(t1 - 0.014, -w * 0.45, h), P(t1 - 0.014, w * 0.45, h), P(t0, w * 0.45, h), [0, 0, s], red(1.1));
       for (const k of [-1, 1]) quadN(m, P(t0, k * w, 0), P(t1, k * w, 0), P(t1 - 0.014, k * w * 0.45, h), P(t0, k * w * 0.45, h), [-v * k, u * k, s * 0.6], red(u * k > 0 ? 1.12 : 0.78));
       quadN(m, P(t1, -w, 0), P(t1, w, 0), P(t1 - 0.014, w * 0.45, h), P(t1 - 0.014, -w * 0.45, h), [u, v, s * 0.6], red(0.95));
     }
-    turned(m, 'z', [cx, cy, F - s * deep], s > 0 ? [[0.044, 0], [0.036, 0.0066], [0, 0.0066]] : [[0, -0.0066], [0.036, -0.0066], [0.044, 0]], near ? 12 : 8, red(1.08));
+    turned(m, 'z', [cx, cy, F - s * deep], s > 0 ? [[0.044, 0], [0.036, 0.0108], [0, 0.0108]] : [[0, -0.0108], [0.036, -0.0108], [0.044, 0]], near ? 12 : 8, red(1.08));
   }
   // The weld round the middle.
   if (level < 2) { const o = drawnIn(outline, -0.0035).map(([x, y]) => [x, Math.max(0, y)]); for (const s of [-1, 1]) strip(ring(outline, s * 0.006), ring(o, s * 0.002), red(0.8)); strip(ring(o, -0.002), ring(o, 0.002), red(1.15)); }

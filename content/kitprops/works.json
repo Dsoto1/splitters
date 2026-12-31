@@ -232,7 +232,7 @@
           "name": "red",
           "seed": 912031,
           "look": {
-            "paint": "#a82a20",
+            "paint": "#c43325",
             "iron": "#2c2f32",
             "steel": "#9a9d9f",
             "rust": "0.12"

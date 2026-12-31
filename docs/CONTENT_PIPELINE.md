@@ -1587,6 +1587,18 @@ Round pieces are `rise`: rings from the foot up, each skin run 2.5 cm past every
 collision boxes come from the same rings (`round`). Screens are `panes` as lamps are. A one-sided piece stands as the old one stood: `swapped`
 turns the left and the right about. Numbers and pictures: docs/verify/2026-12-28-station/.
 
+#### Works and motors (31 December 2026, to follow ten bought models)
+
+`content/kitprops/works.json` (`tools/content/kit/workyard.mjs`): the air cargo case, switch cabinet, smith's bench, jerrycan and village well.
+`motor.json` (`kit/motorpool.mjs`): the armoured truck, landing craft, crawler crane, haul truck and raiders' buggy. Each has the size and the
+collision boxes of the bought model it is to follow (docs/PROP_QUALITY.md); no old id points at one until the owner has seen the pictures
+(docs/verify/2026-12-31-ten-props/). Helpers worth reusing: `block` (a box with cut edges, plain when the cut is 0) and `wedge` (one convex outline
+pushed along an axis) in `workyard.mjs`; `roller` (a wheel with lugs and openings in its dish, any axle), `dusty` (a machine's paints with dust
+from the ground up, `look.dust`), `strap` (a plate that follows a line),
+`pane` (glass in its rim) and `moved` (draw, then bend or turn what was drawn) in `motorpool.mjs`. The wheels are drawn after the Rugged Off-Road
+Tire the game's buggies ride on: that model has a picture of its own, which a kit piece can't carry, and without it reads only from about 1,400
+triangles a wheel.
+
 #### Crates and barriers (in place of the Meshy set, 2026-12-13)
 
 Owner, 2026-12-13: "start crates and barriers next" (docs/PROP_QUALITY.md's "in-house rebuild" crates and barriers).

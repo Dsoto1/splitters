@@ -5,7 +5,8 @@
 
 import { norm } from '../env/mesh.mjs';
 import { rng } from '../env/rng.mjs';
-import { Mesh, hex, mix3, quadN, scale3 } from './geom.mjs';
+import { noise3 } from '../env/noise.mjs';
+import { Mesh, clamp01, hex, mix3, quadN, scale3 } from './geom.mjs';
 import { fill, sheet, skin, tube as bent } from './vessel.mjs';
 import { paints, turned } from './train.mjs';
 import { block, rod, wedge } from './workyard.mjs';
@@ -66,20 +67,23 @@ export function strap(m, ax, pts, t0, t1, th, colour, { under = colour, edge = c
  * It is drawn after the Rugged Off-Road Tire the game's own buggies ride on. That model itself (public/models/vehicles/offroad_tire.glb) can't be used: a
  * kit piece has one mesh and no pictures of its own, and cut down it only reads from about 1,400 triangles a wheel, 11,000 on the armoured truck.
  */
-export function roller(m, ax, o, r, w, s, c, level, { lugs = 11, rim = c.sill(1), cap = 0, hole = 0.56, seg = [14, 10, 8][level], bolts = 6 } = {}) {
+export function roller(m, ax, o, r, w, s, c, level, { lugs = 16, deep = 0.03, wide = 0.35, rim = c.sill(1), cap = 0, hole = 0.56, seg = [18, 12, 8][level], bolts = 6 } = {}) {
   const near = level === 0;
   const A = ax === 0 ? 'x' : 'z';
   const face = (rows) => (s > 0 ? rows : rows.map(([a, t]) => [a, -t]).reverse());
   const spin = (rows, n, col, phase = Math.PI) => turned(m, A, o, face(rows), n, typeof col === 'function' ? (p, q, i) => col(p, q, s > 0 ? i : rows.length - 2 - i) : col, { phase: ax === 0 ? phase : -Math.PI / 2 });
-  const R = near ? r * 0.945 : r;
+  const R = near ? r * (1 - deep) : r;
   const h = w / 2;
   const rubber = c.iron(0.42);
   const wall = c.iron(0.52);
+  const ring = c.iron(0.68);
   const [q, e] = [r * hole, Math.min(h * 0.3, r * 0.12)];
   if (level === 2) { spin([[0, -h], [r, -h], [r, h], [q, h], [0, h + cap]], seg, (p, n, i) => (i < 3 ? rubber : rim)(p)); return; }
-  spin([[q, -h], [R * 0.93, -h], [R, -h + e], [R, h - e], [R * 0.93, h], [q, h]], seg, (p, n, i) => (i === 0 || i === 4 ? wall : rubber)(p));
+  // Near: a round shoulder, then a raised ring on the wall.
+  if (near) spin([[q, -h], [r * 0.9, -h], [R, -h + e], [R, h - e], [R * 0.965, h - e * 0.35], [r * 0.87, h], [r * 0.79, h], [r * 0.765, h - 0.02 * r], [q, h - 0.02 * r]], seg, (p, n, i) => (i === 5 ? ring : i === 0 || i > 3 ? wall : rubber)(p));
+  else spin([[q, -h], [R * 0.93, -h], [R, -h + e], [R, h - e], [R * 0.93, h], [q, h]], seg, (p, n, i) => (i === 0 || i === 4 ? wall : rubber)(p));
   // The rim starts a little behind the tyre's wall and past its edge: the two have different counts of corners.
-  if (near) spin([[q * 1.05, h - 0.015 * r], [q * 0.9, h - 0.03 * r], [q * 0.84, h - w * 0.2], [q * 0.5, h - w * 0.2], [q * 0.36, h + cap], [0, h + cap]], 12, rim);
+  if (near) spin([[q * 1.05, h - 0.03 * r], [q * 0.9, h - 0.045 * r], [q * 0.84, h - w * 0.2], [q * 0.5, h - w * 0.2], [q * 0.36, h + cap], [0, h + cap]], 12, rim);
   else spin([[q * 1.06, h - 0.015 * r], [q * 0.6, h - w * 0.17], [q * 0.36, h + cap], [0, h + cap]], 8, rim);
   spin([[0, -h * 0.94], [q * 1.1, -h * 0.94]], 8, c.iron(0.4));
   if (!near) return;
@@ -88,18 +92,30 @@ export function roller(m, ax, o, r, w, s, c, level, { lugs = 11, rim = c.sill(1)
   for (let i = 0; i < lugs; i++) for (const k of [-1, 1]) {
     // A lug from the shoulder in to the middle, slanting; the two rows stand half a step apart. One lies flat on the ground.
     const a = Math.PI + step * (i + (k > 0 ? 0 : 0.5));
-    const [half, lean] = [step * 0.29, step * 0.3];
-    const [t0, t1] = [h * 0.06 * k, (h + e * 0.0) * k];
-    const P = (sa, end, top) => put(a + sa * half + (end ? 0 : lean), top ? (end ? r : R * 0.985) : end ? R * 0.93 : R * 0.96, end ? t1 : t0);
+    const [half, lean] = [step * wide, step * 0.3];
+    const [t0, t1, t2] = [h * 0.05 * k, (h - e * 0.7) * k, (h - e * 0.12) * k];
+    const P = (sa, rr, t, on) => put(a + sa * half + on * lean, rr, t);
     const N = (da, rr, t) => { const [x, y, z] = put(a + da, rr, t); const m0 = put(a, 0, 0); return [x - m0[0], y - m0[1], z - m0[2]]; };
-    const col = c.iron(0.47);
-    quadN(m, P(-1, 0, 1), P(1, 0, 1), P(1, 1, 1), P(-1, 1, 1), N(0, 1, 0), col);
-    for (const sa of [-1, 1]) quadN(m, P(sa, 0, 0), P(sa, 1, 0), P(sa, 1, 1), P(sa, 0, 1), N((sa * Math.PI) / 2, 1, 0), c.iron(0.3));
-    quadN(m, P(-1, 1, 0), P(1, 1, 0), P(1, 1, 1), P(-1, 1, 1), N(0, 0, k), c.iron(0.44));
+    const low = r * (1 - deep * 1.25);
+    quadN(m, P(-1, r, t0, 1), P(1, r, t0, 1), P(1, r, t1, 0), P(-1, r, t1, 0), N(0, 1, 0), c.iron(0.5));
+    for (const sa of [-1, 1]) quadN(m, P(sa, low, t0, 1), P(sa, low, t1, 0), P(sa, r, t1, 0), P(sa, r, t0, 1), N((sa * Math.PI) / 2, 1, 0), c.iron(0.32));
+    quadN(m, P(-1, r, t1, 0), P(1, r, t1, 0), P(1, R * 0.955, t2, 0), P(-1, R * 0.955, t2, 0), N(0, 0.5, k * 0.5 * r), c.iron(0.46));
   }
   // Openings in the dish, as in the Rugged Off-Road Tire's wheel; a bolt on each spoke between them.
   for (let i = 0; i < bolts; i++) { const a = (i / bolts) * Math.PI * 2; const d = Math.PI / bolts; const t = h - w * 0.2 + r * 0.012; const n = [0, 0, 0]; n[ax] = s; quadN(m, put(a - d * 0.62, q * 0.58, t), put(a + d * 0.62, q * 0.58, t), put(a + d * 0.6, q * 0.8, t), put(a - d * 0.6, q * 0.8, t), n, c.iron(0.26)); }
   for (let i = 0; i < bolts; i++) { const a = ((i + 0.5) / bolts) * Math.PI * 2; const p = put(a, q * 0.68, h - w * 0.2); bolt(m, ax, p, s, r * 0.045, c.steel(0.9)); }
+}
+
+/**
+ * The paints of `c` as a machine in use wears them: dust (`look.dust`) from the ground up to the height `top`, thickest low down and in patches.
+ * `much`: how much of it at the bottom.
+ */
+function dusty(seed, look, top, much = 0.62) {
+  const c = paints(seed, look);
+  const n = noise3(seed + 71);
+  const dust = hex(look.dust ?? '#8d7a5e');
+  const on = (f, k) => (...a) => { const g = f(...a); const v = 0.45 + 0.55 * Math.min(1, a[0] ?? 1); return (p) => { const d = clamp01(1 - p[1] / top); return mix3(g(p), scale3(dust, v), clamp01(much * k * Math.sqrt(d) * (0.78 + 0.5 * n(p[0] * 2.3, p[1] * 2.3, p[2] * 2.3)))); }; };
+  return { ...c, paint: on(c.paint, 1), trim: on(c.trim, 1), iron: on(c.iron, 0.8), sill: on(c.sill, 1), steel: on(c.steel, 0.7), clean: c };
 }
 
 /** A flat face (four corners) with what stands round it a shade darker: a pane, a hatch. Lifted by `up` along `n`. */
@@ -127,7 +143,7 @@ const done = (m, size, g, level) => Object.assign(fill(apart(m, layerStep(size, 
  */
 export function armouredTruckMesh(seed, size, g, look, level) {
   const m = new Mesh();
-  const c = paints(seed, look);
+  const c = dusty(seed, look, 2.7);
   const near = level === 0;
   const far = level === 2;
   const e = near ? 0.03 : 0;
@@ -211,7 +227,7 @@ export function armouredTruckMesh(seed, size, g, look, level) {
       pane(m, [f(s * 0.06, 0.14), f(s * 1.36, 0.14), f(s * 1.36, 0.9), f(s * 0.06, 0.9)], nf, far ? 0.012 : 0.006, glassOf(look, 2.3, 2.95), 0.07, c.paint(0.6));
       pane(m, [[s * 1.5, 2.28, 1.06], [s * 1.5, 2.28, 1.84], [s * 1.5, 2.84, 1.84], [s * 1.5, 2.84, 1.06]], [s, 0, 0], far ? 0.012 : 0.006, glassOf(look, 2.2, 2.9), 0.09, c.paint(0.6));
       if (far) continue;
-      pane(m, [[s * 1.5, 2.3, 2.02], [s * 1.5, 2.3, 2.78], [s * 1.5, 2.78, 2.66], [s * 1.5, 2.84, 2.02]], [s, 0, 0], 0.006, glassOf(look, 2.2, 2.9), 0.09, c.paint(0.6));
+      pane(m, [[s * 1.5, 2.3, 2.02], [s * 1.5, 2.3, 2.78], [s * 1.5, 2.78, 2.66], [s * 1.5, 2.84, 2.02]], [s, 0, 0], near ? 0.006 : 0.014, glassOf(look, 2.2, 2.9), 0.09, c.paint(0.6));
       if (!near) continue;
       const line = (y0, z0, y1, z1) => quadN(m, [s * 1.502, y0, z0], [s * 1.502, y0, z1], [s * 1.502, y1, z1], [s * 1.502, y1, z0], [s, 0, 0], dark);
       line(1.48, 0.95, 3.0, 0.965); line(1.48, 1.89, 3.0, 1.905); line(1.48, 0.95, 1.495, 1.905);
@@ -257,21 +273,23 @@ export function armouredTruckMesh(seed, size, g, look, level) {
  */
 export function haulTruckMesh(seed, size, g, look, level) {
   const m = new Mesh();
-  const c = paints(seed, look);
+  const c = dusty(seed, look, 5.2, 0.7);
   const near = level === 0;
   const far = level === 2;
   const e = near ? 0.05 : 0;
   const [paint, body, iron, steel] = [c.paint(1), c.trim(1), c.iron(0.75), c.steel(1)];
   const dark = c.iron(0.34);
   const pale = hex('#d9d4c4');
+  const rub = noise3(seed + 91);
+  const worn = (p) => mix3(c.trim(1.22)(p), hex('#c2b79a'), clamp01(0.22 + 0.6 * rub(p[0] * 1.9, p[1] * 1.9, p[2] * 1.9))); // Where the loads rub the paint off.
   const R = 1.78;
   const [rear, front] = [-2.42, 3.66];
   // Wheels: one in front, two side by side behind.
-  const o = { lugs: 16, bolts: 8, hole: 0.5, seg: [18, 12, 9][level] };
+  const o = { lugs: 24, deep: 0.016, wide: 0.41, bolts: 8, hole: 0.5, seg: [26, 14, 9][level] };
   for (const s of [-1, 1]) {
     roller(m, 2, [front, R, s * 2.6], R, 1.56, s, c, level, { ...o, cap: 0.05 });
     if (far) roller(m, 2, [rear, R, s * 2.59], R, 1.7, s, c, level, o);
-    else { roller(m, 2, [rear, R, s * 3.03], R, 0.82, s, c, level, { ...o, cap: 0.006 }); roller(m, 2, [rear, R, s * 2.13], R, 0.8, s, c, near ? 1 : 2, { seg: near ? 16 : 10, hole: 0.5 }); }
+    else { roller(m, 2, [rear, R, s * 3.03], R, 0.82, s, c, level, { ...o, cap: 0.006 }); roller(m, 2, [rear, R, s * 2.13], R, 0.8, s, c, near ? 1 : 2, { seg: near ? 20 : 10, hole: 0.5 }); }
   }
   // The frame, the axles, tanks on both sides.
   for (const s of [-1, 1]) wedge(m, 2, [[-4.1, 2.55], [-3.5, 2.15], [-0.8, 2.15], [5.1, 2.35], [5.1, 3.05], [1.6, 3.2], [-3.6, 3.22]], ...(s > 0 ? [0.75, 1.55] : [-1.55, -0.75]), near ? 0.04 : 0, c.paint(0.8));
@@ -286,16 +304,16 @@ export function haulTruckMesh(seed, size, g, look, level) {
   if (!far) for (const s of [-1, 1]) { rod(m, [0.6, 2.6, s * 1.75], [-0.85, 3.5, s * 1.75], 0.15, near ? 10 : 6, iron); rod(m, [-0.7, 3.4, s * 1.75], [-1.9, 4.1, s * 1.75], 0.09, near ? 8 : 5, steel); }
   // The body: floor, head and canopy are one plate; its sides stand on it, ribbed.
   const line = [[-5.93, 5.6], [1.0, 3.74], [2.06, 7.38], [4.17, 7.38]];
-  strap(m, 2, line, -2.9, 2.9, 0.34, c.trim(0.86), { under: c.trim(0.72), edge: body });
+  strap(m, 2, line, -2.9, 2.9, 0.34, (p) => mix3(c.trim(0.5)(p), hex(look.dust ?? '#8d7a5e').map((v) => v * 0.55), 0.55), { under: c.trim(0.72), edge: body });
   if (!far) block(m, [4.05, 6.92, -2.95], [4.19, size[1], 2.95], e * 0.5, body);
   for (const s of [-1, 1]) {
     const z = (a, b) => (s > 0 ? [a, b] : [-b, -a]);
     wedge(m, 2, [[-5.92, 5.4], [-5.05, 6.36], [1.95, 6.36], [1.2, 3.52], [-5.6, 5.0]], ...z(2.52, 2.68), 0, (p) => body(p));
     wedge(m, 2, [[1.15, 3.7], [1.6, 3.7], [2.42, 6.4], [1.93, 6.4]], ...z(2.6, 2.91), near ? 0.03 : 0, body);
     // The rail along the top, the sill along the floor, one between them; the ribs.
-    wedge(m, 2, [[-5.1, 6.08], [-5.1, 6.42], [1.95, 6.42], [1.86, 6.08]], ...z(2.5, 2.95), near ? 0.04 : 0, c.trim(1.06));
+    wedge(m, 2, [[-5.1, 6.08], [-5.1, 6.42], [1.95, 6.42], [1.86, 6.08]], ...z(2.5, 2.95), near ? 0.04 : 0, worn);
     wedge(m, 2, [[-5.94, 5.3], [-5.7, 4.86], [1.05, 3.34], [1.25, 3.62], [-5.8, 5.52]], ...z(2.55, 2.93), near ? 0.04 : 0, c.trim(0.95));
-    wedge(m, 2, [[-5.94, 5.34], [-5.84, 5.62], [-5.0, 6.42], [-4.72, 6.3], [-5.6, 5.3]], ...z(2.55, 2.915), near ? 0.04 : 0, body);
+    wedge(m, 2, [[-5.94, 5.34], [-5.84, 5.62], [-5.0, 6.42], [-4.72, 6.3], [-5.6, 5.3]], ...z(2.55, 2.915), near ? 0.04 : 0, worn);
     if (far) continue;
     for (const x of [-4.1, -2.6, -1.1, 0.35]) { const y0 = 4.95 - (x + 5.6) * 0.226; const lean = 0.42; wedge(m, 2, [[x - 0.13, y0], [x + 0.15, y0], [x + 0.13 + lean, 6.12], [x - 0.1 + lean, 6.12]], ...z(2.66, 2.88), near ? 0.03 : 0, body); }
     if (near) wedge(m, 2, [[-3.9, 5.32], [-3.9, 5.42], [1.5, 5.42], [1.48, 5.32]], ...z(2.66, 2.8), 0.02, body);
@@ -616,7 +634,7 @@ export function crawlerCraneMesh(seed, size, g, look, level) {
  */
 export function raiderBuggyMesh(seed, size, g, look, level) {
   const m = new Mesh();
-  const c = paints(seed, look);
+  const c = dusty(seed, look, 1.35, 0.7);
   const near = level === 0;
   const far = level === 2;
   const e = near ? 0.025 : 0;
@@ -624,23 +642,33 @@ export function raiderBuggyMesh(seed, size, g, look, level) {
   const dark = c.iron(0.4);
   const pale = hex('#d5cfb8');
   const canvas = hex(look.canvas);
+  const spring = hex('#a8342a');
   const cloth = (p, n) => scale3(canvas, 0.68 + 0.36 * Math.max(0, n[1]));
   const pipe = (pts, r0 = 0.032, col = iron) => tube(m, pts, near ? r0 : r0 * 1.05, [6, 4, 3][level], col);
   for (const x of [-1.52, 1.53]) for (const s of [-1, 1]) {
     roller(m, 2, [x, 0.51, s * 1.18], 0.51, x < 0 ? 0.5 : 0.44, s, c, level, { hole: 0.55, bolts: 6, cap: 0.01, lugs: 12 });
     if (far) continue;
-    for (const [dx, y] of near ? [[-0.16, 0.42], [0.16, 0.42], [0, 0.66]] : [[0, 0.5]]) rod(m, [x + dx, y, s * 0.5], [x + dx * 0.3, 0.5, s * 0.98], 0.028, near ? 6 : 4, iron, false);
-    turned(m, 'y', [x + 0.1, 0, s * 0.76], [[0.03, 0.5], [0.03, 0.72], [0.06, 0.73], [0.06, 1.02], [0.02, 1.03]], near ? 8 : 5, x < 0 ? hex('#8c2f22') : steel);
+    // Two arms to each wheel, one over the other, their feet apart on the frame; a coil round its damper leans in over them.
+    for (const [y, dx] of near ? [[0.4, 0.27], [0.68, 0.2]] : [[0.5, 0.2]]) for (const k of [-1, 1]) rod(m, [x + k * dx, y + 0.03, s * 0.4], [x, y, s * 0.96], 0.032, near ? 5 : 3, steel, false);
+    const [foot, head] = [[x, 0.46, s * 0.84], [x, 1.06, s * 0.6]];
+    rod(m, foot, head, 0.03, near ? 6 : 4, steel, false);
+    if (near) { const f = (t, a) => [foot[0] + Math.cos(a) * 0.068, foot[1] + (head[1] - foot[1]) * t, foot[2] + (head[2] - foot[2]) * t + Math.sin(a) * 0.068]; tube(m, Array.from({ length: 14 }, (_, i) => f(0.2 + (0.62 * i) / 13, (i / 4) * Math.PI * 2)), 0.016, 3, spring); }
   }
   // The tub: floor, sills, the front body with its bonnet, the rear with its deck.
   wedge(m, 2, [[-1.9, 0.35], [1.95, 0.35], [2.1, 0.55], [-2.1, 0.55]], -0.48, 0.48, 0, dark);
   block(m, [-0.86, 0.34, -0.93], [0.72, 0.56, 0.93], e, iron);
-  wedge(m, 2, [[0.5, 0.5], [2.08, 0.5], [2.14, 0.72], [2.06, 1.05], [1.5, 1.2], [0.64, 1.26], [0.5, 1.1]], -0.5, 0.5, near ? 0.03 : 0, c.paint(0.8));
-  wedge(m, 2, [[0.56, 1.02], [2.02, 0.98], [2.1, 1.08], [1.95, 1.17], [1.45, 1.28], [0.62, 1.35]], -0.84, 0.84, near ? 0.03 : 0, paint);
-  wedge(m, 2, [[-1.95, 0.5], [-0.5, 0.5], [-0.42, 0.9], [-0.8, 1.38], [-1.95, 1.38], [-2.1, 1.2]], -0.52, 0.52, 0, c.paint(0.72));
+  wedge(m, 2, [[0.5, 0.5], [1.9, 0.5], [2.12, 0.74], [2.02, 1.0], [0.5, 1.05]], -0.37, 0.37, near ? 0.03 : 0, c.paint(0.8));
+  // The bonnet: a spine that drops in two breaks to the nose, and a wing lower down on each side that draws in towards it.
+  const drawIn = (p) => [p[0], p[1], p[2] * (1 - 0.34 * Math.max(0, (p[0] - 1.05) / 1.05))];
+  moved(m, () => {
+    wedge(m, 2, [[0.56, 1.0], [1.37, 0.95], [1.37, 1.2], [1.2, 1.31], [0.62, 1.39]], -0.46, 0.46, near ? 0.03 : 0, paint);
+    wedge(m, 2, [[1.3, 0.95], [2.0, 0.9], [2.13, 0.99], [1.92, 1.13], [1.3, 1.205]], -0.45, 0.45, near ? 0.03 : 0, paint);
+    for (const s of [-1, 1]) wedge(m, 2, [[0.56, 0.98], [1.82, 0.94], [2.0, 1.02], [1.5, 1.17], [0.62, 1.3]], ...(s > 0 ? [0.44, 0.86] : [-0.86, -0.44]), near ? 0.025 : 0, s > 0 ? patch : paint);
+  }, drawIn);
+  wedge(m, 2, [[-1.62, 0.46], [-0.5, 0.5], [-0.42, 0.9], [-0.8, 1.38], [-1.9, 1.38], [-2.1, 1.22], [-1.98, 0.92]], -0.4, 0.4, 0, c.paint(0.72));
   for (const s of [-1, 1]) {
     const z = (a, b) => (s > 0 ? [a, b] : [-b, -a]);
-    wedge(m, 2, [[-2.12, 1.3], [-2.08, 1.1], [-1.9, 1.02], [-1.0, 1.02], [-0.54, 1.14], [-0.62, 1.36], [-0.86, 1.46], [-1.9, 1.46]], ...z(0.48, 0.95), near ? 0.02 : 0, s > 0 ? patch : paint);
+    wedge(m, 2, [[-2.13, 1.36], [-1.92, 1.06], [-1.0, 1.02], [-0.54, 1.14], [-0.62, 1.36], [-0.86, 1.46], [-1.5, 1.472], [-2.02, 1.47]], ...z(0.38, 0.95), near ? 0.02 : 0, s > 0 ? patch : paint);
     wedge(m, 2, [[-0.98, 1.04], [-0.72, 0.56], [-0.46, 0.56], [-0.55, 1.13]], ...z(0.5, 0.94), 0, s > 0 ? patch : paint);
     wedge(m, 2, [[-0.86, 0.5], [0.62, 0.5], [0.72, 0.72], [0.6, 1.3], [0.45, 1.06], [-0.38, 1.1], [-0.56, 1.3], [-0.72, 0.9]].filter((_, i) => i !== 3 && i !== 6), ...z(0.84, 0.95), near ? 0.015 : 0, s > 0 ? paint : patch);
     if (far) { rod(m, [-0.85, 0.52, s * 1.06], [0.68, 0.52, s * 1.06], 0.07, 4, iron); continue; }
@@ -656,9 +684,9 @@ export function raiderBuggyMesh(seed, size, g, look, level) {
   }
   if (near) {
     // On the bonnet: a scoop, straps, a bolted plate; the dash and the wheel.
-    block(m, [0.95, 1.28, -0.2], [1.4, 1.41, 0.2], 0.03, patch, { skip: ['ny'] }); quadN(m, [1.402, 1.3, -0.15], [1.402, 1.3, 0.15], [1.402, 1.38, 0.15], [1.402, 1.38, -0.15], [1, 0, 0], dark);
-    for (const s of [-1, 1]) strap(m, 2, [[0.62, 1.365], [1.45, 1.294], [1.95, 1.184], [2.1, 1.09]], s * 0.62 - 0.025, s * 0.62 + 0.025, 0.012, dark);
-    for (const s of [-1, 1]) for (const x of [0.75, 1.35]) bolt(m, 1, [x, 1.352 - (x - 0.62) * 0.085, s * 0.76], 1, 0.018, steel);
+    block(m, [0.75, 1.3, -0.2], [1.16, 1.43, 0.2], 0.03, patch, { skip: ['ny'] }); quadN(m, [1.162, 1.33, -0.15], [1.162, 1.33, 0.15], [1.162, 1.4, 0.15], [1.162, 1.4, -0.15], [1, 0, 0], dark);
+    for (const s of [-1, 1]) strap(m, 2, [[0.62, 1.405], [1.21, 1.324], [1.37, 1.214], [1.92, 1.144]], s * 0.28 - 0.022, s * 0.28 + 0.022, 0.012, dark);
+    for (const s of [-1, 1]) for (const x of [0.75, 1.02]) bolt(m, 1, [x, 1.3 - (x - 0.62) * 0.148, s * 0.78], 1, 0.018, steel);
   }
   // Seats, the wall behind them, the engine and its pipes.
   for (const s of [-1, 1]) {
