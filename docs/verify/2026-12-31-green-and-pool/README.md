@@ -1,4 +1,4 @@
-# St. Jasper's: the wall by Harlan Pryce (step 181), memorials and benches (182), the pool's stair (183)
+# St. Jasper's: the wall by Harlan Pryce (step 181), memorials and benches (182), the pool's stair (183), grass (184), a room at Wexcombe (185)
 
 31 December, wishes of the owner (17:09 UTC).
 
@@ -46,24 +46,56 @@
 - **Bots** both ways: deck to gallery 12.5 m, 54 m before; out of the water and up; to the outside stair; to the gym; 64 of 64 for each size.
 - **Test:** `packages/shared/test/poolGalleryStair.test.ts`.
 
+## Step 184: grass
+
+![Before and now; the lawn before each memorial](5-grass.jpg)
+
+![The walk at dusk, before and now](6-dusk.jpg)
+
+- **Tufts:** one placed tuft in four is gone, 87 of 351, and any before a door or an inscription. The other 264 stand a quarter to a half larger. Plants placed:
+  1,492 before, 1,405 now.
+- **Memorials:** nothing grows on the lawn before their faces.
+- **Left alone:** the parade field, and the ground kept for Wexcombe's paving: x 19 to 37.5, z -77 to -58. The wedge's own corners (x, z), to about half a metre:
+  (20, -76.3), (28, -76.3), (28, -68.3), the tail (36.3, -68.3), (36.3, -60.3), then along the walk (34.3, -61.5), (25.4, -68.8), (20, -68.7).
+- **Not on the map: the earth.** Worn ground inside path corners and by doors, and soil under grown trees and at walls, 44 patches of two to four cells, is a
+  finished list (`docs/map-briefs/st_johns/prepared-ground-earth.json`). It looks natural on High, where painted borders fade (on Medium too, by the code; not looked at). On Low they are straight and each
+  patch is a brown square, so it waits until Low draws them soft:
+
+![The earth: High; Low as it is now (from the first trial, with single cells); Low with soft borders, on a private copy](7-earth.jpg)
+
+| Draw calls, median and most over 72 views at six outdoor spots | without the earth | with it | with it and soft borders |
+|---|---|---|---|
+| High | 206, 294 | 207, 295 | the same: High has them |
+| Low | 186, 255 | 186, 254 | 192, 262 |
+
+## Step 185: the room on Wexcombe's upper east landing
+
+![Before and now, High and Low](8-wexcombe.jpg)
+
+- The front stood 54 cm behind the hall's wall. It has the next rooms' thickness (72 cm) and face now; the door and its trim stand as theirs do, 58 cm further
+  forward, and the long wall reaches out to meet it.
+- The standard sink with its mirror stands on the left as you enter, where the next rooms have theirs. 2.1 m of floor stay clear before it.
+- Door, closets, health pickup, sofa, class pictures and the stair's approach are as they were. Bots: five ways, both directions, 40 of 40.
+
 ## Counts
 
-| | before | after 181 | after 182 | after 183 | limit |
-|---|---|---|---|---|---|
-| Props | 1,420 | 1,414 | 1,414 | 1,414 | 1,500 |
-| Kinds | 117 | 116 | 116 | 116 | 120 |
-| Solid blocks | 2,836 | 2,850 | 2,850 | 2,886 | 3,000 |
-| Lights | 237 | 237 | 237 | 237 | 256 |
-| Plants placed | 1,492 | 1,492 | 1,492 | 1,492 | 4,000 |
-| File, bytes | 1,389,666 | 1,393,967 | 1,393,925 | 1,393,980 | |
+| | before | after 181 | after 182 | after 183 | after 184 | after 185 | limit |
+|---|---|---|---|---|---|---|---|
+| Props | 1,420 | 1,414 | 1,414 | 1,414 | 1,414 | 1,415 | 1,500 |
+| Kinds | 117 | 116 | 116 | 116 | 116 | 116 | 120 |
+| Solid blocks | 2,836 | 2,850 | 2,850 | 2,886 | 2,886 | 2,886 | 3,000 |
+| Lights | 237 | 237 | 237 | 237 | 237 | 237 | 256 |
+| Plants placed | 1,492 | 1,492 | 1,492 | 1,492 | 1,405 | 1,405 | 4,000 |
+| File, bytes | 1,389,666 | 1,393,967 | 1,393,925 | 1,393,980 | 1,371,926 | 1,372,183 | |
 
-The map opens again and saves the same bytes after each step.
+The map opens again and saves the same bytes at the end.
 
-**Draw calls** in play, twelve directions from each of six spots (both ends of the walk, the green, the wall, two in the pool), median and most:
+**Draw calls** in play, twelve directions from each spot, median and most. Steps 181 to 183: both ends of the walk, the green, the wall, two in the pool.
+Steps 184 and 185: six spots outdoors and Wexcombe's upper hall.
 
-| | before | after 182 | after 183 |
-|---|---|---|---|
-| High | 213, 379 | 214, 376 | 210, 372 |
-| Low | 184, 303 | 182, 301 | 182, 299 |
+| | before 181 | after 182 | after 183 | | before 184 | after 185 |
+|---|---|---|---|---|---|---|
+| High | 213, 379 | 214, 376 | 210, 372 | | 208, 289 | 208, 290 |
+| Low | 184, 303 | 182, 301 | 182, 299 | | 184, 253 | 184, 255 |
 
 Not measured: frame time on a real card, Medium, a phone.
