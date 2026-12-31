@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_opzhdg4jtntinjrc",
-      "revision": 235,
-      "contentHash": "sha256:ac60752ed52e203c2c35849ee56739c2ecf35e72210ad55501f49eccb77fea09",
+      "versionId": "v_p2hmioj6k6kv3v6l",
+      "revision": 236,
+      "contentHash": "sha256:af40a24b01305151628562f16358303ac9763e13ea9d9f142e2bd28213c9b417",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-31T01:06:39.737Z"
+      "releasedAt": "2026-12-31T01:36:20.696Z"
     },
     "category": "modern"
   },
@@ -39826,6 +39826,21 @@
       "scale": 1,
       "solid": true,
       "tint": null
+    },
+    {
+      "id": "prop_5onzhwtvkx",
+      "position": [
+        48.5,
+        4,
+        -54.1
+      ],
+      "kind": "prop",
+      "model": "kit.school.desk_chair",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "variant": 2,
+      "tint": null
     }
   ],
   "factions": [],
@@ -44710,6 +44725,8 @@
           65,
           66,
           67,
+          127,
+          128,
           129,
           130,
           134,
