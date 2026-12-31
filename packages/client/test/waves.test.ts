@@ -3,7 +3,7 @@
 import type { MatchSetup } from '@tiletrigger/shared';
 import { describe, expect, it } from 'vitest';
 import { MODES, lineOf } from '../src/frontend/design/modeBrowser.ts';
-import { offeredSetup, waveRows, wavesOffered, wavesWords } from '../src/frontend/waves.ts';
+import { endWords, offeredSetup, waveRows, wavesOffered, wavesWords } from '../src/frontend/waves.ts';
 
 const setup = (over: Partial<MatchSetup> = {}): MatchSetup => ({ map: 'sandgate', mode: 'core.zombies', bots: 3, skill: 'normal', scoreLimit: 0, minutes: 10, ...over });
 type Pick = { options: string[]; value: string; set: (v: string) => void };
@@ -34,6 +34,8 @@ describe("Zombies' two choices", () => {
     rows(s)[1]!.set('turn');
     expect(rows(s).map((r) => [r.label, r.value])).toEqual([['When you fall', 'turn']]);
     expect(wavesWords(s).name).toBe('Turned');
+    expect(endWords(s, 'Zombies')).toMatch(/after four minutes/);
+    expect(endWords(setup(), 'Zombies')).toBe('Zombies ends through the mission, not a score or a clock.');
     rows(s)[0]!.set('wave');
     expect([s.fall, rows(s)[0]!.value]).toEqual([undefined, 'soldiers']);
     expect(rows(setup({ mode: 'core.coop' }))).toEqual([]);

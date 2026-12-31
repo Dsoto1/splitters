@@ -132,7 +132,7 @@ import { emblemSvg } from '../game/emblemSvg.ts';
 import { myOptics, setMyOptic } from '../opticPrefs.ts';
 import { weaponName } from '../game/profileCard.ts';
 import { loadWeaponTable, weaponTableNow, type WeaponTable } from '../weaponTableLoader.ts';
-import { offeredSetup, waveRows } from './waves.ts';
+import { endWords, offeredSetup, waveRows } from './waves.ts';
 import { loadMousePrefs, saveMousePrefs } from '../game/mousePrefs.ts';
 import { loadShoulderPrefs, saveShoulderPrefs } from '../game/shoulder.ts';
 import { AIM_ASSIST_CHOICES, AIM_ASSIST_LABELS, aimAssistChoice } from '../game/aimAssist.ts';
@@ -327,6 +327,8 @@ export interface SetupRow {
   label: string;
   tip: string;
   control: HTMLElement;
+  /** It takes a line of its own. */
+  whole?: boolean;
 }
 export type FootParts = ReturnType<FrontEnd['footParts']>;
 /** (Players: who shares this screen, docs/SPLIT_SCREEN.md; chosen before the match, so not in the pause menu's copy.) */
@@ -2779,7 +2781,7 @@ export class FrontEnd {
     if (tiles > 6) modeChips.classList.add('rows2');
     // The mode in a line, on the title's line; what the score and time follow, beside them where there's room.
     const essentials = numbered({ n: 1, id: 'setup-essentials', title: 'Game mode', icon: GLYPHS.gamepad, extra: [el('p', { class: 'setup-hint mode-line', textContent: MODE_LINES[s.mode] })] }, modeChips);
-    const win = coop ? [el('p', { class: 'setup-hint win-note', textContent: `${MODE_LABEL[s.mode]} ends through the mission, not a score or a clock.` })] : p.win.map((w) => field(w.label, w.tip, w.control, { custom: w.custom }));
+    const win = coop ? [el('p', { class: 'setup-hint win-note', textContent: endWords(s, MODE_LABEL[s.mode]) })] : p.win.map((w) => field(w.label, w.tip, w.control, { custom: w.custom }));
     const settings = numbered({ n: 2, id: 'setup-settings', title: 'Match settings', icon: GLYPHS.gear }, el('div', { class: 'win-row' }, el('div', { class: 'field-grid', id: 'setup-win' }, ...win), ...p.limitsLine));
     const variantChips = variants.length
       ? [el('div', { class: 'variant-row', id: 'setup-variants', role: 'group' }, ...variants.map((v) => {
