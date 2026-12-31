@@ -84,6 +84,16 @@ const ROCK_GAIN = 3.1;
  */
 export const PLANT_LIGHT = 2;
 
+/**
+ * Grass's share of the light, by how much of it its lawn takes: the sky's (`sky`) and the sun's (`sun`) at the sun's height
+ * (`up`, 0 on the horizon to 1). Whole (PLANT_LIGHT) by day; less as it fades, because the picture's dark end takes more off
+ * a dark lawn than off lighter blades: tufts stood pale on a near black lawn at dusk and night (docs/LOOK.md, "Grass at dusk").
+ */
+export function grassLight(sky: number, sun: number, up: number): number {
+  const lawn = sky + sun * Math.max(0, up);
+  return Math.min(PLANT_LIGHT, Math.max(0.8, 0.8 + 2.6 * (lawn - 0.59)));
+}
+
 /** A trampled plant leans over by up to this much (radians) about its base. */
 const TREAD_LEAN = 1.15;
 
@@ -845,6 +855,9 @@ export class EnvMaterials {
     this.bend.blast(x, z, reach, strength);
   }
 
+  /** The grass's materials: their share of the light goes with the hour (grassLight). */
+  private readonly grasses: PBRMaterial[] = [];
+
   /** The scene's sun (a directional light named `sun`: the match's, MapMaker's, the envlab's) for the back-light. */
   private readSun(dt: number): void {
     const s = this.sun;
@@ -862,6 +875,12 @@ export class EnvMaterials {
     s.color[0] = light.diffuse.r * light.intensity;
     s.color[1] = light.diffuse.g * light.intensity;
     s.color[2] = light.diffuse.b * light.intensity;
+    // (`hemi`: the scene's sky light, by the name the match's, MapMaker's and the envlab's have. In steps of half a percent: a new
+    // value has the engine look the material over.)
+    const sky = this.scene.getLightByName('hemi');
+    if (!sky || !perfOn('plantlight')) return;
+    const share = Math.round(grassLight(sky.intensity, light.intensity, s.dir[1]) * 100) / 100;
+    for (const m of this.grasses) if (m.directIntensity !== share) m.specularIntensity = 1 / (m.directIntensity = share);
   }
 
   /** Wind strength, 0–1 (the tier's by default; the envlab's toggle sets it). */
@@ -921,6 +940,7 @@ export class EnvMaterials {
       m.roughness = 0.85;
       // Ground cover (thousands of blades, stems and leaves in view): the sun and one more light, as the old lambert plants had.
       m.maxSimultaneousLights = 2;
+      this.grasses.push(m);
     } else if (leafy) {
       const tex = name === 'env.leaf' ? this.texture(ENV_TEXTURES.leaves) : (own as Texture | null);
       if (tex) {
@@ -965,6 +985,7 @@ export class EnvMaterials {
     for (const m of this.cache.values()) m.dispose();
     for (const t of this.textures.values()) t.dispose();
     this.cache.clear();
+    this.grasses.length = 0;
     this.textures.clear();
   }
 }

@@ -35,6 +35,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: the Gym Front's roof can end at its round corner tower, with a dark metal flashing, where its corner stuck out past the stone. The roof end is also a piece by itself, for either side.
 - MapMaker: a new door is opened and shut by hand, with Use; one that opens by itself is the Sensor door in a doorway's Kind list. Pieces with doors have a choice for it. Doors on maps you have made stay as they are.
 - MapMaker: stone seating in curved sections that join round one centre, a Fountain Corner whose three tiers bend round its fountain, and a town fountain with round seating placed as one.
+- Tufts of grass no longer stand out pale on a dark lawn at dusk and at night.
 - Menus: Story opens sooner once you have unlocked much, and going back to Home again and again no longer fills memory.
 - Characters: Historical is now Icons of History (the 20 real people, oldest first) and Warriors of Time (24); every section says how many you have unlocked, with Unlocked only, Recently unlocked and Random favourite, and Billy and Suzy FunFun lead to each other.
 - Match Setup: Deathmatch and Elimination each offer Free-for-All and Teams on one line, and changing the layout keeps you in the same game. Last Man Standing is now listed as Elimination, Free-for-All.
