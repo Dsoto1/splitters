@@ -23,7 +23,7 @@ function yard(x: number, o: { wall?: boolean; bush?: boolean; mount?: [string, n
 
 interface Inside {
   noises: NoiseView[];
-  hides: { x: number; z: number; r: number; y0: number; y1: number }[];
+  hide(h: { x: number; z: number; r: number; y0: number; y1: number }): void;
   mounts: { alive: boolean; seats: (number | null)[] }[];
   concealed(c: Combatant): boolean;
   phantomHidden(c: Combatant): boolean;
@@ -46,7 +46,7 @@ function pull(gun: string, x: number, o: { wall?: boolean; bush?: boolean; phant
     inside.mounts[0]!.seats[o.mount[1]] = me.slot;
     me.mount = { index: 0, seat: o.mount[1] };
   }
-  if (o.bush) inside.hides.push({ x, z: 12, r: 2, y0: -0.3, y1: 3 });
+  if (o.bush) inside.hide({ x, z: 12, r: 2, y0: -0.3, y1: 3 });
   let noise: NoiseView | undefined;
   let heard = false;
   let at = -1;
