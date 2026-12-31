@@ -197,6 +197,8 @@ const DISC_PICKUP_DELAY = 0.4;
 function lyingItem(p: Projectile): ItemDefinition | undefined {
   return getItem(`core.weapon_${p.weapon.replace(/^core\./, '')}`);
 }
+/** How near a lying spear or disc somebody's feet come to take it up (m, height counted): Match.retrieve, and what bots go for (PickupView.reach). */
+const RETRIEVE_REACH = 1.6;
 /**
  * Start gate: the longest a match waits for its players to load, and the countdown after. 45 s (was 30, 2026-12-08): a
  * first visit on a tablet's line waits for the structures in view of its spawn up to 40 s from its welcome (client
@@ -3559,7 +3561,7 @@ export class Match {
     for (const p of this.projectiles) {
       if (!p.stuck || !p.spec.retrievable) continue;
       const item = lyingItem(p);
-      if (item) lying.push({ id: `${p.spec.disc ? 'disc' : 'spear'}_${p.id}`, item, pos: p.pos, available: true });
+      if (item) lying.push({ id: `${p.spec.disc ? 'disc' : 'spear'}_${p.id}`, item, pos: p.pos, available: true, reach: RETRIEVE_REACH });
     }
     // Weapons dropped by the fallen count as weapon pickups.
     for (const d of this.drops) lying.push({ id: `drop_${d.id}`, item: d.item, pos: d.pos, available: true });
@@ -6864,7 +6866,7 @@ export class Match {
     // A disc that just knocked someone over drops at their feet: not theirs at once.
     if (this.tick < (p.armAt ?? 0)) return false;
     for (const c of this.actors()) {
-      if (!c.alive || distance(c.move.pos, p.pos) > 1.6) continue;
+      if (!c.alive || distance(c.move.pos, p.pos) > RETRIEVE_REACH) continue;
       const w = c.weapons.get(code);
       if (!w || w.mag >= w.def.magazine) continue;
       w.mag++;

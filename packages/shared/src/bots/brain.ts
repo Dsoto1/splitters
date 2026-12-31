@@ -146,6 +146,8 @@ export interface PickupView {
   available: boolean;
   /** Seconds until a taken pickup comes back (arena bots time items). */
   respawnIn?: number;
+  /** Taken up only this near the feet (m, height counted): a thrown spear or disc, which may be stuck high in a wall. */
+  reach?: number;
 }
 
 export interface InventoryView {
@@ -7012,7 +7014,17 @@ export class BotBrain {
     const si = view.nav.standIn(view.self.pos, pos);
     // (Off the navmesh: no telling from here; the route's own checks see to it.)
     if (si?.exact && !view.nav.inMain(pos) && view.nav.inMain(view.self.pos)) return false;
-    return !si || si.exact || (horizontalDistance(si.pos, pos) < STEP_OFF && Math.abs(si.pos.y - pos.y) < 1.4);
+    if (!si) return true;
+    // A spear or disc (Match.retrieve): only for who carries one with a throw to spare, and from the ground nearest it, a
+    // body's width off the wall it is stuck in.
+    const lying = view.pickups.find((p) => p.reach !== undefined && p.pos.x === pos.x && p.pos.y === pos.y && p.pos.z === pos.z);
+    if (lying) {
+      const e = lying.item.effect;
+      if (e.kind === 'weapon' && !view.inventory.some((w) => w.def.id === e.weapon && w.mag < w.def.magazine)) return false;
+      const feet = si.exact ? view.nav.nearestPoly(pos)?.point : si.pos;
+      if (feet && Math.hypot(Math.min(horizontalDistance(feet, pos), PLAYER.radius), feet.y - pos.y) > lying.reach!) return false;
+    }
+    return si.exact || (horizontalDistance(si.pos, pos) < STEP_OFF && Math.abs(si.pos.y - pos.y) < 1.4);
   }
 
   /**
