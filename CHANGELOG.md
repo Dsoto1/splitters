@@ -10,7 +10,6 @@ made only on a commit that passed CI on a check branch.
 - A server's admin is no longer offered a time limit for Fort Wars, which plays to its score.
 - Classes: a cloaked Shade with an airstrike in hand can uncloak with G again; the next press calls the airstrike. An airstrike that arrives just as you press G for your ability is no longer thrown by that press.
 - Bots no longer stand under a thrown spear or disc stuck too high in a wall to reach, or walk to one they have no use for.
-- Two people who open the same door at the same moment no longer shut it on each other: a press within 0.4 s of somebody else's does nothing.
 - Classes: a Mechanic, Medic or Shade leaves grenades and mines for teammates (G is their ability, so they could never throw them), and an airstrike from a kill streak can now be called in with G before the ability is back.
 - Phones and tablets: in Classes the Mechanic, Medic and Shade always have a button for their Sentry, Overcharge or Cloak, with its recharge on it, and the class screen's cards can be tapped.
 - Phones and tablets: in Roulette, Reroll can be tapped, and when you are down the damage list, your next character, Reroll and the watch buttons no longer cover one another; the streak pick has the screen to itself.
