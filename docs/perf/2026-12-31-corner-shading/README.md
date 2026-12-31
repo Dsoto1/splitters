@@ -37,10 +37,13 @@ levels, five steps of 12 mm (glide) or 0.03 degrees (pan).
   the proposal: 285 darker.
 - A picture's time, six in turns: 2,425 and 2,426 ms before, 2,456 now, inside the spread. Software: nothing sure about a real card.
 
-## Looked at (`looked-at.jpg`)
+## Looked at (`before-now.jpg`; with the proposal between them: `looked-at.jpg`)
 
 The seam, a corner of the same corridor, trees against the sky, an iron fence near and far, a room with windows, a lawn with
 houses, a street of the market town; on St. Jasper's a room and a lawn at dusk and the room at noon too. No rim round anything. On a lamp's
 bright face, close under its frame, the shading stands in small steps instead of streaks; seen only enlarged.
+
+Split screen was opened with two players on High: the corner shading is attached to neither view.
+The browser flows `flashing` and `visual` pass.
 
 Not looked at: a crowd (no player stood near in the street), a real graphics card, a clip in motion.
