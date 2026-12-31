@@ -20,7 +20,7 @@ A press turns the door round, whatever the presser saw. Two people walk up to a 
 | 0.2 s | shut, 30 to 50 % |
 | 0.33 s | shut, 40 to 80 % |
 
-The same at each of the eight kinds of door there, from one side and from both. In the page, F and the controller's RB
+The same at each of the eight kinds of door there (the six styles, the pointed chapel door, and dormitory doors that open the other way), from one side and from both. In the page, F and the controller's RB
 pressed together: shut in 35 of 35 tries at seven doors.
 Smallest case: the dormitory door at (48, 0, -28.25), one person 1.5 m before it and one 1.5 m behind it, both press Use.
 Bots don't have it: their press only ever opens. *What I would do, not built:* a press within about 0.4 s of somebody
@@ -35,10 +35,12 @@ covers it but for lines along the edge.
 Smallest case: the chapel's pointed door at (100.25, 2.4, -60), open: a line from (99.92, 5.4, -59.5) to (99.92, 5.4, -57.5)
 stops after 0.96 m with nothing drawn there. No one stands that high, so it matters only for shots from a gallery or upwards.
 
-### 3. Not a door: bots wait under a gun they can't reach (Sandfall Colosseum)
+### 3. Not a door: bots wait under a thrown spear they can't reach (Sandfall Colosseum)
 
-A gun dropped on a ledge at (-27.99, 1.91, -24.18): bots stand under it for up to 20.8 s, one after another, seven times in
-eight minutes. The match before the doors is the same to the last kill, so it is older.
+A spear stuck in the wall at (-27.99, 1.91, -24.18), 1.9 m above the floor. It is picked up only within 1.6 m of the feet
+(`retrieve`, sim/match.ts), but a bot's own test for "can I get there" (`collectable`, bots/brain.ts) lets it through, so bots
+stand under it: up to 20.8 s, seven stops in eight minutes. That match has the same flags and kills on 364b9cc828, so it is
+older than the doors. Smallest case: a spear stuck 1.9 m up a wall and one bot with room for it.
 
 ## 1. All 96 doors in matches without a page
 
@@ -72,7 +74,7 @@ the gym's navy doors, one on each side.*
 Seven doors, one of each style and the pointed one. Each seat has the right prompt with its own key (F, RB), both change
 together, either one shuts what the other opened. Both at once: finding 1. In the swing: nobody is pushed or caught, the
 leaf goes past or through whoever stands there, as doors are built (all 96 doors without a page, 2,295 places beside them:
-nobody moved). No page errors.
+seven moved more than 5 cm; six do the same with nobody pressing, the seventh did not happen again). No page errors.
 
 ## 3. Shots at both faces
 
