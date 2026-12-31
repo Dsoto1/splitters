@@ -7,6 +7,7 @@ import { Constants } from '@babylonjs/core/Engines/constants';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector';
 import { THROWABLE_DEFS, predictThrow, type PredictedPath, type ProjectileSpec, type RaycastFn, type ThrowableKind, type Vec3 } from '@tiletrigger/shared';
+import { byTheWay, frameWay } from './frameFit.ts';
 import { DEFAULT_MASK, ownMask } from './viewSeats.ts';
 
 /**
@@ -188,7 +189,7 @@ void main() {
 }`;
 
 /** The areas' colours, and how the shader draws their edge (0 whole, 1 dashes, 2 dots) with a dash or dot every so many metres. */
-const LOOKS: Record<ThrowMark, { tint: readonly [number, number, number]; edge: number; every: number }> = {
+const LOOKS: Record<ThrowMark, { tint: [number, number, number]; edge: number; every: number }> = {
   blast: { tint: [0.95, 0.6, 0.12], edge: 0, every: 1 },
   cloud: { tint: [0.25, 0.8, 0.92], edge: 1, every: 0.9 },
   mine: { tint: [0.45, 0.92, 0.68], edge: 2, every: 0.42 },
@@ -242,6 +243,8 @@ export class ThrowArc {
   private readonly picked = new Uint16Array(LINE_POINTS);
   private readonly markNow = new Vector4();
   private readonly tintNow = new Vector3();
+  /** Which area's colour `tintNow` holds, and for which tone map of the frame (frameFit.ts). */
+  private tintOf = '';
   private readonly figuresNow = new Vector3();
   private readonly held = { kind: null as ThrowableKind | null, yaw: 0, pitch: 0, x: 0, y: 0, z: 0, pictures: 0 };
   private shownNow: { metres: number; diamonds: number; dashed: boolean; mark: ThrowMark | null; radius: number; end: Vec3 } | null = null;
@@ -355,7 +358,15 @@ export class ThrowArc {
     const metres = Math.min(99, Math.round(Math.hypot(end.x - feet.x, end.y - feet.y, end.z - feet.z)));
     const look = LOOKS[mark];
     m.setVector4('mark', this.markNow.set(look.edge, Math.max(8, Math.round((Math.PI * 2 * reach) / look.every)), solid, 0));
-    m.setVector3('tint', this.tintNow.set(look.tint[0], look.tint[1], look.tint[2]));
+    // High tone maps the frame after this: the colour to write for this colour to show (washed out otherwise).
+    const way = frameWay(this.scene);
+    const tintOf = `${mark}${way.version}`;
+    if (tintOf !== this.tintOf) {
+      this.tintOf = tintOf;
+      const c = way.version ? byTheWay(way.way, look.tint) : look.tint;
+      this.tintNow.set(c[0], c[1], c[2]);
+    }
+    m.setVector3('tint', this.tintNow);
     m.setVector3('figures', this.figuresNow.set(metres > 9 ? Math.floor(metres / 10) : -1, metres % 10, 0));
     mesh.updateVerticesData('position', this.pos);
     mesh.updateVerticesData('way', this.way);
