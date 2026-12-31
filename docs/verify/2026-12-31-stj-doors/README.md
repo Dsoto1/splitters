@@ -101,7 +101,25 @@ shut, half open, open. In the table: lines that meet the leaf, and the most the 
 The doors' own part is what is sure: 0.01 ms more with the doors open, 0.13 ms with all 96 shut (bots look for a shut door
 on their way). The rest of the difference is other fights: one version's seeds differ by up to 1 ms. A tick has 16.7 ms.
 
-**Draws:** being counted.
+**Draws in one frame**, 4.5 m before the three busiest doors, both sides, bots away, second reading at each place:
+
+| Place | High: open / shut / 364b9cc828 | Medium: open / shut / 364b9cc828 |
+|---|---|---|
+| Chapel door (49.2, 0, -2.85), outside | 211 / 211 / 181 | 175 / 175 / 165 |
+| the same, inside | 254 / 254 / 220 | 204 / 204 / 183 |
+| Dormitory door (48, 0, -28.25), outside | 229 / 229 / 196 | 186 / 186 / 166 |
+| the same, inside | 229 / 230 / 202 | 200 / 200 / 181 |
+| Dormitory door (-44, 0.6, -30.15), one side | 203 / 203 / 179 | 174 / 174 / 158 |
+| the other side | 205 / 205 / 188 | 165 / 165 / 156 |
+
+![Both sides of the first two doors on High, open and shut](2-draw-places.jpg)
+
+Open or shut costs the same: a shut door hides nothing from the drawing. Main draws 17 to 34 more than before on High (9 to 17 %),
+9 to 21 on Medium (6 to 12 %), with fewer triangles at every place. **Most of that is not the doors.** Sorted by name at the
+second door in a fresh page (High, about 228 against 213): doors 4 more, plants 9, the rest 2. The save of the doors also
+brought 136 more props and 67 more blocks. Same place read twice (A/A): equal at five of six places; outside the chapel the
+first reading was up to 26 higher, the page was still settling, so that row is the least sure. Frame times were not
+measured: this machine draws in software.
 
 ## 5. The nine other maps
 
