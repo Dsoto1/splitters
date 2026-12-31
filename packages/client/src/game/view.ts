@@ -7803,15 +7803,17 @@ export class GameView {
   }
 
   /**
-   * A vehicle blowing up, in layers: a white-hot flash, a fireball that
-   * swells past the blast radius with smaller balls of flame bursting round
-   * it, a shockwave ring racing out along the ground, a spray of sparks,
+   * A vehicle blowing up, in layers: a ball of fire (godotVfx.ts
+   * explosion_fireball; plain balls of flame where it doesn't play), a
+   * shockwave ring racing out along the ground, a spray of sparks,
    * charred chunks thrown out on the effects physics, and a column of black
    * smoke. Nearby cameras shake (the caller does that and the sound).
    */
   vehicleExplosion(at: Vec3, radius: number): void {
     const now = performance.now();
-    this.blastFx(at, radius, undefined, 'vehicle', 0.8);
+    // (The plain balls below only where the pack's blast doesn't play, as in `explosion`: drawn over it they hid it
+    // behind flat white and yellow.)
+    const plain = !this.blastFx(at, radius, undefined, 'vehicle', 0.8) || !perfOn('fireball');
     // What it leaves: a big scorch, its wreck's small fires, smoke, debris and dust (blastMarks.ts).
     this.blastMarks.blast(at, radius, { incendiary: true });
     this.flashLights.blast(at, radius * 1.3, reduceFlashing() ? this.blastStrength(at, radius) : 1);
@@ -7838,13 +7840,15 @@ export class GameView {
         },
       });
     };
-    if (!calm) ball('boomFlash', '#fff4c8', at, radius * 1.1, 0, 160, 1);
-    ball('boomCore', '#ffb347', at, radius * 1.6, 20, 650, 0.9);
-    ball('boomOuter', '#e8541c', at, radius * 2.1, 60, 900, 0.55);
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2 + Math.random();
-      const d = radius * (0.35 + Math.random() * 0.4);
-      ball('boomBurst', i % 2 ? '#ff8a2a' : '#ffcf5a', { x: at.x + Math.cos(a) * d, y: at.y + Math.random() * radius * 0.5, z: at.z + Math.sin(a) * d }, radius * (0.6 + Math.random() * 0.4), 80 + i * 55, 520, 0.85);
+    if (plain) {
+      if (!calm) ball('boomFlash', '#fff4c8', at, radius * 1.1, 0, 160, 1);
+      ball('boomCore', '#ffb347', at, radius * 1.6, 20, 650, 0.9);
+      ball('boomOuter', '#e8541c', at, radius * 2.1, 60, 900, 0.55);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + Math.random();
+        const d = radius * (0.35 + Math.random() * 0.4);
+        ball('boomBurst', i % 2 ? '#ff8a2a' : '#ffcf5a', { x: at.x + Math.cos(a) * d, y: at.y + Math.random() * radius * 0.5, z: at.z + Math.sin(a) * d }, radius * (0.6 + Math.random() * 0.4), 80 + i * 55, 520, 0.85);
+      }
     }
     // Shockwave: a flat ring racing out along the ground.
     const { ring, grow } = createBoomRing(this.scene);
