@@ -95,6 +95,9 @@ interface DoorRt {
   seconds: number;
   /** Opened by proximity, so it closes by itself once everyone has left. */
   autoOpened: boolean;
+  /** Its doorway and its own plane (doorPlane), worked out once: a door never moves house. */
+  way: OBox;
+  plane: Aabb;
 }
 
 interface ButtonRt {
@@ -292,6 +295,8 @@ export class Scenario {
   private readonly panes: GlassPane[];
   /** Every pane (window glass and glass blocks), so shots and the respawn clock look at glass only. */
   private glass: DestructibleRt[] = [];
+  /** What blocks a path until it breaks (walls, barricades, panes), each with its bounds: none of it moves. */
+  private pathWalls: { d: DestructibleRt; box: Aabb }[] = [];
 
   constructor(
     readonly map: MapDocument,
@@ -325,7 +330,7 @@ export class Scenario {
     this.map.entities.forEach((e, i) => {
       switch (e.kind) {
         case 'door':
-          this.doors.set(i, { i, e, open: e.startOpen ? 1 : 0, target: e.startOpen ? 1 : 0, locked: e.locked, lastNear: -Infinity, side: 1, seconds: this.bodies.doorSeconds(i), autoOpened: false });
+          this.doors.set(i, { i, e, open: e.startOpen ? 1 : 0, target: e.startOpen ? 1 : 0, locked: e.locked, lastNear: -Infinity, side: 1, seconds: this.bodies.doorSeconds(i), autoOpened: false, way: doorway(e), plane: doorPlane(e) });
           this.bodies.setDoorOpen(i, e.startOpen ? 1 : 0);
           break;
         case 'button':
@@ -394,6 +399,7 @@ export class Scenario {
       }
     });
     this.glass = [...this.destructibles.values()].filter((d) => d.b.glass);
+    this.pathWalls = [...this.destructibles.values()].filter((d) => d.b.blocksPaths).map((d) => ({ d, box: oboxAabb(d.b.box) }));
     const logic = this.map.logic;
     this.vars = new Map(logic.variables.map((v) => [v.id, v.initial]));
     this.objectives = new Map(logic.objectives.map((o) => [o.id, o.startActive ? 'active' : 'inactive']));
@@ -677,10 +683,14 @@ export class Scenario {
   }
 
   private stepDoors(tick: number): void {
-    const players = this.host.actors().filter((p) => p.alive);
+    let players: ScenarioActor[] | null = null;
     for (const d of this.doors.values()) {
-      const way = doorway(d.e);
-      if (d.e.auto && !d.locked) {
+      const opensItself = d.e.auto && !d.locked;
+      // At rest until somebody uses it: nothing to do.
+      if (!opensItself && d.open === d.target) continue;
+      players ??= this.host.actors().filter((p) => p.alive);
+      const way = d.way;
+      if (opensItself) {
         const near = players.find((p) => teamAllows(d.e.team, p.team) && hypot(p.pos.x - way.center.x, p.pos.z - way.center.z) <= DOOR.autoRadius && Math.abs(p.pos.y - d.e.position[1]) < 2.5);
         if (near) {
           d.lastNear = tick;
@@ -706,7 +716,7 @@ export class Scenario {
   /** A shut door that opens away from people goes to the other side from `pos`; one still on its way keeps its side. */
   private sideAway(d: DoorRt, pos: Vec3): void {
     if (d.open > 0 || !this.bodies.opensAway(d.i)) return;
-    d.side = oboxLocal(doorway(d.e), pos.x, pos.z)[1] > 0 ? -1 : 1;
+    d.side = oboxLocal(d.way, pos.x, pos.z)[1] > 0 ? -1 : 1;
   }
 
   private setDoor(d: DoorRt, target: 0 | 1, instigator: number | null): void {
@@ -1352,13 +1362,12 @@ export class Scenario {
    */
   blockers(team: string | null = null): Aabb[] {
     const out: Aabb[] = [];
-    for (const d of this.doors.values()) {
+    // (Only these can be shut to anybody: sortDoors.)
+    for (const d of this.shutters) {
       // Just the door's own plane, so goals standing next to a closed door stay reachable.
-      if (this.doorShut(d, team)) out.push(this.doorPlane(d));
+      if (this.doorShut(d, team)) out.push(d.plane);
     }
-    for (const d of this.destructibles.values()) {
-      if (d.alive && d.b.blocksPaths) out.push(oboxAabb(d.b.box));
-    }
+    for (const { d, box } of this.pathWalls) if (d.alive) out.push(box);
     return out;
   }
 
@@ -1385,7 +1394,7 @@ export class Scenario {
     this.handSquares.clear();
     for (const i of this.byHand) {
       const d = this.doors.get(i)!;
-      const door = { d, door: this.doorPlane(d), at: doorHand(d.e) };
+      const door = { d, door: d.plane, at: doorHand(d.e) };
       const [x0, x1, z0, z1] = [door.at.x - HAND_DOOR_NEAR, door.at.x + HAND_DOOR_NEAR, door.at.z - HAND_DOOR_NEAR, door.at.z + HAND_DOOR_NEAR].map((v) => Math.floor(v / HAND_SQUARE)) as [number, number, number, number];
       for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
         const key = handSquare(x, z);
@@ -1424,7 +1433,7 @@ export class Scenario {
    */
   openings(): Aabb[] {
     const out: Aabb[] = [];
-    for (const d of this.shutters) out.push(this.doorPlane(d));
+    for (const d of this.shutters) out.push(d.plane);
     for (const d of this.destructibles.values()) if (d.b.blocksPaths) out.push(oboxAabb(d.b.box));
     out.length = Math.min(out.length, this.places());
     return out;
@@ -1565,15 +1574,9 @@ export class Scenario {
     for (const d of this.doors.values()) {
       if (d.open >= 0.9) continue;
       // (A door turned off the grid by its own slab, not the square round it: bodyInAabb.)
-      if (bodyInAabb(this.doorPlane(d), pos, radius, PLAYER.height)) return true;
+      if (bodyInAabb(d.plane, pos, radius, PLAYER.height)) return true;
     }
     return false;
-  }
-
-  /** A door's own plane: its bounds, and for a door turned off the grid the turned slab itself (Aabb.obox). */
-  private doorPlane(d: DoorRt): Aabb {
-    const way = doorway(d.e);
-    return orientedAabb({ ...way, half: { ...way.half, z: DOOR.thickness } });
   }
 
   /**
@@ -1597,7 +1600,7 @@ export class Scenario {
         // Unlocking alone opens only doors that then open by themselves for this bot.
         if (a.type === 'door_unlock' && !(d.e.auto && teamAllows(d.e.team, team)) && !rule.do.some((x) => x.target === d.e.id && (x.type === 'door_open' || x.type === 'door_toggle'))) continue;
         const pos = entityPos(b.e);
-        out.push({ door: this.doorPlane(d), stand: localToWorld(pos, b.e.yaw, 0, 0, 1), face: localToWorld(pos, b.e.yaw, 0, BUTTON.height, 0.15), button: b.e.id });
+        out.push({ door: d.plane, stand: localToWorld(pos, b.e.yaw, 0, 0, 1), face: localToWorld(pos, b.e.yaw, 0, BUTTON.height, 0.15), button: b.e.id });
       }
     }
     return out;
@@ -1739,6 +1742,11 @@ export const HAND_DOOR_NEAR = 5;
 /** The squares doors by hand are kept in (m). */
 const HAND_SQUARE = 8;
 const handSquare = (x: number, z: number): number => (x + 32768) * 65536 + (z + 32768);
+/** A door's own plane: its bounds, and for a door turned off the grid the turned slab itself (Aabb.obox). */
+function doorPlane(e: DoorEntity): Aabb {
+  const way = doorway(e);
+  return orientedAabb({ ...way, half: { ...way.half, z: DOOR.thickness } });
+}
 /** Where a hand goes to a door: its middle, at eye height. */
 const doorHand = (e: DoorEntity): Vec3 => ({ ...entityPos(e), y: e.position[1] + Math.min(PLAYER.eyeHeight, 1.5) });
 
