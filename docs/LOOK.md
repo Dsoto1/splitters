@@ -655,6 +655,12 @@ props) reflected nothing, and the guns' metal parts a painted gradient in the li
 - Close by the ball is smaller than the pack's, so that its front is not thinned out by `NEAR_FADE` (a fighter behind it
   stays hidden); from 12 m on it has the pack's size. Seen from inside, its far side is thin.
 - All of it takes its cover out of High's corner shading (`hidesShading`), so nobody shows through as a dark figure.
+- Its smoke puffs and dust are the soft cards of a damaged vehicle's smoke (impactVisuals.ts `smoke`): they show once the
+  fire's first tenth of a second is over and thin out within 7 m of an eye, to a fifth at 2 m. Its chunks are up to half as
+  big when it goes off beside you, lit, and thrown out red-hot, cooling in 0.4 s (half as hot with Reduce flashing on).
+  The ring on the ground has the fire's orange, not white.
+- Its embers trail thin smoke. (The packs' data names a trail's node as `{"@NodePath": [path]}`, which godotVfx.ts never
+  read: in the other blasts the trail still stands on the spot as a grey clump.)
 - Only the vehicle's blast has it. The tank's shell plays the same effect as the pack has it: giving it `colors` with
   `fireball` in content/vfx.json is all it takes. `?perfoff=fireball`: as it was.
 
