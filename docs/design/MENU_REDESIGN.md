@@ -995,3 +995,21 @@ phone or tablet, Safari, Firefox, a screen reader, a match hosted through the re
 | The first look at the page, the painting's file 150 ms on its way; a later one | 1600 × 900, 390 × 844, every picture the browser showed | The page stands at once with its words and names; then painting and figure together, or the figure first where the file takes over 0.6 s; the faces fade in. Never a white or an empty picture. |
 | The scene behind Match Setup and Change Mode, and on a phone while one searches | 1600 × 900, 390 × 844 | At rest: not one picture drawn. Home and the stage are drawn again from their first picture on. |
 | The Armory beside main's | 1600 × 900, 390 × 844; also after a visit to Characters | All 546 elements in the same place, the same size. |
+
+### Controller and phone, walked once more (31 Dec)
+
+31 Dec 2026, in Chromium with a synthetic controller (1280 × 720) and a synthetic finger (390 × 844, 844 × 390). Not tried: a real phone, a real controller.
+Home, Characters, Match Setup with Change Mode, Story, the Armory (battle axe, assault rifle, Gunsmith): every way from every control, every window opened and left.
+
+| What | Before | Now |
+|---|---|---|
+| Characters, Recently unlocked, the one shown not among them | the first step stopped the controller until the page was loaded again | the ring begins on the first one listed; a press that fails on a page no longer ends the reading of controllers |
+| An empty list there | no way up from the line under it | the list is passed over |
+| Home | Privacy out of a controller's reach; Back from Options and the Profile on the list's entry lit last | reached; on the button that opened them |
+| Match Setup, back from Characters or the Armory | nothing in focus | on the character card |
+| Armory, out of the Gunsmith | on a weapon of the list, not always the one shown | on its button, or on the gun shown where its key opened it |
+| The Gunsmith's way back, for a finger | 26 px high upright, 34 on its side | 44 |
+| A short section name under the Armory's list | 30 px wide | 44 |
+| Match Setup at 844 × 390 | the maps slip 4 px sideways, the settings 6 | they stay |
+
+Between 40 and 44 px, as decided before: the turn signs (40 to 42), the modes' row and the steppers under it (40 on its side, 42 upright), None under the bot types (42).
