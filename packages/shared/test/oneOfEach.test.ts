@@ -300,7 +300,7 @@ describe('one of each character at a time', () => {
 
   /** `m`'s next host, `succ` carrying it on with `look`: everybody by name, before and there; `back`: the others connect again with their picks. */
   function handOver(m: Match, succ: Combatant, look: string, picks: Map<Combatant, string>) {
-    const was = new Map(m.combatants().map((c) => [c.name, { look: c.look, alive: c.alive }]));
+    const was = new Map(m.combatants().map((c) => [c.away?.name ?? c.name, { look: c.look, alive: c.alive }]));
     const cp = { phase: 'playing', players: m.checkpointPlayers((c) => handoffKey(`k${c.slot}`), succ.slot) } as unknown as MatchCheckpoint;
     const next = new Match(yard(), { ...m.rules }, 10);
     const filler = new BotFiller(next);
@@ -363,6 +363,42 @@ describe('one of each character at a time', () => {
     expect(named('N').look).toBe(n.look);
     spawn(next, named('G'));
     expect(pairs(next)).toEqual([]);
+  });
+
+  it('whose link was gone at a change of host has their pick again when they come back later, to a place still held or not', () => {
+    for (const held of [true, false]) {
+      for (const pickNow of ['the same', 'another']) {
+        const { m, bots, a, g, has, pick } = waiting(9);
+        bots.hold(g.slot, 'dropped', `k${g.slot}`, 12);
+        const key = handoffKey(`k${g.slot}`);
+        const { next, named, changed } = handOver(m, a, 'core.dale', new Map());
+        expect(changed).toEqual([]);
+        const filler = new BotFiller(next);
+        const place = named('G');
+        const stood = place.look;
+        // Meanwhile their place and the bot are down and back: the place goes on as it was, not knowing the pick.
+        const bot = named(has.name);
+        for (const c of [place, bot]) {
+          kill(next, c, null);
+          spawn(next, c);
+        }
+        expect([place.look, place.ownLook]).toEqual([stood, undefined]);
+        const want = pickNow === 'the same' ? pick : CORE_LOOKS.find((l) => l.id === lookBase(l.id) && !next.combatants().some((c) => lookBase(c.look) === l.id))!.id;
+        // (Down as well, so it is nobody's when they come back.)
+        for (const c of next.combatants()) if (c.kind === 'bot' && !c.away && lookBase(c.look) === want) kill(next, c, null);
+        if (!held) {
+          place.away!.until = next.tick;
+          filler.watch(12, new Set());
+          expect(filler.reclaim(key, 'G', want)).toBeNull();
+        }
+        const back = filler.reclaim(key, 'G', want) ?? filler.join('G', want, 12, undefined, [key])!;
+        if (held) expect([back === place, back.look, back.ownLook]).toEqual([true, stood, want]);
+        kill(next, back, null);
+        spawn(next, back);
+        expect([back.look, back.ownLook]).toEqual([want, undefined]);
+        expect(pairs(next)).toEqual([]);
+      }
+    }
   });
 
   it('a living bot keeps its character at a change of host, though one who is down had it before', () => {

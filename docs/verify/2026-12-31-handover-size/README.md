@@ -1,7 +1,7 @@
-# After a change of host: bots' bodies. As you join: whose face the panel shows
+# One of each character: four faults around a change of host, joining and coming back
 
-Two faults of [the one-of-each measurement](https://github.com/Dsoto1/splitters/blob/wip/one-each-check/docs/verify/2026-12-31-one-of-each/README.md)
-(numbers 1 and 5 there), mended on main dd81eb67e6.
+Four faults of [the one-of-each measurement](https://github.com/Dsoto1/splitters/blob/wip/one-each-check/docs/verify/2026-12-31-one-of-each/README.md)
+(numbers 1, 5, 3 and 2b there), mended on main dd81eb67e6.
 
 ## 1. A bot has its own character's size, speed and full health
 
@@ -9,7 +9,7 @@ Two faults of [the one-of-each measurement](https://github.com/Dsoto1/splitters/
 the look sets no body, so it stayed wrong for the rest of the match. It now sets the body with the look. That runs before the
 record's health, armour and place are put back, so those come through as they were.
 
-Team Deathmatch on St. John's, one change of host, bots with another character's size or full health:
+Team Deathmatch on St. Jasper's, one change of host, bots with another character's size or full health:
 
 | People | Before (364b9cc828) | Now | Now, after everybody has spawned again |
 | --- | --- | --- | --- |
@@ -38,6 +38,48 @@ screen with one pick; a picture that comes late does not cover a newer one.
 ![The panels](panels.jpg)
 
 In the picture of one screen the second player's pick was changed in play by the test, with the list of players sent as for a join.
+
+## 3. Coming back to a held place with another pick
+
+The guest's hello carries the pick, and nothing read it for a held place. It counts from the start of the next life now, by the
+same order as any pick; the body they left is theirs until then. In the browser: the guest closed the page, chose a character
+a bot played, came back as who they were and waited for that one.
+
+A dedicated server has a call of its own (`packages/server/src/server.ts`, the `reclaim` line) that is not changed: there the old pick stays.
+
+## 4. A change of host changes nobody in the middle of a life
+
+The record's `look` held a person's pick, so the next host dressed them in it at once and the bot living as it came back as
+another. `look` holds the character they play now, and the pick comes with each person's own hello (for the one who carries the match on, from
+their own page). No new field and no new number. Where the match deals the characters (Random characters, Roulette) `look` stays
+the pick, and everybody is dealt anew as before.
+
+A page from before this change that takes a match over from one with it doesn't read the hello for a held place: a person who
+was waiting then keeps the character they were playing.
+
+In the browser: the guest waited for a bot's character, the host left, the guest carried the match on. Nobody changed body; the guest
+still waited after a death of their own, and had the character at the first spawn after the bot had been down.
+
+Somebody whose link was already gone at the change, and who comes back to the new host later, brings their pick with their hello too: into the place
+still held, or as a new player once it is not, with the pick they had or with another.
+
+Tests (`oneOfEach.test.ts`, faults 3 and 4 here): six new ones, and one that was there now expects the pick from the hello and not from the
+record. All seven fail without the two mends.
+
+## The 600 short matches again
+
+Ten kinds of match, 60 seeds each, with joins, leaves, lost links, returns (half of them with a new pick), restarts and changes of host.
+
+| | Before | Now |
+| --- | --- | --- |
+| Two of one character at once | 0 | 0 |
+| Changed in mid-life at a change of host, players keeping their own characters: people | 129 | 0 |
+| The same: bots | 29 | 0 |
+| Pick lost over a change of host | not read | 0 of 509 |
+| New pick not kept on coming back | not read | 0 of about 2,200 |
+
+(The reader counted two bots more, each one of a pair with the same name, taken for each other. Both kept their bodies. "Before" was read
+with the same seeds from 5 on for some kinds, and returns without new picks, so it is a like size and not the same walk.)
 
 ## Seen and left alone
 
