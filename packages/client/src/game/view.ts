@@ -197,7 +197,7 @@ import { GodotVfx, type VfxHandle } from './godotVfx.ts';
 import { LastingFx } from './lastingFx.ts';
 import { HeatHaze, exhaustHeat } from './heatHaze.ts';
 import { FIRE_FX, ballPlace, straightDown } from './fireFx.ts';
-import { softOnLow } from '../groundGrass.ts';
+import { groundGrassFor, softOnLow } from '../groundGrass.ts';
 import { PropFlames } from './propFlames.ts';
 import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from './propHoles.ts';
 import { landed, type OwnRound } from './ownRounds.ts';
@@ -2406,8 +2406,10 @@ export class GameView {
     // (the view budget); it collides at full.
     styler.terrainDrawStep = loadGraphicsQuality() === 'low' ? 2 : viewBudget(views, perfOn('viewbudget')).terrainStep;
     // Soft paint borders are a second, see-through layer over the border cells: not on Low.
-    // (On Low too over a lawn with little painted on it: a trial, groundGrass.ts.)
-    styler.terrainBlend = loadGraphicsQuality() !== 'low' || softOnLow(doc.terrain);
+    // (On Low too on the campus's lawn, with little painted on it: groundGrass.ts.)
+    const softLawn = groundGrassFor(doc);
+    styler.softLawn = this.foliage.softLawn = softLawn;
+    styler.terrainBlend = loadGraphicsQuality() !== 'low' || (softLawn && softOnLow(doc.terrain!));
     // Breakable walls (shared sim/breakWalls.ts) are drawn apart, so they can go (breakWallVisuals.ts).
     const walls = cachedWallSections(doc, boxes);
     styler.build(doc, boxes, 'map', breakableApart(walls));
@@ -2433,7 +2435,7 @@ export class GameView {
     // floors they run in under.
     const floors = doc.paths?.length ? new FloorsOverWalks(boxes) : undefined;
     buildRoadMeshes(this.scene, doc, styler, 'road', { floors });
-    mergePathMeshes(buildPathMeshes(this.scene, doc, doc.terrain, styler, 'path', undefined, floors), pathLightLimit(loadGraphicsQuality()));
+    mergePathMeshes(buildPathMeshes(this.scene, doc, doc.terrain, styler, 'path', undefined, floors, undefined, softLawn), pathLightLimit(loadGraphicsQuality()));
     this.impacts.drawnOver = pathLifts(doc.paths, doc.terrain, floors);
     this.scenario.rivers(doc, doc.terrain);
     // The match's day cycle (setDayCycle, before the build): the sky, its city and the border are built at the clock's

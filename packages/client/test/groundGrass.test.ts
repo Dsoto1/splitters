@@ -1,26 +1,16 @@
-// GROUND-GRASS (?groundgrass=1): a trial on lawns, off by default; nothing on any other ground.
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+// GROUND-GRASS: St. Jasper's lawns in a match (`?perfoff=groundgrass`: as before); nothing on any other map.
+import { describe, expect, it } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { groundIndex, newMapDocument, newTerrain, type MapDocument, type TerrainData } from '@tiletrigger/shared';
+import { groundIndex, loadMap, newMapDocument, newTerrain, type MapDocument, type TerrainData } from '@tiletrigger/shared';
 
-type Mod = { grass: typeof import('../src/groundGrass.ts'); foliage: typeof import('../src/foliage.ts'); meshes: typeof import('../src/mapMeshes.ts'); paths: typeof import('../src/pathMeshes.ts'); merge: typeof import('../src/levelMerge.ts') };
-/** The drawing as the page's address asks for it. */
-async function asked(search: string): Promise<Mod> {
-  vi.resetModules();
-  vi.stubGlobal('location', { search });
-  const mod = { grass: await import('../src/groundGrass.ts'), foliage: await import('../src/foliage.ts'), meshes: await import('../src/mapMeshes.ts'), paths: await import('../src/pathMeshes.ts'), merge: await import('../src/levelMerge.ts') };
-  mod.grass.groundGrassAsked();
-  vi.unstubAllGlobals();
-  return mod;
-}
-let off: Mod;
-let on: Mod;
-beforeAll(async () => {
-  off = await asked('');
-  on = await asked('?groundgrass=1');
-});
+import * as grass from '../src/groundGrass.ts';
+import { place } from '../src/foliage.ts';
+import { MapStyler } from '../src/mapMeshes.ts';
+import { mergeGeometry, planLayers } from '../src/levelMerge.ts';
+import { buildPathMeshes, mergePathMeshes } from '../src/pathMeshes.ts';
 
 const ground = (theme: string): TerrainData => ({ ...newTerrain(60, 2.5, [0, 0], theme), foliage: [] });
 /** Gravel painted in a strip and a patch of it. */
@@ -32,49 +22,56 @@ function worn(theme: string): TerrainData {
 const trail = { id: 't', points: [[-25, 0, -8], [25, 0, 9]] as [number, number, number][], closed: false, uses: ['road' as const], width: 1.4, style: 'dirt' as const, lay: false };
 const doc = (t: TerrainData): MapDocument => ({ ...newMapDocument('Lawn'), terrain: t, paths: [trail] });
 
-const plants = (m: Mod, t: TerrainData) => [...m.foliage.place(t, [], 'seed')].flatMap(([key, by]) => [...by].flatMap(([model, list]) => Array.from({ length: list.length / 16 }, (_, i) => ({ kind: key.split(':')[0]!, model, at: list.slice(i * 16, i * 16 + 16) }))));
-const drawn = (m: Mod, t: TerrainData) => {
+const plants = (soft: boolean, t: TerrainData) => [...place(t, [], 'seed', [], undefined, undefined, [], soft)].flatMap(([key, by]) => [...by].flatMap(([model, list]) => Array.from({ length: list.length / 16 }, (_, i) => ({ kind: key.split(':')[0]!, model, at: list.slice(i * 16, i * 16 + 16) }))));
+const drawn = (soft: boolean, t: TerrainData) => {
   const scene = new Scene(new NullEngine());
-  const styler = new m.meshes.MapStyler(scene);
+  const styler = new MapStyler(scene);
+  styler.softLawn = soft;
   const d = doc(t);
   styler.buildTerrain(d, 'g');
-  const paths = m.paths.mergePathMeshes(m.paths.buildPathMeshes(scene, d, t, styler, 'path'));
+  const paths = mergePathMeshes(buildPathMeshes(scene, d, t, styler, 'path', undefined, undefined, undefined, soft));
   return { styler, paths, meshes: scene.meshes as Mesh[], scene };
 };
 const numbers = (x: Mesh) => ({ name: x.name, p: x.getVerticesData('position'), n: x.getVerticesData('normal'), uv: x.getVerticesData('uv'), c: x.getVerticesData('color'), i: x.getIndices(), a: x.alphaIndex, m: x.metadata });
 
-describe('the lawn trial', () => {
-  it('is off unless asked for, and then only on the lawn', () => {
-    expect(off.grass.groundGrassOn(ground('ground.lawn'))).toBe(false);
-    expect(on.grass.groundGrassOn(ground('ground.lawn'))).toBe(true);
-    expect(on.grass.groundGrassOn(ground('ground.meadow'))).toBe(false);
-    expect(on.grass.groundGrassOn(null)).toBe(false);
+const MAPS = new URL('../../../maps/', import.meta.url);
+
+describe("the campus's lawn", () => {
+  it("is the campus's alone, built in or published, and a copy's of it; the switch takes it off", () => {
+    const map = (id: string, parentId: string | null, theme = 'ground.lawn') => ({ metadata: { ...newMapDocument('x').metadata, id, parentId }, terrain: ground(theme) });
+    expect(grass.groundGrassFor(map('st_johns', null))).toBe(true);
+    expect(grass.groundGrassFor(map('map_abc', 'st_johns'))).toBe(true);
+    expect(grass.groundGrassFor(map('map_def', 'map_abc'))).toBe(false);
+    expect(grass.groundGrassFor(map('sandgate', null))).toBe(false);
+    expect(grass.groundGrassFor(map('st_johns', null, 'ground.meadow'))).toBe(false);
+    expect(grass.groundGrassFor({ ...map('st_johns', null), terrain: null })).toBe(false);
+    expect(grass.groundGrassFor(map('st_johns', null), false)).toBe(false);
   });
 
-  it('Low gets soft borders only on a lawn with little painted on it', () => {
+  it('the shipped campus is it, and Low draws its few borders soft; no other shipped map is', () => {
+    for (const f of readdirSync(MAPS).filter((n) => n.endsWith('.json'))) {
+      const doc = JSON.parse(readFileSync(new URL(f, MAPS), 'utf8')) as MapDocument;
+      expect(grass.groundGrassFor(doc), f).toBe(f === 'st_johns.json');
+      if (f !== 'st_johns.json') continue;
+      const r = loadMap(doc);
+      if (!r.ok) throw new Error('the campus does not load');
+      expect(grass.softOnLow(r.map.terrain!)).toBe(true);
+    }
+  });
+
+  it('Low draws soft borders only where little is painted', () => {
     const t = newTerrain(100, 2.5, [0, 0], 'ground.lawn');
-    const painted = (theme: string, share: number): TerrainData => {
-      const g = groundIndex({ ...t, groundTheme: theme }, 'core.pbr_gravel')!;
+    const painted = (share: number): TerrainData => {
+      const g = groundIndex(t, 'core.pbr_gravel')!;
       return { ...g.terrain, materials: g.terrain.materials.map((_, i, all) => (i < all.length * share ? g.value : 0)) };
     };
-    expect(on.grass.softOnLow(painted('ground.lawn', 0.05))).toBe(true);
-    expect(on.grass.softOnLow(painted('ground.lawn', 0.2))).toBe(false);
-    expect(on.grass.softOnLow(painted('ground.meadow', 0.05))).toBe(false);
-    expect(off.grass.softOnLow(painted('ground.lawn', 0.05))).toBe(false);
-    expect(on.grass.softOnLow(null)).toBe(false);
-  });
-
-  it('every other ground is drawn number for number as without it', () => {
-    const t = worn('ground.meadow');
-    expect(plants(on, t)).toEqual(plants(off, t));
-    const [a, b] = [drawn(off, t), drawn(on, t)];
-    expect(b.meshes.map(numbers)).toEqual(a.meshes.map(numbers));
-    expect(b.styler.mergeSources().every((s) => !s.shades)).toBe(true);
+    expect(grass.softOnLow(painted(0.05))).toBe(true);
+    expect(grass.softOnLow(painted(0.2))).toBe(false);
   });
 
   it('the same plants stand in the same places, the carpet shorter and narrower than the taller tufts', () => {
     const t = ground('ground.lawn');
-    const [a, b] = [plants(off, t), plants(on, t)];
+    const [a, b] = [plants(false, t), plants(true, t)];
     expect(b.length).toBe(a.length);
     const share = { grass: [0, 0], tall: [0, 0] } as Record<string, number[]>;
     a.forEach((p, i) => {
@@ -96,7 +93,7 @@ describe('the lawn trial', () => {
     let n = 0;
     for (let x = -80; x <= 80; x += 2.5) for (let z = -80; z <= 80; z += 2.5) {
       const c = [0, 0, 0];
-      on.grass.lawnColour(t, x, z, c);
+      grass.lawnColour(t, x, z, c);
       c.forEach((v, i) => {
         expect(v).toBeGreaterThan(0.55);
         expect(v).toBeLessThan(1.6);
@@ -106,13 +103,13 @@ describe('the lawn trial', () => {
     }
     for (const s of sum) expect(Math.abs(s / n - 1)).toBeLessThan(0.08);
     const edge = [0, 0, 0];
-    on.grass.lawnColour(t, -100, 30, edge);
+    grass.lawnColour(t, -100, 30, edge);
     expect(edge).toEqual([1, 1, 1]);
   });
 
   it('no more meshes, and no triangle out of its mesh; two paints still add up to one on their border', () => {
     const t = worn('ground.lawn');
-    const [a, b] = [drawn(off, t), drawn(on, t)];
+    const [a, b] = [drawn(false, t), drawn(true, t)];
     expect(b.meshes.map((m) => m.name)).toEqual(a.meshes.map((m) => m.name));
     for (const m of b.meshes) {
       const p = m.getVerticesData('position')!;
@@ -137,12 +134,12 @@ describe('the lawn trial', () => {
   });
 
   it("the merged ground carries the lawn's colour, marked as such, and every other surface what it had", () => {
-    const group = (m: Mod) => {
-      const sources = drawn(m, worn('ground.lawn')).styler.mergeSources();
-      const all = [...m.merge.mergeGeometry(m.merge.planLayers(sources).get(512)!, (x) => ({ positions: x.getVerticesData('position')!, normals: x.getVerticesData('normal')!, uvs: x.getVerticesData('uv')!, indices: x.getIndices()! })).values()];
+    const group = (soft: boolean) => {
+      const sources = drawn(soft, worn('ground.lawn')).styler.mergeSources();
+      const all = [...mergeGeometry(planLayers(sources).get(512)!, (x) => ({ positions: x.getVerticesData('position')!, normals: x.getVerticesData('normal')!, uvs: x.getVerticesData('uv')!, indices: x.getIndices()! })).values()];
       return { a: all.flatMap((c) => c.a), b: all.flatMap((c) => c.b), sources };
     };
-    const [was, now] = [group(off), group(on)];
+    const [was, now] = [group(false), group(true)];
     expect(now.a.length).toBe(was.a.length);
     let lawns = 0;
     let varied = 0;
@@ -160,7 +157,7 @@ describe('the lawn trial', () => {
   });
 
   it('a dirt trail is gone at its edge and whole in its middle, casts nothing, and lies under the marks', () => {
-    const [m] = drawn(on, ground('ground.lawn')).paths;
+    const [m] = drawn(true, ground('ground.lawn')).paths;
     const [c, uv] = [m!.getVerticesData('color')!, m!.getVerticesData('uv')!];
     const wide = Math.max(...Array.from(uv).filter((_, i) => i % 2 === 0));
     let middle = 0;
@@ -176,10 +173,10 @@ describe('the lawn trial', () => {
 
   it('trails merged into one mesh keep all that', () => {
     const scene = new Scene(new NullEngine());
-    const styler = new on.meshes.MapStyler(scene);
+    const styler = new MapStyler(scene);
     const t = ground('ground.lawn');
     const d = { ...doc(t), paths: [trail, { ...trail, id: 'u', points: [[-25, 0, 18], [25, 0, 20]] as [number, number, number][] }] };
-    const merged = on.paths.mergePathMeshes(on.paths.buildPathMeshes(scene, d, t, styler, 'path'), 30_000);
+    const merged = mergePathMeshes(buildPathMeshes(scene, d, t, styler, 'path', undefined, undefined, undefined, true), 30_000);
     expect(merged).toHaveLength(1);
     expect(merged[0]!.metadata).toMatchObject({ castsNoShadow: true });
     expect(merged[0]!.hasVertexAlpha).toBe(true);

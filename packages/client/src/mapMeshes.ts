@@ -9,7 +9,7 @@ import type { Material } from '@babylonjs/core/Materials/material';
 import type { Observer } from '@babylonjs/core/Misc/observable';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
-import { LAWN, LAWN_SCALE, groundGrassOn, lawnAt, lawnColour, ragged } from './groundGrass.ts';
+import { LAWN, LAWN_SCALE, lawnAt, lawnColour, ragged } from './groundGrass.ts';
 import { TERRAIN_MATERIALS, TERRAIN_SURFACES, cellGround, groundStyle, cutGroundPolygon, mapGroundBores, type GroundCut, type P3, axisFaces, boxQuat, quatRotate, coreMaterials, coreThemes, vertexY, yawXZ, resolveSurface, styleKey, type MapDocument, type MaterialDefinition, type ResolvedStyle, type RenderFace, type TilePlacement, type WorldBox, visibleFaces, facesFromHanded, LEVEL_DEPTH_BIAS } from '@tiletrigger/shared';
 import { materialPixels, patternSize } from './materials/patterns.ts';
 import { versioned } from './assetUrl.ts';
@@ -695,7 +695,7 @@ export class MapStyler {
       const normals = new Float32Array(n * 12);
       const uvs = new Float32Array(n * 8);
       const indices = new Uint32Array(n * 6);
-      const lawn = def.id === LAWN && groundGrassOn(t);
+      const lawn = def.id === LAWN && this.softLawn;
       const inv = 1 / (lawn ? LAWN_SCALE : def.scale);
       let k = 0;
       // The pieces left of cut cells: vertices of their own, after the whole cells' (kept for MapMaker: a mesh of their
@@ -1024,6 +1024,8 @@ export class MapStyler {
    * sets it off on Low graphics. Drawing only; the cells' materials (footsteps, bullets, the plan) are as painted.
    */
   terrainBlend = true;
+  /** The lawn varied, its painted borders ragged (groundGrass.ts): the game sets it on the campus. */
+  softLawn = false;
 
   /**
    * Soft paint borders: over each cell, every other material painted on a neighbouring cell is drawn again, fading
@@ -1071,7 +1073,7 @@ export class MapStyler {
       }
     }
     // Each border cell is cut into BLEND_CUTS × BLEND_CUTS, so the fade can end inside it (below).
-    const soft = groundGrassOn(t);
+    const soft = this.softLawn;
     const base = soft ? groundDraw(LAWN).key : -1;
     const corner = [0, 0, 0, 0].map(() => ({ at: [0, 0] as [number, number], by: [1, 1, 1] }));
     const N = BLEND_CUTS;

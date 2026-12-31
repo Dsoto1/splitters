@@ -14,7 +14,7 @@ import type { FloorsOverWalks } from './underFloors.ts';
 import { LIGHT_TRIANGLES_LOW, isLight, squaresOf } from './lightSquares.ts';
 import { tellCopies } from './game/sideCopies.ts';
 import { perfOn } from './game/perfSwitches.ts';
-import { TRAIL_COLUMN, groundGrassOn, trailCover } from './groundGrass.ts';
+import { TRAIL_COLUMN, trailCover } from './groundGrass.ts';
 
 /** Height of a path's surface at (x, z): on the ground wherever there is ground (a path drapes over it), the curve's own height elsewhere. */
 export function pathSurfaceY(terrain: TerrainData | null, curveY: number, x: number, z: number): number {
@@ -121,9 +121,9 @@ export function redrawPathMeshes(scene: Scene, doc: MapDocument, terrain: Terrai
 /**
  * The drawn paths' ribbons (and an asphalt road's paint lines), one mesh each; `only`: just these paths' (by id);
  * `floors` (the game; MapMaker draws them whole): what they run in under, where they end; `was`: ribbons drawn before,
- * whose materials these go in too.
+ * whose materials these go in too; `softTrails` (the game, on the campus): dirt trails' edges fade into the grass (groundGrass.ts).
  */
-export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: TerrainData | null, styler: MapStyler, name = 'path', only?: ReadonlySet<string>, floors?: FloorsOverWalks, was: readonly Mesh[] = []): Mesh[] {
+export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: TerrainData | null, styler: MapStyler, name = 'path', only?: ReadonlySet<string>, floors?: FloorsOverWalks, was: readonly Mesh[] = [], softTrails = false): Mesh[] {
   const out: Mesh[] = [];
   const mats = new Map(was.map((m) => [laid.get(m)!.mat.name, laid.get(m)!.mat]));
   const race = racePath(doc);
@@ -148,7 +148,7 @@ export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: Terrain
     const half = p.width / 2;
     // Columns about a metre apart, so the ribbon follows the ground's bumps across it.
     // (A dirt trail on a lawn has them closer: its edges fade into the grass, trailFades.)
-    const soft = p.style === 'dirt' && groundGrassOn(terrain);
+    const soft = softTrails && !!terrain && p.style === 'dirt';
     const cols = soft ? Math.max(6, Math.ceil(p.width / TRAIL_COLUMN)) : Math.max(2, Math.ceil(p.width));
     const scale = pavingRepeat(look.surface, look);
     const lift = level.lift;

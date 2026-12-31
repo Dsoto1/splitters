@@ -14,7 +14,7 @@ import type { ModelLibrary } from './content/models.ts';
 import { loadGraphicsQuality } from './game/graphicsSettings.ts';
 import { envMaterialsFor, ENV_FADE_KIND, FADE, fadeKeep } from './environment/envMaterials.ts';
 import { perfOn } from './game/perfSwitches.ts';
-import { CARPET, TALLER, groundGrassOn } from './groundGrass.ts';
+import { CARPET, TALLER } from './groundGrass.ts';
 import { loadEnvModel, partMesh } from './environment/envModels.ts';
 
 /** The generated grass clump, one in six the dry variant. */
@@ -163,6 +163,8 @@ export class FoliageVisuals {
    * sooner, never pop.
    */
   private reach = 1;
+  /** The carpet's tufts shorter and narrower than the taller ones (groundGrass.ts): set before `grow`, on the campus. */
+  softLawn = false;
   /** The reach changed: count every chunk again at the next update, whether or not a camera moved. */
   private refresh = false;
   /** Where the camera was at the last update (chunks are only looked at again after it moves a metre). */
@@ -194,7 +196,7 @@ export class FoliageVisuals {
     const prev = this.placed;
     const changed = prev ? changedPlants(prev, t, boxes, seed, water, paths) : null;
     const marks = new Map<number, number>();
-    const placements = place(t, boxes, seed, water, changed && prev ? { dirty: changed.chunks, cells: changed.cells, prev: prev.out, marks: prev.marks } : undefined, marks, paths);
+    const placements = place(t, boxes, seed, water, changed && prev ? { dirty: changed.chunks, cells: changed.cells, prev: prev.out, marks: prev.marks } : undefined, marks, paths, this.softLawn);
     this.placed = { t, boxes, seed, water: waterKey(water), paths: pathsKey(paths), cuts: terrainCuts(t), out: placements, marks };
     const models = [...new Set([...placements.values()].flatMap((byModel) => [...byModel.keys()]))];
     const geometry = new Map<string, Mesh[]>();
@@ -517,6 +519,7 @@ export function place(
   reuse?: { dirty: ReadonlySet<string>; prev: ReadonlyMap<string, ReadonlyMap<string, number[]>>; marks?: ReadonlyMap<number, number>; cells?: Uint8Array },
   marksOut?: Map<number, number>,
   paths: readonly MapPath[] = [],
+  lawn = false,
 ): Map<string, Map<string, number[]>> {
   const out = new Map<string, Map<string, number[]>>();
   const random = stream(seed);
@@ -578,7 +581,6 @@ export function place(
   // Amounts are per cell: a grid finer than 2 m (map format v32, Change grid) grows in proportion to its cells' area,
   // as many plants to the square metre as a 2.5 m grid (terrain.ts plantShare; coarser grids grow as they always have).
   const share = plantShare(t.spacing);
-  const lawn = groundGrassOn(t);
   for (let i = 0; i < t.materials.length; i++) {
     const c = i % w;
     const r = Math.floor(i / w);

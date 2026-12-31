@@ -1,42 +1,35 @@
-import { cellGround, groundBase, type TerrainData } from '@tiletrigger/shared';
+import { cellGround, groundBase, type MapDocument, type TerrainData } from '@tiletrigger/shared';
+import { perfOn } from './game/perfSwitches.ts';
 
 /**
- * GROUND-GRASS: a mown lawn that doesn't look laid out by the metre. A trial, off unless the address says `?groundgrass=1`
- * (docs/verify/2026-12-31-ground-grass), and only on ground whose Ground theme is the lawn (St. Jasper's).
+ * GROUND-GRASS (owner, 2026-12-31): St. Jasper's lawns don't look laid out by the metre (docs/verify/2026-12-31-ground-grass;
+ * `?perfoff=groundgrass`: as before). In matches on the campus alone (`groundGrassFor`); MapMaker shows the plain lawn.
  *
- * What it changes is worked out once, as the ground is built: nothing is added to a picture, no draw and no texture. (The lawn's own
- * colour goes on by a line in the merged ground's shader, levelMerge.ts `lawn`: on this ground alone.)
+ * What it changes is worked out once, as the ground is built: nothing is added to a picture but the soft borders on Low
+ * (`softOnLow`). (The lawn's own colour goes on by a line in the merged ground's shader, levelMerge.ts `lawn`: on this ground alone.)
  * - the lawn's own colour goes a little lighter, darker, drier over 10 to 30 m, by its corners (the merged ground carries a
- *   tint a corner already), and its picture is laid a little out of line, so its rows don't show;
+ *   tint a corner already), and its picture is a little finer and laid a little out of line, so its rows don't show;
  * - the carpet's tufts stand shorter and narrower than the taller ones among them (foliage.ts), the same ones in the same places;
  * - a painted border and a dirt trail's edge are ragged and fade, where they were ruled lines.
  */
 export const LAWN = 'core.mown_lawn';
 
-let asked: boolean | null = null;
-export function groundGrassAsked(): boolean {
-  if (asked === null) {
-    try {
-      asked = new URLSearchParams(location.search).get('groundgrass') === '1';
-    } catch {
-      asked = false;
-    }
-  }
-  return asked;
-}
+/** St. Jasper's: the map's id, which a version of it published from MapMaker keeps (shared map/slot.ts). */
+export const CAMPUS = 'st_johns';
+/** Whether a map is the campus: itself, built in or published, or a copy made of it in MapMaker (its `parentId`; a copy of a copy names that one and isn't). */
+export const isCampus = (m: Pick<MapDocument['metadata'], 'id' | 'parentId'>): boolean => m.id === CAMPUS || m.parentId === CAMPUS;
 
-/** Whether this ground is drawn so. */
-export const groundGrassOn = (t: Pick<TerrainData, 'groundTheme'> | null | undefined, on = groundGrassAsked()): boolean => !!t && on && groundBase(t) === LAWN;
+/** Whether a match draws this map's ground so. */
+export const groundGrassFor = (doc: Pick<MapDocument, 'metadata' | 'terrain'>, on = perfOn('groundgrass')): boolean =>
+  on && !!doc.terrain && isCampus(doc.metadata) && groundBase(doc.terrain) === LAWN;
 
 /** The most of a map's ground (a share of its cells, as played: its paths laid in) that may be painted for Low to draw soft borders. */
 export const SPARSE_PAINT = 0.08;
 /**
- * Whether Low draws this ground's painted borders soft, as Medium and High do: each cell on a border is drawn once more, so
- * only where few are painted. (Of the shipped maps St. Jasper's 5.5 %; under it too, were they lawns: Dustwater, Runway Nine
- * and the coverage map.)
+ * Whether Low draws this lawn's painted borders soft, as Medium and High do: each cell on a border is drawn once more, so
+ * only where few are painted (the campus: 5.5 % of its cells).
  */
-export function softOnLow(t: TerrainData | null | undefined, on = groundGrassAsked()): boolean {
-  if (!t || !groundGrassOn(t, on)) return false;
+export function softOnLow(t: TerrainData): boolean {
   const base = groundBase(t);
   let painted = 0;
   for (let i = 0; i < t.materials.length; i++) if (cellGround(t, i) !== base) painted++;
