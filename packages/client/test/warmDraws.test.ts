@@ -1,3 +1,4 @@
+import { ScopeGlints } from '../src/game/scopeGlint.ts';
 import { afterEach, describe, expect, it } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
@@ -331,6 +332,27 @@ describe('the warm-up draws of a fight\'s pieces', () => {
     const root = createPickupVisual(s, never, 'core.weapon_sniper', 'drop_1', true, true);
     const [ring] = root.getChildMeshes() as InstancedMesh[];
     expect(ring!.sourceMesh).toBe(src);
+    expect([s.meshes.length, s.materials.length]).toEqual([made[0]! + 1, made[1]]);
+  });
+
+  it("a sniper's glint: a speck at no level on the stage, gone at the end; the first glint in play wears the same material and makes no other", () => {
+    const s = scene();
+    const stage = new TransformNode('stage', s);
+    const glints = new ScopeGlints(s);
+    const end = glints.warmDraw(stage);
+    const [warm] = stage.getChildMeshes() as Mesh[];
+    expect(warm!.alwaysSelectAsActiveMesh).toBe(true);
+    warm!.computeWorldMatrix(true);
+    expect(Math.max(...warm!.getBoundingInfo().boundingBox.extendSizeWorld.asArray())).toBeLessThan(0.01);
+    expect(glints.shown).toEqual({ count: 0, level: 0 });
+    const mat = warm!.material;
+    end();
+    expect(stage.getChildMeshes()).toEqual([]);
+    const made = [s.meshes.length, s.materials.length];
+    // A scope 30 m off, straight at your eye.
+    glints.update(1, { x: 0, y: 1.6, z: 0 }, 1, [{ slot: 3, eye: { x: 0, y: 1.6, z: 30 }, yaw: Math.PI, pitch: 0 }]);
+    expect(glints.shown.count).toBe(1);
+    expect(s.getMeshByName('scopeGlint_3')!.material).toBe(mat);
     expect([s.meshes.length, s.materials.length]).toEqual([made[0]! + 1, made[1]]);
   });
 
