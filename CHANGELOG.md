@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Zombies: when a wave is beaten, everyone still standing gets full health, ammo and grenades back.
+- Zombies: a wave no longer hangs when its last zombie is stuck close by where nobody can see it.
 - The Gun Buggy, Supply Buggy, Armored Rover and Troop Truck no longer jolt over kerbs, steps and landings: long springs carry the body, and the wheels rise and fall with the ground. They drive as before.
 - MapMaker: a building's Dome roof is round, of tilted panels; before, it was a heap of stepped stars. Domes you saved stay as they are until you next edit their building.
 - St. Jasper's: fourteen blocks no longer draw an end nobody sees in the joint to their neighbour.
