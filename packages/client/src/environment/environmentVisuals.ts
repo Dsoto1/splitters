@@ -369,7 +369,8 @@ export class EnvironmentVisuals {
     if (!p) {
       p = loadEnvModel(this.scene, file).then(
         (read) => {
-          const m = farTreesOn(this.scene) ? useFarViews(this.scene, file, read) : read;
+          const far = farTreesOn(this.scene, this.tier === ENV_TIERS.low);
+          const m = far ? useFarViews(this.scene, file, read, far) : read;
           // Not the build counter: setPlacements moves it too, and a newer build waits on this same load.
           if (this.disposed) {
             m.dispose();

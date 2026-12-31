@@ -14,14 +14,14 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import sharp from 'sharp';
 import { fileURLToPath } from 'node:url';
 import { check, shape, sq, tsInline } from './weapons.mjs';
-import { formatLock } from './lockfile.mjs';
+import { formatLock, readLock } from './lockfile.mjs';
 import { surfaceTypeIds } from './surface-types.mjs';
 import { barkTextures, leafAtlas, png, rockTextures } from './env/textures.mjs';
 import { writeModel } from './env/mesh.mjs';
-import { crossedImpostor, viewAtlas } from './env/impostor.mjs';
+import { crossedImpostor } from './env/impostor.mjs';
+import { farKeys, packFar, viewAtlas } from './env/farViews.mjs';
 import { broadleafMesh, broadleafShapes, broadleafSkeleton } from './env/tree.mjs';
 import { coniferMesh, coniferShapes, coniferSkeleton } from './env/conifer.mjs';
 import { eelgrassMesh, fernMesh, flowerMesh, grassMesh, leafPlantMesh, rosetteMesh, shrubMesh, shrubSkeleton } from './env/plants.mjs';
@@ -41,7 +41,7 @@ const SHARED = 'packages/shared/src/content/environment.generated.ts';
 const CLIENT = 'packages/client/src/content/environment.generated.ts';
 
 /** The far trees' views: a view's side and the empty rim round it (px), how many round the tree, and how far up from level each row looks (degrees). */
-const VIEWS = { cell: 128, rim: 3, yaws: 8, pitches: [0, 30, 65] };
+const VIEWS = { cell: 192, rim: 4, yaws: 8, pitches: [0, 30, 65] };
 
 export const CATEGORIES = ['tree', 'plant', 'groundcover', 'rock', 'boulder', 'cliff', 'deadwood'];
 const KINDS = { broadleaf: 'tree', conifer: 'tree', palm: 'tree', banana: 'tree', cactus: 'tree', shrub: 'plant', hedge: 'plant', grass: 'groundcover', flower: 'groundcover', fern: 'groundcover', eelgrass: 'groundcover', rosette: 'groundcover', leafplant: 'plant', pebbles: 'rock', boulder: 'boulder', slab: 'boulder', outcrop: 'boulder', cliff: 'cliff', log: 'deadwood' };
@@ -109,8 +109,8 @@ export function validate(content, root = ROOT) {
   return { problems, species };
 }
 
-/** Build every output in memory: { files: Map(path → Buffer), lock, shared, client, report }. */
-export async function build(content, species) {
+/** Build every output in memory (`bake` false: far trees' pictures that would have to be made anew are an error instead): { files: Map(path → Buffer), lock, shared, client, report }. */
+export async function build(content, species, { bake = true } = {}) {
   const m = content.manifest;
   const files = new Map();
   const lockFiles = [];
@@ -131,6 +131,8 @@ export async function build(content, species) {
     'env.grass': { doubleSided: true, roughness: 0.85 },
   };
   const far = [];
+  const shapesMade = new Map();
+  const locked = new Map(readLock(join(ROOT, LOCK)).files.map((f) => [f.file, f]));
   const sharedSpecies = [];
   const clientSpecies = [];
   for (const s of species) {
@@ -242,15 +244,32 @@ export async function build(content, species) {
         // The trial of far trees seen from many sides (`?fartrees=1`): pictures of their own, of the level they take over from.
         if (s.impostor.views) {
           const last = levels[levels.length - 1].parts.map(({ material, mesh }) => ({ mesh, texture: material === 'env.leaf' ? atlas.raw : bark.raw, alphaTest: material === 'env.leaf' }));
-          const views = viewAtlas(last, { ...VIEWS });
-          const base = `env/far.${family}.${name}.${v.name}`;
-          const pack = (pic, channels, opts) => sharp(pic.data, { raw: { width: pic.width, height: pic.height, channels } }).webp({ effort: 6, ...opts }).toBuffer();
-          const made = { [`${base}.webp`]: await pack(views.colour, 4, { quality: 80, alphaQuality: 90 }), [`${base}_n.webp`]: await pack(views.normal, 3, { quality: 80 }) };
-          for (const [path, buf] of Object.entries(made)) {
+          const keys = farKeys(last, VIEWS);
+          const colour = `env/far.${family}.${name}.${v.name}.ktx2`;
+          // One picture of the directions for every look of a shape.
+          const normal = shapesMade.get(keys.shape) ?? `env/far.${family}.${name}.${v.name}_n.ktx2`;
+          const had = (path, key) => {
+            const e = locked.get(path);
+            if (e?.made !== key || !existsSync(join(ROOT, OUT, '..', path))) return null;
+            const buf = readFileSync(join(ROOT, OUT, '..', path));
+            return sha(buf) === e.sha256 ? { buf, box: e.box } : null;
+          };
+          let views = null;
+          const make = async (path, key, kind) => {
+            const old = had(path, key);
+            if (old) return old;
+            if (!bake) throw new Error(`${path}: made from something older (run node tools/content/environment.mjs)`);
+            views ??= viewAtlas(last, VIEWS);
+            return { buf: await packFar(views[kind], kind), box: views.box };
+          };
+          const pics = [[colour, await make(colour, keys.look, 'colour'), keys.look]];
+          if (!shapesMade.has(keys.shape)) pics.push([normal, await make(normal, keys.shape, 'normal'), keys.shape]);
+          shapesMade.set(keys.shape, normal);
+          for (const [path, { buf, box }, made] of pics) {
             files.set(path, buf);
-            lockFiles.push({ file: path, sha256: sha(buf), bytes: buf.length, source: m.pack.id, src: `${s.id}#${v.name}`, generatorVersion: m.generatorVersion, assetVersion: s.assetVersion });
+            lockFiles.push({ file: path, sha256: sha(buf), bytes: buf.length, source: m.pack.id, src: `${s.id}#${v.name}`, generatorVersion: m.generatorVersion, assetVersion: s.assetVersion, made, box });
           }
-          far.push({ file: `env/${family}.${name}.${v.name}.glb`, colour: `${base}.webp`, normal: `${base}_n.webp`, ...views.box });
+          far.push({ file: `env/${family}.${name}.${v.name}.glb`, colour, normal, ...pics[0][1].box });
         }
         materials[`env.impostor.${family}.${name}.${v.name}`] = { alpha: 'MASK', cutoff: 0.5, doubleSided: true, roughness: 1, texture: png(imp.picture.data, imp.picture.width, imp.picture.height) };
         levels.push({ distance: s.impostor.distance, billboard: true, parts: [{ material: `env.impostor.${family}.${name}.${v.name}`, mesh: imp.mesh }] });
@@ -363,7 +382,7 @@ async function main() {
     console.error(`environment: ${problems.length} problem(s)\n  ${problems.join('\n  ')}`);
     process.exit(1);
   }
-  const out = await build(content, species);
+  const out = await build(content, species, { bake: !checkOnly });
   const bad = budgetProblems(content, out);
   const stale = [];
   const disk = (rel) => (existsSync(join(ROOT, rel)) ? readFileSync(join(ROOT, rel)) : null);

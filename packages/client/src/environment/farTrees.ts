@@ -11,6 +11,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { RegisterClass } from '@babylonjs/core/Misc/typeStore';
+import '../content/gltf.ts';
 import { versioned } from '../assetUrl.ts';
 import { ENV_FAR, ENV_FAR_VIEWS } from '../content/environment.generated.ts';
 import type { EnvModel, EnvPart } from './envModels.ts';
@@ -21,34 +22,41 @@ import type { EnvModel, EnvPart } from './envModels.ts';
  * A far tree is two crossed cards, each a picture taken from one side with the light painted in. Here it is one card turned to
  * the eye, showing pictures of the tree taken from where the eye stands: 8 round it at three heights
  * (tools/content/env/impostor.mjs viewAtlas). Between two views it shows both, each as much as the eye is near it, so nothing
- * jumps as one walks by: what is shown follows from where the eye stands and from nothing else (no clock, no noise). The
+ * jumps as one walks by (near a view, a quarter of the way to the next, it is that one alone: fewer pictures to read): what is shown follows from where the eye stands and from nothing else (no clock, no noise). The
  * pictures hold the tree's own colours and the way its surface faces, so the sun, dusk and lamps light it as the near model.
  *
  * WebGL2 only: on WebGPU the crossed cards stay.
  */
-export function farTreesOn(scene: Scene): boolean {
-  if ((scene.getEngine() as { isWebGPU?: boolean }).isWebGPU) return false;
+export function farTreesOn(scene: Scene, low: boolean): FarKind | null {
+  if ((scene.getEngine() as { isWebGPU?: boolean }).isWebGPU) return null;
   try {
-    return new URLSearchParams(location.search).get('fartrees') === '1';
+    const ask = new URLSearchParams(location.search).get('fartrees');
+    return ask === 'full' || ask === 'light' ? ask : ask === '1' ? (low ? 'light' : 'full') : null;
   } catch {
-    return false;
+    return null;
   }
 }
+/** `light` (Low's own): no pictures of the directions; the tree is lit as a round crown. (`?fartrees=full` and `=light` ask for one outright, to compare.) */
+export type FarKind = 'full' | 'light';
 
 type FarLook = (typeof ENV_FAR)[number];
 const PREFIX = 'env.impostor.far.';
-const normals = new WeakMap<BaseTexture, { look: FarLook; normal: Texture }>();
+const normals = new WeakMap<BaseTexture, { look: FarLook; normal: Texture | null }>();
+
+/** How far from a view toward the next one it is still shown alone (a share of the way). */
+const ALONE = 0.25;
+const between = (x: number) => Math.min(1, Math.max(0, (x - ALONE) / (1 - 2 * ALONE)));
 
 /** The views (yaw to either side of the eye's, the row under and over it) and how much of each: exported for tests. */
 export function farViews(yaw: number, pitch: number): { yaw: number; row: number; share: number }[] {
   const { yaws, pitches } = ENV_FAR_VIEWS;
   const turn = (((yaw / (2 * Math.PI)) * yaws) % yaws + yaws) % yaws;
   const a = Math.floor(turn);
-  const u = turn - a;
+  const u = between(turn - a);
   const deg = Math.min(pitches[pitches.length - 1]!, Math.max(pitches[0]!, (pitch * 180) / Math.PI));
   let row = 0;
   while (row < pitches.length - 2 && deg >= pitches[row + 1]!) row++;
-  const v = (deg - pitches[row]!) / (pitches[row + 1]! - pitches[row]!);
+  const v = between((deg - pitches[row]!) / (pitches[row + 1]! - pitches[row]!));
   const b = (a + 1) % yaws;
   return u + v < 1
     ? [{ yaw: a % yaws, row, share: 1 - u - v }, { yaw: b, row, share: u }, { yaw: a % yaws, row: row + 1, share: v }]
@@ -56,19 +64,19 @@ export function farViews(yaw: number, pitch: number): { yaw: number; row: number
 }
 
 /** Put a model's far cards away for one card with pictures from every side, where its look has them. */
-export function useFarViews(scene: Scene, file: string, model: EnvModel): EnvModel {
+export function useFarViews(scene: Scene, file: string, model: EnvModel, kind: FarKind): EnvModel {
   const look = ENV_FAR.find((f) => f.file === file);
   const last = model.levels.length - 1;
   const level = model.levels[last];
   if (!look || !level?.crossed) return model;
   const load = (url: string) => {
-    const t = new Texture(versioned(`${import.meta.env.BASE_URL}${url}`), scene, false, false);
+    const t = new Texture(versioned(`${import.meta.env.BASE_URL}${url}`), scene, { noMipmap: false, invertY: false, forcedExtension: '.ktx2' });
     t.wrapU = t.wrapV = Texture.CLAMP_ADDRESSMODE;
     return t;
   };
   const colour = load(look.colour);
-  const normal = load(look.normal);
-  normal.gammaSpace = false;
+  const normal = kind === 'full' ? load(look.normal) : null;
+  if (normal) normal.gammaSpace = false;
   normals.set(colour, { look, normal });
   // The card as it lies in the file: slantwise through the tree, so its box holds the card however it is turned. The shader
   // stands it up; what draws it without the shader (the light shafts) sees the first view on it.
@@ -88,7 +96,7 @@ export function useFarViews(scene: Scene, file: string, model: EnvModel): EnvMod
     ...model,
     dispose() {
       colour.dispose();
-      normal.dispose();
+      normal?.dispose();
       model.dispose();
     },
   };
@@ -113,7 +121,7 @@ class EnvFarViewsPlugin extends MaterialPluginBase {
     private readonly normal: Texture | null = null,
   ) {
     // (Before the wind, 200, which then moves the card as it stands.)
-    super(material, 'EnvFarViews', 100, { ENVFARVIEWS: false });
+    super(material, 'EnvFarViews', 100, { ENVFARVIEWS: false, ENVFARLIGHT: false });
     this._enable(true);
   }
 
@@ -131,10 +139,11 @@ class EnvFarViewsPlugin extends MaterialPluginBase {
 
   override prepareDefines(defines: MaterialDefines): void {
     defines['ENVFARVIEWS'] = true;
+    defines['ENVFARLIGHT'] = !this.normal;
   }
 
   override getSamplers(samplers: string[]): void {
-    samplers.push('envFarNormalSampler');
+    if (this.normal) samplers.push('envFarNormalSampler');
   }
 
   override getActiveTextures(activeTextures: BaseTexture[]): void {
@@ -156,7 +165,7 @@ class EnvFarViewsPlugin extends MaterialPluginBase {
 
   override getCustomCode(shaderType: string): Nullable<{ [pointName: string]: string }> {
     const { yaws, pitches, cell: side, rim } = ENV_FAR_VIEWS;
-    const varyings = 'varying vec3 vFarAt;\nvarying vec4 vFarView;\nvarying vec4 vFarShare;\nvarying vec2 vFarTurn;\n';
+    const varyings = 'varying vec3 vFarAt;\nvarying vec4 vFarView;\nvarying vec4 vFarShare;\nvarying vec2 vFarTurn;\n#ifdef ENVFARLIGHT\nvarying vec3 vFarRound;\n#endif\n';
     if (shaderType === 'vertex') {
       return {
         CUSTOM_VERTEX_DEFINITIONS: varyings,
@@ -191,12 +200,16 @@ class EnvFarViewsPlugin extends MaterialPluginBase {
   float farTurn = mod(farYaw * ${f(yaws / (2 * Math.PI))}, ${f(yaws)});
   float farA = min(floor(farTurn), ${f(yaws - 1)});
   float farB = mod(farA + 1.0, ${f(yaws)});
-  float farU = farTurn - farA;
-  float farV = clamp((farPitch - farRows.x) / (farRows.y - farRows.x), 0.0, 1.0);
+  float farU = clamp((farTurn - farA - ${f(ALONE)}) / ${f(1 - 2 * ALONE)}, 0.0, 1.0);
+  float farV = clamp(((farPitch - farRows.x) / (farRows.y - farRows.x) - ${f(ALONE)}) / ${f(1 - 2 * ALONE)}, 0.0, 1.0);
   bool farLow = farU + farV < 1.0;
   vFarView = vec4(farA, farB, farRow, farLow ? 0.0 : 1.0);
   vFarShare = vec4(farLow ? vec3(1.0 - farU - farV, farU, farV) : vec3(farU + farV - 1.0, 1.0 - farU, 1.0 - farV), 0.0);
   vFarTurn = farX;
+#ifdef ENVFARLIGHT
+  // A round crown: up, toward the eye, and out to the card's corners.
+  vFarRound = vec3(farTo.x, 0.0, farTo.y) * 0.55 + farRight * farCorner.x * 0.8 + vec3(0.0, 0.3 + 0.6 * farCorner.y, 0.0);
+#endif
 }
 `,
       };
@@ -204,18 +217,22 @@ class EnvFarViewsPlugin extends MaterialPluginBase {
     if (shaderType !== 'fragment') return null;
     const cell = `vec2(${f(1 / yaws)}, ${f(1 / pitches.length)})`;
     return {
-      CUSTOM_FRAGMENT_DEFINITIONS: `${varyings}uniform sampler2D envFarNormalSampler;
+      CUSTOM_FRAGMENT_DEFINITIONS: `${varyings}#ifndef ENVFARLIGHT
+uniform sampler2D envFarNormalSampler;
+#endif
 vec3 farFacing;
 // One view: the tree as seen from there (its colour times how much of the pixel it fills), added to the others by its share.
 void farView(sampler2D pic, float yaw, float row, float high, float share, inout vec4 sum) {
-  if (share < 0.004) return;
+  if (share <= 0.0) return;
   vec2 at = vec2(vFarAt.x, high > 0.5 ? vFarAt.z : vFarAt.y);
   vec2 dx = dFdx(at) * ${cell};
   vec2 dy = dFdy(at) * ${cell};
   vec2 uv = (vec2(floor(yaw + 0.5), floor(row + 0.5) + high) + clamp(at, 0.008, 0.992)) * ${cell};
   vec4 c = textureGrad(pic, uv, dx, dy);
   sum += vec4(c.rgb * c.rgb * c.a, c.a) * share;
+#ifndef ENVFARLIGHT
   farFacing += (textureGrad(envFarNormalSampler, uv, dx, dy).xyz * 2.0 - 1.0) * (c.a * share);
+#endif
 }
 vec4 farTree(sampler2D pic) {
   vec4 sum = vec4(0.0);
@@ -230,16 +247,25 @@ vec4 farTree(sampler2D pic) {
     farView(pic, vFarView.x, vFarView.z, 1.0, s.y, sum);
     farView(pic, vFarView.y, vFarView.z, 0.0, s.z, sum);
   }
-  return vec4(sqrt(sum.rgb / max(sum.a, 0.001)), sum.a);
+  vec3 colour = sqrt(sum.rgb / max(sum.a, 0.001));
+  // Halfway between views, what only one of them has would go all at once: here each part of the tree has its own moment, by a
+  // smooth field that lies on the tree (not on the screen: it holds still when the eye shakes). None where one view is shown alone.
+  float mixed = 1.0 - max(s.x, max(s.y, s.z));
+  float part = 0.5 * sin(vFarAt.x * 13.0 + 1.0) * sin(vFarAt.y * 17.0 + 2.0);
+  return vec4(colour, sum.a + part * 1.6 * mixed);
 }
 `,
       '!vec4 albedoTexture=TEXRD\\(albedoSampler,vAlbedoUV\\+uvOffset\\);': 'vec4 albedoTexture=farTree(albedoSampler);',
       // The way the tree faces there, turned as the tree is.
       CUSTOM_FRAGMENT_UPDATE_ALPHA: `
+#ifdef ENVFARLIGHT
+normalW = normalize(vFarRound);
+#else
 {
   vec3 farN = normalize(farFacing);
   normalW = normalize(vec3(farN.x * vFarTurn.x - farN.z * vFarTurn.y, farN.y, farN.x * vFarTurn.y + farN.z * vFarTurn.x));
 }
+#endif
 `,
     };
   }
