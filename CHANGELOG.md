@@ -10,6 +10,10 @@ made only on a commit that passed CI on a check branch.
 - Oak double doors on every map: no more light dots along the top of the leaves, where one could see through the joints. St. Jasper's: the great chapel's rear arch has no lit notches between its stones.
 - St. Jasper's Military Academy: a wall lamp by the red chapel's front door and one by its north east door, lit from dusk to dawn.
 - St. Jasper's Military Academy: the last seven doors of the older oak kind are the oak double doors of the other halls; the paving before Aldergrove Hall is whole again, and doorsteps join four doors to their paths.
+- Phones and tablets: in Classes the Mechanic, Medic and Shade always have a button for their Sentry, Overcharge or Cloak, with its recharge on it, and the class screen's cards can be tapped.
+- Phones and tablets: in Roulette, Reroll can be tapped, and when you are down the damage list, your next character, Reroll and the watch buttons no longer cover one another; the streak pick has the screen to itself.
+- Parachute and gliding lines no longer start with the Use key, which has nothing to do with them.
+- The minimap and the M map show buildings that stand on a hill, as they do on flat ground: 17 maps gain houses, walls and floors that were missing (Iron Coast, Shingle Point, Sunken Kingdom, the red chapel of St. Jasper's).
 - St. Jasper's Military Academy: no more thin bright lines on Aldergrove Hall's round turret.
 - St. Jasper's Military Academy: DeVarne Hall's basement has a plaster ceiling instead of one that looked black.
 - Matches with bots on maps with many doors and windows, such as St. Jasper's, take about a tenth less computing.
@@ -20,6 +24,10 @@ made only on a commit that passed CI on a check branch.
 - Armory: closing the Gunsmith returns to its button (or to the gun shown, not the first in the list), and on a phone its way back and the short section names are wide enough for a finger.
 - Back from your Profile returns to the page you opened it from, and on a touch screen the signs that turn a character or a weapon are easier to hit.
 - Home by controller: the Privacy link can be reached, and Back from Options or your Profile returns to the button that opened it.
+- Fixed: when the host leaves and you are waiting for a character a bot plays, neither of you changes body any more; it is yours once the bot has been down.
+- Fixed: if your link drops and you pick another character before you come back, you play it from your next life (once nobody else has it). Until now you kept the old one for the rest of the match.
+- Fixed: when you join while somebody plays your character, the health panel shows the character you play until yours is free, not the one you picked.
+- Fixed: after the host leaves and a friend carries the match on, bots have their own character's size, speed and health again. Some had another's for the rest of the match.
 - St. Jasper's Military Academy: open doors no longer end in a wall, a pew or a bookcase, and nobody gets stuck behind the basin in the gym's washroom.
 - St. Jasper's Military Academy: DeVarne Hall's four empty offices are furnished and can be entered: two clerks' desks, a store clerk, the dean and a counsellor. Their doors are shut at the start; open them by hand.
 - MapMaker: the Dorm door comes half-glazed, with frosted panes (finish Frosted glass); the Admin Bay's north office can start with its door shut.
