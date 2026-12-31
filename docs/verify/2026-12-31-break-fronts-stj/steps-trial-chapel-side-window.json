@@ -1,0 +1,24 @@
+[
+ {
+  "op": "option",
+  "what": "the bay's south side a room with an arched window",
+  "id": "setpiece_u5zuj43hpn",
+  "name": "south",
+  "value": "side_window"
+ },
+ {
+  "op": "option",
+  "id": "setpiece_u5zuj43hpn",
+  "what": "its roof a lean-to",
+  "name": "ends",
+  "value": "lean_to"
+ },
+ {
+  "op": "breakwalls",
+  "what": "its south wall breaks by blasts",
+  "id": "setpiece_u5zuj43hpn",
+  "sides": [
+   "0,0,0:S"
+  ]
+ }
+]

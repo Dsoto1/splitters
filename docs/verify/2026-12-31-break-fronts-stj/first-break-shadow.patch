@@ -1,0 +1,14 @@
+diff --git a/packages/client/src/game/breakWallVisuals.ts b/packages/client/src/game/breakWallVisuals.ts
+index ff12927f77..714d4331d3 100644
+--- a/packages/client/src/game/breakWallVisuals.ts
++++ b/packages/client/src/game/breakWallVisuals.ts
+@@ -125,5 +125,8 @@ function draw(styler: MapStyler, doc: MapDocument, name: string, sets: readonly
+     boxes.push(...s.boxes);
+     for (const f of s.faces) faces.push(at ? { ...f, box: f.box + at } : f);
+   }
+-  return styler.buildBoxes(doc, boxes, name, faces);
++  const meshes = styler.buildBoxes(doc, boxes, name, faces);
++  // (Each casts its own shadow: in the map's merged shadow casters, the first break had the whole map's made again.)
++  for (const m of meshes) m.metadata = { ...(m.metadata as object | null), breakable: true };
++  return meshes;
+ }

@@ -1,0 +1,26 @@
+[
+ {
+  "op": "breakwalls",
+  "what": "Brennock Hall, bay 1, ground floor: the north classroom wall breaks by blasts, whole again next round",
+  "id": "setpiece_09gm2dvodk",
+  "sides": [
+   "0,1,0:N"
+  ]
+ },
+ {
+  "op": "breakwalls",
+  "what": "Brennock Hall, bay 2, top floor: the north classroom wall breaks by blasts, whole again next round",
+  "id": "setpiece_btma7axgtp",
+  "sides": [
+   "0,1,0:N"
+  ]
+ },
+ {
+  "op": "breakwalls",
+  "what": "Brennock Hall, bay 4, middle floor: the north classroom wall breaks by blasts, whole again next round",
+  "id": "setpiece_9r2a7ls4yz",
+  "sides": [
+   "0,1,0:N"
+  ]
+ }
+]
