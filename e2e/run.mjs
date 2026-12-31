@@ -10355,6 +10355,26 @@ async function editorSkyWeatherChecks(browser) {
   await page.selectOption('#ed-ambience-indoor', 'cellar');
   const indoor = await page.evaluate(() => ({ doc: window.__editor.doc.indoorAmbience ?? null, undo: window.__editor.history.undoLabel ?? null }));
   check(indoor.doc === 'cellar' && /Indoors: Cellar/.test(indoor.undo ?? ''), `Indoors: Cellar sets the map's indoor bed (${JSON.stringify(indoor)})`);
+  // ▶ beside each: heard one at a time, another choice heard instead, silent once the panel closes.
+  const heard = () => page.evaluate(() => ({ loops: window.__audio.loopCount, on: [...document.querySelectorAll('.ed-hear[aria-pressed="true"]')].map((b) => b.id).join() }));
+  const hears = (on, loops) => page.waitForFunction(([on, loops]) => window.__audio.loopCount === loops && [...document.querySelectorAll('.ed-hear[aria-pressed="true"]')].map((b) => b.id).join() === on, [on, loops], { timeout: T(20000) }).then(() => true, () => false);
+  await page.click('#ed-ambience-hear');
+  check(await hears('ed-ambience-hear', 1), `▶ beside Ambience plays the bed (${JSON.stringify(await heard())})`);
+  await shot('ambience-hear');
+  await page.click('#ed-ambience-indoor-hear');
+  check(await hears('ed-ambience-indoor-hear', 1), `▶ beside Indoors plays that one alone (${JSON.stringify(await heard())})`);
+  await page.selectOption('#ed-ambience-indoor', '');
+  check((await hears('', 0)) && (await page.isDisabled('#ed-ambience-indoor-hear')), `with None chosen it stops, and there is nothing to press (${JSON.stringify(await heard())})`);
+  await page.selectOption('#ed-ambience-indoor', 'cellar');
+  await page.click('#ed-ambience-indoor-hear');
+  await hears('ed-ambience-indoor-hear', 1);
+  await page.evaluate(() => (document.getElementById('ed-ambience').closest('details').open = false));
+  check(await hears('', 0), `folding its section away stops the sound (${JSON.stringify(await heard())})`);
+  await page.evaluate(() => (document.getElementById('ed-ambience').closest('details').open = true));
+  await page.click('#ed-ambience-indoor-hear');
+  await hears('ed-ambience-indoor-hear', 1);
+  await page.click('#ed-ms-close');
+  check(await hears('', 0), `closing Map settings stops the sound (${JSON.stringify(await heard())})`);
   await page.evaluate(() => window.__editor.run('Place', { kind: 'addTiles', tiles: [{ id: 'indoor_room', tile: 'core.room', x: 2, y: 2, z: 0, rotation: 0 }, { id: 'indoor_room_up', tile: 'core.room', x: 2, y: 2, z: 1, rotation: 0 }] }));
   // TEST: the match starts with the map's weather (and its time).
   await page.keyboard.press('F5');

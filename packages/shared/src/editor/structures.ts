@@ -16,6 +16,7 @@ import { pieceAsItStands } from './buildingJoins.ts';
 import { mapThingsRaised, structureCopies, withCopyLook } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { newId } from './ids.ts';
+import { checkLayout } from './operations.ts';
 import { checkSetPiecePlacement } from './setPieceEdit.ts';
 import { structureIdFor } from './structureDesign.ts';
 
@@ -174,6 +175,31 @@ export function withStructuresReseated(doc: MapDocument, cmd: EditCommand, libra
   const after = applyCommand(doc, cmd);
   const r = reseatCommand(after, library);
   return r?.kind === 'updateSetPieces' ? { kind: 'batch', commands: [cmd, withWhatIsIn(after, r, r.before, r.after, library)] } : cmd;
+}
+
+/**
+ * What to say of an edit that took Snap copies up or down with their ground into something that stands there (`before` and
+ * `after`: the map round it; null: it did not). It is done all the same, as Problems has it: the ground is what was asked for.
+ */
+export function pushedIntoWords(before: MapDocument, after: MapDocument, library: SetPieceLibrary = builtInSetPieces()): string | null {
+  if (before.setPieces === after.setPieces || before.terrain === after.terrain) return null;
+  const was = new Map(before.setPieces?.map((p) => [p.id, p] as const));
+  const went = (after.setPieces ?? []).flatMap((p) => (p.seat?.mode === 'snap' && was.has(p.id) && was.get(p.id) !== p ? [p] : []));
+  const now = went.length ? checkLayout(after, { setPieces: went }, [], coreCatalog, library) : null;
+  if (!now || now.ok) return null;
+  const pieces = piecesFor(after, library);
+  const name = (id: string): string => {
+    const p = after.setPieces?.find((q) => q.id === id);
+    const t = after.classicStructure.tiles.find((q) => q.id === id);
+    return p ? (pieces.get(p.piece)?.displayName ?? p.piece) : t ? (coreCatalog.get(t.tile)?.displayName ?? t.tile) : id;
+  };
+  for (const p of went) {
+    const [here, then] = [checkLayout(after, { setPieces: [p] }, [], coreCatalog, library), checkLayout(before, { setPieces: [was.get(p.id)!] }, [], coreCatalog, library)];
+    // (What it stood in before the edit is not the edit's.)
+    const into = here.ok ? undefined : here.conflicts.find((id) => then.ok || !then.conflicts.includes(id));
+    if (into) return `${name(p.id)} went ${structureDatum(p) > structureDatum(was.get(p.id)!) ? 'up' : 'down'} with its ground into ${name(into)}: Undo, or set its seat to Free`;
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------- Make unique (docs/MAPMAKER_BLOCKS.md 1.2, landing 2)

@@ -55,13 +55,14 @@ export interface CoplanarOverlap {
 
 const EPS = 1e-4;
 /**
- * Two boxes this near (1.5 mm) touch (FACES-NEAR). A block stands on whole millimetres, so in a turned wall two that are
+ * Two boxes this near (1.5 mm, and a twentieth more, so that one of exactly 1.5 is not left to the last bit of a sum:
+ * HAIR-EDGE) touch (FACES-NEAR). A block stands on whole millimetres, so in a turned wall two that are
  * meant to stand side by side miss each other by up to 1.4 mm. The ends that look at each other across such a hair are
  * hidden like any two back to back (both were drawn, and the level's depth bias brought them through the wall's face as a
  * dark line), and a strip of the surface beside them goes on over it (`overHairs`), so nobody sees through. A joint
  * somebody meant is wider.
  */
-const HAIR = 1.5e-3;
+const HAIR = 1.55e-3;
 /**
  * How far a cut face still reaches under the face that won (0.5 mm): far below a pixel beyond arm's
  * length, so the sliver where both draw never shows, but it covers the joins. Overlaps thinner

@@ -234,6 +234,8 @@ dialog { border-top: 3px solid var(--cyan); }
 .ed-skyweather .sub-h { margin-top: 6px; }
 .ed-skyweather .row > input[type='checkbox'] { margin-left: auto; }
 .ed-skyweather .row > input[type='range'] { flex: 0 1 60%; min-width: 0; }
+.ed-skyweather .row > .ed-hear { flex: none; width: 28px; padding-inline: 0; text-align: center; }
+.ed-hear[aria-pressed='true'] { color: var(--cyan); }
 .ed-tod-row { display: flex; margin: 0 0 4px; }
 .ed-tod-row #ed-tod { flex: 1; min-width: 0; }
 .ed-tod-label { min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; color: var(--fg); }
