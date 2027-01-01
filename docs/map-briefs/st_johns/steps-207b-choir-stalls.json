@@ -1,0 +1,60 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=2207. Step 207b, a variant of the choir corner: both pews as choir stalls along the long wall, under the pictures, facing the room and the lectern by the window; the floor between the doors is free again"
+  },
+  {
+   "op": "delete",
+   "id": "prop_di0p5k0aka",
+   "what": "the two pews across the window bay"
+  },
+  {
+   "op": "delete",
+   "id": "prop_t2joa1iygu",
+   "what": "a chair where the stalls stand now"
+  },
+  {
+   "op": "delete",
+   "id": "prop_mtq7z94wcy",
+   "what": "the other"
+  },
+  {
+   "op": "place",
+   "what": "choir stalls, first pew along the long wall",
+   "pick": "prop:kit.seat.pew",
+   "x": 4.6,
+   "z": 59.0,
+   "pos": [
+    4.6,
+    0,
+    59.0
+   ],
+   "facing": 90
+  },
+  {
+   "op": "place",
+   "what": "choir stalls, second pew",
+   "pick": "prop:kit.seat.pew",
+   "x": 4.6,
+   "z": 62.65,
+   "pos": [
+    4.6,
+    0,
+    62.65
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_t26ythy8pt",
+   "to": [
+    10.45,
+    0,
+    60.8
+   ],
+   "facing": 270,
+   "what": "the lectern by the window, before the stalls"
+  }
+ ]
+}

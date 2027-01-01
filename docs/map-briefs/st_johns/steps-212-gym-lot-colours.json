@@ -1,0 +1,386 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1212. The lot's stone, lines, plates and drains in their colours"
+  },
+  {
+   "op": "paint",
+   "id": "block_yuafhsqhc1",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_g6av7qjxl9",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_eomnbdduaf",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_rvo9aktw9t",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_skhbqv6ir7",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_nvie0ha830",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_z6msaj6ati",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_s2a2bcb16f",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_3fnc0qyug1",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_phiua2aklg",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_w2z5wrucrv",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_5qnja0psyp",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_u172m38foq",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_6tdhge2y8d",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_vh6s0vgpgy",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_60nfjb2652",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_57b1z6d48w",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_8sdky1610k",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_76pyzq72sl",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_ic64rugj4u",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_ym0edgbuye",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_jcycvodbrp",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_2z9lg1cz6p",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_6vgg39m580",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_ctb1xg4t7v",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_03t2sqzmuo",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "kerb"
+  },
+  {
+   "op": "paint",
+   "id": "block_b6ocqtrr72",
+   "material": "core.pbr_concrete",
+   "tint": "#c4c0b3",
+   "what": "the raised crossing"
+  },
+  {
+   "op": "paint",
+   "id": "block_87plstu05k",
+   "material": "core.pbr_concrete",
+   "tint": "#c4c0b3",
+   "what": "its landing in the north"
+  },
+  {
+   "op": "paint",
+   "id": "block_l0ed8dqzmf",
+   "material": "core.pbr_concrete",
+   "tint": "#c4c0b3",
+   "what": "the small walk on to the north bays"
+  },
+  {
+   "op": "paint",
+   "id": "block_oj2oh3sgx3",
+   "material": "core.pbr_concrete",
+   "tint": "#c4c0b3",
+   "what": "its ramp down to the bays"
+  },
+  {
+   "op": "paint",
+   "id": "block_zg1qh126gy",
+   "material": "core.pbr_concrete",
+   "tint": "#c4c0b3",
+   "what": "the crossing, its side ramped"
+  },
+  {
+   "op": "paint",
+   "id": "block_1bfqo47i2z",
+   "material": "core.pbr_concrete",
+   "tint": "#c4c0b3",
+   "what": "the crossing, its south ramp"
+  },
+  {
+   "op": "paint",
+   "id": "block_vg2si0apab",
+   "material": "core.pbr_concrete",
+   "tint": "#eef0ee",
+   "what": "a stripe"
+  },
+  {
+   "op": "paint",
+   "id": "block_0e22i82tmm",
+   "material": "core.pbr_concrete",
+   "tint": "#eef0ee",
+   "what": "a stripe"
+  },
+  {
+   "op": "paint",
+   "id": "block_xub3qku7dp",
+   "material": "core.pbr_concrete",
+   "tint": "#eef0ee",
+   "what": "a stripe"
+  },
+  {
+   "op": "paint",
+   "id": "block_iu0n4rhh8z",
+   "material": "core.pbr_concrete",
+   "tint": "#eef0ee",
+   "what": "a stripe"
+  },
+  {
+   "op": "paint",
+   "id": "block_zk6jgjk7h0",
+   "material": "core.pbr_concrete",
+   "tint": "#eef0ee",
+   "what": "a stripe"
+  },
+  {
+   "op": "paint",
+   "id": "block_qjnvlktitq",
+   "material": "core.pbr_concrete",
+   "tint": "#eef0ee",
+   "what": "a line of the two accessible bays"
+  },
+  {
+   "op": "paint",
+   "id": "block_rkne8k81cc",
+   "material": "core.pbr_concrete",
+   "tint": "#eef0ee",
+   "what": "a line of the two accessible bays"
+  },
+  {
+   "op": "paint",
+   "id": "block_mje0ak81ng",
+   "material": "core.pbr_concrete",
+   "tint": "#eef0ee",
+   "what": "a line of the two accessible bays"
+  },
+  {
+   "op": "paint",
+   "id": "block_lo0sgx409a",
+   "material": "core.pbr_concrete",
+   "tint": "#eef0ee",
+   "what": "the striped access aisle"
+  },
+  {
+   "op": "paint",
+   "id": "block_8hwhjhgvfi",
+   "material": "core.pbr_concrete",
+   "tint": "#eef0ee",
+   "what": "the striped access aisle"
+  },
+  {
+   "op": "paint",
+   "id": "block_wwxt6zd1i7",
+   "material": "core.pbr_concrete",
+   "tint": "#eef0ee",
+   "what": "the striped access aisle"
+  },
+  {
+   "op": "paint",
+   "id": "block_da334umowj",
+   "material": "core.pbr_concrete",
+   "tint": "#eef0ee",
+   "what": "the striped access aisle"
+  },
+  {
+   "op": "paint",
+   "id": "block_ycma670b5q",
+   "material": "core.pbr_concrete",
+   "tint": "#d8d6cf",
+   "what": "a wheel stop"
+  },
+  {
+   "op": "paint",
+   "id": "block_3574x7m0ls",
+   "material": "core.pbr_concrete",
+   "tint": "#d8d6cf",
+   "what": "a wheel stop"
+  },
+  {
+   "op": "paint",
+   "id": "block_0krk6rcdei",
+   "material": "core.pbr_steel",
+   "tint": "#55595c",
+   "what": "the post of an accessible bay"
+  },
+  {
+   "op": "paint",
+   "id": "block_fr3t5snng4",
+   "material": "core.pbr_steel",
+   "tint": "#2f7fd0",
+   "what": "its blue plate"
+  },
+  {
+   "op": "paint",
+   "id": "block_gcl5dc4xln",
+   "material": "core.pbr_steel",
+   "tint": "#55595c",
+   "what": "the post of an accessible bay"
+  },
+  {
+   "op": "paint",
+   "id": "block_tbwp9lxlmp",
+   "material": "core.pbr_steel",
+   "tint": "#2f7fd0",
+   "what": "its blue plate"
+  },
+  {
+   "op": "paint",
+   "id": "block_0kfacqt9c9",
+   "material": "core.steel_grating",
+   "tint": "#6a6d70",
+   "what": "a drain"
+  },
+  {
+   "op": "paint",
+   "id": "block_5qvu3da9et",
+   "material": "core.steel_grating",
+   "tint": "#6a6d70",
+   "what": "a drain"
+  },
+  {
+   "op": "paint",
+   "id": "block_sbu8e57gnc",
+   "material": "core.steel_grating",
+   "tint": "#6a6d70",
+   "what": "a drain"
+  },
+  {
+   "op": "paint",
+   "id": "block_yzc7l3cwsl",
+   "material": "core.pbr_concrete",
+   "tint": "#c4c0b3",
+   "what": "the slab before the pool stairwell's outside door"
+  }
+ ]
+}

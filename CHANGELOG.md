@@ -12,6 +12,11 @@ made only on a commit that passed CI on a check branch.
 - Full body view: Baseball Robot and Chilly Flakes no longer look out from inside their own chest when they lie down.
 - Phones: while you swim, Dodge becomes Rise: hold it to swim up and steer with the other thumb.
 - St. Jasper's: the crickets at night are half as loud, so shots, explosions and footsteps stand out over them.
+- St. Jasper's: a landscaped parking lot behind the gym with a drive from the loop road, marked bays, a raised crossing, and a step-free walk round to the arch.
+- St. Jasper's: one brick stairwell at Tolland Pool joins the outside door, the pool deck and the seats; the open tiled stair is gone.
+- MapMaker: the Pool Locker Wing has a choice for its stair bay, From outside or Shared with the pool.
+- St. Jasper's: the red brick walk runs straight from the avenue along Brennock, and the quad path ends at its side.
+- St. Jasper's: the chapel has a choir corner and a vestry behind its altar and a small altar in each side room; the post office has a writing table, chairs, a notice board and parcels.
 - If your browser loses the graphics for a moment while a match loads, everything comes back: trees, roofs, your gun and distant players could stay missing until the match ended.
 - Blowing a hole in a wall makes the picture hang for a shorter moment on Medium and High.
 - Controller: a menu page you open has its main button in focus at once (Start match, Start mission, Host for friends), so one press of A does it.
@@ -146,7 +151,7 @@ made only on a commit that passed CI on a check branch.
 - Characters: Historical is now Icons of History (the 20 real people, oldest first) and Warriors of Time (24); every section says how many you have unlocked, with Unlocked only, Recently unlocked and Random favourite, and Billy and Suzy FunFun lead to each other.
 - Match Setup: Deathmatch and Elimination each offer Free-for-All and Teams on one line, and changing the layout keeps you in the same game. Last Man Standing is now listed as Elimination, Free-for-All.
 - St. Jasper's Military Academy: at Aldergrove Hall's north arch the deep slot beside the stair is closed by a wall, and the pale stones of the arch sit without gaps.
-- St. Jasper's Military Academy: Aldergrove Hall's front and long wing are in warm buff limestone, under the same pale bands and red brick; inside it is as before. MapMaker: the dorm bays and the Stair End Bay with the tower have that as a choice, Stone outside.
+- MapMaker: the dorm bays and the Stair End Bay with the tower have a choice for their Stone outside, rubble or warm buff limestone.
 - St. Jasper's Military Academy: the glass of the ten banner lamps and of the globes on the gate piers glows from dusk to dawn, as the street lamps' does. By day it is as before.
 - St. Jasper's Military Academy: the refectory's four academy banners, purple and white, hang beside the bay windows; the old red ones were hidden inside the wall. MapMaker's Refectory Bay has them too.
 - St. Jasper's Military Academy: Harlan Pryce's centre stair turns left at a landing on both climbs, so the entrance's arch is free and the seats stand under the upper flight. MapMaker: the Barracks Centre has that as a choice, and the Side Stair comes turning left too.
