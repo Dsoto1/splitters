@@ -134,12 +134,15 @@ export const hayCartMesh = piece((m, seed, size, g, look, level) => {
   const top = 1.94;
   const at = (k, [q, y], i) => { const a = (k / seg) * TAU; const [c, s] = [Math.cos(a), Math.sin(a)]; const e = (v, p) => Math.sign(v) * Math.abs(v) ** p; return [0.65 * q * hz(i, k) * e(c, 0.75), y1 - 0.02 + (top - y1) * y * (1 + (i ? 0.05 * n(k, i, 9) : 0)), 0.38 + 1.07 * q * hz(i, k) * e(s, 0.75)]; };
   const tone = (p, k = 1) => scale3(mix3(hay, straw, clamp01(0.45 + 0.7 * n(p[0] * 11, p[1] * 16, p[2] * 11))), k * (0.72 + 0.28 * clamp01((p[1] - y1) / 0.6)));
+  const from = m.vertexCount;
   along(m, [0, 1, 0], () => {
     const P = H.map((h, i) => Array.from({ length: seg }, (_, k) => at(k, h, i)));
     skin(m, P, (p, q, b, k) => tone(p, near ? (((k ?? 0) + b) % 2 ? 1.12 : 0.74) : 0.93), { wrap: true });
     const last = P[P.length - 1]; const mid = [0.02, top + 0.005, 0.36];
     for (let k = 0; k < seg; k++) { const [a, b] = [last[k], last[(k + 1) % seg]]; sheet(m, [a, b, mid], [0, 1, 0], (p) => tone(p, 1.05)); }
   });
+  // (The grain drawn close together across the stalks: straw, not boards.)
+  for (let v = from; v < m.vertexCount; v++) { const q = m.laid?.get(v); if (q) m.laid.set(v, [q[0] * 1.7 + q[1] * 0.6, q[1] * 5]); }
   bare(m, () => {
     if (near) for (let i = 0; i < 32; i++) {
       const k = r.int ? r.int(0, seg - 1) : Math.floor(r.next() * seg); const h = Math.floor(r.next() * 4); const p = at(k, H[h], h);
