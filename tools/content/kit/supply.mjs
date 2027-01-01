@@ -342,7 +342,8 @@ export function loosePlanksMesh(seed, size, g, look, level) {
   const T = g.t;
   g.planks.forEach(([x, y, z, yaw, tilt, len, wide], i) => {
     // (From afar the ones under others are left out.)
-    if (level && (i === 1 || i === 2 || (level === 2 && (i === 5 || i === 3)))) return;
+    if (level && (g.hidden ?? []).includes(i)) return;
+    if (level === 2 && (g.small ?? []).includes(i)) return;
     const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
     const [ct, st] = [Math.cos(tilt), Math.sin(tilt)];
     // Along it (z before it is turned), across it, up.
@@ -357,10 +358,10 @@ export function loosePlanksMesh(seed, size, g, look, level) {
       quadN(m, at(-a, T, -b), at(a, T, -b), at(a, T, b), at(-a, T, b), U, (p) => scale3(tone(p), 1.05));
       if (level === 0) quadN(m, at(-a, 0, -b), at(a, 0, -b), at(a, 0, b), at(-a, 0, b), U.map((v) => -v), (p) => scale3(tone(p), 0.55));
       for (const k of [-1, 1]) quadN(m, at(k * a, 0, -b), at(k * a, 0, b), at(k * a, T, b), at(k * a, T, -b), W.map((v) => v * k), (p) => scale3(tone(p), 0.86));
-      for (const k of [-1, 1]) quadN(m, at(-a, 0, k * b), at(a, 0, k * b), at(a, T, k * b), at(-a, T, k * b), L.map((v) => v * k), scale3(hex(look.cut), 0.95));
+      if (level < 2) for (const k of [-1, 1]) quadN(m, at(-a, 0, k * b), at(a, 0, k * b), at(a, T, k * b), at(-a, T, k * b), L.map((v) => v * k), scale3(hex(look.cut), 0.95));
     });
     // Two old nail holes at either end.
-    if (level === 0) for (const k of [-1, 1]) for (const u of [-0.55, 0.55]) quadN(m, at(a * u - 0.007, T + 0.0012, k * (b - 0.09) - 0.007), at(a * u + 0.007, T + 0.0012, k * (b - 0.09) - 0.007), at(a * u + 0.007, T + 0.0012, k * (b - 0.09) + 0.007), at(a * u - 0.007, T + 0.0012, k * (b - 0.09) + 0.007), U, hex('#2b2119'));
+    if (level === 0 && !(g.hidden ?? []).includes(i)) for (const k of [-1, 1]) for (const u of [-0.55, 0.55]) quadN(m, at(a * u - 0.007, T + 0.0012, k * (b - 0.09) - 0.007), at(a * u + 0.007, T + 0.0012, k * (b - 0.09) - 0.007), at(a * u + 0.007, T + 0.0012, k * (b - 0.09) + 0.007), at(a * u - 0.007, T + 0.0012, k * (b - 0.09) + 0.007), U, hex('#2b2119'));
   });
   return done(m, size, level, g);
 }

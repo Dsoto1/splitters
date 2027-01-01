@@ -50,6 +50,8 @@ const prop = (over: Partial<PropEntity> = {}): PropEntity => ({ kind: 'prop', id
 /** Families with no collision: the cones replace props that had none (kit props part 10); the dome kit's trims are mouldings on a wall. */
 const NO_COLLISION = new Set(['kit.manor.library_ladder', 'kit.manor.chandelier', 'kit.manor.curtains', 
   'kit.sign.cone', 'kit.sign.cone_slim',
+  // For the last old pieces (tools/content/kit/leftovers.mjs, dishes.mjs): nothing collided with those either.
+  'kit.station.slot_vent', 'kit.hall.floor_spikes', 'kit.sign.mark_warning', 'kit.sign.mark_emblem', 'kit.sign.mark_cross', 'kit.sign.mark_dashes', 'kit.supply.jump_pad', 'kit.camp.bear_trap',
   // A door's hardware: parts of a door made of parts, whose leaf does the colliding (tools/content/kit/doors.mjs).
   'kit.hardware.straps', 'kit.hardware.straps_chapel', 'kit.hardware.knob', 'kit.hardware.lever', 'kit.hardware.ring', 'kit.hardware.pull', 'kit.hardware.push_bar',
   // St. Jasper's cairn step: the walk's post-and-chain edging is stepped over (it edges a walk; it is not cover).
