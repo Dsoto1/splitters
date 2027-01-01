@@ -81,4 +81,6 @@ Broken window glass; other body sizes; ledges reached by one jump and then anoth
 
 - **Both stairs** up and down in five lanes, standard and largest body: 40 of 40, no stop.
 - **Bots:** ten ways, both directions, 80 of 80 for the standard and 80 of 80 for the largest body (before: 79 of 80, standard).
-- **Counts:** solid blocks 2,912 of 3,000 (2,890 before), props, kinds, lights and plants as before; file 1,384,965 bytes. It opens again and saves the same bytes.
+- **Counts:** solid blocks 2,912 of 3,000 (2,890 before), props, kinds, lights and plants as before; file 1,384,973 bytes. It opens again and saves the same bytes.
+- **Draw calls** in play, four spots round Aldergrove (roof, green, walk, front), twelve directions each, median and most: High 224, 288 before, 223, 288 now; Low 194, 224 before, 194, 225 now.
+- The posts were made 2 cm slimmer than the handrail after the pictures: as thick as it, their sides lay in one plane with its own.

@@ -227,9 +227,9 @@
    ],
    "facing": 0,
    "fields": {
-    "Width": 0.1,
+    "Width": 0.08,
     "Thickness": 1.1,
-    "Depth": 0.1
+    "Depth": 0.08
    },
    "selects": {
     "Material": "core.paint_matte"
@@ -248,9 +248,9 @@
    ],
    "facing": 0,
    "fields": {
-    "Width": 0.1,
+    "Width": 0.08,
     "Thickness": 2.32,
-    "Depth": 0.1
+    "Depth": 0.08
    },
    "selects": {
     "Material": "core.paint_matte"
@@ -312,9 +312,9 @@
    ],
    "facing": 0,
    "fields": {
-    "Width": 0.1,
+    "Width": 0.08,
     "Thickness": 1.1,
-    "Depth": 0.1
+    "Depth": 0.08
    },
    "selects": {
     "Material": "core.paint_matte"
@@ -333,9 +333,9 @@
    ],
    "facing": 0,
    "fields": {
-    "Width": 0.1,
+    "Width": 0.08,
     "Thickness": 2.32,
-    "Depth": 0.1
+    "Depth": 0.08
    },
    "selects": {
     "Material": "core.paint_matte"
