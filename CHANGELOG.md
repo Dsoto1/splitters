@@ -351,6 +351,7 @@ made only on a commit that passed CI on a check branch.
 - On Medium and High, low health greys the picture again: while the day runs, as it does in most matches, the grey was lost. In split screen nobody's health greys the shared picture any more. On Low, a night or a storm no longer changes colour with a jump every few seconds.
 - High graphics: a fighter behind a camp fire, a burning patch or a burning wreck no longer shows through the flames as a dark figure.
 - MapMaker: 22 more pieces of our own: a burial enclosure, a pillar with a cross, two dish aerials, a transmitter, a slot vent, a broad road barrier, a cannon, a pile of logs, a hay cart, a water wheel, two round-lidded chests, a raft, a wide steel stair, floor spikes, a sprung pad, a bear trap and four floor marks. The plank heap, the fire bowl and the hanging banner are fuller.
+- Hosted matches: when the host's browser closes or crashes without a goodbye, the match goes on with the next player as host after about 20 to 30 seconds. Before, it always ended.
 
 ## 0.13.0 (2026-12-28)
 **In short:**
