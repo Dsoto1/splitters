@@ -3,7 +3,8 @@ import { Effect } from '@babylonjs/core/Materials/effect';
 import { Geometry } from '@babylonjs/core/Meshes/geometry';
 import { Observable } from '@babylonjs/core/Misc/observable';
 import { KhronosTextureContainer2 } from '@babylonjs/core/Misc/khronosTextureContainer2';
-import { expect, it } from 'vitest';
+import '@babylonjs/core/Engines/Extensions/engine.readTexture';
+import { expect, it, vi } from 'vitest';
 import { installLoadingAtLoss } from '../src/loadingAtLoss.ts';
 
 /**
@@ -41,6 +42,7 @@ function engine(mended = true) {
   });
   if (mended) installLoadingAtLoss(e);
   return {
+    e,
     written,
     texture: (name: string) => ({ name, type: -1, format: -1, _hardwareTexture: { underlyingResource: { name, of: context } }, _associatedChannel: -1, _cachedWrapU: 1, onLoadedObservable: new Observable() }),
     draw: (slot: number, t: object) => ((e._activeChannel = slot), e._bindTextureDirectly(3553, t)),
@@ -163,4 +165,37 @@ it('a shape made while the context was gone is made again as it is first drawn; 
   g.lose();
   there._bind({ key: 'pbr' }, there._indexBuffer);
   expect(asked).toBeGreaterThan(before);
+});
+
+it('a picture read back while the context is gone is read once it is there again, and not at all if it was freed', async () => {
+  vi.useFakeTimers();
+  try {
+    const { e, texture } = engine();
+    const card = { now: 'zeros' };
+    const sync = vi.spyOn(ThinEngine.prototype as unknown as { _readTexturePixelsSync(): unknown }, '_readTexturePixelsSync').mockImplementation(() => card.now);
+    const read = async (t: object) => {
+      let got: unknown = 'waits';
+      void e._readTexturePixels(t, 4, 4).then((v: unknown) => (got = v));
+      await vi.advanceTimersByTimeAsync(0);
+      return () => got;
+    };
+    const [picture, freed] = [{ ...texture('a'), isReady: true }, { ...texture('b'), isReady: true }];
+    e._contextWasLost = true;
+    const [one, two] = [await read(picture), await read(freed)];
+    // (Back, and the picture on its way again.)
+    e._contextWasLost = false;
+    picture.isReady = false;
+    (freed as { _hardwareTexture: unknown })._hardwareTexture = null;
+    await vi.advanceTimersByTimeAsync(500);
+    expect([one(), two()]).toEqual(['waits', null]);
+    picture.isReady = true;
+    card.now = 'the picture';
+    await vi.advanceTimersByTimeAsync(100);
+    expect(one()).toBe('the picture');
+    // (With the context there: at once, as ever.)
+    expect((await read(picture))()).toBe('the picture');
+    sync.mockRestore();
+  } finally {
+    vi.useRealTimers();
+  }
 });
