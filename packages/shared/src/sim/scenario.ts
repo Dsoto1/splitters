@@ -1566,6 +1566,12 @@ export class Scenario {
     return mask;
   }
 
+  /** Does anything that could hold a room shut stand shut now: a door (one by hand included), or a wall to be broken first? */
+  anyShut(team: string | null): boolean {
+    for (const d of this.doors.values()) if (d.open < 0.9) return true;
+    return this.openingsShut(team) !== 0;
+  }
+
   /** Does a way over the ground go through a door that stands shut, one anybody may open by hand included? */
   shutAcross(way: readonly Vec3[]): boolean {
     for (const d of this.doors.values()) {

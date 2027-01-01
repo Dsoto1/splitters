@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CORE_BOT_PROFILES, DEFAULT_RULES, MIXED_SOLDIERS_MAX, PICKABLE_LOOKS, SOLDIER_LOOKS, TICK_RATE, WAVE_KINDS, ZOMBIE_LOST_SECONDS, ZombieSurvival, hordeInWave, hordeToughness, initPhysics, loadMap, mixedSoldiers, waveEnemies, waveLook, waveTitle, waveToughness, zombieToughness, zombiesInWave, type MatchRules } from '../src/index.ts';
+import { CORE_BOT_PROFILES, DEFAULT_RULES, MIXED_SOLDIERS_MAX, PICKABLE_LOOKS, SOLDIER_LOOKS, TICK_RATE, WAVE_KINDS, ZOMBIE_LOST_SECONDS, ZombieSurvival, hordeInWave, hordeToughness, initPhysics, loadMap, mixedSoldiers, offersEnemies, waveEnemies, waveLook, waveTitle, waveToughness, zombieToughness, zombiesInWave, type MatchRules } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
 import { lookHitbox } from '../src/sim/lookHitbox.ts';
 
@@ -166,5 +166,15 @@ describe('holdout', () => {
     fires = false;
     play(ZOMBIE_LOST_SECONDS + 2);
     expect(gone.length).toBeGreaterThan(0);
+  });
+});
+
+describe('which maps offer Soldiers, Mixed and Turned', () => {
+  const at = (extra: object) => ({ id: 'e1', kind: 'encounter', position: [0, 0, 0], yaw: 0, faction: 'f', startActive: false, ...extra });
+  const rule = (event: string, more: object = {}) => ({ enabled: true, when: { event, target: null }, do: [{ type: 'encounter_start', target: 'e1' }], ...more });
+  const offers = (entities: object[], rules: object[] = []) => offersEnemies({ entities, logic: { rules } } as never);
+  it('not one whose own enemies stand there from the start', () => {
+    expect([offers([]), offers([at({})]), offers([at({ startActive: true })])]).toEqual([true, true, false]);
+    expect([offers([at({})], [rule('match_start')]), offers([at({})], [rule('match_start', { enabled: false })]), offers([at({})], [rule('button_pressed')])]).toEqual([false, true, true]);
   });
 });
