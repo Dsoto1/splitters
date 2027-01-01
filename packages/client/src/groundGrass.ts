@@ -36,9 +36,18 @@ export function softOnLow(t: TerrainData): boolean {
   return painted <= t.materials.length * SPARSE_PAINT;
 }
 
-/** How a tuft of the carpet stands against today's size, and a taller one. */
-export const CARPET = { wide: 0.7, high: 0.6 } as const;
-export const TALLER = { wide: 0.85, high: 0.95 } as const;
+/** How a tuft of the carpet stands on this lawn against its own size, and a taller one. */
+export interface TuftSizes {
+  readonly grass: { readonly wide: number; readonly high: number };
+  readonly tall: { readonly wide: number; readonly high: number };
+}
+/**
+ * A little finer than their own size. Smaller still (Low's) the same plants covered under half of what they cover full
+ * size, and the lawn looked bare; so they cover about four fifths.
+ */
+export const TUFTS: TuftSizes = { grass: { wide: 0.9, high: 0.87 }, tall: { wide: 0.95, high: 1 } };
+/** On Low: as they were before the above (owner: Low unchanged). */
+export const TUFTS_LOW: TuftSizes = { grass: { wide: 0.7, high: 0.6 }, tall: { wide: 0.85, high: 0.95 } };
 
 /** Metres a repeat of the lawn's picture (its own: 3). */
 export const LAWN_SCALE = 2.2;
@@ -81,6 +90,38 @@ export function lawnColour(t: TerrainData, x: number, z: number, out: { [i: numb
   out[at + 1] = 1 + light + dry * 0.25;
   out[at + 2] = 1 + light - dry * 0.4;
 }
+
+/** How far past the ground's edge the lawn's tufts go on (m), by a line that wanders between the two. */
+const PAST: readonly [number, number] = [8, 12];
+/** How far along the edge a tuft past it stands from its mirror image, at most (m): so the two sides are no picture of each other. */
+const ASIDE = 1.5;
+/**
+ * Where tufts stand past the ground's edge because of the one at (x, z), so that the lawn has no straight end
+ * (`?perfoff=grasspast`: none): about its mirror image over the side near it, and near a corner over both. At the edge
+ * every tuft has one, so the lawn goes on as dense as it is; further out fewer and fewer, unevenly, none past 8 to 12 m.
+ * foliage.ts takes as many from the whole lawn (`takenBefore`), so there is not one more.
+ */
+export function pastEdge(t: TerrainData, x: number, z: number): [number, number][] {
+  const mirror = (v: number, from: number, to: number): [number, number] => (v - from < to - v ? [v - from, 2 * from - v] : [to - v, 2 * to - v]);
+  const [gx, mx] = mirror(x, t.origin[0], t.origin[0] + (t.cols - 1) * t.spacing);
+  const [gz, mz] = mirror(z, t.origin[1], t.origin[1] + (t.rows - 1) * t.spacing);
+  if (Math.min(gx, gz) >= PAST[1]) return [];
+  const seed = (n: number): number => hash(Math.round(x * 1000), Math.round(z * 1000), n);
+  const out: [number, number][] = [];
+  const over = (d: number, px: number, pz: number, n: number): void => {
+    const reach = PAST[0] + ((PAST[1] - PAST[0]) * (hills(x, z, 9, 9) + 1)) / 2;
+    if (d < reach && seed(n) < (1 - d / reach) ** (2 + hills(x, z, 3, 10))) out.push([px, pz]);
+  };
+  const aside = (seed(14) * 2 - 1) * ASIDE;
+  // (Along the edge, never back over a corner of the ground.)
+  over(gx, mx, gz > ASIDE ? z + aside : z, 11);
+  over(gz, gx > ASIDE ? x + aside : x, mz, 12);
+  over(Math.hypot(gx, gz), mx, mz, 13);
+  return out;
+}
+
+/** The order the lawn's tufts are taken in for those past its edge: a fixed draw by place, so even over the lawn and the same every time. */
+export const takenBefore = (x: number, z: number): number => hash(Math.round(x * 1000), Math.round(z * 1000), 15);
 
 /** Where in its picture the lawn is read at a corner of the ground (metres, before the picture's own scale). */
 export const lawnAt = (x: number, z: number): [number, number] => [x + hills(x, z, 14, 5) * WARP, z + hills(x, z, 14, 6) * WARP];

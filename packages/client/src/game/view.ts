@@ -2497,6 +2497,7 @@ export class GameView {
     this.scenario.surface = (m, t) => styler.surfaceMaterial(doc, m, t);
     // Water bakes its depth (clear shallows, foam on the shore) from the level under it.
     this.scenario.liquids.levelBoxes = boxes;
+    this.foliage.land = softLawn && perfOn('grasspast') ? (x, z) => backdropVisuals.landAt(x, z) : null;
     void this.foliage.grow(doc.terrain, boxes, doc.metadata.id, this.liquids.filter((l) => l.liquid === 'water' || l.liquid === 'swamp'), doc.paths ?? []);
     // (A placed Ammo Box is a crate now, drawn from the snapshot: game/ammoBoxState.ts.)
     {
