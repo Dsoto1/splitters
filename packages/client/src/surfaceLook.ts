@@ -69,7 +69,7 @@ export function carved(color: Uint8Array, size: number, depth: number): Uint8Arr
       const dy = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x, y - 1) - at(x + 1, y - 1)) / 8;
       const nx = -dx * depth;
       const ny = -dy * depth;
-      const l = Math.hypot(nx, ny, 1);
+      const l = Math.sqrt(nx * nx + ny * ny + 1);
       const i = (y * size + x) * 4;
       out[i] = byte((nx / l + 1) * 127.5);
       out[i + 1] = byte((ny / l + 1) * 127.5);
@@ -81,6 +81,14 @@ export function carved(color: Uint8Array, size: number, depth: number): Uint8Arr
 
 /** The layer a surface's normal map goes in: its relief as steep as `look` asks, and the gloss of every texel in alpha. New pixels; `normal` and `color` stay as they are. */
 export function lookLayer(look: SurfaceLook, color: Uint8Array, normal: Uint8Array): Uint8Array {
+  if (look === PLAIN_LOOK) {
+    const same = normal.slice();
+    for (let i = 0; i < same.length; i += 4) {
+      same[i + 2] = byte(255 / HOLLOW_TOP);
+      same[i + 3] = byte(255 / GLOSS_TOP);
+    }
+    return same;
+  }
   const out = new Uint8Array(normal.length);
   const steep = look.relief ?? 1;
   // The picture's own darkest and lightest, bar the outermost twentieths: a dark wood's light grain is light.
@@ -99,12 +107,12 @@ export function lookLayer(look: SurfaceLook, color: Uint8Array, normal: Uint8Arr
     const x = (normal[i]! / 127.5 - 1) * steep;
     const y = (normal[i + 1]! / 127.5 - 1) * steep;
     const z = Math.max(0.05, normal[i + 2]! / 127.5 - 1);
-    const l = Math.hypot(x, y, z);
+    const l = Math.sqrt(x * x + y * y + z * z);
     out[i] = byte((x / l + 1) * 127.5);
     out[i + 1] = byte((y / l + 1) * 127.5);
     const light = hi - lo < 0.02 ? 1 : Math.max(0, Math.min(1, (lightAt(color, i) - lo) / (hi - lo)));
     // A slope of 45 degrees and more is all edge.
-    const slope = Math.min(1, Math.hypot(x, y) / l / 0.7);
+    const slope = Math.min(1, Math.sqrt(x * x + y * y) / l / 0.7);
     out[i + 3] = byte(((look.gloss[0] + (look.gloss[1] - look.gloss[0]) * light) * (1 - look.dull * slope) * 255) / GLOSS_TOP);
     sum += hollow[i / 4] = 1 - (look.hollow ?? 0) * slope;
   }
