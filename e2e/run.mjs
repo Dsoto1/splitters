@@ -32821,6 +32821,9 @@ async function padsetupFlow(browser) {
   const back = await focus();
   check(inPanel && s1 > s0 && s2 === s0 && stayed === 'arcade-score' && !!back.map, `right off the grid goes into the settings; a stepper takes right and left (${s0} → ${s1} → ${s2}, the ring on ${stayed}); left goes back to the grid (${back.map ?? JSON.stringify(back)})`);
   // Down from the mode picked the ring comes into the row of modes on the one that is lit; right and A pick the next.
+  // (On a map with several: where holding down came to rest changes with the list, and a map with one mode has no such row.)
+  await page.click('#map-cards .map-card[data-map="sandgate"]');
+  await page.waitForSelector('#setup-modes .on', { timeout: T(10000) }).catch(() => {});
   await page.evaluate(() => document.getElementById('change-mode').focus());
   await press(B.down);
   const onMode = await page.evaluate(() => ({ id: document.activeElement?.id, on: document.querySelector('#setup-modes .on')?.id, next: document.querySelector('#setup-modes .on')?.nextElementSibling?.id }));
@@ -32937,6 +32940,25 @@ async function againCustomPart(browser) {
   check(quick?.again && quick.custom && JSON.stringify(quick.teams) === '[3,3]' && quick.setup?.skill === 'easy', `Again replays the Custom setup: 3v3 with its own bots' skill, not the map's own size (${JSON.stringify(quick && { again: quick.again, custom: quick.custom, teams: quick.teams, skill: quick.setup?.skill })})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
+  // A browser that knows Concrete Annex, whose place The Annex took (shared MOVED_MAPS): what it kept is the new map's.
+  const oldTimer = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const old = await oldTimer.newPage();
+  livePages.add(old);
+  await old.addInitScript(() => {
+    const setup = { map: 'concrete_annex', mode: 'core.tdm', bots: 5, skill: 'easy', scoreLimit: 40, minutes: 10, teams: [3, 3] };
+    localStorage.setItem('tiletrigger.mapBrowse', JSON.stringify({ favs: ['concrete_annex', 'pump_tower'], recent: ['concrete_annex'] }));
+    localStorage.setItem('cs.arcade', JSON.stringify(setup));
+    localStorage.setItem('cs.setups', JSON.stringify([{ name: 'Annex night', setup, savedAt: '2026-12-30T00:00:00Z' }]));
+    localStorage.setItem('tiletrigger.quickPlay', JSON.stringify({ mode: 'core.tdm', last: 'concrete_annex', next: {}, plays: 3, setup, size: { players: 6, teams: [3, 3] } }));
+  });
+  await old.goto(`${CLIENT}/?test=1&name=Tester`);
+  await old.waitForSelector('#home-again', { timeout: T(60000) }).catch(() => {});
+  const keptNow = await old.evaluate(() => {
+    const read = (k) => JSON.parse(localStorage.getItem(k) ?? 'null');
+    return { again: document.getElementById('home-again')?.textContent ?? null, favs: read('tiletrigger.mapBrowse').favs, recent: read('tiletrigger.mapBrowse').recent, setup: window.__front.setup?.map, saved: read('cs.setups')[0].setup.map };
+  });
+  check(/The Annex/i.test(keptNow.again ?? '') && [keptNow.favs, keptNow.recent, keptNow.setup, keptNow.saved].every((x) => String(x) === 'pump_tower'), `favourites, recent, setups and Play again on a map whose place another took are on the new one (${JSON.stringify(keptNow)})`);
+  await oldTimer.close();
   if (pics) {
     // The picker on a desktop and a phone, sideways and upright (and Custom match's Split screen link, on the desktop).
     const fs = await import('node:fs');
