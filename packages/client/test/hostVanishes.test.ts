@@ -173,6 +173,19 @@ describe('a browser host that vanishes without a goodbye', () => {
     expect((await decide(t)).took).toBe(false);
   });
 
+  it('the broker’s "nobody there" coming once the host is heard again: the guest stays in the match', async () => {
+    const { t, link, ended } = await inMatch();
+    net.hosting = false;
+    await passes(7500);
+    expect(net.notes).toHaveLength(1);
+    link.says({ t: 'pong', id: 0, ct: performance.now() });
+    // The answer to the note from before, and one nobody asked for.
+    await passes(5000);
+    net.peers[0]!.emit('error', Object.assign(new Error('gone'), { type: 'peer-unavailable' }));
+    await passes(500);
+    expect({ ended, gone: t.hostGone, open: link.open, joins: net.conns }).toEqual({ ended: [], gone: null, open: true, joins: 1 });
+  });
+
   it('a host the broker lost for a while, slow but heard now and then: nobody takes over, and no answers are kept', async () => {
     const { t, link, ended } = await inMatch();
     net.hosting = false;
