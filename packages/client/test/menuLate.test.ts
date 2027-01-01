@@ -240,3 +240,27 @@ it("a guest's list of sights says that the guns did not come, and asks once more
   expect(guns).toHaveBeenCalledTimes(3);
   setCouchLineup(null);
 });
+
+it("Zombies' choices (?holdout=1): gone with another map, a sentence where the map has enemies of its own, and a setup kept with one plays as Zombies there", async () => {
+  Object.assign(at, { search: '?test=1&holdout=1' });
+  const own = newMapDocument('Own Enemies');
+  own.entities = [{ id: 'guards', kind: 'encounter', position: [0, 0, 0], yaw: 0, faction: 'f', startActive: true }] as never;
+  const entry = (key: string, map: typeof doc) => ({ key, metadata: { ...map.metadata, id: key }, modes: ['core.zombies'], blurb: '', bots: 3, map, load: async () => map });
+  const kept = { ...mapDefaultSetup('sandgate', ['core.zombies'], 3, 'normal', undefined, undefined, 24), enemies: 'soldiers' };
+  const f = (await setup({ maps: [entry('sandgate', doc), entry('own_enemies', own)], setup: kept, setupTab: 'match' })) as Front & { pickMap(key: string): void; setup: { map: string; enemies?: string } };
+  const why = () => body.querySelector('#arcade-enemies-why')?.textContent ?? null;
+  const choices = () => [!!body.querySelector('#arcade-enemies'), !!body.querySelector('#arcade-fall')];
+  expect([f.setup.enemies, choices(), why()]).toEqual(['soldiers', [true, true], null]);
+  f.pickMap('own_enemies');
+  f.refreshSetup();
+  expect([f.setup.map, f.setup.enemies, choices()]).toEqual(['own_enemies', undefined, [false, false]]);
+  expect(why()).toMatch(/enemies of its own/);
+  f.pickMap('sandgate');
+  f.refreshSetup();
+  expect([f.setup.enemies, choices(), why()]).toEqual([undefined, [true, true], null]);
+  // (Kept or saved with the choice, before its map had loaded.)
+  f.setup = { ...kept, map: 'own_enemies' };
+  f.refreshSetup();
+  expect(f.setup.enemies).toBeUndefined();
+  Object.assign(at, { search: '?test=1' });
+});

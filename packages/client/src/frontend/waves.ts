@@ -1,4 +1,5 @@
-import type { MatchSetup } from '@tiletrigger/shared';
+import { offersEnemies, type MapDocument, type MatchSetup } from '@tiletrigger/shared';
+import { el } from './setupControls.ts';
 import type { SetupKit } from './setupControls.ts';
 
 /**
@@ -8,9 +9,14 @@ import type { SetupKit } from './setupControls.ts';
  */
 export const wavesOffered = (search = globalThis.location?.search ?? ''): boolean => new URLSearchParams(search).get('holdout') === '1';
 
-/** The setup as it can be played here: without the two choices while they aren't offered. */
-export function offeredSetup<T extends MatchSetup | null>(s: T, offered = wavesOffered()): T {
-  if (!s || offered || (s.enemies === undefined && s.fall === undefined)) return s;
+/** What of a map says whether it may offer them (shared sim/holdout.ts offersEnemies). */
+type Waved = Pick<MapDocument, 'entities' | 'logic'>;
+/** Why a map with enemies of its own offers neither choice. */
+export const NO_WAVES = 'This map has enemies of its own, so only zombies come in its waves, and whoever falls is back with the next one.';
+
+/** The setup as it can be played here: without the two choices while they aren't offered, and on a `map` (once it has loaded) that may not offer them. */
+export function offeredSetup<T extends MatchSetup | null>(s: T, offered = wavesOffered(), map?: Waved): T {
+  if (!s || (offered && (!map || offersEnemies(map))) || (s.enemies === undefined && s.fall === undefined)) return s;
   const out = { ...s };
   delete out.enemies;
   delete out.fall;
@@ -29,9 +35,10 @@ export function wavesWords(s: Pick<MatchSetup, 'enemies' | 'fall'>): { name: str
 export const endWords = (s: Pick<MatchSetup, 'mode' | 'fall'>, label: string): string =>
   s.mode === 'core.zombies' && s.fall === 'turn' ? 'The living win if anyone is still standing after four minutes.' : `${label} ends through the mission, not a score or a clock.`;
 
-/** The two rows of Zombies' own settings; none for another mode, or while they aren't offered. Turned has no waves: who comes isn't asked then. */
-export function waveRows(s: MatchSetup, ui: Pick<SetupKit, 'choice'>, change: (f: (x: MatchSetup) => void) => void, offered = wavesOffered()): { label: string; tip: string; control: HTMLElement; whole: true }[] {
+/** The two rows of Zombies' own settings; none for another mode, or while they aren't offered; on a map that may not offer them, why not. Turned has no waves: who comes isn't asked then. */
+export function waveRows(s: MatchSetup, map: Waved, ui: Pick<SetupKit, 'choice'>, change: (f: (x: MatchSetup) => void) => void, offered = wavesOffered()): { label: string; tip: string; control: HTMLElement; whole: true }[] {
   if (!offered || s.mode !== 'core.zombies') return [];
+  if (!offersEnemies(map)) return [{ label: 'Enemies', tip: wavesWords({}).line, control: el('p', { class: 'd-note setup-hint', id: 'arcade-enemies-why', textContent: NO_WAVES }), whole: true }];
   const turned = s.fall === 'turn';
   const enemies = {
     label: 'Enemies',

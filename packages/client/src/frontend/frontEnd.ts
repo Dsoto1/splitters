@@ -133,7 +133,7 @@ import { emblemSvg } from '../game/emblemSvg.ts';
 import { myOptics, setMyOptic } from '../opticPrefs.ts';
 import { weaponName } from '../game/profileCard.ts';
 import { loadWeaponTable, weaponTableNow, type WeaponTable } from '../weaponTableLoader.ts';
-import { endWords, offeredSetup, waveRows } from './waves.ts';
+import { endWords, offeredSetup, waveRows, wavesOffered } from './waves.ts';
 import { loadMousePrefs, saveMousePrefs } from '../game/mousePrefs.ts';
 import { loadShoulderPrefs, saveShoulderPrefs } from '../game/shoulder.ts';
 import { AIM_ASSIST_CHOICES, AIM_ASSIST_LABELS, aimAssistChoice } from '../game/aimAssist.ts';
@@ -2387,6 +2387,8 @@ export class FrontEnd {
       );
       return;
     }
+    // (Its waves' choices only where the map may offer them: a setup kept or saved with one plays as plain Zombies. A match's own setup stays as it plays.)
+    if (!this.pause) this.setup = offeredSetup(this.setup, wavesOffered(), map);
     if (!view) return this.todaySetup(panel, this.setupParts(current, map, TODAYS_KIT));
     const p = this.setupParts(current, map, DESIGN_KIT);
     view.draw(p, isBuiltInEntry(current), this.footParts(setupPlayers(this.setup, map, p.cap.max)), this.besides(p));
@@ -2747,7 +2749,7 @@ export class FrontEnd {
     reset.addEventListener('click', () => this.change((x) => {
       for (const k of ['enemies', 'fall', 'spears', 'discs', 'powerupsOff', 'mixPickups', 'dropWeapons', 'akimbo', 'weaponSet', 'weather', 'dayCycle', 'classes', 'classLimit', 'botStyle', 'botCast', 'themedNames', 'gravity', 'fallDamage', 'friendlyFire', 'killstreaks', 'squadSpawn', 'emotes', 'aimAssist', 'sizes', 'stats', 'randomChars', 'vehicleDamage', 'leaders', 'lethality', 'ballistics', 'respawn', 'headshots', 'ammo', 'reloads', 'wallPenetration', 'damageScale', 'healthScale'] as const) delete x[k];
     }));
-    const modeRows: SetupRow[] = waveRows(s, ui, (f) => this.change(f));
+    const modeRows: SetupRow[] = waveRows(s, map, ui, (f) => this.change(f));
     if (forts) {
       modeRows.push(
         { label: 'Cycles', tip: 'Build-then-fight rounds before the match ends. Pieces stand until they are broken; each build phase you can rebuild with the points they cost.', control: ui.stepper({ value: s.fortCycles ?? 1, min: 1, max: 5, id: 'arcade-fort-cycles', onChange: (v) => this.change((x) => (x.fortCycles = v)) }) },
@@ -3371,6 +3373,7 @@ export class FrontEnd {
       return line ? line.scrollIntoView({ block: 'nearest' }) : this.setStatus(refused);
     }
     if (!m.map) return this.starting.press(m);
+    this.setup = offeredSetup(this.setup, wavesOffered(), m.map);
     this.saveSetup();
     // The Recent tab: this map first.
     this.browse.recent = [m.key, ...this.browse.recent.filter((k) => k !== m.key)].slice(0, RECENT_MAPS);
