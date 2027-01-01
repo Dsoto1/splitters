@@ -589,8 +589,8 @@ function planDrawn(page, sel) {
 }
 
 /**
- * Match Setup (docs/design/MENU_REDESIGN.md: the map and the maps at the left, the setup in four tabs at the right, or under
- * them on a phone held upright): open one of its tabs as a player does, by its button (`match`, `bots`, `rules`, `presets`),
+ * Match Setup (docs/design/MENU_REDESIGN.md: the map's picture over the page, this match at the left, the setup's four tabs in a
+ * panel over it that one of the rows opens, shut at first): open one of its tabs as a player does, by its button (`match`, `bots`, `rules`, `presets`),
  * and wait until its pane shows. (The pause menu's Host tab has the same four.)
  */
 async function setupTab(page, tab) {
@@ -610,6 +610,15 @@ async function setupMore(page) {
     if (more && !more.open) more.querySelector('summary').click();
   });
   await page.waitForFunction(() => document.getElementById('setup-more')?.open !== false, null, { timeout: T(10000) });
+}
+
+/** Match Setup: Find map, the whole list with its search, lists and filter, over the page (`on` false: shut it again). */
+async function setupMaps(page, on = true) {
+  await page.waitForSelector('#setup-find', { state: 'attached', timeout: T(30000) });
+  await page.evaluate((open) => {
+    if (document.getElementById('map-browse').hidden === open) document.getElementById(open ? 'setup-find' : 'map-browse-close').click();
+  }, on);
+  await page.waitForFunction((open) => document.getElementById('map-browse')?.checkVisibility() === open, on, { timeout: T(5000) });
 }
 
 /** Match Setup's teams: open a team's card if it is shut (its name, colour, Random, its size while the teams needn't be even, Join). */
@@ -12948,6 +12957,31 @@ async function offlineFlow(browser) {
   const home = (await front()).screen;
   check(viaP === 'characters' && viaCard === 'profile' && viaC === 'characters' && backTo === 'profile' && home === 'home', `P opens the characters from Home, the player's card Profile, C there Character Select, Esc steps back (${[viaP, viaCard, viaC, backTo, home].join(' / ')})`);
   await page.click('#nav-play');
+  // The map picked, large under the page (its own picture, or its painting); its plan is a box of its own in the sheet behind
+  // the "i" (About this map), nothing composited into a picture.
+  await page.waitForFunction(() => document.querySelector('.d-back-shot > img')?.naturalWidth > 0, null, { timeout: T(20000) }).catch(() => {});
+  const large = await thumbLoaded(page, '.d-back-shot > img');
+  await page.click('#setup-about');
+  await page.waitForSelector('#map-about[open]', { timeout: T(10000) });
+  await until(() => planDrawn(page, '#map-about .map-thumb.plan canvas'), T(5000));
+  check(large && !(await page.$('#map-about .map-thumb.plan img')), 'match setup shows the map picked large, and nothing is composited into a picture');
+  check(await planDrawn(page, '#map-about .map-thumb.plan canvas'), 'the plan is a separate box behind the picture\'s "i", drawn top-down');
+  await page.click('#map-about-close');
+  await page.waitForFunction(() => !document.getElementById('map-about'), null, { timeout: T(5000) });
+  // The maps beside it in the list: few pictures asked for; the arrow keys pick the next and the one before, each with its picture.
+  const beside = () => page.evaluate(() => ({ map: window.__front.setup.map, on: document.querySelector('.d-nearmap.on')?.dataset.near, all: document.querySelectorAll('.d-nearmap').length, asked: document.querySelectorAll('.d-nearmap img').length, name: document.getElementById('setup-map-name')?.textContent }));
+  await page.waitForFunction(() => document.querySelectorAll('.d-nearmap img').length > 2, null, { timeout: T(10000) }).catch(() => {});
+  const near0 = await beside();
+  await page.keyboard.press('ArrowRight');
+  const near1 = await beside();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowLeft');
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft');
+  const shotOf = (id) => page.waitForFunction((m) => new RegExp(`/${m}(-phone)?\\.(jpg|webp)`).test(document.querySelector('.d-back-shot > img')?.src ?? ''), id, { timeout: T(20000) }).then(() => true, () => false);
+  const same = await shotOf(near0.map);
+  const near2 = await beside();
+  check(near0.on === near0.map && near0.all > 20 && near0.asked < 12 && near1.map !== near0.map && near1.on === near1.map && near1.name !== near0.name && near2.map === near0.map && same, `the maps beside the one picked: a few pictures asked for, left and right pick the next, and after many presses the last one's picture stands there (${JSON.stringify([near0, near1, near2, same])})`);
+  await setupMaps(page);
   await page.waitForSelector('.map-card');
   const cards = () =>
     page.$$eval('.map-card', (cs) =>
@@ -12972,17 +13006,6 @@ async function offlineFlow(browser) {
   const missing = pics.filter((c) => builtIn.has(c.map) && !(c.width >= 480 && /maps\/cards\/[a-z0-9_]+\.webp$/.test(c.src) && c.lazy)).map((c) => c.map);
   const firstShown = all.slice(0, 3).every((c) => c.loaded);
   check(all.length > 20 && missing.length === 0 && firstShown, `every map card shows its picture: a small lazy WebP, the first ones in at once (${all.length} cards; missing: ${missing.join(', ') || 'none'})`);
-  // The map picked, large; its plan is a box of its own in the sheet behind the picture's "i" (About this map), nothing composited into a picture.
-  await page.waitForFunction(() => document.querySelector('#setup-map > img')?.naturalWidth > 0, null, { timeout: T(10000) }).catch(() => {});
-  const large = await thumbLoaded(page, '#setup-map > img');
-  const drawnIn = await page.evaluate(() => document.querySelectorAll('.map-card canvas, #setup-map canvas, .shot-top').length);
-  await page.click('#setup-about');
-  await page.waitForSelector('#map-about[open]', { timeout: T(10000) });
-  await until(() => planDrawn(page, '#map-about .map-thumb.plan canvas'), T(5000));
-  check(large && drawnIn === 0 && !(await page.$('#map-about .map-thumb.plan img')), 'match setup shows the map picked large, and nothing is composited into a picture');
-  check(await planDrawn(page, '#map-about .map-thumb.plan canvas'), 'the plan is a separate box behind the picture\'s "i", drawn top-down');
-  await page.click('#map-about-close');
-  await page.waitForFunction(() => !document.getElementById('map-about'), null, { timeout: T(5000) });
   // The list's collections, lists, modes and search narrow it; every card stays the same height.
   const heights = await page.$$eval('#map-cards .map-card', (cs) => new Set(cs.map((c) => Math.round(c.getBoundingClientRect().height))).size);
   check(heights === 1, `every map card is the same height (${heights} different heights)`);
@@ -13085,13 +13108,13 @@ async function offlineFlow(browser) {
   await page.keyboard.press('Escape');
   const hint = await page.evaluate(() => { const b = document.getElementById('map-filter'); return b?.dataset.tip ?? b?.title ?? ''; });
   check(!typed.dialog && typed.value === 'f' && byKey && once === 1 && /^Filter maps.*\(F\)/.test(hint), `F opens Filter (once, not while typing in the search box), and its sign says so (${JSON.stringify({ typed, byKey, once, hint })})`);
-  // One line over the maps: Choose map, the player's lists with how many each has, the search, the filter's sign, at
+  // One line over the maps: the player's lists with how many each has, the search, the filter's sign, at
   // 1280 × 720 and on a wide screen (the owner's 1670 × 941).
   const sizeWas = page.viewportSize();
   const barAt = () =>
     page.evaluate(() => {
       // (The filter's sign, not its button: that one reaches past the sign on every side, for a press.)
-      const els = [...document.querySelectorAll('#map-bar h4, #map-lists button, #map-search, #map-filter svg')];
+      const els = [...document.querySelectorAll('#map-lists button, #map-search, #map-filter svg')];
       const middles = els.map((e) => ((r) => r.top + r.height / 2)(e.getBoundingClientRect()));
       const bar = document.getElementById('map-bar').getBoundingClientRect();
       return { width: innerWidth, n: els.length, apart: Math.round(Math.max(...middles) - Math.min(...middles)), inside: els.every((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= bar.left - 1 && r.right <= bar.right + 1; }), columns: getComputedStyle(document.getElementById('map-cards')).gridTemplateColumns.split(' ').length };
@@ -13099,14 +13122,18 @@ async function offlineFlow(browser) {
   const bar1280 = await barAt();
   await page.setViewportSize({ width: 1670, height: 941 });
   const bar = await barAt();
-  check([bar1280, bar].every((b) => b.n === 6 && b.apart <= 6 && b.inside && b.columns === 3), `the map list's controls are one line, every one in view, at 1280 × 720 and 1670 × 941 (three maps a row) (${JSON.stringify({ bar1280, bar })})`);
+  check([bar1280, bar].every((b) => b.n === 5 && b.apart <= 6 && b.inside && b.columns === 3), `the map list's controls are one line, every one in view, at 1280 × 720 and 1670 × 941 (three maps a row) (${JSON.stringify({ bar1280, bar })})`);
   if (sizeWas) await page.setViewportSize(sizeWas);
   // Match Setup's panel (docs/design/MENU_REDESIGN.md): four tabs; the first keeps the mode and what wins (score, time) in
   // view after taking a mode, with the sizes in one press worked out for the map; the variants stand under them; Party
   // presets are in the Presets tab only (owner, 2026-11-12); the rest is behind the other tabs.
   const wasMode = await page.evaluate(() => window.__front.setup.mode.replace('core.', ''));
   const nextMode = wasMode === 'deathmatch' ? 'tdm' : 'deathmatch';
+  await setupMaps(page, false);
   await setupMode(page, nextMode);
+  const now = await page.evaluate(() => ({ seen: ['change-mode', 'setup-rows', 'arcade-where', 'arcade-spectate', 'arcade-start', 'setup-near'].filter((id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return !(r && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight); }), mode: document.querySelector('#change-mode b')?.textContent, rows: [...document.querySelectorAll('#setup-rows button')].map((b) => b.id.replace('setup-row-', '')), says: document.querySelector('#setup-row-match b')?.textContent, size: document.getElementById('setup-size')?.textContent }));
+  check(now.seen.length === 0 && /^Deathmatch/.test(now.mode ?? '') && now.rows.join() === 'size,match,bots,rules,presets' && /\d/.test(now.says ?? '') && !!now.size, `the page says the match at a glance: Start match, the mode, five rows with what they are set to, where it runs, the maps (${JSON.stringify(now)})`);
+  await setupTab(page, 'match');
   const top = await page.evaluate(() => {
     const body = document.querySelector('#match-setup .setup-body').getBoundingClientRect();
     const seen = (id) => {
@@ -13115,17 +13142,16 @@ async function offlineFlow(browser) {
     };
     return {
       mode: window.__front.setup.mode,
-      row: seen('change-mode') && document.querySelector('#change-mode b')?.textContent,
       form: document.querySelector('#setup-form .on')?.dataset.mode,
       win: seen('arcade-score') && seen('arcade-minutes'),
       variants: !!document.querySelector('#match-setup .pane-match #setup-variants'),
       party: !document.querySelector('#match-setup .pane-match #setup-party') && !!document.querySelector('#match-setup .pane-presets #setup-party'),
       sizes: document.querySelectorAll('#setup-sizes .size-chip').length,
       tabs: [...document.querySelectorAll('#setup-tabs .d-tab')].map((x) => x.dataset.tab),
-      foot: ['arcade-where', 'arcade-spectate', 'arcade-start'].every((id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return !!r && r.height > 0 && r.bottom <= innerHeight; }) && !document.querySelector('.d-foot #setup-saved-items') && document.getElementById('arcade-offline')?.textContent === 'Offline' && document.getElementById('arcade-host')?.textContent === 'Host online',
+      foot: ['arcade-where', 'arcade-spectate', 'arcade-start'].every((id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return !!r && r.height > 0 && r.bottom <= innerHeight; }) && document.getElementById('arcade-offline')?.textContent === 'Offline' && document.getElementById('arcade-host')?.textContent === 'Host online',
     };
   });
-  check(top.mode === `core.${nextMode}` && top.row === 'Deathmatch' && top.form === `core.${nextMode}` && top.win && top.variants && top.party && top.sizes >= 2 && top.tabs.join() === 'match,bots,rules,presets' && top.foot, `taking a mode keeps the mode and what wins in view, with the sizes in one press; the variants in the same tab, Party presets only in the Presets tab; four tabs (no Players: the couch screen took it) and the foot: Offline / Host online beside Spectate, and Start match, no saved setups there (${JSON.stringify(top)})`);
+  check(top.mode === `core.${nextMode}` && top.form === `core.${nextMode}` && top.win && top.variants && top.party && top.sizes >= 2 && top.tabs.join() === 'match,bots,rules,presets' && top.foot, `taking a mode keeps the mode and what wins in view, with the sizes in one press; the variants in the same tab, Party presets only in the Presets tab; four tabs (no Players: the couch screen took it) and the foot: Offline / Host online beside Spectate, and Start match, no saved setups there (${JSON.stringify(top)})`);
   // The modes the map plays, one press each under the one picked: the one pressed is picked and lit, and keeps the focus; the
   // Start button says at once what it starts.
   const modesNow = () => page.evaluate(() => ({ mode: window.__front.setup.mode, plays: new Set(window.__front.currentMap().modes.map((m) => (m === 'core.tdm' ? 'core.deathmatch' : m === 'core.elim' ? 'core.lastman' : m))).size, row: [...document.querySelectorAll('#setup-modes button')].map((b) => `${b.dataset.mode}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`), focus: document.activeElement?.id ?? '', lines: new Set([...document.querySelectorAll('#setup-modes button')].map((b) => Math.round(b.getBoundingClientRect().top))).size, start: document.querySelector('#arcade-start .d-sum')?.textContent ?? '' }));
@@ -14334,25 +14360,40 @@ async function mobileMenus(browser) {
       check(qp.inside && qp.cards === 4, `${label}: Quick Play shows TDM, DM, CTF and Pick a map, inside the screen (${JSON.stringify(qp)})`);
       await page.tap('#qp-pick');
       await page.waitForSelector('#match-setup', { timeout: T(10000) });
-      // (docs/design/MENU_REDESIGN.md, "Match Setup, phone": held upright the page scrolls as a whole, the map picked, the maps in
-      // a list of their own, then the setup, with Start match on a slim bar at the lower edge while the real one is out of view;
-      // sideways the maps stand beside the setup and Start match never leaves the window.)
+      // (docs/design/MENU_REDESIGN.md, "Match Setup": held upright the page scrolls as a whole, the map's picture with the maps
+      // beside it, Start match, the mode, the rows; sideways the map stands beside this match. Find map has the whole list.)
       const upright = w < 680;
-      await page.waitForFunction(() => document.querySelectorAll('#map-cards .map-card').length > 4 && !!document.getElementById('change-mode'), null, { timeout: T(20000) }).catch(() => {});
+      await page.waitForFunction(() => document.querySelectorAll('.d-nearmap').length > 4 && !!document.getElementById('change-mode'), null, { timeout: T(20000) }).catch(() => {});
       const start = await until(() => setupStartInView(page), T(5000));
-      const grid = await page.evaluate(() => {
-        const list = document.getElementById('map-cards').getBoundingClientRect();
-        const cards = [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.getBoundingClientRect());
-        const cols = cards.filter((r) => Math.abs(r.top - cards[0].top) < 2).length;
-        const setup = document.getElementById('match-setup').getBoundingClientRect();
-        const seen = (id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return !!r && r.width > 0 && r.top >= 0 && r.bottom <= innerHeight + 1; };
-        return { cols, first: seen('setup-map-name') && seen('map-lists') && seen('map-search') && seen('map-filter') && cards[0].top < innerHeight, spill: document.getElementById('map-cards').scrollWidth > document.getElementById('map-cards').clientWidth + 1, beside: setup.left >= list.right - 1, under: setup.top >= list.bottom - 1 };
+      const front = await page.evaluate(() => {
+        const line = document.getElementById('setup-near').getBoundingClientRect();
+        const seen = (id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return !!r && r.width > 0 && r.top >= 0 && r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1; };
+        const whole = [...document.querySelectorAll('.d-nearmap')].map((c) => c.getBoundingClientRect()).filter((r) => r.left >= line.left - 1 && r.right <= line.right + 1).length;
+        const begin = document.getElementById('arcade-start').getBoundingClientRect();
+        return { first: ['setup-map-name', 'setup-find', 'setup-near', 'change-mode', 'setup-row-size'].filter((id) => !seen(id)), whole, under: begin.top >= line.bottom - 1, beside: begin.right <= line.left + 1, asked: document.querySelectorAll('.d-nearmap img').length };
       });
-      check(grid.first && grid.cols === 3 && !grid.spill && start && (upright ? grid.under : grid.beside), `${label}: Pick a map shows the map picked and the maps under it, three a row, the lists, the search and the filter over them, the setup ${upright ? 'under' : 'beside'} them, and Start match (${JSON.stringify({ ...grid, start })})`);
+      check(front.first.length === 0 && front.whole === 3 && front.asked < 12 && start && (upright ? front.under : front.beside), `${label}: Pick a map shows the map picked with the maps beside it, three whole, Find map, Start match ${upright ? 'under' : 'beside'} them, the mode and the first row (${JSON.stringify({ ...front, start })})`);
+      // A tap on a map in the line picks it; so does one in Find map's list.
+      const picks = async (sel, id) => {
+        await page.tap(sel);
+        return page.waitForFunction((k) => window.__front.setup.map === k && document.querySelector(`.d-nearmap[data-near="${k}"]`)?.classList.contains('on') && document.querySelector(`#map-cards .map-card[data-map="${k}"]`)?.classList.contains('on') && document.getElementById('setup-map-name').textContent === document.querySelector(`#map-cards .map-card[data-map="${k}"] b`).textContent && !!document.getElementById('change-mode'), id, { timeout: T(20000) }).then(() => true, () => false);
+      };
+      const inLine = await page.evaluate(() => { const l = document.getElementById('setup-near').getBoundingClientRect(); return [...document.querySelectorAll('.d-nearmap:not(.on, .locked)')].find((c) => { const r = c.getBoundingClientRect(); return r.left >= l.left - 1 && r.right <= l.right + 1; }).dataset.near; });
+      const byLine = await picks(`.d-nearmap[data-near="${inLine}"]`, inLine);
+      await page.tap('#setup-find');
+      const grid = await page.evaluate(() => {
+        const list = document.getElementById('map-cards');
+        const cards = [...list.querySelectorAll('.map-card')].map((c) => c.getBoundingClientRect());
+        const seen = (id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return !!r && r.width > 0 && r.top >= 0 && r.bottom <= innerHeight + 1; };
+        return { cols: cards.filter((r) => Math.abs(r.top - cards[0].top) < 2).length, lost: ['map-lists', 'map-search', 'map-filter', 'map-browse-close'].filter((id) => !seen(id)), spill: list.scrollWidth > list.clientWidth + 1 };
+      });
+      check(!grid.lost.length && grid.cols === 3 && !grid.spill, `${label}: Find map lists the maps three a row, the lists, the search and the filter over them (${JSON.stringify(grid)})`);
       const other = await page.$$eval('#map-cards .map-card:not(.on)', (cs) => cs[0]?.dataset.map);
-      await page.tap(`#map-cards .map-card[data-map="${other}"]`);
-      const picked = await page.waitForFunction((k) => window.__front.setup.map === k && document.querySelector(`#map-cards .map-card[data-map="${k}"]`)?.classList.contains('on') && document.getElementById('setup-map-name').textContent === document.querySelector(`#map-cards .map-card[data-map="${k}"] b`).textContent && !!document.getElementById('change-mode'), other, { timeout: T(20000) }).then(() => true, () => false);
-      check(picked && (await until(() => setupStartInView(page), T(5000))), `${label}: a tap on a card picks the map, its name on the big picture, Start match in view (${other})`);
+      const byList = await picks(`#map-cards .map-card[data-map="${other}"]`, other);
+      const mapsPull = await pullStays(page, '#map-cards');
+      await page.tap('#map-browse-close');
+      check(byLine && byList && (await until(() => setupStartInView(page), T(5000))), `${label}: a tap picks the map, in the line and in Find map, its name on the picture, Start match in view (${inLine}, ${other})`);
+      await page.tap('#setup-row-match');
       // Every setting can be got to with a finger: the tab's last one scrolled into view, and what stands behind More.
       const last = async () => {
         await page.evaluate(() => [...document.querySelectorAll('#setup-variants [data-variant]')].at(-1).scrollIntoView({ block: 'nearest' }));
@@ -14369,13 +14410,13 @@ async function mobileMenus(browser) {
         const reached = await last();
         await page.tap('#setup-more summary');
         const again = await page.waitForFunction(() => !document.getElementById('setup-more').open, null, { timeout: T(5000) }).then(() => true, () => false);
-        check(shut.more === false && !shut.variants && open && reached && again, `${label}: More opens the teams' cards and the variants under the setup, each in reach, and puts them away again (${JSON.stringify({ shut, open, reached, again })})`);
-      } else check(await last(), `${label}: the setup scrolls beside the maps to its last variant, clear to tap`);
+        check(shut.more === false && !shut.variants && open && reached && again, `${label}: More opens the teams' cards and the variants at the setup's end, each in reach, and puts them away again (${JSON.stringify({ shut, open, reached, again })})`);
+      } else check(await last(), `${label}: the setup scrolls to its last variant, clear to tap`);
       check(await wide(), `${label}: Match Setup doesn't spill sideways`);
       const pulls = await page.evaluate(() => [...document.querySelectorAll('.setup-body, .d-left')].filter((b) => b.scrollWidth > b.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(b).overflowX)).map((b) => `${b.className} ${b.scrollWidth} in ${b.clientWidth}`));
       check(pulls.length === 0, `${label}: neither the settings nor the maps can be pulled sideways (${pulls.join(', ') || 'none'})`);
       // A finger pulled to the right over the maps, or over the line of modes at its first: the browser's own way back, which the page refuses.
-      const stays = [await pullStays(page, '#map-cards'), await pullStays(page, '#setup-modes')];
+      const stays = [mapsPull, await pullStays(page, '#setup-modes')];
       check(stays.every(Boolean), `${label}: a finger pulled to the right over the maps or the modes doesn't leave the game (${stays.join(', ')})`);
       // (By where a finger is taken: the name under the modes answers above its letters too, so the two share the room between them.)
       const short = await page.evaluate(() => {
@@ -14388,7 +14429,7 @@ async function mobileMenus(browser) {
           while (down < 40 && mine(down + 1)) down++;
           return mine(0) ? up + down + 1 : 0;
         };
-        return [...document.querySelectorAll('#setup-modes button, #setup-modes + .d-pair :is([role="note"], button)')].map((e) => [e.id || e.textContent, takes(e)]).filter(([, n]) => n < 40);
+        return [...document.querySelectorAll('#setup-modes button, #setup-modes ~ .d-pair:not(.p-teams) :is([role="note"], button)')].map((e) => [e.id || e.textContent, takes(e)]).filter(([, n]) => n < 40);
       });
       check(short.length === 0, `${label}: the modes, the names under them and their steppers each take 40 px of a finger's height (${JSON.stringify(short)})`);
       // Character Select (frontend/design/collection.ts): upright a page that scrolls as a whole, on its side two columns beside each other.
@@ -18500,9 +18541,8 @@ async function teamNamesFlow(browser) {
 
 /**
  * Where the setup's settings scroll (phones held sideways, 900 × 415 and 844 × 390, and a desktop, 1280 × 720): the tabs have
- * their line under them and the foot its line over it, scrolled or not, so that a row cut off at either reads as going on
- * under it (the bot type cards' edges once looked like the tabs' underlines); while there is more below, a soft shade says so
- * over the foot, and it goes at the end. Nothing of it moves.
+ * their line under them, scrolled or not, so that a row cut off there reads as going on under it (the bot type cards' edges
+ * once looked like the tabs' underlines); while there is more below, a soft shade says so, and it goes at the end. Nothing of it moves.
  */
 async function setupScrollEdgeFlow(browser) {
   const errors = [];
@@ -18527,7 +18567,6 @@ async function setupScrollEdgeFlow(browser) {
       return {
         scrollTop: Math.round(body.scrollTop),
         tabs: line(document.getElementById('setup-tabs'), 'Bottom'),
-        foot: line(document.querySelector('#match-setup .d-foot'), 'Top'),
         shade: shade.display !== 'none' && /gradient/.test(shade.backgroundImage),
         moves: body.getAnimations({ subtree: true }).length,
       };
@@ -18545,8 +18584,8 @@ async function setupScrollEdgeFlow(browser) {
     const scrolled = await at(true);
     const back = await at(false);
     const seen = JSON.stringify({ top, scrolled, back });
-    check([top, scrolled, back].every((e) => e.tabs && e.foot && !e.moves) && scrolled.scrollTop > 0 && back.scrollTop === 0, `${name}: the settings scroll between two lines, under the tabs and over the foot, at the top and scrolled (${seen})`);
-    check(top.shade && !scrolled.shade && back.shade, `${name}: a soft shade over the foot while there is more below, none at the end (${seen})`);
+    check([top, scrolled, back].every((e) => e.tabs && !e.moves) && scrolled.scrollTop > 0 && back.scrollTop === 0, `${name}: the settings scroll under the tabs' line, at the top and scrolled (${seen})`);
+    check(top.shade && !scrolled.shade && back.shade, `${name}: a soft shade at their foot while there is more below, none at the end (${seen})`);
     await page.context().close();
   }
   check(errors.length === 0, `setup scroll edge: no page errors (${errors.join('; ')})`);
@@ -18581,6 +18620,8 @@ async function setupLayoutFlow(browser) {
     await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
     await page.evaluate(() => document.getElementById('nav-play').click());
     await page.waitForSelector('#change-mode', { timeout: T(30000) });
+    const atOnce = await page.evaluate(() => ['change-mode', 'arcade-start', 'setup-row-size', 'setup-map-name'].filter((id) => { const r = document.getElementById(id).getBoundingClientRect(); return !(r.height > 0 && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth); }));
+    await setupTab(page, 'match');
     const essentials = await page.evaluate(() => {
       const body = document.querySelector('#match-setup .setup-body');
       body.scrollTop = 0;
@@ -18589,7 +18630,7 @@ async function setupLayoutFlow(browser) {
         const r = document.getElementById(id)?.getBoundingClientRect();
         return !!r && r.height > 0 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1;
       };
-      return seen('change-mode') && seen('arcade-score') && seen('arcade-minutes');
+      return seen('arcade-score') && seen('arcade-minutes');
     });
     // Every tab in turn, scrolled to its bottom: Start stays in view, nothing sideways, nothing past the panel's edge.
     const state = { start: true, lost: [], margins: [], sideways: false, past: [], scrolled: 0, shown: [] };
@@ -18615,7 +18656,7 @@ async function setupLayoutFlow(browser) {
           reached = faded && last.left >= panel.left - 1 && last.right <= panel.right + 1;
           line.scrollLeft = 0;
         }
-        const past = [...document.querySelectorAll('#match-setup .d-tabs *, #match-setup .setup-body *, #match-setup .d-foot *')].filter((e) => {
+        const past = [...document.querySelectorAll('#match-setup .d-tabs *, #match-setup .setup-body *')].filter((e) => {
           const r = e.getBoundingClientRect();
           if (scrolls && reached && line.contains(e) && e !== line) return false;
           return e.offsetParent && r.width > 0 && (r.right > panel.right + 1 || r.left < panel.left - 1);
@@ -18635,16 +18676,18 @@ async function setupLayoutFlow(browser) {
       state.shown.push(at.shown.join('+'));
     }
     const variants = await page.evaluate(() => document.querySelectorAll('#match-setup .pane-match #setup-variants [data-variant]').length);
-    check(essentials, `${name}: the mode and what wins show without scrolling`);
+    check(essentials && !atOnce.length, `${name}: the mode shows at once, what wins at the top of its tab (${atOnce.join(', ')})`);
     check(!state.lost.length && state.start && !state.sideways && !state.past.length && state.scrolled > 0 && state.shown.join() === 'setup-bots,setup-advanced,setup-presets,setup-match', `${name}: Start stays in view${phone ? ` at least ${START_MARGIN} px off the bottom edge` : ''} in every tab with the setup scrolled to the bottom, one tab's settings showing, nothing sideways (${JSON.stringify(state)})`);
     check(variants > 0, `${name}: the variants stand in the Match Setup tab, nothing to open first (${variants})`);
-    // The longest name of ours beside a long size (every one for themselves: "12 players"): the name ends before it.
+    // The longest name of ours is whole on the picture, and a long size (every one for themselves: "12 players") in its row.
     await setupMode(page, 'deathmatch');
+    await page.evaluate(() => document.getElementById('match-setup-close').click());
     const line = await page.evaluate(() => {
+      const fits = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && e.scrollWidth <= e.clientWidth + 1 && r.left >= 0 && r.right <= innerWidth; };
       const [n, s] = ['setup-map-name', 'setup-size'].map((id) => document.getElementById(id));
-      return { size: s.textContent, between: Math.round(s.getBoundingClientRect().left - n.getBoundingClientRect().right), name: n.clientWidth, picture: n.parentElement.clientWidth };
+      return { size: s.textContent, name: n.textContent, whole: fits(n), sized: fits(s), letters: Math.round(parseFloat(getComputedStyle(n).fontSize)) };
     });
-    check(/^\d+ players$/.test(line.size) && line.between >= 8 && line.name > line.picture * 0.4, `${name}: a long map name ends before the size beside it (${JSON.stringify(line)})`);
+    check(/^\d+ players$/.test(line.size) && line.whole && line.sized && line.letters >= 16, `${name}: a long map name is whole on its picture, a long size in its row (${JSON.stringify(line)})`);
     await page.context().close();
   }
 
@@ -18675,7 +18718,7 @@ async function setupLayoutFlow(browser) {
     who: (await setupFacts(page)).players,
   });
   const owner = await read();
-  check(owner.who === 'You + 47 bots · 24v24' && /^47 bots·Hard·Best with \d+·\d+ max 24v24$/.test(owner.picture) && owner.preset === '24v24', `people apart from bots: the owner's setup reads "${owner.who}", on the picture "${owner.picture}", 24v24 one of the sizes in one press (${owner.preset})`);
+  check(owner.who === 'You + 47 bots · 24v24' && /^Best with \d+ · \d+ max 24v24$/.test(owner.picture) && owner.preset === '24v24', `people apart from bots: the owner's setup reads "${owner.who}", on the page "${owner.picture}", 24v24 one of the sizes in one press (${owner.preset})`);
   await setupTab(page, 'rules');
   const rulesTab = await read();
   await setupTab(page, 'match');
@@ -23042,7 +23085,7 @@ async function storyFlow(browser) {
   // (By the names the maps have: the flow asks for the sector's maps, not for what is on them.)
   await page.keyboard.press('Escape');
   await page.click('#nav-play');
-  await page.waitForSelector('#map-cards');
+  await page.waitForSelector('#map-cards', { state: 'attached' });
   const [wonMap, nextMap] = await page.evaluate(() => ['jungle_steps', 'vinefall_sanctum'].map((id) => window.__front.maps.find((m) => m.key === id)?.metadata.name));
   const locked = await page.$$eval('.map-card.locked', (cs) => cs.map((c) => c.querySelector('b')?.textContent));
   // (Its tile, then Start Match: why not stands by the button that would start it.)
@@ -23054,6 +23097,7 @@ async function storyFlow(browser) {
   check(refused && stillMenu && locked.length >= 5 && locked.includes(nextMap) && !locked.includes(wonMap), `Match Setup dims the Story maps not won and won't host one (${JSON.stringify({ refused, stillMenu, locked })})`);
   // The Story collection (in the Filter window): a row per sector from the data: its first map won, the second next in Story (still
   // locked for hosting until won), the third locked; the other sectors' first maps open; an Unknown tile each.
+  await setupMaps(page);
   await page.click('#map-filter');
   await page.click('#map-kind-story');
   await page.click('#mf-done');
@@ -23160,7 +23204,8 @@ async function storyFlow(browser) {
   // All of it after a reload, in Story and for hosting.
   const jadeRow = async () => {
     await page.click('#nav-play');
-    await page.waitForSelector('#map-cards');
+    await page.waitForSelector('#map-cards', { state: 'attached' });
+    await setupMaps(page);
     await page.click('#map-filter');
     await page.click('#map-kind-story');
     await page.click('#mf-done');
@@ -32753,7 +32798,22 @@ async function padsetupFlow(browser) {
   const opened = await page.waitForFunction(() => document.querySelectorAll('#map-cards .map-card').length > 20, null, { timeout: T(30000) }).then(() => true, () => false);
   const input = await page.evaluate(() => document.documentElement.dataset.input);
   check(opened && input === 'pad', `the pad's d-pad and A open Match Setup from the main menu (input: ${input})`);
-  // The first move puts the ring on the map picked; right and down move over the grid.
+  // The first move puts the ring on Start match; down it goes to the mode and the rows, right to the maps beside the one picked; LB / RB step the mode.
+  await page.evaluate(() => document.activeElement?.blur());
+  const walk = [];
+  for (const b of [B.down, B.down, B.down, B.up, B.up, B.right]) {
+    await press(b);
+    walk.push((await focus()).id || (await page.evaluate(() => document.activeElement?.className)));
+  }
+  const modeWas = await page.evaluate(() => window.__front.setup.mode);
+  await press(B.rb);
+  const modeNext = await page.evaluate(() => window.__front.setup.mode);
+  await press(B.lb);
+  const modeBack = await page.evaluate(() => window.__front.setup.mode);
+  check(walk[0] === 'arcade-start' && walk[1] === 'change-mode' && walk[2] === 'setup-row-size' && walk[3] === 'change-mode' && walk[4] === 'arcade-start' && walk[5] !== 'arcade-start' && modeNext !== modeWas && modeBack === modeWas, `the ring starts on Start match and walks the page; RB and LB step the mode and back (${walk.join(', ')}; ${modeWas}, ${modeNext})`);
+  // X opens Find map, the ring on the map picked; right and down move over the grid.
+  await press(B.x);
+  await page.waitForFunction(() => document.getElementById('map-browse')?.checkVisibility(), null, { timeout: T(5000) }).catch(() => {});
   await page.evaluate(() => document.activeElement?.blur());
   await press(B.down);
   const home = await focus();
@@ -32799,14 +32859,17 @@ async function padsetupFlow(browser) {
   const kinds = await page.waitForSelector('#map-filter-dialog[open] #map-kind-arenas', { timeout: T(5000) }).then(() => true, () => false);
   await press(B.b);
   const shut = await page.waitForFunction(() => !document.getElementById('map-filter-dialog'), null, { timeout: T(5000) }).then(() => true, () => false);
+  // (The first press opens the setup on the tab it was left at, the next goes on.)
   await press(B.rt);
-  const tab = await page.evaluate(() => document.querySelector('#setup-tabs .on')?.dataset.tab);
+  await press(B.rt);
+  const tab = await page.evaluate(() => document.getElementById('match-setup').checkVisibility() && document.querySelector('#setup-tabs .on')?.dataset.tab);
   await press(B.lt);
   check(list1.on === 'favs' && list1.maps.join() === chosen && list1.ring === chosen && list2.on === 'recent' && list2.maps.length === 0 && list2.at === 'map-list-recent' && list0.on === 'all' && list0.maps.length > 20 && list0.ring === list0.maps[0] && kinds && shut && tab === 'bots', `RB / LB step All, Favourites and Recent (nothing played yet: the ring is on the list itself), ${JSON.stringify([list1, list2, list0.on, list0.ring])}, X opens the collections (${kinds}, ${shut}) and RT the settings' tabs (${tab})`);
-  // Right off the grid's edge into the settings; a stepper takes left and right; left off the settings back to the grid.
-  await press(B.down);
-  for (let i = 0; i < 6 && !(await focus()).id.startsWith('setup') && !(await page.evaluate(() => !!document.activeElement.closest('#match-setup'))); i++) await press(B.right);
-  const inPanel = await page.evaluate(() => !!document.activeElement.closest('#match-setup'));
+  // B shuts what stands over the page; a row opens its tab; there a stepper takes left and right; B is back on the row, B again would leave.
+  await press(B.b);
+  await page.evaluate(() => document.getElementById('setup-row-match').focus());
+  await press(B.a);
+  const inPanel = await page.evaluate(() => !!document.activeElement.closest('#match-setup') && document.getElementById('match-setup').checkVisibility());
   const score = () => page.evaluate(() => Number(document.getElementById('arcade-score')?.value));
   await page.evaluate(() => document.getElementById('arcade-score').focus());
   const s0 = await score();
@@ -32815,19 +32878,20 @@ async function padsetupFlow(browser) {
   await press(B.left);
   const s2 = await score();
   const stayed = (await focus()).id;
-  // (The stepper keeps left and right; from the tabs, the panel's left edge, left goes back to the grid.)
+  await press(B.b);
+  const back = { ...(await focus()), open: await page.evaluate(() => document.getElementById('match-setup').checkVisibility()), screen: await page.evaluate(() => window.__front.screen) };
+  check(inPanel && s1 > s0 && s2 === s0 && stayed === 'arcade-score' && back.id === 'setup-row-match' && !back.open && back.screen === 'play', `a row opens its settings; a stepper takes right and left (${s0} → ${s1} → ${s2}, the ring on ${stayed}); B shuts them, the ring back on the row (${JSON.stringify(back)})`);
+  await press(B.a);
+  // Down from the tabs the ring comes into the row of modes on the one that is lit; right and A pick the next.
   await page.evaluate(() => document.getElementById('setup-tab-match').focus());
-  for (let i = 0; i < 8 && (await page.evaluate(() => !!document.activeElement.closest('#match-setup'))); i++) await press(B.left);
-  const back = await focus();
-  check(inPanel && s1 > s0 && s2 === s0 && stayed === 'arcade-score' && !!back.map, `right off the grid goes into the settings; a stepper takes right and left (${s0} → ${s1} → ${s2}, the ring on ${stayed}); left goes back to the grid (${back.map ?? JSON.stringify(back)})`);
-  // Down from the mode picked the ring comes into the row of modes on the one that is lit; right and A pick the next.
-  await page.evaluate(() => document.getElementById('change-mode').focus());
   await press(B.down);
   const onMode = await page.evaluate(() => ({ id: document.activeElement?.id, on: document.querySelector('#setup-modes .on')?.id, next: document.querySelector('#setup-modes .on')?.nextElementSibling?.id }));
   await press(B.right);
   await press(B.a);
   const took = await page.evaluate(() => ({ id: document.activeElement?.id, on: document.querySelector('#setup-modes .on')?.id }));
   check(onMode.id === onMode.on && took.id === onMode.next && took.on === onMode.next, `the ring comes into the modes on the one picked; A picks the one it stands on and it stays there (${JSON.stringify({ onMode, took })})`);
+  await press(B.b);
+  await press(B.x);
   await page.evaluate(() => document.querySelector('#map-cards .map-card').focus());
   // The right stick scrolls the grid.
   const sc0 = await page.evaluate(() => document.getElementById('map-cards').scrollTop);
@@ -32838,7 +32902,7 @@ async function padsetupFlow(browser) {
   check(sc1 > sc0 + 100, `the right stick scrolls the map grid (${sc0} → ${sc1})`);
   // The footer's hints show the controller's buttons.
   const hints = await page.evaluate(() => [...document.querySelectorAll('.d-footer .d-keys > span')].map((h) => [...h.querySelectorAll('kbd')].filter((k) => k.offsetParent).map((k) => k.textContent).join('/') + ' ' + h.lastChild.textContent));
-  check(hints.join() === '✛ Navigate,A Choose,B Home', `the hints show the controller's buttons (${hints.join(' · ')})`);
+  check(hints.filter((h) => h[0] !== ' ').join() === 'LB/RB Mode,X Find map,B Home', `the hints show the controller's buttons (${hints.join(' · ')})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/padsetup.png` });
   // Menu starts the match from anywhere.
   await press(B.start);
@@ -32913,8 +32977,8 @@ async function againCustomPart(browser) {
   await page.focus('#setup-side-1-1');
   await page.keyboard.press('Enter');
   await page.waitForSelector('#setup-side-1-1.on', { timeout: T(5000) }).catch(() => {});
-  const apart = { cards: await cards(), focus: await page.evaluate(() => document.activeElement?.id), map: await page.evaluate(() => document.querySelector('#setup-facts span')?.textContent) };
-  check(together.length === 2 && together[0] === '1 bot + you + 1' && together[1] === '3 bots' && apart.cards[0] === '2 bots + you' && apart.cards[1] === '2 bots + 1 player' && apart.focus === 'setup-side-1-1' && apart.map === '4 bots', `the setup shows the screen's players together, then on the sides chosen, the focus where it was (${JSON.stringify({ together, apart })})`);
+  const apart = { cards: await cards(), focus: await page.evaluate(() => document.activeElement?.id), map: await page.evaluate(() => document.querySelector('#arcade-start .d-sum span')?.textContent) };
+  check(together.length === 2 && together[0] === '1 bot + you + 1' && together[1] === '3 bots' && apart.cards[0] === '2 bots + you' && apart.cards[1] === '2 bots + 1 player' && apart.focus === 'setup-side-1-1' && apart.map === '2 players + 4 bots', `the setup shows the screen's players together, then on the sides chosen, the focus where it was (${JSON.stringify({ together, apart })})`);
   // Started: Again remembers the whole setup.
   await page.click('#arcade-start');
   const started = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing', null, { timeout: T(120000) }).then(() => true, () => false);
@@ -33936,7 +34000,9 @@ async function armorypageFlow(browser) {
     };
     const setUp = () => page.evaluate(() => ({ online: !!document.getElementById('arcade-host')?.classList.contains('on'), search: document.getElementById('map-search')?.value ?? null }));
     await page.evaluate(() => window.__front.go('play'));
+    await setupMaps(page);
     await page.fill('#map-search', 'sand');
+    await setupMaps(page, false);
     await page.click('#arcade-host');
     const before = await setUp();
     await page.focus('#change-mode');
@@ -34740,6 +34806,7 @@ async function unlocksFlow(browser) {
   /** Pantry Raid's card in Match Setup (found by search): locked or not, and what its padlock says. */
   const mapCard = async () => {
     await page.click('#nav-play');
+    await setupMaps(page);
     await page.fill('#map-search', 'Pantry');
     const card = await page.waitForFunction(() => {
       const c = document.querySelector('#map-cards .map-card[data-map="pantry_raid"]');
@@ -35322,6 +35389,7 @@ async function hordeFlow(browser) {
     await page.waitForSelector('#mode-browser[open] #arcade-mode-tdm', { timeout: T(30000) });
     const setup = await page.evaluate(() => ({ mode: window.__front.setup?.mode, map: window.__front.setup?.map, chips: [...document.querySelectorAll('#arcade-modes [data-mode]')].map((b) => b.dataset.mode), horde: !!document.getElementById('arcade-mode-horde') }));
     await page.click('#modes-back');
+    await setupMaps(page);
     check(setup.mode === 'core.zombies' && setup.map === 'sandgate' && !setup.horde && !setup.chips.includes('core.horde') && setup.chips.includes('core.zombies'), `a saved setup asking for Horde opens Match setup on Zombies, and Horde isn't among the modes (${JSON.stringify(setup)})`);
     await page.click('#map-filter');
     await page.waitForSelector('#map-filter-dialog[open]', { timeout: T(10000) });
@@ -36105,7 +36173,7 @@ async function testrangeFlow(browser) {
     if (label === 'desktop') {
       // Neither map is offered in Match Setup's list.
       await page.click('#nav-play');
-      await page.waitForSelector('.map-card', { timeout: T(20000) });
+      await page.waitForSelector('.map-card', { state: 'attached', timeout: T(20000) });
       const listed = await page.$$eval('.map-card', (cs) => cs.map((c) => c.dataset.map));
       check(listed.length > 20 && !listed.includes('citadel') && !listed.includes('training_range'), `Match Setup lists neither Citadel nor the Training Range (${listed.length} maps)`);
       await page.keyboard.press('Escape');

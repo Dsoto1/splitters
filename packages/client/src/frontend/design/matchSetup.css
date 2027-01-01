@@ -177,3 +177,6 @@
 @media (min-width: 680px) and (max-width: 1023.98px) {
   #menu .tt-design .d-near { --n: 3; }
 }
+
+/* (Keys a controller has nothing for.) */
+:root[data-input='pad'] #menu .tt-design .d-keys > .d-keyed { display: none; }

@@ -242,7 +242,9 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
   const wear = el('button', { type: 'button', class: 'd-wear', id: 'setup-character', title: `Character: ${o.character.name}. Pick another` }, el('span', { textContent: 'Character' }), el('b', { textContent: shortName(o.character.look, o.character.name, !!getLook(o.character.look).variantOf) }));
   wear.setAttribute('aria-label', `Character: ${o.character.name}. Pick another`);
   wear.addEventListener('click', () => o.character.open());
-  const foot = footer(place, [['← →', '', 'Map'], ['Q E', 'LB RB', 'Mode'], ['ESC', 'B', 'Home']], 'globe');
+  const foot = footer(place, [['← →', '', 'Map'], ['Q E', 'LB RB', 'Mode'], ['F', 'X', 'Find map'], ['ESC', 'B', 'Home']], 'globe');
+  // (A controller's d-pad goes over the page: it has Find map, and the line itself.)
+  foot.querySelector('.d-keys')!.firstElementChild!.classList.add('d-keyed');
   foot.querySelector('.d-place')!.after(wear);
   const called = title('Match ');
   called.append(el('em', { textContent: 'setup' }));
