@@ -24,7 +24,7 @@ Garages 27 x 18 m, one tank a base, no aircraft. Recommended players as before, 
 One ammunition pickup was buried in the ledge's rock, one armour pickup stood too close to it, one rifle lay 13 cm and one start 17 cm in the ground. All 82 starts, flags, pickups, vehicles and hills are now on the ground and can be reached from both bases, the tower's top and the ledge too.
 
 ## Checked
-- **Climbing:** 2,295 tries at the rock. None gets on top of the cliffs. One ends on a ledge at 5.7 m, at (-22, 44); from there neither team's starts nor a flag can be seen, so it stays open.
+- **Climbing:** 2,295 tries at the rock. None gets on top of the cliffs. (**Corrected later:** a better search does get up there; see [Canyon 5's page](../step-5/README.md).) One ends on a ledge at 5.7 m, at (-22, 44); from there neither team's starts nor a flag can be seen, so it stays open.
 - **Open backs** that can be seen from where a player can stand: 17 spots, from 1,971 places. Canyon 3 has 192, from 616 places.
 - **No straight line** into any of the 16 team starts. Open lines: 15 % of all pairs of places, half of them under 58 m, the longest 262 m.
 - **The road loop, both ways:** gun jeep 19 to 20 s, buggy 26 to 33 s (it backs out twice one way), tank 37 s; no damage.

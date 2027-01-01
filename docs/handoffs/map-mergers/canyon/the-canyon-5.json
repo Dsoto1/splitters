@@ -21,11 +21,11 @@
     ],
     "release": {
       "mapId": "m_xlacxr2dav4ssyjr",
-      "versionId": "v_n43dwfauf4ecn4wh",
+      "versionId": "v_snttuvuefqj6jrll",
       "revision": 3,
-      "contentHash": "sha256:ad192a52cf235622f66bc9e233089a0da2881eba2c78fd69f6abbb9853ef9f25",
+      "contentHash": "sha256:1dc0c60d4d2b4edbd1a1d10a75da1cee3ad884aed2fdb1ea1ae3666a966a0196",
       "schemaVersion": 83,
-      "releasedAt": "2027-01-01T18:45:53.023Z"
+      "releasedAt": "2027-01-01T20:13:28.207Z"
     },
     "tier": "experimental"
   },
@@ -32537,9 +32537,9 @@
     {
       "id": "prop_c01bl",
       "position": [
-        -39.8,
+        -39.45,
         0.48,
-        -19.8
+        -19.45
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -32567,9 +32567,9 @@
     {
       "id": "prop_c01bn",
       "position": [
-        -32.2,
-        -0.06,
-        -0.2
+        -32.55,
+        0.48,
+        -0.55
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -32657,9 +32657,9 @@
     {
       "id": "prop_c01bv",
       "position": [
-        32.2,
-        -0.05,
-        0.2
+        32.55,
+        0.48,
+        0.55
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -32687,9 +32687,9 @@
     {
       "id": "prop_c01bx",
       "position": [
-        39.8,
+        39.45,
         0.48,
-        19.8
+        19.45
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -32777,9 +32777,9 @@
     {
       "id": "prop_c01c5",
       "position": [
-        -75.8,
+        -75.45,
         -1.1,
-        -35.8
+        -35.45
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -32807,9 +32807,9 @@
     {
       "id": "prop_c01c7",
       "position": [
-        -68.2,
+        -68.55,
         -1.1,
-        -20.2
+        -20.55
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -32897,9 +32897,9 @@
     {
       "id": "prop_c01cf",
       "position": [
-        68.2,
+        68.55,
         -1.1,
-        20.2
+        20.55
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -32927,9 +32927,9 @@
     {
       "id": "prop_c01ch",
       "position": [
-        75.8,
+        75.45,
         -2.03,
-        35.8
+        35.45
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -33017,9 +33017,9 @@
     {
       "id": "prop_c01cp",
       "position": [
-        -63.8,
+        -63.45,
         0.5,
-        0.2
+        0.55
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -33047,9 +33047,9 @@
     {
       "id": "prop_c01cr",
       "position": [
-        -56.2,
+        -56.55,
         0.5,
-        19.8
+        19.45
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -33137,9 +33137,9 @@
     {
       "id": "prop_c01cz",
       "position": [
-        56.2,
+        56.55,
         0.5,
-        -19.8
+        -19.45
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -33167,9 +33167,9 @@
     {
       "id": "prop_c01d1",
       "position": [
-        63.8,
+        63.45,
         0.5,
-        -0.2
+        -0.55
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -33257,9 +33257,9 @@
     {
       "id": "prop_c01d9",
       "position": [
-        -107.8,
+        -107.45,
         0.3,
-        40.2
+        40.55
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -33287,9 +33287,9 @@
     {
       "id": "prop_c01db",
       "position": [
-        -100.2,
+        -100.55,
         0.3,
-        59.8
+        59.45
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -33377,9 +33377,9 @@
     {
       "id": "prop_c01dj",
       "position": [
-        100.2,
+        100.55,
         0.3,
-        -59.8
+        -59.45
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -33407,9 +33407,9 @@
     {
       "id": "prop_c01dl",
       "position": [
-        107.8,
+        107.45,
         0.3,
-        -40.2
+        -40.55
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -33497,9 +33497,9 @@
     {
       "id": "prop_c01dt",
       "position": [
-        -7.8,
+        -7.45,
         -1.36,
-        26.2
+        26.55
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -33527,9 +33527,9 @@
     {
       "id": "prop_c01dv",
       "position": [
-        -0.2,
+        -0.55,
         -1.36,
-        33.8
+        33.45
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -33557,9 +33557,9 @@
     {
       "id": "prop_c01e1",
       "position": [
-        0.2,
+        0.55,
         -1.36,
-        -33.8
+        -33.45
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -33587,9 +33587,9 @@
     {
       "id": "prop_c01e3",
       "position": [
-        7.8,
+        7.45,
         -1.36,
-        -26.2
+        -26.55
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -33617,9 +33617,9 @@
     {
       "id": "prop_c01e9",
       "position": [
-        -47.8,
+        -47.45,
         -1.1,
-        40.2
+        40.55
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -33647,9 +33647,9 @@
     {
       "id": "prop_c01eb",
       "position": [
-        -40.2,
+        -40.55,
         -1.1,
-        47.8
+        47.45
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -33677,9 +33677,9 @@
     {
       "id": "prop_c01eh",
       "position": [
-        40.2,
+        40.55,
         -1.1,
-        -47.8
+        -47.45
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -33707,9 +33707,9 @@
     {
       "id": "prop_c01ej",
       "position": [
-        47.8,
+        47.45,
         -1.1,
-        -40.2
+        -40.55
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -33737,9 +33737,9 @@
     {
       "id": "prop_c01ep",
       "position": [
-        -103.8,
+        -103.45,
         -1.1,
-        -41.8
+        -41.45
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -33767,9 +33767,9 @@
     {
       "id": "prop_c01er",
       "position": [
-        -96.2,
+        -96.55,
         -1.1,
-        -26.2
+        -26.55
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -33857,9 +33857,9 @@
     {
       "id": "prop_c01ez",
       "position": [
-        96.2,
+        96.55,
         -1.1,
-        26.2
+        26.55
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -33887,9 +33887,9 @@
     {
       "id": "prop_c01f1",
       "position": [
-        103.8,
+        103.45,
         -1.1,
-        41.8
+        41.45
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -33977,9 +33977,9 @@
     {
       "id": "prop_c01f9",
       "position": [
-        -141.8,
+        -141.45,
         -1.1,
-        -15.8
+        -15.45
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -34007,9 +34007,9 @@
     {
       "id": "prop_c01fb",
       "position": [
-        -134.2,
+        -134.55,
         -1.1,
-        -0.2
+        -0.55
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -34097,9 +34097,9 @@
     {
       "id": "prop_c01fj",
       "position": [
-        134.2,
+        134.55,
         -1.1,
-        0.2
+        0.55
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -34127,9 +34127,9 @@
     {
       "id": "prop_c01fl",
       "position": [
-        141.8,
+        141.45,
         -1.1,
-        15.8
+        15.45
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -34217,9 +34217,9 @@
     {
       "id": "prop_c01ft",
       "position": [
-        -79.8,
-        0.01,
-        68.2
+        -79.45,
+        0.51,
+        68.55
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -34247,9 +34247,9 @@
     {
       "id": "prop_c01fv",
       "position": [
-        -72.2,
-        0.23,
-        83.8
+        -72.9,
+        0.55,
+        83.1
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -34337,9 +34337,9 @@
     {
       "id": "prop_c01g3",
       "position": [
-        -49.8,
+        -49.45,
         -1.1,
-        82.2
+        82.55
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -34367,9 +34367,9 @@
     {
       "id": "prop_c01g5",
       "position": [
-        -42.2,
+        -42.55,
         -1.1,
-        89.8
+        89.45
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -34397,9 +34397,9 @@
     {
       "id": "prop_c01gb",
       "position": [
-        88.2,
+        88.55,
         -1.1,
-        56.2
+        56.55
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -34427,9 +34427,9 @@
     {
       "id": "prop_c01gd",
       "position": [
-        95.8,
+        95.45,
         -1.1,
-        71.8
+        71.45
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -34517,9 +34517,9 @@
     {
       "id": "prop_c01gl",
       "position": [
-        62.2,
+        62.55,
         -0.4,
-        80.2
+        80.55
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -34547,9 +34547,9 @@
     {
       "id": "prop_c01gn",
       "position": [
-        69.8,
+        69.45,
         -0.4,
-        87.8
+        87.45
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -34577,9 +34577,9 @@
     {
       "id": "prop_c01gt",
       "position": [
-        -23.8,
+        -23.45,
         -1.1,
-        42.2
+        42.55
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -34607,9 +34607,9 @@
     {
       "id": "prop_c01gv",
       "position": [
-        -16.2,
-        -1.76,
-        49.8
+        -16.55,
+        -1.34,
+        49.45
       ],
       "kind": "prop",
       "model": "kit.crag.end",
@@ -45236,7 +45236,7 @@
       "id": "prop_d0004",
       "position": [
         -30.8,
-        1.211,
+        0.124,
         2.1
       ],
       "kind": "prop",
@@ -45376,7 +45376,7 @@
       "id": "prop_d000e",
       "position": [
         30.8,
-        1.211,
+        0.124,
         -2.1
       ],
       "kind": "prop",

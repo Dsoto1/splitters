@@ -10,10 +10,11 @@ const add = (label: string, group: string, entities: any[]) => { m.run(label, { 
 const of = (group: string, f: (e: any) => boolean) => m.doc.entities.filter((e: any) => inGroup.get(e.id) === group && f(e));
 
 // 1. The 21 stacks. A small face stood over each joint; its cut end, made to lie against the next piece, stood free and was nearly black. Without them the same corner rock goes round all four corners;
-// the two corners where the ground showed through at the foot stand 70 cm further out.
+// the two corners where the ground showed through at the foot stand 35 cm further out (more would close sight lines).
 remove('Stacks: joint pieces out', of('Stacks', (e) => Math.abs(e.scale - 0.9) < 0.01));
-const OUT = Number(process.env.OUT ?? 0.7);
-change('Stacks: one corner rock all round', of('Stacks', (e) => e.model === 'kit.crag.corner'), (e) => { const s = Math.abs(e.yaw) < 0.1 ? 1 : -1; e.model = 'kit.crag.end'; e.position = [r(e.position[0] + s * OUT), e.position[1], r(e.position[2] + s * OUT)]; return e; });
+const OUT = Number(process.env.OUT ?? 0.35);
+change('Stacks: one corner rock all round', of('Stacks', (e) => e.model === 'kit.crag.corner'), (e) => { const s = Math.hypot(e.position[0] + 70, e.position[2] - 81.9) < 6 ? 0 : Math.abs(e.yaw) < 0.1 ? 1 : -1; // (beside the rifle at (-70, 82) it stays where it was)
+  e.model = 'kit.crag.end'; e.position = [r(e.position[0] + s * OUT), e.position[1], r(e.position[2] + s * OUT)]; return e; });
 
 // 2. The ends of the cutting: the same free cut ends, and the bare bank beside the last rock.
 if (!process.env.KEEP) remove('Cutting: joint pieces at the ends out', of('The cutting', (e) => (e.model === 'kit.crag.face_b' || e.model === 'kit.crag.face_a') && ((Math.abs(Math.abs(e.position[0]) - 19.1) < 0.05 && Math.abs(Math.abs(e.position[2]) - 13.28) < 0.05) || (Math.abs(Math.abs(e.position[0]) - 17.03) < 0.05 && Math.abs(Math.abs(e.position[2]) - 2.92) < 0.05))));
