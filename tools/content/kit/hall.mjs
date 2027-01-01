@@ -162,7 +162,7 @@ export function shortColumnMesh(seed, size, g, look, level) {
   block(0, 0.17, X);
   if (level < 2) block(0.17, 0.235, X * 0.9);
   block(h - 0.1, h, X);
-  const rows = level === 0 ? [[X * 0.86, 0.235], [X * 0.88, 0.262], [X * 0.82, 0.285], [X * 0.7, 0.3], [X * 0.7, 0.335], [X * 0.64, 0.355], [X * 0.655, 0.75], [X * 0.6, h - 0.235], [X * 0.66, h - 0.225], [X * 0.66, h - 0.2], [X * 0.62, h - 0.19], [X * 0.72, h - 0.15], [X * 0.92, h - 0.1]] : level === 1 ? [[X * 0.86, 0.235], [X * 0.66, 0.33], [X * 0.6, h - 0.22], [X * 0.92, h - 0.1]] : [[X * 0.66, 0.17], [X * 0.62, h - 0.1]];
+  const rows = level === 0 ? [[X * 0.9, 0.235], [X * 0.92, 0.262], [X * 0.9, 0.29], [X * 0.84, 0.315], [X * 0.84, 0.35], [X * 0.79, 0.375], [X * 0.755, 0.75], [X * 0.68, h - 0.255], [X * 0.755, h - 0.245], [X * 0.755, h - 0.215], [X * 0.72, h - 0.205], [X * 0.86, h - 0.15], [X * 0.96, h - 0.1]] : level === 1 ? [[X * 0.9, 0.235], [X * 0.8, 0.36], [X * 0.69, h - 0.22], [X * 0.94, h - 0.1]] : [[X * 0.8, 0.17], [X * 0.71, h - 0.1]];
   const nick = noise3(seed + 31);
   spun(m, [0, 0, 0], [0, 1, 0], rows, seg, (p, n) => scale3(c(p, n), 0.93 + (level === 0 && nick(p[0] * 9, p[1] * 5, p[2] * 9) > 0.45 ? -0.12 : 0.05)), { hard: level === 0 ? [2, 4, 7, 9] : level === 1 ? [1, 2] : [] });
   return done(m, size, level, g);
@@ -323,17 +323,19 @@ export function roundStoneMesh(seed, size, g, look, level) {
   const [X, Z] = [w / 2, d / 2];
   const c = stonework(seed, hex(look.stone), { moss: hex(look.moss) });
   const e = level === 0 ? 0.014 : 0;
-  stacked(m, level === 0 ? [rect(X, Z, 0), rect(X, Z, 0.15 - e), rect(X - e, Z - e, 0.15)] : [rect(X, Z, 0), rect(X - 0.008, Z - 0.008, 0.15)], c);
-  const t = 0.092;
+  stacked(m, level === 0 ? [rect(X, Z, 0), rect(X, Z, 0.17 - e), rect(X - e, Z - e, 0.17)] : [rect(X, Z, 0), rect(X - 0.008, Z - 0.008, 0.17)], c);
+  // Its back and its face (the moulding stands 2 cm out from that).
+  const [back, t] = [0.098, 0.082];
   // Half its width at each height, from the base to the crown.
   const arch = (r, y0, ry, n) => Array.from({ length: n }, (_, i) => { const a = ((i + 1) / n) * (Math.PI / 2); return [i === n - 1 ? 0 : Math.cos(a) * r, y0 + Math.sin(a) * ry]; });
-  const P = level === 0 ? [[0.268, 0.15], [0.268, 0.5], [0.31, 0.525], [0.31, 0.6], [0.272, 0.625], ...arch(0.272, 0.625, h - 0.625, 7)] : level === 1 ? [[0.268, 0.15], [0.272, 0.625], ...arch(0.272, 0.625, h - 0.625, 4)] : [[0.268, 0.15], [0.272, 0.625], [0.19, 0.83], [0, h]];
+  const P = level === 0 ? [[0.276, 0.17], [0.276, 0.5], [0.318, 0.525], [0.318, 0.6], [0.28, 0.625], ...arch(0.28, 0.625, h - 0.625, 7)] : level === 1 ? [[0.276, 0.17], [0.28, 0.625], ...arch(0.28, 0.625, h - 0.625, 4)] : [[0.276, 0.17], [0.28, 0.625], [0.19, 0.83], [0, h]];
   for (let i = 0; i + 1 < P.length; i++) {
     const [[xa, ya], [xb, yb]] = [P[i], P[i + 1]];
     for (const s of [1, -1]) {
-      sheet(m, xb ? [[-xa, ya, s * t], [xa, ya, s * t], [xb, yb, s * t], [-xb, yb, s * t]] : [[-xa, ya, s * t], [xa, ya, s * t], [0, yb, s * t]], [0, 0, s], (p) => c(p, [0, 0, s]));
+      const z = s > 0 ? t : -back;
+      sheet(m, xb ? [[-xa, ya, z], [xa, ya, z], [xb, yb, z], [-xb, yb, z]] : [[-xa, ya, z], [xa, ya, z], [0, yb, z]], [0, 0, s], (p) => c(p, [0, 0, s]));
       const n = [s * (yb - ya), xa - xb, 0];
-      quadN(m, [s * xa, ya, -t], [s * xa, ya, t], [s * xb, yb, t], [s * xb, yb, -t], n, (p) => c(p, norm(n)));
+      quadN(m, [s * xa, ya, -back], [s * xa, ya, t], [s * xb, yb, t], [s * xb, yb, -back], n, (p) => c(p, norm(n)));
     }
   }
   if (level === 0) {
@@ -413,20 +415,23 @@ export function backedBenchMesh(seed, size, g, look, level) {
   const n = [3, 2, 1][level];
   const span = 0.5;
   for (let i = 0; i < n; i++) plank(seat, 0.27 - (span / n) * (i + 0.5), span / n - (n > 1 ? 0.014 : 0), 0.05, [0, 1], true);
-  // The back: two boards (from afar one), leaning.
+  // A rail under the seat in front and behind.
+  if (level < 2) for (const z of [0.235, -0.19]) plank(0.376, z, 0.108, 0.04, [1, 0]);
+  // The back: three boards (from afar one), leaning.
   const lean = norm([0, 0.96, -0.3]);
-  const nb = level === 2 ? 1 : 2;
-  for (let i = 0; i < nb; i++) { const q = level === 2 ? 0.75 : 0.63 + (0.39 / nb) * (i + 0.5); plank(q, -0.235 - (q - 0.5) * 0.31, level === 2 ? 0.56 : 0.39 / nb - 0.018, 0.045, [lean[1], lean[2]], true); }
-  // The legs: a foot in front, one behind that runs up behind the back, a sill between.
+  const nb = [3, 2, 1][level];
+  for (let i = 0; i < nb; i++) { const q = 0.545 + (0.468 / nb) * (i + 0.5); plank(q, -0.215 - (q - 0.5) * 0.31, 0.468 / nb - (nb > 1 ? 0.016 : 0), 0.045, [lean[1], lean[2]], true); }
+  // The legs: a foot in front and one behind, an arch between them, a cheek that runs up over the seat and holds the back.
   bare(m, () => {
     for (const s of [-1, 1]) {
-      const x = s * 0.545;
-      const t = 0.085;
-      // Its outline from the front of the foot over the seat and up the back; its flat sides in convex parts.
+      const x = s * 0.55;
+      const t = 0.064;
+      // Its outline from the front of the foot over the seat, up the back, down and under the arch; its flat sides in convex parts.
       const top = seat - 0.026;
       const [O, parts, bare2] = level === 0
-        ? [[[Z, 0], [Z, 0.06], [0.33, 0.12], [0.3, top], [-0.24, top], [-0.385, 0.92], [-Z + 0.005, 0.92], [-0.412, 0.46], [-0.38, 0.1], [-0.42, 0.05], [-0.42, 0], [-0.38, 0], [0.33, 0]], [[0, 1, 2, 12], [12, 2, 3, 4, 8, 11], [4, 5, 6, 7, 8], [8, 9, 10, 11]], [3, 10, 11, 12]]
-        : [[[Z, 0], [0.3, top], [-0.24, top], [-0.385, 0.92], [-Z + 0.005, 0.92], [-0.42, 0]], [[0, 1, 2, 5], [2, 3, 4, 5]], [1, 5]];
+        ? [[[Z, 0], [Z, 0.06], [0.33, 0.12], [0.3, top], [-0.08, top], [-0.3, 0.93], [-Z + 0.005, 0.93], [-0.412, 0.46], [-0.38, 0.1], [-0.42, 0.05], [-0.42, 0], [-0.38, 0], [-0.24, 0], [-0.2, 0.14], [-0.1, 0.2], [0.08, 0.2], [0.18, 0.14], [0.22, 0], [0.33, 0]],
+          [[0, 1, 2, 18], [18, 2, 16, 17], [2, 3, 15, 16], [3, 4, 14, 15], [14, 4, 7, 8, 13], [13, 8, 11, 12], [8, 9, 10, 11], [4, 5, 6, 7]], [3, 10, 11, 17, 18]]
+        : [[[Z, 0], [0.3, top], [-0.08, top], [-0.3, 0.93], [-Z + 0.005, 0.93], [-0.42, 0], [-0.24, 0], [-0.01, 0.2], [0.22, 0]], [[0, 1, 7, 8], [1, 2, 7], [2, 5, 6, 7], [2, 3, 4, 5]], [1, 5, 8]];
       if (level < 2) {
         for (const q of [-1, 1]) for (const f of parts) sheet(m, f.map((i) => [x + q * t, O[i][1], O[i][0]]), [q, 0, 0], (p) => stone(p, [q, 0, 0]));
         O.forEach((a, i) => { if (bare2.includes(i)) return; const b = O[(i + 1) % O.length]; const nx = [0, a[0] - b[0], b[1] - a[1]]; quadN(m, [x - t, a[1], a[0]], [x + t, a[1], a[0]], [x + t, b[1], b[0]], [x - t, b[1], b[0]], nx, (p) => stone(p, norm(nx))); });
