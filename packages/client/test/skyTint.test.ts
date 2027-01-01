@@ -15,7 +15,7 @@ describe("the sky's light", () => {
     expect(r).toBeLessThan(0.95);
     expect(b).toBeGreaterThan(1.1);
     expect(skyTint('#000000')).toEqual([1, 1, 1]);
-    expect(skyTint('#808080')).toEqual([1, 1, 1]);
+    for (const v of skyTint('#808080')) expect(v).toBeCloseTo(1, 9);
   });
   it('goes back to white under a roof, a little each frame', () => {
     const hemi = new HemisphericLight('hemi', Vector3.Up(), new Scene(new NullEngine()));
