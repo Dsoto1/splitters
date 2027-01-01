@@ -3,6 +3,7 @@
   "core.room",
   "core.room_basement",
   "core.room_pair",
+  "core.room_pair_ends",
   "core.room_sunk",
   "core.room_pillar",
   "core.corridor",
@@ -622,6 +623,212 @@
       4,
       2.6,
       2.8
+     ],
+     "kind": "wall",
+     "surface": {
+      "material": "core.pbr_plaster_white"
+     }
+    },
+    {
+     "min": [
+      -4,
+      2.59995,
+      2.14
+     ],
+     "max": [
+      4,
+      3.52,
+      2.80005
+     ],
+     "kind": "trim",
+     "paint": "solids"
+    },
+    {
+     "min": [
+      -4,
+      -0.02,
+      2.14
+     ],
+     "max": [
+      -2.74995,
+      2.6,
+      2.80005
+     ],
+     "kind": "trim",
+     "paint": "solids"
+    },
+    {
+     "min": [
+      -1.25005,
+      -0.02,
+      2.14
+     ],
+     "max": [
+      1.25005,
+      2.6,
+      2.80005
+     ],
+     "kind": "trim",
+     "paint": "solids"
+    },
+    {
+     "min": [
+      2.74995,
+      -0.02,
+      2.14
+     ],
+     "max": [
+      4,
+      2.6,
+      2.80005
+     ],
+     "kind": "trim",
+     "paint": "solids"
+    }
+   ]
+  },
+  {
+   "id": "core.room_pair_ends",
+   "category": "Rooms",
+   "displayName": "Two Small Rooms, ends closed",
+   "blurb": "Two Small Rooms with half a wall at either open side: beside another one the two halves make a whole wall, 12 cm thick",
+   "cells": [
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "floors": [
+    0
+   ],
+   "ports": [
+    {
+     "side": "N",
+     "level": 0
+    },
+    {
+     "side": "E",
+     "level": 0
+    },
+    {
+     "side": "S",
+     "level": 0
+    },
+    {
+     "side": "W",
+     "level": 0
+    }
+   ],
+   "configurable": true,
+   "unlisted": true,
+   "solids": [
+    {
+     "min": [
+      -4,
+      2.6,
+      2.08
+     ],
+     "max": [
+      4,
+      3.5,
+      2.8
+     ],
+     "kind": "wall",
+     "surface": {
+      "material": "core.pbr_plaster_white"
+     }
+    },
+    {
+     "min": [
+      -0.06,
+      0,
+      -3.5
+     ],
+     "max": [
+      0.06,
+      3.5,
+      2.08
+     ],
+     "kind": "wall",
+     "surface": {
+      "material": "core.pbr_plaster_white"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0,
+      2.08
+     ],
+     "max": [
+      -2.75,
+      2.6,
+      2.8
+     ],
+     "kind": "wall",
+     "surface": {
+      "material": "core.pbr_plaster_white"
+     }
+    },
+    {
+     "min": [
+      -1.25,
+      0,
+      2.08
+     ],
+     "max": [
+      1.25,
+      2.6,
+      2.8
+     ],
+     "kind": "wall",
+     "surface": {
+      "material": "core.pbr_plaster_white"
+     }
+    },
+    {
+     "min": [
+      2.75,
+      0,
+      2.08
+     ],
+     "max": [
+      4,
+      2.6,
+      2.8
+     ],
+     "kind": "wall",
+     "surface": {
+      "material": "core.pbr_plaster_white"
+     }
+    },
+    {
+     "min": [
+      -4,
+      0,
+      -3.5
+     ],
+     "max": [
+      -3.94,
+      3.5,
+      2.08
+     ],
+     "kind": "wall",
+     "surface": {
+      "material": "core.pbr_plaster_white"
+     }
+    },
+    {
+     "min": [
+      3.94,
+      0,
+      -3.5
+     ],
+     "max": [
+      4,
+      3.5,
+      2.08
      ],
      "kind": "wall",
      "surface": {
