@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 82,
+  "formatVersion": 83,
   "metadata": {
     "id": "test_coverage",
     "name": "Coverage Test",
@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_kkcakakovnqe5kpq",
-      "revision": 99,
-      "contentHash": "sha256:3f12df62905f19e87e68150a0a79148d2e3b814bf0cb001879a847141bc3c954",
-      "schemaVersion": 82,
-      "releasedAt": "2026-12-30T11:36:59.673Z"
+      "versionId": "v_crdejq6tyywzcd4u",
+      "revision": 100,
+      "contentHash": "sha256:e6c6e3ac0aa776872ab4f0b6e785efdb689619b96d1fecc11c7314130e81f31e",
+      "schemaVersion": 83,
+      "releasedAt": "2027-01-01T07:07:40.618Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -7717,7 +7717,14 @@
       "z": 1,
       "rotation": 0,
       "mirror": false,
-      "pack": "collegiate"
+      "pack": "collegiate",
+      "overrides": {
+        "options": {
+          "roomDoors": "slim_whole",
+          "furniture": "set_pair",
+          "washstands": "paired"
+        }
+      }
     },
     {
       "id": "setpiece_568q9ezup3",
