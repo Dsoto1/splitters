@@ -1,0 +1,380 @@
+{
+  "$comment": "Tile Trigger · NINE-CHARACTERS / LEGENDS-PORTRAITS · 1 Jan 2027. The owner approved all twelve original paintings by Astra (GPT) using OpenAI image generation. Lane A supplies the model IDs and owns roster and eligibility work. Lane B integrates the paintings. The nine descriptive source keys are filenames only. Match each by model and approved name, then use A’s final look ID for the manifest key and local PNG filename. Keep the three existing boss IDs. These sources and suggested crops are for the art build. Register only eligible looks. The story gate stays in effect. SHA-256 covers the original PNG. Crop triples are CSS percentages [x, y, width].",
+  "characters": {
+    "madame-monarch": {
+      "name": "Madame Monarch",
+      "category": "Legends",
+      "model": "Meshy_AI_ts_medusa_butterfly_wide_15k_20270101_animate.glb",
+      "group": "legends",
+      "look": null
+    },
+    "burl-blockwood": {
+      "name": "Burl Blockwood",
+      "category": "Legends",
+      "model": "Meshy_AI_ts_wood_golem_lineman_rigged_20270101_animate.glb",
+      "group": "legends",
+      "look": null
+    },
+    "cinder-knox": {
+      "name": "Cinder Knox",
+      "category": "Horrors & Creatures",
+      "model": "Meshy_AI_ts_dragon_prisoner_rigged_20270101_animate.glb",
+      "group": "horror",
+      "look": null
+    },
+    "flint-switchback": {
+      "name": "Flint Switchback",
+      "category": "Animalia",
+      "model": "Meshy_AI_ts_armadillo_lizard_rigged_20270101_animate.glb",
+      "group": "animals",
+      "look": null
+    },
+    "sir-bridleworth": {
+      "name": "Sir Bridleworth",
+      "category": "Legends",
+      "model": "Meshy_AI_ts_horse_knight_15k_20270101_animate.glb",
+      "group": "legends",
+      "look": null
+    },
+    "mabel-moth": {
+      "name": "Mabel Moth",
+      "category": "Animalia",
+      "model": "Meshy_AI_ts_mabel_moth_15k_20270101_animate.glb",
+      "group": "animals",
+      "look": null
+    },
+    "miss-blester": {
+      "name": "Miss Blester",
+      "category": "Everyday Folk",
+      "model": "Meshy_AI_ts_miss_blester_15k_20270101_animate.glb",
+      "group": "folk",
+      "look": null
+    },
+    "ranger-moss": {
+      "name": "Ranger Moss",
+      "category": "Horrors & Creatures",
+      "model": "Meshy_AI_ts_ranger_moss_15k_20270101_animate.glb",
+      "group": "horror",
+      "look": null
+    },
+    "sgt-bruno-rook": {
+      "name": "Sgt. Bruno Rook",
+      "category": "Soldiers & Spies · Army",
+      "model": "Meshy_AI_ts_rottweiler_soldier_15k_20261230_animate (1).glb",
+      "group": "soldiers",
+      "branch": "army",
+      "look": null
+    },
+    "core.bossinquisitor": {
+      "name": "Inquisitor Vesk Tockley",
+      "category": "Chrono Crew",
+      "look": "core.bossinquisitor",
+      "collection": "chrono",
+      "slot": 14,
+      "unlock": "Chrono Crew slot 14 stays Unknown until campaign completion. Reveal once. Keep the post-story name and bio for the owner.",
+      "lockedLabel": "Unknown"
+    },
+    "core.bosstyrant": {
+      "name": "Emperor Kronax",
+      "category": "Legends",
+      "look": "core.bosstyrant",
+      "group": "legends"
+    },
+    "core.bossvoid": {
+      "name": "The Unhour",
+      "category": "Otherworldly",
+      "look": "core.bossvoid",
+      "group": "space"
+    }
+  },
+  "looks": {
+    "madame-monarch": {
+      "file": "madame-monarch.png",
+      "sha256": "bb758241d7725bc5e73f17d7e30ccef3350cdcadbe16ebecf9e9ecc8a09c22d5",
+      "bytes": 2770092,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 59,
+      "grid": [
+        75.6757,
+        2.4038,
+        318.4762
+      ],
+      "backdrop": [
+        78,
+        0,
+        150
+      ],
+      "phone": [
+        79,
+        0,
+        158
+      ]
+    },
+    "burl-blockwood": {
+      "file": "burl-blockwood.png",
+      "sha256": "a1362880736e7af3522b3a1f50e06e45b88eb7de267a31c9279f71968a507482",
+      "bytes": 2583743,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 64,
+      "grid": [
+        80.7597,
+        0,
+        362.6898
+      ],
+      "backdrop": [
+        78,
+        0,
+        150
+      ],
+      "phone": [
+        79,
+        0,
+        158
+      ]
+    },
+    "cinder-knox": {
+      "file": "cinder-knox.png",
+      "sha256": "5dbf9dcd20ce361be3086bf9a5d19166572eed1e8aac56b099ac097ccde13006",
+      "bytes": 2189493,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 61,
+      "grid": [
+        80.1029,
+        0,
+        330.4348
+      ],
+      "backdrop": [
+        78,
+        0,
+        150
+      ],
+      "phone": [
+        79,
+        0,
+        158
+      ]
+    },
+    "flint-switchback": {
+      "file": "flint-switchback.png",
+      "sha256": "8264b4eae22257f72528779df46ef9867a52b6af6365e00a4b7a04f2c96f9e80",
+      "bytes": 2468842,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 57,
+      "grid": [
+        73.4295,
+        0,
+        338.4615
+      ],
+      "backdrop": [
+        78,
+        0,
+        150
+      ],
+      "phone": [
+        79,
+        0,
+        158
+      ]
+    },
+    "sir-bridleworth": {
+      "file": "sir-bridleworth.png",
+      "sha256": "1e6fed9925bd9038a07a6e2256600bc69f9085297ae90fe55b713ec90a90a7e3",
+      "bytes": 2369941,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 63,
+      "grid": [
+        77.7868,
+        0,
+        385.2535
+      ],
+      "backdrop": [
+        78,
+        0,
+        150
+      ],
+      "phone": [
+        79,
+        0,
+        158
+      ]
+    },
+    "mabel-moth": {
+      "file": "mabel-moth.png",
+      "sha256": "3ccfff6d7c580a86d847e4eabfd87685f305a5c6f9de99d4c4e97a79d5f02914",
+      "bytes": 2730013,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 58,
+      "grid": [
+        76.481,
+        0,
+        309.0573
+      ],
+      "backdrop": [
+        78,
+        0,
+        150
+      ],
+      "phone": [
+        79,
+        0,
+        158
+      ]
+    },
+    "miss-blester": {
+      "file": "miss-blester.png",
+      "sha256": "2e27aede742b4563d24a1ce9022f2434880d85e4ea54082ac1033a526ea0827e",
+      "bytes": 2339082,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 64,
+      "grid": [
+        81.7556,
+        0,
+        327.8431
+      ],
+      "backdrop": [
+        78,
+        0,
+        150
+      ],
+      "phone": [
+        79,
+        0,
+        158
+      ]
+    },
+    "ranger-moss": {
+      "file": "ranger-moss.png",
+      "sha256": "be20cebff29bb25f64c902105a7b593fb382cee7d840159cad1a136f907054d4",
+      "bytes": 2462626,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 62,
+      "grid": [
+        76.8848,
+        0,
+        359.5699
+      ],
+      "backdrop": [
+        78,
+        0,
+        150
+      ],
+      "phone": [
+        79,
+        0,
+        158
+      ]
+    },
+    "sgt-bruno-rook": {
+      "file": "sgt-bruno-rook.png",
+      "sha256": "a9eb5c7d7f1de0d743fa49ccf82df268bd9cbbd4f900f6c84566684627123a3e",
+      "bytes": 2452290,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 60,
+      "grid": [
+        75.8824,
+        0,
+        346.888
+      ],
+      "backdrop": [
+        78,
+        0,
+        150
+      ],
+      "phone": [
+        79,
+        0,
+        158
+      ]
+    },
+    "core.bossinquisitor": {
+      "file": "core.bossinquisitor.png",
+      "sha256": "b8447cb923d32e6a4c9acf4ff92ac54cde6688571248721e4b61b895db51756b",
+      "bytes": 2447943,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 56,
+      "grid": [
+        68.3152,
+        1.7316,
+        349.0605
+      ],
+      "backdrop": [
+        78,
+        0,
+        150
+      ],
+      "phone": [
+        79,
+        0,
+        158
+      ]
+    },
+    "core.bosstyrant": {
+      "file": "core.bosstyrant.png",
+      "sha256": "a627b4f96898da7844a62845645600a6c0d1f74214962b93a1dcdc6e9eeb3786",
+      "bytes": 2597190,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 57,
+      "grid": [
+        72.8829,
+        0,
+        297.5089
+      ],
+      "backdrop": [
+        78,
+        0,
+        150
+      ],
+      "phone": [
+        79,
+        0,
+        158
+      ]
+    },
+    "core.bossvoid": {
+      "file": "core.bossvoid.png",
+      "sha256": "ae3b8632af842e7f9794cb311d7529038b0660060088b8542a9e7f569bdefa30",
+      "bytes": 2337348,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 58,
+      "grid": [
+        70,
+        0,
+        302.8986
+      ],
+      "backdrop": [
+        78,
+        0,
+        150
+      ],
+      "phone": [
+        79,
+        0,
+        158
+      ]
+    }
+  }
+}
