@@ -14,9 +14,9 @@ the time of day), evened out so that it is as bright as before. Shade gets coole
 
 - **Cost:** one light's colour. No draw, no picture, no shader. So no frame times were measured.
 - **No double light under roofs:** nothing is added, the one sky light only changes colour; its brightness is the same. Under a roof the colour goes back to
-  white within about a second, by a look straight up four times a second, as the indoor fill does. The unit test shows that. **Not yet seen in a
-  browser:** in software a picture takes over a second and the easing counts at most a quarter of one for each, so the pictures of Pryce's hallway
-  were taken before it had ended and are a little cool still. The chapel shows no change.
+  white within about a second, by a look straight up four times a second, as the indoor fill does. **Seen in a running match**
+  (High, 17:00): out of doors the light is 0.90, 1.02, 1.16; in Pryce's hallway and in the chapel 1, 1, 1; out again as before. In software the
+  easing takes several seconds, as it counts at most a quarter of a second for each picture; earlier sheets of the hallway were taken before it had ended.
 - **Seen from outside**, a room through a door or window has the cooler light, for the eye stands in the open.
 - **It is a matter of taste:** the cobbles and the stone in shade go from golden to grey, and the evening loses some of its gold.
 - Leaning the light towards the sun's side of the sky was tried too: it darkened the shaded fronts by a tenth (73 to 66 of 255 at Pryce's entrance), and was dropped.
