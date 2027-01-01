@@ -198,6 +198,7 @@ it('the game loaded anew for the Bots window opens it again, once its map is the
 it("Story's sectors in the map list: a sentence and the button, which a controller reaches too", async () => {
   missing.add('sectors');
   const f = await setup({ browse: { kind: 'story', modes: [], favs: [], recent: [], sort: 'featured', view: 'grid' } });
+  f.setupView.open('maps');
   expect(says()).toContain('The list of sectors did not load: check your connection and try again.');
   expect(f.padZone('cards')).toEqual([button()]);
   expect(f.padHome()).toBe(button());
