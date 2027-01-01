@@ -1781,36 +1781,79 @@ export class Match {
   private turnedHost(): TurnedHost {
     const crowd = EncounterSchema.parse({ id: 'zombie_horde', kind: 'encounter', position: [0, 0, 0], yaw: 0, faction: TURNED_SIDES[1].id });
     const match = this;
+    // What was found out about each place within the last seconds: what a tick's searches don't reach, the next ones do.
+    const known = new Map<Vec3, { tick: number; ok: boolean }>();
     return {
       ...this.riseHost(crowd, WAVE_KINDS.zombies),
       get tick() {
         return match.tick;
       },
-      inPlay: (p) => this.inPlay(p, true) && !this.shutInWith(p),
+      inPlay: (p) => {
+        const was = known.get(p);
+        if (was && this.tick - was.tick < PLACE_KNOWN_TICKS) return was.ok;
+        const shut = this.inPlay(p, true) ? this.shutInWith(p) : true;
+        if (shut !== null) known.set(p, { tick: this.tick, ok: !shut });
+        return shut === false;
+      },
+      spent: () => this.shutSearches.tick === this.tick && this.shutSearches.out,
       putOn: (c, side) => this.joinTeam(c, side),
     };
   }
 
   /**
    * Is `p` in a room one of the living holds shut? They get to it past no shut door, but to most of the map only through
-   * one: what rose there would be in with them, behind their door.
+   * one: what rose there would be in with them, behind their door. Null: this tick's searches ran out before it was known.
    */
-  private shutInWith(p: Vec3): boolean {
-    return this.combatants().some((c) => c.alive && !this.bare(c) && this.behindDoors(c) && this.openWay(c.move.pos, p));
+  private shutInWith(p: Vec3): boolean | null {
+    if (!this.scenario.anyShut(TURNED_SIDES[1].id)) return false;
+    for (const c of this.combatants()) {
+      if (!c.alive || this.bare(c)) continue;
+      const behind = this.behindDoors(c);
+      if (behind === false) continue;
+      if (behind === null || !this.maySearch()) return null;
+      if (this.openWay(c.move.pos, p)) return true;
+    }
+    return false;
+  }
+
+  /** The searches shutInWith made in `tick`, and whether it was refused one (`out`). */
+  private shutSearches = { tick: -1, made: 0, out: false };
+
+  /** One more search this tick? */
+  private maySearch(): boolean {
+    if (this.shutSearches.tick !== this.tick) this.shutSearches = { tick: this.tick, made: 0, out: false };
+    if (this.shutSearches.made >= SHUT_IN_SEARCHES) this.shutSearches.out = true;
+    else this.shutSearches.made++;
+    return !this.shutSearches.out;
   }
 
   /** Who stands in a room held shut (shutInWith), as worked out within the last second. */
   private readonly shutIn = new Map<number, { tick: number; shut: boolean }>();
 
-  private behindDoors(c: Combatant): boolean {
+  /**
+   * Is most of the map shut off from `c` by a door? Only what a door shuts off counts: a place with no way to it at all
+   * (from a roof, another island, the air on the way down from a start up high) says nothing about a room. Counting those
+   * too had most of a side shut in on maps without a door, and a rise asking about every place there (0.8 s in one tick).
+   * Null: no searches left this tick.
+   */
+  private behindDoors(c: Combatant): boolean | null {
     const was = this.shutIn.get(c.slot);
     if (was && this.tick - was.tick < TICK_RATE) return was.shut;
     const all = this.nav.mainPlaces();
     // (A few places all over: most of them, as the room itself may hold one.)
     const n = Math.min(all.length, SHUT_IN_PLACES);
     let cut = 0;
-    for (let i = 0; i < n; i++) if (!this.openWay(c.move.pos, all[Math.floor(((i + 0.5) * all.length) / n)]!)) cut++;
-    const shut = cut * 2 > n;
+    let open = 0;
+    for (let i = 0; i < n; i++) {
+      const to = all[Math.floor(((i + 0.5) * all.length) / n)]!;
+      if (!this.maySearch()) return null;
+      if (this.openWay(c.move.pos, to)) open++;
+      else {
+        this.shutSearches.made++;
+        if (this.nav.findPath(c.move.pos, to)) cut++;
+      }
+    }
+    const shut = cut > open;
     this.shutIn.set(c.slot, { tick: this.tick, shut });
     return shut;
   }
@@ -10313,7 +10356,7 @@ export class Match {
     const budget = spawnsPerTick(all.length);
     let due: Combatant[] | null = null;
     for (const c of all) {
-      if (c.alive || this.tick < c.respawnTick) continue;
+      if (c.alive || this.tick < c.respawnTick || this.mode?.spawnWaits?.(c)) continue;
       if (c.kind === 'human' || budget === Infinity) this.spawn(c);
       else (due ??= []).push(c);
     }
@@ -12196,6 +12239,10 @@ const SEARCH_BUDGET = 24;
 const ownCharacter = (c: Combatant): string => c.ownLook ?? c.risen ?? c.look;
 /** Places all over the map asked for a way out of a room (Match.behindDoors). */
 const SHUT_IN_PLACES = 7;
+/** Searches a tick for that and for who could get to a place (Match.shutInWith); the rest in the next tick. */
+const SHUT_IN_SEARCHES = 40;
+/** What was found out about a place holds this long: longer than going through every place of a big map takes. */
+const PLACE_KNOWN_TICKS = TICK_RATE * 2;
 /**
  * The tick's budget for bots' heavy calls (bot review 2026-12-11, fix 8; NavWorld.beginTick): long route searches (ends
  * over 150 m apart, a few ms each) a tick, and physics calls for vehicle fit checks (a long route's check was thousands,
