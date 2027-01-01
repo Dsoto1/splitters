@@ -1663,6 +1663,25 @@
         {"index": 1, "name": "dark", "seed": 82752, "look": {"frame": "#3b3f44", "slat": "#4a4f55", "dark": "#0e0f10"}},
         {"index": 2, "name": "white", "seed": 82753, "look": {"frame": "#b4b8bb", "slat": "#c2c6c8", "dark": "#1b1c1e"}}
       ]
+    },
+    {
+      "id": "kit.station.wide_stair",
+      "displayName": "Wide Steel Stair",
+      "category": "Sci-Fi Platforms",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (1 January 2027): nine steel steps, 2 m up in 4 m, closed at the sides. The size, the nine collision boxes (each step where it was) and the bullet class (concrete) of the old Wide Stairs (`prop.sf_stairs_wide`)."
+      },
+      "size": [4, 2.008, 4.083],
+      "surface": "metal_as_concrete",
+      "detail": "painted_metal",
+      "generator": {"kind": "widestair", "boxes": [[-2, 0, -2.041, 2, 0.223, 2.042], [-2, 0, -1.588, 2, 0.446, 2.042], [-2, 0, -1.134, 2, 0.669, 2.042], [-2, 0, -0.681, 2, 0.892, 2.042], [-2, 0, -0.227, 2, 1.116, 2.042], [-2, 0, 0.227, 2, 1.339, 2.042], [-2, 0, 0.68, 2, 1.562, 2.042], [-2, 0, 1.134, 2, 1.785, 2.042], [-2, 0, 1.588, 2, 2.008, 2.042]]},
+      "lods": [{"distance": 0},{"distance": 20},{"distance": 60}],
+      "variants": [
+        {"index": 0, "name": "grey", "seed": 82841, "look": {"tread": "#74797e", "riser": "#5b6065", "side": "#666b70", "grip": "#2e3134", "edge": "#a3a7aa"}},
+        {"index": 1, "name": "amber", "seed": 82842, "look": {"tread": "#6b6f73", "riser": "#4d5155", "side": "#585c61", "grip": "#2b2d30", "edge": "#b5852f"}},
+        {"index": 2, "name": "white", "seed": 82843, "look": {"tread": "#a4a9ad", "riser": "#8c9195", "side": "#b4b8bb", "grip": "#3b3f43", "edge": "#c9cccd"}}
+      ]
     }
   ]
 }

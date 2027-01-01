@@ -298,6 +298,44 @@
         {"index": 0, "name": "oak", "seed": 82791, "look": {"wood": "#7a5a3c", "dark": "#452f1e", "wet": "#3f4428", "iron": "#3a3b3d"}},
         {"index": 1, "name": "grey", "seed": 82792, "look": {"wood": "#82796b", "dark": "#4a443b", "wet": "#4a5138", "iron": "#4a3c33"}}
       ]
+    },
+    {
+      "id": "kit.camp.raft",
+      "displayName": "Rubber Raft",
+      "category": "Survival",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (1 January 2027): an inflated raft, its ends bent up, two thwarts, a rope along its sides. The size, the 12 collision boxes and the bullet class (concrete) of the old Raft (`prop.sv_raft`)."
+      },
+      "size": [1.391, 0.5, 2.748],
+      "surface": "metal_as_concrete",
+      "detail": "plastic",
+      "generator": {"kind": "raft", "tube": 0.15, "boxes": [[0.3, 0, -1.1, 0.695, 0.3, 1.1], [-0.695, 0, -1, -0.3, 0.3, 1], [-0.695, 0, -0.9, 0.695, 0.2, 0.9], [-0.6, 0.1, -1.231, 0.6, 0.2, 1.231], [-0.4, 0.2, -1.374, 0.4, 0.4, -0.6], [0.3, 0.2, -1.305, 0.6, 0.4, 1.305], [-0.6, 0.2, -1.3, -0.3, 0.4, 1.305], [-0.682, 0.2, -1, 0.682, 0.4, -0.2], [-0.682, 0.2, 0.2, 0.682, 0.375, 0.8], [-0.4, 0.2, 0.6, 0.3, 0.3, 1.307], [-0.5, 0.3, -1.374, 0.5, 0.5, -0.8], [-0.5, 0.3, 0.8, 0.5, 0.5, 1.374]]},
+      "lods": [{"distance": 0},{"distance": 20},{"distance": 60}],
+      "variants": [
+        {"index": 0, "name": "ochre", "seed": 82821, "look": {"rubber": "#98852c", "strake": "#2b2b28", "floor": "#6f6530", "rope": "#b8ae94"}},
+        {"index": 1, "name": "orange", "seed": 82822, "look": {"rubber": "#b0582a", "strake": "#2b2b28", "floor": "#6b4430", "rope": "#b8ae94"}},
+        {"index": 2, "name": "grey", "seed": 82823, "look": {"rubber": "#5f666b", "strake": "#26282a", "floor": "#474c50", "rope": "#a39d8c"}}
+      ]
+    },
+    {
+      "id": "kit.camp.bear_trap",
+      "displayName": "Bear Trap",
+      "category": "Survival",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (1 January 2027): two toothed jaws set round a pan, a ring on a short chain. The size of the old Bear Trap (`prop.sv_beartrap`); like it, nothing collides and nobody is caught."
+      },
+      "size": [0.665, 0.15, 0.787],
+      "collide": "none",
+      "surface": "metal",
+      "detail": "metal",
+      "generator": {"kind": "beartrap"},
+      "lods": [{"distance": 0},{"distance": 12},{"distance": 30}],
+      "variants": [
+        {"index": 0, "name": "iron", "seed": 82871, "look": {"iron": "#36383b", "worn": "#54493f", "pan": "#4a4d50"}},
+        {"index": 1, "name": "rusted", "seed": 82872, "look": {"iron": "#523728", "worn": "#7a4a2c", "pan": "#5c463a"}}
+      ]
     }
   ]
 }

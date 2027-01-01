@@ -2197,6 +2197,25 @@
         {"index": 1, "name": "sandstone", "seed": 82712, "look": {"stone": "#a8977a", "moss": "#7d7a4c"}},
         {"index": 2, "name": "dark", "seed": 82713, "look": {"stone": "#63656b", "moss": "#4f6a34"}}
       ]
+    },
+    {
+      "id": "kit.hall.floor_spikes",
+      "displayName": "Floor Spikes",
+      "category": "Dungeon",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (1 January 2027): iron spikes in rows on a low plate. The size of the old Floor Spikes (`prop.dg_spikes`); like them, nothing collides and nobody is hurt."
+      },
+      "size": [0.751, 0.5, 0.751],
+      "collide": "none",
+      "surface": "metal",
+      "detail": "metal",
+      "generator": {"kind": "floorspikes", "rows": [6, 5, 4]},
+      "lods": [{"distance": 0},{"distance": 20},{"distance": 60}],
+      "variants": [
+        {"index": 0, "name": "iron", "seed": 82831, "look": {"iron": "#2b2c30", "tip": "#7c7f84", "plate": "#3a3836"}},
+        {"index": 1, "name": "rusted", "seed": 82832, "look": {"iron": "#4b3327", "tip": "#8a6a52", "plate": "#45372c"}}
+      ]
     }
   ]
 }

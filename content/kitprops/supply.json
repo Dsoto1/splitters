@@ -1428,6 +1428,25 @@
         {"index": 1, "name": "black", "seed": 82812, "look": {"wood": "#4a3a2e", "dark": "#241a13", "iron": "#2d2f33", "worn": "#57524b", "lock": "#8d7a4a"}},
         {"index": 2, "name": "rusted", "seed": 82813, "look": {"wood": "#7a7062", "dark": "#443d34", "iron": "#54423a", "worn": "#7a4b31", "lock": "#6a5f4c"}}
       ]
+    },
+    {
+      "id": "kit.supply.jump_pad",
+      "displayName": "Sprung Pad",
+      "category": "Industrial",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (1 January 2027): a padded top on a steel coil. The size of the old Spring (`prop.spring`); like it, nothing collides and it throws nobody."
+      },
+      "size": [0.801, 0.5, 0.801],
+      "collide": "none",
+      "surface": "plastic",
+      "detail": "plastic",
+      "generator": {"kind": "jumppad"},
+      "lods": [{"distance": 0},{"distance": 20},{"distance": 60}],
+      "variants": [
+        {"index": 0, "name": "red", "seed": 82861, "look": {"pad": "#a33c28", "steel": "#7d8287", "foot": "#55595e", "band": "#d0ccc0"}},
+        {"index": 1, "name": "blue", "seed": 82862, "look": {"pad": "#2f5f8a", "steel": "#7d8287", "foot": "#55595e", "band": "#d0ccc0"}}
+      ]
     }
   ]
 }
