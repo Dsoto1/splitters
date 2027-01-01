@@ -13,8 +13,12 @@ const FAR_TAKES = 0.28;
 const CELL = 2.5;
 /** Deeper in a box than this (m) is inside it. */
 const SKIN = 0.02;
-/** A line across a face goes where the shade is off without it by no more than this much of the light (of the full shade): floors are seen whole, and a false band shows there. */
-export const CUT = { off: 0.27, floor: 0.07 };
+/**
+ * A line across a face goes where the shade is off without it by no more than this much of the light (of the full shade). Floors are
+ * seen whole, and a false band shows there; so does a step where a wall goes on in another face (`seam`). In the open air (`sky`) the shade is
+ * lost in the stone and the sun.
+ */
+export const CUT = { off: 0.27, floor: 0.07, seam: 0.15, sky: 0.5 };
 /** A box thinner than this two ways (m) is left out. */
 const THIN = 0.5;
 
@@ -85,6 +89,21 @@ export class Solids {
     return Math.sqrt(b2);
   }
 
+  /** Whether anything is straight overhead within 20 m. */
+  roofed(x: number, y: number, z: number): boolean {
+    const [i, k] = [Math.floor(x / CELL), Math.floor(z / CELL)];
+    const from = Math.floor(y / CELL);
+    for (let c = from; c < from + 8; c++) {
+      const near = this.cells.get(cell(i, c, k));
+      for (const s of near ?? []) {
+        if (!s.r) {
+          if (s.y + s.b > y && Math.abs(x - s.x) <= s.a && Math.abs(z - s.z) <= s.c) return true;
+        } else for (let up = 0; up < CELL; up += 0.25) if (c * CELL + up > y && gap2(s, x, c * CELL + up, z) === 0) return true;
+      }
+    }
+    return false;
+  }
+
   /** Whether a point is well inside a box. */
   private inside(x: number, y: number, z: number): boolean {
     for (const s of this.cells.get(cell(Math.floor(x / CELL), Math.floor(y / CELL), Math.floor(z / CELL))) ?? []) if (gap2(s, x, y, z, -SKIN) === 0) return true;
@@ -153,7 +172,7 @@ function places(length: number): number[] {
 }
 
 /** The lines of a grid of light that are needed: one goes if the light along it is as good from the lines beside it. */
-function needed(at: readonly number[], across: number, light: (i: number, k: number) => number, off: number): number[] {
+function needed(at: readonly number[], across: number, light: (i: number, k: number) => number, off: number, seam: number, joined: (i: number, k: number) => boolean): number[] {
   const keep = at.map((_, i) => i);
   for (let n = keep.length - 2; n > 0; n--) {
     const [a, c] = [keep[n - 1]!, keep[n + 1]!];
@@ -161,12 +180,67 @@ function needed(at: readonly number[], across: number, light: (i: number, k: num
     // (Every line between the two that stay, gone ones too, so that small steps don't add up.)
     for (let b = a + 1; b < c && plain; b++) {
       const w = (at[b]! - at[a]!) / (at[c]! - at[a]!);
-      for (let k = 0; k < across && plain; k++) plain = Math.abs(light(b, k) - light(a, k) * (1 - w) - light(c, k) * w) <= off;
+      for (let k = 0; k < across && plain; k++) {
+        const wrong = Math.abs(light(b, k) - light(a, k) * (1 - w) - light(c, k) * w);
+        // (Where the wall goes on in another face, that one is cut elsewhere: both must be right there, or the seam is seen.)
+        plain = wrong <= off && (wrong <= seam || (k > 0 && k < across - 1) || !joined(b, k));
+      }
     }
     if (plain) keep.splice(n, 1);
   }
   return keep;
 }
+
+/** The rectangles of a mesh, found by place: whether a face goes on in another one of the same plane. */
+class Faces {
+  private cells: Map<number, number[]> | null = null;
+  constructor(private readonly g: Omit<Shaded, 'light'>) {}
+
+  private build(): Map<number, number[]> {
+    const { positions: P, indices: ix } = this.g;
+    const cells = new Map<number, number[]>();
+    for (let i = 0; i + 5 < ix.length; i += 3) {
+      if (ix[i + 3] !== ix[i] || ix[i + 5] !== ix[i + 1]) continue;
+      const lo = [0, 0, 0];
+      const hi = [0, 0, 0];
+      for (let k = 0; k < 3; k++) {
+        const of = [ix[i]!, ix[i + 1]!, ix[i + 2]!, ix[i + 4]!].map((v) => P[v * 3 + k]!);
+        lo[k] = Math.floor((Math.min(...of) - 0.05) / CELL);
+        hi[k] = Math.floor((Math.max(...of) + 0.05) / CELL);
+      }
+      for (let x = lo[0]!; x <= hi[0]!; x++)
+        for (let y = lo[1]!; y <= hi[1]!; y++)
+          for (let z = lo[2]!; z <= hi[2]!; z++) {
+            const key = cell(x, y, z);
+            const at = cells.get(key);
+            if (at) at.push(i);
+            else cells.set(key, [i]);
+          }
+      i += 3;
+    }
+    return cells;
+  }
+
+  /** Whether one of them has the point on it, facing this way. */
+  has(x: number, y: number, z: number, nx: number, ny: number, nz: number): boolean {
+    this.cells ??= this.build();
+    const { positions: P, normals: N, indices: ix } = this.g;
+    for (const i of this.cells.get(cell(Math.floor(x / CELL), Math.floor(y / CELL), Math.floor(z / CELL))) ?? []) {
+      const a = ix[i]! * 3;
+      if (N[a]! * nx + N[a + 1]! * ny + N[a + 2]! * nz < 0.999) continue;
+      const [px, py, pz] = [x - P[a]!, y - P[a + 1]!, z - P[a + 2]!];
+      if (Math.abs(px * nx + py * ny + pz * nz) > 0.005) continue;
+      const on = (v: number): boolean => {
+        const [sx, sy, sz] = [P[v]! - P[a]!, P[v + 1]! - P[a + 1]!, P[v + 2]! - P[a + 2]!];
+        const s = (px * sx + py * sy + pz * sz) / (sx * sx + sy * sy + sz * sz);
+        return s >= 0 && s <= 1;
+      };
+      if (on(ix[i + 2]! * 3) && on(ix[i + 4]! * 3)) return true;
+    }
+    return false;
+  }
+}
+
 /** A face narrower than this (m) is a strip: a light for each end of it. */
 const STRIP = 0.15;
 /** The light of a point that lies inside another box, where nobody sees it. */
@@ -236,6 +310,7 @@ export function shade(g: Omit<Shaded, 'light'>, solids: Solids): Shaded {
   const lights = new Column(new Float32Array(size));
   const indices = new Column(new Uint32Array(ix.length));
   const same = new Map<number, number>();
+  const faces = new Faces(g);
   const corner = (v: number): number => {
     const had = same.get(v);
     if (had !== undefined) return had;
@@ -295,10 +370,14 @@ export function shade(g: Omit<Shaded, 'light'>, solids: Solids): Shaded {
       ta = places(high);
       const made = new Float32Array(sa.length * ta.length);
       for (let y = 0; y < ta.length; y++) for (let x = 0; x < sa.length; x++) made[y * sa.length + x] = at(sa[x]!, ta[y]!);
-      const off = (ny > 0.9 ? CUT.floor : CUT.off) * solids.strength;
       unbury(made, sa, ta, at);
-      xs = needed(sa, ta.length, (x, y) => made[y * sa.length + x]!, off);
-      ys = needed(ta, sa.length, (y, x) => made[y * sa.length + x]!, off);
+      const roofed = made.every((l) => l === 1) || solids.roofed(ax + (sx + tx) / 2 + nx * 0.6, ay + (sy + ty) / 2 + Math.max(ny, 0) * 0.6, az + (sz + tz) / 2 + nz * 0.6);
+      const off = (!roofed ? CUT.sky : ny > 0.9 ? CUT.floor : CUT.off) * solids.strength;
+      const seam = (roofed ? CUT.seam : CUT.sky) * solids.strength;
+      // (Two centimetres past the edge.)
+      const past = (s: number, t: number): boolean => faces.has(ax + sx * s + tx * t, ay + sy * s + ty * t, az + sz * s + tz * t, nx, ny, nz);
+      xs = needed(sa, ta.length, (x, y) => made[y * sa.length + x]!, off, seam, (x, y) => past(sa[x]!, y ? 1 + 0.02 / high : -0.02 / high));
+      ys = needed(ta, sa.length, (y, x) => made[y * sa.length + x]!, off, seam, (y, x) => past(x ? 1 + 0.02 / wide : -0.02 / wide, ta[y]!));
       grid = made;
     }
     const first = lights.length;

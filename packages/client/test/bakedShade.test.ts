@@ -2,7 +2,7 @@
 import { NullEngine, Scene, StandardMaterial, type BaseTexture } from '@babylonjs/core';
 import { describe, expect, it } from 'vitest';
 import { boxCorners, type WorldBox } from '@tiletrigger/shared';
-import { Solids, shade, shadeAside } from '../src/bakedShade.ts';
+import { CUT, Solids, shade, shadeAside, type Shaded } from '../src/bakedShade.ts';
 import { LevelArrayPlugin } from '../src/levelMerge.ts';
 
 const box = (min: [number, number, number], max: [number, number, number], more: Partial<WorldBox> = {}): WorldBox => ({ min, max, kind: 'solid' as WorldBox['kind'], sourceId: 'x', ...more });
@@ -62,6 +62,53 @@ describe('the baked shade', () => {
     const r = shade(front, new Solids([tall, box([4, -1, -1], [5, 4, 7])]));
     for (let v = 0; v < r.light.length; v++) expect(r.light[v]!).toBeGreaterThan(r.positions[v * 3 + 1]! > 5.5 ? 0.99 : 0);
     expect(Math.min(...Array.from(r.light))).toBeGreaterThan(0.3);
+  });
+  /** The light drawn at a point of a face looking along x. */
+  const drawn = (r: Shaded, y: number, z: number): number => {
+    for (let i = 0; i < r.indices.length; i += 3) {
+      const v = [0, 1, 2].map((k) => r.indices[i + k]!);
+      const [a, b, c] = v.map((q) => [r.positions[q * 3 + 1]!, r.positions[q * 3 + 2]!] as const) as [readonly [number, number], readonly [number, number], readonly [number, number]];
+      const d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+      const u = ((y - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (z - a[1])) / d;
+      const w = ((b[0] - a[0]) * (z - a[1]) - (y - a[0]) * (b[1] - a[1])) / d;
+      if (u >= -1e-6 && w >= -1e-6 && u + w <= 1 + 1e-6) return r.light[v[0]!]! * (1 - u - w) + r.light[v[1]!]! * u + r.light[v[2]!]! * w;
+    }
+    throw new Error('not on the face');
+  };
+  /** A wall's two faces side by side, a tall one and a short one over an arch, in one mesh. */
+  const wallOf = (parts: [number, number, number, number][]) => ({
+    positions: parts.flatMap(([y0, y1, z0, z1]) => [5, y0, z0, 5, y1, z0, 5, y1, z1, 5, y0, z1]),
+    normals: parts.flatMap(() => [-1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0]),
+    uvs: parts.flatMap(([y0, y1, z0, z1]) => [y0, z0, y1, z0, y1, z1, y0, z1]),
+    indices: parts.flatMap((_, i) => [0, 2, 1, 0, 3, 2].map((v) => v + i * 4)),
+  });
+  it('shows no step where a wall goes on in another face', () => {
+    const roof = box([0, 5, -10], [6, 6, 20]);
+    const solids = new Solids([box([5, 0, -10], [6, 5, 20]), roof, box([0, -1, -10], [6, 0, 20])]);
+    const step = (): number => {
+      const both = shade(wallOf([[0, 5, 0, 6], [3.2, 5, 6, 12]]), solids);
+      const cut = (from: number, to: number): Shaded => ({ ...both, indices: Array.from(both.indices).filter((_, i, all) => {
+        const t = i - (i % 3);
+        const z = [0, 1, 2].map((k) => both.positions[all[t + k]! * 3 + 2]!);
+        return Math.min(...z) >= from && Math.max(...z) <= to;
+      }) });
+      const [tall, short] = [cut(0, 6), cut(6, 12)];
+      let most = 0;
+      for (let y = 3.25; y < 5; y += 0.05) most = Math.max(most, Math.abs(drawn(tall, y, 6) - drawn(short, y, 6)));
+      return most;
+    };
+    const now = step();
+    const was = CUT.seam;
+    CUT.seam = 9;
+    const before = step();
+    CUT.seam = was;
+    expect(before).toBeGreaterThan(0.12);
+    expect(now).toBeLessThan(0.1);
+  });
+  it('cuts less in the open air than under a roof', () => {
+    const walls = [floor, wall];
+    const open = shade(face, new Solids(walls)).indices.length;
+    expect(open).toBeLessThan(shade(face, new Solids([...walls, box([-10, 5, -10], [10, 6, 10])])).indices.length);
   });
   it('is worked out on the page where there is no worker', async () => {
     const [r] = await shadeAside({ boxes: [floor, wall], terrain: null, strength: 1, meshes: [face] });
