@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { mapNow } from '../map/retired.ts';
+import { mapNow, withoutDoubles } from '../map/retired.ts';
 import { GAME_MODES, offeredMode } from './rules.ts';
 
 /**
@@ -41,11 +41,11 @@ export const Playlist = z.object({
 });
 export type Playlist = z.infer<typeof Playlist>;
 
-/** A playlist from untrusted JSON, or null. `suite`: when given, every map must be in it. A map whose place another took (MOVED_MAPS) is that one. */
+/** A playlist from untrusted JSON, or null. `suite`: when given, every map must be in it. A map whose place another took (MOVED_MAPS) is that one, once in each mode. */
 export function parsePlaylist(json: unknown, suite?: ReadonlySet<string>): Playlist | null {
   const r = Playlist.safeParse(json);
   if (!r.success) return null;
-  const maps = r.data.maps.map((m) => ({ ...m, map: mapNow(m.map) }));
+  const maps = withoutDoubles(r.data.maps, (m) => `${mapNow(m.map)}:${m.mode ?? ''}`, (m) => m.map).kept.map((m) => ({ ...m, map: mapNow(m.map) }));
   if (suite && maps.some((m) => !suite.has(m.map))) return null;
   // A mode put away until it's reworked (HIDDEN_MODES) plays as the one in its place.
   return { ...r.data, maps: maps.map((m) => (m.mode ? { ...m, mode: offeredMode(m.mode) } : m)) };

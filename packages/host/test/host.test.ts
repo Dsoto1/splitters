@@ -238,11 +238,13 @@ describe('Host Service end to end (hub, host and players in this process)', () =
 });
 
 describe('Host Service: a map whose place another took (shared MOVED_MAPS)', () => {
-  it('set to start on Concrete Annex it plays The Annex, listed as one of our maps, and a rotation of both has it once', async () => {
+  it('set to start on Concrete Annex it plays The Annex, listed as one of our maps; a rotation of both has it once in each mode; rules for the old one are named in the log once', async () => {
     const hub = await startHub();
-    const host = await startHost(parseConfig({ hub: hub.url, map: 'concrete_annex', mode: 'core.tdm', botFill: 2, name: 'From before', rotation: 'concrete_annex:tdm pump_tower:tdm sandgate:tdm' }), { log: () => undefined });
+    const log: string[] = [];
+    const host = await startHost(parseConfig({ hub: hub.url, map: 'concrete_annex', mode: 'core.tdm', botFill: 2, name: 'From before', rotation: 'concrete_annex:tdm pump_tower:tdm sandgate:tdm concrete_annex:koth', rules: { maps: { concrete_annex: { time: 20 } } } }), { log: (l) => void log.push(l) });
     try {
-      expect(host.status()).toMatchObject({ mapId: 'pump_tower', community: false, rotation: { items: ['pump_tower:tdm', 'sandgate:tdm'] } });
+      expect(host.status()).toMatchObject({ mapId: 'pump_tower', community: false, rotation: { items: ['pump_tower:tdm', 'sandgate:tdm', 'pump_tower:koth'] } });
+      expect(log.filter((l) => l.includes('concrete_annex'))).toHaveLength(1);
     } finally {
       await host.stop();
       await hub.close();

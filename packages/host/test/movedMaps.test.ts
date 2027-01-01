@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadConfig, parseConfig } from '../src/config.ts';
+import { loadConfig, movedRuleLines, parseConfig } from '../src/config.ts';
 import { startConfig } from '../src/control.ts';
 import { DEFAULT_MAPS_DIR, suiteIds } from '../src/host.ts';
 import { ServiceState } from '../src/state.ts';
@@ -29,4 +29,11 @@ describe('a Host Service set to start on Concrete Annex', () => {
     writeFileSync(join(dir, 'server.json'), JSON.stringify({ config: { ...parseConfig({ map: 'sandgate', name: 'Mine' }), map: 'concrete_annex' }, running: true }));
     expect(new ServiceState(dir).load()).toMatchObject({ config: { map: 'pump_tower', name: 'Mine' }, running: true });
   });
+});
+
+it("a server's own rules for the old map stay as they are, and the log says they no longer apply", () => {
+  const config = parseConfig({ map: 'sandgate', rules: { maps: { concrete_annex: { time: 20 }, sandgate: { time: 15 } } } });
+  expect(config.rules?.maps).toEqual({ concrete_annex: { time: 20 }, sandgate: { time: 15 } });
+  expect(movedRuleLines(config.rules)).toEqual(['the rules set for concrete_annex alone no longer apply: pump_tower took its place (set them for pump_tower to use them there)']);
+  expect(movedRuleLines(undefined)).toEqual([]);
 });

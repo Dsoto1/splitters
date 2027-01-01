@@ -226,6 +226,12 @@ function regionSetting(v: string | undefined): Region {
   return v;
 }
 
+/** What the log says of rules kept for one map whose place another took: they stay as set, and the new map doesn't take them. */
+export const movedRuleLines = (rules: ServerRules | undefined): string[] =>
+  Object.keys(rules?.maps ?? {})
+    .filter((id) => mapNow(id) !== id)
+    .map((id) => `the rules set for ${id} alone no longer apply: ${mapNow(id)} took its place (set them for ${mapNow(id)} to use them there)`);
+
 /** The settings for the log, without the admin token. */
 export function describeConfig(c: HostConfig): string {
   return `hub ${c.hub}, map ${c.map}${c.mode ? ` (${c.mode})` : ''}${c.rotation?.length ? `, rotation ${c.rotation.join(' ')}${c.rotationShuffle ? ' (shuffled)' : ''}` : ''}${c.botSet ? `, bot set ${typeof c.botSet === 'string' && !/[,;]/.test(c.botSet) ? c.botSet : 'of your own'}` : ''}, ${c.botFill} players and bots, up to ${c.maxPlayers} people, ${c.visibility === 'listed' ? `listed as "${c.name}"` : 'join code only'}${c.adminToken ? ', admin token set' : ''}${c.rules ? ', match rules set' : ''}`;

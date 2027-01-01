@@ -15,6 +15,21 @@ export const MOVED_MAPS: Readonly<Record<string, string>> = {
 export const mapNow = (id: string): string => (Object.hasOwn(MOVED_MAPS, id) ? MOVED_MAPS[id]! : id);
 
 /**
+ * A list (a rotation, a playlist) without what a moved map doubles: of two entries written under different names that
+ * are the same now (`key`: map and mode), the one under the map's own name stays, else the first. Two written under one
+ * name (`asked`) are the host's own choice, and stay.
+ */
+export function withoutDoubles<T>(items: readonly T[], key: (x: T) => string, asked: (x: T) => string): { kept: T[]; doubled: T[] } {
+  const isNow = (x: T) => mapNow(asked(x)) === asked(x);
+  const stays = new Map<string, string>();
+  for (const x of [...items.filter(isNow), ...items]) if (!stays.has(key(x))) stays.set(key(x), asked(x));
+  const kept: T[] = [];
+  const doubled: T[] = [];
+  for (const x of items) (stays.get(key(x)) === asked(x) ? kept : doubled).push(x);
+  return { kept, doubled };
+}
+
+/**
  * Maps taken out of the game after the owner's map review. Their files stay
  * because tests, demos and e2e flows use them, but no menu, playlist, host
  * map picker, MapMaker template list or online listing offers them.
