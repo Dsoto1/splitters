@@ -2080,6 +2080,10 @@
     0.8,
     2.028
    ],
+   "breakable": {
+     "health": 60,
+     "debris": "#8a5a32"
+   },
    "surface": "planks_as_concrete",
    "detail": "wood",
    "generator": {

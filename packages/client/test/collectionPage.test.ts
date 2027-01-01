@@ -640,6 +640,57 @@ describe('who is shown', () => {
   });
 });
 
+describe('the portraits further down the list', () => {
+  it('are asked for as one comes near them, and where the next section begins; each once', async () => {
+    const frames: ((now: number) => void)[] = [];
+    vi.stubGlobal('requestAnimationFrame', (f: (now: number) => void) => frames.push(f));
+    try {
+      open();
+      const grid = one('.char-grid');
+      const tiles = all('.char-tile');
+      expect(tiles.length).toBeGreaterThan(5);
+      // (One to a row, each as high as the list: in view one, and two more either way are near.)
+      grid.clientHeight = 300;
+      tiles.forEach((t, i) => Object.assign(t, { offsetTop: i * 300 + 10, offsetHeight: 280 }));
+      grid.scrollHeight = tiles.length * 300;
+      tiles.forEach((t, i) => {
+        const box = t.closest('.char-sec')!;
+        if (box !== tiles[i - 1]?.closest('.char-sec')) box.offsetTop = i * 300;
+      });
+      const asked: string[] = [];
+      for (const t of tiles) {
+        const img = t.querySelector('img')! as unknown as HTMLImageElement;
+        img.decode = () => (asked.push(t.dataset.look!), Promise.resolve());
+      }
+      const looks = tiles.map((t) => t.dataset.look!);
+      for (const f of frames.splice(0)) f(0);
+      await settled();
+      expect(asked).toEqual(looks.slice(0, 1));
+      paintings[0]!.there();
+      await settled();
+      // (And who begins the next section and the last one, where Q or E would go.)
+      const by = (...at: number[]) => at.map((i) => looks[i]!).sort();
+      expect([...asked].sort()).toEqual(by(0, 1, 2, 3, 6));
+      // Nothing twice.
+      grid.dispatch('scroll');
+      await settled();
+      expect(asked).toHaveLength(5);
+      grid.scrollTop = 600;
+      grid.dispatch('scroll');
+      await settled();
+      expect([...asked].sort()).toEqual(by(0, 1, 2, 3, 4, 6));
+      // And nothing for a list that is gone.
+      ui!.leave();
+      grid.scrollTop = (tiles.length - 1) * 300;
+      grid.dispatch('scroll');
+      await settled();
+      expect(asked).toHaveLength(6);
+    } finally {
+      vi.stubGlobal('requestAnimationFrame', none);
+    }
+  });
+});
+
 describe('the stage', () => {
   it('has nothing drawn while a phone shows another part of the page', async () => {
     await settled();

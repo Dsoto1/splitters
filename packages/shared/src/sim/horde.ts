@@ -19,14 +19,17 @@ export const HORDE_MAPS: readonly string[] = ['sandgate', 'canyon', 'crossroads'
 /** The most on the players' side (people and their bot teammates). */
 export const HORDE_MAX_PLAYERS = 8;
 
-/** Soldiers in wave `n` for a headcount (people 1, bot teammates ½): 6 for one player in wave 1, growing by 2 a wave. */
+/** A small side meets fewer: whole for one player, gone at a headcount of three (nobody covers you, and one volley ends it). */
+const alone = (players: number): number => Math.min(1, Math.max(0, 1 - (players - 1) / 2));
+
+/** Soldiers in wave `n` for a headcount (people 1, bot teammates ½): 3 for one player in wave 1, growing by 2 a wave. */
 export function hordeInWave(n: number, players: number): number {
-  return Math.round((4 + 2 * n) * (1 + 0.45 * Math.max(0, players - 1)));
+  return Math.round((4 + 2 * n) * (1 + 0.45 * Math.max(0, players - 1)) - 3 * alone(players));
 }
 
-/** Up at once: a firefight, not a flood (armed, unlike zombies). */
+/** Up at once: a firefight, not a flood (armed, unlike zombies). One player meets the first one by one. */
 export function hordeCap(n: number, players: number): number {
-  return Math.min(24, Math.round(4 + 1.5 * n + 2 * Math.max(0, players - 1)));
+  return Math.min(24, Math.round(4 + 1.5 * n + 2 * Math.max(0, players - 1) - 4.5 * alone(players)));
 }
 
 /** Health ×, speed × in wave `n`: a little tougher each wave, never faster than a run. */
