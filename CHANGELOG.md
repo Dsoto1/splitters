@@ -7,6 +7,150 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- If the browser takes the graphics away while a match is still loading and gives them back, everything is drawn again. Before, on High, the trees, the ground or whole buildings could be missing for the rest of the match.
+- Match Setup has a new look: your map fills the screen, with one Start match, the mode, five rows for everything you can set, and the maps beside yours to flick through. Find map has the whole list with its search and filters.
+- Match Setup: a map says how many players it is best with and, apart from that, the most you can choose on your device.
+- Bots use a bridge or floor again in the next round after it was broken in the last one.
+- Controller: the hints on the screen name your controller's buttons in more places (map, wheel, parachute, Fort Wars, the tutorial), in PlayStation's or Nintendo's own words on theirs, and change at once when you switch device.
+- Roulette on a controller: D-pad left and right along the three cards, A takes one, X rerolls.
+- MapMaker: a Recommended Play Test of a map with large teams holds to the players your phone or tablet runs, with smaller teams.
+- Controller: "Stick feel" in Options → Controls and the pause menu. Quick turns the view exactly the way you push and faster; Classic, as before, stays the default.
+- Pump Tower is now The Annex: the same idea, built anew at full size, with a red pump floor, a blue control gallery, two stair climbs and two hangars. Your favourites and saved setups lead there.
+- Throwing: a clearer guide while you hold a grenade. A thin line shows its flight, dashed after the first bounce, with a diamond at each bounce; a small target marks where it ends, with the distance in metres. A tinted area shows what it reaches: amber for a blast, cyan dashes for smoke, mint dots for where a mine triggers.
+- Split screen: every player sees a guide for their own throw, in their own view only. Before, only the first player had one.
+- Bots fall into the void less often where they jump a gap: they no longer run off the edge in mid-hop, walk at the far side from beside the jump, or fight a jump pad's throw.
+- Zombies: when a wave is beaten, everyone still standing gets full health, ammo and grenades back.
+- Zombies: a wave no longer hangs when its last zombie is stuck close by where nobody can see it.
+- Guns, ammo and grenades no longer lie about under Spears only or in Disc Arena, where nobody can pick them up, nor disc powers where nobody throws discs.
+- St. Jasper's: the lawns look grown, not laid out: a finer mown texture with quiet changes of colour, shorter grass, and worn, uneven edges along the paths and worn ground, on Low too.
+- St. Jasper's: Aldergrove's roof and the clock tower's terrace have their battlement all the way round, the pool wing's top landing its rail, and the stairs in two brick houses a handrail.
+- St. Jasper's: the court before Wexcombe Hall's porch is paved from the refectory's arch to the cobbled walk; the porch's small oak door that led nowhere is gone and the gap beside it closed in stone.
+- St. Jasper's: upstairs at the east end of Wexcombe Hall, the cadet room beside the sofa is flush with the hall and has its sink and mirror.
+- St. Jasper's: fewer, fuller tufts of grass at walls and trees, and the lawn before each memorial is clear, so its names can be read.
+- St. Jasper's: a stair in the pool hall leads from the shallow end up to the spectators' gallery. MapMaker: Pool Hall has it as a choice (Stair to the gallery), Pool Locker Wing the gap for it (Gallery's half wall).
+- St. Jasper's: the class stones stand evenly along the main brick walk, four a side; the memorials on the green each have a lawn of their own by a path, and the benches stand in the shade.
+- St. Jasper's: the curved wall west of Harlan Pryce Hall is one capped stone wall, stepping down the slope, with no gaps to see or shoot through.
+- Collection and Armory: pictures load as you come near them, so the page asks for less memory and data.
+- MapMaker: the Corner Desk and the Tavern Table can be shot to pieces, as the old ones can.
+- St. Jasper's: upstairs on Aldergrove Hall's lawn front are six ordinary dorm rooms now with sash windows under brick arches, in place of a bedroom for four, a common room and an office.
+- St. Jasper's: four stair windows that had the stair's own steps right behind them are solid stone now.
+- Match Setup: "Recommended" and "Custom size" stand beside the players, with the real total of people and bots; Recommended brings the map's own size back.
+- MapMaker: Play Test's ▾ menu has "Custom size", so many per team or in all, up to what your device runs, for the next test only. Your map keeps its numbers.
+- Zombies: their hands are empty again; they were drawn holding a knife.
+- Kill feed: a zombie's kill says Claws (it showed a knife), and names without a picture (Punch, Barrel) no longer run into the players' names.
+- Split screen: the second player's kill feed and kill cam name zombies and other characters of the map (they said Enemy).
+- Split screen with Random characters: the other players' own hands change with their new character too.
+- The Gun Buggy, Supply Buggy, Armored Rover and Troop Truck no longer jolt over kerbs, steps and landings: long springs carry the body, and the wheels rise and fall with the ground. They drive as before.
+- MapMaker: a building's Dome roof is round, of tilted panels; before, it was a heap of stepped stars. Domes you saved stay as they are until you next edit their building.
+- St. Jasper's: fourteen blocks no longer draw an end nobody sees in the joint to their neighbour.
+- MapMaker: ▶ beside Ambience and Indoors in Map settings lets you hear the one chosen; MapMaker's music goes quiet meanwhile.
+- A match or a MapMaker Test on a big map with many breakable walls starts sooner.
+- MapMaker: when ground you raise takes a building up into something above it, MapMaker says so at once; before, only the Problems list did.
+- MapMaker: paint lands on the surface you see where a floor and the finish on it lie at one height (the Tomb Corridor, the Imperial Tunnel and others); before, it could go under the finish, unseen.
+- MapMaker: drag a road's point and the paths that end on it come along, in one undo step; hold Alt to move the road alone.
+- MapMaker: five new pieces of our own: an air cargo case, a switch cabinet, a smith's bench, a jerrycan and a village well.
+- On a computer without a graphics card, the far ground no longer lies over half the picture when you start looking exactly along a map's axis.
+- Split screen: fires, smoke, torches and the light of shots and blasts near one player are drawn however far off player 1 is. They vanished for everyone once player 1 was some 70 m away.
+- MapMaker, Parts, Stairs and ladders: Roof access, a stair from the top floor to a flat roof with a small house and a door over it, and Porch steps, a few steps from the ground up to one door. Bots use both.
+- The fieldstone walls, gate piers, stone cairns, fountain corners and the guard post no longer flicker as much when you walk past far away.
+- St. Jasper's Military Academy: no more pale gap beside the spire of Lantern Hall's roof, and no dashed line where its rounded end meets the ridge.
+- Norman Shores: the six jet skis lie at their boathouses' gates, facing the lake; before, they pointed at their own jetty, and bots could get stuck there and jump into the water.
+- When you are shot, your own blood no longer hangs before your eyes as red balls and pale spheres. Other players still see it, and it still marks walls and floors.
+- Your own big maps, and those with ready-made buildings or basements, can become Community Picks: what the host's page sent for them was refused.
+- A server's admin is no longer offered a time limit for Fort Wars, which plays to its score.
+- Bots call in an airstrike they have earned when an enemy is in reach, instead of holding it until they fall, and stay clear of its bombs.
+- Classes: a cloaked Shade with an airstrike in hand can uncloak with G again; the next press calls the airstrike. An airstrike that arrives just as you press G for your ability is no longer thrown by that press.
+- Bots no longer stand under a thrown spear or disc stuck too high in a wall to reach, or walk to one they have no use for.
+- Classes: a Mechanic, Medic or Shade leaves grenades and mines for teammates (G is their ability, so they could never throw them), and an airstrike from a kill streak can now be called in with G before the ability is back.
+- Oak double doors on every map: no more light dots along the top of the leaves, where one could see through the joints. St. Jasper's: the great chapel's rear arch has no lit notches between its stones.
+- St. Jasper's Military Academy: the walks beside the health center reach its two side doors.
+- St. Jasper's Military Academy: a wall lamp by the red chapel's front door and one by its north east door, lit from dusk to dawn.
+- St. Jasper's Military Academy: a wall lamp beside each side door of the health center, lit from dusk to dawn.
+- St. Jasper's Military Academy: the last seven doors of the older oak kind are the oak double doors of the other halls; the paving before Aldergrove Hall is whole again, and doorsteps join four doors to their paths.
+- The first glint of a sniper's scope in a match no longer costs a moment: it is made ready while the match loads.
+- Map cards: on the small plan, houses on hills have their walls, floors and furniture (Iron Coast, Sunken Kingdom, Shingle Point and 13 more maps); before, they were pale empty squares.
+- Open arched and pointed doors (the Chapel door, the Arched door) no longer stop shots in the empty air above their curve.
+- High graphics: the shading in corners is smooth on walls seen at a slant, so the pale seam along St. Jasper's upstairs corridors shimmers less, and trees have no dark rim against the sky.
+- MapMaker: doors in what you save as a set piece keep the kind you chose; before, a Blast door could come back as an Oak or a sliding one.
+- MapMaker: the list of sides for walls that wear trim shows the sides they are marked on, not always both.
+- MapMaker: a set piece with walls marked to wear its style's trim keeps the marks when you save it as another set piece, and says before you explode it that the trim goes.
+- MapMaker: a door that a button opened, changed to a Sensor door on a room tile's wall or on the door's own card, now opens by itself and the button lets go of it; before, the button's rule stayed.
+- Matches with bots on maps with many doors and windows, such as St. Jasper's, take about a tenth less computing.
+- Characters: a hand on a foregrip or the Submachine Gun's front handle no longer has a broken-looking wrist or fingers hanging down beside it; the fist turns round the handle to suit the arm.
+- Phones and tablets: in Classes the Mechanic, Medic and Shade always have a button for their Sentry, Overcharge or Cloak, with its recharge on it, and the class screen's cards can be tapped.
+- Phones and tablets: in Roulette, Reroll can be tapped, and when you are down the damage list, your next character, Reroll and the watch buttons no longer cover one another; the streak pick has the screen to itself.
+- Parachute and gliding lines no longer start with the Use key, which has nothing to do with them.
+- The minimap and the M map show buildings that stand on a hill, as they do on flat ground: 17 maps gain houses, walls and floors that were missing (Iron Coast, Shingle Point, Sunken Kingdom, the red chapel of St. Jasper's).
+- St. Jasper's Military Academy: no more thin bright lines on Aldergrove Hall's round turret.
+- St. Jasper's Military Academy: DeVarne Hall's basement has a plaster ceiling instead of one that looked black.
+- Doors: at a door told to shut that somebody in the doorway holds open, the prompt says Keep open, which is what the next press does.
+- Phones and tablets: the hints in a match name the button on the screen (USE, Jump, Throw) while you play by touch; a tablet's keyboard or controller gets its own keys back as soon as you use it.
+- Characters by controller: Recently unlocked no longer stops the controller for good, and an empty list no longer blocks the way up from the row under it.
+- Match Setup: Back from Characters or the Armory returns to the character card, and on a phone the settings and the maps no longer slip sideways under a finger.
+- Armory: closing the Gunsmith returns to its button (or to the gun shown, not the first in the list), and on a phone its way back and the short section names are wide enough for a finger.
+- Back from your Profile returns to the page you opened it from, and on a touch screen the signs that turn a character or a weapon are easier to hit.
+- Home by controller: the Privacy link can be reached, and Back from Options or your Profile returns to the button that opened it.
+- Fixed: when the host leaves and you are waiting for a character a bot plays, neither of you changes body any more; it is yours once the bot has been down.
+- Fixed: if your link drops and you pick another character before you come back, you play it from your next life (once nobody else has it). Until now you kept the old one for the rest of the match.
+- Fixed: when you join while somebody plays your character, the health panel shows the character you play until yours is free, not the one you picked.
+- Fixed: after the host leaves and a friend carries the match on, bots have their own character's size, speed and health again. Some had another's for the rest of the match.
+- St. Jasper's Military Academy: open doors no longer end in a wall, a pew or a bookcase, and nobody gets stuck behind the basin in the gym's washroom.
+- St. Jasper's Military Academy: DeVarne Hall's four empty offices are furnished and can be entered: two clerks' desks, a store clerk, the dean and a counsellor. Their doors are shut at the start; open them by hand.
+- MapMaker: the Dorm door comes half-glazed, with frosted panes (finish Frosted glass); the Admin Bay's north office can start with its door shut.
+- St. Jasper's Military Academy: 54 doors to classrooms, offices and halls open and shut by hand; they stand open at the start. MapMaker: Classroom, Admin, Stair End Bays and the Barracks Centre have that as a choice.
+- St. Jasper's Military Academy: the front doors of the six houses and the Lantern Hall's red door open and shut by hand. MapMaker: the Dorm door comes in red too.
+- St. Jasper's Military Academy: every working door is opened and shut by hand, with Use; none opens by itself any more.
+- St. Jasper's Military Academy: birches, spruces and pines stand among the oaks and maples, the parade field is short open grass, and ferns and taller grass grow under trees and along walls.
+- St. Jasper's Military Academy: the three stone tiers by the fountain curve round it, and the gym's roof ends cleanly at the corner tower.
+- St. Jasper's Military Academy: a brick path, a stone landing, a second handrail and a street lantern join the Lantern Hall's gabled door to the brick walk.
+- St. Jasper's Military Academy: Harlan Pryce's entrance is framed by low stepped walls and two piers with lanterns; the pier that hung in the air stands on the ground.
+- St. Jasper's Military Academy: the memorials stand together on the central green, the bronze eagle has a stone pad by the library's walk, and low stone seats with ways between them edge the parade field where thick walls stood.
+- St. Jasper's Military Academy: the dormitories' shut rooms have solid stone walls outside, where bulletproof windows showed rooms nobody can enter. MapMaker: the Dorm Bay with two rooms shut has that as a choice, Solid wall beside Window.
+- St. Jasper's Military Academy: the officer's flat in Aldergrove Hall has its own front door upstairs, dark oak with a brass knob and a name plate. It is shut at the start; open it by hand.
+- MapMaker: a set piece whose stone or other choice can't be kept as loose parts says so in the inspector before you explode or save it.
+- Grand Marquee: the auditorium's six doors match the front, maroon with brass bars. The film still seals them.
+- Dead Reel: maroon glazed doors with brass bars in the lobby, the auditorium and the booth. They open when they did.
+- Hollowmere Manor: the great hall, the secret passage and the crypt have iron-bound oak doors. They seal and open as before.
+- Serene City: the warden's office has glazed swing doors, opened by hand.
+- Grand Marquee: maroon glazed front doors with brass bars, opened by hand.
+- Flatpack Depot: the entrance, exits, staff and yard doors are glazed swing doors, opened by hand.
+- Glasswork Office: six glazed swing doors with push bars, opened by hand, where sliding steel doors stood.
+- Maple Court: the houses have painted double doors and the liquor store glazed ones, opened and shut by hand, where sliding steel doors stood.
+- Dustwater: the saloon doors are opened and shut by hand.
+- Sandfall Colosseum: the sixteen oak street doors are opened and shut by hand.
+- MapMaker: the Gym Front's roof can end at its round corner tower, with a dark metal flashing, where its corner stuck out past the stone. The roof end is also a piece by itself, for either side.
+- MapMaker: a new door is opened and shut by hand, with Use; one that opens by itself is the Sensor door in a doorway's Kind list. Pieces with doors have a choice for it. Doors on maps you have made stay as they are.
+- MapMaker: stone seating in curved sections that join round one centre, a Fountain Corner whose three tiers bend round its fountain, and a town fountain with round seating placed as one.
+- Tufts of grass no longer stand out pale on a dark lawn at dusk and at night.
+- Menus: Story opens sooner once you have unlocked much, and going back to Home again and again no longer fills memory.
+- Characters: Historical is now Icons of History (the 20 real people, oldest first) and Warriors of Time (24); every section says how many you have unlocked, with Unlocked only, Recently unlocked and Random favourite, and Billy and Suzy FunFun lead to each other.
+- Match Setup: Deathmatch and Elimination each offer Free-for-All and Teams on one line, and changing the layout keeps you in the same game. Last Man Standing is now listed as Elimination, Free-for-All.
+- St. Jasper's Military Academy: at Aldergrove Hall's north arch the deep slot beside the stair is closed by a wall, and the pale stones of the arch sit without gaps.
+- St. Jasper's Military Academy: Aldergrove Hall's front and long wing are in warm buff limestone, under the same pale bands and red brick; inside it is as before. MapMaker: the dorm bays and the Stair End Bay with the tower have that as a choice, Stone outside.
+- St. Jasper's Military Academy: the glass of the ten banner lamps and of the globes on the gate piers glows from dusk to dawn, as the street lamps' does. By day it is as before.
+- St. Jasper's Military Academy: the refectory's four academy banners, purple and white, hang beside the bay windows; the old red ones were hidden inside the wall. MapMaker's Refectory Bay has them too.
+- St. Jasper's Military Academy: Harlan Pryce's centre stair turns left at a landing on both climbs, so the entrance's arch is free and the seats stand under the upper flight. MapMaker: the Barracks Centre has that as a choice, and the Side Stair comes turning left too.
+- The Battle Axe is an axe only: its trigger swings it, as hard as before (85 damage and a shove). The gun in its haft, its shells and its reload are gone, for bots too. The Blunderbuss stays a weapon of its own.
+- The Battle Axe is held and swung in both hands, fists closed round the haft, in your own view and on other players: back over the shoulder, then chopped down ahead.
+- One of each character at a time: no two players or bots in a match play the same character, outfits included, in every mode. A player's pick comes before a bot's, the bots written into a map included, and between two players the first in the match keeps it.
+- Roulette Bodies: bots have general names, as in Roulette, instead of keeping the name of the first character they played.
+- Short-armed characters (Axolotl, Croakley, Octobuddy, Space Marine) keep the support hand off a bare Assault Rifle's magazine in full-body view, and the Axolotl's fist closes on the Submachine Gun's front grip instead of beside it.
+- Hosting a match with a big crowd sends less: the copies of the match that one friend keeps, to carry it on if you leave, take less than half the data they did.
+- MapMaker: five pieces for a manor. A wall bookcase as high as a storey, a ladder to lean on it, a great chandelier whose candles glow at night, a longcase clock, and long curtains tied back.
+- The support hand closes round a Foregrip, Titan Grip or Angled Grip, and round the front grip that the Submachine Gun, Rocket Launcher, Swarm Launcher and Flak Cannon have of their own, instead of cupping the gun behind them. On a bare Assault Rifle it holds the handguard clear of the magazine.
+- Camp fires, burn barrels, burning wrecks and flares burn golden and orange on Medium and High graphics; the flames were pink and cream.
+- MapMaker: new hanging pieces, 1 m and 2 m wide: a leaf edge for roofs (green palm, dry palm, thatch) that joins without a seam, dyed cloth in soft folds that takes a tint, and vine strands without a net.
+- MapMaker: a River Canoe, 5.6 m long, empty or loaded with dyed cloth. You can jump into it.
+- MapMaker: Dyed Cloth also comes with a pale toothed band near its foot, in indigo, madder red and weld yellow.
+- Bots no longer walk up to a secret bookcase or sliding wall that has shut, on maps with 14 or more glass panes.
+- MapMaker: two lit windows for closed walls, one square and one tall and pointed: a stone frame, lead bars and amber glass that glows at night.
+- MapMaker: the wooden balustrade also comes 2 m and 1 m long, with a whole post for its ends and corners.
+- MapMaker: two pieces for jungle maps. The Buttressed Root stands round any tree, or alone as a hollow stump. The Temple Panel is a carved wall panel with a serpent or a sun, painted or in plain stone.
+- MapMaker: the Far Planet, a blue planet to stand past the edge of a map in space, with clouds, a dark side and a bright rim.
+- Bots on their last magazine head for an ammo box within reach instead of wandering past it, and no longer stop at every box for a pistol, a gun still a third full, or with an enemy just out of sight.
+- MapMaker: rock walls in pieces, in pale limestone and warm sandstone: cliff faces 4 m and 8 m high that join sideways and upwards, corners (one with rubble), and a pale boulder.
+- MapMaker: a new wall finish, Figured Damask, with real woven leaves and fruit: deep red, or ivory to tint any colour. The striped Damask Wallpaper is as before.
+- Shops and kitchens are drawn again: shelves, market stalls, counters, checkouts, bakery and produce stands, freezers, fridges, stoves and washing machines, with goods, bread and fruit one can tell apart. Cover and size are as before.
 - MapMaker: Save as set piece can put the piece in place of the blocks it is made of, in one undo step; blocks with a name, in use elsewhere or locked stay.
 - MapMaker: Fit to its pattern, a button on a carved or patterned block: it moves and resizes the block a little so that no motif is cut at its edges.
 - MapMaker: in a style of your own with both a plinth and a damp base, the plinth is damp too; no other style and no map of ours changes.
