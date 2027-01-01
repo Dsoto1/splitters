@@ -14359,7 +14359,7 @@ async function mobileMenus(browser) {
       });
       check(qp.inside && qp.cards === 4, `${label}: Quick Play shows TDM, DM, CTF and Pick a map, inside the screen (${JSON.stringify(qp)})`);
       await page.tap('#qp-pick');
-      await page.waitForSelector('#match-setup', { timeout: T(10000) });
+      await page.waitForSelector('#match-setup', { state: 'attached', timeout: T(10000) });
       // (docs/design/MENU_REDESIGN.md, "Match Setup": held upright the page scrolls as a whole, the map's picture with the maps
       // beside it, Start match, the mode, the rows; sideways the map stands beside this match. Find map has the whole list.)
       const upright = w < 680;
@@ -18066,6 +18066,7 @@ async function setupLimitsFlow(browser) {
   await page.goto(`${CLIENT}/?test=1`);
   await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
   await page.evaluate(() => document.getElementById('nav-play').click());
+  await setupTab(page, 'match');
   await page.waitForSelector('#arcade-score', { timeout: T(30000) });
   // (Following the size nothing is said about it; set by hand, a line under the two numbers has the way back and what it goes back to.)
   const read = async () => ({
@@ -19430,7 +19431,7 @@ async function rouletteFlow(browser) {
   await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
   await page.evaluate(() => document.getElementById('nav-play').click());
   await setupMode(page, 'roulette');
-  await page.waitForSelector('#setup-variant-signature', { timeout: T(10000) });
+  await page.waitForSelector('#setup-variant-signature', { state: 'attached', timeout: T(10000) });
   const chips = () =>
     page.evaluate(() => ({
       mode: JSON.parse(localStorage.getItem('cs.arcade') ?? '{}').mode,
@@ -28735,7 +28736,7 @@ async function splitscreen2Flow(browser) {
     check(named.open && named.emptied === '' && named.done && named.card === 'Sam' && named.kind === 'Saved guest' && named.saved.length === 1 && named.saved[0].name === 'Sam' && savedAfter.length === 1 && savedAfter[0].look, `Player 2 renames themselves: Y opens their name's keyboard, B deletes, typing and Menu make them "Sam", a saved guest, kept at once and again with their character on Continue (${JSON.stringify({ named, savedAfter })})`);
     const after = await page.evaluate(() => ({ picker: !!document.getElementById('quick-play') }));
     await page.click('#qp-pick');
-    await page.waitForSelector('#setup-couch-line', { state: 'visible', timeout: T(20000) }).catch(() => {});
+    await page.waitForSelector('#setup-couch-line', { state: 'attached', timeout: T(20000) }).catch(() => {});
     const setup = await page.evaluate(() => ({ line: document.getElementById('setup-couch-line')?.textContent ?? '', tab: !!document.getElementById('setup-tab-players') }));
     check(before.length === 4 && before[0].cls.includes('seated') && before[1].cls.includes('open') && before.slice(2).every((c) => c.cls.includes('open')), `the menu's Split screen opens the couch screen: Player 1 seated, the other three cards open for joining (${JSON.stringify(before)})`);
     check(joined && after.picker && /^2 players on this screen/.test(setup.line) && !setup.tab, `Player 2 joins with A on their controller, Continue opens the Play picker, and Match setup says "2 players on this screen" with no Players tab (${JSON.stringify({ joined, after, setup })})`);
@@ -28743,7 +28744,7 @@ async function splitscreen2Flow(browser) {
     await page.click('#screen-back');
     await page.waitForSelector('#nav-play', { timeout: T(20000) });
     await page.click('#nav-play');
-    await page.waitForSelector('#setup-tab-match', { timeout: T(20000) });
+    await page.waitForSelector('#setup-tab-match', { state: 'attached', timeout: T(20000) });
     const custom = await page.evaluate(() => ({ line: !!document.getElementById('setup-couch-line') }));
     check(!custom.line, `leaving Split screen for the main menu, Custom match is one player again (no "players on this screen" line: ${JSON.stringify(custom)})`);
     await context.close();
@@ -31449,7 +31450,7 @@ async function splitscreen11Flow(browser) {
     await page.click('#couch-go');
     await page.waitForSelector('#qp-pick', { timeout: T(10000) });
     await page.click('#qp-pick');
-    await page.waitForSelector('#setup-couch-line', { state: 'visible', timeout: T(20000) }).catch(() => {});
+    await page.waitForSelector('#setup-couch-line', { state: 'attached', timeout: T(20000) }).catch(() => {});
     const line = await page.evaluate(() => document.getElementById('setup-couch-line')?.textContent ?? '');
     const r = { first, waits, joined, ready, looks, line, fit };
     check(fit.card <= 676 && fit.go <= 676 && fit.scrolled === 0, `with four seated, all four cards and Continue fit a 1280 x 720 screen (${JSON.stringify(fit)})`);
@@ -32946,6 +32947,7 @@ async function againCustomPart(browser) {
   await page.waitForFunction(() => document.getElementById('setup-size')?.textContent === '3v3', null, { timeout: T(30000) }).catch(() => {});
   const before = await total();
   // Custom match's Split screen: the couch screen, then back to Custom match with the setup as it was.
+  await setupTab(page, 'match');
   await page.click('#setup-split');
   await page.waitForSelector('#couch-card-4', { timeout: T(20000) });
   const frames = (n = 3) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
@@ -32957,9 +32959,10 @@ async function againCustomPart(browser) {
   await page.waitForSelector('#couch-card-2.ready-on', { timeout: T(5000) }).catch(() => {});
   await page.evaluate(() => (window.__guest.buttons[0].pressed = false));
   await page.click('#couch-go');
-  const back = await page.waitForSelector('#setup-couch-line', { timeout: T(10000) }).then(() => true, () => false);
+  const back = await page.waitForSelector('#setup-couch-line', { state: 'attached', timeout: T(10000) }).then(() => true, () => false);
   const split = { back, line: await page.evaluate(() => document.getElementById('setup-couch-line')?.textContent ?? ''), total: await total(), picker: await page.evaluate(() => !!document.getElementById('quick-play')) };
   // Its Change: the couch screen again, and back here.
+  await setupTab(page, 'match');
   await page.click('#setup-couch-change');
   await page.waitForSelector('#couch-card-4', { timeout: T(20000) });
   await page.waitForSelector('#couch-card-2.seated', { timeout: T(5000) }).catch(() => {});
@@ -32968,12 +32971,13 @@ async function againCustomPart(browser) {
   await page.waitForSelector('#couch-card-2.ready-on', { timeout: T(5000) }).catch(() => {});
   await page.evaluate(() => (window.__guest.buttons[0].pressed = false));
   await page.click('#couch-go');
-  const changed = { back: await page.waitForSelector('#setup-couch-line', { timeout: T(10000) }).then(() => true, () => false), total: await total() };
+  const changed = { back: await page.waitForSelector('#setup-couch-line', { state: 'attached', timeout: T(10000) }).then(() => true, () => false), total: await total() };
   check(before === '3v3' && split.back && /^2 players on this screen/.test(split.line) && split.total === before && !split.picker && changed.back && changed.total === before, `Custom match's Split screen and its Change come back to Custom match, the 3v3 setup kept (${JSON.stringify({ before, split, changed })})`);
   // COUCH-SIDES: under Split screen, the side the other player starts on. Together at first; put on the other, by a controller's
   // way (the focus on the chip, kept as the page is drawn again), the cards count them there; and so the match starts.
   const cards = () => page.evaluate(() => [...document.querySelectorAll('#arcade-team-cards .d-team span')].map((e) => e.textContent));
   const together = await cards();
+  await setupTab(page, 'match');
   await page.focus('#setup-side-1-1');
   await page.keyboard.press('Enter');
   await page.waitForSelector('#setup-side-1-1.on', { timeout: T(5000) }).catch(() => {});
@@ -35515,8 +35519,8 @@ async function setupscreensFlow(browser) {
   /** Into Custom match: its screen and panel marked with this visit's number; what it shows. */
   const enter = async () => {
     await page.click('#nav-play');
-    await page.waitForSelector('.screen.play .map-card', { timeout: T(30000) }).then((h) => h.dispose());
-    await page.waitForSelector('#match-setup .setup-body', { timeout: T(30000) }).then((h) => h.dispose());
+    await page.waitForSelector('.screen.play .d-nearmap', { timeout: T(30000) }).then((h) => h.dispose());
+    await page.waitForSelector('#match-setup .setup-body', { state: 'attached', timeout: T(30000) }).then((h) => h.dispose());
     // (A property on an element keeps its JS wrapper while the element lives: the heap query finds it however held.)
     return page.evaluate((n) => {
       class OldSetupScreen { constructor(n) { this.n = n; } }
@@ -35554,7 +35558,7 @@ async function setupscreensFlow(browser) {
     await home();
   }
   const listeners = await winListeners();
-  const shown = visits.every((v) => v.cards > 0 && v.setup && v.back && v.live && v.pad === '✛,A,B');
+  const shown = visits.every((v) => v.cards > 0 && v.setup && v.back && v.live && v.pad === 'LB RB,X,B');
   check(opened, 'Change mode, the map\'s sheet and the filters open over Custom match, and Escape closes each and leaves the page');
   check(shown, `Custom match ten times: each visit shows the maps, the setup (the front end's panel the one in the page), Back and the controller's hints (${JSON.stringify(visits[9])})`);
   check(listeners === atHome, `left with Back ten times, the window's listeners are back to Home's (${atHome} → ${listeners})`);
