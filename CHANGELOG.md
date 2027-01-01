@@ -12,6 +12,8 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: the Pool Locker Wing has a choice for its stair bay, From outside or Shared with the pool.
 - St. Jasper's: the red brick walk runs straight from the avenue along Brennock, and the quad path ends at its side.
 - St. Jasper's: the chapel has a choir corner and a vestry behind its altar and a small altar in each side room; the post office has a writing table, chairs, a notice board and parcels.
+- If your browser loses the graphics for a moment while a match loads, everything comes back: trees, roofs, your gun and distant players could stay missing until the match ended.
+- Blowing a hole in a wall makes the picture hang for a shorter moment on Medium and High.
 - Controller: a menu page you open has its main button in focus at once (Start match, Start mission, Host for friends), so one press of A does it.
 - St. Jasper's: laid stones lead to the student hall's west door, a small house's back door and the red hall's street door, and the dirt track behind the student hall ends at the walk.
 - St. Jasper's: the graves by the red hall have their iron fence all the way round with a way in from the walk, the tennis court has benches and stones to its gate, and the sand court a low timber edge and a bench in the shade.

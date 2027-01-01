@@ -696,6 +696,7 @@ Everything else keeps its place below these.
 
 - **PLAYABLE-AREA · L · B, core-feel · draw the playable area in MapMaker** (owner approved 01-01): an outline and closed-off areas with a height, checked while drawing; The Annex's copy first; speed first. Plan: docs/design/2027-01-01-playable-area.md.
 - **SHIELD-DEPLOYED · S · B, Architecture · the deployed Riot Shield looks stretched** (owner's playtest 01-01).
+- **GRASS-PAST-EDGE · S · B, perf · St. Jasper's grass thins out past the playable edge** (owner 01-01): claimed, HANDOFF.
 - **LAMPS-SEEN · M · B, perf · only the lamps that reach the picture are worked through** (45 FPS target): claimed 01-01, HANDOFF.
 - **WATER-FIGHT · M · B weapons with core-feel, next free · shooting and being hit in water** (owner's playtest 01-01): the host's damage against the marker, the traced round against where it stops, steady swimming at the surface; both shotgun triggers against a swimmer measured first. Whether pellets lose force in water is the owner's choice.
 
@@ -1178,6 +1179,7 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2027-01-01** `check/renderer-round-20270101` (green 2b248163, run 53176060882 on check/renderer-round-20270101), landed alone by CI (autoland) for splitters lead.
 - **2027-01-01** `check/lane-b-next-11-20270101` (green a7c245a6, run 53163064788 on check/lane-b-next-11-20270101), landed alone by CI (autoland) for splitters22 (lane B).
 - **2027-01-01** `check/menu-focus-20270101` (green 876dfd10, run 53152938396 on check/menu-focus-20270101), landed alone by CI (autoland) for splitters lead.
 - **2027-01-01** `check/lane-b-next-10-20270101` (green 2019e512, run 53144799423 on check/lane-b-next-10-20270101), landed alone by CI (autoland) for splitters22 (lane B). In it: The Cul-de-sac in Maple Court's place (revision 15), the Weeping Willow, dirt tracks drawn over soft ground borders, the heavy bots' test over several seeds, doors at 30 and 150 degrees tested.

@@ -125,5 +125,9 @@ function draw(styler: MapStyler, doc: MapDocument, name: string, sets: readonly 
     boxes.push(...s.boxes);
     for (const f of s.faces) faces.push(at ? { ...f, box: f.box + at } : f);
   }
-  return styler.buildBoxes(doc, boxes, name, faces);
+  const meshes = styler.buildBoxes(doc, boxes, name, faces);
+  // Each casts its own shadow: in the map's merged casters, a break had those of the whole map made again (shadowProxy.ts).
+  // (Not the props' `breakable`: that keeps blood and soot off them too, splatPlace.ts.)
+  for (const m of meshes) m.metadata = { ...(m.metadata as object | null), castsAlone: true };
+  return meshes;
 }
