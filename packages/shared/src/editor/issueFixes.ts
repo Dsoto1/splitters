@@ -197,6 +197,17 @@ export function issueFix(doc: MapDocument, issue: Pick<ValidationIssue, 'code' |
       },
     };
   }
+  if (issue.code === 'structure.post_hangs') {
+    const id = issue.targetId;
+    if (!id || !doc.setPieces?.some((p) => p.id === id)) return null;
+    return {
+      label: 'Fit ground to this',
+      run: () => {
+        const r = fitGroundToSelectionCommand(doc, { tiles: [], entities: [], setPieces: [id] }, GROUND_FIT_BLEND, catalog, library);
+        return 'error' in r ? r : { command: r.command, note: `Fitted the ground to it (${r.raised + r.lowered} points moved, at most ${Math.round(r.most * 100)} cm)` };
+      },
+    };
+  }
   if (issue.code === 'ladder.foot_high') {
     // (Only a ladder of the map's own with a floor under it: a structure's is part of it.)
     const l = hangingLadders(expandSetPieces(doc, library, catalog).map).find((h) => h.id === issue.targetId);
