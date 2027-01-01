@@ -1,5 +1,9 @@
 # Atomic Court moves to The Cul-de-sac: what it needs
 
+**Built, 15:05 UTC: `wip/atomic-court-moved` 79d58ae964, from main 5ca2933558. Waits for the owner having played The Cul-de-sac.** One line in `MOVED_MAPS`, Deathmatch Classics' first map, the flows `hostcontrols` and `hostfriend` on Twin Spires, the count in `mapCategories.test.ts` (Modern 34), a changelog line.
+
+Built page: a kept match, favourite, recent map and saved setup on Atomic Court name The Cul-de-sac; 6 a side, 36 players, a 27-player Deathmatch and Zombies each start there with the same mode and number. A joiner whose host is still on the page before plays Atomic Court with them. Both flows pass; 1,041 tests in 63 files pass with the new count. Not checked: stars, searches, a Host Service set to it, the map tour.
+
 Prepared only. To be built on `wip/atomic-court-moved`, from main, after The Cul-de-sac has landed; it goes in once that map has stood on main and the owner has had it in hand.
 
 **The change:** `atomic_court: 'maple_court'` in `MOVED_MAPS` (`packages/shared/src/map/retired.ts`). The file `maps/atomic_court.json` and its picture stay; taking the line out brings it back.
