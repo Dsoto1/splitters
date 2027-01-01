@@ -49,7 +49,8 @@ describe('heavy bot calls on a budget (fix 8)', () => {
   it('the tick has a few long route searches and a physics allowance for fit checks; infinite until the match sets them', () => {
     const r = loadMap(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8'));
     if (!r.ok) throw new Error('st_johns failed to load');
-    const match = new Match(r.map, { ...rulesForMode(r.map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0, teamSizes: [16, 16] }, 43);
+    const fresh = (seed: number) => new Match(r.map, { ...rulesForMode(r.map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0, teamSizes: [16, 16] }, seed);
+    const match = fresh(43);
     const nav = (match as Any).nav;
     expect(nav.takeLongSearch()).toBe(true);
     expect(nav.fitAllowance).toBe(Infinity);
@@ -58,28 +59,34 @@ describe('heavy bot calls on a budget (fix 8)', () => {
     expect(nav.fitAllowance).toBe(100);
     nav.spendFit(130);
     expect(nav.fitAllowance).toBe(0);
+    match.destroy();
     // In play: bots that weigh up driving check the vehicle's route over several ticks, never more than the tick's
-    // allowance (and one sample) in a tick, and the checks finish. (Seed 43: 3 checks or more however the bots are dealt;
-    // with 42 and both sides dealt alike, SIDE-MIX, nobody thinks of driving in these 40 s.)
-    const dealer = new ProfileDealer();
-    for (let i = 0; i < 32; i++) match.addBot(`b${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true, LOOK);
+    // allowance (and one sample) in a tick, and the checks finish. Whether anybody thinks of driving in 40 s is the
+    // seed's luck and the map's, and the map is still growing (seed 43: 3 checks, then 0 with one fence more), so
+    // matches are played until there are three to look at, six matches at most; the allowance holds in every one.
     let started = 0;
     let done = 0;
     let spentMost = 0;
-    const was = new Map<number, unknown>();
-    for (let t = 0; t < TICK_RATE * 40; t++) {
-      match.step();
-      spentMost = Math.max(spentMost, 400 - nav.fitLeft);
-      for (const c of match.combatants()) {
-        const f = (c.bot as Any)?.fitCheck ?? null;
-        const before = was.get(c.slot) ?? null;
-        if (f && f !== before) started++;
-        if (before && f !== before) done++;
-        was.set(c.slot, f);
+    for (let seed = 45; seed <= 50 && (started < 3 || done === 0); seed++) {
+      const play = fresh(seed);
+      const budget = (play as Any).nav;
+      const dealer = new ProfileDealer();
+      for (let i = 0; i < 32; i++) play.addBot(`b${i}`, dealer.deal(play.nextBotTeam()), BOT_DIFFICULTIES.normal, true, LOOK);
+      const was = new Map<number, unknown>();
+      for (let t = 0; t < TICK_RATE * 40; t++) {
+        play.step();
+        spentMost = Math.max(spentMost, 400 - budget.fitLeft);
+        for (const c of play.combatants()) {
+          const f = (c.bot as Any)?.fitCheck ?? null;
+          const before = was.get(c.slot) ?? null;
+          if (f && f !== before) started++;
+          if (before && f !== before) done++;
+          was.set(c.slot, f);
+        }
       }
+      play.destroy();
     }
-    match.destroy();
-    expect(started).toBeGreaterThan(0);
+    expect(started).toBeGreaterThanOrEqual(3);
     expect(done).toBeGreaterThan(0);
     expect(spentMost).toBeLessThanOrEqual(400 + 200);
   }, 120_000);
