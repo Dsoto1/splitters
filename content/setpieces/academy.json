@@ -2332,7 +2332,7 @@
         {"kind":"prop","model":"kit.sofa.armchair","position":[-4.38,0.02,1.25],"yaw":1.9,"scale":1,"variant":3,"unbreakable":true,"when":{"flat":"furnished"}},
         {"kind":"prop","model":"kit.library.rug","position":[-1.95,0.02,-0.9],"yaw":0,"scale":1,"variant":1,"unbreakable":true,"when":{"flat":"furnished"}},
         {"kind":"prop","model":"kit.table.desk","position":[-4.45,0.02,-1.2],"yaw":1.570796,"scale":1,"unbreakable":true,"when":{"flat":"furnished"}},
-        {"kind":"prop","model":"kit.seat.bench","position":[-3.95,0.02,-1.2],"yaw":-1.570796,"scale":1,"variant":2,"unbreakable":true,"when":{"flat":"furnished"}},
+        {"kind":"prop","model":"kit.seat.bench","position":[-3.83,0.02,-1.2],"yaw":-1.570796,"scale":1,"variant":2,"unbreakable":true,"when":{"flat":"furnished"}},
         {"kind":"prop","model":"kit.school.wall","position":[0,0.02,-3.29],"yaw":0,"scale":1,"variant":4,"unbreakable":true,"when":{"flat":"furnished"}},
         {"kind":"prop","model":"kit.appliance.fridge","position":[2.95,0.02,1.42],"yaw":3.141593,"scale":1,"unbreakable":true,"when":{"flat":"furnished"}},
         {"kind":"prop","model":"kit.appliance.stove","position":[1.95,0.02,1.42],"yaw":3.141593,"scale":1,"unbreakable":true,"when":{"flat":"furnished"}},

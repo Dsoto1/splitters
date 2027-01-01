@@ -555,6 +555,26 @@
               "TAC OFFICER"
             ]
           }
+        },
+        {
+          "index": 9,
+          "name": "marchbank",
+          "seed": 34020,
+          "look": {
+            "bronze": "#4a3018",
+            "gilt": "#ecca72"
+          },
+          "set": {
+            "form": "plate",
+            "plate": [
+              1.16,
+              0.42
+            ],
+            "lines": [
+              "MARCHBANK GYM",
+              "ATHLETICS"
+            ]
+          }
         }
       ]
     },

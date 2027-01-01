@@ -1,0 +1,4105 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "Step 211 (owner, 1 January: a landscaped parking lot behind the gym; plan docs/verify/2027-01-01-gym-lot-plan)."
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_992045155_15",
+   "at": [
+    5.87,
+    -66.28
+   ],
+   "end": "end",
+   "what": "two cobble runs that meet end to end become one"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_992045155_15",
+   "at": [
+    24.86,
+    -67.31
+   ],
+   "end": "end",
+   "what": "two cobble runs that meet end to end become one"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_992045155_15",
+   "at": [
+    32.88,
+    -60.71
+   ],
+   "end": "end",
+   "what": "two cobble runs that meet end to end become one"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_992045155_15",
+   "at": [
+    34.88,
+    -50.56
+   ],
+   "end": "end",
+   "what": "two cobble runs that meet end to end become one"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_992045155_15",
+   "at": [
+    31.9,
+    -34.3
+   ],
+   "end": "end",
+   "what": "two cobble runs that meet end to end become one"
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_992045157_20",
+   "point": 0,
+   "what": "the run it takes in"
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_992045157_20",
+   "point": 0,
+   "what": "the run it takes in"
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_992045157_20",
+   "point": 0,
+   "what": "the run it takes in"
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_992045157_20",
+   "point": 0,
+   "what": "the run it takes in"
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_992045157_20",
+   "point": 0,
+   "what": "the run it takes in"
+  },
+  {
+   "op": "plateau",
+   "from": [
+    110,
+    35
+   ],
+   "to": [
+    152.5,
+    50
+   ],
+   "y": 0.18,
+   "blend": 0,
+   "snap": false,
+   "what": "the lot, level"
+  },
+  {
+   "op": "flatten",
+   "points": [
+    [
+     122.5,
+     52.5
+    ],
+    [
+     125,
+     52.5
+    ],
+    [
+     127.5,
+     52.5
+    ],
+    [
+     130,
+     52.5
+    ]
+   ],
+   "y": 0.18,
+   "radius": 1.2,
+   "hold": 5000,
+   "what": "the drive, one even slope"
+  },
+  {
+   "op": "flatten",
+   "points": [
+    [
+     122.5,
+     55.0
+    ],
+    [
+     125,
+     55.0
+    ],
+    [
+     127.5,
+     55.0
+    ],
+    [
+     130,
+     55.0
+    ]
+   ],
+   "y": 0.351,
+   "radius": 1.2,
+   "hold": 5000,
+   "what": "the drive, one even slope"
+  },
+  {
+   "op": "flatten",
+   "points": [
+    [
+     122.5,
+     57.5
+    ],
+    [
+     125,
+     57.5
+    ],
+    [
+     127.5,
+     57.5
+    ],
+    [
+     130,
+     57.5
+    ]
+   ],
+   "y": 0.522,
+   "radius": 1.2,
+   "hold": 5000,
+   "what": "the drive, one even slope"
+  },
+  {
+   "op": "flatten",
+   "points": [
+    [
+     122.5,
+     60.0
+    ],
+    [
+     125,
+     60.0
+    ],
+    [
+     127.5,
+     60.0
+    ],
+    [
+     130,
+     60.0
+    ]
+   ],
+   "y": 0.693,
+   "radius": 1.2,
+   "hold": 5000,
+   "what": "the drive, one even slope"
+  },
+  {
+   "op": "flatten",
+   "points": [
+    [
+     122.5,
+     62.5
+    ],
+    [
+     125,
+     62.5
+    ],
+    [
+     127.5,
+     62.5
+    ],
+    [
+     130,
+     62.5
+    ]
+   ],
+   "y": 0.864,
+   "radius": 1.2,
+   "hold": 5000,
+   "what": "the drive, one even slope"
+  },
+  {
+   "op": "flatten",
+   "points": [
+    [
+     122.5,
+     65.0
+    ],
+    [
+     125,
+     65.0
+    ],
+    [
+     127.5,
+     65.0
+    ],
+    [
+     130,
+     65.0
+    ]
+   ],
+   "y": 1.035,
+   "radius": 1.2,
+   "hold": 5000,
+   "what": "the drive, one even slope"
+  },
+  {
+   "op": "flatten",
+   "points": [
+    [
+     122.5,
+     67.5
+    ],
+    [
+     125,
+     67.5
+    ],
+    [
+     127.5,
+     67.5
+    ],
+    [
+     130,
+     67.5
+    ]
+   ],
+   "y": 1.205,
+   "radius": 1.2,
+   "hold": 5000,
+   "what": "the drive, one even slope"
+  },
+  {
+   "op": "flatten",
+   "points": [
+    [
+     122.5,
+     70.0
+    ],
+    [
+     125,
+     70.0
+    ],
+    [
+     127.5,
+     70.0
+    ],
+    [
+     130,
+     70.0
+    ]
+   ],
+   "y": 1.376,
+   "radius": 1.2,
+   "hold": 5000,
+   "what": "the drive, one even slope"
+  },
+  {
+   "op": "flatten",
+   "points": [
+    [
+     122.5,
+     72.5
+    ],
+    [
+     125,
+     72.5
+    ],
+    [
+     127.5,
+     72.5
+    ],
+    [
+     130,
+     72.5
+    ]
+   ],
+   "y": 1.547,
+   "radius": 1.2,
+   "hold": 5000,
+   "what": "the drive, one even slope"
+  },
+  {
+   "op": "flatten",
+   "points": [
+    [
+     122.5,
+     75.0
+    ],
+    [
+     125,
+     75.0
+    ],
+    [
+     127.5,
+     75.0
+    ],
+    [
+     130,
+     75.0
+    ]
+   ],
+   "y": 1.718,
+   "radius": 1.2,
+   "hold": 5000,
+   "what": "the drive, one even slope"
+  },
+  {
+   "op": "flatten",
+   "points": [
+    [
+     122.5,
+     77.5
+    ],
+    [
+     125,
+     77.5
+    ],
+    [
+     127.5,
+     77.5
+    ],
+    [
+     130,
+     77.5
+    ]
+   ],
+   "y": 1.889,
+   "radius": 1.2,
+   "hold": 5000,
+   "what": "the drive, one even slope"
+  },
+  {
+   "op": "flatten",
+   "points": [
+    [
+     122.5,
+     80.0
+    ],
+    [
+     125,
+     80.0
+    ],
+    [
+     127.5,
+     80.0
+    ],
+    [
+     130,
+     80.0
+    ]
+   ],
+   "y": 2.06,
+   "radius": 1.2,
+   "hold": 5000,
+   "what": "the drive, one even slope"
+  },
+  {
+   "op": "groundpaint",
+   "ground": "core.pbr_asphalt",
+   "radius": 1.2,
+   "hold": 50,
+   "points": [
+    [
+     108.75,
+     33.75
+    ],
+    [
+     108.75,
+     36.25
+    ],
+    [
+     108.75,
+     38.75
+    ],
+    [
+     108.75,
+     41.25
+    ],
+    [
+     108.75,
+     43.75
+    ],
+    [
+     108.75,
+     46.25
+    ],
+    [
+     111.25,
+     33.75
+    ],
+    [
+     111.25,
+     36.25
+    ],
+    [
+     111.25,
+     38.75
+    ],
+    [
+     111.25,
+     41.25
+    ],
+    [
+     111.25,
+     43.75
+    ],
+    [
+     111.25,
+     46.25
+    ],
+    [
+     113.75,
+     33.75
+    ],
+    [
+     113.75,
+     36.25
+    ],
+    [
+     113.75,
+     38.75
+    ],
+    [
+     113.75,
+     41.25
+    ],
+    [
+     113.75,
+     43.75
+    ],
+    [
+     113.75,
+     46.25
+    ],
+    [
+     116.25,
+     33.75
+    ],
+    [
+     116.25,
+     36.25
+    ],
+    [
+     116.25,
+     38.75
+    ],
+    [
+     116.25,
+     41.25
+    ],
+    [
+     116.25,
+     43.75
+    ],
+    [
+     116.25,
+     46.25
+    ],
+    [
+     118.75,
+     33.75
+    ],
+    [
+     118.75,
+     36.25
+    ],
+    [
+     118.75,
+     38.75
+    ],
+    [
+     118.75,
+     41.25
+    ],
+    [
+     118.75,
+     43.75
+    ],
+    [
+     118.75,
+     46.25
+    ],
+    [
+     121.25,
+     33.75
+    ],
+    [
+     121.25,
+     36.25
+    ],
+    [
+     121.25,
+     38.75
+    ],
+    [
+     121.25,
+     41.25
+    ],
+    [
+     121.25,
+     43.75
+    ],
+    [
+     121.25,
+     46.25
+    ],
+    [
+     123.75,
+     33.75
+    ],
+    [
+     123.75,
+     36.25
+    ],
+    [
+     123.75,
+     38.75
+    ],
+    [
+     123.75,
+     41.25
+    ],
+    [
+     123.75,
+     43.75
+    ],
+    [
+     123.75,
+     46.25
+    ],
+    [
+     126.25,
+     33.75
+    ],
+    [
+     126.25,
+     36.25
+    ],
+    [
+     126.25,
+     38.75
+    ],
+    [
+     126.25,
+     41.25
+    ],
+    [
+     126.25,
+     43.75
+    ],
+    [
+     126.25,
+     46.25
+    ],
+    [
+     128.75,
+     33.75
+    ],
+    [
+     128.75,
+     36.25
+    ],
+    [
+     128.75,
+     38.75
+    ],
+    [
+     128.75,
+     41.25
+    ],
+    [
+     128.75,
+     43.75
+    ],
+    [
+     128.75,
+     46.25
+    ],
+    [
+     131.25,
+     33.75
+    ],
+    [
+     131.25,
+     36.25
+    ],
+    [
+     131.25,
+     38.75
+    ],
+    [
+     131.25,
+     41.25
+    ],
+    [
+     131.25,
+     43.75
+    ],
+    [
+     131.25,
+     46.25
+    ],
+    [
+     133.75,
+     33.75
+    ],
+    [
+     133.75,
+     36.25
+    ],
+    [
+     133.75,
+     38.75
+    ],
+    [
+     133.75,
+     41.25
+    ],
+    [
+     133.75,
+     43.75
+    ],
+    [
+     133.75,
+     46.25
+    ],
+    [
+     136.25,
+     33.75
+    ],
+    [
+     136.25,
+     36.25
+    ],
+    [
+     136.25,
+     38.75
+    ],
+    [
+     136.25,
+     41.25
+    ],
+    [
+     136.25,
+     43.75
+    ],
+    [
+     136.25,
+     46.25
+    ],
+    [
+     138.75,
+     33.75
+    ],
+    [
+     138.75,
+     36.25
+    ],
+    [
+     138.75,
+     38.75
+    ],
+    [
+     138.75,
+     41.25
+    ],
+    [
+     138.75,
+     43.75
+    ],
+    [
+     138.75,
+     46.25
+    ],
+    [
+     141.25,
+     33.75
+    ],
+    [
+     141.25,
+     36.25
+    ],
+    [
+     141.25,
+     38.75
+    ],
+    [
+     141.25,
+     41.25
+    ],
+    [
+     141.25,
+     43.75
+    ],
+    [
+     141.25,
+     46.25
+    ],
+    [
+     143.75,
+     33.75
+    ],
+    [
+     143.75,
+     36.25
+    ],
+    [
+     143.75,
+     38.75
+    ],
+    [
+     143.75,
+     41.25
+    ],
+    [
+     143.75,
+     43.75
+    ],
+    [
+     143.75,
+     46.25
+    ],
+    [
+     146.25,
+     33.75
+    ],
+    [
+     146.25,
+     36.25
+    ],
+    [
+     146.25,
+     38.75
+    ],
+    [
+     146.25,
+     41.25
+    ],
+    [
+     146.25,
+     43.75
+    ],
+    [
+     146.25,
+     46.25
+    ],
+    [
+     148.75,
+     33.75
+    ],
+    [
+     148.75,
+     36.25
+    ],
+    [
+     148.75,
+     38.75
+    ],
+    [
+     148.75,
+     41.25
+    ],
+    [
+     148.75,
+     43.75
+    ],
+    [
+     151.25,
+     33.75
+    ],
+    [
+     151.25,
+     36.25
+    ],
+    [
+     151.25,
+     38.75
+    ],
+    [
+     151.25,
+     41.25
+    ],
+    [
+     151.25,
+     43.75
+    ],
+    [
+     153.75,
+     33.75
+    ],
+    [
+     153.75,
+     36.25
+    ],
+    [
+     153.75,
+     38.75
+    ],
+    [
+     153.75,
+     41.25
+    ],
+    [
+     153.75,
+     43.75
+    ],
+    [
+     136.25,
+     48.75
+    ],
+    [
+     136.25,
+     51.25
+    ],
+    [
+     136.25,
+     53.75
+    ],
+    [
+     138.75,
+     48.75
+    ],
+    [
+     138.75,
+     51.25
+    ],
+    [
+     138.75,
+     53.75
+    ],
+    [
+     141.25,
+     48.75
+    ],
+    [
+     141.25,
+     51.25
+    ],
+    [
+     141.25,
+     53.75
+    ],
+    [
+     143.75,
+     48.75
+    ],
+    [
+     143.75,
+     51.25
+    ],
+    [
+     143.75,
+     53.75
+    ],
+    [
+     146.25,
+     48.75
+    ],
+    [
+     146.25,
+     51.25
+    ],
+    [
+     146.25,
+     53.75
+    ],
+    [
+     108.75,
+     31.25
+    ],
+    [
+     111.25,
+     31.25
+    ],
+    [
+     113.75,
+     31.25
+    ],
+    [
+     116.25,
+     31.25
+    ],
+    [
+     118.75,
+     31.25
+    ],
+    [
+     121.25,
+     31.25
+    ],
+    [
+     123.75,
+     31.25
+    ],
+    [
+     126.25,
+     31.25
+    ],
+    [
+     128.75,
+     31.25
+    ],
+    [
+     131.25,
+     31.25
+    ],
+    [
+     133.75,
+     31.25
+    ],
+    [
+     136.25,
+     31.25
+    ],
+    [
+     138.75,
+     31.25
+    ],
+    [
+     141.25,
+     31.25
+    ],
+    [
+     143.75,
+     31.25
+    ],
+    [
+     146.25,
+     31.25
+    ],
+    [
+     148.75,
+     31.25
+    ],
+    [
+     151.25,
+     31.25
+    ],
+    [
+     153.75,
+     31.25
+    ],
+    [
+     123.75,
+     48.75
+    ],
+    [
+     123.75,
+     51.25
+    ],
+    [
+     123.75,
+     53.75
+    ],
+    [
+     123.75,
+     56.25
+    ],
+    [
+     123.75,
+     58.75
+    ],
+    [
+     123.75,
+     61.25
+    ],
+    [
+     123.75,
+     63.75
+    ],
+    [
+     123.75,
+     66.25
+    ],
+    [
+     123.75,
+     68.75
+    ],
+    [
+     123.75,
+     71.25
+    ],
+    [
+     123.75,
+     73.75
+    ],
+    [
+     123.75,
+     76.25
+    ],
+    [
+     123.75,
+     78.75
+    ],
+    [
+     123.75,
+     81.25
+    ],
+    [
+     126.25,
+     48.75
+    ],
+    [
+     126.25,
+     51.25
+    ],
+    [
+     126.25,
+     53.75
+    ],
+    [
+     126.25,
+     56.25
+    ],
+    [
+     126.25,
+     58.75
+    ],
+    [
+     126.25,
+     61.25
+    ],
+    [
+     126.25,
+     63.75
+    ],
+    [
+     126.25,
+     66.25
+    ],
+    [
+     126.25,
+     68.75
+    ],
+    [
+     126.25,
+     71.25
+    ],
+    [
+     126.25,
+     73.75
+    ],
+    [
+     126.25,
+     76.25
+    ],
+    [
+     126.25,
+     78.75
+    ],
+    [
+     126.25,
+     81.25
+    ],
+    [
+     128.75,
+     48.75
+    ],
+    [
+     128.75,
+     51.25
+    ],
+    [
+     128.75,
+     53.75
+    ],
+    [
+     128.75,
+     56.25
+    ],
+    [
+     128.75,
+     58.75
+    ],
+    [
+     128.75,
+     61.25
+    ],
+    [
+     128.75,
+     63.75
+    ],
+    [
+     128.75,
+     66.25
+    ],
+    [
+     128.75,
+     68.75
+    ],
+    [
+     128.75,
+     71.25
+    ],
+    [
+     128.75,
+     73.75
+    ],
+    [
+     128.75,
+     76.25
+    ],
+    [
+     128.75,
+     78.75
+    ],
+    [
+     128.75,
+     81.25
+    ]
+   ],
+   "what": "the lot and the drive"
+  },
+  {
+   "op": "plants",
+   "level": "Bare",
+   "radius": 1.2,
+   "hold": 5000,
+   "points": [
+    [
+     108.75,
+     33.75
+    ],
+    [
+     108.75,
+     36.25
+    ],
+    [
+     108.75,
+     38.75
+    ],
+    [
+     108.75,
+     41.25
+    ],
+    [
+     108.75,
+     43.75
+    ],
+    [
+     108.75,
+     46.25
+    ],
+    [
+     111.25,
+     33.75
+    ],
+    [
+     111.25,
+     36.25
+    ],
+    [
+     111.25,
+     38.75
+    ],
+    [
+     111.25,
+     41.25
+    ],
+    [
+     111.25,
+     43.75
+    ],
+    [
+     111.25,
+     46.25
+    ],
+    [
+     113.75,
+     33.75
+    ],
+    [
+     113.75,
+     36.25
+    ],
+    [
+     113.75,
+     38.75
+    ],
+    [
+     113.75,
+     41.25
+    ],
+    [
+     113.75,
+     43.75
+    ],
+    [
+     113.75,
+     46.25
+    ],
+    [
+     116.25,
+     33.75
+    ],
+    [
+     116.25,
+     36.25
+    ],
+    [
+     116.25,
+     38.75
+    ],
+    [
+     116.25,
+     41.25
+    ],
+    [
+     116.25,
+     43.75
+    ],
+    [
+     116.25,
+     46.25
+    ],
+    [
+     118.75,
+     33.75
+    ],
+    [
+     118.75,
+     36.25
+    ],
+    [
+     118.75,
+     38.75
+    ],
+    [
+     118.75,
+     41.25
+    ],
+    [
+     118.75,
+     43.75
+    ],
+    [
+     118.75,
+     46.25
+    ],
+    [
+     121.25,
+     33.75
+    ],
+    [
+     121.25,
+     36.25
+    ],
+    [
+     121.25,
+     38.75
+    ],
+    [
+     121.25,
+     41.25
+    ],
+    [
+     121.25,
+     43.75
+    ],
+    [
+     121.25,
+     46.25
+    ],
+    [
+     123.75,
+     33.75
+    ],
+    [
+     123.75,
+     36.25
+    ],
+    [
+     123.75,
+     38.75
+    ],
+    [
+     123.75,
+     41.25
+    ],
+    [
+     123.75,
+     43.75
+    ],
+    [
+     123.75,
+     46.25
+    ],
+    [
+     126.25,
+     33.75
+    ],
+    [
+     126.25,
+     36.25
+    ],
+    [
+     126.25,
+     38.75
+    ],
+    [
+     126.25,
+     41.25
+    ],
+    [
+     126.25,
+     43.75
+    ],
+    [
+     126.25,
+     46.25
+    ],
+    [
+     128.75,
+     33.75
+    ],
+    [
+     128.75,
+     36.25
+    ],
+    [
+     128.75,
+     38.75
+    ],
+    [
+     128.75,
+     41.25
+    ],
+    [
+     128.75,
+     43.75
+    ],
+    [
+     128.75,
+     46.25
+    ],
+    [
+     131.25,
+     33.75
+    ],
+    [
+     131.25,
+     36.25
+    ],
+    [
+     131.25,
+     38.75
+    ],
+    [
+     131.25,
+     41.25
+    ],
+    [
+     131.25,
+     43.75
+    ],
+    [
+     131.25,
+     46.25
+    ],
+    [
+     133.75,
+     33.75
+    ],
+    [
+     133.75,
+     36.25
+    ],
+    [
+     133.75,
+     38.75
+    ],
+    [
+     133.75,
+     41.25
+    ],
+    [
+     133.75,
+     43.75
+    ],
+    [
+     133.75,
+     46.25
+    ],
+    [
+     136.25,
+     33.75
+    ],
+    [
+     136.25,
+     36.25
+    ],
+    [
+     136.25,
+     38.75
+    ],
+    [
+     136.25,
+     41.25
+    ],
+    [
+     136.25,
+     43.75
+    ],
+    [
+     136.25,
+     46.25
+    ],
+    [
+     138.75,
+     33.75
+    ],
+    [
+     138.75,
+     36.25
+    ],
+    [
+     138.75,
+     38.75
+    ],
+    [
+     138.75,
+     41.25
+    ],
+    [
+     138.75,
+     43.75
+    ],
+    [
+     138.75,
+     46.25
+    ],
+    [
+     141.25,
+     33.75
+    ],
+    [
+     141.25,
+     36.25
+    ],
+    [
+     141.25,
+     38.75
+    ],
+    [
+     141.25,
+     41.25
+    ],
+    [
+     141.25,
+     43.75
+    ],
+    [
+     141.25,
+     46.25
+    ],
+    [
+     143.75,
+     33.75
+    ],
+    [
+     143.75,
+     36.25
+    ],
+    [
+     143.75,
+     38.75
+    ],
+    [
+     143.75,
+     41.25
+    ],
+    [
+     143.75,
+     43.75
+    ],
+    [
+     143.75,
+     46.25
+    ],
+    [
+     146.25,
+     33.75
+    ],
+    [
+     146.25,
+     36.25
+    ],
+    [
+     146.25,
+     38.75
+    ],
+    [
+     146.25,
+     41.25
+    ],
+    [
+     146.25,
+     43.75
+    ],
+    [
+     146.25,
+     46.25
+    ],
+    [
+     148.75,
+     33.75
+    ],
+    [
+     148.75,
+     36.25
+    ],
+    [
+     148.75,
+     38.75
+    ],
+    [
+     148.75,
+     41.25
+    ],
+    [
+     148.75,
+     43.75
+    ],
+    [
+     151.25,
+     33.75
+    ],
+    [
+     151.25,
+     36.25
+    ],
+    [
+     151.25,
+     38.75
+    ],
+    [
+     151.25,
+     41.25
+    ],
+    [
+     151.25,
+     43.75
+    ],
+    [
+     153.75,
+     33.75
+    ],
+    [
+     153.75,
+     36.25
+    ],
+    [
+     153.75,
+     38.75
+    ],
+    [
+     153.75,
+     41.25
+    ],
+    [
+     153.75,
+     43.75
+    ],
+    [
+     136.25,
+     48.75
+    ],
+    [
+     136.25,
+     51.25
+    ],
+    [
+     136.25,
+     53.75
+    ],
+    [
+     138.75,
+     48.75
+    ],
+    [
+     138.75,
+     51.25
+    ],
+    [
+     138.75,
+     53.75
+    ],
+    [
+     141.25,
+     48.75
+    ],
+    [
+     141.25,
+     51.25
+    ],
+    [
+     141.25,
+     53.75
+    ],
+    [
+     143.75,
+     48.75
+    ],
+    [
+     143.75,
+     51.25
+    ],
+    [
+     143.75,
+     53.75
+    ],
+    [
+     146.25,
+     48.75
+    ],
+    [
+     146.25,
+     51.25
+    ],
+    [
+     146.25,
+     53.75
+    ],
+    [
+     108.75,
+     31.25
+    ],
+    [
+     111.25,
+     31.25
+    ],
+    [
+     113.75,
+     31.25
+    ],
+    [
+     116.25,
+     31.25
+    ],
+    [
+     118.75,
+     31.25
+    ],
+    [
+     121.25,
+     31.25
+    ],
+    [
+     123.75,
+     31.25
+    ],
+    [
+     126.25,
+     31.25
+    ],
+    [
+     128.75,
+     31.25
+    ],
+    [
+     131.25,
+     31.25
+    ],
+    [
+     133.75,
+     31.25
+    ],
+    [
+     136.25,
+     31.25
+    ],
+    [
+     138.75,
+     31.25
+    ],
+    [
+     141.25,
+     31.25
+    ],
+    [
+     143.75,
+     31.25
+    ],
+    [
+     146.25,
+     31.25
+    ],
+    [
+     148.75,
+     31.25
+    ],
+    [
+     151.25,
+     31.25
+    ],
+    [
+     153.75,
+     31.25
+    ],
+    [
+     123.75,
+     48.75
+    ],
+    [
+     123.75,
+     51.25
+    ],
+    [
+     123.75,
+     53.75
+    ],
+    [
+     123.75,
+     56.25
+    ],
+    [
+     123.75,
+     58.75
+    ],
+    [
+     123.75,
+     61.25
+    ],
+    [
+     123.75,
+     63.75
+    ],
+    [
+     123.75,
+     66.25
+    ],
+    [
+     123.75,
+     68.75
+    ],
+    [
+     123.75,
+     71.25
+    ],
+    [
+     123.75,
+     73.75
+    ],
+    [
+     123.75,
+     76.25
+    ],
+    [
+     123.75,
+     78.75
+    ],
+    [
+     123.75,
+     81.25
+    ],
+    [
+     126.25,
+     48.75
+    ],
+    [
+     126.25,
+     51.25
+    ],
+    [
+     126.25,
+     53.75
+    ],
+    [
+     126.25,
+     56.25
+    ],
+    [
+     126.25,
+     58.75
+    ],
+    [
+     126.25,
+     61.25
+    ],
+    [
+     126.25,
+     63.75
+    ],
+    [
+     126.25,
+     66.25
+    ],
+    [
+     126.25,
+     68.75
+    ],
+    [
+     126.25,
+     71.25
+    ],
+    [
+     126.25,
+     73.75
+    ],
+    [
+     126.25,
+     76.25
+    ],
+    [
+     126.25,
+     78.75
+    ],
+    [
+     126.25,
+     81.25
+    ],
+    [
+     128.75,
+     48.75
+    ],
+    [
+     128.75,
+     51.25
+    ],
+    [
+     128.75,
+     53.75
+    ],
+    [
+     128.75,
+     56.25
+    ],
+    [
+     128.75,
+     58.75
+    ],
+    [
+     128.75,
+     61.25
+    ],
+    [
+     128.75,
+     63.75
+    ],
+    [
+     128.75,
+     66.25
+    ],
+    [
+     128.75,
+     68.75
+    ],
+    [
+     128.75,
+     71.25
+    ],
+    [
+     128.75,
+     73.75
+    ],
+    [
+     128.75,
+     76.25
+    ],
+    [
+     128.75,
+     78.75
+    ],
+    [
+     128.75,
+     81.25
+    ]
+   ],
+   "what": "no stones or tufts on the asphalt"
+  },
+  {
+   "op": "move",
+   "id": "prop_ilgb5ymr9u",
+   "to": [
+    113,
+    0.16,
+    49.9
+   ],
+   "what": "a plant out of the lot into its beds"
+  },
+  {
+   "op": "move",
+   "id": "prop_fi5rdhh9pc",
+   "to": [
+    115.2,
+    0.16,
+    50.3
+   ],
+   "what": "a plant out of the lot into its beds"
+  },
+  {
+   "op": "move",
+   "id": "prop_6uek2rb8i0",
+   "to": [
+    118.6,
+    0.16,
+    49.2
+   ],
+   "what": "a plant out of the lot into its beds"
+  },
+  {
+   "op": "move",
+   "id": "prop_9b309c36jg",
+   "to": [
+    111.6,
+    0.16,
+    49
+   ],
+   "what": "a plant out of the lot into its beds"
+  },
+  {
+   "op": "move",
+   "id": "prop_faidstzk8g",
+   "to": [
+    114.2,
+    0.16,
+    48.6
+   ],
+   "what": "a plant out of the lot into its beds"
+  },
+  {
+   "op": "move",
+   "id": "prop_y0xbht4e5m",
+   "to": [
+    116.9,
+    0.16,
+    48.9
+   ],
+   "what": "a plant out of the lot into its beds"
+  },
+  {
+   "op": "move",
+   "id": "prop_ijgm1p3nu8",
+   "to": [
+    150.9,
+    0.16,
+    51.3
+   ],
+   "what": "a plant out of the lot into its beds"
+  },
+  {
+   "op": "move",
+   "id": "prop_mi66qytn3o",
+   "to": [
+    133.6,
+    0.16,
+    49.6
+   ],
+   "what": "a plant out of the lot into its beds"
+  },
+  {
+   "op": "move",
+   "id": "prop_zwl02j24zz",
+   "to": [
+    131.3,
+    0.16,
+    51
+   ],
+   "what": "a plant out of the lot into its beds"
+  },
+  {
+   "op": "move",
+   "id": "prop_6t1fs7e6yb",
+   "to": [
+    133.8,
+    0.16,
+    51.8
+   ],
+   "what": "a plant out of the lot into its beds"
+  },
+  {
+   "op": "move",
+   "id": "prop_d7ih90o93v",
+   "to": [
+    113.75,
+    0.17,
+    29.55
+   ],
+   "what": "a tuft back from the walk"
+  },
+  {
+   "op": "move",
+   "id": "prop_vlxoohveeg",
+   "to": [
+    118.75,
+    0.17,
+    29.55
+   ],
+   "what": "a tuft back from the walk"
+  },
+  {
+   "op": "move",
+   "id": "prop_c5iq2husiu",
+   "to": [
+    122.25,
+    0.14,
+    29.55
+   ],
+   "what": "a tuft back from the walk"
+  },
+  {
+   "op": "move",
+   "id": "prop_fg22svk85d",
+   "to": [
+    128.25,
+    0.13,
+    29.55
+   ],
+   "what": "a tuft back from the walk"
+  },
+  {
+   "op": "move",
+   "id": "prop_ykgxcunj2b",
+   "to": [
+    136.75,
+    0.16,
+    29.55
+   ],
+   "what": "a tuft back from the walk"
+  },
+  {
+   "op": "move",
+   "id": "prop_v2zawxpsw4",
+   "to": [
+    140.75,
+    0.15,
+    29.55
+   ],
+   "what": "a tuft back from the walk"
+  },
+  {
+   "op": "move",
+   "id": "prop_yz8b2gbxud",
+   "to": [
+    145.75,
+    0.13,
+    29.55
+   ],
+   "what": "a tuft back from the walk"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.wall.parking_row",
+   "x": 113.5,
+   "z": 35.875,
+   "pos": [
+    113.5,
+    0.18,
+    35.875
+   ],
+   "facing": 0,
+   "what": "four bays, their wall on the walk side"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.wall.parking_row",
+   "x": 125.5,
+   "z": 35.875,
+   "pos": [
+    125.5,
+    0.18,
+    35.875
+   ],
+   "facing": 0,
+   "what": "four bays, their wall on the walk side"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.wall.parking_row",
+   "x": 137.5,
+   "z": 35.875,
+   "pos": [
+    137.5,
+    0.18,
+    35.875
+   ],
+   "facing": 0,
+   "what": "four bays, their wall on the walk side"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.wall.parking_row",
+   "x": 141.3,
+   "z": 50.875,
+   "pos": [
+    141.3,
+    0.18,
+    50.875
+   ],
+   "facing": 180,
+   "what": "four bays at the foot of the bank"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 122.5,
+   "z": 55.562,
+   "pos": [
+    122.5,
+    0.169,
+    55.562
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 6.185,
+    "Pitch": 4
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 122.5,
+   "z": 61.688,
+   "pos": [
+    122.5,
+    0.588,
+    61.688
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 6.185,
+    "Pitch": 4
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 122.5,
+   "z": 67.812,
+   "pos": [
+    122.5,
+    1.007,
+    67.812
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 6.185,
+    "Pitch": 4
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 122.5,
+   "z": 73.938,
+   "pos": [
+    122.5,
+    1.426,
+    73.938
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 6.185,
+    "Pitch": 4
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 122.1,
+   "z": 78.15,
+   "pos": [
+    122.1,
+    1.73,
+    78.15
+   ],
+   "facing": 341,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 2.495,
+    "Pitch": 4
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 120.6,
+   "z": 79.55,
+   "pos": [
+    120.6,
+    1.76,
+    79.55
+   ],
+   "facing": 283,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 2.316
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 130.0,
+   "z": 55.562,
+   "pos": [
+    130.0,
+    0.169,
+    55.562
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 6.185,
+    "Pitch": 4
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 130.0,
+   "z": 61.688,
+   "pos": [
+    130.0,
+    0.588,
+    61.688
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 6.185,
+    "Pitch": 4
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 130.0,
+   "z": 67.812,
+   "pos": [
+    130.0,
+    1.007,
+    67.812
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 6.185,
+    "Pitch": 4
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 130.0,
+   "z": 73.938,
+   "pos": [
+    130.0,
+    1.426,
+    73.938
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 6.185,
+    "Pitch": 4
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 130.4,
+   "z": 78.15,
+   "pos": [
+    130.4,
+    1.78,
+    78.15
+   ],
+   "facing": 19,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 2.495,
+    "Pitch": 4
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 131.9,
+   "z": 79.3,
+   "pos": [
+    131.9,
+    1.87,
+    79.3
+   ],
+   "facing": 90,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 2.26
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 122.5,
+   "z": 50.3,
+   "pos": [
+    122.5,
+    -0.04,
+    50.3
+   ],
+   "facing": 180,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 4.46
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 122.2,
+   "z": 47.8,
+   "pos": [
+    122.2,
+    -0.04,
+    47.8
+   ],
+   "facing": 225,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 0.909
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 115.0,
+   "z": 47.5,
+   "pos": [
+    115.0,
+    -0.04,
+    47.5
+   ],
+   "facing": 270,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 13.86
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 107.8,
+   "z": 47.2,
+   "pos": [
+    107.8,
+    -0.04,
+    47.2
+   ],
+   "facing": 225,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 0.909
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 107.5,
+   "z": 39.85,
+   "pos": [
+    107.5,
+    -0.04,
+    39.85
+   ],
+   "facing": 180,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 14.16
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 130.0,
+   "z": 50.3,
+   "pos": [
+    130.0,
+    -0.04,
+    50.3
+   ],
+   "facing": 180,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 4.46
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 130.3,
+   "z": 47.8,
+   "pos": [
+    130.3,
+    -0.04,
+    47.8
+   ],
+   "facing": 135,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 0.909
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 132.5,
+   "z": 47.5,
+   "pos": [
+    132.5,
+    -0.04,
+    47.5
+   ],
+   "facing": 90,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 3.86
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 134.7,
+   "z": 47.8,
+   "pos": [
+    134.7,
+    -0.04,
+    47.8
+   ],
+   "facing": 45,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 0.909
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 135.0,
+   "z": 50.45,
+   "pos": [
+    135.0,
+    -0.04,
+    50.45
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 4.76
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 147.5,
+   "z": 49.5,
+   "pos": [
+    147.5,
+    -0.04,
+    49.5
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 6.66
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 155.0,
+   "z": 44.1,
+   "pos": [
+    155.0,
+    -0.04,
+    44.1
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 7.06
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 153.7,
+   "z": 47.5,
+   "pos": [
+    153.7,
+    -0.04,
+    47.5
+   ],
+   "facing": 270,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 2.46
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 152.45,
+   "z": 35.5,
+   "pos": [
+    152.45,
+    -0.04,
+    35.5
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.34,
+    "Depth": 3.66
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "kerb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 153.75,
+   "z": 41.3,
+   "pos": [
+    153.75,
+    -0.02,
+    41.3
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 2.4,
+    "Thickness": 0.3,
+    "Depth": 7.4
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "the raised crossing"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 153.75,
+   "z": 46.2,
+   "pos": [
+    153.75,
+    -0.02,
+    46.2
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 2.4,
+    "Thickness": 0.3,
+    "Depth": 2.4
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "its landing in the north"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 150.6,
+   "z": 45.55,
+   "pos": [
+    150.6,
+    -0.02,
+    45.55
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 3.9,
+    "Thickness": 0.3,
+    "Depth": 1.1
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "the small walk on to the north bays"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 148.05,
+   "z": 45.55,
+   "pos": [
+    148.05,
+    0.125,
+    45.55
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 1.3,
+    "Thickness": 0.1,
+    "Depth": 1.1,
+    "Roll": 5
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "its ramp down to the bays"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 152.3,
+   "z": 41.3,
+   "pos": [
+    152.3,
+    0.13,
+    41.3
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.9,
+    "Thickness": 0.1,
+    "Depth": 7.4,
+    "Roll": 6
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "the crossing, its side ramped"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 153.75,
+   "z": 37.25,
+   "pos": [
+    153.75,
+    0.13,
+    37.25
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 2.4,
+    "Thickness": 0.1,
+    "Depth": 0.9,
+    "Pitch": 6
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "the crossing, its south ramp"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 153.75,
+   "z": 38.7,
+   "pos": [
+    153.75,
+    0.192,
+    38.7
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 2.2,
+    "Thickness": 0.1,
+    "Depth": 0.6
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "a stripe"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 153.75,
+   "z": 40.0,
+   "pos": [
+    153.75,
+    0.192,
+    40.0
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 2.2,
+    "Thickness": 0.1,
+    "Depth": 0.6
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "a stripe"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 153.75,
+   "z": 41.3,
+   "pos": [
+    153.75,
+    0.192,
+    41.3
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 2.2,
+    "Thickness": 0.1,
+    "Depth": 0.6
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "a stripe"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 153.75,
+   "z": 42.6,
+   "pos": [
+    153.75,
+    0.192,
+    42.6
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 2.2,
+    "Thickness": 0.1,
+    "Depth": 0.6
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "a stripe"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 153.75,
+   "z": 43.9,
+   "pos": [
+    153.75,
+    0.192,
+    43.9
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 2.2,
+    "Thickness": 0.1,
+    "Depth": 0.6
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "a stripe"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 143.8,
+   "z": 35,
+   "pos": [
+    143.8,
+    0.09,
+    35
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.1,
+    "Thickness": 0.1,
+    "Depth": 4.9
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "a line of the two accessible bays"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 147.3,
+   "z": 35,
+   "pos": [
+    147.3,
+    0.09,
+    35
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.1,
+    "Thickness": 0.1,
+    "Depth": 4.9
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "a line of the two accessible bays"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 148.9,
+   "z": 35,
+   "pos": [
+    148.9,
+    0.09,
+    35
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.1,
+    "Thickness": 0.1,
+    "Depth": 4.9
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "a line of the two accessible bays"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 148.1,
+   "z": 33.3,
+   "pos": [
+    148.1,
+    0.09,
+    33.3
+   ],
+   "facing": 60,
+   "fields": {
+    "Width": 0.1,
+    "Thickness": 0.1,
+    "Depth": 1.85
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "the striped access aisle"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 148.1,
+   "z": 34.45,
+   "pos": [
+    148.1,
+    0.09,
+    34.45
+   ],
+   "facing": 60,
+   "fields": {
+    "Width": 0.1,
+    "Thickness": 0.1,
+    "Depth": 1.85
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "the striped access aisle"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 148.1,
+   "z": 35.6,
+   "pos": [
+    148.1,
+    0.09,
+    35.6
+   ],
+   "facing": 60,
+   "fields": {
+    "Width": 0.1,
+    "Thickness": 0.1,
+    "Depth": 1.85
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "the striped access aisle"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 148.1,
+   "z": 36.75,
+   "pos": [
+    148.1,
+    0.09,
+    36.75
+   ],
+   "facing": 60,
+   "fields": {
+    "Width": 0.1,
+    "Thickness": 0.1,
+    "Depth": 1.85
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "the striped access aisle"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 145.55,
+   "z": 33.15,
+   "pos": [
+    145.55,
+    0.18,
+    33.15
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 1.75,
+    "Thickness": 0.11,
+    "Depth": 0.17
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "a wheel stop"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 150.65,
+   "z": 33.15,
+   "pos": [
+    150.65,
+    0.18,
+    33.15
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 1.75,
+    "Thickness": 0.11,
+    "Depth": 0.17
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "a wheel stop"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 145.55,
+   "z": 32.62,
+   "pos": [
+    145.55,
+    0.08,
+    32.62
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.07,
+    "Thickness": 1.75,
+    "Depth": 0.07
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "the post of an accessible bay"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 145.55,
+   "z": 32.68,
+   "pos": [
+    145.55,
+    1.33,
+    32.68
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.36,
+    "Thickness": 0.46,
+    "Depth": 0.04
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "its blue plate"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 150.65,
+   "z": 32.62,
+   "pos": [
+    150.65,
+    0.08,
+    32.62
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.07,
+    "Thickness": 1.75,
+    "Depth": 0.07
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "the post of an accessible bay"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 150.65,
+   "z": 32.68,
+   "pos": [
+    150.65,
+    1.33,
+    32.68
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.36,
+    "Thickness": 0.46,
+    "Depth": 0.04
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "its blue plate"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 112,
+   "z": 42.9,
+   "pos": [
+    112,
+    0.092,
+    42.9
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.9,
+    "Thickness": 0.1,
+    "Depth": 0.45
+   },
+   "selects": {
+    "Material": "core.steel_grating"
+   },
+   "what": "a drain"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 128,
+   "z": 42.9,
+   "pos": [
+    128,
+    0.092,
+    42.9
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.9,
+    "Thickness": 0.1,
+    "Depth": 0.45
+   },
+   "selects": {
+    "Material": "core.steel_grating"
+   },
+   "what": "a drain"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 143,
+   "z": 42.9,
+   "pos": [
+    143,
+    0.092,
+    42.9
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.9,
+    "Thickness": 0.1,
+    "Depth": 0.45
+   },
+   "selects": {
+    "Material": "core.steel_grating"
+   },
+   "what": "a drain"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.lamp.lantern_post",
+   "x": 121.2,
+   "z": 65.5,
+   "pos": [
+    121.2,
+    1.25,
+    65.5
+   ],
+   "facing": 0,
+   "what": "a campus lamp",
+   "rowSelects": {
+    "Variant": "black"
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.lamp.lantern_post",
+   "x": 121.2,
+   "z": 48.7,
+   "pos": [
+    121.2,
+    0.18,
+    48.7
+   ],
+   "facing": 0,
+   "what": "a campus lamp",
+   "rowSelects": {
+    "Variant": "black"
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.lamp.lantern_post",
+   "x": 151.4,
+   "z": 49.6,
+   "pos": [
+    151.4,
+    0.18,
+    49.6
+   ],
+   "facing": 0,
+   "what": "a campus lamp",
+   "rowSelects": {
+    "Variant": "black"
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.lamp.lantern_post",
+   "x": 155.9,
+   "z": 36.9,
+   "pos": [
+    155.9,
+    0.18,
+    36.9
+   ],
+   "facing": 0,
+   "what": "a campus lamp",
+   "rowSelects": {
+    "Variant": "black"
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.boxtruck.delivery",
+   "x": 112.05,
+   "z": 36.75,
+   "pos": [
+    112.05,
+    0.18,
+    36.75
+   ],
+   "facing": 180,
+   "what": "a delivery truck, backed in: cover",
+   "rowSelects": {
+    "Variant": "blue"
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.street.bike_rack",
+   "x": 151.05,
+   "z": 29.05,
+   "pos": [
+    151.05,
+    0.06,
+    29.05
+   ],
+   "facing": 90,
+   "what": "a bike rack by the north door",
+   "rowSelects": {
+    "Variant": "black"
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.wall.fieldstone",
+   "x": 156.6,
+   "z": 43,
+   "pos": [
+    156.6,
+    0.18,
+    43
+   ],
+   "facing": 270,
+   "what": "the gym sign: a low wall"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.sign.crest_wall",
+   "x": 156.31,
+   "z": 43,
+   "pos": [
+    156.31,
+    -0.15000000000000002,
+    43
+   ],
+   "facing": 270,
+   "what": "its name plate",
+   "rowSelects": {
+    "Variant": "marchbank"
+   }
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 155.75,
+   "z": 29.8,
+   "pos": [
+    155.75,
+    -0.3,
+    29.8
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 1.1,
+    "Thickness": 0.3,
+    "Depth": 2.1
+   },
+   "selects": {
+    "Material": "core.pbr_concrete"
+   },
+   "what": "the slab before the pool stairwell's outside door"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_jbu9qee615",
+   "name": "gallery",
+   "value": "none",
+   "what": "Tolland Pool: the open tiled stair goes"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_n1ivu5wo3p",
+   "name": "rail",
+   "value": "whole",
+   "what": "and the rail before the seats is whole again"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_n1ivu5wo3p",
+   "name": "bay",
+   "value": "shared",
+   "what": "one brick stairwell shared by the outside door, the pool deck and the seats"
+  },
+  {
+   "op": "delete",
+   "id": "block_jan2ssb6dx",
+   "what": "the old landing's guard rail (step 188)"
+  },
+  {
+   "op": "delete",
+   "id": "block_lzzemgyqin",
+   "what": "the old landing's guard rail (step 188)"
+  },
+  {
+   "op": "delete",
+   "id": "block_o06lr7nkax",
+   "what": "the old landing's guard rail (step 188)"
+  },
+  {
+   "op": "delete",
+   "id": "block_2mab09batc",
+   "what": "the old landing's guard rail (step 188)"
+  },
+  {
+   "op": "delete",
+   "id": "block_d812gt5n0s",
+   "what": "the old landing's guard rail (step 188)"
+  },
+  {
+   "op": "delete",
+   "id": "block_x3ddf6yrdp",
+   "what": "the old landing's guard rail (step 188)"
+  },
+  {
+   "op": "delete",
+   "id": "block_bnorblp4nd",
+   "what": "the old landing's guard rail (step 188)"
+  },
+  {
+   "op": "delete",
+   "id": "block_jq1uls2qgk",
+   "what": "the old landing's guard rail (step 188)"
+  },
+  {
+   "op": "delete",
+   "id": "block_m63180d6hz",
+   "what": "the old landing's guard rail (step 188)"
+  },
+  {
+   "op": "delete",
+   "id": "block_mfnhguijyd",
+   "what": "the old landing's guard rail (step 188)"
+  },
+  {
+   "op": "delete",
+   "id": "block_25ap456z0j",
+   "what": "the old landing's guard rail (step 188)"
+  },
+  {
+   "op": "delete",
+   "id": "block_eq4moce487",
+   "what": "the old landing's guard rail (step 188)"
+  },
+  {
+   "op": "delete",
+   "id": "block_glgorw1usq",
+   "what": "the old landing's guard rail (step 188)"
+  },
+  {
+   "op": "delete",
+   "id": "block_rh0btybnp8",
+   "what": "the old landing's guard rail (step 188)"
+  },
+  {
+   "op": "delete",
+   "id": "block_f9gnql44yp",
+   "what": "the old landing's guard rail (step 188)"
+  },
+  {
+   "op": "delete",
+   "id": "block_5jsugjhskf",
+   "what": "the old landing's guard rail (step 188)"
+  },
+  {
+   "op": "delete",
+   "id": "block_24s2ovaf1y",
+   "what": "the old landing's guard rail (step 188)"
+  },
+  {
+   "op": "delete",
+   "id": "block_cwmoprm7x8",
+   "what": "the old landing's guard rail (step 188)"
+  },
+  {
+   "op": "delete",
+   "id": "block_qgeap61e5w",
+   "what": "the old landing's guard rail (step 188)"
+  },
+  {
+   "op": "delete",
+   "id": "block_g12l3aktcl",
+   "what": "the old landing's guard rail (step 188)"
+  },
+  {
+   "op": "path",
+   "style": "cobble",
+   "width": 2.4,
+   "points": [
+    [
+     101.9,
+     31.1
+    ],
+    [
+     127,
+     31.1
+    ],
+    [
+     152,
+     31.1
+    ],
+    [
+     154.5,
+     30
+    ],
+    [
+     154.6,
+     32.4
+    ],
+    [
+     153.75,
+     36.2
+    ],
+    [
+     154.6,
+     38.6
+    ],
+    [
+     156.6,
+     39.3
+    ],
+    [
+     184,
+     39.3
+    ],
+    [
+     185.2,
+     37.6
+    ],
+    [
+     185.2,
+     3
+    ],
+    [
+     183.6,
+     0.9
+    ],
+    [
+     173,
+     0.7
+    ],
+    [
+     168,
+     -0.7
+    ]
+   ],
+   "what": "the step-free walk round to the arch"
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": 109.2,
+   "z": 48.6,
+   "pos": [
+    109.2,
+    0.16,
+    48.6
+   ],
+   "facing": 289,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.69
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": 110.6,
+   "z": 50.6,
+   "pos": [
+    110.6,
+    0.16,
+    50.6
+   ],
+   "facing": 123,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.61
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": 117.2,
+   "z": 50.6,
+   "pos": [
+    117.2,
+    0.16,
+    50.6
+   ],
+   "facing": 323,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.74
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": 119.9,
+   "z": 50.3,
+   "pos": [
+    119.9,
+    0.16,
+    50.3
+   ],
+   "facing": 316,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.69
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": 130.9,
+   "z": 49.6,
+   "pos": [
+    130.9,
+    0.16,
+    49.6
+   ],
+   "facing": 298,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.77
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": 132.9,
+   "z": 50.6,
+   "pos": [
+    132.9,
+    0.16,
+    50.6
+   ],
+   "facing": 67,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": 134.2,
+   "z": 48.5,
+   "pos": [
+    134.2,
+    0.16,
+    48.5
+   ],
+   "facing": 217,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.75
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": 148.3,
+   "z": 48.2,
+   "pos": [
+    148.3,
+    0.16,
+    48.2
+   ],
+   "facing": 338,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.83
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": 149.9,
+   "z": 50.4,
+   "pos": [
+    149.9,
+    0.16,
+    50.4
+   ],
+   "facing": 323,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.83
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": 151.8,
+   "z": 47.9,
+   "pos": [
+    151.8,
+    0.16,
+    47.9
+   ],
+   "facing": 91,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.69
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": 148.6,
+   "z": 52.3,
+   "pos": [
+    148.6,
+    0.16,
+    52.3
+   ],
+   "facing": 354,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.76
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": 109.9,
+   "z": 49.4,
+   "pos": [
+    109.9,
+    0.16,
+    49.4
+   ],
+   "facing": 345,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.65
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": 112.2,
+   "z": 48.4,
+   "pos": [
+    112.2,
+    0.16,
+    48.4
+   ],
+   "facing": 182,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.73
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": 118.2,
+   "z": 48.5,
+   "pos": [
+    118.2,
+    0.16,
+    48.5
+   ],
+   "facing": 228,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.63
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": 120.3,
+   "z": 49.4,
+   "pos": [
+    120.3,
+    0.16,
+    49.4
+   ],
+   "facing": 123,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.83
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": 131.1,
+   "z": 48.4,
+   "pos": [
+    131.1,
+    0.16,
+    48.4
+   ],
+   "facing": 82,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.78
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": 133.4,
+   "z": 48.3,
+   "pos": [
+    133.4,
+    0.16,
+    48.3
+   ],
+   "facing": 326,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.84
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": 132.3,
+   "z": 52,
+   "pos": [
+    132.3,
+    0.16,
+    52
+   ],
+   "facing": 291,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.62
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": 148.4,
+   "z": 49.4,
+   "pos": [
+    148.4,
+    0.16,
+    49.4
+   ],
+   "facing": 196,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.68
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": 150.6,
+   "z": 48.9,
+   "pos": [
+    150.6,
+    0.16,
+    48.9
+   ],
+   "facing": 35,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.66
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": 151.6,
+   "z": 51.2,
+   "pos": [
+    151.6,
+    0.16,
+    51.2
+   ],
+   "facing": 242,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": 149.3,
+   "z": 51.6,
+   "pos": [
+    149.3,
+    0.16,
+    51.6
+   ],
+   "facing": 337,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.8
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": 114.3,
+   "z": 49.6,
+   "pos": [
+    114.3,
+    0.16,
+    49.6
+   ],
+   "facing": 72,
+   "what": "low planting in the beds",
+   "fields": {
+    "Scale": 0.81
+   }
+  },
+  {
+   "op": "delete",
+   "id": "prop_kofaxo6jke",
+   "what": "a beetle becomes the pickup already on the map"
+  },
+  {
+   "op": "place",
+   "pick": "prop:prop.car_pickup",
+   "x": 70.35,
+   "z": -0.2,
+   "pos": [
+    70.35,
+    -0.27,
+    -0.2
+   ],
+   "facing": 270,
+   "what": "in its place"
+  },
+  {
+   "op": "delete",
+   "id": "prop_l3i34wuecj",
+   "what": "a beetle becomes the pickup already on the map"
+  },
+  {
+   "op": "place",
+   "pick": "prop:prop.car_pickup",
+   "x": 166.6,
+   "z": 124.2,
+   "pos": [
+    166.6,
+    2.35,
+    124.2
+   ],
+   "facing": 180,
+   "what": "in its place"
+  },
+  {
+   "op": "delete",
+   "id": "prop_wtxzazqj9s",
+   "what": "a shelf end becomes the wide bookcase already on the map, with archive boxes"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.bookcase.wide",
+   "x": 162.6,
+   "z": 127.16,
+   "pos": [
+    162.6,
+    2.35,
+    127.16
+   ],
+   "facing": 180,
+   "what": "in its place",
+   "rowSelects": {
+    "Variant": "archive"
+   }
+  },
+  {
+   "op": "delete",
+   "id": "prop_knqivo4hrm",
+   "what": "a shelf end becomes the wide bookcase already on the map, with archive boxes"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.bookcase.wide",
+   "x": 164.64,
+   "z": 127.16,
+   "pos": [
+    164.64,
+    2.35,
+    127.16
+   ],
+   "facing": 180,
+   "what": "in its place",
+   "rowSelects": {
+    "Variant": "archive"
+   }
+  },
+  {
+   "op": "delete",
+   "id": "prop_j56it6ye14",
+   "what": "a shelf end becomes the wide bookcase already on the map, with archive boxes"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.bookcase.wide",
+   "x": 171.18,
+   "z": 123,
+   "pos": [
+    171.18,
+    2.35,
+    123
+   ],
+   "facing": 270,
+   "what": "in its place",
+   "rowSelects": {
+    "Variant": "archive"
+   }
+  },
+  {
+   "op": "delete",
+   "id": "prop_1oigoevwmt",
+   "what": "a shelf end becomes the wide bookcase already on the map, with archive boxes"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.bookcase.wide",
+   "x": -48,
+   "z": -140.86,
+   "pos": [
+    -48,
+    0.15,
+    -140.86
+   ],
+   "facing": 180,
+   "what": "in its place",
+   "rowSelects": {
+    "Variant": "archive"
+   }
+  },
+  {
+   "op": "delete",
+   "id": "prop_c3paek1do9",
+   "what": "a shelf end becomes the wide bookcase already on the map, with archive boxes"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.bookcase.wide",
+   "x": -40,
+   "z": -147.14,
+   "pos": [
+    -40,
+    0.15,
+    -147.14
+   ],
+   "facing": 0,
+   "what": "in its place",
+   "rowSelects": {
+    "Variant": "archive"
+   }
+  }
+ ]
+}
