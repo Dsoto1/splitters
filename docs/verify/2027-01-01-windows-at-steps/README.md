@@ -27,12 +27,18 @@ Both listed marks were mended on 31 December and are on main. One more was seen 
 
 - **Cause:** near the eaves the ridge roof stands up to 2 cm higher than the hip end, and its own edge was not closed there. 274 of 7,920 sight lines passed under it.
 - **Mended in the piece** (`tools/content/kit/library.mjs`): a strip 4 cm deep closes each end of the slopes, except at a gable, which has its board. None of the 7,920 passes now. New case in `tools/content/test/roofSeams.test.mjs`; it fails on the old piece.
-- **Still to do:** the content rebuild, and pictures of the mended roof.
+- **Rebuilt and looked at**, High and Low: the pale line is gone from both sides. On Low a faint dark line stays where the two roofs meet, as at any joint. The small swept gable roof is left as it was: nothing lies beside its foot.
+
+![The same seam now: from the south, close, and from the west; High left, Low right](seam-now.jpg)
 
 ## Step 189: window A closed
 
 The bay has no choice that closes this one window ("Solid (a basement)" closes the others too and takes the front off). So two plain blocks fill the opening: the hall's own rubble outside, wide enough to cover the brick head and
 sides, 6 cm proud of the wall; plaster inside, flush with the waiting room's wall. Solid blocks 2,928 of 3,000.
+
+![From the stair, from beside it, from the court; inside close, straight on, and with the next window](devarne-closed.jpg)
+
+Nothing of the glass, the bars or the brick shows through from either side. Inside, the old frame stays as a blind panel. The next windows, on the same wall and above, are clear.
 
 ## Where the map could give blocks back (a list, nothing done)
 
