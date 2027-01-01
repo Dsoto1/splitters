@@ -14,7 +14,7 @@ const CELL = 2.5;
 /** Deeper in a box than this (m) is inside it. */
 const SKIN = 0.02;
 /** A line across a face goes where the shade is off without it by no more than this much of the light (of the full shade): floors are seen whole, and a false band shows there. */
-export const CUT = { off: 0.22, floor: 0.11 };
+export const CUT = { off: 0.27, floor: 0.07 };
 /** A box thinner than this two ways (m) is left out. */
 const THIN = 0.5;
 
@@ -167,24 +167,46 @@ function needed(at: readonly number[], across: number, light: (i: number, k: num
   }
   return keep;
 }
-/** A face narrower than this (m) is trim: a light for each end of it, or one. */
-const TRIM = 0.3;
-/** Trim this short (m), a dentil or a stone of a band, has none. */
-const SMALL = 0.5;
+/** A face narrower than this (m) is a strip: a light for each end of it. */
+const STRIP = 0.15;
 /** The light of a point that lies inside another box, where nobody sees it. */
 const BURIED = -1;
 
-/** Points buried in other boxes take the light of the nearest that isn't, in their column, then their row: their dark mustn't spread to what is seen. */
-function unbury(grid: Float32Array, wide: number): void {
-  const high = grid.length / wide;
-  const along = (first: number, step: number, n: number): void => {
-    for (let k = 1; k < n; k++) if (grid[first + k * step] === BURIED) grid[first + k * step] = grid[first + (k - 1) * step]!;
-    for (let k = n - 2; k >= 0; k--) if (grid[first + k * step] === BURIED) grid[first + k * step] = grid[first + (k + 1) * step]!;
-  };
+/**
+ * Points buried in other boxes take the light of the last point in sight on the way to them, up or down their column, else along
+ * their row: their dark mustn't spread to what is seen.
+ */
+function unbury(grid: Float32Array, sa: readonly number[], ta: readonly number[], at: (s: number, t: number) => number): void {
   if (!grid.includes(BURIED)) return;
-  for (let x = 0; x < wide; x++) along(x, wide, high);
-  for (let y = 0; y < high; y++) along(y * wide, 1, wide);
-  for (let i = 0; i < grid.length; i++) if (grid[i] === BURIED) grid[i] = 1;
+  const wide = sa.length;
+  const was = grid.slice();
+  for (let y = 0; y < ta.length; y++)
+    for (let x = 0; x < wide; x++) {
+      const i = y * wide + x;
+      if (was[i] !== BURIED) continue;
+      let from = -1;
+      for (let k = 1; from < 0 && k < Math.max(wide, ta.length); k++) {
+        if (y >= k && was[i - k * wide] !== BURIED) from = i - k * wide;
+        else if (y + k < ta.length && was[i + k * wide] !== BURIED) from = i + k * wide;
+        else if (x >= k && was[i - k] !== BURIED) from = i - k;
+        else if (x + k < wide && was[i + k] !== BURIED) from = i + k;
+      }
+      let light = from < 0 ? 1 : was[from]!;
+      if (from >= 0) {
+        let [s, t] = [sa[from % wide]!, ta[Math.floor(from / wide)]!];
+        let [ds, dt] = [sa[x]! - s, ta[y]! - t];
+        for (let n = 0; n < 4; n++) {
+          ds /= 2;
+          dt /= 2;
+          const l = at(s + ds, t + dt);
+          if (l === BURIED) continue;
+          light = l;
+          s += ds;
+          t += dt;
+        }
+      }
+      grid[i] = light;
+    }
 }
 
 /** Numbers in a typed array that grows: the campus has a million points, and plain arrays pushed to one by one took as long as the shade. */
@@ -264,22 +286,17 @@ export function shade(g: Omit<Shaded, 'light'>, solids: Solids): Shaded {
     let xs = BOTH;
     let ys = BOTH;
     let grid: ArrayLike<number>;
-    if (Math.min(wide, high) < TRIM) {
-      if (Math.max(wide, high) < SMALL) grid = OPEN;
-      else if (Math.max(wide, high) < 2) {
-        const one = Math.abs(at(0.5, 0.5));
-        grid = [one, one, one, one];
-      } else {
-        const [l = 1, m = 1] = wide > high ? [at(0.05, 0.5), at(0.95, 0.5)].map(Math.abs) : [at(0.5, 0.05), at(0.5, 0.95)].map(Math.abs);
-        grid = wide > high ? [l, m, l, m] : [l, l, m, m];
-      }
+    if (Math.min(wide, high) < STRIP) {
+      const [l = 1, m = 1] = (Math.max(wide, high) < 1 ? [at(0.5, 0.5)] : wide > high ? [at(0.05, 0.5), at(0.95, 0.5)] : [at(0.5, 0.05), at(0.5, 0.95)]).map(Math.abs);
+      const far = Math.max(wide, high) < 1 ? l : m;
+      grid = wide > high ? [l, far, l, far] : [l, l, far, far];
     } else {
       sa = places(wide);
       ta = places(high);
       const made = new Float32Array(sa.length * ta.length);
       for (let y = 0; y < ta.length; y++) for (let x = 0; x < sa.length; x++) made[y * sa.length + x] = at(sa[x]!, ta[y]!);
       const off = (ny > 0.9 ? CUT.floor : CUT.off) * solids.strength;
-      unbury(made, sa.length);
+      unbury(made, sa, ta, at);
       xs = needed(sa, ta.length, (x, y) => made[y * sa.length + x]!, off);
       ys = needed(ta, sa.length, (y, x) => made[y * sa.length + x]!, off);
       grid = made;
@@ -312,7 +329,6 @@ export function shade(g: Omit<Shaded, 'light'>, solids: Solids): Shaded {
   }
   return { positions: positions.done(), normals: normals.done(), uvs: uvs.done(), indices: indices.done(), light: lights.done() };
 }
-const OPEN: number[] = [1, 1, 1, 1];
 const ENDS: number[] = [0, 1];
 const BOTH: number[] = [0, 1];
 
