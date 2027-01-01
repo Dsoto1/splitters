@@ -287,13 +287,21 @@ function countTriangles(doc) {
 }
 
 
+/** Whether a triangle is inside one of the boxes, all three corners. */
+function inBoxes(pos, tri, boxes) {
+  const at = tri.map((v) => pos.getElement(v, [0, 0, 0]).slice());
+  return boxes.some(([lo, hi]) => at.every((p) => p.every((v, k) => v >= lo[k] && v <= hi[k])));
+}
+
 /**
  * `glass: [rules]` (the `paintOut` colour rules): a shield's peek windows, painted on by the generator, cut out of the
  * textured surface and filled with clear glass: every triangle whose corners and middle sample a window colour
  * from the colour map (three of the four) moves to its own primitive with a clear, tinted, see-through material (blended, both sides
- * drawn, no maps), so you see through it as through a riot shield's window.
+ * drawn, no maps), so you see through it as through a riot shield's window. `glassIn: [[[x, y, z], [x, y, z]], ...]` (boxes
+ * in the built model's frame, metres) names the windows instead: what lies
+ * wholly inside one is glass whatever its colour, and a pale bolt or edge elsewhere stays solid.
  */
-async function glaze(doc, rules) {
+async function glaze(doc, rules, within = null) {
   const pick = markings(rules);
   const glass = doc.createMaterial('glass').setBaseColorFactor([0.72, 0.84, 0.9, 0.22]).setAlphaMode('BLEND').setDoubleSided(true).setMetallicFactor(0).setRoughnessFactor(0.06);
   let moved = 0;
@@ -302,6 +310,7 @@ async function glaze(doc, rules) {
       const tex = prim.getMaterial()?.getBaseColorTexture();
       const uv = prim.getAttribute('TEXCOORD_0');
       const idx = prim.getIndices();
+      const pos = prim.getAttribute('POSITION');
       if (!tex || !uv || !idx) continue;
       const { data, info } = await sharp(Buffer.from(tex.getImage())).removeAlpha().raw().toBuffer({ resolveWithObject: true });
       const at = (u, v) => {
@@ -317,7 +326,7 @@ async function glaze(doc, rules) {
         const c = [0, 1, 2].map((k) => uv.getElement(a[i + k], [0, 0]).slice());
         const mid = [(c[0][0] + c[1][0] + c[2][0]) / 3, (c[0][1] + c[1][1] + c[2][1]) / 3];
         // (Three of the four samples: the window's paint is speckled.)
-        const win = [mid, ...c].filter((p) => at(p[0], p[1])).length >= 3;
+        const win = within ? inBoxes(pos, [a[i], a[i + 1], a[i + 2]], within) : [mid, ...c].filter((p) => at(p[0], p[1])).length >= 3;
         (win ? out : keep).push(a[i], a[i + 1], a[i + 2]);
       }
       if (!out.length) continue;
@@ -525,7 +534,7 @@ async function build(src, entry, pack, place = null) {
     const crop = place && entry.box ? boxToSource(entry.box, place) : null;
     // A `held` entry is painted at its sharpest tier's sizes (the tiers shrink copies of it).
     const sizes = entry.held ? { textureSize: HELD_TIERS.at(-1).colour, normalSize: HELD_TIERS.at(-1).normal } : { ...(entry.normalSize > 1024 ? { normalSize: entry.normalSize } : {}), ...(entry.textureSize ? { textureSize: entry.textureSize } : {}) };
-    ({ doc: meshy } = await meshyDocument(src, { triangles: entry.triangles, maxError: entry.maxError, surface: entry.surface, dropHidden: entry.dropHidden, recolor, sloppy: entry.sloppy, lod: entry.lod ?? null, crop, keepMetalRough: !!entry.pbr, align: entry.align ?? null, ...sizes }));
+    ({ doc: meshy } = await meshyDocument(src, { triangles: entry.triangles, maxError: entry.maxError, surface: entry.surface, dropHidden: entry.dropHidden, recolor, sloppy: entry.sloppy, lod: entry.lod ?? null, crop, keepMetalRough: !!entry.pbr, align: entry.align ?? null, rows: entry.rows ?? null, ...sizes }));
   }
   // FBX sources (the Guns & Explosives pack) keep their UVs; their colour and normal maps sit beside them
   // unlinked, so `baseColor` / `normal` name them and they go on every material (or `maps`, all of them: packMaps).
@@ -596,7 +605,7 @@ async function build(src, entry, pack, place = null) {
   // An interior says which part of the body it stands in for (`box`, in its glTF extras).
   if (place && entry.box) holder.setExtras({ cockpit: { box: entry.box } });
   if (entry.parts) splitParts(doc, holder, entry.parts);
-  if (entry.glass) await glaze(doc, entry.glass);
+  if (entry.glass) await glaze(doc, entry.glass, entry.glassIn);
   for (const mat of doc.getRoot().listMaterials()) {
     // `pbr`: the source's own metal and roughness (packMaps, or meshyDocument's keepMetalRough), else a matte finish.
     if (entry.pbr) mat.setOcclusionTexture(null).setEmissiveTexture(null);

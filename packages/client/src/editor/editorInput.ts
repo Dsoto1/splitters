@@ -84,6 +84,8 @@ export class EditorInput {
         return this.app.paths.erase(this.app.hoverPoint);
       case 'route':
         return this.app.routes.erase(this.app.hoverPoint);
+      case 'playarea':
+        return this.app.playArea.erase(this.app.hoverPoint);
       case 'measure':
         this.app.measure.back();
         return this.app.hover.updateHover();
@@ -524,6 +526,7 @@ export class EditorInput {
       }
       if (this.app.tool.kind === 'path') return this.app.paths.pointerDown(this.app.hoverPoint, e.shiftKey);
       if (this.app.tool.kind === 'route') return this.app.routes.pointerDown(this.app.hoverPoint, e.shiftKey);
+      if (this.app.tool.kind === 'playarea') return this.app.playArea.pointerDown(this.app.hoverPoint);
       if (this.app.tool.kind === 'measure') {
         if (this.app.measure.hover) this.app.measure.click(this.app.measure.hover);
         return this.app.hover.updateHover();
@@ -666,6 +669,7 @@ export class EditorInput {
         else if (this.cycle) this.cycle.again = false;
         this.app.paths.pointerUp();
         this.app.routes.pointerUp();
+        this.app.playArea.pointerUp();
       }
     });
     window.addEventListener(
@@ -799,6 +803,7 @@ export class EditorInput {
       if (this.app.dress.cancel()) return this.app.hover.updateHover();
       // Esc drops a jump link half placed, else lets the selected bot hint go.
       if (this.app.hints.escape()) return this.app.hover.updateHover();
+      if (this.app.playArea.escape()) return this.app.hover.updateHover();
       // Esc in Tile View: the picked thing let go, then back to the minimap (UI spec Phase 4a).
       if (this.app.tileView.escape()) return;
       this.selectTool();
@@ -817,6 +822,7 @@ export class EditorInput {
     delete: () => {
       if (this.app.tool.kind === 'path' && this.app.paths.deleteSelected()) return;
       if (this.app.tool.kind === 'route' && this.app.routes.deleteSelected()) return;
+      if (this.app.tool.kind === 'playarea') return void this.app.playArea.deleteSelected();
       if (!this.app.selCount() && this.app.hints.deleteSelected()) return;
       this.app.edits.deleteSelection();
     },
