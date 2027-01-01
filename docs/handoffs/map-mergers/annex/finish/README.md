@@ -1,8 +1,8 @@
 # The Annex: way out closed, corners and supports finished
 
-Against main 5ca2933558, as MapMaker steps on revision 4 of `maps/pump_tower.json` ([mend.mts](mend.mts)). Nothing here is landed or published.
+Point 1 is in the game as revision 5 (main 3960de3c44). The rest is revision 6 on top of it, as MapMaker steps on `maps/pump_tower.json` ([mend.mts](mend.mts)); it is not landed or published.
 
-**The whole: [annex-finish.patch](annex-finish.patch)** (the map as revision 5 under the same id, `paintLooks.json`, the new test). It holds point 1 as well: take this one **or** the small patch under point 1, not both. All 36 starts, 31 pickups, three hills, lamps and props are as they were; 18 blocks are new and 77 changed, none removed.
+**To take: [annex-finish.patch](annex-finish.patch)**, against main 3960de3c44: the map as revision 6 under the same id, `paintLooks.json`, one more test in `annexRoof.test.ts`. All 36 starts, 31 pickups, three hills, lamps and props are as they were; 16 blocks are new and 78 changed, none removed.
 
 ![Before and after, High](before-after.jpg)
 
@@ -10,7 +10,7 @@ Four of the places on Low: [before-after-low.jpg](before-after-low.jpg).
 
 ## 1. The way out: closed
 
-**Patch: [1-way-out.patch](1-way-out.patch)** (the map, `paintLooks.json`, a new test).
+**Landed as revision 5** ([1-way-out.patch](1-way-out.patch), kept for the record).
 
 On both climbs there was a gap over the red doors by the pump room, 3.6 m wide, from the doors' tops (9.4 m) to the upper deck (15.6 m). From the galleries at 8 and 12 m a sprint and a jump, or a climb over the parapet, led through it onto the pump room's roof, which is open at the back.
 
@@ -60,13 +60,24 @@ A search of all blocks for the same kinds of flaw ([flaws.py](flaws.py)), then 4
 
 Left as it is: a 20 cm view past the end of the blue panel to the control window. Closing it would take away a line of sight.
 
+## 5. Sent back from the top of the blue panels
+
+A player can climb onto the blue panels in the control room (23 m) from the desks. After six seconds the game took them for somebody outside the map and put them back on the floor. This was so in every earlier revision.
+
+The reason was out of sight: the closed space above the room's ceiling was high enough to stand in, so bots' ground was laid there, cut off from everything, and the watch took a player on the panels for standing on it. The ceiling slab is now 80 cm thicker upwards and leaves no standing height. Nothing in the room looks different (three views on High and Low compared). In a match, a person put on the panels is taken down on revision 5 and stays on revision 6; the new test checks it.
+
+The other place, by the lobby's outer wall at 7.7 m: no ledge a player can stay on. Of 62,000 tries from the floor and the low wall, 45 touched it, and none was still up there three seconds later. Left as it is.
+
 ## Checked, 1 January
 
-- **Ways out:** the three runs again on the whole: 0 on the roof, 0 outside.
+Ways out (the three runs), frame times, two players, the walk along the supports and the 48 views were done on the same map before point 5's thicker ceiling. Bot matches, routes, tests and the lane's own finder were run on revision 6 as it is in the patch.
+
+
+- **Ways out:** the three runs again on the whole: 0 on the roof, 0 outside. The lane's finder (`tools/maps/ways-out.ts` on `wip/playable-area`, 313 s, 11,644 places, all set off from): outside 0, sent back 8 (19 before point 5), 5 of them the hangar crane beams; cut off 5, small ledges at 18 m.
 - **Routes:** bots find a way to all 70 starts, pickups and hills from three places, as before.
 - **Bot matches:** 12 bots, four minutes, two per mode and revision.
 
-| | Revision 4 | Revision 5 |
+| | Revision 4 | Revision 6 |
 |---|---|---|
 | Team Deathmatch, kills (Embers : Tide) | 31 : 27, 34 : 23 | 28 : 26, 35 : 23 |
 | Deathmatch | 70, 82 | 82, 82 |
@@ -83,7 +94,7 @@ Left as it is: a 20 cm view past the end of the blue panel to the control window
 
   So the hangars and the west climb probably cost a little more, 2 to 6 %. Two players on Low: 1,068 and 1,049 ms against 1,057 and 1,057 ms.
 - **Flicker:** no new pair of straight faces shares a plane. No lamp or effect was added or changed, so the flashing flows were not run.
-- **Tests:** 23 files, 839 tests, none failed, among them the new one and the all-maps checks.
+- **Tests:** on revision 6, the 25 files that read this map or every map, 338 tests, none failed.
 - **Card picture:** taken again, the same to the eye, so the picture and its lock stay out of the patch.
 - **Not tried:** a real graphics card, a phone, a hosted match, the browser's MapMaker page (the steps ran through the same functions in a script).
 

@@ -1,5 +1,6 @@
-// mend.mts <revision 4> <out.json>: The Annex's finish and its way out, as MapMaker steps on the map in the game (MapActions.run), then into the same slot as the next revision.
-// Run in packages/server: node_modules/.bin/tsx <this file> ../../maps/pump_tower.json <out>. STEP=1 stops after the returns.
+// mend.mts <revision 5> <out.json>: The Annex's finish, as MapMaker steps on the map in the game (MapActions.run), then into the same slot as the next revision.
+// Given revision 4 (no walls over the red doors yet) it builds those too and makes the whole revision 5.
+// Run in packages/server: node_modules/.bin/tsx <this file> ../../maps/pump_tower.json <out>.
 import { readFileSync, writeFileSync } from 'node:fs'; import { resolve } from 'node:path';
 const at = (p: string) => import(resolve(process.cwd(), '../shared/src/' + p)); const S: any = await at('index.ts'), E: any = await at('editor/mapActions.ts'), L: any = await at('map/slot.ts'), B: any = await at('map/publishedChoice.ts');
 const [rev4, out] = process.argv.slice(2) as string[]; const opened = S.loadMap(readFileSync(rev4!, 'utf8'), undefined, { forEditing: true }); if (!opened.ok) throw new Error('not a map');
@@ -14,7 +15,8 @@ const change = (label: string, ids: string[], f: (e: any) => any) => { const bef
 const sides = [[-1, 'West'], [1, 'East']] as const;
 
 // 1. The way out: over the red headers by the pump room, between their tops (9.4) and the upper deck (15.6), from the lobby's wall to the shaft's pier.
-for (const [s, name] of sides) add(`${name}: concrete return over the red doors`, `${name} climb`, [block(s * 16, s * 16.4, 9.4, 15.6, -16, -12.4, CON)]);
+const closed = was.entities.some((e: any) => e.kind === 'block' && e.position[1] === 9.4 && e.position[2] === -14.2 && Math.abs(e.position[0]) === 16.2); if (closed) n = 2; // revision 5 has its two walls
+if (!closed) for (const [s, name] of sides) add(`${name}: concrete return over the red doors`, `${name} climb`, [block(s * 16, s * 16.4, 9.4, 15.6, -16, -12.4, CON)]);
 // 2. The control gallery's blue corners: a square steel post where the two panels only touched along an edge, a cap and a foot round the turn, the free end finished.
 for (const [s, name] of sides) add(`${name}: blue corner finished`, 'Control (Tide)', [
   block(s * 9.6, s * 10, 20, 23, -20, -19.6, STEEL), // the post: one panel ends on its front face, the other on its side
@@ -48,6 +50,10 @@ for (const id of ['a0048', 'a0049', 'a004a', 'a004b']) grow('Low wall meets the 
 // The hangars' painted boards beside the doorways stood 1 cm off the concrete, a slit in every door jamb; the lit panel behind the consoles 5 cm.
 for (const e of m.doc.entities.filter((q: any) => q.kind === 'block' && Math.abs(Math.abs(q.position[0]) - q.size[0] / 2 - 26.41) < 0.002 && q.size[0] < 0.1)) { const s = Math.sign(e.position[0]) as -1 | 1; grow('Hangar: board on the wall', e.id.slice(6), 0, -s as -1 | 1, s * 26.4); }
 grow('Control: lit panel on the wall', 'a014s', 2, -1, -26);
+
+// 5. The closed space over the control room was high enough to stand in, so bots' ground was laid there, cut off from everything; the watch for players out of play took somebody on top of the blue panels (23 m) for
+// standing on it and sent them back. The ceiling is 80 cm thicker upwards, out of sight: no standing height is left over it.
+change('Control: no standing height over the ceiling', ['block_a014v'], (e) => { e.size[1] = 1.2; return e; });
 
 const next = L.intoSlot(m.doc, { id: was.metadata.id, release: L.slotRelease(B.builtInRecord(was), undefined) }); const text = S.serializeMap(next); writeFileSync(out!, text); const l: any = S.loadMap(text);
 console.log(l.ok ? 'opens' : 'REFUSED', next.metadata.release, 'things', was.entities.length, '->', next.entities.length); for (const i of l.issues ?? []) console.log(i.severity, i.code, i.message.slice(0, 200)); process.exit(0);
