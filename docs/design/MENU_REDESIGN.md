@@ -336,6 +336,40 @@ chosen card's line 4 (its corner 22.6 × 16).
 The picture shows three size chips, "16 max" and Per team at its limit: that is what that device may play, so ours says what the player's own
 device holds.
 
+## Match Setup since 1 January 2027: on the map's own picture
+
+The owner's choice (1 Jan 2027): the page as their picture of St. Jasper's draws it (`docs/audits/gpt/menu-reference/St-Jaspers-Match-Setup.jpg`, 1440 × 900, and
+`St-Jaspers-Match-Phone.jpg`, 390 × 844, on `wip/gpt-engine-audit`). It replaces the two columns of the sections above and below for this screen; the four tabs, the
+list of maps, the windows and what each setting does are as those say. Code: `design/matchSetup.ts`, `matchSetup.css`, `backdrop.ts`.
+
+| Part | What it is |
+|---|---|
+| The picture | The map picked, over the whole page (on a phone held upright its top 262 px), fading to navy at the left and the foot. A map with a painting (`content/map-backdrops.json`: St. Jasper's) shows that, one cut for the page and one for a phone; every other map its own picture (640 × 360), or its plan where it has none. |
+| At the left | MATCH SETUP; Start match with who plays and how good the bots are; the mode, what wins, the mode before and after (`#setup-mode-prev`, `-next`; the name opens Change Mode); five rows (`#setup-row-size`, `-match`, `-bots`, `-rules`, `-presets`) that say what they are set to; Offline, Host online, Spectate. |
+| At the lower right | What sort of map, its name (a long one set smaller, never cut in a window the game is made for), its star; what it is best with and the most this device plays, whose map it is; the fit's warning, About this map, Find map (`#setup-find`), only the picture (`#setup-expand`); the maps beside it in the list as it is filtered and sorted (`#setup-near`), four in view, three on a phone. |
+| Over the page, one at a time | The setup's tabs (`#match-setup`), opened by a row; Team size goes to the teams. Find map (`#map-browse`): the lists, the search, the filter, every map. Start match stays in view beside them; on a phone held upright each is a page under the header. |
+
+**Keys:** ← → the map before or after (past locked ones), Q E the mode, F Find map and, with that open, the filter, Esc shuts what is open, then leaves. **A controller:** the
+ring starts on Start match and walks the page; A on a row opens it; X is F; LB RB step the mode (in Find map the lists); LT RT open the setup and step its tabs; B is Esc; Menu starts.
+
+**The picture is asked for last.** The page is up first, on the map's small card picture, which the list has; the large one is decoded before it is shown, one that comes late
+is dropped, at most three are kept, none after the page is left. The maps beside it ask for their small pictures as they come near the line. No fade and no flash on a change.
+
+**Measured, 1 January 2027**, the page of before (`fa0699e840`) and this one (`e1fd070a34`) in turn on a quiet machine: both built, served as the hub serves them, Chromium drawing in software,
+St. Jasper's picked, opened from Home; four runs of each on each size, the middle one.
+
+| | Desktop, before | Desktop, now | Phone, before | Phone, now |
+|---|---|---|---|---|
+| First open: the setup can be used | 28 ms | 26 ms | 27 ms | 28 ms |
+| First open: fetched | 506 KB, 62 files | 403 KB, 9 files | 546 KB, 69 files | 197 KB, 7 files |
+| First open: the large picture is in | about 325 ms | about 290 ms | about 130 ms | about 105 ms |
+| Opened again: the large picture is in (the small one stands there) | about 25 ms | about 175 ms | about 24 ms | about 65 ms |
+| 16 maps gone through in 3 s: a picture of the page, the middle | 16.7 ms | 16.7 ms | 16.6 ms | 16.6 ms |
+| The same: fetched | 770 KB | 841 KB | 770 KB | 825 KB |
+| Most memory, all the browser's processes | 933–960 MB | 913–944 MB | 810–849 MB | 824–831 MB |
+
+A 4 v 4 on Sandgate after the visits took 440–455 ms a picture with either: drawn in software it says only that neither is worse. No real computer or phone was measured.
+
 ## Match Setup since 27 December: four things one press away
 
 The owner's choice (27 Dec 2026) from the mock-up in `2026-12-24-match-setup-hybrid/`, whose pictures are the drawing for them. Where this section and the approved pictures of 23 December
