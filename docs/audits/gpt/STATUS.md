@@ -1,12 +1,13 @@
 # GPT audit status
 
-**Owner priorities · 1 Jan 2027 · 22:01 UTC**
+**Owner priorities · 1 Jan 2027 · 23:06 UTC**
 
 - **Lane B lead · [CI04 / MapMaker](MASTER.md#lane-coordination) first.** The [MapMaker job](https://github.com/Dsoto1/splitters/actions/runs/53207049307/job/164769800821) passed at 187 ms. The full [Run 53207049307](https://github.com/Dsoto1/splitters/actions/runs/53207049307) on [the optimized edit](https://github.com/Dsoto1/splitters/commit/ac4f89c42741481a1ede87472ded2a122aab4b2f) is still pending. Keep the current limits and visual quality.
 - **Lane A lead · [FULL-BODY-WHOLE](MASTER.md#forearm-look-down) in parallel.** The [corrected scan](https://github.com/Dsoto1/splitters/blob/33824fa65b3ed04c70fff6145a5d8e23b165e4d2/docs/verify/2027-01-01-full-body-whole/README.md#L21-L34) found no remaining gaps at the measured threshold. A is [checking the combined batch locally](https://github.com/Dsoto1/splitters/blob/5eb1e43cc6d68dd893cb283289405573465e4de7/HANDOFF.md#L1294). Confirm the result in motion and measure FPS. Keep Arms Only unchanged.
 - **[Lane B capacity](MASTER.md#lane-b-capacity).** The owner reports about 60% remaining until Sunday 3 Jan at 2 am. Restore St. Jasper’s [grass detail](MASTER.md#ground-texture-and-grass) on **Medium and High only**. Keep Low unchanged and FPS first. Continue the crowded scene work away from the MapMaker timing runs.
 - **After the current batches land**, prioritize [smarter bots](MASTER.md#bot-entrances) alongside [lighting](MASTER.md#stj-materials-choice). [B Weapons claimed BOT-ENTRANCES](https://github.com/Dsoto1/splitters/blob/b747e5485abdcae9649e63a88fc3c567ed6f480c/HANDOFF.md#L98) for its next free slot. Character traits remain later.
-- **[Boss portraits](MASTER.md#legends-portraits) · [Lane A claimed the work](https://github.com/Dsoto1/splitters/blob/5eb1e43cc6d68dd893cb283289405573465e4de7/HANDOFF.md#L1296) after the current batch.** Place **The Unhour** in **Otherworldly**. Keep Emperor Kronax and Inquisitor Vesk Tockley in Legends. Preserve Vesk’s Chrono Crew unlock. The nine new model names and categories are proposals.
+- **Lane A · [Nine new characters](MASTER.md#nine-character-models).** The owner approved all nine names and categories and asked A to add the models. GPT prepared all nine portraits for owner review. A’s claim for these nine is pending.
+- **[Boss portraits](MASTER.md#legends-portraits) · Lane A.** Vesk unlocks in **Chrono Crew only** on campaign completion. Keep slot 14 as Unknown until then. Emperor Kronax belongs in Legends and The Unhour in Otherworldly.
 
 **Next major milestone · Owner approved 26 Dec 2026, 04:10 UTC.** Make the refreshed St. Jasper’s, redesigned menus and first campaign trilogy playable together in the public build. Deliver each checked improvement as it clears its existing approvals. No need to wait for all three tracks.
 
