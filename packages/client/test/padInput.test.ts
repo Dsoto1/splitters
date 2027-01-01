@@ -460,6 +460,57 @@ describe('controller: Menu pauses, View shows the scores, the stick has its own 
     expect(await turn({}, [0, 0, 0.2, 0])).toBeGreaterThan(0);
     expect(await turn({ padDeadzone: 0.3 }, [0, 0, 0.2, 0])).toBe(0);
   });
+
+  it("Roulette's death screen: the d-pad goes along the cards, A takes one, X rerolls", async () => {
+    const { ROULETTE_SAY_PICK, ROULETTE_SAY_REROLL } = await import('@tiletrigger/shared');
+    const input = await make();
+    const [A, X, LEFT, RIGHT] = [0, 2, 14, 15];
+    const press = (b: number) => (tick(input, b), tick(input), input.sample().say);
+    input.spectating = true;
+    expect([press(A), press(X)]).toEqual([undefined, undefined]);
+    input.roulettePick = 3;
+    input.rouletteReroll = true;
+    // (Pressed as they come up: it was a jump.)
+    expect(press(A)).toBeUndefined();
+    for (let i = 0; i < 32; i++) tick(input);
+    expect(press(RIGHT)).toBeUndefined();
+    expect(input.rouletteCursor).toBe(1);
+    expect(press(X)).toBe(ROULETTE_SAY_REROLL);
+    press(LEFT);
+    press(LEFT);
+    expect(input.rouletteCursor).toBe(2);
+    expect(press(A)).toBe(ROULETTE_SAY_PICK + 2);
+    // Taken: the next offer begins at the first card again.
+    input.roulettePick = 0;
+    tick(input);
+    expect(input.rouletteCursor).toBe(0);
+    input.dispose();
+  });
+
+  it('Stick feel: Classic unless Quick is chosen; Quick turns the way the stick is pushed, and speeds up at the rim but not with LT held', async () => {
+    const { loadMousePrefs, saveMousePrefs } = await import('../src/game/mousePrefs.ts');
+    expect(loadMousePrefs().padFeel).toBe('classic');
+    const turned = async (padFeel: 'classic' | 'quick', axes: number[], frames: number, ...down: number[]) => {
+      const input = await make(axes);
+      input.mouse = { ...input.mouse, padFeel };
+      input.yaw = input.pitch = 0;
+      for (let i = 0; i < frames; i++) tick(input, ...down);
+      const at = { x: input.yaw, y: -input.pitch };
+      input.dispose();
+      return at;
+    };
+    const slant = [0, 0, Math.cos(0.26), Math.sin(0.26)]; // (15 degrees under level.)
+    const [classic, quick] = [await turned('classic', slant, 5), await turned('quick', slant, 5)];
+    expect(classic.y / classic.x).toBeLessThan(0.02);
+    expect(quick.y / quick.x).toBeCloseTo(Math.tan(0.26) * 0.75, 3);
+    const [hip, aimed] = [await turned('quick', [0, 0, 1, 0], 40), await turned('quick', [0, 0, 1, 0], 40, LT)];
+    expect(hip.x).toBeGreaterThan(aimed.x * 1.2);
+    // Kept in the browser with the other stick settings.
+    const kept = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
+    saveMousePrefs({ ...loadMousePrefs(), padFeel: 'quick' });
+    expect(loadMousePrefs().padFeel).toBe('quick');
+  });
 });
 
 describe('a controller gone and back, or replaced, fires nothing it held (GPT audit I03)', () => {

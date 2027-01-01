@@ -44,21 +44,23 @@ export interface StepDef {
   /** What to do, keyboard and mouse, and on the touch controls. `[X]`: a key or button. */
   kb: string;
   touch: string;
+  /** On a controller, where it isn't the keyboard's line with the buttons' names in it. */
+  pad?: string;
   /** How much makes it done (radians, metres, seconds or a count, by the step). */
   goal: number;
 }
 
 export const TUTORIAL_STEPS: readonly StepDef[] = [
-  { id: 'look', title: 'Look around', kb: 'Move the [Mouse] to look around', touch: 'Drag on the right half of the screen to look around', goal: 2 },
-  { id: 'move', title: 'Move', kb: 'Walk with [@forward] [@left] [@back] [@right]', touch: 'Walk with the pad, bottom left', goal: 5 },
-  { id: 'sprint', title: 'Sprint', kb: 'Hold [@sprint] while you walk forward', touch: 'Push the pad forward past its rim to sprint', goal: 1.2 },
+  { id: 'look', title: 'Look around', kb: 'Move the [Mouse] to look around', touch: 'Drag on the right half of the screen to look around', pad: 'Move the [right stick] to look around', goal: 2 },
+  { id: 'move', title: 'Move', kb: 'Walk with [@forward] [@left] [@back] [@right]', touch: 'Walk with the pad, bottom left', pad: 'Walk with the [left stick]', goal: 5 },
+  { id: 'sprint', title: 'Sprint', kb: 'Hold [@sprint] while you walk forward', touch: 'Push the pad forward past its rim to sprint', pad: 'Press [@sprint] while you walk forward', goal: 1.2 },
   { id: 'crouch', title: 'Crouch', kb: 'Press [@crouch] to crouch ([@crouch] again stands up)', touch: "Hold the pad's middle to crouch", goal: 0.4 },
   { id: 'shoot', title: 'Shoot', kb: '[@fire] to fire at the targets downrange', touch: 'Hold [Fire] to shoot at the targets downrange', goal: 3 },
   { id: 'aim', title: 'Aim down the sights', kb: 'Hold [@aim] to aim, then fire', touch: 'Tap [Aim], then [Fire]', goal: 2 },
   { id: 'reload', title: 'Reload', kb: 'Press [@reload] to reload', touch: 'Tap [Reload]', goal: 1 },
-  { id: 'switch', title: 'Switch weapon', kb: 'Press [@cat1] or [@cat2], or roll the [Mouse wheel]', touch: 'Tap [Weapons] and pick another', goal: 1 },
+  { id: 'switch', title: 'Switch weapon', kb: 'Press [@cat1] or [@cat2], or roll the [Mouse wheel]', touch: 'Tap [Weapons] and pick another', pad: 'Press [@nextWeapon] for the next one, or hold it and point with the [right stick]', goal: 1 },
   { id: 'throw', title: 'Throw a grenade', kb: 'Hold [@throw] to aim, let go to throw (more grenades lie by the spawn)', touch: 'Hold [Throw] to aim, let go to throw (more grenades lie by the spawn)', goal: 1 },
-  { id: 'drive', title: 'Drive', kb: 'Walk to the buggy (the marker), press [@use] to get in and drive with [@forward] [@left] [@back] [@right]', touch: 'Walk to the buggy (the marker), tap [Use] to get in and drive with the pad', goal: 15 },
+  { id: 'drive', title: 'Drive', kb: 'Walk to the buggy (the marker), press [@use] to get in and drive with [@forward] [@left] [@back] [@right]', touch: 'Walk to the buggy (the marker), tap [Use] to get in and drive with the pad', pad: 'Walk to the buggy (the marker), press [@use] to get in and drive with the [left stick]', goal: 15 },
 ];
 
 /** Radians between two angles, the short way round. */

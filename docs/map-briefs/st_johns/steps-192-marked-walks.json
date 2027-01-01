@@ -5,6 +5,44 @@
    "text": "SEED=1192. The owner's marked walks (1 January). All 64 paths were in use, so four pairs of runs that met end to end, or went on beyond a floor, are one run each first: the walk through the archway on x = 8, the path past the cabins, the gatehouse's walk and the dirt road north"
   },
   {
+   "op": "flatten",
+   "points": [
+    [
+     5,
+     -80
+    ],
+    [
+     7.5,
+     -80
+    ],
+    [
+     10,
+     -80
+    ]
+   ],
+   "y": -0.3,
+   "radius": 1.2,
+   "hold": 5000,
+   "what": "the ground under the archway's paving goes down first, so that the walk stays hidden there"
+  },
+  {
+   "op": "flatten",
+   "points": [
+    [
+     92.5,
+     -57.5
+    ],
+    [
+     95,
+     -57.5
+    ]
+   ],
+   "y": 2.2,
+   "radius": 1.2,
+   "hold": 5000,
+   "what": "the same under the gatehouse's boards"
+  },
+  {
    "op": "pathdelete",
    "id": "path_c9haok6hg9",
    "point": 0
@@ -13,6 +51,16 @@
    "op": "pathdelete",
    "id": "path_c9haok6hg9",
    "point": 0
+  },
+  {
+   "op": "pathadd",
+   "id": "path_axou5t7ljg",
+   "at": [
+    8,
+    -80
+   ],
+   "end": "end",
+   "what": "under the paving"
   },
   {
    "op": "pathadd",
@@ -133,12 +181,12 @@
    "width": 3.5,
    "points": [
     [
-     -46.55,
+     -45.75,
      -64.6
     ],
     [
-     -46.55,
-     -73.4
+     -45.75,
+     -70.62
     ]
    ],
    "what": "Brennock's west door: a short brick link, 3.5 m wide, to that walk"
@@ -189,6 +237,16 @@
    "op": "pathdelete",
    "id": "path_q2vfggqwen",
    "point": 0
+  },
+  {
+   "op": "pathadd",
+   "id": "path_617tr8akvp",
+   "at": [
+    94,
+    -58
+   ],
+   "end": "end",
+   "what": "under the boards"
   },
   {
    "op": "pathadd",

@@ -583,7 +583,7 @@ holds the rework. What follows is how it plays when it comes back.
 **It comes back as a choice of enemy, not as a mode** (Holdout; docs/design/2026-12-31-holdout.md, `sim/holdout.ts`).
 Zombies' rules can say who comes, `MatchRules.enemies`: absent, zombies; `soldiers`, everything below; `mixed`, Zombies'
 waves with soldiers among them from wave 2 (one in ten; up at once a twelfth of wave × headcount, 1 to 12; no heavies,
-each as tough as its own kind is by then). No screen offers either yet: `?offline=<map>&gamemode=core.zombies&enemies=soldiers&test=1`
+each as tough as its own kind is by then). Match Setup offers them only with `?holdout=1` in the address, for the owner to try (`frontend/waves.ts`: Enemies, When you fall; without it a setup that names one opens as Zombies). Straight into a match: `?offline=<map>&gamemode=core.zombies&enemies=soldiers&test=1`
 plays them. The choice goes along to the next map and the next host (`hv` 10; an older successor goes on with zombies).
 
 Owner's request, 2026-11-29 (`shared/src/sim/horde.ts`, run by Zombies' wave director `sim/zombies.ts` with its own

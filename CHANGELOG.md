@@ -7,16 +7,23 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's: nobody gets stuck between the small tables and the pillars in Wexcombe's dining hall any more.
 - St. Jasper's: red brick walks from Lantern Hall to the avenue, to Brennock's west door and across to the fountain; Harlan Pryce's walk no longer runs through its gate wall; four small faults with furniture and field guns mended.
 - St. Jasper's: Harlan Pryce's ground-floor office is two cadet rooms now, and the open stair beside it stands on a solid base.
 - St. Jasper's: no more pale line where Lantern Hall's rounded roof end meets the ridge; the window hidden behind DeVarne's outside stair is closed.
 - St. Jasper's: Aldergrove's roof and the clock tower's terrace have their battlement all the way round, the pool wing's top landing its rail, and the stairs in two brick houses a handrail.
+- Bots use a bridge or floor again in the next round after it was broken in the last one.
+- Controller: the hints on the screen name your controller's buttons in more places (map, wheel, parachute, Fort Wars, the tutorial), in PlayStation's or Nintendo's own words on theirs, and change at once when you switch device.
+- Roulette on a controller: D-pad left and right along the three cards, A takes one, X rerolls.
+- MapMaker: a Recommended Play Test of a map with large teams holds to the players your phone or tablet runs, with smaller teams.
+- Controller: "Stick feel" in Options → Controls and the pause menu. Quick turns the view exactly the way you push and faster; Classic, as before, stays the default.
 - Pump Tower is now The Annex: the same idea, built anew at full size, with a red pump floor, a blue control gallery, two stair climbs and two hangars. Your favourites and saved setups lead there.
 - Throwing: a clearer guide while you hold a grenade. A thin line shows its flight, dashed after the first bounce, with a diamond at each bounce; a small target marks where it ends, with the distance in metres. A tinted area shows what it reaches: amber for a blast, cyan dashes for smoke, mint dots for where a mine triggers.
 - Split screen: every player sees a guide for their own throw, in their own view only. Before, only the first player had one.
 - Zombies: when a wave is beaten, everyone still standing gets full health, ammo and grenades back.
 - Zombies: a wave no longer hangs when its last zombie is stuck close by where nobody can see it.
 - Guns, ammo and grenades no longer lie about under Spears only or in Disc Arena, where nobody can pick them up, nor disc powers where nobody throws discs.
+- St. Jasper's: Aldergrove's roof and the clock tower's terrace have their battlement all the way round, the pool wing's top landing its rail, and the stairs in two brick houses a handrail.
 - St. Jasper's: the court before Wexcombe Hall's porch is paved from the refectory's arch to the cobbled walk; the porch's small oak door that led nowhere is gone and the gap beside it closed in stone.
 - St. Jasper's: upstairs at the east end of Wexcombe Hall, the cadet room beside the sofa is flush with the hall and has its sink and mirror.
 - St. Jasper's: fewer, fuller tufts of grass at walls and trees, and the lawn before each memorial is clear, so its names can be read.

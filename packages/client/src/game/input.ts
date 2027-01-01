@@ -9,7 +9,8 @@ const HAS_COALESCED = typeof PointerEvent !== 'undefined' && typeof PointerEvent
 
 // The mouse and stick settings live in mousePrefs.ts, which the menu's Options read without this module (docs/LOADING.md).
 export { loadMousePrefs, saveMousePrefs, type MousePrefs } from './mousePrefs.ts';
-import { STICK_DEADZONE, loadMousePrefs, type MousePrefs } from './mousePrefs.ts';
+import { loadMousePrefs, type MousePrefs } from './mousePrefs.ts';
+import { StickTurn, axisPast } from './stickFeel.ts';
 /**
  * The keys come from the bindings table (keyBindings.ts; Options → Controls rebinds every action). Fire mode's key,
  * for the HUD's hints.
@@ -41,18 +42,17 @@ const TOUCH_LOOK = 0.0055;
 const PITCH_LIMIT = 1.5;
 /** Arrow-key turning, radians per second at sensitivity 1. */
 const KEY_TURN = 2.4;
-/** Right-stick turning at full tilt, radians per second at sensitivity 1. */
-const STICK_TURN = 3.4;
 
 /** How long B is held for prone (a tap is the crouch), ms. */
 const PAD_PRONE_MS = 400;
 /** R3 held this long on a controller switches the fire mode (a tap is the camera). */
 const PAD_MODE_MS = 400;
 
+/** A on a controller takes none of Roulette's cards until they have been up this long. */
+const PAD_CARDS_MS = 500;
+
 /** Standard-mapping gamepad buttons. */
 const PAD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, back: 8, start: 9, l3: 10, r3: 11, up: 12, down: 13, left: 14, right: 15 } as const;
-
-const deadzone = (v: number, dz = STICK_DEADZONE) => (Math.abs(v) < dz ? 0 : Math.sign(v) * ((Math.abs(v) - dz) / (1 - dz)));
 
 /** Keyboard + pointer-lock mouse. View angles accumulate here; movement is sampled once per tick. */
 export class InputState {
@@ -224,10 +224,16 @@ export class InputState {
   private padBackAt = 0;
   /** The controller's next reading starts afresh (rebasePad), and the one read last (its Gamepad.id). */
   private padRebase = false;
+  /** The right stick's turning (stickFeel.ts). */
+  private readonly stickTurn = new StickTurn();
   private padId: string | null = null;
   private padBProne = false;
   /** A controller has been used since the page loaded (its sticks and triggers count). */
   padActive = false;
+  /** What the browser calls the controller read last (its buttons' names: seatPad.ts padWords), or null. */
+  get padModel(): string | null {
+    return this.padId;
+  }
   /** Set by the session each frame: the right stick's turn speed multiplier from aim assist (aimAssist.ts stickSlowdown; 1: none). */
   padSlow = 1;
   /** Weapon wheel: whether it's open, and where it points (x right, y down; length up to 1). */
@@ -932,6 +938,7 @@ export class InputState {
       p.fire = p.zoom = p.sprint = p.breath = p.jump = p.use = p.leanL = p.leanR = p.back = p.alt = false;
       this.dpad.l.at = this.dpad.r.at = this.padBAt = this.padBackAt = this.padR3At = 0;
     this.dpadAlt = false;
+      this.stickTurn.reset();
       // (Its next reading is a fresh start: nothing it held then counts as pressed or let go.)
       if (!pad) {
         this.padRebase = true;
@@ -952,20 +959,23 @@ export class InputState {
     }
     const pressed = (i: number) => !!down[i] && !p.prev[i];
     const dz = this.mouse.padDeadzone;
-    const [lx = 0, ly = 0, rx = 0, ry = 0] = pad.axes.map((v) => deadzone(v, dz));
+    const [lx = 0, ly = 0, rx = 0, ry = 0] = pad.axes.map((v) => axisPast(v, dz));
     // The stick has its own look and aim speeds, apart from the mouse's.
     scale = this.padSensitivityScale * this.mouse.padLook;
+    // (LT held or the aim toggled on: the stick doesn't speed up at its rim. A wheel open: the stick points, and turns nothing.)
+    const turn = this.stickTurn.rate(this.mouse.padFeel, pad.axes[2] ?? 0, pad.axes[3] ?? 0, dz, dt, !!down[PAD.lt] || this.aimShown);
+    if (this.wheelOpen) this.stickTurn.reset();
     if (down.some(Boolean) || lx || ly || rx || ry) this.padActive = true;
-    if (rx || ry || down.some((on, i) => on && !p.prev[i])) this.handLook = true;
+    if (rx || ry || turn.x || turn.y || down.some((on, i) => on && !p.prev[i])) this.handLook = true;
     p.move = { x: lx, y: -ly };
-    // Squared response: fine aim near the centre, fast turns at full tilt. With the wheel open the right stick points it.
+    // The right stick turns the view (stickFeel.ts); with the wheel open it points it.
     if (this.wheelOpen) {
       if (Math.hypot(rx, ry) > 0.35) this.aimWheel(rx * 1.5, ry * 1.5);
     } else {
       // Aim assist's slowdown while the crosshair is on an enemy (the stick only: never the mouse).
       const slow = this.padSlow;
-      this.yaw += rx * Math.abs(rx) * STICK_TURN * scale * slow * dt;
-      this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch - ry * Math.abs(ry) * STICK_TURN * 0.7 * scale * slow * invert * dt));
+      this.yaw += turn.x * scale * slow * dt;
+      this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch - turn.y * scale * slow * invert * dt));
     }
     p.alt = false;
     p.fire = !!down[PAD.rt];
@@ -983,9 +993,30 @@ export class InputState {
       this.onMenu?.();
       document.exitPointerLock?.();
     }
+    // Roulette's death screen: the d-pad goes along the cards, A takes one, X spends a reroll token (rouletteHud.ts). The
+    // rest of the buttons watch the others meanwhile, as before.
+    // (Not in the cards' first half second: whoever dies jumping would have taken one unread.)
+    if (this.roulettePick) {
+      const n = this.roulettePick;
+      this.rouletteSince ??= now;
+      const step = Number(pressed(PAD.right)) - Number(pressed(PAD.left));
+      this.rouletteCursor = (this.rouletteCursor + step + n) % n;
+      if (pressed(PAD.a) && now - this.rouletteSince >= PAD_CARDS_MS) {
+        this.chooseRoulette(ROULETTE_SAY_PICK + this.rouletteCursor);
+        this.padPicked = true;
+      }
+    } else {
+      this.rouletteCursor = 0;
+      this.rouletteSince = null;
+    }
+    if (this.rouletteReroll && pressed(PAD.x)) {
+      this.chooseRoulette(ROULETTE_SAY_REROLL);
+      p.prev = down;
+      return;
+    }
     // The class screen up (Classes): the d-pad moves over the classes, A picks, B puts it away; nothing else of the
     // buttons plays meanwhile (the sticks still move and look).
-    if (this.classMenu && this.classCount) {
+    if (this.classMenu && this.classCount && !this.roulettePick) {
       const n = this.classCount;
       if (pressed(PAD.left) || pressed(PAD.up)) this.classCursor = (this.classCursor - 1 + n) % n;
       if (pressed(PAD.right) || pressed(PAD.down)) this.classCursor = (this.classCursor + 1) % n;
@@ -1232,6 +1263,10 @@ export class InputState {
   /** Roulette's death screen (rouletteHud.ts): cards of a streak pick on offer (1-3 choose), and a reroll token to spend (R). */
   roulettePick = 0;
   rouletteReroll = false;
+  /** The card a controller's d-pad is on (0 the first). */
+  rouletteCursor = 0;
+  /** Since when the controller has had cards to pick from (padClock), or null: none are up. */
+  private rouletteSince: number | null = null;
 
   /** Roulette: pick a card or spend a reroll token (ROULETTE_SAY_*), sent with the next input (the pointer may be free: a click on a card). */
   chooseRoulette(say: number): void {
