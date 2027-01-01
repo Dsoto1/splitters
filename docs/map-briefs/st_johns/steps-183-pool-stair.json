@@ -1,0 +1,5 @@
+{ "steps": [
+ {"op":"note","text":"SEED=1183. Tolland pool (owner, 31 December): a stair indoors from the shallow end's deck to the spectators' gallery, along the blank brick wall, through a gap at the end of the oak half wall"},
+ {"op":"option","id":"setpiece_jbu9qee615","name":"gallery","value":"stair","what":"the stair, ten rises of 25 cm, with its rail"},
+ {"op":"option","id":"setpiece_n1ivu5wo3p","name":"rail","value":"gap","what":"the gap in the half wall at the stair's head"}
+]}
