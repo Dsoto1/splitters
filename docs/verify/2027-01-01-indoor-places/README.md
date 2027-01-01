@@ -56,7 +56,17 @@ Props 1,440 → 1,463 of 1,500, kinds 115 → 118 of 120, solid blocks 2,867 →
 | Low: thousand triangles, middle / most | 877 / 1,405 | 884 / 1,406 |
 | High: thousand triangles, middle / most | 1,336 / 2,023 | 1,352 / 2,029 |
 
-On Low no view rose by more than 4 draws. On High one view outside the chapel first counted 14 % more; counted three more times on each map it was 262 to 266 before and 263 to 267 now. At the hill and in the post office single views swing by 20 to 30 draws from run to run on both maps. Frame times and Medium weren't measured.
+On Low no view rose by more than 4 draws. On High one view outside the chapel first counted 14 % more; counted three more times on each map it was 262 to 266 before and 263 to 267 now. At the hill and in the post office single views swing by 20 to 30 draws from run to run on both maps. 
+
+Later the same 120 views were drawn with the choir stalls too, on all three settings, with the time each picture took. This machine draws in software, so the times only serve to compare.
+
+| Draws, middle / most; time, middle | Before | 207 to 209 | With the stalls (207b) |
+| --- | --- | --- | --- |
+| Low | 177.5 / 316; 416 ms | 178.5 / 318; 398 ms | 179 / 327; 410 ms |
+| Medium | 179 / 319; 636 ms | 179 / 313; 647 ms | 178.5 / 314; 640 ms |
+| High | 208 / 324; 922 ms | 202.5 / 337; 830 ms | 206 / 329; 905 ms |
+
+Single views rose by up to 34 draws. Drawn once more at the places that stood out, before against 207b: the middle and the most draws differ by at most 1, and no view by more than 6. Their times were 3 to 27 % longer in that repeat although the draws were the same, so on this machine the times don't settle anything; a real graphics card would.
 
 # The first list
 
