@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 82,
+  "formatVersion": 83,
   "metadata": {
     "id": "test_coverage",
     "name": "Coverage Test",
@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_kkcakakovnqe5kpq",
-      "revision": 99,
-      "contentHash": "sha256:3f12df62905f19e87e68150a0a79148d2e3b814bf0cb001879a847141bc3c954",
-      "schemaVersion": 82,
-      "releasedAt": "2026-12-30T11:36:59.673Z"
+      "versionId": "v_fe4j3qtxmfevrwhr",
+      "revision": 100,
+      "contentHash": "sha256:5ac73b22aa65e293f01e23eaeb29e891c6e3ac0d46d0d311139ce5d7aff36098",
+      "schemaVersion": 83,
+      "releasedAt": "2027-01-01T04:27:27.771Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -3701,8 +3701,8 @@
         84
       ],
       "kind": "prop",
-      "model": "prop.locomotive_red",
-      "yaw": 3.141592653589793,
+      "model": "kit.train.locomotive",
+      "yaw": 0,
       "scale": 1,
       "solid": false,
       "tint": null

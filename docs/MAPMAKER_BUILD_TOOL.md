@@ -511,7 +511,8 @@ MapMaker) took minutes.
 Step ops (the lists in `docs/map-briefs/<map>/steps-*.json`): `piece` / `place` (a set piece: `turns` R presses, the
 cell, then X / Y / Level, facing, options; `pick: "prop:…"` a prop dropped at a point, never one of the two old asset
 packs: docs/CONTENT_PIPELINE.md, "Who made it"), `option` / `options`,
-`hide` / `show` (parts), `breakwalls` (every wall of a tile or set piece breakable, or only its `sides`, in its own frame: `["0,0,0:S"]`; `health`, `shots` optional; `off: true`
+`replace` (the prop inspector's Replace all: `from`, `to` a prop's id, `<id>#<variant>` for a look; `size` as its Size row, `turn` in quarter turns, `count` how many it must find; every piece
+keeps its id, place and name; `apply-steps.ts` only), `hide` / `show` (parts), `breakwalls` (every wall of a tile or set piece breakable, or only its `sides`, in its own frame: `["0,0,0:S"]`; `health`, `shots` optional; `off: true`
 solid again; not in the browser replay), `role`, `delpiece` / `spdelete`, `spmove`, `delete`, `move`, `prop`, `flatten`, the Terrain
 tab's other brushes (`raise`, `lower`, `smooth`, `roughen`, `groundpaint` with `ground`: a ground material's id or
 `"base"`, `plants` with `level`: 0 to 4 or its name; each pressed, held and let go at every one of `points`, with

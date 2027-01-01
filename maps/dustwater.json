@@ -21,11 +21,11 @@
     ],
     "release": {
       "mapId": "m_esvroo7gpgf4ar7j",
-      "versionId": "v_6ldlzpmvndp5zn3a",
-      "revision": 3,
-      "contentHash": "sha256:9d38fb2405a491781ba5ce1a46fe50cf9bc607765c551204adeed0cbdbd4f861",
+      "versionId": "v_zfgl5cjt4uxe7mx7",
+      "revision": 4,
+      "contentHash": "sha256:300be94467d07678aed57b72258a7df4ee8918e5298bebd7b295adb3d9d2a0ce",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-30T20:07:10.041Z"
+      "releasedAt": "2027-01-01T04:27:24.242Z"
     },
     "category": "historic"
   },
@@ -868,8 +868,8 @@
         40
       ],
       "kind": "prop",
-      "model": "prop.locomotive_red",
-      "yaw": -1.5707963267948966,
+      "model": "kit.train.locomotive",
+      "yaw": 1.5708,
       "scale": 1,
       "solid": false,
       "tint": null
