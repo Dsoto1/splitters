@@ -345,39 +345,39 @@
   {
    "op": "place",
    "pick": "scenario:block:solid",
-   "x": 160.74,
-   "z": 30.04,
+   "x": 160.72,
+   "z": 30.05,
    "pos": [
-    160.74,
-    5.02,
-    30.04
+    160.72,
+    5.0,
+    30.05
    ],
    "facing": 0,
    "fields": {
-    "Width": 1.48,
-    "Thickness": 0.08,
-    "Depth": 0.08
+    "Width": 1.45,
+    "Thickness": 0.1,
+    "Depth": 0.06
    },
    "selects": {
     "Material": "core.pbr_steel"
    },
-   "what": "pool wing: the top landing's rail carried across"
+   "what": "pool wing: the top landing's rail carried across, in the old rail's steel"
   },
   {
    "op": "place",
    "pick": "scenario:block:solid",
    "x": 161.44,
-   "z": 29.23,
+   "z": 29.27,
    "pos": [
     161.44,
-    5.02,
-    29.23
+    5.0,
+    29.27
    ],
    "facing": 0,
    "fields": {
-    "Width": 0.08,
-    "Thickness": 0.08,
-    "Depth": 1.46
+    "Width": 0.06,
+    "Thickness": 0.1,
+    "Depth": 1.5
    },
    "selects": {
     "Material": "core.pbr_steel"
@@ -387,39 +387,39 @@
   {
    "op": "place",
    "pick": "scenario:block:solid",
-   "x": 160.74,
-   "z": 30.04,
+   "x": 160.72,
+   "z": 30.05,
    "pos": [
-    160.74,
-    4.5,
-    30.04
+    160.72,
+    4.27,
+    30.05
    ],
    "facing": 0,
    "fields": {
-    "Width": 1.48,
-    "Thickness": 0.05,
-    "Depth": 0.05
+    "Width": 1.45,
+    "Thickness": 0.1,
+    "Depth": 0.06
    },
    "selects": {
     "Material": "core.pbr_steel"
    },
-   "what": "its middle rail"
+   "what": "its low rail"
   },
   {
    "op": "place",
    "pick": "scenario:block:solid",
    "x": 161.44,
-   "z": 29.23,
+   "z": 29.27,
    "pos": [
     161.44,
-    4.5,
-    29.23
+    4.27,
+    29.27
    ],
    "facing": 0,
    "fields": {
-    "Width": 0.05,
-    "Thickness": 0.05,
-    "Depth": 1.46
+    "Width": 0.06,
+    "Thickness": 0.1,
+    "Depth": 1.5
    },
    "selects": {
     "Material": "core.pbr_steel"
@@ -430,17 +430,17 @@
    "op": "place",
    "pick": "scenario:block:solid",
    "x": 161.44,
-   "z": 30.04,
+   "z": 30.05,
    "pos": [
     161.44,
     4.0,
-    30.04
+    30.05
    ],
    "facing": 0,
    "fields": {
-    "Width": 0.08,
-    "Thickness": 1.1,
-    "Depth": 0.08
+    "Width": 0.07,
+    "Thickness": 1.11,
+    "Depth": 0.07
    },
    "selects": {
     "Material": "core.pbr_steel"
@@ -451,22 +451,316 @@
    "op": "place",
    "pick": "scenario:block:solid",
    "x": 161.44,
-   "z": 28.54,
+   "z": 28.55,
    "pos": [
     161.44,
     4.0,
-    28.54
+    28.55
    ],
    "facing": 0,
    "fields": {
-    "Width": 0.08,
-    "Thickness": 1.1,
-    "Depth": 0.08
+    "Width": 0.07,
+    "Thickness": 1.11,
+    "Depth": 0.07
    },
    "selects": {
     "Material": "core.pbr_steel"
    },
    "what": "post at the wall"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 160.17,
+   "z": 30.05,
+   "pos": [
+    160.17,
+    4.37,
+    30.05
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 160.35,
+   "z": 30.05,
+   "pos": [
+    160.35,
+    4.37,
+    30.05
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 160.53,
+   "z": 30.05,
+   "pos": [
+    160.53,
+    4.37,
+    30.05
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 160.71,
+   "z": 30.05,
+   "pos": [
+    160.71,
+    4.37,
+    30.05
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 160.89,
+   "z": 30.05,
+   "pos": [
+    160.89,
+    4.37,
+    30.05
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.07,
+   "z": 30.05,
+   "pos": [
+    161.07,
+    4.37,
+    30.05
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.25,
+   "z": 30.05,
+   "pos": [
+    161.25,
+    4.37,
+    30.05
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.44,
+   "z": 28.76,
+   "pos": [
+    161.44,
+    4.37,
+    28.76
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.44,
+   "z": 28.94,
+   "pos": [
+    161.44,
+    4.37,
+    28.94
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.44,
+   "z": 29.12,
+   "pos": [
+    161.44,
+    4.37,
+    29.12
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.44,
+   "z": 29.3,
+   "pos": [
+    161.44,
+    4.37,
+    29.3
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.44,
+   "z": 29.48,
+   "pos": [
+    161.44,
+    4.37,
+    29.48
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.44,
+   "z": 29.66,
+   "pos": [
+    161.44,
+    4.37,
+    29.66
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.44,
+   "z": 29.84,
+   "pos": [
+    161.44,
+    4.37,
+    29.84
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
   },
   {
    "op": "paint",
@@ -578,48 +872,6 @@
    "id": "block_ccwv8ro3xa",
    "material": "core.paint_matte",
    "tint": "#f1ede3",
-   "what": "in its neighbour's tint"
-  },
-  {
-   "op": "paint",
-   "id": "block_jan2ssb6dx",
-   "material": "core.pbr_steel",
-   "tint": "#1b1c1e",
-   "what": "in its neighbour's tint"
-  },
-  {
-   "op": "paint",
-   "id": "block_lzzemgyqin",
-   "material": "core.pbr_steel",
-   "tint": "#1b1c1e",
-   "what": "in its neighbour's tint"
-  },
-  {
-   "op": "paint",
-   "id": "block_o06lr7nkax",
-   "material": "core.pbr_steel",
-   "tint": "#1b1c1e",
-   "what": "in its neighbour's tint"
-  },
-  {
-   "op": "paint",
-   "id": "block_2mab09batc",
-   "material": "core.pbr_steel",
-   "tint": "#1b1c1e",
-   "what": "in its neighbour's tint"
-  },
-  {
-   "op": "paint",
-   "id": "block_d812gt5n0s",
-   "material": "core.pbr_steel",
-   "tint": "#1b1c1e",
-   "what": "in its neighbour's tint"
-  },
-  {
-   "op": "paint",
-   "id": "block_x3ddf6yrdp",
-   "material": "core.pbr_steel",
-   "tint": "#1b1c1e",
    "what": "in its neighbour's tint"
   }
  ]

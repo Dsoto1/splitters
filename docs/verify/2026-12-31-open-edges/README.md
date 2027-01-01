@@ -64,13 +64,14 @@ Broken window glass; other body sizes; ledges reached by one jump and then anoth
 
 ![Houses and pool, before and now](5-step188-inside.jpg)
 
-22 plain blocks, no new piece:
+36 plain blocks, no new piece:
 
 - **Aldergrove's roof:** kerb and teeth carried on to the turret, in the battlement's own sizes and spacing.
 - **Clock tower terrace:** the same kerb and teeth on the west edge, on the terrace's own height.
 - **Both brick houses:** the half wall is as thick as the slot now, flush with it. Not filled with floor: that would be a ledge half a metre wide, 4 m over the lowest steps. A handrail on two posts runs on the room side,
   outside the steps, so the stair keeps its 3 m.
-- **Pool landing:** a black rail with a middle rail along both open sides, at the old rail's height.
+- **Pool landing:** a railing along both open sides in the old rail's bare steel, at its height, with slim posts and a bar every 18 cm as there. Its top and low rail are 10 cm high where the old ones
+  are 4: a block can't be lower.
 
 | | before | now |
 |---|---|---|
@@ -81,6 +82,6 @@ Broken window glass; other body sizes; ledges reached by one jump and then anoth
 
 - **Both stairs** up and down in five lanes, standard and largest body: 40 of 40, no stop.
 - **Bots:** ten ways, both directions, 80 of 80 for the standard and 80 of 80 for the largest body (before: 79 of 80, standard).
-- **Counts:** solid blocks 2,912 of 3,000 (2,890 before), props, kinds, lights and plants as before; file 1,384,973 bytes. It opens again and saves the same bytes.
-- **Draw calls** in play, four spots round Aldergrove (roof, green, walk, front), twelve directions each, median and most: High 224, 288 before, 223, 288 now; Low 194, 224 before, 194, 225 now.
-- The posts were made 2 cm slimmer than the handrail after the pictures: as thick as it, their sides lay in one plane with its own.
+- **Counts:** solid blocks 2,926 of 3,000 (2,890 before), props, kinds, lights and plants as before; file 1,390,622 bytes. It opens again and saves the same bytes.
+- **Draw calls** in play, four spots round Aldergrove (roof, green, walk, front), twelve directions each, median and most: High 224, 288 before, 223, 288 now; Low 194, 224 before, 194, 225 now (counted before the pool rail got its bars).
+- The posts were made 2 cm slimmer than the handrail after the pictures of the houses: as thick as it, their sides lay in one plane with its own.
