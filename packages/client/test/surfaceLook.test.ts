@@ -1,5 +1,5 @@
 // STJ-LOOKS, materials (surfaceLook.ts, looks.ts).
-import { Mesh, NullEngine, Scene } from '@babylonjs/core';
+import { Mesh, NullEngine, Scene, StandardMaterial, type BaseTexture } from '@babylonjs/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { coreMaterials } from '@tiletrigger/shared';
 import { HOLLOW_TOP, SURFACE_LOOKS, hollowLayer } from '../src/surfaceLook.ts';
@@ -15,7 +15,7 @@ vi.mock('../src/levelMerge.ts', async (load) => ({
   },
 }));
 const { MapStyler } = await import('../src/mapMeshes.ts');
-const { planLayers } = await import('../src/levelMerge.ts');
+const { LevelArrayPlugin, planLayers } = await import('../src/levelMerge.ts');
 
 
 const N = 64;
@@ -119,5 +119,10 @@ describe('the materials on trial, as the level is merged', () => {
   });
   it('change nothing with the trial off', () => {
     for (const m of sources(['core.pbr_limestone', 'core.oak_planks'], false)) expect([m.normalKey, m.hollow]).toEqual([undefined, undefined]);
+  });
+  it('name the same shader lines on or off: Babylon asks before the plugin knows', () => {
+    const lines = (hollow: boolean) => new LevelArrayPlugin(new StandardMaterial('m', scene), {} as BaseTexture, {} as BaseTexture, 0, false, hollow).getCustomCode('fragment')!;
+    expect(Object.keys(lines(true))).toEqual(Object.keys(lines(false)));
+    expect(lines(false)['!finalDiffuse\\*baseAmbientColor']).toBe('finalDiffuse*baseAmbientColor');
   });
 });
