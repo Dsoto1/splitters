@@ -4,29 +4,35 @@
 
 | | |
 |---|---|
-| Play file | `thornwick-manor.json`, "Thornwick Manor (private preview)", id `map_7hgl8pvz44`, release revision 2, 2,126 things |
+| Play file | `thornwick-manor.json`, "Thornwick Manor (private preview)", id `map_7hgl8pvz44`, release revision 3, 2,250 things |
 | Needs | the manor's kit pieces on main and the willow (`../willow.patch`, `../PIECES.md`) |
 | Starts from | step 9 (`../steps.json`), with the gallery's sconce and two corner posts |
-| Made by | `PLAY=setup.json node --experimental-transform-types make.ts steps.json out.json` in this folder: 2,489 of 2,489 MapMaker steps. Built again from the files here: the same but for the release stamp (`FROM=<the file before>` counts its revision on) |
+| Made by | `PLAY=setup.json node --experimental-transform-types make.ts steps.json out.json` in this folder: 2,613 of 2,613 MapMaker steps. Built again from the files here: the same but for the release stamp (`FROM=<the file before>` counts its revision on) |
 | Modes | Team Deathmatch, Deathmatch, King of the Hill; 8 to 14 players, as before |
 
 ## Look at
 - `before-after.jpg`: step 6, step 9 and the new estate from the same five spots (High).
-- `step-2-low.jpg`: north side, garden door and marsh before and after revision 2 (Low).
-- `walk-high.jpg`, `walk-low.jpg`: the rest of the grounds, as in revision 1.
+- `marsh-low.jpg`: the marsh from the bridge and from the gate side, revision 1 and revision 3 (Low).
+- `walk-high.jpg`, `walk-low.jpg`: the rest of the grounds.
 - `see.jpg`: soldiers up the drive and behind a willow.
 - `plan.png`: the plan at scale.
 
 The step 6 map stays as it is, as the fallback.
 
-## Revision 2
-- **North side:** seven warm lit windows stand over the open ones. From inside, those windows now look onto black, and nobody shoots through them. From a flat angle on Low a thin pale edge of the old window still shows.
+## Revisions 2 and 3
+- **North side:** seven warm lit windows stand over the open ones, a strip of dark stone at each side covers the old frames. From inside, those windows look onto black, and nobody shoots through them.
 - **West and garden doorways:** walnut to the top on the wall one sees from outside, frames without the red, the lamp inside at about half. The porch ceiling has no red either.
 - **Corner posts** by the two doors, and the others on the west, north and east sides: the wall's dark stone.
 - **Bridge and ruins** a step lighter, by tint alone.
-- **Marsh:** the river's liquid is water, no longer swamp. On Low its edge is clear from the bridge and from the gate side; the blue there is strong. On High it has more ripple and foam. One wades at 85 % of full speed, no longer 60 %. A river takes no colour of its own. A lake does, but tinted grey-blue it cost 13 more draws on High in one count, stayed murky on Low and drew a hard white rim on High.
-- **Cost, right flank, two rounds** (step 9 / revision 1 / revision 2): High draws 142 and 101 / 110, 110 / 113, 110 (the 142 is a stray: 107 and 100 before); Medium 106, 105 / 113, 113 / 114, 111. Casters as in revision 1. Frame High 533, 517 / 600, 633 / 617, 633 ms; Medium 450, 450 / 550, 550 / 533, 567 ms.
-- **Checked again:** flicker at the willow and on the bridge, Reduce flashing on and off; import and reopening in MapMaker's window, and a match starts (both before the north windows were made 9 % larger); all routes; starts; one bot match (62 and 58 deaths). Everything else on this page was measured on revision 1.
+- **Marsh:** swamp, as in revision 1 (revision 2 had plain water: a pool's blue on Low, and too quick to wade). Its edge is now marked by low reeds, 0.75 to 1 m high, and rough stones about 0.1 to 0.25 m high, where one steps in: both ends of the bridge, the gate side, the strip by the hedge. Near by it reads on Low; from the gate side at a distance it reads less well. The stones are nearly black.
+
+Measured on revision 3, this very file:
+- **Right flank, two rounds, step 9 / revision 3:** High draws 144, 145 / 113, 110; Medium 102, 105 / 110, 114 (+8 %). Shadow casters High 294 / 305, Medium 220 / 231. Frame High 533, 533 / 633, 617 ms, Medium 450, 433 / 533, 533 ms: 17 and 21 % slower.
+- **Step 9 has two states on High** in this view: 100 to 107 draws in some loads, 142 to 145 in others. I don't know why. Against the lower one revision 3 is 3 to 13 % up, against the higher one 20 % down.
+- **Flicker** on the bank, at the willow and on the bridge, Reduce flashing on and off: no flash. **Import**, reopening in MapMaker's window and a match starting: pass.
+- **Routes** all found, starts as before, one bot match: 59 and 61 deaths, one within 5 s of leaving the court.
+
+The tables below are from revision 1; only the right flank was counted again.
 
 ## New since the form
 - **Steps, cheek walls, porch** in the house's dark stone, trim only as a thin edge. **Gate** lower and further apart.
@@ -106,7 +112,7 @@ How far a dark soldier's colours stand off what is right behind, as in step 9's 
 - Behind a willow the soldier is seen between the shoots; on High one has to look, because the wall behind is dark too. The trunk hides one who stands right behind it.
 
 ## Faults I see
-- On Low the marsh is a strong blue, livelier than the rest of the grounds.
+- On Low the swamp is still dark green beside dark grass: away from the reeds its edge is hard to see.
 - The ruined walls and the bridge are still dark close by.
 - The grass is slightly yellow near the wings; headstones are plain slabs.
 - Right at the eye the willow's leaves are broad plain slips; the water's edge is stepped.
