@@ -34,3 +34,6 @@ export function shortName(id: string, name: string, whole = false): string {
   if (!bare.includes(' ')) return name.length <= FITS ? name : bare;
   return bare.slice(0, bare.indexOf(' '));
 }
+
+/** A map whose name doesn't fit two lines of a small card: what it goes by there (Match Setup's line of maps on a phone or a tablet). */
+export const MAP_SHORT: Readonly<Record<string, string>> = { st_johns: "St. Jasper's" };

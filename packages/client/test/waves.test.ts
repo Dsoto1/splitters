@@ -1,14 +1,25 @@
 // Zombies' two choices are tried behind `?holdout=1` (frontend/waves.ts): without it the menu is as it was, and a setup that names
 // one opens as Zombies.
-import type { MatchSetup } from '@tiletrigger/shared';
+import { readFileSync } from 'node:fs';
+import { loadMap, type MatchSetup } from '@tiletrigger/shared';
 import { describe, expect, it } from 'vitest';
 import { MODES, lineOf } from '../src/frontend/design/modeBrowser.ts';
-import { endWords, offeredSetup, waveRows, wavesOffered, wavesWords } from '../src/frontend/waves.ts';
+import { NO_WAVES, endWords, offeredSetup, waveRows, wavesOffered, wavesWords } from '../src/frontend/waves.ts';
+import { pageDom } from './pageDom.ts';
+
+pageDom();
+const mapOf = (key: string) => {
+  const r = loadMap(JSON.parse(readFileSync(new URL(`../../../maps/${key}.json`, import.meta.url), 'utf8')));
+  if (!r.ok) throw new Error(`${key} did not load`);
+  return r.map;
+};
+/** One with no enemies of its own, and one where they stand from the start. */
+const [PLAIN, OWN] = [mapOf('sandgate'), mapOf('blackout')];
 
 const setup = (over: Partial<MatchSetup> = {}): MatchSetup => ({ map: 'sandgate', mode: 'core.zombies', bots: 3, skill: 'normal', scoreLimit: 0, minutes: 10, ...over });
 type Pick = { options: string[]; value: string; set: (v: string) => void };
 const ui = { choice: ((options: [string, string][], value: string, set: (v: string) => void) => ({ options: options.map(([v]) => v), value, set })) as never };
-const rows = (s: MatchSetup, offered = true) => waveRows(s, ui, (f) => f(s), offered).map((r) => ({ label: r.label, tip: r.tip, ...(r.control as unknown as Pick) }));
+const rows = (s: MatchSetup, offered = true, map = PLAIN) => waveRows(s, map, ui, (f) => f(s), offered).map((r) => ({ label: r.label, tip: r.tip, ...(r.control as unknown as Pick) }));
 
 describe("Zombies' two choices", () => {
   it('without the switch nothing of them shows, and a setup that names one opens as Zombies', () => {
@@ -40,5 +51,17 @@ describe("Zombies' two choices", () => {
     expect([s.fall, rows(s)[0]!.value]).toEqual([undefined, 'soldiers']);
     expect(rows(setup({ mode: 'core.coop' }))).toEqual([]);
     expect(MODES.filter((m) => lineOf(m, true) !== m.line).map((m) => m.mode)).toEqual(['core.zombies']);
+  });
+
+  it('a map with enemies of its own offers neither: one sentence says why, and a setup that names one plays as Zombies there', () => {
+    const s = setup({ enemies: 'soldiers' });
+    const on = waveRows(s, OWN, ui, (f) => f(s), true);
+    expect(on.map((r) => [r.label, r.control.textContent])).toEqual([['Enemies', NO_WAVES]]);
+    expect(rows(s, false, OWN)).toEqual([]);
+    expect(rows(setup({ mode: 'core.coop' }), true, OWN)).toEqual([]);
+    for (const over of [{ enemies: 'soldiers' }, { enemies: 'mixed' }, { fall: 'turn' }] as const) {
+      expect(offeredSetup(setup(over), true, OWN)).toEqual(setup());
+      expect(offeredSetup(setup(over), true, PLAIN)).toEqual(setup(over));
+    }
   });
 });

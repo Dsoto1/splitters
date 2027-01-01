@@ -230,6 +230,8 @@ from `sim/modes/turned.ts`, whose `getWeapon` brought the whole table back into 
 number is in `sim/rules.ts` now, and the test below follows `matchSetup.ts`'s imports, so a mode's file can't bring the
 table in by that way again. **810.0 to 793.9 kB gzip** (2845.1 to 2760.3 kB raw; `index` 370.3 to 354.1 kB gzip).
 
+No local check measures the budget: after a menu change, `pnpm build`, then `node tools/ci/bundle-budget.mjs packages/client/dist`.
+
 `packages/client/test/menuFirstLoad.test.ts` checks these by the source (a static import that brings one back
 otherwise shows only as a red budget in CI). Next candidates, measured then (gzip, per module, so a little high):
 `frontend/frontEnd.ts` 70 kB (its screens could load like Story's), `game/characterAnimator.ts` 37 kB (the menu
