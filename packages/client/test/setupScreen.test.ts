@@ -820,6 +820,15 @@ it('the maps beside the one picked stand in the list’s order; left and right p
   expect(body.querySelectorAll('#map-cards .map-card').filter((t) => t.classList.contains('on')).map((t) => t.dataset.map)).toEqual(['iron_tide']);
 });
 
+it('a map with a long name has its short one on a small card too, and is read out whole', () => {
+  const whole = "St. Jasper's Military Academy";
+  const st = { ...FOUR[0]!, key: 'st_johns', metadata: { ...FOUR[0]!.metadata, id: 'st_johns', name: whole } } as unknown as ArcadeMap;
+  listing([...FOUR, st]);
+  const card = (body.querySelector('#setup-near')!.children as El[]).find((t) => t.dataset.near === 'st_johns')!;
+  expect([card.querySelector('.d-short')!.textContent, card.querySelectorAll('b span').at(-1)!.textContent, card.getAttribute('aria-label')]).toEqual(["St. Jasper's", whole, whole]);
+  expect(body.querySelectorAll('#setup-near .d-short').length).toBe(1);
+});
+
 it('a mode the map picked can’t play takes the match to a map that can, in that mode, though that map’s own matches are another', async () => {
   const defaults = { mode: 'core.tdm', scoreLimit: 90, minutes: 25 } as ArcadeMap['defaults'];
   const maps = [map('sandgate'), { ...map('old_quarry'), modes: ['core.tdm', 'core.ctf'], bots: 11, defaults }] as ArcadeMap[];

@@ -35471,7 +35471,8 @@ async function setupCampusPart(browser) {
       }
       return { all: all.length, cut, side: document.documentElement.scrollWidth > innerWidth };
     });
-    check(names.all > 20 && !names.cut.length && !names.side, `${name}: every map's name is whole on its picture (${JSON.stringify(names)})`);
+    const cards = await page.evaluate(() => [...document.querySelectorAll('.d-nearmap b')].filter((e) => e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 1).map((e) => e.lastElementChild.textContent));
+    check(names.all > 20 && !names.cut.length && !names.side && !cards.length, `${name}: every map's name is whole on its picture and on its small card (${JSON.stringify({ ...names, cards })})`);
     await page.context().close();
   }
   const page = await open({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });

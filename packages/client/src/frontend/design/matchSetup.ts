@@ -8,7 +8,7 @@ import { mapSheet, type AboutMap } from './mapSheet.ts';
 import { footer, header, lightStar, lowBar, note, sign, signButton, tabBar, title, type HeaderOptions } from './parts.ts';
 import { modeSign } from './modeSigns.ts';
 import './matchSetup.css';
-import { shortName } from './shortNames.ts';
+import { MAP_SHORT, shortName } from './shortNames.ts';
 import { setupTabs, setupWhere, startButton, starts, UPRIGHT, type Besides, type TabsState } from './setupTabs.ts';
 
 /**
@@ -323,7 +323,7 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
     if (!same) {
       seen?.disconnect();
       line.replaceChildren(...list.map((m, i) => {
-        const b = el('button', { type: 'button', class: `d-card d-nearmap${m.lock ? ' locked' : ''}`, title: m.lock ? `${m.name}: ${m.lock}` : m.name }, el('b', { textContent: m.name }), el('i', {}), ...(m.lock ? [el('span', { class: 'd-signs' }, el('span', { class: 'd-lock' }, sign('lock')))] : []));
+        const b = el('button', { type: 'button', class: `d-card d-nearmap${m.lock ? ' locked' : ''}`, title: m.lock ? `${m.name}: ${m.lock}` : m.name }, el('b', {}, ...(MAP_SHORT[m.key] ? [el('span', { class: 'd-short', textContent: MAP_SHORT[m.key]! })] : []), el('span', { textContent: m.name })), el('i', {}), ...(m.lock ? [el('span', { class: 'd-signs' }, el('span', { class: 'd-lock' }, sign('lock')))] : []));
         b.dataset.near = m.key;
         b.setAttribute('aria-label', m.lock ? `${m.name}, locked: ${m.lock}` : m.name);
         b.addEventListener('click', () => listedNear[i]?.pick());
