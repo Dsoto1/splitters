@@ -166,6 +166,79 @@ describe('bots take parkour links', () => {
     match.destroy();
   });
 
+  // (The Void Decks' draft, 2026-12-31: a deck in the void, its gap jumps coming down beside jump pads. Half its falls were these three.)
+  describe('over a deep gap it does not walk off the edge', () => {
+    type Mind = { link: { l: ParkourLink; jumped: number } | null; padFlights: number };
+    /** A bot at `x` on the west platform, 5 m up, after the gun on the east one; `each` tick; how low it got, and whether it got over. */
+    const run = (x: number, each: (bot: Combatant, mind: Mind, t: number) => void, more: MapDocument['entities'] = []) => {
+      const doc = gapMap(true, 5);
+      doc.entities.push(...more);
+      const match = new Match(loaded(doc), undefined, 3);
+      const bot = match.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 0 })!;
+      bot.move = { pos: { x, y: 5, z: 8 }, velY: 0, grounded: true };
+      let low = 5;
+      let over = false;
+      for (let t = 0; t < TICK_RATE * 8 && low > 3 && (more.length || !over); t++) {
+        match.step();
+        each(bot, bot.bot as unknown as Mind, t);
+        low = Math.min(low, bot.move.pos.y);
+        over = bot.move.grounded && bot.move.pos.x > 9.5 && bot.move.pos.y > 4.8;
+      }
+      const flights = (bot.bot as unknown as Mind).padFlights;
+      match.destroy();
+      return { low, over, flights };
+    };
+
+    // (Whether it goes wrong hangs on the tick it leaves the ground, so a spread of hops.)
+    it('come to the jump in the air, off a hop: down first, then the jump', () => {
+      const lows: number[] = [];
+      for (const from of [-0.7, -0.4, -0.1]) for (const up of [3, 5, 6.5]) {
+        let hopped = false;
+        const r = run(0, (bot, mind) => {
+          if (hopped || !mind.link || mind.link.jumped >= 0 || parkourAlong(mind.link.l, bot.move.pos) < from - 0.6) return;
+          hopped = true;
+          const l = mind.link.l;
+          bot.move = { ...bot.move, pos: { x: l.start.x + from, y: 5.2, z: l.start.z }, velY: up, grounded: false };
+          (mind.link as unknown as { on: boolean }).on = false;
+        });
+        expect(hopped).toBe(true);
+        lows.push(+r.low.toFixed(1));
+      }
+      expect(Math.min(...lows), lows.join(' ')).toBeGreaterThan(4.5);
+    });
+
+    it('put down beside the jump\u2019s start: back to it, not straight at its far end', () => {
+      let moved = false;
+      const r = run(0, (bot, mind) => {
+        if (moved || !mind.link || mind.link.jumped >= 0 || parkourAlong(mind.link.l, bot.move.pos) < -0.7) return;
+        moved = true;
+        const l = mind.link.l;
+        bot.move = { pos: { x: l.start.x, y: 5, z: l.start.z + 1.6 }, velY: 0, grounded: true };
+      });
+      expect(moved).toBe(true);
+      expect(r.low).toBeGreaterThan(4.5);
+      expect(r.over).toBe(true);
+    });
+
+    it('come down on a jump pad: it lets the pad throw it, and does not steer against it into the gap', () => {
+      const lows: number[] = [];
+      let against = 0;
+      let flights = 0;
+      for (const at of [9.8, 10.3, 10.8]) for (const x of [0, 0.15, 0.3, 0.45]) {
+        // (A row of them: wherever along the edge it jumps.)
+        const pads = Array.from({ length: 12 }, (_, i) => ({ id: `pad_${i}`, kind: 'pad', position: [at, 5, -1.5 + i * 1.5], yaw: -Math.PI / 2, power: 9, push: 9.9 }) as MapDocument['entities'][number]);
+        // (Thrown back, and still at its jump: it runs on against the throw.)
+        const r = run(x, (bot, mind) => (against += (bot.move.vx ?? 0) < -5 && !bot.move.grounded && (mind.link?.jumped ?? -1) >= 0 ? 1 : 0), pads);
+        flights += r.flights;
+        lows.push(+r.low.toFixed(1));
+      }
+      expect(flights).toBeGreaterThan(12);
+      // (A throw is seen a tick or two on.)
+      expect(against / flights).toBeLessThanOrEqual(2);
+      expect(Math.min(...lows), lows.join(' ')).toBeGreaterThan(4.5);
+    });
+  });
+
   it('a bot jumps up onto the ledge for the gun on it', () => {
     const match = new Match(ledgeMap(), undefined, 5);
     const bot = match.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 0 })!;
