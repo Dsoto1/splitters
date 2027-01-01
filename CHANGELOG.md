@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: each edit on a large map takes about a fifth less time.
 - The Riot Shield you plant as cover keeps its true shape: no more stretched frame, bolts and light lines, and clear windows in place of milky ones. Its cover is the same size.
 - If your browser loses the graphics for a moment while a match loads, everything comes back: trees, roofs, your gun and distant players could stay missing until the match ended.
 - Blowing a hole in a wall makes the picture hang for a shorter moment on Medium and High.

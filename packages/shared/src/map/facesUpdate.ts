@@ -75,6 +75,41 @@ function worldBounds(b: WorldBox): Aabb {
 
 const touches = (a: Aabb, b: Aabb): boolean => a[0] <= b[3] + REACH && b[0] <= a[3] + REACH && a[1] <= b[4] + REACH && b[1] <= a[4] + REACH && a[2] <= b[5] + REACH && b[2] <= a[5] + REACH;
 
+/**
+ * What an update asks of every box of a list, several times over: whether it is drawn at all, and its bounds (six
+ * numbers a box). Kept with the list, and an unchanged box's handed on from the list before: a big map's ten thousand
+ * boxes, of many shapes, were read afresh in each of the passes below (a tenth of a MapMaker edit on St. Jasper's).
+ */
+interface BoxTable {
+  drawn: Uint8Array;
+  at: Float64Array;
+}
+const tables = new WeakMap<readonly WorldBox[], BoxTable>();
+
+const emptyTable = (n: number): BoxTable => ({ drawn: new Uint8Array(n), at: new Float64Array(n * 6) });
+
+function enter(t: BoxTable, i: number, b: WorldBox): void {
+  t.drawn[i] = 1;
+  t.at.set(worldBounds(b), i * 6);
+}
+
+function tableOf(boxes: readonly WorldBox[]): BoxTable {
+  let t = tables.get(boxes);
+  if (!t) {
+    tables.set(boxes, (t = emptyTable(boxes.length)));
+    for (let i = 0; i < boxes.length; i++) if (isDrawnBox(boxes[i]!)) enter(t, i, boxes[i]!);
+  }
+  return t;
+}
+
+const boundsAt = ({ at }: BoxTable, i: number): Aabb => [at[i * 6]!, at[i * 6 + 1]!, at[i * 6 + 2]!, at[i * 6 + 3]!, at[i * 6 + 4]!, at[i * 6 + 5]!];
+
+/** `touches`, of a box in a table. */
+const meets = ({ at }: BoxTable, i: number, b: Aabb): boolean => {
+  const k = i * 6;
+  return at[k]! <= b[3] + REACH && b[0] <= at[k + 3]! + REACH && at[k + 1]! <= b[4] + REACH && b[1] <= at[k + 4]! + REACH && at[k + 2]! <= b[5] + REACH && b[2] <= at[k + 5]! + REACH;
+};
+
 /** The ground squares (m) `anyTouches` sorts bounds into. */
 const SQUARE = 8;
 
@@ -208,21 +243,23 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
   // alone, in order: most of a big map passes here, with no lookups); else by its source (the boxes of one tile or
   // block, in the list's order), the first not yet paired that is the same.
   const old = prev.boxes;
+  const was = tableOf(old);
+  const now = emptyTable(boxes.length);
   let before: Map<string, { at: number[]; next: number }> | null = null;
   const bySource = () => {
     if (before) return before;
     before = new Map();
     for (let j = 0; j < old.length; j++) {
-      const b = old[j]!;
-      if (!isDrawnBox(b)) continue;
-      const l = before.get(b.sourceId);
+      if (!was.drawn[j]) continue;
+      const { sourceId } = old[j]!;
+      const l = before.get(sourceId);
       if (l) l.at.push(j);
-      else before.set(b.sourceId, { at: [j], next: 0 });
+      else before.set(sourceId, { at: [j], next: 0 });
     }
     return before;
   };
   let drawnBefore = 0;
-  for (const b of old) if (isDrawnBox(b)) drawnBefore++;
+  for (let j = 0; j < old.length; j++) drawnBefore += was.drawn[j]!;
   const taken = new Uint8Array(old.length);
   const from = new Int32Array(boxes.length).fill(-1);
   const fresh: number[] = [];
@@ -236,13 +273,13 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
     if (!isDrawnBox(b)) continue;
     drawn++;
     let j: number | undefined;
-    while (p < old.length && (taken[p] || !isDrawnBox(old[p]!))) p++;
+    while (p < old.length && (taken[p] || !was.drawn[p])) p++;
     for (let q = p, n = 0; q < old.length && n < LOOK_AHEAD; q++) {
       if (old[q] === b) {
         if (!taken[q]) j = q;
         break;
       }
-      if (isDrawnBox(old[q]!)) n++;
+      if (was.drawn[q]) n++;
     }
     if (j === undefined) {
       const l = bySource().get(b.sourceId);
@@ -254,8 +291,12 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
         else for (let k = l.next; k < l.at.length && j === undefined; k++) if (!taken[l.at[k]!] && sameBox(old[l.at[k]!]!, b)) j = l.at[k]!;
       }
     }
-    if (j === undefined) fresh.push(i);
-    else {
+    if (j === undefined) {
+      fresh.push(i);
+      enter(now, i, b);
+    } else {
+      now.drawn[i] = 1;
+      for (let k = 0; k < 6; k++) now.at[i * 6 + k] = was.at[j * 6 + k]!;
       taken[j] = 1;
       from[i] = j;
       if (j >= p) p = j + 1;
@@ -264,8 +305,9 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
       last = j;
     }
   }
+  tables.set(boxes, now);
   const gone: number[] = [];
-  for (let j = 0; j < old.length; j++) if (!taken[j] && isDrawnBox(old[j]!)) gone.push(j);
+  for (let j = 0; j < old.length; j++) if (!taken[j] && was.drawn[j]) gone.push(j);
   if (reordered || fresh.length + gone.length > Math.max(8, MANY_SHARE * Math.max(drawn, drawnBefore))) return fullPass(boxes, reordered ? 'order' : 'many');
   const of = new Array<readonly RenderFace[] | null>(boxes.length).fill(null);
   let left: Uint8Array | null = null;
@@ -282,24 +324,20 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
   }
   // Nothing drawn changed (a prop moved, a spawn was added): the same faces, under the boxes' new indices.
   if (!fresh.length && !gone.length && !show.length) return patched(new Faces(boxes, of, left, 0, false, false, take), [], []);
-  const changed: Aabb[] = [...fresh.map((i) => worldBounds(boxes[i]!)), ...gone.map((j) => worldBounds(prev.boxes[j]!))];
+  const changed: Aabb[] = [...fresh.map((i) => boundsAt(now, i)), ...gone.map((j) => boundsAt(was, j))];
   // (Everything that changed inside one box, to pass over the boxes far from it at once: most of a big map.)
   const nearChange = anyTouches(changed);
   const hull = changed.reduce<Aabb>((h, c) => [Math.min(h[0], c[0]), Math.min(h[1], c[1]), Math.min(h[2], c[2]), Math.max(h[3], c[3]), Math.max(h[4], c[4]), Math.max(h[5], c[5])], [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]);
   // Clipped again: the new boxes, and every box touching where something appeared, went or moved (and those only now
   // wanted). One that isn't wanted loses the faces it had, if any, and waits (2).
-  const bounds: (Aabb | null)[] = new Array(boxes.length).fill(null);
   const again = new Uint8Array(boxes.length);
   for (const i of fresh) again[i] = 1;
   for (const i of show) again[i] = 1;
   const redo: number[] = [];
   for (let i = 0; i < boxes.length; i++) {
-    const b = boxes[i]!;
-    if (!isDrawnBox(b)) continue;
-    // (An upright box far from the hull is passed over without its bounds being made.)
-    if (!again[i] && !b.yaw && !b.pitch && !b.roll && !(b.min[0] <= hull[3] + REACH && hull[0] <= b.max[0] + REACH && b.min[1] <= hull[4] + REACH && hull[1] <= b.max[1] + REACH && b.min[2] <= hull[5] + REACH && hull[2] <= b.max[2] + REACH)) continue;
-    const bb = (bounds[i] = worldBounds(b));
-    if (!again[i] && touches(bb, hull) && nearChange(bb)) again[i] = 1;
+    if (!now.drawn[i]) continue;
+    // (A box far from the hull is passed over at once.)
+    if (!again[i] && meets(now, i, hull) && nearChange(boundsAt(now, i))) again[i] = 1;
     if (!again[i]) continue;
     if (wanted(i)) redo.push(i);
     else {
@@ -311,21 +349,15 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
   // Among them and everything that touches one of them (which hides and outranks, but keeps its own faces).
   let lo: Aabb = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
   for (const i of redo) {
-    const bb = bounds[i]!;
+    const bb = boundsAt(now, i);
     lo = [Math.min(lo[0], bb[0]), Math.min(lo[1], bb[1]), Math.min(lo[2], bb[2]), Math.max(lo[3], bb[3]), Math.max(lo[4], bb[4]), Math.max(lo[5], bb[5])];
   }
-  const nearRedo = anyTouches(redo.map((i) => bounds[i]!));
+  const nearRedo = anyTouches(redo.map((i) => boundsAt(now, i)));
   const part: number[] = [];
   for (let i = 0; i < boxes.length; i++) {
-    const b = boxes[i]!;
-    if (!isDrawnBox(b)) continue;
-    if (again[i] === 1) {
-      part.push(i);
-      continue;
-    }
-    if (!b.yaw && !b.pitch && !b.roll && !(b.min[0] <= lo[3] + REACH && lo[0] <= b.max[0] + REACH && b.min[1] <= lo[4] + REACH && lo[1] <= b.max[1] + REACH && b.min[2] <= lo[5] + REACH && lo[2] <= b.max[2] + REACH)) continue;
-    const bb = (bounds[i] ??= worldBounds(b));
-    if (touches(bb, lo) && nearRedo(bb)) part.push(i);
+    if (!now.drawn[i]) continue;
+    if (again[i] === 1) part.push(i);
+    else if (meets(now, i, lo) && nearRedo(boundsAt(now, i))) part.push(i);
   }
   const partBoxes = part.map((i) => boxes[i]!);
   // Turned boxes among them: in the whole list's frames and their order (a frame's turn comes from the first box in it,
