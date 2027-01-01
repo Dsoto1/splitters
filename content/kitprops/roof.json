@@ -6,11 +6,12 @@
       "id": "kit.roof.cone",
       "displayName": "Conical Turret Roof",
       "category": "Gothic",
-      "assetVersion": 3,
+      "assetVersion": 4,
       "notes": {
         "1": "First version: a shingled cone 3.4 m across at its eaves and 4.6 m to the finial's tip (3.7 m of cone), nine courses of shingles over a short skirt, a rod, ball and spike for a finial; variants slate and red shingle. Collides as three stacked boxes.",
         "2": "Louvred dome variant (St. Jasper's step 14, the gym's corner tower in the owner's photo 12): over the tower's top a drum of pale stone piers with dark slatted louvres between them, a stone cornice, a low dome of dark standing-seam metal and a short finial rod, in the cone's size, so it collides as the cone does.",
-        "3": "The louvred dome in grey metal (the lead's review against the owner's photo 12: a grey metal dome)."
+        "3": "The louvred dome in grey metal (the lead's review against the owner's photo 12: a grey metal dome).",
+        "4": "The louvred dome's eight openings have a stone sill, head and sides from the outer ring to their dark backs, so no sky shows round the slats (owner 2027-01-01)."
       },
       "size": [
         3.4,

@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- The round cupola on Marchbank's gym tower (St. Jasper's) has stone sills, heads and sides in its eight vents: no more sky round the slats.
 - The open walnut stair (St. Jasper's Pryce): its edge board lies flush, runs in one line round the landing with a mitred corner, ends at the first riser, and the railing stands on it.
 - Curved walls (St. Jasper's library ends, round towers, forts) no longer show bright lines up their joints: stone, boards and light run round them in one piece, flush with the straight walls.
 - Controller: a menu page you open has its main button in focus at once (Start match, Start mission, Host for friends), so one press of A does it.
