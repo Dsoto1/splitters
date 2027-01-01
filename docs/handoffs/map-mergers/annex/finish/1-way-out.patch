@@ -1,0 +1,172 @@
+diff --git a/maps/pump_tower.json b/maps/pump_tower.json
+index 62d58cd449..e6859f0096 100644
+--- a/maps/pump_tower.json
++++ b/maps/pump_tower.json
+@@ -27,16 +27,16 @@
+       "yaw": 3.0191,
+       "pitch": -0.0401
+     },
++    "tier": "core",
++    "category": "modern",
+     "release": {
+       "mapId": "m_5gsbxvlfl5i2txmj",
+-      "versionId": "v_p3sgtjiqczrof3lm",
+-      "revision": 4,
+-      "contentHash": "sha256:d65df6a19bb7f81b295b2aea5b969c7f2b13dfa5eabbba8874d11194229d76be",
++      "versionId": "v_q2cyujnhjmnirjnz",
++      "revision": 5,
++      "contentHash": "sha256:088387a94a654b82aec9d4eb418ceb0c94c0539321a017613a6c97f321a1a2bc",
+       "schemaVersion": 83,
+-      "releasedAt": "2027-01-01T04:41:50.623Z"
+-    },
+-    "tier": "core",
+-    "category": "modern"
++      "releasedAt": "2027-01-01T15:14:54.143Z"
++    }
+   },
+   "classicStructure": {
+     "cellSize": 8,
+@@ -38851,6 +38851,50 @@
+       ],
+       "kind": "hill",
+       "radius": 5
++    },
++    {
++      "id": "block_b0001",
++      "kind": "block",
++      "position": [
++        -16.2,
++        9.4,
++        -14.2
++      ],
++      "size": [
++        0.4,
++        6.2,
++        3.6
++      ],
++      "yaw": 0,
++      "material": "core.pbr_bunker_panels",
++      "tint": "#fff0e4",
++      "behaviour": "solid",
++      "trigger": "step",
++      "delaySeconds": 0.8,
++      "respawnSeconds": 8,
++      "health": 120
++    },
++    {
++      "id": "block_b0002",
++      "kind": "block",
++      "position": [
++        16.2,
++        9.4,
++        -14.2
++      ],
++      "size": [
++        0.4,
++        6.2,
++        3.6
++      ],
++      "yaw": 0,
++      "material": "core.pbr_bunker_panels",
++      "tint": "#fff0e4",
++      "behaviour": "solid",
++      "trigger": "step",
++      "delaySeconds": 0.8,
++      "respawnSeconds": 8,
++      "health": 120
+     }
+   ],
+   "factions": [],
+@@ -39388,7 +39432,8 @@
+         "block_a00dd",
+         "block_a00de",
+         "block_a00df",
+-        "light_a00dg"
++        "light_a00dg",
++        "block_b0001"
+       ]
+     },
+     {
+@@ -39917,7 +39962,8 @@
+         "block_a00rq",
+         "block_a00rr",
+         "block_a00rs",
+-        "light_a00rt"
++        "light_a00rt",
++        "block_b0002"
+       ]
+     },
+     {
+diff --git a/packages/shared/test/annexRoof.test.ts b/packages/shared/test/annexRoof.test.ts
+new file mode 100644
+index 0000000000..18b3df40df
+--- /dev/null
++++ b/packages/shared/test/annexRoof.test.ts
+@@ -0,0 +1,54 @@
++import { readFileSync } from 'node:fs';
++import { beforeAll, expect, it } from 'vitest';
++import { DEFAULT_DEATHMATCH_RULES, TICK_RATE, initPhysics, loadMap, type MapDocument, type PhysicsWorld } from '../src/index.ts';
++import { Match, initNavigation } from '../src/match.ts';
++import { BUTTON_JUMP, BUTTON_SPRINT, stepMovement, type MoveState } from '../src/sim/movement.ts';
++
++beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
++
++const open = (): MapDocument => {
++  const r = loadMap(readFileSync(new URL('../../../maps/pump_tower.json', import.meta.url), 'utf8'));
++  if (!r.ok) throw new Error('map');
++  return r.map;
++};
++
++/**
++ * The Annex: players on both climbs sprint and jump from the galleries at 8 and 12 m towards the gap over the red doors
++ * (between their tops at 9.4 m and the upper deck at 15.6 m). How many of them stand on the pump room's roof, west and
++ * east: it has no wall at the back, so from there they are out of the map (the owner's play, 2027-01-01).
++ */
++function onTheRoof(map: MapDocument): { west: number; east: number } {
++  const match = new Match(map, { ...DEFAULT_DEATHMATCH_RULES }, 1);
++  const physics = (match as unknown as { physics: PhysicsWorld }).physics;
++  const body = physics.createPlayerCollider();
++  const out = { west: 0, east: 0 };
++  for (const side of ['west', 'east'] as const) {
++    const s = side === 'west' ? -1 : 1;
++    for (const y of [8, 12]) for (const x of [17.6, 19, 20.5, 22]) for (const z of [-9.4, -10.8]) for (const to of [[13, -14], [13, -15.4]] as const) {
++      const yaw = Math.atan2(s * (to[0] - x), to[1] - z);
++      let b: MoveState = { pos: { x: s * x, y: y + 0.05, z }, velY: 0, grounded: true };
++      for (let i = 0; i < TICK_RATE * 3; i++) {
++        b = stepMovement(physics, body, b, { seq: i, forward: 1, right: 0, yaw, pitch: 0, buttons: BUTTON_SPRINT | (i % 14 > 3 ? BUTTON_JUMP : 0) }, 1, 1 / TICK_RATE);
++        if (b.grounded && Math.abs(b.pos.x) < 15.5 && b.pos.z < -12.9 && b.pos.y > 9.2) {
++          out[side]++;
++          break;
++        }
++      }
++    }
++  }
++  match.destroy();
++  return out;
++}
++
++it('The Annex: nobody gets over the red doors onto the pump room roof', () => {
++  expect(onTheRoof(open())).toEqual({ west: 0, east: 0 });
++}, 60_000);
++
++it('The Annex: without the walls over the red doors the same players do get out', () => {
++  const map = open();
++  const walls = map.entities.filter((e) => e.kind === 'block' && Math.abs(Math.abs(e.position[0]) - 16.2) < 0.05 && e.position[1] === 9.4 && e.position[2] === -14.2);
++  expect(walls).toHaveLength(2);
++  const out = onTheRoof({ ...map, entities: map.entities.filter((e) => !walls.includes(e)) });
++  expect(out.west).toBeGreaterThan(0);
++  expect(out.east).toBeGreaterThan(0);
++}, 60_000);
+diff --git a/packages/shared/test/fixtures/paintLooks.json b/packages/shared/test/fixtures/paintLooks.json
+index 5c8e61caf4..e8b74a38cb 100644
+--- a/packages/shared/test/fixtures/paintLooks.json
++++ b/packages/shared/test/fixtures/paintLooks.json
+@@ -55,7 +55,7 @@
+ "maps/phase0_arena.json":{"faces":"c4c7d59aab676218","ground":null},
+ "maps/practice_range.json":{"faces":"0ff886c71f12f9cf","ground":"b4941bedc8c9561d"},
+ "maps/primeval_park.json":{"faces":"807a99b83a53242f","ground":"b7a6c9f9ab1d17b4"},
+-"maps/pump_tower.json":{"faces":"5c2f6ace35edf94f","ground":null},
++"maps/pump_tower.json":{"faces":"8004291cf10e8f03","ground":null},
+ "maps/qasr_medina.json":{"faces":"eafcfb435e422af7","ground":null},
+ "maps/rail_stockyard.json":{"faces":"cba369587c01dffd","ground":"08cc5a60c5ce9dd8"},
+ "maps/ravenscroft_hall.json":{"faces":"d209a7b2a95e0a74","ground":null},
