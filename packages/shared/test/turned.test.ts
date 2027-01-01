@@ -261,6 +261,79 @@ describe('Turned', () => {
     expect([m.shutInWith(inside), m.shutInWith(outside)]).toEqual([false, false]);
   });
 
+  it('without a door nobody is shut in: not in the air on the way down, nor where no way leads on', () => {
+    const map = yard();
+    map.classicStructure.tiles.push({ id: 'apart', tile: 'core.yard', x: 30, y: 0, z: 0, rotation: 0 } as Any);
+    const { m, run, who, zombies } = start(2, { map: loaded(map) });
+    const near = { x: 24, y: 0, z: 24 };
+    who[0]!.move.pos = { x: 28, y: 40, z: 28 };
+    who[1]!.move.pos = { x: 240, y: 0, z: 0 };
+    for (const c of who) {
+      expect(m.behindDoors(c)).toBe(false);
+      m.tick++;
+    }
+    expect(m.shutInWith(near)).toBe(false);
+    // Down within the second: what was found out in the air holds, and would have kept every place from the zombies.
+    who[0]!.move.pos = { x: 28, y: 0, z: 28 };
+    expect(m.shutInWith(near)).toBe(false);
+    run(14);
+    expect(zombies()).toBeGreaterThan(2);
+  });
+
+  it('a shut door elsewhere on the map shuts nobody in who stands apart from it', () => {
+    const map: MapDocument = twoRooms([{ id: 'door_1', kind: 'door', position: [4, 0, 0], yaw: EAST, startOpen: false, locked: false, auto: false } as Any]);
+    const { m, who } = start(1, { map: loaded(map) });
+    who[0]!.move.pos = { x: 12, y: 40, z: 0 };
+    expect([m.scenario.anyShut('turned'), m.behindDoors(who[0]!)]).toEqual([true, false]);
+  });
+
+  /** One of the living in a small room behind a shut door, most of the map outside. */
+  const shutRoom = (people: number) => {
+    const map: MapDocument = twoRooms([{ id: 'door_1', kind: 'door', position: [4, 0, 0], yaw: EAST, startOpen: false, locked: false, auto: false } as Any]);
+    for (let x = 2; x < 6; x++) map.classicStructure.tiles.push({ id: `room_${x}`, tile: 'core.room', x, y: 0, z: 0, rotation: 0 });
+    const t = start(people, { map: loaded(map) });
+    t.who.forEach((c, i) => (c.move.pos = { x: -2, y: 0, z: i * 0.5 - 2 }));
+    t.run(0.1);
+    return t;
+  };
+
+  it('looks at a few places a tick and at the rest in the next, and comes to the same answers', () => {
+    const { m } = shutRoom(3);
+    const { rising } = m.turned;
+    const spots = rising.spawnSpots() as Any[];
+    let searches = 0;
+    const find = m.nav.findPath.bind(m.nav);
+    m.nav.findPath = (...a: Any[]) => (searches++, find(...a));
+    let others = 0;
+    const inPlay = m.inPlay.bind(m);
+    m.inPlay = (...a: Any[]) => (others++, inPlay(...a));
+    let ticks = 0;
+    for (let spent = true; spent && ticks < 60; ticks++, m.tick++) {
+      searches = others = 0;
+      const said = spots.filter((p) => rising.inPlay(p));
+      expect(searches).toBeLessThanOrEqual(17);
+      expect(others).toBeLessThanOrEqual(17);
+      // Never a place in the room, looked at or not.
+      expect(said.filter((p) => p.x < 4)).toEqual([]);
+      spent = rising.spent();
+    }
+    expect(ticks).toBeGreaterThan(1);
+    expect(ticks).toBeLessThan(60);
+    expect(spots.filter((p) => rising.inPlay(p)).length).toBeGreaterThan(0);
+  });
+
+  it('the fallen wait while their place is looked for', () => {
+    const { m, who, run, kill } = start(3);
+    const { inPlay, spent } = m.turned.rising;
+    Object.assign(m.turned.rising, { inPlay: () => false, spent: () => true });
+    kill(who[0]!);
+    run(12);
+    expect([who[0]!.alive, who[0]!.faction]).toEqual([false, 'turned']);
+    Object.assign(m.turned.rising, { inPlay, spent });
+    run(0.1);
+    expect(who[0]!.alive).toBe(true);
+  });
+
   it('a minute stood is worth a wave survived, not a play a second', () => {
     expect([59, 60, 185].map((o) => matchRankPoints({ k: 0, o }, true))).toEqual([0, RANK_POINTS.wave, 3 * RANK_POINTS.wave]);
     expect(matchRankPoints({ k: 2, o: 2 })).toBe(2 * RANK_POINTS.kill + 2 * RANK_POINTS.objective);

@@ -1,4 +1,4 @@
-import type { NpcRole } from '../map/schema.ts';
+import type { MapDocument, NpcRole } from '../map/schema.ts';
 import { HORDE_TUNING, hordeRole, hordeToughness } from './horde.ts';
 import { turnedOn, type MatchRules } from './rules.ts';
 import { ZOMBIE_TUNING, zombieToughness, type WaveTuning } from './zombies.ts';
@@ -75,4 +75,15 @@ export const SOLDIER_LOOKS: Partial<Record<NpcRole, string>> = {
 export function waveLook(rules: Pick<MatchRules, 'mode' | 'enemies' | 'fall'>, role: NpcRole): string | undefined {
   const enemies = waveEnemies(rules);
   return enemies && WAVE_KINDS[enemies].soldiers.includes(role) ? SOLDIER_LOOKS[role] : undefined;
+}
+
+/**
+ * May this map offer who comes (MatchRules.enemies: Soldiers, Mixed) and the fallen turning (MatchRules.fall)? Not where
+ * enemies or creatures of the map's own stand from the start: they fight beside the waves, and in Turned they end it in
+ * seconds. Zombies as they are stay offered everywhere (rules.ts playableModes). Groups that come only later (a button,
+ * a timer) don't count.
+ */
+export function offersEnemies(map: Pick<MapDocument, 'entities' | 'logic'>): boolean {
+  const atStart = new Set(map.logic.rules.flatMap((r) => (r.enabled && r.when.event === 'match_start' ? r.do.filter((a) => a.type === 'encounter_start').map((a) => a.target) : [])));
+  return !map.entities.some((e) => e.kind === 'encounter' && (e.startActive || atStart.has(e.id)));
 }
