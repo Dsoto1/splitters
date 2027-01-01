@@ -7,7 +7,7 @@
 | Place | Floor, about | What is there now | Draws on Low, middle / most | Draws on High, middle / most |
 | --- | --- | --- | --- | --- |
 | 1. Behind the chapel's altar | 7.5 × 23 m, a third of it the stair down | one trophy cabinet, one bookcase | 178 / 241 | 213.5 / 281 |
-| 2. The chapel's two side rooms | 7 × 7.5 m each | nothing but a wall lamp's light | 186 / 231 south, 173 / 267 north | 215.5 / 284 south, 203 / 305 north |
+| 2. The chapel's two side rooms | 7 × 7.5 m each | nothing but one lamp's light | 186 / 231 south, 173 / 267 north | 215.5 / 284 south, 203 / 305 north |
 | 3. The post office, customers' side | 14 × 6 m | a low writing board by the wall, a weapon on the floor | 142.5 / 311 | 169 / 308 |
 
 ## What each could be
@@ -22,7 +22,7 @@ Together about 22 of the 60 props left; 38 would remain.
 
 I would do 1 and 3 first: they are plain rooms and change little. 2 is the emptiest to look at, but it stands beside the hill.
 
-In reserve: the ground-floor stair halls in Wexcombe and Harlan Pryce are all bare floor and one lamp. A bench, a plant and a board each, about 3 props a hall.
+In reserve: the ground-floor stair hall at Wexcombe's west end (the last picture), bare floor and one lamp. Harlan Pryce's two stair halls looked as bare from the one side I saw. A bench, a plant and a board each, about 3 props a hall.
 
 ## Looked for and not found
 
