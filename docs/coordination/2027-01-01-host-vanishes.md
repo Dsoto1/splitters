@@ -1,5 +1,12 @@
 # HOST-VANISHES: a host gone without a goodbye ends the match, always
 
+**Built, 14:50 UTC: `wip/host-vanishes` 72c3656bbd (main 5ca2933558 merged in), accepted by the lead for the next round.** What follows below this part is the finding as first written; its suggestion (8 s and 45 s) was not built.
+
+- From 6 s of silence the named next host asks the hub about the host's code, with a note that opens no connection. Two answers in a row, at least 3 s apart, are the proof; anything heard from the host clears them. Nobody takes over before the 20 s of today (60 s while the link is up), the copy's 30 s limit stays, and an answer older than 4 s at the takeover needs a fresh one.
+- Built page, host silenced and killed: with one friend the match goes on 7 times of 7, 21.5 to 23.4 s after (before: 0 of 2). With a third player 3 of 3, the third in after 27 and 34 s where it was timed. Link reported broken: 17 s with one friend; with two, both were in one match when looked at after two minutes. With a goodbye 5 and 9 s, as before.
+- A host silent for 15 s keeps its match (2 runs, one with the host on the page from before the change): the friends rejoin by themselves.
+- Not cured: a computer that loses power or its network. Its line to the hub never closes, the hub keeps the code up to 90 s, and the match still ends. Not tried against the real hub.
+
 Found while checking The Cul-de-sac; not that map's fault. For lane A (`packages/shared/src/net/handoff.ts`, theirs). Nothing built, no branch.
 
 **What a player sees.** A friend hosts from their browser and their page or computer dies. The others see "Reconnecting to host…" for about a minute, then the final standings. Nobody takes over, though one of them was named for it and holds a copy of the match.
