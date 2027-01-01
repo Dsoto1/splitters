@@ -12,6 +12,7 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's: Harlan Pryce's ground-floor office is two cadet rooms now, and the open stair beside it stands on a solid base.
 - St. Jasper's: no more pale line where Lantern Hall's rounded roof end meets the ridge; the window hidden behind DeVarne's outside stair is closed.
 - St. Jasper's: Aldergrove's roof and the clock tower's terrace have their battlement all the way round, the pool wing's top landing its rail, and the stairs in two brick houses a handrail.
+- MapMaker: a **Weeping Willow** (Trees): a stout trunk, arching boughs and a curtain of hanging shoots one can see, walk and shoot through; grey-green or autumn.
 - Bots use a bridge or floor again in the next round after it was broken in the last one.
 - Controller: the hints on the screen name your controller's buttons in more places (map, wheel, parachute, Fort Wars, the tutorial), in PlayStation's or Nintendo's own words on theirs, and change at once when you switch device.
 - Roulette on a controller: D-pad left and right along the three cards, A takes one, X rerolls.

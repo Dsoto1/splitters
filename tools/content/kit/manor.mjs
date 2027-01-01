@@ -1,5 +1,5 @@
 // The manor kit (kit-prop family `manor`): a tall pointed window with a real opening, a wooden balustrade with turned
-// balusters, a wall bookcase as high as a storey with its ladder, a great chandelier, a longcase clock and curtains. Each fills its bounds, [-w/2, w/2] × [0, h] × [-d/2, d/2], and collides as its own boxes.
+// balusters, a wall bookcase as high as a storey with its ladder, a great chandelier, a longcase clock, curtains and a weeping willow for its grounds. Each fills its bounds, [-w/2, w/2] × [0, h] × [-d/2, d/2], and collides as its own boxes.
 
 import { rng } from '../env/rng.mjs';
 import { noise3 } from '../env/noise.mjs';
@@ -7,6 +7,7 @@ import { norm } from '../env/mesh.mjs';
 import { Mesh, bar, bare, box, clamp01, groundShade, hex, lathe, mix3, quadN, scale3, triN } from './geom.mjs';
 import { detailCoords } from './glb.mjs';
 import { lit } from './roads.mjs';
+import { fill, tube } from './vessel.mjs';
 
 /** The right half of a pointed arch over a light `a` to each side of `cx`, from the springing up: `n` + 1 points. */
 const halfArch = (cx, a, spring, n) => Array.from({ length: n + 1 }, (_, i) => {
@@ -615,4 +616,69 @@ export function litWindowMesh(seed, size, g, look, level) {
   else for (let i = 0; i < 6; i++) { const y = (k) => spring + ((h - spring) * k) / 6; const x = Math.max(0.05, wide(y(i), X)); S.push([-x, y(i), -Z, x, y(i + 1), Z]); }
   m.boxes = S;
   return m;
+}
+
+/**
+ * A weeping willow: a stout leaning trunk that forks low, boughs that arch out, and from them a curtain of hanging shoots. `g`: `boughs`, `shoots` (a
+ * level's count), `leaves` (a shoot's pairs of leaves, a level's), `wide` (how much broader a leaf is from afar, so that it never thins to a pixel), `boxes`.
+ * `look`: `bark`, `dark`, `leaf`, `young`, `deep`. The shoots stop nothing and hide little: gaps between them, their feet at knee to head height.
+ */
+export function willowMesh(seed, size, g, look, level) {
+  const [w, h, d] = size;
+  const m = new Mesh();
+  const r = rng(seed);
+  const n1 = noise3(seed + 3);
+  const [bark, dark, leaf, young, deep] = [look.bark, look.dark, look.leaf, look.young, look.deep].map(hex);
+  const wood = (p) => scale3(mix3(bark, dark, clamp01(0.4 + 0.8 * n1(p[0] * 7, p[1] * 1.4, p[2] * 7))), groundShade(p[1], 0.9, 0.66));
+  const R = [w / 2 - 0.5, d / 2 - 0.5];
+  const fork = [0.12, 2.15, -0.06];
+  const trunk = [[-0.2, 0, 0.12, 0.5], [-0.17, 0.35, 0.1, 0.38], [-0.06, 1.2, 0.02, 0.32], [0.12, 2.3, -0.06, 0.3]];
+  const pick = level === 2 ? [0, 3] : level === 1 ? [0, 1, 3] : [0, 1, 2, 3];
+  tube(m, pick.map((i) => trunk[i].slice(0, 3)), pick.map((i) => trunk[i][3]), [10, 7, 5][level], wood);
+  if (level === 0) for (let k = 0; k < 5; k++) { const a = k * 1.2566 + 0.5; tube(m, [[-0.19 + Math.cos(a) * 0.26, 0.3, 0.11 + Math.sin(a) * 0.26], [-0.2 + Math.cos(a) * 0.62, 0.08, 0.12 + Math.sin(a) * 0.62], [-0.2 + Math.cos(a) * 0.95, 0, 0.12 + Math.sin(a) * 0.95]], [0.15, 0.1, 0.02], 5, wood); }
+  // The boughs: up and out, over their height, and down a little at the end. One stands nearly straight and carries the crown.
+  const boughs = [];
+  for (let i = 0; i < g.boughs; i++) {
+    const a = (i / (g.boughs - 1)) * Math.PI * 2 + r.range(-0.25, 0.25);
+    const top = i === g.boughs - 1;
+    const out = top ? 0.3 : r.range(0.74, 0.9);
+    const peak = top ? h - 0.15 : r.range(0.74, 0.9) * h;
+    const at = (t, y) => [fork[0] + Math.cos(a) * R[0] * out * t, y, fork[2] + Math.sin(a) * R[1] * out * t];
+    boughs.push([fork, at(0.22, fork[1] + (peak - fork[1]) * 0.5), at(0.55, peak - 0.18), at(0.8, peak), at(1, peak - (top ? 0.25 : 0.5))]);
+  }
+  const reach = (b, t) => { const x = Math.min(3.999, t * 4); const i = Math.floor(x); const f = x - i; return b[i].map((v, k) => v + (b[i + 1][k] - v) * f); };
+  for (const b of boughs) tube(m, level === 2 ? [b[0], b[2], b[4]] : b, level === 2 ? [0.17, 0.08, 0.02] : [0.2, 0.14, 0.085, 0.05, 0.015], [6, 4, 3][level], wood);
+  // The shoots: each leaves its bough outwards, bends over and hangs. Every level picks from the same list, so the tree keeps its outline.
+  const all = Array.from({ length: g.shoots[0] }, (_, i) => {
+    const b = boughs[i % boughs.length];
+    const o = reach(b, 0.24 + 0.76 * Math.sqrt(r.range(0, 1)));
+    const a = Math.atan2(o[2] - fork[2], o[0] - fork[0]) + r.range(-1.5, 1.5);
+    return { o, a, out: r.range(0.25, 0.95), foot: r.range(0.75, 2.7), turn: r.range(0, Math.PI), tone: r.range(0, 1), pale: r.range(0.86, 1.12) };
+  });
+  const step = g.shoots[0] / g.shoots[level];
+  for (let s = 0; s < g.shoots[level]; s++) {
+    const { o, a, out, foot, turn, tone, pale } = all[Math.floor(s * step)];
+    const L = Math.max(0.9, o[1] - foot);
+    const at = (t) => { const k = 1 - Math.exp(-4 * t); return [Math.max(-w / 2, Math.min(w / 2, o[0] + Math.cos(a) * out * k)), o[1] + 0.3 * Math.sin(Math.PI * Math.min(1, t * 3)) * (t < 0.34 ? 1 : 0) - L * t ** 1.25, Math.max(-d / 2, Math.min(d / 2, o[2] + Math.sin(a) * out * k))]; };
+    const N = g.leaves[level];
+    for (let i = 0; i < N; i++) {
+      const t0 = i / N;
+      const p = at(t0);
+      const q = at(Math.min(1, t0 + 2 / N));
+      const u = turn + i * 2.4; // each leaf turned on from the one above
+      const half = (0.045 + 0.014 * ((i * 7) % 3)) * g.wide[level] * (1 - 0.35 * t0);
+      const e = [Math.cos(u) * half, 0, Math.sin(u) * half];
+      const lean = (i % 2 ? 1 : -1) * 0.5;
+      const A = [p[0] - e[0], p[1], p[2] - e[2]];
+      const B = [p[0] + e[0], p[1] - half * 0.4, p[2] + e[2]];
+      const tip = [q[0] + e[0] * lean, q[1], q[2] + e[2] * lean];
+      // Lit as a round crown, not as single leaves: outwards and up.
+      const away = norm([p[0] * 0.55, 1.1, p[2] * 0.55]);
+      const c = scale3(mix3(mix3(leaf, deep, clamp01(0.75 - 0.62 * Math.hypot(p[0] / (w / 2), p[2] / (d / 2)))), young, clamp01(tone * 0.45 + 0.35 * t0)), pale * (0.8 + 0.28 * clamp01(p[1] / h)));
+      const v = [A, B, tip].map((x) => m.vertex(x, away, [0, 0], c));
+      m.tri(v[0], v[1], v[2]);
+      m.tri(v[1], v[0], v[2]);
+    }
+  }
+  return Object.assign(fill(m, size), g.boxes ? { boxes: g.boxes } : {});
 }

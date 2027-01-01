@@ -209,6 +209,22 @@
         {"index": 0, "name": "sandstone", "seed": 88081, "look": {"stone": "#8a7a64", "glass": "#7a4416", "lead": "#17130f", "shutter": "#3a2618"}},
         {"index": 1, "name": "limestone", "seed": 88082, "look": {"stone": "#a89c88", "glass": "#7a4416", "lead": "#17130f", "shutter": "#3a2618"}}
       ]
+    },
+    {
+      "id": "kit.manor.willow",
+      "displayName": "Weeping Willow",
+      "category": "Trees",
+      "assetVersion": 1,
+      "notes": {"1": "First version (Gothic manor, 1 January 2027): a stout leaning trunk that forks low, eight boughs and a curtain of hanging shoots with gaps between them, their feet at knee to head height. Collides as its trunk alone: one walks, sees and shoots through the shoots."},
+      "size": [7.4, 6.6, 7.2],
+      "surface": "bark",
+      "detail": "plastic",
+      "generator": {"kind": "willow", "boughs": 8, "shoots": [80, 47, 31], "leaves": [9, 5, 2], "wide": [1, 2, 3.8], "boxes": [[-0.55, 0, -0.25, 0.15, 1.2, 0.42], [-0.35, 1.2, -0.35, 0.4, 2.4, 0.3]]},
+      "lods": [{"distance": 0}, {"distance": 18}, {"distance": 45}],
+      "variants": [
+        {"index": 0, "name": "grey_green", "seed": 88191, "look": {"bark": "#6b5f50", "dark": "#3a322a", "leaf": "#72825a", "young": "#a3ad78", "deep": "#44543c"}},
+        {"index": 1, "name": "autumn", "seed": 88192, "look": {"bark": "#6b5f50", "dark": "#3a322a", "leaf": "#a08a45", "young": "#c8a955", "deep": "#6a5a30"}}
+      ]
     }
   ]
 }
