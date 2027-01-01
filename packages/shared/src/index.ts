@@ -210,6 +210,7 @@ export * from './editor/mapLooks.ts';
 export * from './editor/changeStyle.ts';
 export * from './editor/buildArea.ts';
 export * from './editor/playAreaFit.ts';
+export * from './editor/playAreaEdit.ts';
 export * from './editor/ghostWhy.ts';
 export * from './editor/budgetCounters.ts';
 export * from './map/qualityGates.ts';
