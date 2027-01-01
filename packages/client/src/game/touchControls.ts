@@ -1,6 +1,7 @@
 import type { InputState } from './input.ts';
 import { TOUCH_LAYOUT_EVENT, applyTouchLayout, touchLayout } from './touchLayout.ts';
 
+const DODGE_TITLE = 'Dodge: a quick step; crouched or sprinting, a combat roll';
 const THROW_TITLE = 'Hold to aim a throw, let go to throw';
 
 /** What the context buttons need to know, once a frame (session.ts). */
@@ -19,6 +20,8 @@ export interface TouchContext {
   ability?: { word: string; state: string; ready: boolean } | null;
   /** A shield that plants is in hand with another weapon to hold: Reload plants it (the button reads Plant). */
   plant?: boolean;
+  /** Swimming: Dodge (which needs a floor) is Rise, held to swim up while the pad steers. */
+  swim?: boolean;
 }
 
 /** A context button that has been wanted this recently (ms) stays: no blinking in and out at the edge of a door's reach. */
@@ -53,7 +56,8 @@ const DEADZONE = 0.12;
  *               dragged to aim, as Fire; only with a gun that has one
  *   ammo panel  a tap switches the fire mode, with a gun that has more than one
  *   Melee       a punch, kick or swing (Y)
- *   Dodge       a dodge-step the way the pad points; crouched or sprinting, a combat roll (V)
+ *   Dodge       a dodge-step the way the pad points; crouched or sprinting, a combat roll (V);
+ *               swimming it is Rise: held, you swim up (the jump, held) while the pad steers
  *   Reload, Use (E: vehicles, doors, pickups), Throw (hold to aim, let go), Weapons (the wheel), Orders
  *   (Reload, Use and Throw show only when they can act: a gun not full, something in reach, a grenade in hand;
  *   they fade in and out, docs/MOBILE_AUDIT.md round 3)
@@ -84,6 +88,12 @@ export class TouchControls {
   /** The context buttons, and when each was last wanted (performance.now()). */
   private readonly context: { key: 'use' | 'reload' | 'throw' | 'alt'; btn: HTMLButtonElement; at: number }[];
   private readonly reloadBtn: HTMLButtonElement;
+  private readonly dodgeBtn: HTMLButtonElement;
+  /** Dodge is Rise, and when you last swam (performance.now()): bobbing at the surface doesn't flip the word. */
+  private swimming = false;
+  private swamAt = -1e9;
+  /** What a press of it holds down: until it's let go the word stays (held at the surface, you hop out and in). */
+  private dodging: 'jump' | 'dodge' | null = null;
   /** The second trigger: its word, and under it its own rounds or the seconds of its cooldown. */
   private readonly altBtn: HTMLButtonElement;
   /** Over the ammo panel, as wide as it and at least a finger high: the fire mode. */
@@ -121,7 +131,8 @@ export class TouchControls {
     const fire = btn('tc-fire', 'Fire', 'Fire (drag to aim)');
     this.aimBtn = btn('tc-aim', 'Aim', 'Aim down the sights');
     const melee = btn('tc-melee', 'Melee', 'Quick melee');
-    const dodge = btn('tc-dodge', 'Dodge', 'Dodge: a quick step; crouched or sprinting, a combat roll');
+    const dodge = btn('tc-dodge', 'Dodge', DODGE_TITLE);
+    this.dodgeBtn = dodge;
     const reload = btn('tc-reload', 'Reload', 'Reload');
     this.reloadBtn = reload;
     const use = btn('tc-use', 'Use', 'Use: vehicles, doors, pickups');
@@ -270,7 +281,19 @@ export class TouchControls {
         },
       });
     holdKey(melee, 'melee');
-    holdKey(dodge, 'dodge');
+    // What a press began is what its lift ends, in the water or out of it by then.
+    track(dodge, {
+      down: () => {
+        dodge.classList.add('on');
+        this.dodging = this.swimming ? 'jump' : 'dodge';
+        this.input.virtualAction(this.dodging, true);
+      },
+      up: () => {
+        dodge.classList.remove('on');
+        if (this.dodging) this.input.virtualAction(this.dodging, false);
+        this.dodging = null;
+      },
+    });
     holdKey(reload, 'reload');
     holdKey(use, 'use');
     // (With a class that has an ability this is the ability's button, as G is: it says so, update.)
@@ -484,6 +507,13 @@ export class TouchControls {
       if (this.reloadBtn.textContent !== label) {
         this.reloadBtn.textContent = label;
         this.reloadBtn.setAttribute('aria-label', ctx.plant ? 'Plant the shield as cover' : 'Reload');
+      }
+      if (ctx.swim) this.swamAt = now;
+      const swimming = now - this.swamAt <= CONTEXT_LINGER_MS;
+      if (this.swimming !== swimming && !this.dodging) {
+        this.swimming = swimming;
+        this.dodgeBtn.textContent = swimming ? 'Rise' : 'Dodge';
+        this.dodgeBtn.setAttribute('aria-label', swimming ? 'Rise: hold to swim up' : DODGE_TITLE);
       }
       if (ctx.alt) {
         const { word, left, ready, wait } = ctx.alt;

@@ -124,6 +124,7 @@ import {
   type CombatPlay,
   locomotionOf,
   FROZEN_HELD_BUTTONS,
+  SWIM_DEPTH,
   liquidAt,
   stanceOf,
   stepBreath,
@@ -244,6 +245,11 @@ export class LocalPlayer {
   breath: number | null = null;
   /** Whether your eyes are under water, as the host asks it (Match.stepLiquid). */
   under = false;
+  /** Swimming: in over your chest, as the next step asks it (movement.ts). Not `state.swim`: the host's answer doesn't say it. */
+  get swimming(): boolean {
+    const { pos, climb } = this.state;
+    return !this.mounted && !climb && this.liquids.length > 0 && !!liquidAt(this.liquids, { x: pos.x, y: pos.y + SWIM_DEPTH, z: pos.z });
+  }
   /** Carrying a glider (canopies open as gliders, as on the server). */
   glider = false;
   /** Seated in a turret or vehicle: the server moves you, so movement isn't predicted. */

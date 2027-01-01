@@ -7,7 +7,7 @@ import { LocalPlayer } from '../src/game/prediction.ts';
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
 /** Iron Tide's sea, ~100 ms each way: on the floor for three seconds, up, treading water, and down again. `old`: a host that doesn't tell your air. */
-function dive(old = false) {
+function dive(old = false, allAnswered = false) {
   const loaded = loadMap(readFileSync(new URL('../../../maps/iron_tide.json', import.meta.url), 'utf8'));
   if (!loaded.ok) throw new Error('map invalid');
   const match = new Match(loaded.map, undefined, 5);
@@ -31,6 +31,7 @@ function dive(old = false) {
   const page = new Map<number, number | null>();
   const host = new Map<number, number>();
   let surfaced = 0;
+  const dry: number[] = [];
   let again = 0;
   for (let t = 0; t < 11 * TICK_RATE; t++) {
     const { input } = local.tick({ forward: 0, right: 0, buttons: t < 3 * TICK_RATE || t > 8 * TICK_RATE ? 0 : BUTTON_JUMP }, 0, 0, 0, 0);
@@ -44,11 +45,14 @@ function dive(old = false) {
     if (t % 2 === 0) toClient.push({ at: t + latency, snap: snap(), ack: me.lastSeq, priv: priv() });
     while (toClient.length && toClient[0]!.at <= t) {
       const s = toClient.shift()!;
+      // (Every input answered, none left to play again on top: offline, or a slow page.)
+      if (allAnswered) s.ack = input.seq;
       local.reconcile(s.snap, s.ack, s.priv);
+      if (t < 3 * TICK_RATE && !local.swimming) dry.push(t);
     }
   }
   match.destroy();
-  return { page, host, surfaced, again, sea: sea.max.y - sea.min.y, under: local.under };
+  return { page, host, surfaced, again, sea: sea.max.y - sea.min.y, under: local.under, dry };
 }
 
 it('the page counts your air as the host does, down and up again, before the host has said so', () => {
@@ -68,4 +72,8 @@ it("an older host says nothing of your air: none is shown, though the page knows
   const { page, under } = dive(true);
   expect([...page.values()].every((b) => b === null)).toBe(true);
   expect(under).toBe(true);
+});
+
+it("on the sea's floor you swim right after the host's answer too, which doesn't say so (a phone's Rise)", () => {
+  expect(dive(false, true).dry).toEqual([]);
 });

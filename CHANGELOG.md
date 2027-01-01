@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Swimming: bodies in deep water tread and kick instead of holding a jump, and a bullet the water stops thups softly with a splash where it went in, instead of knocking like a wall.
+- Phones: while you swim, Dodge becomes Rise: hold it to swim up and steer with the other thumb.
 - St. Jasper's: the crickets at night are half as loud, so shots, explosions and footsteps stand out over them.
 - Controller: a menu page you open has its main button in focus at once (Start match, Start mission, Host for friends), so one press of A does it.
 - St. Jasper's: laid stones lead to the student hall's west door, a small house's back door and the red hall's street door, and the dirt track behind the student hall ends at the walk.

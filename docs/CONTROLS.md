@@ -79,7 +79,8 @@ at once; pressed while aiming it is Dodge at once (a dodge-step, or crouched a c
 sprint's roll is the keyboard's and touch's). In a vehicle B ducks at once.
 
 **Touch** has a **Dodge** button in the action cluster (`game/touchControls.ts`): a dodge-step the way the pad points;
-crouched or sprinting, a combat roll.
+crouched or sprinting, a combat roll. Swimming, where a dodge has no floor to push off, it is **Rise**: held, you swim up
+while the pad steers (the pad's middle, held, crouches).
 
 A connected pad whose browser mapping isn't `standard` (some third-party, wired Xbox 360 or Switch Pro pads) is ignored; with no
 standard pad connected, a message says so once per pad (`InputState.checkPadMapping`, also on `gamepadconnected`).

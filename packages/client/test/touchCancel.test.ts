@@ -4,7 +4,7 @@
  * lift taps, and a cancel only lets go (movement stops, the hold timer stops). The same for Throw: a cancelled hold
  * doesn't throw.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { InputState } from '../src/game/input.ts';
 
 class FakeEl extends EventTarget {
@@ -81,7 +81,7 @@ async function controls() {
   const parent = new FakeEl();
   const tc = new TouchControls(f.input, parent as unknown as HTMLElement, { pause: () => {} });
   const root = parent.children[0]!;
-  return { ...f, tc, pad: root.find('tc-pad')!, thrw: root.find('tc-throw')!, alt: root.find('tc-alt')! };
+  return { ...f, tc, pad: root.find('tc-pad')!, thrw: root.find('tc-throw')!, alt: root.find('tc-alt')!, dodge: root.find('tc-dodge')! };
 }
 
 const pointer = (el: FakeEl, type: string, x: number, y: number, t: number, id = 1) =>
@@ -173,6 +173,36 @@ describe("a gun's second trigger on a phone (PAD-ALT)", () => {
       pointer(alt, end, 22, 5, 1400, 3);
       expect(calls).toEqual(['altFire:down', 'look:12,-5', 'altFire:up']);
       tc.dispose();
+    }
+  });
+});
+
+describe('swimming on a phone: Dodge is Rise', () => {
+  const near = { use: false, reload: false, throw: false };
+  it('held it swims up; what a press began is let go, out of the water too; ashore it dodges again', async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    try {
+      const { dodge, calls, tc } = await controls();
+      tc.update(near);
+      expect(dodge.textContent).toBe('Dodge');
+      tc.update({ ...near, swim: true });
+      expect(dodge.textContent).toBe('Rise');
+      pointer(dodge, 'pointerdown', 0, 0, 1000, 5);
+      vi.advanceTimersByTime(300);
+      tc.update(near); // (Bobbing at the surface: still Rise.)
+      expect(dodge.textContent).toBe('Rise');
+      vi.advanceTimersByTime(700);
+      tc.update(near); // (Held, hopping out of the water: still Rise.)
+      expect(dodge.textContent).toBe('Rise');
+      pointer(dodge, 'pointerup', 0, 0, 2000, 5);
+      tc.update(near);
+      expect(dodge.textContent).toBe('Dodge');
+      pointer(dodge, 'pointerdown', 0, 0, 2100, 5);
+      pointer(dodge, 'pointercancel', 0, 0, 2200, 5);
+      expect(calls).toEqual(['jump:down', 'jump:up', 'dodge:down', 'dodge:up']);
+      tc.dispose();
+    } finally {
+      vi.useRealTimers();
     }
   });
 });
