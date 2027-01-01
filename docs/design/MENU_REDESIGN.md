@@ -362,11 +362,11 @@ St. Jasper's picked, opened from Home; four runs of each on each size, the middl
 |---|---|---|---|---|
 | First open: the setup can be used | 28 ms | 26 ms | 27 ms | 28 ms |
 | First open: fetched | 506 KB, 62 files | 403 KB, 9 files | 546 KB, 69 files | 197 KB, 7 files |
-| First open: the large picture is in | about 325 ms | about 290 ms | about 130 ms | about 115 ms |
-| Opened again: the large picture is in (the small one stands there) | about 25 ms | about 175 ms | about 24 ms | about 57 ms |
+| First open: the large picture is in | about 325 ms | about 290 ms | about 130 ms | about 105 ms |
+| Opened again: the large picture is in (the small one stands there) | about 25 ms | about 175 ms | about 24 ms | about 65 ms |
 | 16 maps gone through in 3 s: a picture of the page, the middle | 16.7 ms | 16.7 ms | 16.6 ms | 16.6 ms |
 | The same: fetched | 770 KB | 841 KB | 770 KB | 825 KB |
-| Most memory, all the browser's processes | 933–960 MB | 913–944 MB | 810–849 MB | 824–830 MB |
+| Most memory, all the browser's processes | 933–960 MB | 913–944 MB | 810–849 MB | 824–831 MB |
 
 A 4 v 4 on Sandgate after the visits took 440–455 ms a picture with either: drawn in software it says only that neither is worse. No real computer or phone was measured.
 
