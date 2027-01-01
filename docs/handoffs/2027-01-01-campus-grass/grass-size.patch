@@ -1,34 +1,189 @@
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 8972d9840..1a96cb94a 100644
+index 8972d9840..3ee7139df 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
-@@ -9,2 +9,3 @@ made only on a commit that passed CI on a check branch.
- ## Unreleased
-+- The campus lawns look full again: the tufts of grass are nearly their old size, and they thin out past the edge of the map towards the trees instead of ending in a line.
- - Controller: a menu page you open has its main button in focus at once (Start match, Start mission, Host for friends), so one press of A does it.
+@@ -9,0 +10 @@ made only on a commit that passed CI on a check branch.
++- The campus lawns look full again on Medium and High: the tufts of grass are nearly their old size, and they thin out past the edge of the map towards the trees instead of ending in a line.
+diff --git a/packages/client/src/foliage.ts b/packages/client/src/foliage.ts
+index 8a7adc0d0..68a7a7cf1 100644
+--- a/packages/client/src/foliage.ts
++++ b/packages/client/src/foliage.ts
+@@ -17 +17 @@ import { perfOn } from './game/perfSwitches.ts';
+-import { CARPET, TALLER, pastEdge } from './groundGrass.ts';
++import { TUFTS, TUFTS_LOW, pastEdge, takenBefore, type TuftSizes } from './groundGrass.ts';
+@@ -155,0 +156,2 @@ export class FoliageVisuals {
++  /** On Low the campus's tufts keep their smaller size and end with the ground. (As `detail`: the preset the match started with.) */
++  private readonly low = loadGraphicsQuality() === 'low';
+@@ -201 +203 @@ export class FoliageVisuals {
+-    const grown = place(t, boxes, seed, water, changed && prev ? { dirty: changed.chunks, cells: changed.cells, prev: prev.out, marks: prev.marks } : undefined, marks, paths, this.softLawn);
++    const grown = place(t, boxes, seed, water, changed && prev ? { dirty: changed.chunks, cells: changed.cells, prev: prev.out, marks: prev.marks } : undefined, marks, paths, this.softLawn && (this.low ? TUFTS_LOW : TUFTS));
+@@ -203 +205 @@ export class FoliageVisuals {
+-    const placements = this.softLawn && this.land ? overEdge(grown, t, this.land) : grown;
++    const placements = this.softLawn && this.land && !this.low ? overEdge(grown, t, this.land) : grown;
+@@ -525 +527 @@ export function place(
+-  lawn = false,
++  lawn: TuftSizes | false = false,
+@@ -662 +664 @@ export function place(
+-        const as = lawn && grassy ? (kind === 'grass' ? CARPET : TALLER) : null;
++        const as = lawn && grassy ? lawn[kind] : null;
+@@ -690,2 +692,3 @@ const OVER_EDGE: ReadonlySet<string> = new Set<Kind>(['grass', 'tall', 'flower']
+- * The lawn's plants with their edge undone (groundGrass.ts `pastEdge`), on the land past it (`land`: its height, null where there
+- * is none to stand on). As many as there were: one that would find no ground, or a steep slope, stays where it is.
++ * The lawn's plants with their edge undone: tufts go on past it (groundGrass.ts `pastEdge`), on the land there (`land`:
++ * its height, null where there is none), never on a steep one, and as many of the same model are taken evenly from the
++ * whole lawn. So no more plants than before, and the lawn is as full up to its edge as anywhere.
+@@ -693,0 +697,28 @@ export function overEdge(placed: ReadonlyMap<string, ReadonlyMap<string, readonl
++  const past: { kind: string; model: string; list: readonly number[]; i: number; at: readonly [number, number, number] }[] = [];
++  const need = new Map<string, number>();
++  const eligible = new Map<string, number[]>();
++  for (const [key, byModel] of placed) {
++    const kind = key.slice(0, key.indexOf(':'));
++    if (!OVER_EDGE.has(kind)) continue;
++    for (const [model, list] of byModel) {
++      const which = `${kind}|${model}`;
++      let order = eligible.get(which);
++      if (!order) eligible.set(which, (order = []));
++      for (let i = 0; i < list.length; i += 16) {
++        const [x, z] = [list[i + 12]!, list[i + 14]!];
++        order.push(takenBefore(x, z));
++        for (const [px, pz] of pastEdge(t, x, z)) {
++          const y = land(px, pz);
++          if (y === null || Math.abs((land(px + 0.5, pz) ?? y) - y) + Math.abs((land(px, pz + 0.5) ?? y) - y) > 0.7) continue;
++          past.push({ kind, model, list, i, at: [px, y - 0.03, pz] });
++          need.set(which, (need.get(which) ?? 0) + 1);
++        }
++      }
++    }
++  }
++  // The plants taken: those first in the draw, as many as stand outside.
++  const gone = new Map<string, number>();
++  for (const [which, n] of need) {
++    const order = eligible.get(which)!.sort((a, b) => a - b);
++    gone.set(which, order[Math.min(n, order.length) - 1]!);
++  }
+@@ -704,7 +735,4 @@ export function overEdge(placed: ReadonlyMap<string, ReadonlyMap<string, readonl
+-    for (const [model, list] of byModel)
+-      for (let i = 0; i < list.length; i += 16) {
+-        const to = OVER_EDGE.has(kind) ? pastEdge(t, list[i + 12]!, list[i + 14]!) : null;
+-        const y = to && land(to[0], to[1]);
+-        if (!to || y === null || Math.abs((land(to[0] + 0.5, to[1]) ?? y) - y) + Math.abs((land(to[0], to[1] + 0.5) ?? y) - y) > 0.7) put(key, model, list, i);
+-        else put(`${kind}:${Math.floor(to[0] / CHUNK)}:${Math.floor(to[1] / CHUNK)}`, model, list, i, [to[0], y - 0.03, to[1]]);
+-      }
++    for (const [model, list] of byModel) {
++      const last = gone.get(`${kind}|${model}`) ?? -1;
++      for (let i = 0; i < list.length; i += 16) if (!(takenBefore(list[i + 12]!, list[i + 14]!) <= last)) put(key, model, list, i);
++    }
+@@ -711,0 +740 @@ export function overEdge(placed: ReadonlyMap<string, ReadonlyMap<string, readonl
++  for (const p of past) put(`${p.kind}:${Math.floor(p.at[0] / CHUNK)}:${Math.floor(p.at[2] / CHUNK)}`, p.model, p.list, p.i, p.at);
 diff --git a/packages/client/src/groundGrass.ts b/packages/client/src/groundGrass.ts
-index 457f8147c..8d2bad7f0 100644
+index 457f8147c..a1a0b7657 100644
 --- a/packages/client/src/groundGrass.ts
 +++ b/packages/client/src/groundGrass.ts
-@@ -38,5 +38,9 @@ export function softOnLow(t: TerrainData): boolean {
- 
+@@ -39,3 +39,12 @@ export function softOnLow(t: TerrainData): boolean {
 -/** How a tuft of the carpet stands against today's size, and a taller one. */
 -export const CARPET = { wide: 0.7, high: 0.6 } as const;
 -export const TALLER = { wide: 0.85, high: 0.95 } as const;
++/** How a tuft of the carpet stands on this lawn against its own size, and a taller one. */
++export interface TuftSizes {
++  readonly grass: { readonly wide: number; readonly high: number };
++  readonly tall: { readonly wide: number; readonly high: number };
++}
 +/**
-+ * How a tuft of the carpet stands on this lawn against its own size, and a taller one: a little finer. Smaller still
-+ * (0.7 x 0.6 and 0.85 x 0.95, as it was) the same plants covered under half of what they cover full size, and the lawn
-+ * looked bare; so they cover about four fifths.
++ * A little finer than their own size. Smaller still (Low's) the same plants covered under half of what they cover full
++ * size, and the lawn looked bare; so they cover about four fifths.
 + */
-+export const CARPET = { wide: 0.9, high: 0.87 } as const;
-+export const TALLER = { wide: 0.95, high: 1 } as const;
- 
++export const TUFTS: TuftSizes = { grass: { wide: 0.9, high: 0.87 }, tall: { wide: 0.95, high: 1 } };
++/** On Low: as they were before the above (owner: Low unchanged). */
++export const TUFTS_LOW: TuftSizes = { grass: { wide: 0.7, high: 0.6 }, tall: { wide: 0.85, high: 0.95 } };
+@@ -85 +94 @@ export function lawnColour(t: TerrainData, x: number, z: number, out: { [i: numb
+-/** How far the lawn's tufts go on past the ground's edge, and how far in they thin out for it (m), by a line that wanders between the two. */
++/** How far past the ground's edge the lawn's tufts go on (m), by a line that wanders between the two. */
+@@ -86,0 +96,2 @@ const PAST: readonly [number, number] = [8, 12];
++/** How far along the edge a tuft past it stands from its mirror image, at most (m): so the two sides are no picture of each other. */
++const ASIDE = 1.5;
+@@ -88,3 +99,4 @@ const PAST: readonly [number, number] = [8, 12];
+- * Where the lawn's tuft at (x, z) stands once its edge is no straight line (`?perfoff=grasspast`: where it was): some of those near
+- * the ground's edge, half of them at the edge itself and none from 8 to 12 m in, go over to the same distance outside. So they are as
+- * dense on both sides of the edge, thin out evenly across it, and there is not one more. Null: it stays.
++ * Where tufts stand past the ground's edge because of the one at (x, z), so that the lawn has no straight end
++ * (`?perfoff=grasspast`: none): about its mirror image over the side near it, and near a corner over both. At the edge
++ * every tuft has one, so the lawn goes on as dense as it is; further out fewer and fewer, unevenly, none past 8 to 12 m.
++ * foliage.ts takes as many from the whole lawn (`takenBefore`), so there is not one more.
+@@ -92,11 +104,17 @@ const PAST: readonly [number, number] = [8, 12];
+-export function pastEdge(t: TerrainData, x: number, z: number): [number, number] | null {
+-  const x1 = t.origin[0] + (t.cols - 1) * t.spacing;
+-  const z1 = t.origin[1] + (t.rows - 1) * t.spacing;
+-  const gaps = [x - t.origin[0], x1 - x, z - t.origin[1], z1 - z];
+-  const near = Math.min(...gaps);
+-  const reach = PAST[0] + ((PAST[1] - PAST[0]) * (hills(x, z, 9, 9) + 1)) / 2;
+-  if (near >= reach) return null;
+-  const share = 0.5 * (1 - near / reach) * (1 + 0.5 * hills(x, z, 3, 10));
+-  if (hash(Math.round(x * 1000), Math.round(z * 1000), 11) >= share) return null;
+-  const side = gaps.indexOf(near);
+-  return side === 0 ? [t.origin[0] - near, z] : side === 1 ? [x1 + near, z] : side === 2 ? [x, t.origin[1] - near] : [x, z1 + near];
++export function pastEdge(t: TerrainData, x: number, z: number): [number, number][] {
++  const mirror = (v: number, from: number, to: number): [number, number] => (v - from < to - v ? [v - from, 2 * from - v] : [to - v, 2 * to - v]);
++  const [gx, mx] = mirror(x, t.origin[0], t.origin[0] + (t.cols - 1) * t.spacing);
++  const [gz, mz] = mirror(z, t.origin[1], t.origin[1] + (t.rows - 1) * t.spacing);
++  if (Math.min(gx, gz) >= PAST[1]) return [];
++  const seed = (n: number): number => hash(Math.round(x * 1000), Math.round(z * 1000), n);
++  const out: [number, number][] = [];
++  const over = (d: number, px: number, pz: number, n: number): void => {
++    const reach = PAST[0] + ((PAST[1] - PAST[0]) * (hills(x, z, 9, 9) + 1)) / 2;
++    if (d < reach && seed(n) < (1 - d / reach) ** (2 + hills(x, z, 3, 10))) out.push([px, pz]);
++  };
++  const aside = (seed(14) * 2 - 1) * ASIDE;
++  // (Along the edge, never back over a corner of the ground.)
++  over(gx, mx, gz > ASIDE ? z + aside : z, 11);
++  over(gz, gx > ASIDE ? x + aside : x, mz, 12);
++  over(Math.hypot(gx, gz), mx, mz, 13);
++  return out;
+@@ -104,0 +123,3 @@ export function pastEdge(t: TerrainData, x: number, z: number): [number, number]
++/** The order the lawn's tufts are taken in for those past its edge: a fixed draw by place, so even over the lawn and the same every time. */
++export const takenBefore = (x: number, z: number): number => hash(Math.round(x * 1000), Math.round(z * 1000), 15);
++
 diff --git a/packages/client/test/groundGrass.test.ts b/packages/client/test/groundGrass.test.ts
-index b4023a87f..03b60d977 100644
+index b4023a87f..45c8c6ded 100644
 --- a/packages/client/test/groundGrass.test.ts
 +++ b/packages/client/test/groundGrass.test.ts
-@@ -227,2 +227,15 @@ describe("the campus's lawn", () => {
-   });
+@@ -2 +2 @@
+-import { describe, expect, it } from 'vitest';
++import { describe, expect, it, vi } from 'vitest';
+@@ -10 +10 @@ import * as grass from '../src/groundGrass.ts';
+-import { overEdge, place } from '../src/foliage.ts';
++import { FoliageVisuals, overEdge, place } from '../src/foliage.ts';
+@@ -25 +25 @@ const doc = (t: TerrainData, by = trail): MapDocument => ({ ...newMapDocument('L
+-const plants = (soft: boolean, t: TerrainData) => [...place(t, [], 'seed', [], undefined, undefined, [], soft)].flatMap(([key, by]) => [...by].flatMap(([model, list]) => Array.from({ length: list.length / 16 }, (_, i) => ({ kind: key.split(':')[0]!, model, at: list.slice(i * 16, i * 16 + 16) }))));
++const plants = (soft: boolean, t: TerrainData) => [...place(t, [], 'seed', [], undefined, undefined, [], soft && grass.TUFTS)].flatMap(([key, by]) => [...by].flatMap(([model, list]) => Array.from({ length: list.length / 16 }, (_, i) => ({ kind: key.split(':')[0]!, model, at: list.slice(i * 16, i * 16 + 16) }))));
+@@ -74 +74 @@ describe("the campus's lawn", () => {
+-    const grown = place(t, [], 'seed', [], undefined, undefined, [], true);
++    const grown = place(t, [], 'seed', [], undefined, undefined, [], grass.TUFTS);
+@@ -88,7 +88,14 @@ describe("the campus's lawn", () => {
+-    // As many two metres either side of the edge, give or take; fewer and fewer outwards.
+-    const band = (a: number, b: number) => after.filter((p) => out(p) >= a && out(p) < b).length;
+-    expect(band(0, 2) / band(-2, 0)).toBeGreaterThan(0.6);
+-    expect(band(0, 2) / band(-2, 0)).toBeLessThan(1.3);
+-    expect(band(0, 3)).toBeGreaterThan(band(3, 6));
+-    expect(band(3, 6)).toBeGreaterThan(band(6, 12) / 2);
+-    expect(band(9, 12)).toBeLessThan(band(0, 3) / 4);
++    // The lawn is as full up to its edge as anywhere: what stands outside was taken evenly from the whole of it.
++    const band = (l: typeof after, a: number, b: number) => l.filter((p) => out(p) >= a && out(p) < b).length;
++    const kept = (after.length - past.length) / before.length;
++    for (const [a, b] of [[-3, 0], [-6, -3], [-12, -6], [-200, -12]] as const) expect(Math.abs(band(after, a, b) / band(before, a, b) / kept - 1)).toBeLessThan(0.1);
++    // It goes on as dense just past it; fewer and fewer outwards.
++    expect(band(after, 0, 1) / band(after, -1, 0)).toBeGreaterThan(0.6);
++    expect(band(after, 0, 1) / band(after, -1, 0)).toBeLessThan(1.3);
++    expect(band(after, 0, 3)).toBeGreaterThan(band(after, 3, 6));
++    expect(band(after, 3, 6)).toBeGreaterThan(band(after, 6, 12) / 2);
++    expect(band(after, 9, 12)).toBeLessThan(band(after, 0, 3) / 4);
++    // The same plants every time, and as many of each model.
++    expect([...overEdge(grown, t, () => 2)]).toEqual([...overEdge(grown, t, () => 2)]);
++    const models = (l: typeof after) => [...l.reduce((m, p) => m.set(p.model, (m.get(p.model) ?? 0) + 1), new Map<string, number>())].sort();
++    expect(models(after)).toEqual(models(before));
+@@ -99 +106 @@ describe("the campus's lawn", () => {
+-    const grown = place(t, [], 'seed', [], undefined, undefined, [], true);
++    const grown = place(t, [], 'seed', [], undefined, undefined, [], grass.TUFTS);
+@@ -227,0 +235,41 @@ describe("the campus's lawn", () => {
 +
 +  it('has the same plants a little finer, not so small that the lawn looks bare', () => {
 +    const t = ground('core.mown_lawn');
@@ -42,4 +197,31 @@ index b4023a87f..03b60d977 100644
 +      expect(share(kind)).toBeLessThan(0.97);
 +    }
 +  });
- });
++
++  it('Low keeps its smaller tufts and its edge, by the preset the match started with', async () => {
++    const t = ground('core.mown_lawn');
++    const stored: Record<string, string> = { 'tiletrigger.graphics': 'low' };
++    vi.stubGlobal('localStorage', { getItem: (k: string) => stored[k] ?? null, setItem: (k: string, v: string) => void (stored[k] = v), removeItem: (k: string) => void delete stored[k] });
++    const engine = new NullEngine();
++    try {
++      const shown = (f: FoliageVisuals) => [...(f as unknown as { chunkByKey: Map<string, { src: ReadonlyMap<string, number[]> }> }).chunkByKey].map(([key, c]) => [key, [...c.src]]);
++      const grow = async (f: FoliageVisuals) => { f.softLawn = true; f.land = () => 0; await f.grow(t, [], 'seed'); return shown(f); };
++      const make = () => new FoliageVisuals(new Scene(engine), {} as never);
++      const plain = (sizes: grass.TuftSizes) => [...place(t, [], 'seed', [], undefined, undefined, [], sizes)];
++      const low = make();
++      const first = await grow(low);
++      expect(first).toEqual(plain(grass.TUFTS_LOW).map(([key, by]) => [key, [...by]]));
++      // Changed in the middle of a match: this one goes on as it began, the next one takes it, and back again.
++      stored['tiletrigger.graphics'] = 'medium';
++      expect(await grow(low)).toEqual(first);
++      const medium = make();
++      const second = await grow(medium);
++      expect(second).toEqual([...overEdge(new Map(plain(grass.TUFTS)), t, () => 0)].map(([key, by]) => [key, [...by]]));
++      stored['tiletrigger.graphics'] = 'low';
++      expect(await grow(medium)).toEqual(second);
++      expect(await grow(make())).toEqual(first);
++    } finally {
++      vi.unstubAllGlobals();
++      engine.dispose();
++    }
++  });
