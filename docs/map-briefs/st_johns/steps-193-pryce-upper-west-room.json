@@ -1,0 +1,121 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1193. Harlan Pryce, upper west landing: the cadet room stood 54 cm back from the hall's wall and had no washstand. The same as step 185 in Wexcombe"
+  },
+  {
+   "op": "delete",
+   "ids": [
+    "block_85m08azwrx",
+    "block_4qg0jfz0tj",
+    "block_35lwyajlld",
+    "block_8dahyfy328"
+   ],
+   "what": "the long wall and the set-back front"
+  },
+  {
+   "op": "place",
+   "what": "the room's long wall, out to the hall",
+   "pick": "scenario:block:solid",
+   "x": -136.65,
+   "z": -80.35,
+   "pos": [
+    -136.65,
+    8,
+    -80.35
+   ],
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 3.5,
+    "Depth": 6.3
+   },
+   "rowSelects": {
+    "Material": "core.pbr_plaster_white"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its front, left of the door",
+   "pick": "scenario:block:solid",
+   "x": -133.125,
+   "z": -77.56,
+   "pos": [
+    -133.125,
+    8,
+    -77.56
+   ],
+   "fields": {
+    "Width": 1.25,
+    "Thickness": 3.5,
+    "Depth": 0.72
+   },
+   "rowSelects": {
+    "Material": "core.pbr_plaster_white"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its front, right of the door",
+   "pick": "scenario:block:solid",
+   "x": -135.9,
+   "z": -77.56,
+   "pos": [
+    -135.9,
+    8,
+    -77.56
+   ],
+   "fields": {
+    "Width": 1.3,
+    "Thickness": 3.5,
+    "Depth": 0.72
+   },
+   "rowSelects": {
+    "Material": "core.pbr_plaster_white"
+   }
+  },
+  {
+   "op": "place",
+   "what": "over its door",
+   "pick": "scenario:block:solid",
+   "x": -134.5,
+   "z": -77.56,
+   "pos": [
+    -134.5,
+    10.6,
+    -77.56
+   ],
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.9,
+    "Depth": 0.72
+   },
+   "rowSelects": {
+    "Material": "core.pbr_plaster_white"
+   }
+  },
+  {
+   "op": "move",
+   "id": "prop_984r91e71b",
+   "to": [
+    -134.5,
+    8,
+    -77.93
+   ],
+   "what": "the door with its frame, where the next rooms have theirs"
+  },
+  {
+   "op": "place",
+   "what": "the sink with its mirror",
+   "pick": "prop:kit.cabinet.sink_mirror",
+   "x": -132.83,
+   "z": -79.3,
+   "pos": [
+    -132.83,
+    8,
+    -79.3
+   ],
+   "facing": 270
+  }
+ ]
+}

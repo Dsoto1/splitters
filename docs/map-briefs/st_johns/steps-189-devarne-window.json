@@ -1,0 +1,57 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1189. DeVarne's ground-floor window left of the outside stair's arch closed (1 January): the stair's steps stand before 61 % of it"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 35.65,
+   "z": -54,
+   "pos": [
+    35.65,
+    0.77,
+    -54
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.7,
+    "Thickness": 2.55,
+    "Depth": 2.0
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "the opening filled outside in the hall's stone, over the brick head and sides"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 36.25,
+   "z": -54,
+   "pos": [
+    36.25,
+    0.9,
+    -54
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.5,
+    "Thickness": 2.1,
+    "Depth": 1.2
+   },
+   "selects": {
+    "Material": "core.pbr_plaster_white"
+   },
+   "what": "the opening filled inside, flush with the waiting room's wall"
+  },
+  {
+   "op": "paint",
+   "id": "block_peu5yxxcqr",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#fffaed",
+   "what": "in the hall's own tint"
+  }
+ ]
+}
