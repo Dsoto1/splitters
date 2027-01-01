@@ -28,6 +28,14 @@ import { edgeLattice, edgePaint, edgeSegments, edgeTrimBoxes } from './edgeShape
 export * from './tileOptions.ts';
 import { SIDES, type Ceiling, type Corner, type EdgeStyle, type Facade, type FloorInsert, type RoomLayout, type TileCategory, type TilePort } from './tileOptions.ts';
 
+/** A round wall built of turned pieces: its centre (x, z) and the angles it runs between (radians; 0 = +x, π/2 = +z). */
+export interface Curve {
+  centre: readonly [number, number];
+  angles: readonly [number, number];
+  /** How far out its flats lie, of its joints' distance (the cosine of half a piece's turn). */
+  flat: number;
+}
+
 /** Axis-aligned box in tile-local metres: X/Z relative to the cell centre, Y relative to the tile's base floor. */
 export interface LocalBox {
   min: readonly [number, number, number];
@@ -43,6 +51,8 @@ export interface LocalBox {
    * (map/faces.ts flatOf; seamless tunnels).
    */
   tex?: number;
+  /** The curved wall it is a piece of (arc): drawn as one round face, its texture running on from piece to piece. */
+  curve?: Curve;
   /** What the box is built as (default `solid`; curved walls use `wall` so they take the walls' paint, `trim` is visual only). */
   kind?: 'solid' | 'wall' | 'floor' | 'trim' | 'prop';
   /**
@@ -481,20 +491,26 @@ export function floorInsertBoxes(insert: FloorInsert, w: number, d: number): { b
 // ---------------------------------------------------------------- curves
 
 /**
- * A curved wall as a run of short turned boxes: centre (cx, cz), radius to the
- * middle of the wall, from angle a0 to a1 (radians; 0 = +x/east, π/2 = +z/north),
- * in `n` pieces from y0 to y1. Each piece overlaps its neighbours slightly so
- * the curve has no cracks.
+ * A curved wall: a circular arc of radius r (wall centreline) about (cx, cz),
+ * from angle a0 to a1 (radians; 0 = +x, π/2 = +z),
+ * in `n` pieces from y0 to y1. Every joint lies on the round itself, outside and
+ * in, so neighbours meet in one line and the curve's ends lie flush with the
+ * straight walls it joins; the pieces run into each other behind that line, so
+ * there is no crack. (They overlapped by a few millimetres, and stood up to a few
+ * centimetres past a straight wall: a low sun caught those edges as bright lines.)
  */
 function arc(cx: number, cz: number, r: number, a0: number, a1: number, n: number, y0: number, y1: number, t: number = TILE_DIMENSIONS.wallThickness, kind: LocalBox['kind'] = 'wall'): LocalBox[] {
   const out: LocalBox[] = [];
   const step = (a1 - a0) / n;
-  const len = 2 * r * Math.sin(Math.abs(step) / 2) + Math.min(0.08, t * 0.3);
+  // From the round's corners to its flats.
+  const flat = Math.cos(step / 2);
+  const len = 2 * (r + t / 2) * Math.sin(Math.abs(step) / 2);
+  const curve: Curve = { centre: [cx, cz], angles: [a0, a1], flat };
   for (let i = 0; i < n; i++) {
     const a = a0 + (i + 0.5) * step;
-    const mx = cx + r * Math.cos(a);
-    const mz = cz + r * Math.sin(a);
-    out.push({ min: [mx - len / 2, y0, mz - t / 2], max: [mx + len / 2, y1, mz + t / 2], yaw: -(a + Math.PI / 2), kind });
+    const mx = cx + r * flat * Math.cos(a);
+    const mz = cz + r * flat * Math.sin(a);
+    out.push({ min: [mx - len / 2, y0, mz - (t * flat) / 2], max: [mx + len / 2, y1, mz + (t * flat) / 2], yaw: -(a + Math.PI / 2), curve, kind });
   }
   return out;
 }
@@ -695,7 +711,7 @@ export function turnBoxes(boxes: readonly LocalBox[], yaw: number, px = 0, pz = 
     const hz = (b.max[2] - b.min[2]) / 2;
     const [mx, mz] = turn((b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2);
     const own = (b.yaw ?? 0) + yaw;
-    const { yaw: _y, ...rest } = b;
+    const { yaw: _y, ...rest } = b.curve ? { ...b, curve: { ...b.curve, centre: turn(...b.curve.centre), angles: [b.curve.angles[0] - yaw, b.curve.angles[1] - yaw] as const } } : b;
     // A box that ends on a whole number of quarter turns (two 45° turns) is a plain box again, its sides swapped on an odd one.
     const ends = b.pitch || b.roll ? null : quarterOf(own);
     const [ex, ez] = ends !== null && ends % 2 === 1 ? [hz, hx] : [hx, hz];

@@ -1,4 +1,5 @@
 import { boxQuat, quatRotate, type BoxKind, type Rot, type WorldBox } from './geometry.ts';
+import type { Curve } from './catalog.ts';
 
 /**
  * Drawn faces of the level's boxes, worked out once at build time so no two faces ever share a
@@ -36,6 +37,8 @@ export interface RenderFace {
   flatNormal: Vec3;
   /** Where it takes its light from, if not from its own normal (WorldBox.lit). */
   lit?: Vec3;
+  /** The round wall it is part of (WorldBox.curve). */
+  curve?: Curve;
 }
 
 /** One place where two boxes' faces lie in the same plane, facing the same way, and overlap. */
@@ -886,7 +889,7 @@ function clipAcrossFrames(boxes: readonly WorldBox[], groups: readonly Group[], 
     for (const piece of pieces) {
       if (width(piece) <= EPS) continue;
       const corners = piece.map((q) => to3(pl, q));
-      out.push({ box: f.box, corners, normal: f.normal, flat: corners.map((p) => flatOf(b, p)), flatNormal: f.flatNormal, ...(f.lit ? { lit: f.lit } : {}) });
+      out.push({ box: f.box, corners, normal: f.normal, flat: corners.map((p) => flatOf(b, p)), flatNormal: f.flatNormal, ...(f.lit ? { lit: f.lit } : {}), ...(f.curve ? { curve: f.curve } : {}) });
     }
   }
   return out;
@@ -977,7 +980,7 @@ function clipInOthers(boxes: readonly WorldBox[], groups: readonly Group[], face
       continue;
     }
     const b = boxes[f.box]!;
-    for (const corners of cut) out.push({ box: f.box, corners, normal: f.normal, flat: corners.map((p) => flatOf(b, p)), flatNormal: f.flatNormal, ...(f.lit ? { lit: f.lit } : {}) });
+    for (const corners of cut) out.push({ box: f.box, corners, normal: f.normal, flat: corners.map((p) => flatOf(b, p)), flatNormal: f.flatNormal, ...(f.lit ? { lit: f.lit } : {}), ...(f.curve ? { curve: f.curve } : {}) });
   }
   return out;
 }
@@ -1190,6 +1193,7 @@ export function visibleFaces(boxes: readonly WorldBox[], draw: (i: number) => bo
       }
       const made = out[out.length - 1]!;
       if (b.lit && Math.abs(made.normal[1]) > 0.5) made.lit = b.lit;
+      if (b.curve) made.curve = b.curve;
       if (f.strip) strips.add(made);
     }
   }
