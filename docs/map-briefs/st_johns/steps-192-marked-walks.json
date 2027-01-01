@@ -1,0 +1,359 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1192. The owner's marked walks (1 January). All 64 paths were in use, so four pairs of runs that met end to end, or went on beyond a floor, are one run each first: the walk through the archway on x = 8, the path past the cabins, the gatehouse's walk and the dirt road north"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_c9haok6hg9",
+   "point": 0
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_c9haok6hg9",
+   "point": 0
+  },
+  {
+   "op": "pathadd",
+   "id": "path_axou5t7ljg",
+   "at": [
+    8,
+    -75.9
+   ],
+   "end": "end"
+  },
+  {
+   "op": "pathadd",
+   "id": "path_axou5t7ljg",
+   "at": [
+    8,
+    -71
+   ],
+   "end": "end"
+  },
+  {
+   "op": "pathadd",
+   "id": "path_axou5t7ljg",
+   "at": [
+    8,
+    -66.4
+   ],
+   "end": "end"
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_992045163_16",
+   "point": 0
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_992045163_16",
+   "point": 0
+  },
+  {
+   "op": "path",
+   "style": "brick",
+   "width": 3,
+   "points": [
+    [
+     -61.9,
+     -64.6
+    ],
+    [
+     -41.5,
+     -64.6
+    ],
+    [
+     -27.5,
+     -60
+    ]
+   ],
+   "what": "Lantern Hall: red brick from the junction to the avenue, where the cobbled walk ran"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_snidedv1ma",
+   "point": 0
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_snidedv1ma",
+   "point": 0
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_snidedv1ma",
+   "point": 0
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_snidedv1ma",
+   "point": 0
+  },
+  {
+   "op": "pathadd",
+   "id": "path_4irk2j6i4v",
+   "at": [
+    -61,
+    -134.2
+   ],
+   "end": "end"
+  },
+  {
+   "op": "pathadd",
+   "id": "path_4irk2j6i4v",
+   "at": [
+    -57.4,
+    -136.4
+   ],
+   "end": "end"
+  },
+  {
+   "op": "pathadd",
+   "id": "path_4irk2j6i4v",
+   "at": [
+    -54.6,
+    -138
+   ],
+   "end": "end"
+  },
+  {
+   "op": "pathadd",
+   "id": "path_4irk2j6i4v",
+   "at": [
+    -54,
+    -139.7
+   ],
+   "end": "end"
+  },
+  {
+   "op": "path",
+   "style": "brick",
+   "width": 3.5,
+   "points": [
+    [
+     -46.55,
+     -64.6
+    ],
+    [
+     -46.55,
+     -73.4
+    ]
+   ],
+   "what": "Brennock's west door: a short brick link, 3.5 m wide, to that walk"
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045163_16",
+   "point": 3,
+   "to": [
+    -97,
+    -51.8
+   ],
+   "what": "Harlan Pryce's bend: away from the end pier and the banner post; the gateway's 4 m stay"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_992045163_16",
+   "at": [
+    -92,
+    -55.6
+   ]
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045164_25",
+   "point": 5,
+   "to": [
+    -72.3,
+    -73
+   ],
+   "what": "Harlan Pryce's east door: the walk clear of the raised bed"
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045164_25",
+   "point": 4,
+   "to": [
+    -72.6,
+    -80.2
+   ]
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_q2vfggqwen",
+   "point": 0
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_q2vfggqwen",
+   "point": 0
+  },
+  {
+   "op": "pathadd",
+   "id": "path_617tr8akvp",
+   "at": [
+    96.1,
+    -58
+   ],
+   "end": "end"
+  },
+  {
+   "op": "pathadd",
+   "id": "path_617tr8akvp",
+   "at": [
+    98,
+    -58.7
+   ],
+   "end": "end"
+  },
+  {
+   "op": "pathadd",
+   "id": "path_617tr8akvp",
+   "at": [
+    99.8,
+    -59.9
+   ],
+   "end": "end"
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_868521514_9",
+   "point": 0
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_868521514_9",
+   "point": 0
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_868521514_9",
+   "point": 0
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_868521514_9",
+   "point": 0
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_868521514_9",
+   "point": 0
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_868521514_9",
+   "point": 0
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_868521515_11",
+   "at": [
+    85.05,
+    -133.48
+   ],
+   "end": "start"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_868521515_11",
+   "at": [
+    82.51,
+    -126.84
+   ],
+   "end": "start"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_868521515_11",
+   "at": [
+    80.13,
+    -120.11
+   ],
+   "end": "start"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_868521515_11",
+   "at": [
+    79.13,
+    -110.06
+   ],
+   "end": "start"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_868521515_11",
+   "at": [
+    78.53,
+    -101.16
+   ],
+   "end": "start"
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_992045163_16",
+   "point": 0
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045163_16",
+   "point": 0,
+   "to": [
+    -76,
+    -64.9
+   ]
+  },
+  {
+   "op": "pathmove",
+   "id": "path_stt95hk4y8",
+   "point": 0,
+   "to": [
+    -75.2,
+    -65.6
+   ]
+  },
+  {
+   "op": "path",
+   "style": "brick",
+   "width": 6,
+   "points": [
+    [
+     -61.9,
+     -65.7
+    ],
+    [
+     -75,
+     -65.7
+    ]
+   ],
+   "what": "Across the avenue: one brick approach from the verge to the side walk and the fountain's brick"
+  },
+  {
+   "op": "path",
+   "style": "brick",
+   "width": 2.2,
+   "points": [
+    [
+     -65.5,
+     -55
+    ],
+    [
+     -65.5,
+     -58.2
+    ],
+    [
+     -67.2,
+     -61.2
+    ],
+    [
+     -69.6,
+     -63.5
+    ]
+   ],
+   "what": "and brick round the outside of the curved seat"
+  }
+ ]
+}
