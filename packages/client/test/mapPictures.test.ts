@@ -95,3 +95,29 @@ it('the loading screen’s picture that doesn’t come: the automatic one, then 
   pic.fail();
   expect(pic.hidden).toBe(true);
 });
+
+it('the vote: a card whose illustration doesn’t come shows the automatic picture; the others stay', async () => {
+  const fetched: { src?: string; onerror?: () => void }[] = [];
+  const Kept = globalThis.Image;
+  globalThis.Image = class {
+    constructor() {
+      fetched.push(this);
+    }
+  } as unknown as typeof Image;
+  const { MapVoteHud } = await import('../src/game/mapVoteHud.ts');
+  const maps = ['st_johns', 'sandgate'];
+  const pics = maps.map(() => ({ style: {} as { backgroundImage?: string } }));
+  // (Its panel as the page would have it once the cards' words are in: fakeDom reads no HTML.)
+  const el = () => ({ style: {}, dataset: {}, classList: { toggle: () => undefined }, setAttribute: () => undefined, querySelector: el, textContent: '' });
+  const panel = { ...el(), innerHTML: '', offsetHeight: 0, hidden: true, querySelectorAll: (s: string) => (s === '.mv-pic' ? pics : []) };
+  const hud = Object.create(MapVoteHud.prototype) as { update(v: unknown): void };
+  Object.assign(hud, { panel, picture: shippedPicture, pad: { cursor: 0 }, layout: () => undefined });
+  const vote = { o: maps.map((map) => ({ map, name: map, mode: 'core.tdm' as const })), n: [0, 0], left: 9 };
+  hud.update(vote);
+  expect(panel.innerHTML).toContain('cards/st_johns.webp');
+  // Only the one with something to fall back to is listened to.
+  expect(fetched.map((f) => f.src)).toEqual([shippedPicture('st_johns')]);
+  fetched[0]!.onerror!();
+  expect(pics.map((p) => p.style.backgroundImage)).toEqual([expect.stringMatching(/shots\/st_johns\.jpg/), undefined]);
+  globalThis.Image = Kept;
+});
