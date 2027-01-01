@@ -536,10 +536,11 @@
       "id": "kit.oddments.canister_rack",
       "displayName": "Canisters on a Trolley",
       "category": "Orbital Station",
-      "assetVersion": 2,
+      "assetVersion": 3,
       "notes": {
         "1": "First version (29 December 2026): four canisters on a low trolley between two bent rails. The size, the front and the bullet class (concrete) of the old Canister Rack (`prop.os_canister_rack`).",
-        "2": "Kit refresh, wave 6. Drawn again: a pressed deck with a rolled edge, skids with sloping ends, bottles with shoulders; yellow: hand wheels, blue: screwed caps and straps, red: guard collars. Boxes as before."
+        "2": "Kit refresh, wave 6. Drawn again: a pressed deck with a rolled edge, skids with sloping ends, bottles with shoulders; yellow: hand wheels, blue: screwed caps and straps, red: guard collars. Boxes as before.",
+        "3": "Broader bottles with fuller shoulders: shots meet about what they met in the old Canister Rack."
       },
       "size": [
         1.886,
