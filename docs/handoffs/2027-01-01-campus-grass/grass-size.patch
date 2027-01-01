@@ -1,0 +1,45 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8972d9840..1a96cb94a 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -9,2 +9,3 @@ made only on a commit that passed CI on a check branch.
+ ## Unreleased
++- The campus lawns look full again: the tufts of grass are nearly their old size, and they thin out past the edge of the map towards the trees instead of ending in a line.
+ - Controller: a menu page you open has its main button in focus at once (Start match, Start mission, Host for friends), so one press of A does it.
+diff --git a/packages/client/src/groundGrass.ts b/packages/client/src/groundGrass.ts
+index 457f8147c..8d2bad7f0 100644
+--- a/packages/client/src/groundGrass.ts
++++ b/packages/client/src/groundGrass.ts
+@@ -38,5 +38,9 @@ export function softOnLow(t: TerrainData): boolean {
+ 
+-/** How a tuft of the carpet stands against today's size, and a taller one. */
+-export const CARPET = { wide: 0.7, high: 0.6 } as const;
+-export const TALLER = { wide: 0.85, high: 0.95 } as const;
++/**
++ * How a tuft of the carpet stands on this lawn against its own size, and a taller one: a little finer. Smaller still
++ * (0.7 x 0.6 and 0.85 x 0.95, as it was) the same plants covered under half of what they cover full size, and the lawn
++ * looked bare; so they cover about four fifths.
++ */
++export const CARPET = { wide: 0.9, high: 0.87 } as const;
++export const TALLER = { wide: 0.95, high: 1 } as const;
+ 
+diff --git a/packages/client/test/groundGrass.test.ts b/packages/client/test/groundGrass.test.ts
+index b4023a87f..03b60d977 100644
+--- a/packages/client/test/groundGrass.test.ts
++++ b/packages/client/test/groundGrass.test.ts
+@@ -227,2 +227,15 @@ describe("the campus's lawn", () => {
+   });
++
++  it('has the same plants a little finer, not so small that the lawn looks bare', () => {
++    const t = ground('core.mown_lawn');
++    const [own, soft] = [plants(false, t), plants(true, t)];
++    expect(soft.length).toBe(own.length);
++    // What a plant covers from the side: its width times its height.
++    const face = (p: { at: readonly number[] }) => Math.hypot(p.at[0]!, p.at[1]!, p.at[2]!) * Math.hypot(p.at[4]!, p.at[5]!, p.at[6]!);
++    const share = (kind: string) => { const sum = (l: typeof own) => l.filter((p) => p.kind === kind).reduce((a, p) => a + face(p), 0); return sum(soft) / sum(own); };
++    for (const kind of ['grass', 'tall']) {
++      expect(share(kind)).toBeGreaterThan(0.75);
++      expect(share(kind)).toBeLessThan(0.97);
++    }
++  });
+ });
