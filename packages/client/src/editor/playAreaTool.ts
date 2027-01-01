@@ -61,8 +61,8 @@ const GRAB_M = 1;
 const BALL_PX = 13;
 /** The walls shown along the outline (m). */
 const WALL_SHOWN = 8;
-/** The shade goes on this far past the outline (m). */
-const SHADE_OUT = 400;
+/** The shade outside is whole this far past the outline (m), and gone at the end of it. */
+const SHADE_OUT = 160;
 const CLOSED_HEIGHTS = { from: 0, to: 4 };
 
 // One flat square per ring: the shader works out which side of the line a place is on, so a drag rebuilds nothing.
@@ -101,7 +101,7 @@ void main(void) {
   }
   float px = max(length(fwidth(vXZ)), 1e-4);
   float line = (1.0 - smoothstep(1.2, 2.2, near / px)) * look.w;
-  float shade = (look.y > 0.5) != inside ? look.z : 0.0;
+  float shade = (look.y > 0.5) != inside ? look.z * (1.0 - smoothstep(${SHADE_OUT / 2}.0, ${SHADE_OUT}.0, near)) : 0.0;
   vec3 c = mix(look.y > 0.5 ? vec3(0.03, 0.05, 0.08) : tint.rgb, bad > 0.5 ? vec3(1.0, 0.2, 0.15) : tint.rgb, line);
   float a = max(shade, line);
   if (a < 0.01) discard;
