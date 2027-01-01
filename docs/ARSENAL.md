@@ -543,7 +543,8 @@ content/guns.json; built by `tools/content/prepare-guns.mjs`), given first to th
 **Glass.** A model entry's `glass` (rules of `light` and `chroma`, like `glow`) moves the triangles whose texture
 there is window-coloured into their own clear, two-sided, see-through material (`glaze` in prepare-guns.mjs): the
 Riot Shield's window shows what is behind it from both sides. The deployed SWAT shield (`guns/riot_shield_deployed.glb`,
-the same glass) is what Reload plants as cover: docs/GUNPLAY_SPEC.md, "A planted shield" (2026-12-03).
+windows cut open with one pane each; `glassIn`, boxes that say where the glass is, not its colour) is what Reload plants as cover:
+docs/GUNPLAY_SPEC.md, "A planted shield".
 
 ## Weapon replacements of 2026-11-28 (batch 3)
 

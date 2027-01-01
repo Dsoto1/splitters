@@ -12,6 +12,7 @@ import { clearNodeTransform, compactPrimitive, flatten, prune, weld } from '@glt
 import { MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { fbxToDocument } from './fbx.mjs';
+import { longer } from './rows.mjs';
 
 await MeshoptSimplifier.ready;
 
@@ -126,7 +127,7 @@ const HIDDEN_WORK = 40000;
  * triangles whose centre is inside that box before anything else: a part of the model (a vehicle's cockpit) cut far
  * less than the whole, with maps of its own (prepare-guns.mjs `interior`). Returns { doc, sourceTriangles, triangles }.
  */
-export async function meshyDocument(fbxPath, { triangles, recolor = null, renormal = null, metallic = 0, roughness = 0.75, maxError = 0.02, surface = 'texture', textureSize = 1024, normalSize = 1024, dropHidden = false, sloppy = false, lod = null, crop = null, keepMetalRough = false, align = null } = {}) {
+export async function meshyDocument(fbxPath, { triangles, recolor = null, renormal = null, metallic = 0, roughness = 0.75, maxError = 0.02, surface = 'texture', textureSize = 1024, normalSize = 1024, dropHidden = false, sloppy = false, lod = null, crop = null, keepMetalRough = false, align = null, rows = null } = {}) {
   const glb = /\.glb$/i.test(fbxPath);
   const { doc, normalImage, metalRoughImage = null } = glb ? await glbDocument(fbxPath) : { ...(await fbxToDocument(fbxPath, { keepUv: true })), normalImage: existsSync(fbxPath.replace(/\.fbx$/i, '_normal.png')) ? readFileSync(fbxPath.replace(/\.fbx$/i, '_normal.png')) : null };
   const prims = doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives());
@@ -145,6 +146,15 @@ export async function meshyDocument(fbxPath, { triangles, recolor = null, renorm
     const a = pos.getArray().slice();
     for (let i = 0; i < a.length; i += 3) for (let k = 0; k < 3; k++) a[i + k] = a[i + k] * align.scale + (align.shift[k] ?? 0);
     pos.setArray(a);
+  }
+  // `rows`: made longer by repeating rows of its own pattern (rows.mjs).
+  if (rows) {
+    const get = (sem) => prim.getAttribute(sem).getArray();
+    const made = longer({ P: get('POSITION'), N: get('NORMAL'), UV: get('TEXCOORD_0'), idx: prim.getIndices().getArray() }, rows);
+    const fresh = (type, array) => doc.createAccessor().setType(type).setArray(array).setBuffer(doc.getRoot().listBuffers()[0]);
+    for (const sem of prim.listSemantics()) if (!['POSITION', 'NORMAL', 'TEXCOORD_0'].includes(sem)) prim.setAttribute(sem, null);
+    prim.setAttribute('POSITION', fresh('VEC3', made.P)).setAttribute('NORMAL', fresh('VEC3', made.N)).setAttribute('TEXCOORD_0', fresh('VEC2', made.UV)).setIndices(fresh('SCALAR', made.idx));
+    await doc.transform(weld());
   }
   if (crop) cropToBox(prim, crop);
   if (prim.getIndices().getCount() / 3 > WORK_TRIANGLES) {
