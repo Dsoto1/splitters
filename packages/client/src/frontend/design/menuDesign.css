@@ -77,39 +77,21 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 #menu .tt-design .d-titlerow { display: flex; justify-content: space-between; align-items: flex-start; height: calc(var(--u) * 104); }
 #menu .tt-design .d-title { margin-top: calc(var(--u) * 7.5); font: italic 900 min(calc(var(--u) * 73), 4.83vw) / 1 var(--d-cond); letter-spacing: 0.0078em; text-transform: uppercase; white-space: nowrap; } /* (vw: clear of the character card in a window under 970 px) */
 /* (As wide as the name of the one you play as, up to the title.) */
-#menu .tt-design .d-char { --d-cut: calc(var(--u) * 16); flex: none; display: flex; align-items: flex-start; position: relative; isolation: isolate; overflow: hidden; min-width: calc(var(--u) * 241.25); max-width: calc(var(--u) * 312); height: calc(var(--u) * 74); margin-top: calc(var(--u) * -7.5); text-align: left; }
-#menu .tt-design .d-char::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #324962, #142235); box-shadow: inset 0 0 0 1px rgb(54 69 92 / var(--d-line)); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--d-cut)), calc(100% - var(--d-cut)) 100%, 0 100%); }
-#menu .tt-design .d-char img { position: absolute; translate: 0 calc(var(--d-low) * 0.51); left: calc(var(--u) * 0.25); bottom: calc(var(--u) * 1.35); width: calc(var(--u) * 84); height: calc(var(--u) * 84); object-fit: cover; object-position: top; }
-#menu .tt-design .d-char span { flex: 1; min-width: 0; margin: calc(var(--u) * 15.2) calc(var(--u) * 42) 0 calc(var(--u) * 99.05); }
-#menu .tt-design .d-char small { display: block; margin-right: -4px; overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; font: 700 max(var(--d-min), calc(var(--u) * 15.6)) / 1 var(--d-cond); letter-spacing: 0.11em; text-transform: uppercase; color: var(--d-cyan); }
-#menu .tt-design .d-char b { display: block; margin-top: calc(var(--u) * 4); font: 700 calc(var(--u) * 24) / 1 var(--d-cond); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 1em; }
-#menu .tt-design .d-char svg { position: absolute; translate: calc(var(--d-low) * -0.84) calc(var(--d-low) * 0.81); right: calc(var(--u) * 17.1); top: calc(var(--u) * 27.6); width: calc(var(--u) * 18.3); height: calc(var(--u) * 17.3); color: var(--d-cyan); }
 
 /* ---- the map picked */
-#menu .tt-design .d-map { --d-top: calc(var(--u) * 2.35); --d-cut: calc(var(--u) * 16); position: relative; flex: none; height: calc(var(--u) * 235); overflow: hidden; background: #1a2436 center / cover; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--d-cut)), calc(100% - var(--d-cut)) 100%, 0 100%); }
+
 /* (The picture lies under the cyan line, not behind it; its corner is cut a pixel shorter, or it shows as a thread along the cut.) */
-#menu .tt-design .d-map > .d-shot { position: absolute; inset: var(--d-top) 0 0; width: 100%; height: calc(100% - var(--d-top)); object-fit: cover; border: 0; border-radius: 0; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--d-cut) - 1px), calc(100% - var(--d-cut) - 1px) 100%, 0 100%); }
-#menu .tt-design .d-map::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: calc(var(--d-top) + 1px); background: linear-gradient(180deg, var(--d-cyan) calc(var(--d-top) - 0.5px), transparent calc(var(--d-top) + 0.5px)); }
-#menu .tt-design .d-map::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4, 14, 27, 0.05) 24%, rgba(4, 14, 27, 0.97)); box-shadow: inset 0 0 calc(var(--u) * 100) rgba(4, 14, 27, 0.225); }
-#menu .tt-design .d-map > :not(.d-shot) { z-index: 1; }
 #menu .tt-design .d-tag { position: absolute; left: calc(var(--u) * 16); top: calc(var(--u) * 16.5); height: calc(var(--u) * 34); padding: calc(var(--u) * 1.95) calc(var(--u) * 10) 0 calc(var(--u) * 12.5); display: flex; align-items: center; gap: calc(var(--u) * 9); background: #11161f; font: 700 max(var(--d-min), calc(var(--u) * 18)) / 1 var(--d-cond); letter-spacing: 0.06em; text-transform: uppercase; }
 #menu .tt-design .d-tag svg { translate: calc(var(--d-low) * 0.42) calc(var(--d-low) * -0.15); margin: calc(var(--d-low) * 0.25) 0 0 calc(var(--u) * -0.5); width: calc(var(--u) * 12); height: calc(var(--u) * 14.8); stroke-width: 1.6; color: var(--d-cyan); }
 /* The name and the size stand in one line, two columns: the size takes what it needs (8V8, 48 PLAYERS), the name what is left. */
-#menu .tt-design .d-map { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
-#menu .tt-design .d-map h3 { grid-area: 1 / 1; margin: 0 calc(var(--u) * 16) calc(var(--u) * 50.8) calc(var(--u) * 25.5); font: italic 900 calc(var(--u) * 55) / 1 var(--d-cond); letter-spacing: 0.01em; text-transform: uppercase; white-space: nowrap; }
-#menu .tt-design .d-map .d-size { grid-area: 1 / 2; margin: 0 calc(var(--u) * 24.5) calc(var(--u) * 59.75) 0; font: italic 900 calc(var(--u) * 37.7) / 1 var(--d-cond); letter-spacing: 0.008em; text-transform: uppercase; white-space: nowrap; color: var(--d-cyan); }
-#menu .tt-design .d-map :is(.d-facts, .d-by) { position: absolute; bottom: calc(var(--u) * 21.3); font: 600 calc(var(--u) * 21.1) / 1 var(--d-body); letter-spacing: -0.01em; white-space: nowrap; }
 #menu .tt-design .d-facts { left: calc(var(--u) * 25.8); display: flex; gap: calc(var(--u) * 13.2); color: var(--d-quiet); }
-#menu .tt-design .d-map .d-by { right: calc(var(--u) * 25); letter-spacing: -0.002em; }
+
 /* Lettering over a picture has a soft shadow under it. */
-#menu .tt-design .d-map :is(h3, .d-size) { text-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 10) rgba(2, 8, 18, 0.9); }
 #menu .tt-design :is(.d-by, .d-card b) { text-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 8) rgba(2, 8, 18, 0.8); }
 /* A long name ends in dots inside its own box; what hangs over the line above and below stays whole. */
-#menu .tt-design .d-map h3, #menu .tt-design .d-by, #menu .tt-design .d-start span, #menu .tt-design .d-mode b, #menu .tt-design .d-name { overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
-#menu .tt-design .d-map h3 { padding-right: 0.08em; }
+#menu .tt-design .d-by, #menu .tt-design .d-start span, #menu .tt-design .d-name { overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
 #menu .tt-design .d-by { max-width: 40%; }
 #menu .tt-design .d-who { min-width: 0; } #menu .tt-design .d-who > :last-child { min-width: 0; } #menu .tt-design .d-who b { max-width: min(38vw, calc(var(--u) * 420)); overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
-#menu .tt-design .d-mode b { min-width: 0; padding-right: 0.08em; } #menu .tt-design .d-mode span { flex: none; }
 #menu .tt-design .d-start b { flex: none; } #menu .tt-design .d-start span i { margin: 0 calc(var(--u) * 15); font-style: normal; }
 
 /* ---- a section's heading: amber, a thin line, a count */
@@ -201,14 +183,8 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 /* ---- rows and controls (on the names today's code and tests know, the old menu's rules are answered here) */
 #menu .tt-design .setup-pane { display: block; }
 #menu .tt-design .setup-body h4::before { content: none; }
-#menu .tt-design .d-mode { display: flex; align-items: center; width: calc(100% + var(--d-hair) * 2); height: max(var(--d-hit), calc(var(--u) * 65 + var(--d-hair) * 2)); margin: calc(var(--d-hair) * -1); padding: calc(var(--d-low) * 2.2) calc(var(--u) * 24) 0; text-align: left; background: #1a2234; box-shadow: inset calc(var(--u) * 4) 0 0 var(--d-cyan), inset 0 0 0 1px rgb(60 75 95 / var(--d-line)); }
-#menu .tt-design .d-mode > svg { translate: calc(var(--d-low) * 0.22) calc(var(--d-low) * -0.19); margin: calc(var(--d-low) * -0.06) calc(var(--u) * -2.2) 0 calc(var(--d-low) * 0.35 - var(--u) * 2.2); flex: none; width: calc(var(--u) * 30.4); height: calc(var(--u) * 30.4); stroke-width: 2; color: var(--d-cyan); }
-#menu .tt-design .d-mode b { margin: calc(var(--u) * -3.9) 0 0 calc(var(--u) * 18.7); font: italic 900 calc(var(--u) * 34.7) / 1 var(--d-cond); letter-spacing: -0.01em; text-transform: uppercase; white-space: nowrap; }
-#menu .tt-design .d-mode span { margin: calc(var(--u) * -1.8) 0 0 auto; display: flex; align-items: center; gap: calc(var(--u) * 12.8); font: 700 max(var(--d-min), calc(var(--u) * 18)) / 1 var(--d-cond); letter-spacing: 0.055em; text-transform: uppercase; color: var(--d-cyan); }
-#menu .tt-design .d-mode span svg { position: relative; translate: calc(var(--d-low) * 0.17) calc(var(--d-low) * 1.2); left: calc(var(--d-low) * 0.3); top: calc(var(--d-low) * -0.08); width: calc(var(--u) * 14); height: calc(var(--u) * 13.2); margin: calc(var(--u) * 1.6) calc(var(--u) * -2) 0 calc(var(--d-low) * 0.75); stroke-width: 1.8; }
 #menu .tt-design .d-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(var(--u) * 22); margin-top: calc(var(--u) * 16.5 - var(--d-hair)); }
 #menu .tt-design .d-pair > .d-row:only-child { grid-column: 1 / -1; }
-#menu .tt-design .d-mode ~ .d-note:not(.d-say) { margin-top: calc(var(--u) * 15 - var(--d-hair)); }
 #menu .tt-design .d-row { display: flex; gap: calc(var(--u) * 12); align-items: center; justify-content: space-between; min-height: calc(var(--u) * 46.5); }
 #menu .tt-design .pane-match { --d-lift: calc(var(--u) * 3.8); } /* (how much higher than its middle a row's name stands) */
 #menu .tt-design .d-row > .d-label { padding-bottom: calc(var(--d-lift, var(--u) * 2.4) - var(--d-low) * 1.62); font: 600 calc(var(--u) * 23.5) / 1 var(--d-body); letter-spacing: -0.01em; white-space: nowrap; }
@@ -485,14 +461,12 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 /* The modes this map plays, under the one picked. */
 /* Deathmatch and Elimination: how they are played, at the right end of the mode's own line (beside it, not over it: a controller's ring goes across). */
 #menu .tt-design .d-moded { display: flex; align-items: center; gap: calc(var(--u) * 10); }
-#menu .tt-design .d-moded .d-mode { flex: 1 1 0; width: auto; min-width: 0; }
 #menu .tt-design .d-moded .d-form { flex: none; display: flex; gap: 0; margin: 0; }
 #menu .tt-design .d-form .d-chip { flex: none; min-width: 0; height: max(var(--d-hit), calc(var(--u) * 46)); padding: 0 calc(var(--u) * 14); white-space: nowrap; }
 #menu .tt-design .d-moded .d-form .d-chip:not(.locked) svg { display: none; }
 /* (A phone held upright has no room for them there: a line of their own under it, half each.) */
 @media (max-width: 679.98px) {
   #menu .tt-design .d-moded { display: block; }
-  #menu .tt-design .d-moded .d-mode { width: 100%; }
   #menu .tt-design .d-moded .d-form { gap: 5px; margin-top: 6px; }
   #menu .tt-design .d-moded .d-form .d-chip { flex: 1 1 0; }
 }
@@ -552,18 +526,7 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
   #menu .tt-design .d-kicker::before { width: 20px; height: 10.6px; margin-top: -2px; }
   #menu .tt-design .d-titlerow { height: 51.5px; position: relative; }
   #menu .tt-design .d-title { margin-top: 6px; font-size: 34.2px; letter-spacing: 0; }
-  #menu .tt-design .d-char { --d-cut: 14px; position: absolute; right: 0; top: -11.6px; margin: 0; min-width: 104.4px; max-width: calc(100% - 180px); height: 47px; }
-  #menu .tt-design .d-char img { left: 0.4px; top: 0.5px; width: 43px; height: 43px; }
-  #menu .tt-design .d-char span { margin: 8.5px 4px 0 48.7px; }
-  #menu .tt-design .d-char small { font-size: 12px; letter-spacing: 0; }
-  #menu .tt-design .d-char b { margin-top: 1.4px; font-size: 13.6px; letter-spacing: 0.02em; }
-  #menu .tt-design .d-char svg { display: none; }
-  #menu .tt-design .d-map { --d-top: 3px; --d-cut: 14px; height: 148px; }
-  #menu .tt-design .d-map h3 { margin: 0 10px 35px 12px; }
-  #menu .tt-design .d-map .d-size { margin: 0 11.6px 36px 0; }
-  #menu .tt-design .d-map .d-facts { bottom: 13px; font-size: 15.2px; }
   #menu .tt-design .d-facts { left: 12px; gap: 9.2px; }
-  #menu .tt-design .d-map .d-by { right: 12px; bottom: 13px; font-size: 15.5px; letter-spacing: -0.013em; }
   #menu .tt-design .d-sec::after { margin-bottom: 2px; }
   #menu .tt-design .s-maps { margin-top: 13.5px; }
   /* (Three rows of maps: the others scroll in their place, and at the list's end the page scrolls on.) */
@@ -572,19 +535,12 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
   #menu .tt-design .d-card b { left: 7px; right: 4px; bottom: 7.2px; font-size: 12.8px; letter-spacing: 0.018em; }
   #menu .tt-design .d-panel { --d-cut: 14px; margin: 17px 0 0; }
   /* (The next map is on its way and one line stands there: the page stays as long as it was, More's panel included.) */
-  #menu .tt-design .d-panel.d-wait { min-height: var(--d-was); margin-bottom: var(--d-besides); }
   /* (What the picture leaves out, in a panel of its own under the setup: one line until it is opened.) */
-  #menu .tt-design .d-under { margin-top: 12px; padding: 0 11px; }
-  #menu .tt-design .d-under > .d-fold { margin: 0; }
-  #menu .tt-design .d-under > .d-fold[open] { padding-bottom: 14px; }
   #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   #menu .tt-design .d-tabs { height: 45px; } #menu .tt-design .d-tab.on::after { height: 3px; }
   #menu .tt-design .d-tab { font-size: 12.9px; letter-spacing: 0.033em; padding-bottom: 2.5px; }
   #menu .tt-design .d-body { overflow: visible; padding: 9px 11px 0; }
   #menu .tt-design .d-foot { margin: 0 11px 13px; padding-top: 7.9px; }
-  #menu .tt-design .d-mode { height: 47px; padding: 0 11px 0 13.5px; }
-  #menu .tt-design .d-mode b { margin: -0.8px 0 0 7.1px; font-size: 18.4px; }
-  #menu .tt-design .d-mode span { margin-top: -0.4px; gap: 7px; font-size: 12px; letter-spacing: 0.015em; }
   #menu .tt-design .d-pair { gap: 8px; margin-top: 15.75px; }
   #menu .tt-design .d-pair .d-row { display: block; min-height: 0; }
   #menu .tt-design .d-pair .d-label { display: block; padding: 0 0 6.2px; }
@@ -630,16 +586,8 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 
 /* ---- Narrower than the smallest phone (a phone set to show everything larger): what has no room side by side stands one above the other. */
 @media (max-width: 319.98px) {
-  #menu .tt-design .d-char { min-width: 0; max-width: none; width: 66px; }
-  #menu .tt-design .d-char img { display: none; }
-  #menu .tt-design .d-char span { margin-left: 8px; }
-  #menu .tt-design .d-map { height: 166px; }
-  #menu .tt-design .d-map h3 { margin-bottom: 53px; } #menu .tt-design .d-map .d-size { margin-bottom: 54px; }
-  #menu .tt-design .d-map .d-facts { bottom: 31px; }
-  #menu .tt-design .d-map .d-by { left: 12px; right: auto; max-width: calc(100% - 24px); }
   #menu .tt-design .d-pair { grid-template-columns: minmax(0, 1fr); row-gap: 19px; }
   html.touch #menu .tt-design .d-pair [role='note'][data-tip]::after { top: -19px; }
-  #menu .tt-design .d-mode b { font-size: 16px; }
 }
 
 /* What the pictures don't show: touch screens wider than a phone held upright, narrow windows, a phone on its side. */
@@ -664,7 +612,6 @@ html.touch #menu .tt-design input { -webkit-user-select: text; user-select: text
 html.touch #menu .tt-design .d-chip { min-width: 44px; }
 html.touch #menu .tt-design .d-keys { display: none; }
 html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
-@media (min-width: 900px) and (max-width: 1229.98px) { html.touch #menu .tt-design .d-char small { letter-spacing: 0.04em; } } /* (12 px here: clear of the arrow) */
 
 /* ---- A narrow panel (a phone, two narrow columns): the colour's wheel is smaller, and its steppers go under it when there is no room beside it. */
 @media (max-width: 899.98px) {
@@ -683,18 +630,9 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   /* Title and character card, the map's facts and its creator: side by side in half the room. */
   #menu .tt-design .d-titlerow { height: 62px; }
   #menu .tt-design .d-title { font-size: min(34px, 4.5vw); }
-  #menu .tt-design .d-char { min-width: 113px; max-width: calc(100% - min(172px, 22.9vw)); height: 47px; margin-top: -8px; }
-  #menu .tt-design .d-char img { left: 2px; top: 0.5px; width: 43px; height: 43px; }
-  #menu .tt-design .d-char span { margin: 8.5px 4px 0 50px; }
-  #menu .tt-design .d-char small { font-size: 12px; letter-spacing: 0; }
-  #menu .tt-design .d-char b { margin-top: 1.4px; font-size: 13.6px; }
-  #menu .tt-design .d-char svg { display: none; }
   #menu .tt-design .d-facts { gap: 4px; }
   /* (The name as large as on a phone, so that a long one keeps more than its first word beside 16 PLAYERS.) */
-  #menu .tt-design .d-map h3 { font-size: 28.2px; letter-spacing: -0.012em; } #menu .tt-design .d-map .d-size { font-size: 20px; }
-  #menu .tt-design .d-map :is(.d-facts, .d-by) { font-size: 12.2px; }
   #menu .tt-design .d-card b { left: 7px; right: 3px; font-size: 12.2px; }
-  #menu .tt-design .d-mode b { font-size: 19px; } #menu .tt-design .d-mode span { white-space: nowrap; }
   #menu .tt-design .d-chip { padding: 0 9px; } #menu .tt-design .d-chips { gap: 4px; }
 }
 
@@ -712,19 +650,7 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   #menu .tt-design .d-kicker::before { width: 20px; height: 11px; margin-top: 0; }
   #menu .tt-design .d-titlerow { height: 46px; position: relative; }
   #menu .tt-design .d-title { margin-top: 5px; font-size: 30px; }
-  #menu .tt-design .d-char { --d-cut: 14px; position: absolute; right: 0; top: -14px; margin: 0; min-width: 113px; max-width: 170px; height: 47px; }
-  #menu .tt-design .d-char img { left: 2px; top: 0.5px; width: 43px; height: 43px; }
-  #menu .tt-design .d-char span { margin: 8.5px 4px 0 50px; }
-  #menu .tt-design .d-char small { font-size: 12px; letter-spacing: 0; }
-  #menu .tt-design .d-char b { margin-top: 1.4px; font-size: 13.6px; letter-spacing: 0.02em; }
-  #menu .tt-design .d-char svg { display: none; }
-  #menu .tt-design .d-map { --d-top: 3px; --d-cut: 14px; container: d-map / inline-size; height: 132px; }
-  #menu .tt-design .d-map h3 { margin: 0 10px 33px 12px; }
-  #menu .tt-design .d-map .d-size { margin: 0 12px 34px 0; }
-  #menu .tt-design .d-map :is(.d-facts, .d-by) { bottom: 12px; font-size: 14px; }
   #menu .tt-design .d-facts { left: 12px; gap: 7px; }
-  #menu .tt-design .d-map .d-by { right: 12px; bottom: 12px; }
-  @container d-map (max-width: 330px) { #menu .tt-design .d-map :is(.d-facts, .d-by) { font-size: 13px; } #menu .tt-design .d-facts { gap: 5px; } } /* (both still on one line) */
   #menu .tt-design .s-maps { margin-top: 13px; }
   #menu .tt-design .d-grid { margin-top: 8px; gap: 5.5px 5px; overflow: visible; }
   #menu .tt-design .d-card { --d-last: 1px; height: 56px; }
@@ -733,9 +659,6 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   #menu .tt-design .d-tabs { height: 45px; }
   #menu .tt-design .d-tab { font-size: 13px; letter-spacing: 0.05em; }
   #menu .tt-design .d-body { padding: 9px 12px 8px; }
-  #menu .tt-design .d-mode { height: 45px; padding: 0 12px 0 15px; }
-  #menu .tt-design .d-mode b { margin: 1px 0 0 9px; font-size: 19px; }
-  #menu .tt-design .d-mode span { margin-top: 1px; gap: 6px; font-size: 12px; letter-spacing: 0.03em; }
   #menu .tt-design .d-pair { margin-top: 11px; }
   #menu .tt-design .d-row { min-height: 45px; }
   #menu .tt-design :is(.d-step, .pane-rules .d-step) { height: 45px; } #menu .tt-design .d-step { width: 132px; font-size: 15.4px; }
@@ -837,7 +760,7 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   #menu .tt-design .d-pair .d-row { display: block; min-height: 0; }
   #menu .tt-design .d-pair .d-label { display: block; padding: 0 0 7px; }
   /* (A name says more when pressed: it and what stands right above it both keep 40 px.) */
-  html.touch #menu .tt-design :is(.d-mode, .d-pair) + .d-pair { margin-top: 17px; }
+  html.touch #menu .tt-design .d-pair + .d-pair { margin-top: 17px; }
   html.touch #menu .tt-design .d-pair [role='note'][data-tip]::after { top: -20.5px; }
   #menu .tt-design .d-pair .d-step { width: 100%; }
 }
@@ -894,9 +817,6 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   #menu .tt-design .d-tag { left: 7px; top: 9px; height: 21px; padding: 0 8px; gap: 7px; font-size: 12px; letter-spacing: 0.02em; }
   #menu .tt-design .d-tag svg { width: 7.7px; height: 9.5px; margin: 0 0.65px; }
   #menu .tt-design .d-kicker { top: 0; line-height: 1; letter-spacing: 0.108em; }
-  #menu .tt-design .d-map h3 { font-size: 28.2px; letter-spacing: -0.012em; }
-  #menu .tt-design .d-map > .d-shot { object-position: 50% calc(50% + 0.5px); }
-  #menu .tt-design .d-map .d-size { font-size: 22.75px; letter-spacing: 0.011em; }
   #menu .tt-design .d-row > .d-label { font-size: 15.25px; }
   #menu .tt-design .d-sec { gap: 7px; font-size: 13.2px; letter-spacing: 0.102em; }
   #menu .tt-design .d-sec small { position: relative; top: -1.5px; margin-right: 0; font-size: 12px; letter-spacing: 0.08em; }
@@ -905,16 +825,10 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   #menu .tt-design .d-card.on::after { width: 22.6px; height: 16px; clip-path: polygon(0 0, 100% 0, 100% 100%, 44% 100%); }
   #menu .tt-design .d-card.on > i { right: 6.8px; top: 4.9px; width: 8.5px; height: 4px; }
   #menu .tt-design .d-card.on .d-signs { right: 22px; }
-  #menu .tt-design .d-mode { box-shadow: inset 4px 0 0 var(--d-cyan), inset 0 0 0 1px rgb(60 75 95 / var(--d-line)); }
-  #menu .tt-design .d-mode > svg { translate: -0.5px -0.3px; width: 17.5px; height: 17.5px; margin: -0.6px -0.25px 0 -1.25px; }
-  #menu .tt-design .d-mode span svg { left: -0.5px; top: 1.5px; width: 9px; height: 8.4px; }
 }
-
-@media (max-width: 899.98px), (max-height: 559.98px) { #menu .tt-design .d-facts .d-skill { display: none; } } /* (what the map is best with, and its most, beside who made it) */
 
 /* ---- The narrowest phones (320 px): facts and creator still on one line, the cards' names whole. */
 @media (max-width: 374.98px) { #menu .tt-design .d-facts { gap: 5px; } }
 @media (max-width: 359.98px) {
-  #menu .tt-design .d-map :is(.d-facts, .d-by) { font-size: 12.4px; }
   #menu .tt-design .d-card b { font-size: 12px; letter-spacing: 0.02em; }
 }
