@@ -1,5 +1,5 @@
 // GROUND-GRASS: St. Jasper's lawns in a match (`?perfoff=groundgrass`: as before); nothing on any other map.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
@@ -7,7 +7,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { groundIndex, layPathsIntoTerrain, loadMap, newMapDocument, newTerrain, type MapDocument, type TerrainData } from '@tiletrigger/shared';
 
 import * as grass from '../src/groundGrass.ts';
-import { overEdge, place } from '../src/foliage.ts';
+import { FoliageVisuals, overEdge, place } from '../src/foliage.ts';
 import { MapStyler } from '../src/mapMeshes.ts';
 import { mergeGeometry, planLayers } from '../src/levelMerge.ts';
 import { buildPathMeshes, mergePathMeshes } from '../src/pathMeshes.ts';
@@ -22,7 +22,7 @@ function worn(theme: string): TerrainData {
 const trail = { id: 't', points: [[-25, 0, -8], [25, 0, 9]] as [number, number, number][], closed: false, uses: ['road' as const], width: 1.4, style: 'dirt' as const, lay: false };
 const doc = (t: TerrainData, by = trail): MapDocument => ({ ...newMapDocument('Lawn'), terrain: t, paths: [by] });
 
-const plants = (soft: boolean, t: TerrainData) => [...place(t, [], 'seed', [], undefined, undefined, [], soft)].flatMap(([key, by]) => [...by].flatMap(([model, list]) => Array.from({ length: list.length / 16 }, (_, i) => ({ kind: key.split(':')[0]!, model, at: list.slice(i * 16, i * 16 + 16) }))));
+const plants = (soft: boolean, t: TerrainData) => [...place(t, [], 'seed', [], undefined, undefined, [], soft && grass.TUFTS)].flatMap(([key, by]) => [...by].flatMap(([model, list]) => Array.from({ length: list.length / 16 }, (_, i) => ({ kind: key.split(':')[0]!, model, at: list.slice(i * 16, i * 16 + 16) }))));
 const drawn = (soft: boolean, t: TerrainData, by = trail) => {
   const scene = new Scene(new NullEngine());
   const styler = new MapStyler(scene);
@@ -71,7 +71,7 @@ describe("the campus's lawn", () => {
 
   it('its tufts go on past the edge of the ground, thinning out evenly, and not one more', () => {
     const t = ground('ground.lawn');
-    const grown = place(t, [], 'seed', [], undefined, undefined, [], true);
+    const grown = place(t, [], 'seed', [], undefined, undefined, [], grass.TUFTS);
     const list = (m: ReadonlyMap<string, ReadonlyMap<string, readonly number[]>>) => [...m].flatMap(([key, by]) => [...by].flatMap(([model, l]) => Array.from({ length: l.length / 16 }, (_, i) => ({ key, model, x: l[i * 16 + 12]!, y: l[i * 16 + 13]!, z: l[i * 16 + 14]! }))));
     const [x0, x1] = [t.origin[0], t.origin[0] + (t.cols - 1) * t.spacing];
     const [z0, z1] = [t.origin[1], t.origin[1] + (t.rows - 1) * t.spacing];
@@ -85,18 +85,25 @@ describe("the campus's lawn", () => {
     for (const p of past) expect(p.y).toBeCloseTo(1.97, 5);
     // Each stands in the 32 m square it is drawn with.
     for (const p of after) expect(p.key.split(':').slice(1).map(Number)).toEqual([Math.floor(p.x / 32), Math.floor(p.z / 32)]);
-    // As many two metres either side of the edge, give or take; fewer and fewer outwards.
-    const band = (a: number, b: number) => after.filter((p) => out(p) >= a && out(p) < b).length;
-    expect(band(0, 2) / band(-2, 0)).toBeGreaterThan(0.6);
-    expect(band(0, 2) / band(-2, 0)).toBeLessThan(1.3);
-    expect(band(0, 3)).toBeGreaterThan(band(3, 6));
-    expect(band(3, 6)).toBeGreaterThan(band(6, 12) / 2);
-    expect(band(9, 12)).toBeLessThan(band(0, 3) / 4);
+    // The lawn is as full up to its edge as anywhere: what stands outside was taken evenly from the whole of it.
+    const band = (l: typeof after, a: number, b: number) => l.filter((p) => out(p) >= a && out(p) < b).length;
+    const kept = (after.length - past.length) / before.length;
+    for (const [a, b] of [[-3, 0], [-6, -3], [-12, -6], [-200, -12]] as const) expect(Math.abs(band(after, a, b) / band(before, a, b) / kept - 1)).toBeLessThan(0.1);
+    // It goes on as dense just past it; fewer and fewer outwards.
+    expect(band(after, 0, 1) / band(after, -1, 0)).toBeGreaterThan(0.6);
+    expect(band(after, 0, 1) / band(after, -1, 0)).toBeLessThan(1.3);
+    expect(band(after, 0, 3)).toBeGreaterThan(band(after, 3, 6));
+    expect(band(after, 3, 6)).toBeGreaterThan(band(after, 6, 12) / 2);
+    expect(band(after, 9, 12)).toBeLessThan(band(after, 0, 3) / 4);
+    // The same plants every time, and as many of each model.
+    expect([...overEdge(grown, t, () => 2)]).toEqual([...overEdge(grown, t, () => 2)]);
+    const models = (l: typeof after) => [...l.reduce((m, p) => m.set(p.model, (m.get(p.model) ?? 0) + 1), new Map<string, number>())].sort();
+    expect(models(after)).toEqual(models(before));
   });
 
   it('none stands where there is no land past the edge, or a steep one', () => {
     const t = ground('ground.lawn');
-    const grown = place(t, [], 'seed', [], undefined, undefined, [], true);
+    const grown = place(t, [], 'seed', [], undefined, undefined, [], grass.TUFTS);
     for (const land of [() => null, (x: number) => x * 2]) expect([...overEdge(grown, t, land)]).toEqual([...grown]);
   });
 
@@ -224,5 +231,46 @@ describe("the campus's lawn", () => {
     expect(merged[0]!.metadata).toMatchObject({ castsNoShadow: true });
     expect(merged[0]!.hasVertexAlpha).toBe(true);
     expect(merged[0]!.alphaIndex).toBe(-1);
+  });
+
+  it('has the same plants a little finer, not so small that the lawn looks bare', () => {
+    const t = ground('core.mown_lawn');
+    const [own, soft] = [plants(false, t), plants(true, t)];
+    expect(soft.length).toBe(own.length);
+    // What a plant covers from the side: its width times its height.
+    const face = (p: { at: readonly number[] }) => Math.hypot(p.at[0]!, p.at[1]!, p.at[2]!) * Math.hypot(p.at[4]!, p.at[5]!, p.at[6]!);
+    const share = (kind: string) => { const sum = (l: typeof own) => l.filter((p) => p.kind === kind).reduce((a, p) => a + face(p), 0); return sum(soft) / sum(own); };
+    for (const kind of ['grass', 'tall']) {
+      expect(share(kind)).toBeGreaterThan(0.75);
+      expect(share(kind)).toBeLessThan(0.97);
+    }
+  });
+
+  it('Low keeps its smaller tufts and its edge, by the preset the match started with', async () => {
+    const t = ground('core.mown_lawn');
+    const stored: Record<string, string> = { 'tiletrigger.graphics': 'low' };
+    vi.stubGlobal('localStorage', { getItem: (k: string) => stored[k] ?? null, setItem: (k: string, v: string) => void (stored[k] = v), removeItem: (k: string) => void delete stored[k] });
+    const engine = new NullEngine();
+    try {
+      const shown = (f: FoliageVisuals) => [...(f as unknown as { chunkByKey: Map<string, { src: ReadonlyMap<string, number[]> }> }).chunkByKey].map(([key, c]) => [key, [...c.src]]);
+      const grow = async (f: FoliageVisuals) => { f.softLawn = true; f.land = () => 0; await f.grow(t, [], 'seed'); return shown(f); };
+      const make = () => new FoliageVisuals(new Scene(engine), {} as never);
+      const plain = (sizes: grass.TuftSizes) => [...place(t, [], 'seed', [], undefined, undefined, [], sizes)];
+      const low = make();
+      const first = await grow(low);
+      expect(first).toEqual(plain(grass.TUFTS_LOW).map(([key, by]) => [key, [...by]]));
+      // Changed in the middle of a match: this one goes on as it began, the next one takes it, and back again.
+      stored['tiletrigger.graphics'] = 'medium';
+      expect(await grow(low)).toEqual(first);
+      const medium = make();
+      const second = await grow(medium);
+      expect(second).toEqual([...overEdge(new Map(plain(grass.TUFTS)), t, () => 0)].map(([key, by]) => [key, [...by]]));
+      stored['tiletrigger.graphics'] = 'low';
+      expect(await grow(medium)).toEqual(second);
+      expect(await grow(make())).toEqual(first);
+    } finally {
+      vi.unstubAllGlobals();
+      engine.dispose();
+    }
   });
 });

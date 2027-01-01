@@ -14,7 +14,7 @@ import type { ModelLibrary } from './content/models.ts';
 import { loadGraphicsQuality } from './game/graphicsSettings.ts';
 import { envMaterialsFor, ENV_FADE_KIND, FADE, fadeKeep } from './environment/envMaterials.ts';
 import { perfOn } from './game/perfSwitches.ts';
-import { CARPET, TALLER, pastEdge } from './groundGrass.ts';
+import { TUFTS, TUFTS_LOW, pastEdge, takenBefore, type TuftSizes } from './groundGrass.ts';
 import { loadEnvModel, partMesh } from './environment/envModels.ts';
 
 /** The generated grass clump, one in six the dry variant. */
@@ -153,6 +153,8 @@ export class FoliageVisuals {
   /** What the last growth was placed from (the next places only the chunks that changed). */
   private placed: Placing | null = null;
   private readonly detail = DETAIL[loadGraphicsQuality()] ?? DETAIL.high!;
+  /** On Low the campus's tufts keep their smaller size and end with the ground. (As `detail`: the preset the match started with.) */
+  private readonly low = loadGraphicsQuality() === 'low';
   /** The most triangles a model's plants have in all to be drawn whole, not by sectors (lightSquares.ts). */
   private readonly light = lightLimit(loadGraphicsQuality());
   /** Each plant fades out at its range (envMaterials.ts EnvFadePlugin) instead of chunks thinning in steps. */
@@ -198,9 +200,9 @@ export class FoliageVisuals {
     const prev = this.placed;
     const changed = prev ? changedPlants(prev, t, boxes, seed, water, paths) : null;
     const marks = new Map<number, number>();
-    const grown = place(t, boxes, seed, water, changed && prev ? { dirty: changed.chunks, cells: changed.cells, prev: prev.out, marks: prev.marks } : undefined, marks, paths, this.softLawn);
+    const grown = place(t, boxes, seed, water, changed && prev ? { dirty: changed.chunks, cells: changed.cells, prev: prev.out, marks: prev.marks } : undefined, marks, paths, this.softLawn && (this.low ? TUFTS_LOW : TUFTS));
     this.placed = { t, boxes, seed, water: waterKey(water), paths: pathsKey(paths), cuts: terrainCuts(t), out: grown, marks };
-    const placements = this.softLawn && this.land ? overEdge(grown, t, this.land) : grown;
+    const placements = this.softLawn && this.land && !this.low ? overEdge(grown, t, this.land) : grown;
     const models = [...new Set([...placements.values()].flatMap((byModel) => [...byModel.keys()]))];
     const geometry = new Map<string, Mesh[]>();
     await Promise.all(models.map(async (model) => geometry.set(model, await this.bakeOnce(model))));
@@ -522,7 +524,7 @@ export function place(
   reuse?: { dirty: ReadonlySet<string>; prev: ReadonlyMap<string, ReadonlyMap<string, number[]>>; marks?: ReadonlyMap<number, number>; cells?: Uint8Array },
   marksOut?: Map<number, number>,
   paths: readonly MapPath[] = [],
-  lawn = false,
+  lawn: TuftSizes | false = false,
 ): Map<string, Map<string, number[]>> {
   const out = new Map<string, Map<string, number[]>>();
   const random = stream(seed);
@@ -659,7 +661,7 @@ export function place(
         const dy = Math.abs((terrainHeightAt(t, x + 0.5, z) ?? y) - y) + Math.abs((terrainHeightAt(t, x, z + 0.5) ?? y) - y);
         if (dy > 0.7) continue;
         Quaternion.RotationYawPitchRollToRef(yaw, 0, 0, q);
-        const as = lawn && grassy ? (kind === 'grass' ? CARPET : TALLER) : null;
+        const as = lawn && grassy ? lawn[kind] : null;
         if (as) s.set(size * as.wide, size * as.high, size * as.wide);
         else s.setAll(size);
         p.set(x, y - 0.03, z);
@@ -687,10 +689,39 @@ export function place(
 const OVER_EDGE: ReadonlySet<string> = new Set<Kind>(['grass', 'tall', 'flower']);
 
 /**
- * The lawn's plants with their edge undone (groundGrass.ts `pastEdge`), on the land past it (`land`: its height, null where there
- * is none to stand on). As many as there were: one that would find no ground, or a steep slope, stays where it is.
+ * The lawn's plants with their edge undone: tufts go on past it (groundGrass.ts `pastEdge`), on the land there (`land`:
+ * its height, null where there is none), never on a steep one, and as many of the same model are taken evenly from the
+ * whole lawn. So no more plants than before, and the lawn is as full up to its edge as anywhere.
  */
 export function overEdge(placed: ReadonlyMap<string, ReadonlyMap<string, readonly number[]>>, t: TerrainData, land: (x: number, z: number) => number | null): Map<string, Map<string, number[]>> {
+  const past: { kind: string; model: string; list: readonly number[]; i: number; at: readonly [number, number, number] }[] = [];
+  const need = new Map<string, number>();
+  const eligible = new Map<string, number[]>();
+  for (const [key, byModel] of placed) {
+    const kind = key.slice(0, key.indexOf(':'));
+    if (!OVER_EDGE.has(kind)) continue;
+    for (const [model, list] of byModel) {
+      const which = `${kind}|${model}`;
+      let order = eligible.get(which);
+      if (!order) eligible.set(which, (order = []));
+      for (let i = 0; i < list.length; i += 16) {
+        const [x, z] = [list[i + 12]!, list[i + 14]!];
+        order.push(takenBefore(x, z));
+        for (const [px, pz] of pastEdge(t, x, z)) {
+          const y = land(px, pz);
+          if (y === null || Math.abs((land(px + 0.5, pz) ?? y) - y) + Math.abs((land(px, pz + 0.5) ?? y) - y) > 0.7) continue;
+          past.push({ kind, model, list, i, at: [px, y - 0.03, pz] });
+          need.set(which, (need.get(which) ?? 0) + 1);
+        }
+      }
+    }
+  }
+  // The plants taken: those first in the draw, as many as stand outside.
+  const gone = new Map<string, number>();
+  for (const [which, n] of need) {
+    const order = eligible.get(which)!.sort((a, b) => a - b);
+    gone.set(which, order[Math.min(n, order.length) - 1]!);
+  }
   const out = new Map<string, Map<string, number[]>>();
   const put = (key: string, model: string, list: readonly number[], from: number, to?: readonly [number, number, number]): void => {
     let byModel = out.get(key);
@@ -701,14 +732,12 @@ export function overEdge(placed: ReadonlyMap<string, ReadonlyMap<string, readonl
   };
   for (const [key, byModel] of placed) {
     const kind = key.slice(0, key.indexOf(':'));
-    for (const [model, list] of byModel)
-      for (let i = 0; i < list.length; i += 16) {
-        const to = OVER_EDGE.has(kind) ? pastEdge(t, list[i + 12]!, list[i + 14]!) : null;
-        const y = to && land(to[0], to[1]);
-        if (!to || y === null || Math.abs((land(to[0] + 0.5, to[1]) ?? y) - y) + Math.abs((land(to[0], to[1] + 0.5) ?? y) - y) > 0.7) put(key, model, list, i);
-        else put(`${kind}:${Math.floor(to[0] / CHUNK)}:${Math.floor(to[1] / CHUNK)}`, model, list, i, [to[0], y - 0.03, to[1]]);
-      }
+    for (const [model, list] of byModel) {
+      const last = gone.get(`${kind}|${model}`) ?? -1;
+      for (let i = 0; i < list.length; i += 16) if (!(takenBefore(list[i + 12]!, list[i + 14]!) <= last)) put(key, model, list, i);
+    }
   }
+  for (const p of past) put(`${p.kind}:${Math.floor(p.at[0] / CHUNK)}:${Math.floor(p.at[2] / CHUNK)}`, p.model, p.list, p.i, p.at);
   return out;
 }
 

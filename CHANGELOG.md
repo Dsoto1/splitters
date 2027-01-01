@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- The campus lawns look full again on Medium and High: the tufts of grass are nearly their old size, and they thin out past the edge of the map towards the trees instead of ending in a line.
 - Controller: a menu page you open has its main button in focus at once (Start match, Start mission, Host for friends), so one press of A does it.
 - St. Jasper's: laid stones lead to the student hall's west door, a small house's back door and the red hall's street door, and the dirt track behind the student hall ends at the walk.
 - St. Jasper's: the graves by the red hall have their iron fence all the way round with a way in from the walk, the tennis court has benches and stones to its gate, and the sand court a low timber edge and a bench in the shade.
