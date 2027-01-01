@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: each edit on a large map takes about a fifth less time.
+- The Riot Shield you plant as cover keeps its true shape: no more stretched frame, bolts and light lines, and clear windows in place of milky ones. Its cover is the same size.
 - If your browser loses the graphics for a moment while a match loads, everything comes back: trees, roofs, your gun and distant players could stay missing until the match ended.
 - Blowing a hole in a wall makes the picture hang for a shorter moment on Medium and High.
 - Controller: a menu page you open has its main button in focus at once (Start match, Start mission, Host for friends), so one press of A does it.
@@ -360,6 +362,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: 22 more pieces of our own: a burial enclosure, a pillar with a cross, two dish aerials, a transmitter, a slot vent, a broad road barrier, a cannon, a pile of logs, a hay cart, a water wheel, two round-lidded chests, a raft, a wide steel stair, floor spikes, a sprung pad, a bear trap and four floor marks. The plank heap, the fire bowl and the hanging banner are fuller.
 - Hosted matches: when the host's browser closes or crashes without a goodbye, the match goes on with the next player as host after about 20 to 30 seconds. Before, it always ended.
 - The Annex: players could jump over the red doors beside the pump room and get out of the building, on both sides. The gaps are walled up.
+- The Annex: its corners, stairs and hangar supports are finished properly, and standing on the control room's blue panels no longer sends you back.
 
 ## 0.13.0 (2026-12-28)
 **In short:**
