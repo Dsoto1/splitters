@@ -155,8 +155,9 @@ export class LevelArrayPlugin extends MaterialPluginBase {
       '!vec3 emissiveColor=vEmissiveColor;': `vec3 emissiveColor=vEmissiveColor+diffuseColor*${lawn ? 'max(vLevelB.w,0.0)' : 'vLevelB.w'};`,
       // Specular colour and power.
       '!float glossiness=vSpecularColor\\.a;vec3 specularColor=vSpecularColor\\.rgb;': 'float glossiness=vLevelB.z;vec3 specularColor=vec3(vLevelB.y);',
-      // Joints are darker in any light, after the light is cut off at one.
-      ...(this.hollow && { '!vec3 finalSpecular=specularBase\\*specularColor;': 'finalDiffuse*=levelHollow;vec3 finalSpecular=specularBase*specularColor;' }),
+      // Joints are darker in any light, after the light is cut off at one. (Named with the trial off too, as it stands: Babylon asks
+      // which lines a plugin changes before its constructor has set these fields, and may never ask again.)
+      '!finalDiffuse\\*baseAmbientColor': this.hollow ? 'finalDiffuse*levelHollow*baseAmbientColor' : 'finalDiffuse*baseAmbientColor',
     };
   }
 }
