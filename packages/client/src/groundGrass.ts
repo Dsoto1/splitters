@@ -82,6 +82,26 @@ export function lawnColour(t: TerrainData, x: number, z: number, out: { [i: numb
   out[at + 2] = 1 + light - dry * 0.4;
 }
 
+/** How far the lawn's tufts go on past the ground's edge, and how far in they thin out for it (m), by a line that wanders between the two. */
+const PAST: readonly [number, number] = [8, 12];
+/**
+ * Where the lawn's tuft at (x, z) stands once its edge is no straight line (`?perfoff=grasspast`: where it was): some of those near
+ * the ground's edge, half of them at the edge itself and none from 8 to 12 m in, go over to the same distance outside. So they are as
+ * dense on both sides of the edge, thin out evenly across it, and there is not one more. Null: it stays.
+ */
+export function pastEdge(t: TerrainData, x: number, z: number): [number, number] | null {
+  const x1 = t.origin[0] + (t.cols - 1) * t.spacing;
+  const z1 = t.origin[1] + (t.rows - 1) * t.spacing;
+  const gaps = [x - t.origin[0], x1 - x, z - t.origin[1], z1 - z];
+  const near = Math.min(...gaps);
+  const reach = PAST[0] + ((PAST[1] - PAST[0]) * (hills(x, z, 9, 9) + 1)) / 2;
+  if (near >= reach) return null;
+  const share = 0.5 * (1 - near / reach) * (1 + 0.5 * hills(x, z, 3, 10));
+  if (hash(Math.round(x * 1000), Math.round(z * 1000), 11) >= share) return null;
+  const side = gaps.indexOf(near);
+  return side === 0 ? [t.origin[0] - near, z] : side === 1 ? [x1 + near, z] : side === 2 ? [x, t.origin[1] - near] : [x, z1 + near];
+}
+
 /** Where in its picture the lawn is read at a corner of the ground (metres, before the picture's own scale). */
 export const lawnAt = (x: number, z: number): [number, number] => [x + hills(x, z, 14, 5) * WARP, z + hills(x, z, 14, 6) * WARP];
 

@@ -7,7 +7,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { groundIndex, layPathsIntoTerrain, loadMap, newMapDocument, newTerrain, type MapDocument, type TerrainData } from '@tiletrigger/shared';
 
 import * as grass from '../src/groundGrass.ts';
-import { place } from '../src/foliage.ts';
+import { overEdge, place } from '../src/foliage.ts';
 import { MapStyler } from '../src/mapMeshes.ts';
 import { mergeGeometry, planLayers } from '../src/levelMerge.ts';
 import { buildPathMeshes, mergePathMeshes } from '../src/pathMeshes.ts';
@@ -67,6 +67,37 @@ describe("the campus's lawn", () => {
     };
     expect(grass.softOnLow(painted(0.05))).toBe(true);
     expect(grass.softOnLow(painted(0.2))).toBe(false);
+  });
+
+  it('its tufts go on past the edge of the ground, thinning out evenly, and not one more', () => {
+    const t = ground('ground.lawn');
+    const grown = place(t, [], 'seed', [], undefined, undefined, [], true);
+    const list = (m: ReadonlyMap<string, ReadonlyMap<string, readonly number[]>>) => [...m].flatMap(([key, by]) => [...by].flatMap(([model, l]) => Array.from({ length: l.length / 16 }, (_, i) => ({ key, model, x: l[i * 16 + 12]!, y: l[i * 16 + 13]!, z: l[i * 16 + 14]! }))));
+    const [x0, x1] = [t.origin[0], t.origin[0] + (t.cols - 1) * t.spacing];
+    const [z0, z1] = [t.origin[1], t.origin[1] + (t.rows - 1) * t.spacing];
+    const out = (p: { x: number; z: number }) => Math.max(x0 - p.x, p.x - x1, z0 - p.z, p.z - z1);
+    const before = list(grown);
+    const after = list(overEdge(grown, t, () => 2));
+    expect(after.length).toBe(before.length);
+    const past = after.filter((p) => out(p) > 0);
+    expect(past.length).toBeGreaterThan(50);
+    expect(Math.max(...past.map(out))).toBeLessThanOrEqual(12);
+    for (const p of past) expect(p.y).toBeCloseTo(1.97, 5);
+    // Each stands in the 32 m square it is drawn with.
+    for (const p of after) expect(p.key.split(':').slice(1).map(Number)).toEqual([Math.floor(p.x / 32), Math.floor(p.z / 32)]);
+    // As many two metres either side of the edge, give or take; fewer and fewer outwards.
+    const band = (a: number, b: number) => after.filter((p) => out(p) >= a && out(p) < b).length;
+    expect(band(0, 2) / band(-2, 0)).toBeGreaterThan(0.6);
+    expect(band(0, 2) / band(-2, 0)).toBeLessThan(1.3);
+    expect(band(0, 3)).toBeGreaterThan(band(3, 6));
+    expect(band(3, 6)).toBeGreaterThan(band(6, 12) / 2);
+    expect(band(9, 12)).toBeLessThan(band(0, 3) / 4);
+  });
+
+  it('none stands where there is no land past the edge, or a steep one', () => {
+    const t = ground('ground.lawn');
+    const grown = place(t, [], 'seed', [], undefined, undefined, [], true);
+    for (const land of [() => null, (x: number) => x * 2]) expect([...overEdge(grown, t, land)]).toEqual([...grown]);
   });
 
   it('the same plants stand in the same places, the carpet shorter and narrower than the taller tufts', () => {

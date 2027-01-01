@@ -14,7 +14,7 @@ import type { ModelLibrary } from './content/models.ts';
 import { loadGraphicsQuality } from './game/graphicsSettings.ts';
 import { envMaterialsFor, ENV_FADE_KIND, FADE, fadeKeep } from './environment/envMaterials.ts';
 import { perfOn } from './game/perfSwitches.ts';
-import { CARPET, TALLER } from './groundGrass.ts';
+import { CARPET, TALLER, pastEdge } from './groundGrass.ts';
 import { loadEnvModel, partMesh } from './environment/envModels.ts';
 
 /** The generated grass clump, one in six the dry variant. */
@@ -165,6 +165,8 @@ export class FoliageVisuals {
   private reach = 1;
   /** The carpet's tufts shorter and narrower than the taller ones (groundGrass.ts): set before `grow`, on the campus. */
   softLawn = false;
+  /** How high the land past the ground's edge lies (null: none there): the soft lawn's tufts go on over it. Set before `grow`, in matches. */
+  land: ((x: number, z: number) => number | null) | null = null;
   /** The reach changed: count every chunk again at the next update, whether or not a camera moved. */
   private refresh = false;
   /** Where the camera was at the last update (chunks are only looked at again after it moves a metre). */
@@ -196,8 +198,9 @@ export class FoliageVisuals {
     const prev = this.placed;
     const changed = prev ? changedPlants(prev, t, boxes, seed, water, paths) : null;
     const marks = new Map<number, number>();
-    const placements = place(t, boxes, seed, water, changed && prev ? { dirty: changed.chunks, cells: changed.cells, prev: prev.out, marks: prev.marks } : undefined, marks, paths, this.softLawn);
-    this.placed = { t, boxes, seed, water: waterKey(water), paths: pathsKey(paths), cuts: terrainCuts(t), out: placements, marks };
+    const grown = place(t, boxes, seed, water, changed && prev ? { dirty: changed.chunks, cells: changed.cells, prev: prev.out, marks: prev.marks } : undefined, marks, paths, this.softLawn);
+    this.placed = { t, boxes, seed, water: waterKey(water), paths: pathsKey(paths), cuts: terrainCuts(t), out: grown, marks };
+    const placements = this.softLawn && this.land ? overEdge(grown, t, this.land) : grown;
     const models = [...new Set([...placements.values()].flatMap((byModel) => [...byModel.keys()]))];
     const geometry = new Map<string, Mesh[]>();
     await Promise.all(models.map(async (model) => geometry.set(model, await this.bakeOnce(model))));
@@ -678,6 +681,35 @@ export function place(
   }
   for (const [key, byModel] of out) if (!all.has(key)) all.set(key, byModel);
   return all;
+}
+
+/** The lawn's plants that may go over its edge. */
+const OVER_EDGE: ReadonlySet<string> = new Set<Kind>(['grass', 'tall', 'flower']);
+
+/**
+ * The lawn's plants with their edge undone (groundGrass.ts `pastEdge`), on the land past it (`land`: its height, null where there
+ * is none to stand on). As many as there were: one that would find no ground, or a steep slope, stays where it is.
+ */
+export function overEdge(placed: ReadonlyMap<string, ReadonlyMap<string, readonly number[]>>, t: TerrainData, land: (x: number, z: number) => number | null): Map<string, Map<string, number[]>> {
+  const out = new Map<string, Map<string, number[]>>();
+  const put = (key: string, model: string, list: readonly number[], from: number, to?: readonly [number, number, number]): void => {
+    let byModel = out.get(key);
+    if (!byModel) out.set(key, (byModel = new Map()));
+    let l = byModel.get(model);
+    if (!l) byModel.set(model, (l = []));
+    for (let j = 0; j < 16; j++) l.push(to && j >= 12 && j < 15 ? to[j - 12]! : list[from + j]!);
+  };
+  for (const [key, byModel] of placed) {
+    const kind = key.slice(0, key.indexOf(':'));
+    for (const [model, list] of byModel)
+      for (let i = 0; i < list.length; i += 16) {
+        const to = OVER_EDGE.has(kind) ? pastEdge(t, list[i + 12]!, list[i + 14]!) : null;
+        const y = to && land(to[0], to[1]);
+        if (!to || y === null || Math.abs((land(to[0] + 0.5, to[1]) ?? y) - y) + Math.abs((land(to[0], to[1] + 0.5) ?? y) - y) > 0.7) put(key, model, list, i);
+        else put(`${kind}:${Math.floor(to[0] / CHUNK)}:${Math.floor(to[1] / CHUNK)}`, model, list, i, [to[0], y - 0.03, to[1]]);
+      }
+  }
+  return out;
 }
 
 /** A chunk's column and row as one number (a map reaches some hundred chunks out at most). */
