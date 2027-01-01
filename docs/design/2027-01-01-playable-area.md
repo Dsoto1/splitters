@@ -54,6 +54,28 @@ A hard closed area has a lid: somebody who gets on top of it stands there in mid
 
 No other map is changed. No map loses its rectangle.
 
+## The Annex's copy (step 4) and what it costs (step 5, the match's part)
+
+Revision 4 of The Annex, the one the owner found the way out of, with the zone over the red doors closed by a drawn area (X -26 to 26, Z -26.5 to -12.6,
+Y 9.2 to 15.4); beside it the same map without it and the built repair, revision 6.
+
+- A player sent at the zone from 155 places round it, running, jumping and sliding (465 tries): 26 got in without the area, none with it, and nobody came to stand on its lid.
+- `tools/maps/ways-out.ts`, 500 seconds: 11,502 places reached, none outside. Left as in the map itself: two ledges that send back and one cut-off corner (20 and 5 squares).
+- The validator has no fault to report, and no start, flag or hill is outside.
+- Team Deathmatch with the same bots, one tick of the match in ms (software, other work beside it; the order of the maps turns by nothing, so read only the size):
+
+| | 6 against 6, mean / p95 | 16 against 16, mean / p95 | kills (6, 16) |
+|---|---|---|---|
+| revision 4 | 1.00 / 1.75 | 2.26 / 3.51 (two runs each) | 52, 111 |
+| with the area, hard | 0.82 / 1.34 | 2.42 / 3.83 | 52, 127 |
+| with the area, soft | 0.78 / 1.32 | 2.14 / 3.25 | 55, 132 |
+| revision 6, built | 0.76 / 1.28 | 2.14 / 3.32 | 48, 118 |
+
+  No cost that can be told from the noise. The match draws nothing for an area (ten unseen boxes more), so the picture's cost is the map's own.
+- Recommendation: The Annex keeps its built repair. A wall one sees is better than one that isn't there; the area is for what nobody can wall up: roofs, tree lines, ledges.
+
+Open: a phone and two players on real hardware, and the drawing tool tried by the owner.
+
 ## The format number
 
 84, agreed with lane A (18:13 UTC 01-01). Rivers take the next free one when the owner approves them.
