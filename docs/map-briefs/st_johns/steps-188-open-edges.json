@@ -1,0 +1,878 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1188. Five open edges closed (the list of 31 December): Aldergrove's battlement carried on to its turret; the clock tower terrace's west edge; the slot beside the stair in both brick houses with a handrail on the room side; the pool wing's top landing"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 44.14,
+   "z": 1.65,
+   "pos": [
+    44.14,
+    8.0,
+    1.65
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.72,
+    "Thickness": 0.3,
+    "Depth": 4.7
+   },
+   "selects": {
+    "Material": "core.pbr_limestone_buff"
+   },
+   "what": "Aldergrove: the battlement's kerb carried on to the turret"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 43.89,
+   "z": 0.4,
+   "pos": [
+    43.89,
+    8.3,
+    0.4
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.22,
+    "Thickness": 0.45,
+    "Depth": 0.6
+   },
+   "selects": {
+    "Material": "core.pbr_limestone_buff"
+   },
+   "what": "and its teeth, at the same 1.2 m"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 43.89,
+   "z": 1.6,
+   "pos": [
+    43.89,
+    8.3,
+    1.6
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.22,
+    "Thickness": 0.45,
+    "Depth": 0.6
+   },
+   "selects": {
+    "Material": "core.pbr_limestone_buff"
+   },
+   "what": "and its teeth, at the same 1.2 m"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 43.89,
+   "z": 2.8,
+   "pos": [
+    43.89,
+    8.3,
+    2.8
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.22,
+    "Thickness": 0.45,
+    "Depth": 0.6
+   },
+   "selects": {
+    "Material": "core.pbr_limestone_buff"
+   },
+   "what": "and its teeth, at the same 1.2 m"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 12.25,
+   "z": -81.95,
+   "pos": [
+    12.25,
+    12.3,
+    -81.95
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.5,
+    "Thickness": 0.3,
+    "Depth": 4.1
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "clock tower terrace: a kerb on the west edge"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 12.11,
+   "z": -83.3,
+   "pos": [
+    12.11,
+    12.6,
+    -83.3
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.22,
+    "Thickness": 0.45,
+    "Depth": 0.6
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "and its teeth, at the same 1.2 m"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 12.11,
+   "z": -82.1,
+   "pos": [
+    12.11,
+    12.6,
+    -82.1
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.22,
+    "Thickness": 0.45,
+    "Depth": 0.6
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "and its teeth, at the same 1.2 m"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 12.11,
+   "z": -80.9,
+   "pos": [
+    12.11,
+    12.6,
+    -80.9
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.22,
+    "Thickness": 0.45,
+    "Depth": 0.6
+   },
+   "selects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "and its teeth, at the same 1.2 m"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -27.95,
+   "z": 128.25,
+   "pos": [
+    -27.95,
+    4.15,
+    128.25
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 7.9,
+    "Thickness": 1.45,
+    "Depth": 0.5
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   },
+   "what": "west brick house: the slot beside the stair closed, flush with the half wall"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -26.875,
+   "z": 128.44,
+   "pos": [
+    -26.875,
+    2.942,
+    128.44
+   ],
+   "facing": 270,
+   "fields": {
+    "Width": 0.1,
+    "Thickness": 0.1,
+    "Depth": 5.5,
+    "Pitch": 28.07
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   },
+   "what": "its handrail on the room side, outside the steps"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -24.6,
+   "z": 128.44,
+   "pos": [
+    -24.6,
+    0.65,
+    128.44
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.08,
+    "Thickness": 1.1,
+    "Depth": 0.08
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   },
+   "what": "a post at its foot"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -26.9,
+   "z": 128.44,
+   "pos": [
+    -26.9,
+    0.65,
+    128.44
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.08,
+    "Thickness": 2.32,
+    "Depth": 0.08
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   },
+   "what": "a post halfway"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 103.75,
+   "z": 111.95,
+   "pos": [
+    103.75,
+    3.8,
+    111.95
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.5,
+    "Thickness": 1.45,
+    "Depth": 7.9
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   },
+   "what": "east brick house: the slot beside the stair closed, flush with the half wall"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 103.56,
+   "z": 110.875,
+   "pos": [
+    103.56,
+    2.592,
+    110.875
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.1,
+    "Thickness": 0.1,
+    "Depth": 5.5,
+    "Pitch": 28.07
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   },
+   "what": "its handrail on the room side, outside the steps"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 103.56,
+   "z": 108.6,
+   "pos": [
+    103.56,
+    0.3,
+    108.6
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.08,
+    "Thickness": 1.1,
+    "Depth": 0.08
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   },
+   "what": "a post at its foot"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 103.56,
+   "z": 110.9,
+   "pos": [
+    103.56,
+    0.3,
+    110.9
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.08,
+    "Thickness": 2.32,
+    "Depth": 0.08
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   },
+   "what": "a post halfway"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 160.72,
+   "z": 30.05,
+   "pos": [
+    160.72,
+    5.0,
+    30.05
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 1.45,
+    "Thickness": 0.1,
+    "Depth": 0.06
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "pool wing: the top landing's rail carried across, in the old rail's steel"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.44,
+   "z": 29.27,
+   "pos": [
+    161.44,
+    5.0,
+    29.27
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.06,
+    "Thickness": 0.1,
+    "Depth": 1.5
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "and round to the wall"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 160.72,
+   "z": 30.05,
+   "pos": [
+    160.72,
+    4.27,
+    30.05
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 1.45,
+    "Thickness": 0.1,
+    "Depth": 0.06
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "its low rail"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.44,
+   "z": 29.27,
+   "pos": [
+    161.44,
+    4.27,
+    29.27
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.06,
+    "Thickness": 0.1,
+    "Depth": 1.5
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "and round to the wall"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.44,
+   "z": 30.05,
+   "pos": [
+    161.44,
+    4.0,
+    30.05
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.07,
+    "Thickness": 1.11,
+    "Depth": 0.07
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "corner post"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.44,
+   "z": 28.55,
+   "pos": [
+    161.44,
+    4.0,
+    28.55
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.07,
+    "Thickness": 1.11,
+    "Depth": 0.07
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "post at the wall"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 160.17,
+   "z": 30.05,
+   "pos": [
+    160.17,
+    4.37,
+    30.05
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 160.35,
+   "z": 30.05,
+   "pos": [
+    160.35,
+    4.37,
+    30.05
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 160.53,
+   "z": 30.05,
+   "pos": [
+    160.53,
+    4.37,
+    30.05
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 160.71,
+   "z": 30.05,
+   "pos": [
+    160.71,
+    4.37,
+    30.05
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 160.89,
+   "z": 30.05,
+   "pos": [
+    160.89,
+    4.37,
+    30.05
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.07,
+   "z": 30.05,
+   "pos": [
+    161.07,
+    4.37,
+    30.05
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.25,
+   "z": 30.05,
+   "pos": [
+    161.25,
+    4.37,
+    30.05
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.44,
+   "z": 28.76,
+   "pos": [
+    161.44,
+    4.37,
+    28.76
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.44,
+   "z": 28.94,
+   "pos": [
+    161.44,
+    4.37,
+    28.94
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.44,
+   "z": 29.12,
+   "pos": [
+    161.44,
+    4.37,
+    29.12
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.44,
+   "z": 29.3,
+   "pos": [
+    161.44,
+    4.37,
+    29.3
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.44,
+   "z": 29.48,
+   "pos": [
+    161.44,
+    4.37,
+    29.48
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.44,
+   "z": 29.66,
+   "pos": [
+    161.44,
+    4.37,
+    29.66
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 161.44,
+   "z": 29.84,
+   "pos": [
+    161.44,
+    4.37,
+    29.84
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.05,
+    "Thickness": 0.63,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.pbr_steel"
+   },
+   "what": "a bar"
+  },
+  {
+   "op": "paint",
+   "id": "block_ltt6oc4orn",
+   "material": "core.pbr_limestone_buff",
+   "tint": "#f4f0ea",
+   "what": "in its neighbour's tint"
+  },
+  {
+   "op": "paint",
+   "id": "block_l5i315b7t7",
+   "material": "core.pbr_limestone_buff",
+   "tint": "#f4f0ea",
+   "what": "in its neighbour's tint"
+  },
+  {
+   "op": "paint",
+   "id": "block_4vqx59s5bv",
+   "material": "core.pbr_limestone_buff",
+   "tint": "#f4f0ea",
+   "what": "in its neighbour's tint"
+  },
+  {
+   "op": "paint",
+   "id": "block_fgs0xszmb0",
+   "material": "core.pbr_limestone_buff",
+   "tint": "#f4f0ea",
+   "what": "in its neighbour's tint"
+  },
+  {
+   "op": "paint",
+   "id": "block_3r5yxe3f7c",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#fffaed",
+   "what": "in its neighbour's tint"
+  },
+  {
+   "op": "paint",
+   "id": "block_cqdm45jvy1",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#fffaed",
+   "what": "in its neighbour's tint"
+  },
+  {
+   "op": "paint",
+   "id": "block_e3hnelfo0k",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#fffaed",
+   "what": "in its neighbour's tint"
+  },
+  {
+   "op": "paint",
+   "id": "block_nrs4v7kkq1",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#fffaed",
+   "what": "in its neighbour's tint"
+  },
+  {
+   "op": "paint",
+   "id": "block_25te15ov15",
+   "material": "core.paint_matte",
+   "tint": "#f1ede3",
+   "what": "in its neighbour's tint"
+  },
+  {
+   "op": "paint",
+   "id": "block_g4p4hh2bc1",
+   "material": "core.paint_matte",
+   "tint": "#f1ede3",
+   "what": "in its neighbour's tint"
+  },
+  {
+   "op": "paint",
+   "id": "block_j5dbsr7cx6",
+   "material": "core.paint_matte",
+   "tint": "#f1ede3",
+   "what": "in its neighbour's tint"
+  },
+  {
+   "op": "paint",
+   "id": "block_6yws3vm2rr",
+   "material": "core.paint_matte",
+   "tint": "#f1ede3",
+   "what": "in its neighbour's tint"
+  },
+  {
+   "op": "paint",
+   "id": "block_xrrp8cuuhz",
+   "material": "core.paint_matte",
+   "tint": "#f1ede3",
+   "what": "in its neighbour's tint"
+  },
+  {
+   "op": "paint",
+   "id": "block_e27hu411tx",
+   "material": "core.paint_matte",
+   "tint": "#f1ede3",
+   "what": "in its neighbour's tint"
+  },
+  {
+   "op": "paint",
+   "id": "block_q0hea6sfwd",
+   "material": "core.paint_matte",
+   "tint": "#f1ede3",
+   "what": "in its neighbour's tint"
+  },
+  {
+   "op": "paint",
+   "id": "block_ccwv8ro3xa",
+   "material": "core.paint_matte",
+   "tint": "#f1ede3",
+   "what": "in its neighbour's tint"
+  }
+ ]
+}

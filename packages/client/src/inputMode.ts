@@ -27,6 +27,8 @@ let installed = false;
 let polling = false;
 /** Each connected pad's buttons last frame and its held direction, by its index in the browser's list. */
 const pads = new Map<number, { prev: boolean[]; held: DirRepeat }>();
+/** What the browser calls each pad seen, by the same index. */
+const padIds = new Map<number, string>();
 /** The pad pressed or moved last (its index), or null: none yet. */
 let lastPad: number | null = null;
 /** A finger was used last, not a key, a mouse or a controller (so it starts: a phone's page may never hear anything else). */
@@ -55,6 +57,11 @@ export const hintModeFor = (last: InputMode, first: PadChoice): InputMode => (fi
  */
 export function hintMode(): InputMode {
   return hintModeFor(mode, firstPad);
+}
+
+/** What the browser calls the first player's controller (`Gamepad.id`), for its buttons' names (seatPad.ts padWords); null: none used yet. */
+export function hintPadId(): string | null {
+  return padIds.get(typeof firstPad === 'number' ? firstPad : (lastPad ?? -1)) ?? null;
 }
 
 /**
@@ -124,6 +131,7 @@ function poll(): void {
   for (const pad of navigator.getGamepads?.() ?? []) {
     if (!pad?.connected || pad.mapping !== 'standard' || seen.has(pad.index)) continue;
     seen.add(pad.index);
+    padIds.set(pad.index, pad.id);
     let st = pads.get(pad.index);
     if (!st) pads.set(pad.index, (st = { prev: [], held: new DirRepeat() }));
     const down = pad.buttons.map((b) => b.pressed);

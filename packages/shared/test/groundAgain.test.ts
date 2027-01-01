@@ -59,8 +59,8 @@ describe('the ground under floors after an edit', () => {
         if (rnd() < 0.7) [boxes, kept] = [next, again];
       }
     }
-    // (Edits that move no ground would say nothing.)
-    expect(counted.moved).toBeGreaterThan(counted.edits / 5);
+    // (Edits that move no ground would say nothing. One in five counted while ground worked out whole to the same heights was a new ground.)
+    expect(counted.moved).toBeGreaterThan(counted.edits / 6);
     if (MANY) writeFileSync('/tmp/groundAgain.json', JSON.stringify(counted));
   }, 900_000);
 
@@ -96,4 +96,26 @@ describe('the ground under floors after an edit', () => {
       expect(terrainUnderFloorsAgain(kept, map, next).ground.heights).toEqual(terrainUnderFloors(map, next)!.heights);
     }
   });
+
+  it('a set piece taken out or put back works out the ground round itself, though its boxes stand apart in the list', () => {
+    // (Its tiles are among the tiles, its blocks among the blocks: everything between them used to count as changed.)
+    const doc = JSON.parse(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8')) as MapDocument;
+    const view = (d: MapDocument) => expandSetPieces(d, builtInSetPieces()).map;
+    const { map, boxes } = played('st_johns')!;
+    const kept = terrainUnderFloorsAgain(null, map, boxes);
+    for (const piece of ['dorm_bay', 'classroom_bay', 'chapel_great_bay', 'gym_bay', 'corner_turret_round']) {
+      const one = doc.setPieces!.find((p) => p.piece === `setpiece.${piece}`)!;
+      const less = view({ ...doc, setPieces: doc.setPieces!.filter((p) => p !== one) });
+      const there: Ground = { ...less, terrain: map.terrain, paths: map.paths };
+      const rest = buildMapGeometry(less);
+      const mark = (was: typeof kept) => ({ ...was, ground: { ...was.ground, heights: was.ground.heights.map((h, i) => (i ? h : h + 500)) } });
+      const out = terrainUnderFloorsAgain(mark(kept), there, rest).ground.heights;
+      expect(out[0], `${piece} out: the far corner is worked out again`).toBe(kept.ground.heights[0]! + 500);
+      const whole = terrainUnderFloorsAgain(null, there, rest);
+      expect(out.slice(1), `${piece} out`).toEqual(whole.ground.heights.slice(1));
+      const back = terrainUnderFloorsAgain(mark(whole), map, boxes).ground.heights;
+      expect(back[0], `${piece} in: the far corner is worked out again`).toBe(whole.ground.heights[0]! + 500);
+      expect(back.slice(1), `${piece} in`).toEqual(kept.ground.heights.slice(1));
+    }
+  }, 120_000);
 });

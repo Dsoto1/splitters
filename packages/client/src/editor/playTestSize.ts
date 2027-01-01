@@ -3,8 +3,8 @@ import { playTestBots } from './playTestBots.ts';
 
 /**
  * How large a Play test is (the ▾ beside ▶ PLAY TEST; CUSTOM-SIZE). Recommended, the default: the map's saved teams, or in a
- * mode without teams you and the bots picked. Custom size: so many per team, or in all, for the next test only. Nothing of
- * it goes into the map.
+ * mode without teams you and the bots picked, at most what this device runs. Custom size: so many per team, or in all, for
+ * the next test only. Nothing of it goes into the map.
  */
 export interface PlayTestSize {
   /** Each team's players, you among them; null in a mode without teams. */
@@ -29,12 +29,18 @@ const modeOf = (doc: MapDocument): GameMode => {
 };
 const sum = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0);
 
-export function recommendedSize(doc: MapDocument, bots: string): PlayTestSize {
+/** (A map's teams with more players than this device runs are made smaller in the same proportion: 12v12 on a phone that runs 16 is 8v8.) */
+export function recommendedSize(doc: MapDocument, bots: string, device: TestDevice): PlayTestSize {
   const mode = modeOf(doc);
   const saved = doc.teamSetup?.sizes;
   const teams = !isTeamMode(mode) ? undefined : isTwoTeamMode(mode) ? (saved?.slice(0, 2) ?? (mode === 'core.ctf' ? [4, 4] : undefined)) : saved;
-  if (teams) return { teams: [...teams], players: Math.min(RECOMMENDED_MOST, sum(teams)) };
-  return { teams: null, players: playTestBots(bots, doc.entities.filter((e) => e.kind === 'spawn').length) + 1 };
+  if (teams) {
+    const players = Math.min(RECOMMENDED_MOST, sum(teams));
+    if (players <= device.max) return { teams: [...teams], players };
+    const fit = teams.map((n) => Math.max(1, Math.floor((n * device.max) / sum(teams))));
+    return { teams: fit, players: Math.min(device.max, sum(fit)) };
+  }
+  return { teams: null, players: Math.min(device.max, playTestBots(bots, doc.entities.filter((e) => e.kind === 'spawn').length) + 1) };
 }
 
 /** How many teams a custom size has: the map's, two where it saved none; 0 in a mode without teams. */
@@ -48,7 +54,7 @@ export function customRange(doc: MapDocument, bots: string, device: TestDevice):
   const n = teamsOf(doc);
   const most = playerCap(modeOf(doc), doc, device.max).max;
   const max = n ? Math.floor(most / n) : most;
-  const now = recommendedSize(doc, bots);
+  const now = recommendedSize(doc, bots, device);
   return { start: Math.min(max, now.teams ? Math.max(...now.teams) : now.players), min: 1, max, label: n ? 'Per team' : 'Players' };
 }
 

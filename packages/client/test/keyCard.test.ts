@@ -50,7 +50,7 @@ describe('the first match key card (P4)', () => {
     expect(kb.map(([w]) => w)).toEqual(['Move', 'Shoot', 'Aim', 'Reload', 'Dodge', 'Pause']);
     expect(kb[0]?.[1]).toEqual(['W', 'A', 'S', 'D']);
     expect(kb[5]?.[1]).toEqual(['Esc']);
-    const pad = keyCardRows(false, (a) => ({ fire: 'RT', aim: 'LT', reload: 'X', dodge: 'B' })[a] ?? '?');
+    const pad = keyCardRows(false, (a) => ({ fire: 'RT', aim: 'LT', reload: 'X', dodge: 'B', pause: 'Menu' })[a] ?? '?', true);
     expect(pad[0]?.[1]).toEqual(['Left stick']);
     expect(pad[5]?.[1]).toEqual(['Menu']);
     const touch = keyCardRows(true).map(([w]) => w);
