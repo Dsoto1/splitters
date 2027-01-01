@@ -37,6 +37,8 @@ const PINNED: Record<string, number> = {
   'editor/levelGuides.ts': 1,
   'editor/mapTestOverlay.ts': 1,
   'editor/pathTool.ts': 1,
+  // The outline's markers in MapMaker: unlit, never in a match.
+  'editor/playAreaTool.ts': 1,
   'editor/routeTool.ts': 1,
   'editor/smallIcons.ts': 1,
   'editor/walkableOverlay.ts': 1,
