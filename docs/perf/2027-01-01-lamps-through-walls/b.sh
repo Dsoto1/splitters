@@ -1,0 +1,1 @@
+S=/tmp/claude-0/s/114461603309/scratchpad; cd $S/lamps; for g in medium high; do ROUNDS=7 timeout 3400 node lamps2.mjs $S/play/maps/st_johns.json $S/lamps/full $g 1 cost x $S/lamps/v.json; done; echo END
