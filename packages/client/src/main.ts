@@ -9,7 +9,7 @@ import '@fontsource/chakra-petch/700-italic.css';
 import '@fontsource/barlow/400.css';
 import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
-import { HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, agedCheckpoint, gameIsGone, keepJoining, mayTakeOver, rejoinDroppedHost, type DropRejoin, type JoinTry, isUnlistedMap, isGameMode, isMenuMode, offeredMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, nextGoals, playableModes, playlistNext, rulesForMap, rulesForMode, newId, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick, TURNED_SECONDS } from '@tiletrigger/shared';
+import { HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, mapNow, agedCheckpoint, gameIsGone, keepJoining, mayTakeOver, rejoinDroppedHost, type DropRejoin, type JoinTry, isUnlistedMap, isGameMode, isMenuMode, offeredMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, nextGoals, playableModes, playlistNext, rulesForMap, rulesForMode, newId, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick, TURNED_SECONDS } from '@tiletrigger/shared';
 import { AudioSystem } from './audio/audio.ts';
 import type { MusicPlayer, MusicScene } from './audio/music.ts';
 import { createEngine, type RendererKind } from './engine.ts';
@@ -22,6 +22,7 @@ import { FramePacer } from './game/framePacer.ts';
 import { EXPERIMENTAL_GROUP, FrontEnd, PICK_GROUP, ownEntry, type ArcadeMap, type Scenery } from './frontend/frontEnd.ts';
 import type { MenuScene } from './frontend/menuScene.ts';
 import { ownMapEntry } from './frontend/ownMaps.ts';
+import { moveKeptMaps } from './frontend/keptMaps.ts';
 import { suggestedBots } from './frontend/quickPlay.ts';
 import { ModelThumbnails } from './frontend/modelThumbs.ts';
 import { setWeaponIconSource } from './frontend/weaponIcons.ts';
@@ -427,6 +428,8 @@ class App {
       const scenery = live ? Promise.resolve(live) : files.then(make);
       if (!live) void scenery.then(({ scene }) => this.mode === 'menu' && revealWhenReady(capped(scene.ready(), 2500)), () => undefined);
       setWeaponIconSource(new ModelThumbnails(this.engine));
+      // What this browser kept about maps whose place another took names the new ones, before the menu reads it.
+      moveKeptMaps();
       this.front = new FrontEnd($('menu'), maps, {
         openEditor: () => void this.openEditor(),
         playLocal: (map, rules, bots, skill, host, botSet, spectate, story) => {
@@ -943,7 +946,8 @@ class App {
   private async travelLocal(travel: Travel, rules: MatchRules | null, botFill: number, difficulty: 'easy' | 'normal' | 'hard'): Promise<void> {
     const chain = this.chain;
     const at = chain ? (chain.index < 0 ? 0 : playlistNext(chain.playlist, chain.index)) : null;
-    const id = travel.id ?? (chain && at !== null ? chain.playlist.maps[at]!.map : null);
+    // (A "Next map" that names a map whose place another took goes to that one.)
+    const id = travel.id ? mapNow(travel.id) : chain && at !== null ? chain.playlist.maps[at]!.map : null;
     if (!id) {
       this.chain = null;
       travel.hosting?.peer.close();

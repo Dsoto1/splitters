@@ -225,6 +225,13 @@ list as before, a moment after the menu draws), and MapMaker shares the chunk. T
 moved from `editorResume.ts` (which main.ts reads at start) to `editor/editorSession.ts`. **810.2 to 806.0 kB gzip**
 (2839.9 to 2827.3 kB raw; `index` 359.0 to 354.8 kB gzip).
 
+**The weapon table, a third time** (2027-01-01): `sim/matchSetup.ts` read Turned's clock (`TURNED_SECONDS`, one number)
+from `sim/modes/turned.ts`, whose `getWeapon` brought the whole table back into the menu's chunk (since 31 December). The
+number is in `sim/rules.ts` now, and the test below follows `matchSetup.ts`'s imports, so a mode's file can't bring the
+table in by that way again. **810.0 to 793.9 kB gzip** (2845.1 to 2760.3 kB raw; `index` 370.3 to 354.1 kB gzip).
+
+No local check measures the budget: after a menu change, `pnpm build`, then `node tools/ci/bundle-budget.mjs packages/client/dist`.
+
 `packages/client/test/menuFirstLoad.test.ts` checks these by the source (a static import that brings one back
 otherwise shows only as a red budget in CI). Next candidates, measured then (gzip, per module, so a little high):
 `frontend/frontEnd.ts` 70 kB (its screens could load like Story's), `game/characterAnimator.ts` 37 kB (the menu

@@ -53,7 +53,9 @@ beforeAll(async () => {
       home: none,
       back: { label: 'Home', tip: '', go: none },
       player: { name: 'Player', level: 1, picture, open: none },
-      character: { look: playing, name: getLook(playing).name, picture, open: none },
+      character: { look: playing, name: getLook(playing).name, open: none },
+      sort: () => 'Modern',
+      stepMode: none,
       tabs: [{ id: 'match', label: 'Match', pane: 'setup-pane-match' }],
       tab: () => 'match',
       openTab: none,
@@ -111,8 +113,8 @@ it('the card says who you play as by the short name they have in Characters, in 
     expect(card.title).toBe(`Character: ${getLook(look).name}. Pick another`);
   }
   // (A second word on a line of its own was gone without a sign: "Cyber", on a phone. A name that has no room ends in dots.)
-  const css = readFileSync(new URL('../src/frontend/design/menuDesign.css', import.meta.url), 'utf8');
-  expect(/#menu \.tt-design \.d-char b \{ display: block;[^}]*\}/.exec(css)![0]).toMatch(/text-overflow: ellipsis; white-space: nowrap;/);
+  const css = readFileSync(new URL('../src/frontend/design/matchSetup.css', import.meta.url), 'utf8');
+  expect(/#menu \.tt-design \.d-wear b \{[^}]*\}/.exec(css)![0]).toMatch(/text-overflow: ellipsis; white-space: nowrap;/);
 });
 
 it('back from Characters or the Armory it is on the card that opened them; come to from Home, on nothing yet', () => {
@@ -253,10 +255,8 @@ it('a window just shut opens again on the next press, though the browser has not
   expect(listening(win, 'resize')).toBe(0);
 });
 
-it('nothing of the last map is left while the next one loads: what kept it from starting, and on a phone its teams under the setup', () => {
+it('nothing of the last map is left while the next one loads: what kept it from starting', () => {
   front.go('play');
-  const under = made.filter((e) => e.id === 'setup-under').at(-1)!;
-  (view.panel as unknown as El).parent!.append(under);
   const refused = { start: { press: none, tip: '' }, refused: 'Reach level 5 to host on this map.' } as unknown as FootParts;
   const starts = ['arcade-start', 'setup-peek-start'].map((id) => tabs.startButton(refused, { ...STARTS, map: 'Vinefall Sanctum' }, id));
   const says = () => starts.map((b) => [b.classList.contains('off'), b.getAttribute('aria-disabled'), b.getAttribute('aria-describedby')]);
@@ -265,7 +265,6 @@ it('nothing of the last map is left while the next one loads: what kept it from 
   expect(says()).toEqual(Array(2).fill([true, 'true', 'arcade-refused']));
   view.loading(map('Sand Gate'), true);
   expect(says()).toEqual(Array(2).fill([false, null, null]));
-  expect(view.root.querySelectorAll('#setup-under').length).toBe(0);
 });
 
 it('a map from the hub says so on its picture, and is by whoever listed it there, whatever its file says', () => {
@@ -276,29 +275,22 @@ it('a map from the hub says so on its picture, and is by whoever listed it there
   view.loading({ ...yard, contentHash: 'sha256:0', metadata: by(yard, 'Marigold'), map: { metadata: by(yard, 'Tile Trigger') } } as unknown as ArcadeMap, true);
   expect(says()).toEqual(['Community map', 'Map by Marigold']);
   view.loading(map('Sand Gate'), true);
-  expect(says()).toEqual(['Selected map', 'Map by Somebody']);
+  expect(says()).toEqual(['Modern', 'Map by Somebody']);
 });
 
-it('while the next map loads the setup keeps its place: where it was scrolled, and on a phone how long the page is', () => {
+it('while the next map loads the setup keeps its place: where it was scrolled', () => {
   front.go('play');
   const panel = view.panel as unknown as El;
   const own = made.filter((e) => e.classList.contains('setup-body')).at(-1)!;
-  const under = made.filter((e) => e.id === 'setup-under').at(-1)!;
-  const from = (top: number, bottom: number) => ({ getBoundingClientRect: () => ({ left: 12, width: 366, top, bottom, height: bottom - top }) });
   panel.append(own);
-  panel.parent!.append(under);
-  Object.assign(panel, from(515, 1102));
-  Object.assign(under, from(1114, 1157));
   own.scrollTop = 205;
   const next = { ...map('Iron Coast'), load: () => new Promise(none) };
   const page = Object.assign(front as unknown as { refreshSetup(): void; showSetupTab(tab: string): void; setupScroll: number }, { setupPanel: view.panel, setupView: view, currentMap: () => next });
   for (let picked = 0; picked < 2; picked++) {
     page.refreshSetup();
     expect(panel.textContent).toContain('Loading Iron Coast…');
-    expect(panel.style).toMatchObject({ '--d-was': '587px', '--d-besides': '55px' });
-    // (As in a browser: a box with one line in it has nothing to scroll, and the panel would be short without what is kept.)
+    // (As in a browser: a box with one line in it has nothing to scroll.)
     for (const b of panel.querySelectorAll('.setup-body')) b.scrollTop = 0;
-    Object.assign(panel, from(515, 716));
   }
   expect(page.setupScroll).toBe(205);
   expect(own.scrollTop).toBe(205);
@@ -418,7 +410,7 @@ it('the modes the map plays are one press each under the one picked, in the same
   expect(row(['core.tdm'], 'core.tdm')).toBeNull();
 });
 
-it('Deathmatch and Elimination are one press each, Free-for-All or Teams on the mode’s own line; what the map can’t play or is still locked says why', () => {
+it('Deathmatch and Elimination are one press each, Free-for-All or Teams on a line of their own; what the map can’t play or is still locked says why', () => {
   const setMode = vi.fn();
   const setStatus = vi.fn();
   const shut = (_: string, id: string) => (id === 'core.elim' ? 'Reach level 4' : null);
@@ -428,7 +420,6 @@ it('Deathmatch and Elimination are one press each, Free-for-All or Teams on the 
   const form = (pane: El) => pane.querySelector('#setup-form')?.children as El[] | undefined;
   expect(form(tab(all, 'core.tdm'))!.map(said)).toEqual([['core.deathmatch', 'Free-for-All', 'false', null], ['core.tdm', 'Teams', 'true', null]]);
   const last = tab(all, 'core.lastman');
-  expect([last.querySelector('#change-mode b')!.textContent, last.querySelector('#change-mode')!.getAttribute('aria-label')]).toEqual(['Elimination', 'Game mode: Elimination: Free-for-All. All modes']);
   expect(form(last)!.map(said)).toEqual([['core.lastman', 'Free-for-All', 'true', null], ['core.elim', 'Teams', 'false', null]]);
   form(last)![1]!.click();
   expect(setMode.mock.lastCall).toEqual(['core.elim']);
@@ -532,6 +523,14 @@ it("Even teams is a box on Your team's line; on a phone held upright each has a 
   expect(phone.querySelector('.r-yours')!.querySelector('#arcade-even')).toBeNull();
 });
 
+it('what wins the mode is a sentence, in what the mode counts', () => {
+  const aim = (mode: GameMode, score: number) => controls.aimText(mode, score);
+  expect([aim('core.tdm', 180), aim('core.deathmatch', 25), aim('core.ctf', 1), aim('core.roulette', 30), aim('core.lastman', 5), aim('core.tdm', 0), aim('core.zombies', 0), aim('core.breakthrough', 60)]).toEqual([
+    'First team to 180 kills wins.', 'First to 25 kills wins.', 'First team to 1 capture wins.', 'First to 30 points wins.', 'First to 5 rounds wins.', 'Most kills wins.', null, null,
+  ]);
+  expect([worded(1, 'core.tdm', {}).aim, worded(1, 'core.zombies', {}).aim]).toEqual([expect.stringMatching(/^First team to \d+ kills wins\.$/), expect.stringMatching(/waves/)]);
+});
+
 it('Start match says who plays, how well the bots do, and what ends the match, as each mode ends', () => {
   const line = (mode: GameMode, more: Partial<MatchSetup> = {}, o: { here?: number; watching?: boolean } = {}) => {
     const w = tabs.starts(worded(o.here ?? 1, mode, more), o.watching);
@@ -567,6 +566,16 @@ it("everyone at this screen counts: in the map's sheet, and in a setup kept with
   expect(alone(1, 'core.deathmatch')).toEqual(['1 player', 1, 'Total: 1 combatants', 'You', '1']);
   expect(alone(3, 'core.deathmatch')).toEqual(['3 players', 3, 'Total: 3 combatants', '3 players', '3']);
   expect(alone(2, 'core.zombies').slice(0, 4)).toEqual(['Squad of 2', 2, 'Squad of 2', '2 players']);
+});
+
+it("says what the map is best with and the most the controls take apart; a crowded size still says so, and the map's own takes that away", () => {
+  const say = (p: SetupParts) => [p.suits, p.most, p.cap.max, p.fit.level];
+  const [six, many, own] = [[6, 6], [12, 12], [8, 8]].map((teams) => worded(1, 'core.tdm', { teams })) as [SetupParts, SetupParts, SetupParts];
+  expect([say(six), say(own)]).toEqual([[16, 24, 24, 'fits'], [16, 24, 24, 'fits']]);
+  expect(say(many).slice(0, 3)).toEqual([16, 24, 24]);
+  expect(many.fit.level).toBe('crowded');
+  // Never more than runs here; a squad has its largest size alone.
+  expect(worded(1, 'core.zombies').suits).toBeNull();
 });
 
 it('+ looks used up exactly where pressing it is stopped: at the most players the map, the mode or this device takes', () => {
@@ -609,12 +618,11 @@ it('a number and what it counts stay on one line, in the words they came in', ()
   for (const text of ['Hosted for friends.', '16 players in all, 1 of them you: 2', '15 min', '']) expect(parts.note(text).textContent).toBe(text);
 });
 
-it('what Offline, Host online and Spectate say about themselves shows over them: Start match lies right under them', () => {
+it('what Offline, Host online and Spectate say about themselves shows over them, clear of the page’s foot', () => {
   const foot = (off: string | null) =>
-    tabs.setupFoot(
+    tabs.setupWhere(
       { online: false, where: { tips: { offline: 'Alone', online: 'With friends' }, off, set: none }, watch: { on: false, off: null, tip: 'Watch', set: none }, note: null, refused: null, start: { press: none, tip: '' } } as unknown as FootParts,
-      STARTS,
-    ) as unknown as El;
+    ).where as unknown as El;
   for (const off of [null, 'Not with three on one screen']) {
     const said = (foot(off).all() as El[]).filter((e) => e.dataset.tip);
     expect(said.map((e) => [e.id, e.dataset.tipSide])).toEqual([['arcade-offline', 'above'], ['arcade-host', 'above'], ['arcade-spectate', 'above']]);
@@ -742,6 +750,7 @@ it('All, Favourites and Recent stand over the maps with how many each has; a pre
 
 it('LB and RB step the lists over the maps: from a map or a list the ring goes to the first one listed, from elsewhere it stays', () => {
   const { menu, at, tiles, lists } = listing(FOUR, { favs: ['neon_spire', 'iron_tide'], recent: ['old_quarry'] });
+  menu.setupView.open('maps');
   const first = () => body.querySelector('#map-cards')!.querySelector('.map-card');
   first()!.focus();
   menu.padPlay(PAD.rb);
@@ -761,6 +770,7 @@ it('LB and RB step the lists over the maps: from a map or a list the ring goes t
 
 it('a list without maps takes the ring itself, and the d-pad finds it there', () => {
   const { menu, at, tiles, lists } = listing(FOUR);
+  menu.setupView.open('maps');
   const first = () => body.querySelector('#map-cards')!.querySelector('.map-card');
   first()!.focus();
   menu.padPlay(PAD.rb);
@@ -773,6 +783,50 @@ it('a list without maps takes the ring itself, and the d-pad finds it there', ()
   expect([lists().at(2), page.activeElement === at('recent')]).toEqual(['Recent0*', true]);
   menu.padPlay(PAD.rb);
   expect([lists().at(0), page.activeElement === first()]).toEqual(['All4*', true]);
+});
+
+it('one part stands over the page at a time; back and Escape shut it, or show the page again over its picture, before they leave', () => {
+  const { menu } = listing(FOUR);
+  const v = menu.setupView as MatchSetupView;
+  const shown = () => ['#match-setup', '#map-browse'].map((id) => !body.querySelector(id)!.hidden);
+  expect([v.opened(), shown(), v.shut()]).toEqual([null, [false, false], false]);
+  v.open('setup');
+  expect(shown()).toEqual([true, false]);
+  v.open('maps');
+  expect([v.opened(), shown()]).toEqual(['maps', [false, true]]);
+  menu.back = vi.fn();
+  menu.padPlay(PAD.b);
+  expect([v.opened(), menu.back.mock.calls.length]).toEqual([null, 0]);
+  body.querySelector('#setup-expand')!.click();
+  menu.padPlay(PAD.b);
+  expect([v.root.classList.contains('d-bare'), menu.back.mock.calls.length]).toEqual([false, 0]);
+  menu.padPlay(PAD.b);
+  expect(menu.back.mock.calls.length).toBe(1);
+});
+
+it('the maps beside the one picked stand in the list’s order; left and right pick the next one, past what is locked and round its end', () => {
+  const { menu } = listing(FOUR);
+  const line = () => (body.querySelector('#setup-near')!.children as El[]).map((t) => `${t.dataset.near}${t.getAttribute('aria-pressed') === 'true' ? '*' : ''}`);
+  expect(line()).toEqual(['iron_tide', 'neon_spire', 'old_quarry', 'sandgate*']);
+  menu.hostLock = (m: ArcadeMap) => (m.key === 'neon_spire' ? 'Win it in Story' : null);
+  menu.lockHint = () => null;
+  menu.nearBy();
+  menu.setupView.stepMap(1);
+  expect(line()).toEqual(['iron_tide*', 'neon_spire', 'old_quarry', 'sandgate']);
+  menu.setupView.stepMap(1);
+  expect(line()[2]).toBe('old_quarry*');
+  menu.setupView.stepMap(-1);
+  expect(line()[0]).toBe('iron_tide*');
+  expect(body.querySelectorAll('#map-cards .map-card').filter((t) => t.classList.contains('on')).map((t) => t.dataset.map)).toEqual(['iron_tide']);
+});
+
+it('a map with a long name has its short one on a small card too, and is read out whole', () => {
+  const whole = "St. Jasper's Military Academy";
+  const st = { ...FOUR[0]!, key: 'st_johns', metadata: { ...FOUR[0]!.metadata, id: 'st_johns', name: whole } } as unknown as ArcadeMap;
+  listing([...FOUR, st]);
+  const card = (body.querySelector('#setup-near')!.children as El[]).find((t) => t.dataset.near === 'st_johns')!;
+  expect([card.querySelector('.d-short')!.textContent, card.querySelectorAll('b span').at(-1)!.textContent, card.getAttribute('aria-label')]).toEqual(["St. Jasper's", whole, whole]);
+  expect(body.querySelectorAll('#setup-near .d-short').length).toBe(1);
 });
 
 it('a mode the map picked can’t play takes the match to a map that can, in that mode, though that map’s own matches are another', async () => {

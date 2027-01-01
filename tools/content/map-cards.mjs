@@ -47,7 +47,9 @@ let bytes = 0;
 const ids = shippedMapIds();
 if (!check) mkdirSync(CARDS, { recursive: true });
 for (const id of ids) {
-  const shot = join(SHOTS, `${id}.jpg`);
+  // (A map with a painting of its own: its card is of that, as Match Setup's page is. tools/content/map-backdrops.mjs)
+  const painted = join(ROOT, 'packages/client/public/maps/backdrops', `${id}.webp`);
+  const shot = existsSync(painted) ? painted : join(SHOTS, `${id}.jpg`);
   const card = join(CARDS, `${id}.webp`);
   if (!existsSync(shot)) {
     problems.push(`maps/${id}.json has no picture: capture it (node tools/content/capture-map-shots.mjs <base url> ${id}), then run node tools/content/map-cards.mjs`);
@@ -68,7 +70,12 @@ for (const id of ids) {
     continue;
   }
   if (!fresh) {
-    await sharp(shot).resize(CARD_W, CARD_H, { fit: 'cover' }).webp({ quality: QUALITY, effort: 6 }).toFile(card);
+    // (A painting full of leaves asks for more bytes: as good as its share of them allows.)
+    let quality = QUALITY;
+    let data;
+    do data = await sharp(shot).resize(CARD_W, CARD_H, { fit: 'cover' }).webp({ quality, effort: 6 }).toBuffer();
+    while (data.length > CARD_MAX_BYTES && (quality -= 4) > 20);
+    writeFileSync(card, data);
     made++;
   }
   bytes += readFileSync(card).length;

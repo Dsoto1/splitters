@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { mapNow } from '@tiletrigger/shared';
 import type { HostConfig } from './config.ts';
 
 /**
@@ -53,11 +54,11 @@ export class ServiceState {
     return t;
   }
 
-  /** The last settings, and whether the server was running when the service last stopped. */
+  /** The last settings (a map whose place another took is that one: MOVED_MAPS), and whether the server was running when the service last stopped. */
   load(): { config: HostConfig | null; running: boolean } {
     try {
       const j = JSON.parse(readFileSync(join(this.dir, 'server.json'), 'utf8')) as { config?: HostConfig; running?: boolean };
-      return { config: j.config ?? null, running: !!j.running };
+      return { config: j.config ? { ...j.config, map: mapNow(j.config.map) } : null, running: !!j.running };
     } catch {
       return { config: null, running: false };
     }
