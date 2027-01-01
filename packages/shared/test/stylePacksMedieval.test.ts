@@ -38,7 +38,7 @@ describe('Style Pack 10 Medieval Village', () => {
   });
 
   it('the oak door and wattle hurdle are palette pieces', () => {
-    expect(newScenarioEntities('door:oak', [0, 0, 0], 0)[0]).toMatchObject({ kind: 'door', style: 'oak', auto: true });
+    expect(newScenarioEntities('door:oak', [0, 0, 0], 0)[0]).toMatchObject({ kind: 'door', style: 'oak', auto: false });
     expect(newScenarioEntities('block:wattle', [0, 0, 0], 0)[0]).toMatchObject({ kind: 'block', behaviour: 'breakable', material: 'core.wattle' });
   });
 });

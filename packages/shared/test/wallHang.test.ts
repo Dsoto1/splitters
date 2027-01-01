@@ -1,7 +1,7 @@
 // DYERS-TOOLS E (docs/design/art/2026-12-30-dyers-tools): a wall piece hangs on the wall where the pointer is, over water
 // too, and a drag makes a row. Clicked 2.4 m up a wall, a banner used to land at its foot, or was refused over water.
 import { describe, expect, it } from 'vitest';
-import { HANG_MOST, buildMapGeometry, getProp, hangAt, hangRow, hangsThere, loadMap, newMapDocument, propDrop, serializeMap, settlePropsCommand, wallPiece, type PropEntity, type WorldBox } from '../src/index.ts';
+import { HANG_MOST, buildMapGeometry, getProp, hangAt, hangRow, hangsThere, loadMap, newMapDocument, propDrop, serializeMap, settlePropsCommand, tiltedHere, wallPiece, type PropEntity, type WorldBox } from '../src/index.ts';
 
 /** A wall 12 m long and 4 m high along x, its face at z = 0 looking to −z, standing in the air (over water). */
 const wall = (o: Partial<WorldBox> = {}): WorldBox => ({ min: [-6, 1, 0], max: [6, 5, 0.5], kind: 'wall', sourceId: 'wall', ...o });
@@ -42,6 +42,12 @@ describe('hang on walls', () => {
     expect(hangAt(from, to(2, 3), [wall({ kind: 'prop' })], null, banner)).toBeNull();
     // A floor pointed at from above.
     expect(hangAt({ x: 0, y: 9, z: 0.2 }, { x: 0, y: -1, z: 0 }, [wall()], null, banner)).toBeNull();
+  });
+
+  it('not on a tilted eave, and MapMaker can say so', () => {
+    const eave = wall({ pitch: 0.4 });
+    expect([hangAt(from, to(2, 3), [eave], null, banner), tiltedHere(from, to(2, 3), [eave], null)]).toEqual([null, true]);
+    expect([tiltedHere(from, to(2, 3), [wall()], null), tiltedHere(from, to(2, 3), [wall({ pitch: 0.4, kind: 'prop' })], null)]).toEqual([false, false]);
   });
 
   it('a drag makes a row side by side, and stops where the wall does', () => {

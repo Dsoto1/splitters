@@ -14,6 +14,9 @@ const MOST = 0.08;
 const OPEN = {
   'kit.hall.bare_tree': 40, // its boughs, three metres up and higher: thin, and free of boxes as the old piece's were
   'kit.hall.banner_hung': 65, // cloth: only its middle half metre collides, as the old piece's did
+  'kit.camp.hay_cart': 10, // the round of the hay and the hoops between the old piece's boxes, kept as they were: 9.3 % of its shots pass
+  'kit.camp.water_wheel': 18.5, // the floats' ends beyond the rims: the old piece's boxes, kept as they were; 2.9 % of its shots pass
+  'kit.station.dish_large': 11, // the dish's round edge between the old piece's boxes, kept as they were: 6.9 % of its shots pass
   'kit.hull.globe': 18, // a globe of light
   'kit.depot.water_tower': 16, // a ladder, two railings and crossed rods between the legs, 2 to 4 cm thick
   'kit.fence.chainlink': 40, // wire mesh
@@ -22,6 +25,7 @@ const OPEN = {
   'kit.fence.tennis_court': 75, // wire mesh and net
   'kit.fence.iron_broken': 11, // bent bars
   'kit.lamp.post_banner': 37, // the banner: cloth
+  'kit.manor.willow': 98, // hanging leaves: one walks, sees and shoots through them; its trunk alone collides
   'kit.monument.flagpole': 33, // the flag: cloth
   'kit.oddments.flag': 66, // the flag: cloth; only the pole and its foot collide, as the old piece's did
   'kit.monument.island_bed': 42, // flowers, and the round of a bed 0.4 m high: boxes to its rim sent bots another way round the drive
@@ -34,7 +38,8 @@ const OPEN = {
   'kit.school.table': 14, // stools and what lies on it
   'kit.school.pictures': 35, // the gilt and the paint, 2 cm proud: the wall behind stops the shot
   'kit.school.cabinet': 11, // papers and a drawer left open
-  'kit.shelf.gondola': 11, // the open foot, goods
+  'kit.shelf.gondola': 12.5, // the open foot, goods
+  'kit.stall.market': 18, // the crates of fruit on its table: they stop no round, as before
   'kit.shelf.gondola_snack': 14, // the open foot, goods
   'kit.street.bike_rack': 34, // thin hoops
   'kit.street.bus_stop': 28, // a thin pole and its plate
@@ -47,7 +52,7 @@ const OPEN = {
   'kit.door.oak_ajar': 10, // the ring and its plate
   'kit.door.oak_slim_ajar': 9, // the ring and its plate
   'kit.window.great_front': 28, // the bands that lie in the wall round it
-  'kit.library.globe': 10, // the ring and the feet
+  'kit.library.globe': 11, // the ring and the feet, turned legs' heads under the ring
   'kit.seat.bleacher': 20, // undersides: 0.6 % of the shots pass
   'kit.table.altar': 20, // mouldings: 0.7 % of the shots pass
   'kit.seat.pew_rows': 10, // the kneeler, which one steps over

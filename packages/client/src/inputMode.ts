@@ -27,8 +27,12 @@ let installed = false;
 let polling = false;
 /** Each connected pad's buttons last frame and its held direction, by its index in the browser's list. */
 const pads = new Map<number, { prev: boolean[]; held: DirRepeat }>();
+/** What the browser calls each pad seen, by the same index. */
+const padIds = new Map<number, string>();
 /** The pad pressed or moved last (its index), or null: none yet. */
 let lastPad: number | null = null;
+/** A finger was used last, not a key, a mouse or a controller (so it starts: a phone's page may never hear anything else). */
+let finger = true;
 
 export function inputMode(): InputMode {
   return mode;
@@ -53,6 +57,20 @@ export const hintModeFor = (last: InputMode, first: PadChoice): InputMode => (fi
  */
 export function hintMode(): InputMode {
   return hintModeFor(mode, firstPad);
+}
+
+/** What the browser calls the first player's controller (`Gamepad.id`), for its buttons' names (seatPad.ts padWords); null: none used yet. */
+export function hintPadId(): string | null {
+  return padIds.get(typeof firstPad === 'number' ? firstPad : (lastPad ?? -1)) ?? null;
+}
+
+/**
+ * Whether the first player's in-game hints may name the buttons on the screen: a finger was used last. Only means
+ * something on a device that has those buttons (keyBindings.ts `touchHints`); a finger on the glass takes the hints back
+ * from a controller (`mode`), a key or a mouse takes them from the finger.
+ */
+export function fingerLast(): boolean {
+  return finger && hintMode() !== 'pad';
 }
 
 function setMode(m: InputMode): void {
@@ -94,6 +112,17 @@ export function lastPadIndex(): number | null {
   return lastPad;
 }
 
+/** Each listener hears it; one that fails is reported as any error on the page, and the controllers go on being read. */
+function tell(listeners: ReadonlySet<(value: number, pad: number) => void>, value: number, pad: number): void {
+  for (const f of listeners) {
+    try {
+      f(value, pad);
+    } catch (e) {
+      reportError(e);
+    }
+  }
+}
+
 function poll(): void {
   const now = performance.now();
   const dt = Math.min(0.1, lastPoll ? (now - lastPoll) / 1000 : 0);
@@ -102,6 +131,7 @@ function poll(): void {
   for (const pad of navigator.getGamepads?.() ?? []) {
     if (!pad?.connected || pad.mapping !== 'standard' || seen.has(pad.index)) continue;
     seen.add(pad.index);
+    padIds.set(pad.index, pad.id);
     let st = pads.get(pad.index);
     if (!st) pads.set(pad.index, (st = { prev: [], held: new DirRepeat() }));
     const down = pad.buttons.map((b) => b.pressed);
@@ -110,18 +140,19 @@ function poll(): void {
       setMode('pad');
       lastPad = pad.index;
     }
-    down.forEach((d, i) => {
-      if (d && !st.prev[i] && !(i >= PAD.up && i <= PAD.right)) for (const f of padListeners) f(i, pad.index);
-    });
+    const was = st.prev;
     st.prev = down;
+    down.forEach((d, i) => {
+      if (d && !was[i] && !(i >= PAD.up && i <= PAD.right)) tell(padListeners, i, pad.index);
+    });
     // The d-pad, else the left stick: one direction, repeating while held.
     const pressed = (b: number) => !!down[b];
     const dir: Dir | null = pressed(PAD.up) ? 'up' : pressed(PAD.down) ? 'down' : pressed(PAD.left) ? 'left' : pressed(PAD.right) ? 'right' : stickDir(pad.axes[0] ?? 0, pad.axes[1] ?? 0);
     const step = st.held.update(dir, now);
-    if (step) for (const f of padListeners) f(DIR_BUTTON[step], pad.index);
+    if (step) tell(padListeners, DIR_BUTTON[step], pad.index);
     // The right stick scrolls.
     const px = scrollStep(pad.axes[3] ?? 0, dt);
-    if (px) for (const f of scrollListeners) f(px, pad.index);
+    if (px) tell(scrollListeners, px, pad.index);
   }
   // A pad gone forgets what it held (one back at that index starts fresh).
   for (const i of [...pads.keys()]) if (!seen.has(i)) pads.delete(i);
@@ -148,6 +179,19 @@ export function installInputMode(): void {
   window.addEventListener('keydown', kbm, { capture: true, passive: true });
   // (Those keys alone: the keyboard on the screen sends the others too.)
   window.addEventListener('keydown', (e) => /^(Tab|Arrow)/.test(e.key ?? '') && (document.documentElement.dataset.keys = ''), { capture: true, passive: true });
+  // Whose hand it was: a pointer says so (a tap's own late `mousedown` doesn't, and the on-screen controls hold it back).
+  // Typing in a field isn't playing: the keyboard on the screen sends keys too.
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.pointerType !== 'touch' && e.pointerType !== 'mouse') return;
+      finger = e.pointerType === 'touch';
+      setMode('kbm');
+    },
+    { capture: true, passive: true },
+  );
+  window.addEventListener('keydown', (e) => void ((e.target as HTMLElement | null)?.matches?.('input, textarea, [contenteditable]') || (finger = false)), { capture: true, passive: true });
+  window.addEventListener('wheel', () => void (finger = false), { capture: true, passive: true });
   window.addEventListener('mousedown', kbm, { capture: true, passive: true });
   window.addEventListener('wheel', kbm, { capture: true, passive: true });
   window.addEventListener('gamepadconnected', startPolling);

@@ -1201,6 +1201,40 @@ describe("the gym's front: its mezzanine's floor ends inside the round tower (St
   });
 });
 
+describe("the gym's front: its roof ends at the round tower when asked to (St. Jasper's, 2026-12-30)", () => {
+  const roofs = (map: MapDocument) => map.entities.filter((e) => e.kind === 'prop' && e.model.startsWith('kit.roof.vault'));
+  const W = mirrorWidth(library.pieces.get('setpiece.gym_front')!);
+  it('a copy that says nothing keeps the square end; cut to the tower the other end stands in the same place, mirrored too', () => {
+    for (const mirror of [false, true]) {
+      const [plain, square, cut] = ([{}, { roofCorner: 'square' }, { roofCorner: 'tower' }] as Record<string, string>[]).map((o) => roofs(withPiece('setpiece.gym_front', 0, mirror, o)));
+      expect(plain).toEqual(square);
+      expect(plain).toMatchObject([{ model: 'kit.roof.vault_bay', variant: 4 }]);
+      expect(cut).toMatchObject([{ model: mirror ? 'kit.roof.vault_end_tower_mirrored' : 'kit.roof.vault_end_tower' }]);
+      expect({ ...cut![0], id: '', model: '', variant: 0 }).toEqual({ ...plain![0], id: '', model: '', variant: 0 });
+    }
+  });
+
+  it("solid up to the tower's stone and no further, in every turn and mirrored", () => {
+    for (const rotation of ROTATIONS) for (const mirror of [false, true]) for (const roofCorner of ['square', 'tower']) {
+      const map = withPiece('setpiece.gym_front', rotation, mirror, { roofCorner });
+      const physics = new PhysicsWorld([...buildMapGeometry(map), ...blockBoxes(map, true)], mapTerrainMesh(map));
+      const top = (x: number, z: number) => {
+        const p = place({ x, y: 11, z }, rotation, mirror, W);
+        return 11 - (physics.raycastWorld(p, { x: 0, y: -1, z: 0 }, 12) ?? 12);
+      };
+      const where = `${roofCorner}, turn ${rotation}${mirror ? ', mirrored' : ''}`;
+      // Past the stone on the diagonal: the old corner; with the cut end, down to the tower's foot.
+      for (const [x, z] of [[-3.7, -3.7], [-3.5, -3.5], [-3.9, -3.2], [-3.2, -3.9]] as const) {
+        if (roofCorner === 'square') expect(top(x, z), `${where} at ${x}, ${z}`).toBeGreaterThan(7.9);
+        else expect(top(x, z), `${where} at ${x}, ${z}`).toBeLessThan(0.2);
+      }
+      // Round the tower on the hall's side, a hand from its stone: the roof, with no gap.
+      for (let a = -0.15; a < Math.PI / 2 + 0.15; a += 0.05) expect(top(-1.5 + 2.62 * Math.cos(a), -1.5 + 2.62 * Math.sin(a)), `${where} at ${a.toFixed(2)}`).toBeGreaterThan(8);
+      physics.free();
+    }
+  });
+});
+
 describe("the Pool Locker Wing's way in to its stair, from outside", () => {
   const id = 'setpiece.pool_locker_wing';
   /** In each turn: how far (m) a standing player gets in a second and a half, from one point of the piece straight towards another. */
@@ -1309,6 +1343,8 @@ describe('what the campus pieces are made of, and what they cost', () => {
     expect(made('setpiece.pool_hall', { entry: 'west', fit: 'matches' })).toMatchObject({ tiles: 8, blocks: 12, water: 1, ladders: 1, props: 13, lights: 2, entities: 29 });
     expect(made('setpiece.gym_front')).toMatchObject({ tiles: 3, blocks: 119, props: 19, lights: 5, entities: 143 });
     expect(made('setpiece.gym_front', { lights: 'few' })).toMatchObject({ lights: 1, entities: 139 });
+    // 2026-12-30, the roof's corner cut to the tower: one end for the other.
+    expect(made('setpiece.gym_front', { roofCorner: 'tower' })).toMatchObject({ tiles: 3, blocks: 119, props: 19, lights: 5, entities: 143 });
     expect(made('setpiece.pool_locker_wing', { lights: 'few' })).toMatchObject({ lights: 1, entities: 33 });
     expect(made('setpiece.pool_locker_wing')).toMatchObject({ tiles: 7, blocks: 18, props: 14, lights: 4, entities: 36, tileIds: ['core.room', 'core.stairwell_open_under'] });
     expect(made('setpiece.gym_entrance', { upper: 'door' })).toMatchObject({ tiles: 3, blocks: 2, ladders: 2, props: 2, lights: 1, entities: 7 });

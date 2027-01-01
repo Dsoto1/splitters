@@ -8,7 +8,7 @@ export const MAP_INSPIRATIONS: Readonly<Record<string, string>> = {
   reactor: 'Nuke (Counter-Strike)',
   jade_sanctum: 'Temple (GoldenEye 007)',
   concrete_annex: 'Complex (GoldenEye 007)',
-  pump_tower: 'Stack (GoldenEye 007)',
+  pump_tower: 'Stack and Complex (GoldenEye 007)',
   sandgate: 'Dust (Counter-Strike)',
   dockside_depot: 'Assault (Counter-Strike)',
   backwoods: 'Militia (Counter-Strike)',

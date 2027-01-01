@@ -114,6 +114,8 @@ import {
   piecesFor,
   parseBay,
   type StructureGround,
+  withStorableFront,
+  trimLost,
   type StructureSeat,
   type DoorStyle,
   type EditCommand,
@@ -403,7 +405,7 @@ export class SetPieceTools {
     if ('error' in r) return this.app.toast(`Can't explode: ${r.error}`, true);
     if (!this.app.run(`Explode ${name}`, r.command)) return;
     this.app.setSelection(r.selection);
-    this.app.toast(`${name} exploded into ${r.selection.tiles.length + r.selection.entities.length} ordinary parts · Ctrl+Z puts it back`);
+    this.app.toast(`${name} exploded into ${r.selection.tiles.length + r.selection.entities.length} ordinary parts${r.note ? ` · ${r.note}` : ''} · Ctrl+Z puts it back`);
   }
 
   /**
@@ -1604,6 +1606,15 @@ export class SetPieceTools {
     const saveAs = button('Save as set piece…', () => this.saveSelectionDialog());
     saveAs.title = 'Save a copy of it (with its style and overrides) in your set pieces';
     acts.append(explode, saveAs);
+    // What its parts can't keep, said before the button is pressed (the message after says it again).
+    const lost = withStorableFront(p, def).note;
+    const trim = trimLost(p, def, this.app.doc.classicStructure.theme, withMapLooks(this.app.doc, this.app.placeLib));
+    if (lost || trim) {
+      const says = (when: string, what?: string) => (what ? [`${when}: ${what.charAt(0).toLowerCase()}${what.slice(1)}.`] : []);
+      const warn = small([...says('As parts (Explode or Save)', lost), ...says('Exploded', trim)].join(' '));
+      warn.id = 'ed-sp-parts-lose';
+      el.append(warn);
+    }
     el.append(acts);
     el.append(idLine(`${p.id} · ${def.id}`));
   }
@@ -1638,7 +1649,7 @@ export class SetPieceTools {
     const roof = document.createElement('select');
     roof.id = 'ed-bld-roof';
     for (const k of ROOF_KINDS) roof.append(new Option(ROOF_LABELS[k], k, false, b.roof === k));
-    roof.title = 'Its roof from the footprint (MapMaker 2b): flat with a parapet, none, or a solid wedge over each rectangle of its top rooms (gable, hip, lean-to) or a stepped dome';
+    roof.title = 'Its roof from the footprint (MapMaker 2b): flat with a parapet, none, or a solid wedge over each rectangle of its top rooms (gable, hip, lean-to) or a dome';
     roof.addEventListener('change', () => {
       const kind = roof.value as BuildingData['roof'];
       shape('Building roof', (d) => setRoofCommand(d, id, kind, lib), { el: roof, was: b.roof });

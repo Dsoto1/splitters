@@ -161,6 +161,8 @@ interface Seat {
   round: number;
   pos: number;
   deck: number[];
+  /** The last NO_REPEAT cards drawn (a card put back in the deck may meet the end of it). */
+  recent: string[];
   /** The card the next life plays (dealt ahead, so a reroll and the death screen can show it). */
   next: string;
   life: number;
@@ -197,6 +199,8 @@ export interface RouletteHost {
   weaponSet(): WeaponSetDef | null;
   /** The match's own gravity multiple (Lunar's low gravity), the storm's base. */
   readonly baseGravity: number;
+  /** The characters everyone else alive plays (sim/oneOfEach.ts): no card is one of them. Absent: nobody's. */
+  taken?(slot: number): ReadonlySet<string>;
 }
 
 /** An award at the end of a match: [kind, slot, value, look]. Value: characters, kills, air kills or tenths of a second. */
@@ -238,21 +242,67 @@ export class RouletteDirector {
     let s = this.seats.get(c.slot);
     if (!s) {
       const deck = rouletteDeck(this.host.seed, c.slot, 0, this.pool.length);
-      s = { round: 0, pos: 0, deck, next: '', life: 0, roll: null, spawnTick: 0, lifeKills: 0, pickEarned: false, offer: null, dueTick: 0, tokens: 0, towardToken: 0, played: new Set(), scoredAs: new Set(), giantKills: 0, airKills: 0, bonus: 0, picks: 0, rerolls: 0, jackpots: 0, shortest: null };
+      s = { round: 0, pos: 0, deck, recent: [], next: '', life: 0, roll: null, spawnTick: 0, lifeKills: 0, pickEarned: false, offer: null, dueTick: 0, tokens: 0, towardToken: 0, played: new Set(), scoredAs: new Set(), giantKills: 0, airKills: 0, bonus: 0, picks: 0, rerolls: 0, jackpots: 0, shortest: null };
       s.next = this.draw(s, c.slot);
       this.seats.set(c.slot, s);
     }
     return s;
   }
 
-  /** The next card off a slot's deck (a new round of the roster when it runs out). */
-  private draw(s: Seat, slot: number): string {
-    if (s.pos >= s.deck.length) {
-      s.round++;
-      s.pos = 0;
-      s.deck = rouletteDeck(this.host.seed, slot, s.round, this.pool.length);
+  /**
+   * The next card off a slot's deck that is nobody's (a new round of the roster when it runs out): not one of `not`, nor
+   * of a character somebody alive plays or has chosen for their next life, nor one on offer to somebody else; those stay in
+   * the deck for later. With so many players that none is left, a card on somebody's offer (`took` deals them another), and
+   * with every character in play the next card whatever it is.
+   */
+  private draw(s: Seat, slot: number, not: readonly string[] = []): string {
+    const taken = new Set<string>([...(this.host.taken?.(slot) ?? []), ...not]);
+    const offered = new Set<string>(s.recent);
+    for (const [of, o] of this.seats) {
+      if (of === slot || !o.offer) continue;
+      if (o.offer.chosen >= 0) taken.add(o.offer.cards[o.offer.chosen]!);
+      else for (const card of o.offer.cards) offered.add(card);
     }
-    return this.pool[s.deck[s.pos++]!]!;
+    const free = (look: string): boolean => !taken.has(look) && !offered.has(look);
+    if (s.pos >= s.deck.length) this.shuffle(s, slot);
+    let at = this.find(s, free);
+    if (at < 0) {
+      // Nothing in what is left of the deck: a new one, looked at from its start.
+      this.shuffle(s, slot);
+      at = this.find(s, free);
+      if (at < 0) at = this.find(s, (l) => !taken.has(l));
+      if (at < 0) at = s.pos;
+    }
+    const [card] = s.deck.splice(at, 1);
+    s.deck.splice(s.pos++, 0, card!);
+    const look = this.pool[card!]!;
+    s.recent = [...s.recent, look].slice(-NO_REPEAT);
+    return look;
+  }
+
+  private shuffle(s: Seat, slot: number): void {
+    s.round++;
+    s.pos = 0;
+    s.deck = rouletteDeck(this.host.seed, slot, s.round, this.pool.length);
+  }
+
+  /** Where in what is left of a deck the first card that will do is (-1: none). */
+  private find(s: Seat, will: (look: string) => boolean): number {
+    for (let i = s.pos; i < s.deck.length; i++) if (will(this.pool[s.deck[i]!]!)) return i;
+    return -1;
+  }
+
+  /** `slot` plays `look` now: whoever has it as their next card, or on an offer they haven't chosen from, is dealt another. */
+  took(slot: number, look: string): void {
+    for (const [of, s] of this.seats) {
+      if (of === slot) continue;
+      if (s.offer) {
+        const i = s.offer.chosen < 0 ? s.offer.cards.indexOf(look) : -1;
+        if (i < 0) continue;
+        s.offer.cards[i] = this.draw(s, of, [look, ...s.offer.cards]);
+        if (i === 0) s.next = s.offer.cards[0]!;
+      } else if (s.next === look) s.next = this.draw(s, of, [look]);
+    }
   }
 
   /** The cards a slot will be dealt next (the client preloads them): its next card, then the deck's following ones. */
@@ -289,7 +339,10 @@ export class RouletteDirector {
       if (s.offer.chosen >= 0) s.picks++;
       s.offer = null;
     }
-    s.next = this.draw(s, c.slot);
+    // (Somebody's all the same, with more players than characters: another if one has come free.)
+    if (this.host.taken?.(c.slot).has(look)) look = this.draw(s, c.slot);
+    this.took(c.slot, look);
+    s.next = this.draw(s, c.slot, [look]);
     s.roll = roll;
     s.spawnTick = this.host.tick();
     s.lifeKills = 0;
@@ -315,10 +368,14 @@ export class RouletteDirector {
     if (s.roll === 'jackpot') {
       c.armor = Math.max(c.armor, JACKPOT_ARMOR);
       this.host.emit({ e: 'rl', a: 'jackpot', s: c.slot, l: c.look });
-    } else if (s.roll === 'tiny') {
-      c.size *= TINY_SIZE;
-      c.speedMul *= TINY_SPEED;
-    }
+    } else this.shrink(c);
+  }
+
+  /** A tiny roll's body, once the match has set the look's own size and speed. */
+  shrink(c: RouletteBody): void {
+    if (this.rollOf(c) !== 'tiny') return;
+    c.size *= TINY_SIZE;
+    c.speedMul *= TINY_SPEED;
   }
 
   /** The look a slot plays this life, its roll (for snapshots and the spawn event). */
@@ -392,8 +449,10 @@ export class RouletteDirector {
 
   /** A streak pick: three cards (the next and the two after), each with its own jackpot chance; the respawn waits for the choice. */
   private offerPick(c: RouletteBody, s: Seat): void {
+    // (Its next card may be on somebody else's offer.)
+    for (const [of, o] of this.seats) if (of !== c.slot && o.offer?.cards.includes(s.next)) s.next = this.draw(s, c.slot);
     const cards = [s.next];
-    while (cards.length < PICK_CARDS) cards.push(this.draw(s, c.slot));
+    while (cards.length < PICK_CARDS) cards.push(this.draw(s, c.slot, cards));
     const jackpots = cards.map((_, i) => this.rolls && pickJackpot(this.host.seed, c.slot, s.life, i));
     s.offer = { cards, jackpots, chosen: -1 };
     s.pickEarned = false;
@@ -415,6 +474,8 @@ export class RouletteDirector {
   private choose(c: RouletteBody, s: Seat, i: number): void {
     if (!s.offer || s.offer.chosen >= 0 || i < 0 || i >= s.offer.cards.length) return;
     s.offer.chosen = i;
+    // Theirs now: nobody else's next card or offer has it.
+    this.took(c.slot, s.offer.cards[i]!);
     // Chosen: back to the usual respawn time.
     c.respawnTick = Math.max(this.host.tick(), Math.min(c.respawnTick, s.dueTick || c.respawnTick));
     this.host.emit({ e: 'rl', a: 'chose', s: c.slot, l: s.offer.cards[i]! });
@@ -429,7 +490,7 @@ export class RouletteDirector {
     s.next = this.draw(s, c.slot);
     if (s.offer) {
       const cards = [s.next];
-      while (cards.length < PICK_CARDS) cards.push(this.draw(s, c.slot));
+      while (cards.length < PICK_CARDS) cards.push(this.draw(s, c.slot, cards));
       s.offer = { cards, jackpots: cards.map((_, i) => this.rolls && pickJackpot(this.host.seed, c.slot, s.life + 100 * s.rerolls, i)), chosen: -1 };
     }
     this.host.emit({ e: 'rl', a: 'reroll', s: c.slot, l: s.next, n: s.tokens });

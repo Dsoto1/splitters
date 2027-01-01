@@ -1,0 +1,548 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1205. The red hall: laid stones from its street door down the slope to the street. No steps: the slope is 29 degrees at most"
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: the doorstep",
+   "pick": "scenario:block:solid",
+   "x": 112,
+   "z": -68.7,
+   "pos": [
+    112,
+    2.057,
+    -68.7
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 3,
+    "Thickness": 0.3,
+    "Depth": 1,
+    "Pitch": 1
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 1 of 23",
+   "pick": "scenario:block:solid",
+   "x": 112,
+   "z": -70.7,
+   "pos": [
+    112,
+    1.927,
+    -70.7
+   ],
+   "facing": -14.621,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 6,
+    "Roll": 5
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 2 of 23",
+   "pick": "scenario:block:solid",
+   "x": 112.318,
+   "z": -71.919,
+   "pos": [
+    112.318,
+    1.814,
+    -71.919
+   ],
+   "facing": -14.621,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 4,
+    "Roll": 5
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 3 of 23",
+   "pick": "scenario:block:solid",
+   "x": 112.636,
+   "z": -73.138,
+   "pos": [
+    112.636,
+    1.661,
+    -73.138
+   ],
+   "facing": -14.621,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 9,
+    "Roll": 6
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 4 of 23",
+   "pick": "scenario:block:solid",
+   "x": 112.954,
+   "z": -74.357,
+   "pos": [
+    112.954,
+    1.466,
+    -74.357
+   ],
+   "facing": -14.621,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 9,
+    "Roll": 4
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 5 of 23",
+   "pick": "scenario:block:solid",
+   "x": 113.218,
+   "z": -75.585,
+   "pos": [
+    113.218,
+    1.26,
+    -75.585
+   ],
+   "facing": -7.342,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 10,
+    "Roll": 2
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 6 of 23",
+   "pick": "scenario:block:solid",
+   "x": 113.296,
+   "z": -76.842,
+   "pos": [
+    113.296,
+    1.035,
+    -76.842
+   ],
+   "facing": -3.576,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 11,
+    "Roll": 1
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 7 of 23",
+   "pick": "scenario:block:solid",
+   "x": 113.375,
+   "z": -78.1,
+   "pos": [
+    113.375,
+    0.775,
+    -78.1
+   ],
+   "facing": 1.169,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 13,
+    "Roll": -1
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 8 of 23",
+   "pick": "scenario:block:solid",
+   "x": 113.198,
+   "z": -79.335,
+   "pos": [
+    113.198,
+    0.498,
+    -79.335
+   ],
+   "facing": 13.238,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 12,
+    "Roll": -4
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 9 of 23",
+   "pick": "scenario:block:solid",
+   "x": 112.901,
+   "z": -80.559,
+   "pos": [
+    112.901,
+    0.198,
+    -80.559
+   ],
+   "facing": 13.627,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 14,
+    "Roll": -4
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 10 of 23",
+   "pick": "scenario:block:solid",
+   "x": 112.604,
+   "z": -81.783,
+   "pos": [
+    112.604,
+    -0.127,
+    -81.783
+   ],
+   "facing": 4.94,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 15,
+    "Roll": -2
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 11 of 23",
+   "pick": "scenario:block:solid",
+   "x": 112.689,
+   "z": -83.04,
+   "pos": [
+    112.689,
+    -0.484,
+    -83.04
+   ],
+   "facing": -4.086,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 17
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 12 of 23",
+   "pick": "scenario:block:solid",
+   "x": 112.778,
+   "z": -84.296,
+   "pos": [
+    112.778,
+    -0.868,
+    -84.296
+   ],
+   "facing": -4.086,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 17
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 13 of 23",
+   "pick": "scenario:block:solid",
+   "x": 112.868,
+   "z": -85.553,
+   "pos": [
+    112.868,
+    -1.28,
+    -85.553
+   ],
+   "facing": -4.493,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 19,
+    "Roll": -1
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 14 of 23",
+   "pick": "scenario:block:solid",
+   "x": 112.981,
+   "z": -86.808,
+   "pos": [
+    112.981,
+    -1.717,
+    -86.808
+   ],
+   "facing": -5.631,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 19
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 15 of 23",
+   "pick": "scenario:block:solid",
+   "x": 113.106,
+   "z": -88.061,
+   "pos": [
+    113.106,
+    -2.183,
+    -88.061
+   ],
+   "facing": -5.711,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 21
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 16 of 23",
+   "pick": "scenario:block:solid",
+   "x": 113.231,
+   "z": -89.315,
+   "pos": [
+    113.231,
+    -2.671,
+    -89.315
+   ],
+   "facing": -5.711,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 21
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 17 of 23",
+   "pick": "scenario:block:solid",
+   "x": 113.357,
+   "z": -90.568,
+   "pos": [
+    113.357,
+    -3.2,
+    -90.568
+   ],
+   "facing": -5.483,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 24
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 18 of 23",
+   "pick": "scenario:block:solid",
+   "x": 113.47,
+   "z": -91.823,
+   "pos": [
+    113.47,
+    -3.764,
+    -91.823
+   ],
+   "facing": -4.867,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 24
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 19 of 23",
+   "pick": "scenario:block:solid",
+   "x": 113.576,
+   "z": -93.078,
+   "pos": [
+    113.576,
+    -4.392,
+    -93.078
+   ],
+   "facing": -4.83,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 29
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 20 of 23",
+   "pick": "scenario:block:solid",
+   "x": 113.682,
+   "z": -94.334,
+   "pos": [
+    113.682,
+    -5.082,
+    -94.334
+   ],
+   "facing": -4.83,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 29,
+    "Roll": 1
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 21 of 23",
+   "pick": "scenario:block:solid",
+   "x": 113.788,
+   "z": -95.589,
+   "pos": [
+    113.788,
+    -5.713,
+    -95.589
+   ],
+   "facing": -4.83,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 25
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 22 of 23",
+   "pick": "scenario:block:solid",
+   "x": 113.894,
+   "z": -96.845,
+   "pos": [
+    113.894,
+    -6.297,
+    -96.845
+   ],
+   "facing": -4.83,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": 25
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the red hall, street door: a laid stone down to the street, 23 of 23",
+   "pick": "scenario:block:solid",
+   "x": 114,
+   "z": -98.1,
+   "pos": [
+    114,
+    -6.588,
+    -98.1
+   ],
+   "facing": -4.83,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Roll": -2
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  }
+ ]
+}

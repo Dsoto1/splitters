@@ -1,5 +1,5 @@
 import { toastMs } from './toastTime';
-import { playTestBots } from './playTestBots.ts';
+import { testRules } from './playTestSize.ts';
 import { PaneMemory } from './editorModes.ts';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import {
@@ -59,6 +59,7 @@ import {
   type Transform,
   withGroupsTidied,
   withStructuresReseated,
+  pushedIntoWords,
   commandWithTerrainRules,
   withDesignJoined,
   withStructureGround,
@@ -71,6 +72,7 @@ import {
   type EditCommand,
   type GlassKind,
   type MapDocument,
+  type MatchRules,
   type PlacementCheck,
   type Rotation,
   type Selection,
@@ -141,6 +143,7 @@ import { TerrainTools } from './terrainTools.ts';
 import { TopBar } from './topBar.ts';
 import { LeftRail } from './leftRail.ts';
 import { MapSettingsView } from './mapSettingsView.ts';
+import { HearSound, type HearHost } from './hearSound.ts';
 import { RightDock } from './rightDock.ts';
 import { MinimapPanel } from './minimapPanel.ts';
 import { TileViewPanel } from './tileViewPanel.ts';
@@ -162,6 +165,8 @@ export interface TestRequest {
   map: MapDocument;
   botFill: number;
   difficulty: 'easy' | 'normal' | 'hard';
+  /** A size of this test's own (playTestSize.ts); absent: the map's rules. */
+  rules?: MatchRules;
   /** Play from here: you start at this spot (feet), facing this way, not at a spawn point. */
   startAt?: { pos: [number, number, number]; yaw: number; pitch: number };
   /** The navigation check's navmesh (MapChecks.prebuilt): the match takes it if it was built from this map. */
@@ -175,6 +180,8 @@ export interface EditorHost {
   goHome(): void;
   /** File → Play with friends… (MapMaker 2a): the menu's Match Setup on this saved map, set to Host online. */
   playWithFriends?(mapId: string): void;
+  /** Hearing a sound where it is chosen (hearSound.ts). */
+  hear: HearHost;
 }
 
 /**
@@ -236,6 +243,8 @@ export class EditorApp {
   /** MapMaker UI spec Phase 4a: Tile View, in the dock in the minimap's place while open (tileViewPanel.ts). */
   readonly tileView: TileViewPanel;
   readonly mapSettings: MapSettingsView;
+  /** The ambience heard in Map settings. */
+  readonly hear: HearSound;
   readonly rail: LeftRail;
   readonly toolBar: ToolBar;
   readonly viewMenu: ViewMenu;
@@ -411,6 +420,7 @@ export class EditorApp {
   hoverFace: BoxHit | null = null;
 
   constructor(readonly host: EditorHost) {
+    this.hear = new HearSound(host.hear);
     this.input = new EditorInput(this);
     this.hover = new Hover(this);
     this.placing = new Placing(this);
@@ -762,6 +772,7 @@ export class EditorApp {
     this.keys.clear();
     this.input.drag = null;
     this.looking = null;
+    this.hear.stop();
     $('editor').hidden = true;
     if (park) parkEditor($('editor'));
   }
@@ -895,9 +906,13 @@ export class EditorApp {
       // In the Structure Designer everything built is one structure: a part drawn apart joins it (structureDesign.ts).
       // Auto-paint follows sculpting: ground an edit moved is repainted by the terrain's rules in the same undo step.
       const c = withStructuresReseated(this.doc, this.terrain.autoPaint ? commandWithTerrainRules(cmd) : cmd, this.placeLib);
+      const before = this.doc;
       this.history.execute(label, withGroupsTidied(this.doc, this.designer.on ? withDesignJoined(this.doc, c, this.placeLib) : c));
       // (A part picked with Alt-click names the building as it was: let go after any edit.)
       this.setPartPick(null);
+      // (After what the tool itself says of its edit.)
+      const into = c === cmd ? null : pushedIntoWords(before, this.doc, this.placeLib);
+      if (into) queueMicrotask(() => this.toast(into, true));
       return true;
     } catch (e) {
       this.toast(refusalWords(label, (e as Error).message), true);
@@ -1028,7 +1043,7 @@ export class EditorApp {
     if (tool.kind === 'terrain' && this.terrain.shape) hints.terrain = this.terrain.shape === 'ramp' ? ['Ramp', 'Press at the foot, drag to the top: a straight grade as wide as the ring, banked into the ground · [ ] width · the status line says how long and steep, and whether it can be walked'] : ['Plateau', 'Drag corner to corner: a level pad on bay lines at a storey level, banked into the ground · a height typed in "Flatten to" is used instead'];
     else if (tool.kind === 'terrain' && this.terrain.terrainBrush === 'paint') hints.terrain = ['Ground paint', 'Click or drag paints the ground only: buildings stay as they are (Paint, B, in Dress, paints them) · [ ] brush size · the ground list in the Terrain tab · Alt-click takes the ground under the pointer'];
     const [name, hint] = hints[tool.kind];
-    const what = PLACING.has(tool.kind) ? `: ${this.toolName(tool)}` : tool.kind === 'style' ? `: ${styleName(tool.style, this.doc, this.pieces.pickLib)}` : tool.kind === 'edge' ? `: ${EDGE_STYLE_LABELS[tool.style]}` : tool.kind === 'build' ? `: ${BUILD_PART_LABELS[tool.part]}${tool.part === 'opening' ? ` (${EDGE_STYLE_LABELS[tool.style]})` : tool.part === 'stair' ? ` (${STAIR_KIND_LABELS[tool.stair].replace(/^An? /, '')})` : tool.part === 'post' ? ` (${POST_LOOK_LABELS[tool.post ?? 'square']})` : ''}` : '';
+    const what = PLACING.has(tool.kind) ? `: ${this.toolName(tool)}` : tool.kind === 'style' ? `: ${styleName(tool.style, this.doc, this.pieces.pickLib)}` : tool.kind === 'edge' ? `: ${EDGE_STYLE_LABELS[tool.style]}` : tool.kind === 'build' ? `: ${BUILD_PART_LABELS[tool.part]}${tool.part === 'opening' ? ` (${EDGE_STYLE_LABELS[tool.style]})` : tool.part === 'stair' ? ` (${tool.stair === 'roof' ? 'Roof access' : tool.stair === 'porch' ? 'Porch steps' : STAIR_KIND_LABELS[tool.stair].replace(/^An? /, '')})` : tool.part === 'post' ? ` (${POST_LOOK_LABELS[tool.post ?? 'square']})` : ''}` : '';
     const hintEl = $('ed-toolhint');
     hintEl.className = `tool-${tool.kind === 'erase' ? 'erase' : PLACING.has(tool.kind) ? 'place' : 'other'}`;
     // Three items at most on the line (MapMaker phase 0); the whole hint in its tooltip and the ? key list.
@@ -1422,12 +1437,11 @@ export class EditorApp {
       this.toast(`Fix ${errors.length} error${errors.length > 1 ? 's' : ''} before testing: ${this.checks.say(errors[0]!)}`, true);
       return;
     }
-    const botCount = playTestBots($<HTMLSelectElement>('ed-bots').value, this.doc.entities.filter((e) => e.kind === 'spawn').length);
     const difficulty = $<HTMLSelectElement>('ed-skill').value as TestRequest['difficulty'];
-    // Team maps fill every team to its size; otherwise the bots chosen in the top bar.
-    const main = this.doc.metadata.supportedModes[0] ?? '';
-    const teams = isTeamMode(main) ? (main === 'core.ctf' ? (this.doc.teamSetup?.sizes.slice(0, 2) ?? [4, 4]) : this.doc.teamSetup?.sizes) : undefined;
-    const fill = teams ? Math.min(32, teams.reduce((a, b) => a + b, 0)) : botCount + 1;
+    // Team maps fill every team to its size; otherwise the bots chosen in the top bar. Or the size set for this test alone.
+    const size = this.topBar.testSize();
+    const rules = this.topBar.sizeCustom ? testRules(this.doc, size) : undefined;
+    this.topBar.sizeUsed();
     // As played: paths laid into the ground, terrain under the floors (what loadMap gives every match). Not loadMap
     // itself: the checks validated the map after the edit (a map with errors isn't tested) and the match validates it
     // again as it loads; and without its release block, whose check hashes the whole map (twice once edited): a Test
@@ -1445,7 +1459,7 @@ export class EditorApp {
     this.checks.pause();
     // The level the check's worker drew of this very map: the match takes it (levelDrawing.ts).
     handLevel(this.checks.level?.doc === this.doc ? this.checks.level : null);
-    this.host.startTest({ map: played, botFill: fill, difficulty, ...(startAt ? { startAt } : {}), nav });
+    this.host.startTest({ map: played, botFill: size.players, difficulty, ...(rules ? { rules } : {}), ...(startAt ? { startAt } : {}), nav });
   }
 
   /**

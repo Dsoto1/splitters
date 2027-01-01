@@ -1,4 +1,4 @@
-import { MAP_MAX_ENTITIES, getProp, ghostRefuses, hangAt, hangRow, newId, wallPiece, type HungRow, type MapEntity, type PropRoll } from '@tiletrigger/shared';
+import { MAP_MAX_ENTITIES, getProp, ghostRefuses, hangAt, hangRow, newId, tiltedHere, wallPiece, type HungRow, type MapEntity, type PropRoll } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 import { plural } from './editorDom.ts';
 import { snap } from './editorParts.ts';
@@ -87,7 +87,9 @@ export class WallHangs {
     const name = this.app.toolName(t);
     const row = this.row();
     if (row) return `${name} · ${row.at.length === 1 ? 'hangs here: click, or drag along the wall for a row' : `a row of ${plural(row.at.length, 'piece')}`}${row.stopped ? ` · ${row.stopped}` : ''}`;
-    if (this.app.propOpts.hang) return wallPiece(t.model) ? null : `${name} is no wall piece: it goes on what is under the pointer`;
-    return null;
+    if (!this.app.propOpts.hang) return null;
+    if (!wallPiece(t.model)) return `${name} is no wall piece: it goes on what is under the pointer`;
+    const { ray, placing } = this.app;
+    return ray && tiltedHere(ray.origin, ray.dir, placing.surfaceBoxes(), this.app.shownGround) ? `${name} can't hang on a tilted face: a click stands it there, then set its height and turn by hand` : null;
   }
 }

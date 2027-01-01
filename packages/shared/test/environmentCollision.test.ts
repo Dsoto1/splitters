@@ -179,7 +179,7 @@ describe('environment collision', () => {
     const shrub = getEnvSpecies('env.shrub.broadleaf')!;
     const map = arena([{ model: 'env.shrub.broadleaf', position: [6, 0, 0], scale: 1.2 }]);
     const match = new Match(map, rules);
-    const hides = (match as unknown as { hides: { x: number; z: number; r: number; y0: number; y1: number }[] }).hides;
+    const hides = (match as unknown as { hides: { all: { x: number; z: number; r: number; y0: number; y1: number }[] } }).hides.all;
     const [w, h, d] = shrub.variants[0]!.size;
     // The bush rule: half the smaller footprint side, the full height, scaled with the placement.
     expect(hides).toEqual([{ x: 6, z: 0, r: (Math.min(w, d) / 2) * 1.2, y0: -0.3, y1: h * 1.2 }]);

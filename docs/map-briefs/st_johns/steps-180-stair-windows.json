@@ -1,0 +1,36 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1180. The four stair windows with the stair's own steps right behind them (owner, 31 December 2026): solid masonry, the hall's stone outside, its own wall inside. Always the first floor's, over the lobby's door. Every other window of the stairs stays"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_xcgqnhf6qe",
+   "name": "overDoor",
+   "value": "wall",
+   "what": "DeVarne, north end"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_awidogajy2",
+   "name": "overDoor",
+   "value": "wall",
+   "what": "Brennock, west end"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_4tw978dgz3",
+   "name": "overDoor",
+   "value": "wall",
+   "what": "Ravelstone, west end"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_58q7mf5eb8",
+   "name": "overDoor",
+   "value": "wall",
+   "what": "Harlan Pryce, east end"
+  }
+ ]
+}

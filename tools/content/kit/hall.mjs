@@ -72,7 +72,10 @@ export function wallTorchMesh(seed, size, g, look, level) {
   return done(m, size, level, g);
 }
 
-/** A wide iron fire bowl on four feet, four lugs to carry it by, coals and charred logs heaped in it, burning. `g.boxes`. `look`: `iron`, `coal`, `ember`, `wood`, `flame`, `heart`. */
+/**
+ * A wide iron fire bowl on four bent feet, four forged lugs to carry it by, coals and charred logs heaped in it, burning. `g.hold`: how the bowl is made: 'straps' (eight up its side to the
+ * rolled rim), 'plates' (six riveted together) or 'cast' (a moulding round it, a ring in every lug). `g.boxes`. `look`: `iron`, `coal`, `ember`, `wood`, `flame`, `heart`.
+ */
 export function fireBowlMesh(seed, size, g, look, level) {
   const m = new Mesh();
   const r = rng(seed);
@@ -82,37 +85,78 @@ export function fireBowlMesh(seed, size, g, look, level) {
   const iron = hex(look.iron);
   const metal = (p, n = [0, 1, 0]) => scale3(mix3(iron, hex('#5a3a26'), 0.35 * clamp01(0.3 + n1(p[0] * 3, p[1] * 5, p[2] * 3))), (0.8 + 0.25 * clamp01(n[1])) * groundShade(p[1], 0.3, 0.7));
   const seg = [24, 9, 8][level];
-  const rim = 0.6;
+  const near = level === 0;
+  const rim = 0.67;
   // The bowl, its rim turned out, its inside black.
-  const rows = level === 0 ? [[R * 0.3, 0.14], [R * 0.62, 0.22], [R * 0.84, 0.4], [R * 0.9, rim - 0.05], [R * 0.95, rim - 0.045], [R * 0.95, rim], [R * 0.86, rim], [R * 0.78, 0.42]] : level === 1 ? [[R * 0.3, 0.14], [R * 0.84, 0.4], [R * 0.95, rim], [R * 0.84, rim - 0.02]] : [[R * 0.3, 0.14], [R * 0.95, rim]];
-  const inner = level === 0 ? 5 : 1;
-  spun(m, [0, 0, 0], [0, 1, 0], rows, seg, (p, n, b) => (b > inner ? scale3(iron, 0.4) : metal(p, n)), { hard: level === 0 ? [3, 4, 5, 6] : level === 1 ? [2] : [] });
+  const rows = near ? [[R * 0.3, 0.13], [R * 0.62, 0.215], [R * 0.82, 0.38], [R * 0.9, rim - 0.08], [R * 0.945, rim - 0.055], [R * 0.945, rim - 0.01], [R * 0.91, rim + 0.012], [R * 0.875, rim - 0.01], [R * 0.78, 0.42]] : level === 1 ? [[R * 0.3, 0.14], [R * 0.84, 0.4], [R * 0.95, rim], [R * 0.84, rim - 0.02]] : [[R * 0.3, 0.14], [R * 0.95, rim]];
+  const inner = near ? 6 : 1;
+  spun(m, [0, 0, 0], [0, 1, 0], rows, seg, (p, n, b) => (b > inner ? scale3(iron, 0.4) : metal(p, n)), { hard: near ? [3, 7] : level === 1 ? [2] : [] });
   // Coals, heaped.
   const cr = [0.82, 0.86, 0.93][level] * R;
-  const cy = [0.48, rim - 0.025, rim - 0.01][level];
+  const cy = [0.55, rim - 0.025, rim - 0.01][level];
   const [coal, ember] = [hex(look.coal), hex(look.ember)];
   const k = [18, 8, 8][level];
   const ring = (q, y) => Array.from({ length: k }, (_, i) => { const a = (i / k) * TAU; const f = 1 + 0.05 * n1(Math.cos(a) * 3, q * 5, Math.sin(a) * 3); return [Math.cos(a) * q * f, y, Math.sin(a) * q * f]; });
   if (level === 0) { const P = [ring(cr, cy), ring(cr * 0.6, cy + 0.12), ring(cr * 0.25, cy + 0.2)]; skin(m, P, (p) => scale3(coal, 0.8 + 0.7 * clamp01(0.5 + n1(p[0] * 6, 1, p[2] * 6))), { wrap: true, seam: () => true, hard: [0, 1, 2] }); fan(m, P[2], [0, 1, 0], coal, [0, cy + 0.22, 0]); }
   else fan(m, ring(cr, cy), [0, 1, 0], (p, n, mid) => (mid ? scale3(coal, 1.6) : coal), [0, cy + 0.16, 0]);
-  if (level === 0) bare(m, () => { for (let i = 0; i < 22; i++) { const a = r.range(0, TAU); const q = Math.sqrt(r.range(0.02, 0.6)) * cr; const s = r.range(0.03, 0.07); const y = cy + 0.215 * (1 - q / cr) + 0.022; const o = [Math.cos(a) * q, y, Math.sin(a) * q]; lit(m, [[o[0] - s, y, o[2] - s * 0.5], [o[0] + s * 0.6, y + 0.006, o[2] - s], [o[0] + s, y, o[2] + s * 0.6], [o[0] - s * 0.4, y - 0.004, o[2] + s]], norm([Math.cos(a) * 0.25, 1, Math.sin(a) * 0.25]), ember, 0.6); } });
-  // Charred logs leant together.
-  const logs = [5, 2, 0][level];
-  for (let i = 0; i < logs; i++) { const a = (i / logs) * TAU + 0.5; tube(m, [[Math.cos(a) * 0.62, cy + 0.06, Math.sin(a) * 0.62], [-Math.cos(a) * 0.05, cy + 0.42 + (i % 2) * 0.08, -Math.sin(a) * 0.05]], [0.075, 0.055], level === 0 ? 7 : 4, (p) => mix3(hex(look.wood), hex('#17130f'), clamp01((p[1] - cy) / 0.32)), { caps: level === 0 }); }
-  // Four lugs on the rim, four feet.
+  if (level === 0) bare(m, () => { for (let i = 0; i < 12; i++) { const a = r.range(0, TAU); const q = Math.sqrt(r.range(0.25, 0.7)) * cr; const s = r.range(0.03, 0.07); const y = cy + 0.215 * (1 - q / cr) + 0.022; const o = [Math.cos(a) * q, y, Math.sin(a) * q]; lit(m, [[o[0] - s, y, o[2] - s * 0.5], [o[0] + s * 0.6, y + 0.006, o[2] - s], [o[0] + s, y, o[2] + s * 0.6], [o[0] - s * 0.4, y - 0.004, o[2] + s]], norm([Math.cos(a) * 0.25, 1, Math.sin(a) * 0.25]), ember, 0.6); } });
+  // Charred logs laid crosswise, a crib a metre wide.
+  const layers = [3, 2, 1][level];
+  for (let i = 0; i < layers; i++) for (const k of level === 2 ? [-1, 1] : [-1, 0, 1]) {
+    const q = 0.055 + [0.075, 0.1, 0.16][level] + cy + i * [0.138, 0.2, 0][level] + 0.06;
+    const [o, e] = [k * 0.34 + r.jitter(0.025), 0.46 + r.jitter(0.035)];
+    const [p0, p1] = i % 2 ? [[-e, q, o], [e, q, o + r.jitter(0.05)]] : [[o, q, -e], [o + r.jitter(0.05), q, e]];
+    tube(m, [p0, p1], [0.078, 0.07][level] ?? 0.1, [6, 4, 3][level], (p) => mix3(mix3(hex(look.wood), coal, 0.45 + 0.4 * clamp01(n1(p[0] * 9, p[1] * 9, p[2] * 9))), ember, near ? 0.25 * clamp01(0.3 + n1(p[0] * 15, p[1] * 15, p[2] * 15)) : 0.1), { caps: near });
+  }
+  if (near) {
+    // How it is made: [radius, height] up its side, a hair outside it.
+    const side = [[0.45, 0.17], [0.62, 0.215], [0.82, 0.38], [0.9, rim - 0.08]];
+    const at = (a, [q, y], k, t = 0) => [Math.cos(a) * (q * R + k) - Math.sin(a) * t, y - k * 0.6, Math.sin(a) * (q * R + k) + Math.cos(a) * t];
+    const rivet = (a, q, t = 0) => { const n = norm([Math.cos(a), -0.45, Math.sin(a)]); spun(m, at(a, q, 0.006, t), n, [[0.024, 0], [0, 0.017]], 5, (p) => scale3(metal(p, n), 1.35)); };
+    if (g.hold === 'cast') for (const [q, y] of [[0.855, 0.445]]) tube(m, Array.from({ length: seg }, (_, i) => { const a = (i / seg) * TAU; return [Math.cos(a) * q * R, y, Math.sin(a) * q * R]; }), 0.024, 4, (p, n) => scale3(metal(p, n), 1.15), { closed: true });
+    else {
+      const [count, half] = g.hold === 'plates' ? [6, 0.055] : [8, 0.042];
+      for (let i = 0; i < count; i++) {
+        const a = ((i + (g.hold === 'plates' ? 0.25 : 0.5)) / count) * TAU;
+        skin(m, side.map((q) => [at(a, q, -0.004, half), at(a, q, 0.012, half * 0.88), at(a, q, 0.012, -half * 0.88), at(a, q, -0.004, -half)]).map((row) => [...row].reverse()), (p, n) => scale3(metal(p, n), 1.12), { seam: () => true });
+        for (const k of g.hold === 'plates' ? [2, 3] : [3]) rivet(a, side[k], g.hold === 'plates' ? (k % 2 ? 0.024 : -0.024) : 0);
+      }
+    }
+  }
+  // Four lugs on the rim, forged to a round head and leaning out a little; four feet, bent, each on a pad.
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * TAU;
     const [c, s] = [Math.cos(a), Math.sin(a)];
     const at = (q, t, y) => [c * q - s * t, y, s * q + c * t];
-    const F = (level === 0 ? [[0.84, 0.95, 0.27, rim - 0.12], [0.86, 0.985, 0.25, rim + 0.22], [0.9, 1, 0.17, rim + 0.5]] : [[0.84, 0.95, 0.27, rim - 0.12], [0.9, 1, 0.18, rim + 0.5]]).map(([q0, q1, t, y]) => [at(q0 * R, -t, y), at(q1 * R, -t, y), at(q1 * R, t, y), at(q0 * R, t, y)]);
-    skin(m, F, (p, n) => metal(p, n), { wrap: true, seam: () => true, hard: F.map((_, k) => k) });
-    sheet(m, F[F.length - 1], [0, 1, 0], (p) => metal(p, [0, 1, 0]));
-    if (level === 0) sheet(m, F[0], [0, -1, 0], (p) => scale3(metal(p), 0.5));
+    if (near) {
+      const rows = [[0.835, 0.955, 0.25, rim - 0.12], [0.85, 0.97, 0.275, rim + 0.05], [0.872, 0.988, 0.275, rim + 0.27], [0.892, 1, 0.262, rim + 0.43], [0.912, 0.992, 0.2, rim + 0.515]];
+      const e = 0.03;
+      const F = rows.map(([q0, q1, t, y]) => [at(q0 * R + e, -t, y), at(q1 * R - e, -t, y), at(q1 * R, e - t, y), at(q1 * R, t - e, y), at(q1 * R - e, t, y), at(q0 * R + e, t, y), at(q0 * R, t - e, y), at(q0 * R, e - t, y)]);
+      skin(m, F, (p, n) => metal(p, n), { wrap: true, seam: (k) => k === 0 || k === 4, hard: [4] });
+      sheet(m, F[F.length - 1], [0, 1, 0], (p) => metal(p, [0, 1, 0]));
+      sheet(m, F[0], [0, -1, 0], (p) => scale3(metal(p), 0.5));
+      // A rib behind it, down to the coals.
+      const rib = [[0.9, rim + 0.47], [0.79, rim + 0.41], [0.76, rim + 0.12], [0.69, rim - 0.06], [0.88, rim - 0.06]];
+      for (const k of [-1, 1]) sheet(m, rib.map(([q, y]) => at(q * R, k * 0.05, y)), [-s * k, 0, c * k], (p) => metal(p));
+      for (let q = 0; q < 3; q++) { const [A, B] = [rib[q], rib[q + 1]]; quadN(m, at(A[0] * R, -0.05, A[1]), at(A[0] * R, 0.05, A[1]), at(B[0] * R, 0.05, B[1]), at(B[0] * R, -0.05, B[1]), [-c, q ? 0 : 1, -s], (p) => scale3(metal(p), 1.15)); }
+      const f = [c, -0.06, s];
+      if (g.hold === 'cast') { const o = at(0.987 * R, 0, rim + 0.27); tube(m, Array.from({ length: 8 }, (_, k) => { const b = (k / 8) * TAU; return [o[0] - s * Math.cos(b) * 0.115, o[1] - 0.05 + Math.sin(b) * 0.115, o[2] + c * Math.cos(b) * 0.115]; }), 0.02, 3, (p) => scale3(metal(p), 1.25), { closed: true }); }
+      else for (const [t, y] of [[-0.13, 0.02], [0.13, 0.02]]) spun(m, at(0.965 * R, t, rim + y), f, [[0.036, -0.012], [0, 0.02]], 6, (p) => scale3(metal(p), 1.3));
+    } else {
+      const F = [[0.78, 0.95, 0.27, rim - 0.12], [0.84, 1, 0.23, rim + 0.51]].map(([q0, q1, t, y]) => [at(q0 * R, -t, y), at(q1 * R, -t, y), at(q1 * R, t, y), at(q0 * R, t, y)]);
+      skin(m, F, (p, n) => metal(p, n), { wrap: true, seam: () => true, hard: F.map((_, k) => k) });
+      sheet(m, F[F.length - 1], [0, 1, 0], (p) => metal(p, [0, 1, 0]));
+    }
     const b = a + Math.PI / 4;
-    tube(m, [[Math.cos(b) * R * 0.62, 0, Math.sin(b) * R * 0.62], [Math.cos(b) * R * 0.5, 0.24, Math.sin(b) * R * 0.5]], [0.05, 0.075], level === 0 ? 6 : 3, (p) => metal(p));
+    const leg = (q, y) => [Math.cos(b) * R * q, y, Math.sin(b) * R * q];
+    if (near) { tube(m, [leg(0.625, 0.02), leg(0.615, 0.09), leg(0.66, 0.17), leg(0.6, 0.27)], [0.045, 0.04, 0.062, 0.085], 6, (p) => metal(p)); spun(m, leg(0.62, 0), [0, 1, 0], [[0.088, 0], [0.05, 0.04]], 7, (p) => metal(p)); }
+    else tube(m, [leg(0.62, 0), leg(0.5, 0.24)], [0.05, 0.075], 3, (p) => metal(p));
   }
+  // The low stone it stands over.
+  const rock = hex('#77736a');
+  spun(m, [0, 0, 0], [0, 1, 0], near ? [[0.57, 0], [0.585, 0.02], [0.585, 0.085], [0.56, 0.11], [0.5, 0.155]] : [[0.58, 0], [0.56, 0.15]], [14, 8, 6][level], (p) => scale3(rock, (0.82 + 0.3 * clamp01(0.5 + n1(p[0] * 7, p[1] * 9, p[2] * 7))) * groundShade(p[1], 0.1, 0.75)), { hard: near ? [1, 2, 3] : [] });
   const fire = [hex(look.flame), hex(look.heart)];
-  flame(m, [0, cy + 0.12, 0], h - cy - 0.12, 0.62, [3, 2, 2][level], level, r, fire);
+  flame(m, [0, cy + 0.2, 0], h - cy - 0.2, 0.62, [3, 2, 2][level], level, r, fire);
   if (level < 2) for (const [x, z, k] of level === 0 ? [[0.5, 0.2, 0.72], [-0.34, 0.42, 0.62], [-0.4, -0.36, 0.76], [0.28, -0.5, 0.56]] : [[0.42, -0.1, 0.7], [-0.42, 0.12, 0.72]]) flame(m, [x, cy + 0.06, z], (h - cy) * k, 0.4, [2, 1][level], level, r, fire);
   return done(m, size, level, g);
 }
@@ -130,7 +174,7 @@ export function shortColumnMesh(seed, size, g, look, level) {
   block(0, 0.17, X);
   if (level < 2) block(0.17, 0.235, X * 0.9);
   block(h - 0.1, h, X);
-  const rows = level === 0 ? [[X * 0.86, 0.235], [X * 0.88, 0.262], [X * 0.82, 0.285], [X * 0.7, 0.3], [X * 0.7, 0.335], [X * 0.64, 0.355], [X * 0.655, 0.75], [X * 0.6, h - 0.235], [X * 0.66, h - 0.225], [X * 0.66, h - 0.2], [X * 0.62, h - 0.19], [X * 0.72, h - 0.15], [X * 0.92, h - 0.1]] : level === 1 ? [[X * 0.86, 0.235], [X * 0.66, 0.33], [X * 0.6, h - 0.22], [X * 0.92, h - 0.1]] : [[X * 0.66, 0.17], [X * 0.62, h - 0.1]];
+  const rows = level === 0 ? [[X * 0.9, 0.235], [X * 0.92, 0.262], [X * 0.9, 0.29], [X * 0.84, 0.315], [X * 0.84, 0.35], [X * 0.79, 0.375], [X * 0.755, 0.75], [X * 0.68, h - 0.255], [X * 0.755, h - 0.245], [X * 0.755, h - 0.215], [X * 0.72, h - 0.205], [X * 0.86, h - 0.15], [X * 0.96, h - 0.1]] : level === 1 ? [[X * 0.9, 0.235], [X * 0.8, 0.36], [X * 0.69, h - 0.22], [X * 0.94, h - 0.1]] : [[X * 0.8, 0.17], [X * 0.71, h - 0.1]];
   const nick = noise3(seed + 31);
   spun(m, [0, 0, 0], [0, 1, 0], rows, seg, (p, n) => scale3(c(p, n), 0.93 + (level === 0 && nick(p[0] * 9, p[1] * 5, p[2] * 9) > 0.45 ? -0.12 : 0.05)), { hard: level === 0 ? [2, 4, 7, 9] : level === 1 ? [1, 2] : [] });
   return done(m, size, level, g);
@@ -186,41 +230,101 @@ export function stonePillarMesh(seed, size, g, look, level) {
   return done(m, size, level, g);
 }
 
-/** A cross on a stepped base with a niche in its shaft. `g.boxes`. `look`: `stone`, `moss`, `niche`. */
+/**
+ * A churchyard cross on a stepped base: worn steps, a block with chamfered corners and a niche sunk in its front under a gable, and a slender cross on a moulded neck. Settings `g`: `form`
+ * ('flared' | 'budded': the arms end in three small lobes | 'ringed': a ring round the crossing), `boxes`. `look`: `stone`, `moss`, `niche`.
+ */
 export function crossStoneMesh(seed, size, g, look, level) {
   const m = new Mesh();
   const [w, h, d] = size;
   const [X, Z] = [w / 2, d / 2];
+  const near = level === 0;
   const c = stonework(seed, hex(look.stone), { moss: hex(look.moss) });
-  const e = level === 0 ? 0.014 : 0;
-  const stepUp = (x, z, y0, y1) => stacked(m, level === 0 ? [rect(x, z, y0), rect(x, z, y1 - e), rect(x - e, z - e, y1)] : [rect(x, z, y0), rect(x - 0.01, z - 0.01, y1)], c);
+  const e = near ? 0.016 : 0;
+  /** A rectangle with its corners cut by `k`. */
+  const cham = (x, z, y, k) => [[x - k, z], [k - x, z], [-x, z - k], [-x, k - z], [k - x, -z], [x - k, -z], [x, k - z], [x, z - k]].map(([a, b]) => [a, y, b]);
+  const stepUp = (x, z, y0, y1) => stacked(m, near ? [rect(x, z, y0), rect(x, z, y1 - e), rect(x - e * 0.45, z - e * 0.45, y1 - e * 0.35), rect(x - e * 1.4, z - e * 1.4, y1)] : [rect(x, z, y0), rect(x - 0.01, z - 0.01, y1)], c);
   stepUp(X, Z, 0, 0.13);
-  if (level < 2) stepUp(X * 0.8, Z * 0.74, 0.13, 0.25);
-  // The shaft, narrower upwards, a small roof on it.
-  const [s0, s1, t0, t1] = [X * 0.56, X * 0.5, Z * 0.48, Z * 0.42];
-  const y0 = level === 2 ? 0.13 : 0.25;
-  const top = 0.72;
-  stacked(m, level === 0 ? [rect(s0, t0, y0), rect(s1, t1, top - 0.05), rect(s1 + 0.018, t1 + 0.018, top - 0.045), rect(s1 + 0.018, t1 + 0.018, top - 0.01), rect(s1 * 0.6, t1 * 0.62, top + 0.05)] : [rect(s0, t0, y0), rect(s1, t1, top), rect(s1 * 0.6, t1 * 0.62, top + 0.05)], c);
-  if (level === 0) {
-    // The niche: a pointed panel sunk in its front, its frame proud of it.
-    const zf = (y) => lerp(t0, t1, (y - y0) / (top - 0.05 - y0));
-    const F = (k, o) => [[-0.072 * k, 0.31 + (1 - k) * 0.03], [0.072 * k, 0.31 + (1 - k) * 0.03], [0.072 * k, 0.52], [0, 0.52 + 0.095 * k], [-0.072 * k, 0.52]].map(([x, y]) => [x, y, zf(y) + o]);
-    const [a, b] = [F(1.18, 0.009), F(0.86, 0.009)];
-    for (let i = 0; i < 5; i++) { const j = (i + 1) % 5; quadN(m, a[i], a[j], b[j], b[i], [0, 0, 1], (p) => scale3(c(p), 1.1)); quadN(m, a[i], a[j], [a[j][0], a[j][1], a[j][2] - 0.009], [a[i][0], a[i][1], a[i][2] - 0.009], [a[i][0] + a[j][0], a[i][1] + a[j][1] - 0.9, 0.01], (p) => scale3(c(p), 0.85)); }
-    sheet(m, F(0.86, 0.003), [0, 0, 1], hex(look.niche));
+  if (level < 2) stepUp(X * 0.8, Z * 0.74, 0.13 - (near ? 0.004 : 0), 0.25);
+  // The block: a plinth moulding, the die with cut corners, a cornice, and a roof that slopes up to the cross's neck.
+  const [s0, s1, t0, t1] = [X * 0.565, X * 0.525, Z * 0.49, Z * 0.45];
+  const y0 = level === 2 ? 0.13 : 0.246;
+  const top = 0.71;
+  if (near) {
+    const k = 0.016;
+    stacked(m, [cham(s0 + 0.012, t0 + 0.01, y0, k), cham(s0 + 0.012, t0 + 0.01, y0 + 0.026, k), cham(s0 - 0.006, t0 - 0.006, y0 + 0.044, k), cham(s1, t1, top - 0.062, k), cham(s1 + 0.016, t1 + 0.014, top - 0.04, k), cham(s1 + 0.016, t1 + 0.014, top - 0.016, k), cham(s1 * 0.5, t1 * 0.62, top + 0.044, 0.014), cham(0.05, 0.042, top + 0.062, 0.012)], c);
+    // The niche: a pointed panel, its reveal in shade, its moulding proud of the face.
+    const lip = 0.012;
+    const zf = (y) => lerp(t0 - 0.006, t1, (y - y0 - 0.044) / (top - 0.062 - y0 - 0.044));
+    const arch = (q, o) => [[-0.062 - q, 0.325 - q * 0.6], [0.062 + q, 0.325 - q * 0.6], [0.062 + q, 0.5], [0.05 + q * 0.95, 0.545 + q * 0.4], [0.026 + q * 0.6, 0.582 + q * 0.8], [0, 0.606 + q * 1.2], [-0.026 - q * 0.6, 0.582 + q * 0.8], [-0.05 - q * 0.95, 0.545 + q * 0.4], [-0.062 - q, 0.5]].map(([x, y]) => [x, y, zf(y) + o]);
+    const [outer, crest, inner] = [arch(0.026, -0.001), arch(0.014, lip), arch(0, 0.0025)];
+    for (const [P, Q, k2] of [[outer, crest, 1.06], [crest, inner, 0.62]]) for (let i = 0; i < P.length; i++) { const j = (i + 1) % P.length; const mid = [(P[i][0] + P[j][0]) / 2, (P[i][1] + P[j][1]) / 2 - 0.46]; const s = P === outer ? 1 : -1; quadN(m, P[i], P[j], Q[j], Q[i], [mid[0] * s, mid[1] * s, 0.12], (p, n) => scale3(c(p, n), k2)); }
+    sheet(m, inner, [0, 0, 1], (p) => scale3(hex(look.niche), 0.85 + 0.3 * clamp01((0.6 - p[1]) / 0.28)));
+  } else stacked(m, [rect(s0, t0, y0), rect(s1, t1, top - 0.02), rect(0.055, 0.045, top + 0.06)], c);
+  // The cross.
+  const cy = 0.99;
+  const [aw, at, ad] = [0.047, X * 0.52, 0.049];
+  if (level === 2) {
+    box(m, [-aw * 1.12, top, -ad], [aw * 1.12, h, ad], (p, n) => c(p, n), ['ny']);
+    box(m, [-at, cy - aw * 1.12, -ad * 0.65], [at, cy + aw * 1.12, ad * 0.65], (p, n) => c(p, n));
+    return done(m, size, level, g);
   }
-  // The cross, its arms a little flared.
-  const cy = 0.985;
-  const [aw, at, ad] = [0.052, X * 0.52, 0.055];
-  const arm = (P, open = []) => { for (const s of [-1, 1]) sheet(m, P.map(([x, y]) => [x, y, s * ad]), [0, 0, s], (p) => c(p, [0, 0, s])); P.forEach((a, i) => { if (open.includes(i)) return; const b = P[(i + 1) % P.length]; const n = [b[1] - a[1], a[0] - b[0], 0]; quadN(m, [...a, -ad], [...b, -ad], [...b, ad], [...a, ad], n, (p) => scale3(c(p, norm(n)), 0.94)); }); };
-  const f = level === 0 ? 0.02 : 0.008;
-  if (level < 2) {
-    // (Each in two convex parts, the edge between them left out.)
-    arm([[-aw, top + 0.02], [aw, top + 0.02], [aw, h - 0.05], [-aw, h - 0.05]], [0, 2]);
-    arm([[-aw, h - 0.05], [aw, h - 0.05], [aw + f, h], [-aw - f, h]], [0]);
-    for (const s of [1, -1]) for (const [P, open] of [[[[aw, cy - aw], [at - 0.05, cy - aw], [at - 0.05, cy + aw], [aw, cy + aw]], [1, 3]], [[[at - 0.05, cy - aw], [at, cy - aw - f], [at, cy + aw + f], [at - 0.05, cy + aw]], [3]]]) arm(s > 0 ? P : P.map(([x, y]) => [-x, y]).reverse(), s > 0 ? open : open.map((q) => (2 * P.length - 2 - q) % P.length));
+  /** A flat piece between z −k and k from its outline, its edge cut; `open`: sides that run into another. */
+  const slab = (P, k, open = [], q = near ? 0.009 : 0) => {
+    const N = P.length;
+    const area = P.reduce((s, a, i) => { const b = P[(i + 1) % N]; return s + a[0] * b[1] - b[0] * a[1]; }, 0);
+    const O = area < 0 ? [...P].reverse() : P;
+    const skip = area < 0 ? open.map((i) => (2 * N - 2 - i) % N) : open;
+    const nor = O.map((a, i) => { const b = O[(i + 1) % N]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l, (a[0] - b[0]) / l]; });
+    // The outline drawn in by the cut (not at an open side).
+    const I = O.map((a, i) => { const [f, g2] = [(i + N - 1) % N, i]; const [u, v] = [skip.includes(f) ? 0 : q, skip.includes(g2) ? 0 : q]; const [n, o] = [nor[f], nor[g2]]; const det = n[0] * o[1] - n[1] * o[0]; if (Math.abs(det) < 0.2) return [a[0] - o[0] * Math.max(u, v), a[1] - o[1] * Math.max(u, v)]; return [a[0] - (u * o[1] - v * n[1]) / det, a[1] - (v * n[0] - u * o[0]) / det]; });
+    for (const s of [-1, 1]) {
+      sheet(m, I.map(([x, y]) => [x, y, s * k]), [0, 0, s], (p) => c(p, [0, 0, s]));
+      if (q) O.forEach((a, i) => { if (skip.includes(i)) return; const j = (i + 1) % N; const b = O[j]; quadN(m, [...a, s * (k - q)], [...b, s * (k - q)], [...I[j], s * k], [...I[i], s * k], [nor[i][0], nor[i][1], s], (p, n) => scale3(c(p, n), 1.06)); });
+    }
+    O.forEach((a, i) => { if (skip.includes(i)) return; const b = O[(i + 1) % N]; quadN(m, [...a, q - k], [...b, q - k], [...b, k - q], [...a, k - q], [...nor[i], 0], (p, n) => scale3(c(p, n), 0.94)); });
+  };
+  const f = !near || g.form === 'ringed' ? 0.012 : g.form === 'flared' ? 0.026 : 0;
+  const end = g.form === 'budded' ? 0.05 : 0.055;
+  // (Upright, head and arms are pieces of their own, each convex; where they meet nothing is drawn.)
+  slab([[-aw - 0.006, top + 0.03], [aw + 0.006, top + 0.03], [aw, cy - aw], [-aw, cy - aw]], ad, [0, 2]);
+  slab([[-aw, cy - aw], [aw, cy - aw], [aw, cy + aw], [-aw, cy + aw]], ad, [0, 1, 2, 3]);
+  if (!near) {
+    slab([[-aw, cy + aw], [aw, cy + aw], [aw + f, h], [-aw - f, h]], ad, [0]);
+    for (const s of [-1, 1]) slab([[s * aw, cy - aw], [s * at, cy - aw - f], [s * at, cy + aw + f], [s * aw, cy + aw]], ad, [3]);
+    return done(m, size, level, g);
   }
-  else { box(m, [-aw, top, -ad], [aw, h, ad], (p, n) => c(p, n), ['ny']); box(m, [-at, cy - aw, -ad * 0.65], [at, cy + aw, ad * 0.65], (p, n) => c(p, n)); }
+  slab([[-aw, cy + aw], [aw, cy + aw], [aw, h - end], [-aw, h - end]], ad, [0, 2]);
+  for (const s of [-1, 1]) slab([[s * aw, cy - aw], [s * (at - end), cy - aw], [s * (at - end), cy + aw], [s * aw, cy + aw]], ad, [1, 3]);
+  if (g.form === 'budded') {
+    // Three lobes at every end.
+    const lobe = (x, y, r2, k, turn = 0) => slab(Array.from({ length: 7 }, (_, i) => { const a = ((i + 0.5) / 7) * TAU + turn; return [x + Math.cos(a) * r2, y + Math.sin(a) * r2]; }), k, [], 0);
+    for (const [dx, dy, reach] of [[0, 1, h - cy], [1, 0, at], [-1, 0, at]]) {
+      const on = (u, v) => [dx * u + dy * v, cy + dy * u + dx * v];
+      lobe(...on(reach - 0.032, 0), 0.0325, ad - 0.002);
+      for (const v of [-1, 1]) lobe(...on(reach - end - 0.008, v * (aw + 0.004)), 0.027, ad - 0.005);
+    }
+    slab([[-aw, h - end], [aw, h - end], [aw * 0.5, h - end + 0.02], [-aw * 0.5, h - end + 0.02]], ad, [0]);
+    for (const s of [-1, 1]) slab([[s * (at - end), cy - aw], [s * (at - end + 0.02), cy - aw * 0.5], [s * (at - end + 0.02), cy + aw * 0.5], [s * (at - end), cy + aw]], ad, [3]);
+  } else {
+    slab([[-aw, h - end], [aw, h - end], [aw + f, h], [-aw - f, h]], ad, [0]);
+    for (const s of [-1, 1]) slab([[s * (at - end), cy - aw], [s * at, cy - aw - f], [s * at, cy + aw + f], [s * (at - end), cy + aw]], ad, [3]);
+  }
+  if (g.form === 'ringed') {
+    // A ring through the four arms, a little thinner than they are.
+    const [r0, r1, k] = [0.088, 0.122, ad * 0.62];
+    for (let q = 0; q < 4; q++) {
+      const from = (q * Math.PI) / 2 + 0.34;
+      const P = Array.from({ length: 5 }, (_, i) => from + (i / 4) * (Math.PI / 2 - 0.68));
+      const o = (r2, a, z) => [Math.cos(a) * r2, cy + Math.sin(a) * r2, z];
+      for (let i = 0; i < 4; i++) {
+        const [a, b] = [P[i], P[i + 1]];
+        for (const s of [-1, 1]) quadN(m, o(r0, a, s * k), o(r0, b, s * k), o(r1, b, s * k), o(r1, a, s * k), [0, 0, s], (p, n) => c(p, n));
+        quadN(m, o(r1, a, -k), o(r1, b, -k), o(r1, b, k), o(r1, a, k), [Math.cos((a + b) / 2), Math.sin((a + b) / 2), 0], (p, n) => scale3(c(p, n), 0.95));
+        quadN(m, o(r0, a, -k), o(r0, b, -k), o(r0, b, k), o(r0, a, k), [-Math.cos((a + b) / 2), -Math.sin((a + b) / 2), 0], (p, n) => scale3(c(p, n), 0.75));
+      }
+    }
+  }
   return done(m, size, level, g);
 }
 
@@ -231,17 +335,19 @@ export function roundStoneMesh(seed, size, g, look, level) {
   const [X, Z] = [w / 2, d / 2];
   const c = stonework(seed, hex(look.stone), { moss: hex(look.moss) });
   const e = level === 0 ? 0.014 : 0;
-  stacked(m, level === 0 ? [rect(X, Z, 0), rect(X, Z, 0.15 - e), rect(X - e, Z - e, 0.15)] : [rect(X, Z, 0), rect(X - 0.008, Z - 0.008, 0.15)], c);
-  const t = 0.092;
+  stacked(m, level === 0 ? [rect(X, Z, 0), rect(X, Z, 0.17 - e), rect(X - e, Z - e, 0.17)] : [rect(X, Z, 0), rect(X - 0.008, Z - 0.008, 0.17)], c);
+  // Its back and its face (the moulding stands 2 cm out from that).
+  const [back, t] = [0.098, 0.082];
   // Half its width at each height, from the base to the crown.
   const arch = (r, y0, ry, n) => Array.from({ length: n }, (_, i) => { const a = ((i + 1) / n) * (Math.PI / 2); return [i === n - 1 ? 0 : Math.cos(a) * r, y0 + Math.sin(a) * ry]; });
-  const P = level === 0 ? [[0.268, 0.15], [0.268, 0.5], [0.31, 0.525], [0.31, 0.6], [0.272, 0.625], ...arch(0.272, 0.625, h - 0.625, 7)] : level === 1 ? [[0.268, 0.15], [0.272, 0.625], ...arch(0.272, 0.625, h - 0.625, 4)] : [[0.268, 0.15], [0.272, 0.625], [0.19, 0.83], [0, h]];
+  const P = level === 0 ? [[0.276, 0.17], [0.276, 0.5], [0.318, 0.525], [0.318, 0.6], [0.28, 0.625], ...arch(0.28, 0.625, h - 0.625, 7)] : level === 1 ? [[0.276, 0.17], [0.28, 0.625], ...arch(0.28, 0.625, h - 0.625, 4)] : [[0.276, 0.17], [0.28, 0.625], [0.19, 0.83], [0, h]];
   for (let i = 0; i + 1 < P.length; i++) {
     const [[xa, ya], [xb, yb]] = [P[i], P[i + 1]];
     for (const s of [1, -1]) {
-      sheet(m, xb ? [[-xa, ya, s * t], [xa, ya, s * t], [xb, yb, s * t], [-xb, yb, s * t]] : [[-xa, ya, s * t], [xa, ya, s * t], [0, yb, s * t]], [0, 0, s], (p) => c(p, [0, 0, s]));
+      const z = s > 0 ? t : -back;
+      sheet(m, xb ? [[-xa, ya, z], [xa, ya, z], [xb, yb, z], [-xb, yb, z]] : [[-xa, ya, z], [xa, ya, z], [0, yb, z]], [0, 0, s], (p) => c(p, [0, 0, s]));
       const n = [s * (yb - ya), xa - xb, 0];
-      quadN(m, [s * xa, ya, -t], [s * xa, ya, t], [s * xb, yb, t], [s * xb, yb, -t], n, (p) => c(p, norm(n)));
+      quadN(m, [s * xa, ya, -back], [s * xa, ya, t], [s * xb, yb, t], [s * xb, yb, -back], n, (p) => c(p, norm(n)));
     }
   }
   if (level === 0) {
@@ -321,20 +427,23 @@ export function backedBenchMesh(seed, size, g, look, level) {
   const n = [3, 2, 1][level];
   const span = 0.5;
   for (let i = 0; i < n; i++) plank(seat, 0.27 - (span / n) * (i + 0.5), span / n - (n > 1 ? 0.014 : 0), 0.05, [0, 1], true);
-  // The back: two boards (from afar one), leaning.
+  // A rail under the seat in front and behind.
+  if (level < 2) for (const z of [0.235, -0.19]) plank(0.376, z, 0.108, 0.04, [1, 0]);
+  // The back: three boards (from afar one), leaning.
   const lean = norm([0, 0.96, -0.3]);
-  const nb = level === 2 ? 1 : 2;
-  for (let i = 0; i < nb; i++) { const q = level === 2 ? 0.75 : 0.63 + (0.39 / nb) * (i + 0.5); plank(q, -0.235 - (q - 0.5) * 0.31, level === 2 ? 0.56 : 0.39 / nb - 0.018, 0.045, [lean[1], lean[2]], true); }
-  // The legs: a foot in front, one behind that runs up behind the back, a sill between.
+  const nb = [3, 2, 1][level];
+  for (let i = 0; i < nb; i++) { const q = 0.545 + (0.468 / nb) * (i + 0.5); plank(q, -0.215 - (q - 0.5) * 0.31, 0.468 / nb - (nb > 1 ? 0.016 : 0), 0.045, [lean[1], lean[2]], true); }
+  // The legs: a foot in front and one behind, an arch between them, a cheek that runs up over the seat and holds the back.
   bare(m, () => {
     for (const s of [-1, 1]) {
-      const x = s * 0.545;
-      const t = 0.085;
-      // Its outline from the front of the foot over the seat and up the back; its flat sides in convex parts.
+      const x = s * 0.55;
+      const t = 0.064;
+      // Its outline from the front of the foot over the seat, up the back, down and under the arch; its flat sides in convex parts.
       const top = seat - 0.026;
       const [O, parts, bare2] = level === 0
-        ? [[[Z, 0], [Z, 0.06], [0.33, 0.12], [0.3, top], [-0.24, top], [-0.385, 0.92], [-Z + 0.005, 0.92], [-0.412, 0.46], [-0.38, 0.1], [-0.42, 0.05], [-0.42, 0], [-0.38, 0], [0.33, 0]], [[0, 1, 2, 12], [12, 2, 3, 4, 8, 11], [4, 5, 6, 7, 8], [8, 9, 10, 11]], [3, 10, 11, 12]]
-        : [[[Z, 0], [0.3, top], [-0.24, top], [-0.385, 0.92], [-Z + 0.005, 0.92], [-0.42, 0]], [[0, 1, 2, 5], [2, 3, 4, 5]], [1, 5]];
+        ? [[[Z, 0], [Z, 0.06], [0.33, 0.12], [0.3, top], [-0.08, top], [-0.3, 0.93], [-Z + 0.005, 0.93], [-0.412, 0.46], [-0.38, 0.1], [-0.42, 0.05], [-0.42, 0], [-0.38, 0], [-0.24, 0], [-0.2, 0.14], [-0.1, 0.2], [0.08, 0.2], [0.18, 0.14], [0.22, 0], [0.33, 0]],
+          [[0, 1, 2, 18], [18, 2, 16, 17], [2, 3, 15, 16], [3, 4, 14, 15], [14, 4, 7, 8, 13], [13, 8, 11, 12], [8, 9, 10, 11], [4, 5, 6, 7]], [3, 10, 11, 17, 18]]
+        : [[[Z, 0], [0.3, top], [-0.08, top], [-0.3, 0.93], [-Z + 0.005, 0.93], [-0.42, 0], [-0.24, 0], [-0.01, 0.2], [0.22, 0]], [[0, 1, 7, 8], [1, 2, 7], [2, 5, 6, 7], [2, 3, 4, 5]], [1, 5, 8]];
       if (level < 2) {
         for (const q of [-1, 1]) for (const f of parts) sheet(m, f.map((i) => [x + q * t, O[i][1], O[i][0]]), [q, 0, 0], (p) => stone(p, [q, 0, 0]));
         O.forEach((a, i) => { if (bare2.includes(i)) return; const b = O[(i + 1) % O.length]; const nx = [0, a[0] - b[0], b[1] - a[1]]; quadN(m, [x - t, a[1], a[0]], [x + t, a[1], a[0]], [x + t, b[1], b[0]], [x - t, b[1], b[0]], nx, (p) => stone(p, norm(nx))); });
@@ -442,7 +551,7 @@ export function hungBannerMesh(seed, size, g, look, level) {
   const [y1, y0] = [h - (level < 2 ? 0.17 : 0.1), 0.02]; // (No loops from afar: the cloth goes up to its bar.)
   const half = Z - 0.16;
   // How far the cloth stands off its plane: folds that grow downwards.
-  const wave = (z, y) => (level ? 0 : 0.034 * Math.sin((z / half) * 4.4 + 0.6) * clamp01((y1 - y) / 1.1) + 0.01 * n1(z * 2, y * 1.5, 1));
+  const wave = (z, y) => (level ? 0 : 0.022 * Math.sin((z / half) * 4.4 + 0.6) * clamp01((y1 - y) / 1.1) + 0.01 * n1(z * 2, y * 1.5, 1));
   const foot = (z) => y0 + 0.42 * Math.abs(z / half);
   // Its two sides lie on each other: a round finds no way out of a sheet without a thickness and stops, as it did in the old banner (kit/vessel.mjs, `skin`).
   // A paler band is sewn round its foot and up its sides: its lines are lines of the cloth.
@@ -457,9 +566,11 @@ export function hungBannerMesh(seed, size, g, look, level) {
   // The bar, its knobs, the loops the cloth hangs from.
   tube(m, [[0, h - 0.07, -Z + 0.05], [0, h - 0.07, Z - 0.05]], 0.032, [9, 5, 4][level], (p) => scale3(wood, 0.9 + 0.2 * n1(p[0] * 30, p[1] * 30, p[2] * 4)), { caps: level > 0 });
   if (level === 0) for (const s of [-1, 1]) spun(m, [0, h - 0.07, s * (Z - 0.075)], [0, 0, s], [[0.034, 0], [0.056, 0.02], [0.06, 0.045], [0.03, 0.068], [0, 0.075]], 9, () => metal);
-  const loops = level === 2 ? [] : [-0.78, -0.26, 0.26, 0.78];
+  const loops = level === 2 ? [] : [-0.8, -0.53, 0.53, 0.8];
   for (const k of loops) box(m, [-0.04, y1 - 0.02, k * half - 0.075], [0.04, h - 0.03, k * half + 0.075], (p) => scale3(cloth, p[1] > h - 0.1 ? 1.05 : 0.85), level ? ['ny', 'py', 'nz', 'pz'] : []);
-  box(m, [-0.09, h - 0.02, -0.03], [0.09, h, 0.03], metal, level ? ['ny'] : []);
+  // The plate it hangs from, on a wooden block as broad as the old banner's head: what stops a round stays as it was.
+  box(m, [-0.0895, h - 0.2, -0.25], [0.0895, h - 0.03, 0.25], (p) => scale3(wood, 0.95), []);
+  box(m, [-0.0895, h - 0.03, -0.25], [0.0895, h, 0.25], metal, ['ny']);
   return done(m, size, level, g);
 }
 

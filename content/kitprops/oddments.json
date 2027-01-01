@@ -148,9 +148,10 @@
       "id": "kit.oddments.generator",
       "displayName": "Fusion Generator",
       "category": "Orbital Station",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (29 December 2026): a finned core between two leaning frames on a stepped plinth, a lit window on either side. The size, the front and the bullet class (thin metal) of the old Fusion Generator (`prop.os_generator`)."
+        "1": "First version (29 December 2026): a finned core between two leaning frames on a stepped plinth, a lit window on either side. The size, the front and the bullet class (thin metal) of the old Fusion Generator (`prop.os_generator`).",
+        "2": "Kit refresh, wave 6. Drawn again: a plinth on a toe with louvres, round-headed frames with a sunk field, framed windows; white: plates and a duct, blue: windings under a cowl, worn: a grille under a cap. Boxes as before."
       },
       "size": [
         2.635,
@@ -266,7 +267,8 @@
             1.77,
             0.88
           ]
-        ]
+        ],
+        "core": "fins"
       },
       "lods": [
         {
@@ -295,6 +297,9 @@
           "index": 1,
           "name": "blue",
           "seed": 68608,
+          "set": {
+            "core": "coils"
+          },
           "look": {
             "paint": "#aab4bd",
             "trim": "#3f6f9f",
@@ -306,6 +311,9 @@
           "index": 2,
           "name": "worn",
           "seed": 68609,
+          "set": {
+            "core": "grille"
+          },
           "look": {
             "paint": "#8f8f86",
             "trim": "#9a5a34",
@@ -528,9 +536,11 @@
       "id": "kit.oddments.canister_rack",
       "displayName": "Canisters on a Trolley",
       "category": "Orbital Station",
-      "assetVersion": 1,
+      "assetVersion": 3,
       "notes": {
-        "1": "First version (29 December 2026): four canisters on a low trolley between two bent rails. The size, the front and the bullet class (concrete) of the old Canister Rack (`prop.os_canister_rack`)."
+        "1": "First version (29 December 2026): four canisters on a low trolley between two bent rails. The size, the front and the bullet class (concrete) of the old Canister Rack (`prop.os_canister_rack`).",
+        "2": "Kit refresh, wave 6. Drawn again: a pressed deck with a rolled edge, skids with sloping ends, bottles with shoulders; yellow: hand wheels, blue: screwed caps and straps, red: guard collars. Boxes as before.",
+        "3": "Broader bottles with fuller shoulders: shots meet about what they met in the old Canister Rack."
       },
       "size": [
         1.886,
@@ -670,7 +680,8 @@
             1.1,
             0.851
           ]
-        ]
+        ],
+        "head": "valve"
       },
       "lods": [
         {
@@ -698,6 +709,10 @@
           "index": 1,
           "name": "blue",
           "seed": 68617,
+          "set": {
+            "head": "cap",
+            "belt": true
+          },
           "look": {
             "paint": "#b9bec0",
             "trim": "#4a7ba6",
@@ -708,6 +723,9 @@
           "index": 2,
           "name": "red",
           "seed": 68618,
+          "set": {
+            "head": "guard"
+          },
           "look": {
             "paint": "#a9adae",
             "trim": "#a34438",
@@ -1022,16 +1040,19 @@
       "id": "kit.oddments.round_shield",
       "displayName": "Round Shield",
       "category": "Medieval",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (29 December 2026): boards in an iron rim with rivets, a boss and four straps, the front to +z, flat at the back for a wall. The size, the front and the bullet class (none: people walk through) of the old Round Shield (`prop.shield`)."
+        "1": "First version (29 December 2026): boards in an iron rim with rivets, a boss and four straps, the front to +z, flat at the back for a wall. The size, the front and the bullet class (none: people walk through) of the old Round Shield (`prop.shield`).",
+        "2": "Kit refresh, wave 6. Drawn again: jointed boards, a boss on a riveted flange, no wood's grain on the iron; red: four straps, blue: two bars, oak: a stitched hide rim."
       },
       "size": [0.8, 0.8, 0.224],
       "collide": "none",
       "surface": "wood",
       "detail": "wood",
       "generator": {
-        "kind": "roundshield"
+        "kind": "roundshield",
+        "rim": "iron",
+        "bars": "cross"
       },
       "lods": [
         {
@@ -1059,6 +1080,9 @@
           "index": 1,
           "name": "blue",
           "seed": 68633,
+          "set": {
+            "bars": "two"
+          },
           "look": {
             "wood": "#7a5a3c",
             "field": "#34507c",
@@ -1069,6 +1093,10 @@
           "index": 2,
           "name": "oak",
           "seed": 68634,
+          "set": {
+            "rim": "hide",
+            "bars": "none"
+          },
           "look": {
             "wood": "#7a5636",
             "field": "#96683f",

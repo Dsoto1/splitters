@@ -698,7 +698,12 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
     ground, and its foot had to be flattened by hand. No need now.
 - **Explode to tiles** (inspector button, or the right-click menu): the placement becomes its parts, ordinary tiles,
   blocks, props, doors and lights you can edit one by one (they keep their ids, `sp_<placement>_<n>`, and are
-  selected); one undo puts the set piece back.
+  selected); one undo puts the set piece back. A hall front in another stone (**Stone outside**: Buff limestone, on the
+  dorm bays and the Stair End Bay with the tower) goes back to rubble, and the message says so: only the set piece can
+  have it, as a map file has no word for a room's own facade stone (`packages/shared/test/facadeStone.test.ts`). Saved as
+  a set piece it does the same. The inspector says it above the two buttons, before either is pressed. A choice this
+  MapMaker doesn't know (a newer game's) is kept when the map is saved, with a warning in the map check; Explode and
+  Save as set piece say that it is lost.
 - **Save as set piece:** select what it is made of (drag a box on empty ground with Select: everything whose middle is
   in the box on the level you're editing; Shift adds), then **Save as set piece…** (inspector, the tab, or the
   right-click menu). Name it; the dialog says what it holds (tiles, blocks, props, doors, ladders and lights; set
@@ -1244,7 +1249,7 @@ neon bands and shopfronts with half-raised shutters.
 |---|---|
 | Force Field | A solid block marked *Force field*: a glowing sheet of scrolling bands between two emitter posts, humming while it stands. Stops players and vehicles; shots, grenades and sight pass straight through (its collider is in its own physics group, so only movement queries see it). Logic switches it like any block: *Drop / crumble block* or Disable turns it off (it crackles out), *Rebuild block* or Enable back on; *Starts hidden* for a field that logic raises. Snaps to doorways. Navigation sees it in its idle state. |
 | Low-Gravity Zone | A zone with *Gravity* (× the map's, 0.1–3; the palette entry uses 0.35). Inside, movement falls at that fraction (higher jumps, slow floating falls, longer jump-pad flights, softer landings for fall damage), on the server and in client prediction alike; bots are given pad landings traced through it. Always on, whatever logic does to the zone. Drawn in play as a faint column of rising motes (sinking, orange, when heavier than normal). |
-| Door (auto) | Sliding doors open as anyone comes close (or only one team, with *Team only*); airlocks are two of them either side of a short room. |
+| Sensor door (Kind on a doorway's card) | Sliding doors open as anyone comes close (or only one team, with *Team only*); airlocks are two of them either side of a short room. |
 | Tower Elevator | A 3 m cab riding three storeys up and back (a mover); set the second point's height to reach any roof. Bots ride lifts. |
 | Sky Tram | A tram car (floor, roof on posts) on a mover running 24 m along its facing and back: ride it roof to roof. |
 | Neon Sign, Holo Billboard | Light fixtures `sign` and `billboard` with *Words* and a size: lit letters on a dark box with a neon tube border, or a glowing, see-through screen with scanlines. They are lights, so logic switches, recolours, flashes and blinks them (a blackout console). |
@@ -1874,7 +1879,8 @@ small and exact.
 - **Game.** The terrain is one triangle mesh in physics (players, shots and
   grenades) and in the navmesh (bots path over hills). Optional invisible walls
   round the edge keep everyone in. The kill height drops below the lowest
-  ground. The minimap and map cards draw it top-down, lighter on high ground.
+  ground. The minimap and map cards draw it top-down, lighter on high ground. A match's minimap draws the ground
+  floor from the ground each piece stands on, so a house on a hill shows its walls (`game/planGround.ts`).
 - **MapMaker, Terrain tab.** Create a 96–320 m terrain in any ground, then hold
   the left button to sculpt: Raise (Shift lowers), Lower, Smooth, Flatten (to
   the height where the stroke started), Roughen, or Paint a ground. `[` and `]`

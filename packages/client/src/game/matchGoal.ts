@@ -1,10 +1,10 @@
-import { type MatchRules } from '@tiletrigger/shared';
+import { turnedOn, type MatchRules } from '@tiletrigger/shared';
 
 /**
  * The match's goal in a few words, for the loading screen and the line under the countdown's number (owner,
  * 2026-11-18: "First to 50 kills").
  */
-export function matchGoal(rules: Pick<MatchRules, 'mode' | 'scoreLimit' | 'timeLimitSeconds'>): string {
+export function matchGoal(rules: Pick<MatchRules, 'mode' | 'scoreLimit' | 'timeLimitSeconds' | 'fall'>): string {
   const n = rules.scoreLimit;
   const minutes = Math.round(rules.timeLimitSeconds / 60);
   const most = (what: string) => (minutes > 0 ? `Most ${what} in ${minutes} min` : `Most ${what}`);
@@ -36,7 +36,7 @@ export function matchGoal(rules: Pick<MatchRules, 'mode' | 'scoreLimit' | 'timeL
     case 'core.coop':
       return 'Complete the mission together';
     case 'core.zombies':
-      return 'Survive the waves';
+      return turnedOn(rules) ? 'Stay alive: whoever falls joins them' : 'Survive the waves';
     case 'core.horde':
       return 'Hold out against the waves';
   }

@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 50,
+  "formatVersion": 83,
   "metadata": {
     "id": "undergate_transit",
     "name": "Undergate Transit",
@@ -20,26 +20,13 @@
     ],
     "release": {
       "mapId": "m_5lhttjun3ohakisn",
-      "versionId": "v_7eijaltmy6p57mzw",
-      "revision": 10,
-      "contentHash": "sha256:8e6dd9b7f6460a70837f71ce02b2411c40fc9a2c9dac19f3202516019840472b",
-      "schemaVersion": 50,
-      "releasedAt": "2026-11-24T13:18:10.724Z"
+      "versionId": "v_kbu5kskbdlk3thyi",
+      "revision": 12,
+      "contentHash": "sha256:37473603ca1601e5cbdab5485fc868da2e62ef0186e38f0e1adcf0dc2b2aa164",
+      "schemaVersion": 83,
+      "releasedAt": "2027-01-01T11:44:06.303Z"
     },
-    "categories": [
-      {
-        "category": "temporal",
-        "tag": "modern"
-      },
-      {
-        "category": "environmental",
-        "tag": "underground"
-      },
-      {
-        "category": "fictional",
-        "tag": "classic"
-      }
-    ]
+    "category": "modern"
   },
   "classicStructure": {
     "cellSize": 8,
@@ -17288,10 +17275,11 @@
         4
       ],
       "kind": "prop",
-      "model": "prop.locomotive",
-      "yaw": 0,
+      "model": "kit.train.locomotive",
+      "yaw": 3.1416,
       "scale": 1,
       "solid": true,
+      "variant": 1,
       "tint": null
     },
     {

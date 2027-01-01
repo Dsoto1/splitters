@@ -1,5 +1,5 @@
 import { coreMaterials } from './materials.ts';
-import { coplanarOverlaps, type CoplanarOverlap } from './faces.ts';
+import { coplanarOverlaps, isDrawnBox, type CoplanarOverlap } from './faces.ts';
 import { buildMapDecor, buildMapGeometry, type WorldBox } from './geometry.ts';
 import type { MapDocument } from './schema.ts';
 import { faceSlot, resolveSurface, styleKey } from './surfaces.ts';
@@ -17,6 +17,18 @@ function faceStyle(map: MapDocument, tiles: Map<string, MapDocument['classicStru
   return styleKey(resolveSurface(map, tiles.get(b.sourceId), faceSlot(b, n)));
 }
 
+/** Whether an upright, unturned solid stands right against the whole of an overlap (its corners, a hair in, a centimetre out). */
+function covers(c: WorldBox, o: CoplanarOverlap): boolean {
+  if (!isDrawnBox(c) || c.yaw || c.pitch || c.roll) return false;
+  return o.corners.every((p) => {
+    for (let k = 0; k < 3; k++) {
+      const v = p[k]! + (o.center[k]! - p[k]!) * 0.02 + o.normal[k]! * 0.01;
+      if (v < c.min[k]! || v > c.max[k]!) return false;
+    }
+    return true;
+  });
+}
+
 /**
  * Coplanar overlaps in what the map draws that its author may want to know about: a free block's
  * face in the same plane as another piece's (a block or a tile), facing the same way, in a
@@ -24,12 +36,15 @@ function faceStyle(map: MapDocument, tiles: Map<string, MapDocument['classicStru
  * never flicker; but one look hides the other, which may not be what was meant. Left out: tiles
  * against tiles (neighbouring rooms share walls by design, the pass sorts those out), overlaps
  * inside one piece (a set piece's parts are one piece: `partOf`, from expandSetPieces, names each
- * part's placement; the author can't move a part on its own), and faces that look the same
- * (nothing shows).
+ * part's placement; the author can't move a part on its own), faces that look the same
+ * (nothing shows), and overlaps another solid stands right against (nobody sees them: the end of
+ * a wall's base course inside the next bay's).
  */
 export function coplanarSpots(map: MapDocument, boxes: readonly WorldBox[] = [...buildMapGeometry(map), ...buildMapDecor(map)], partOf: ReadonlyMap<string, string> = new Map()): CoplanarSpot[] {
   const tiles = new Map(map.classicStructure.tiles.map((t) => [t.id, t]));
   const entities = new Set(map.entities.map((e) => e.id));
+  // (Glass, fields and blocks that move, break or start hidden cover nothing for good.)
+  const comesAndGoes = new Set(map.entities.filter((e) => e.kind === 'block' && (e.behaviour !== 'solid' || e.startHidden || e.field || e.glass)).map((e) => e.id));
   const piece = (id: string) => partOf.get(id) ?? id;
   const out: CoplanarSpot[] = [];
   for (const o of coplanarOverlaps(boxes, { minArea: 0.01 })) {
@@ -38,6 +53,7 @@ export function coplanarSpots(map: MapDocument, boxes: readonly WorldBox[] = [..
     if (piece(a.sourceId) === piece(b.sourceId) || (!entities.has(a.sourceId) && !entities.has(b.sourceId))) continue;
     const n = [Math.round(o.normal[0]), Math.round(o.normal[1]), Math.round(o.normal[2])] as [number, number, number];
     if (faceStyle(map, tiles, a, n) === faceStyle(map, tiles, b, n)) continue;
+    if (boxes.some((c, i) => i !== o.a && i !== o.b && covers(c, o) && !comesAndGoes.has(c.sourceId))) continue;
     out.push({ ...o, ids: [a.sourceId, b.sourceId] });
   }
   return out;

@@ -58,6 +58,8 @@ export interface ModeHost {
   retrip?(): void;
   /** Breakthrough's second round starts, the sides changed: a respawn paid for in the first is worth nothing in it. */
   forgetDue?(): void;
+  /** Ticks of the match's clock gone by since play began (after a change of host too, in a timed match). */
+  playedTicks?(): number;
   /** A respawn paid for waits for somebody who left play on `team` (Spectator.due): they watch, or are gone from the match for less time than a place is held. */
   owed?(team: string): boolean;
 }
@@ -167,6 +169,8 @@ export interface ModeLogic {
   // Optional hooks (Breakthrough).
   /** The spawn points this player may use now (Breakthrough: its side's group for the sector in play); null: the match's usual choice. */
   spawnSpots?(c: Combatant): readonly SpawnSpot[] | null;
+  /** Due to come in, but not this tick: asked again in the next (Turned, looking for a place). Absent: never. */
+  spawnWaits?(c: Combatant): boolean;
   /**
    * Whose spawn points (by team ID) `team` uses now, and whose end of the map it holds (Bomb and Hostage: after the
    * sides swap at half, each team takes the other's, so the attackers always start where the map puts its attackers).

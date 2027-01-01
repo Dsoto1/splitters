@@ -7,15 +7,31 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- If the browser takes the graphics away while a match is still loading and gives them back, everything is drawn again. Before, on High, the trees, the ground or whole buildings could be missing for the rest of the match.
+- If your browser loses the graphics for a moment while a match loads, everything comes back: trees, roofs, your gun and distant players could stay missing until the match ended.
+- Blowing a hole in a wall no longer makes the picture hang for a moment on Medium and High.
+- Controller: a menu page you open has its main button in focus at once (Start match, Start mission, Host for friends), so one press of A does it.
+- St. Jasper's: laid stones lead to the student hall's west door, a small house's back door and the red hall's street door, and the dirt track behind the student hall ends at the walk.
+- St. Jasper's: the graves by the red hall have their iron fence all the way round with a way in from the walk, the tennis court has benches and stones to its gate, and the sand court a low timber edge and a bench in the shade.
+- Our own steam locomotive stands in Rail Stockyard and Undergate Transit and pulls Dustwater's train, in place of the old one; the black boxes on that train are gone.
+- MapMaker: the Bench with a Leaning Back, Short Round Column, Round-headed Headstone, Statue of a Rearing Stag, Bare Forked Tree and Canisters on a Trolley are a little fuller and give better cover.
+- St. Jasper's: bare earth under the big trees and in the worn corners of the walks.
+- MapMaker: dorm bays have a choice with their end walls built in (Room doors), which takes four solid blocks fewer a bay.
 - Match Setup has a new look: your map fills the screen, with one Start match, the mode, five rows for everything you can set, and the maps beside yours to flick through. Find map has the whole list with its search and filters.
 - Match Setup: a map says how many players it is best with and, apart from that, the most you can choose on your device.
+- St. Jasper's: nobody gets stuck between the small tables and the pillars in Wexcombe's dining hall any more.
+- St. Jasper's: red brick walks from Lantern Hall to the avenue, to Brennock's west door and across to the fountain; Harlan Pryce's walk no longer runs through its gate wall; four small faults with furniture and field guns mended.
+- St. Jasper's: Harlan Pryce's ground-floor office is two cadet rooms now, and the open stair beside it stands on a solid base.
+- St. Jasper's: no more pale line where Lantern Hall's rounded roof end meets the ridge; the window hidden behind DeVarne's outside stair is closed.
+- St. Jasper's: Aldergrove's roof and the clock tower's terrace have their battlement all the way round, the pool wing's top landing its rail, and the stairs in two brick houses a handrail.
+- MapMaker: a **Weeping Willow** (Trees): a stout trunk, arching boughs and a curtain of hanging shoots one can see, walk and shoot through; grey-green or autumn.
 - Bots use a bridge or floor again in the next round after it was broken in the last one.
 - Controller: the hints on the screen name your controller's buttons in more places (map, wheel, parachute, Fort Wars, the tutorial), in PlayStation's or Nintendo's own words on theirs, and change at once when you switch device.
 - Roulette on a controller: D-pad left and right along the three cards, A takes one, X rerolls.
 - MapMaker: a Recommended Play Test of a map with large teams holds to the players your phone or tablet runs, with smaller teams.
 - Controller: "Stick feel" in Options → Controls and the pause menu. Quick turns the view exactly the way you push and faster; Classic, as before, stays the default.
 - Pump Tower is now The Annex: the same idea, built anew at full size, with a red pump floor, a blue control gallery, two stair climbs and two hangars. Your favourites and saved setups lead there.
+- Concrete Annex and The Annex are one entry in the map lists now: The Annex. Favourites, recent maps, saved setups, Play again, rotations and a Host Service set to Concrete Annex play The Annex; searching for Pump Tower or Concrete Annex finds it.
+- Maple Court is now The Cul-de-sac: one circle of asphalt with a delivery truck in the middle and six homes round it, built anew. The same modes and player limits; your favourites and saved setups lead there.
 - Throwing: a clearer guide while you hold a grenade. A thin line shows its flight, dashed after the first bounce, with a diamond at each bounce; a small target marks where it ends, with the distance in metres. A tinted area shows what it reaches: amber for a blast, cyan dashes for smoke, mint dots for where a mine triggers.
 - Split screen: every player sees a guide for their own throw, in their own view only. Before, only the first player had one.
 - Bots fall into the void less often where they jump a gap: they no longer run off the edge in mid-hop, walk at the far side from beside the jump, or fight a jump pad's throw.
@@ -23,7 +39,6 @@ made only on a commit that passed CI on a check branch.
 - Zombies: a wave no longer hangs when its last zombie is stuck close by where nobody can see it.
 - Guns, ammo and grenades no longer lie about under Spears only or in Disc Arena, where nobody can pick them up, nor disc powers where nobody throws discs.
 - St. Jasper's: the lawns look grown, not laid out: a finer mown texture with quiet changes of colour, shorter grass, and worn, uneven edges along the paths and worn ground, on Low too.
-- St. Jasper's: Aldergrove's roof and the clock tower's terrace have their battlement all the way round, the pool wing's top landing its rail, and the stairs in two brick houses a handrail.
 - St. Jasper's: the court before Wexcombe Hall's porch is paved from the refectory's arch to the cobbled walk; the porch's small oak door that led nowhere is gone and the gap beside it closed in stone.
 - St. Jasper's: upstairs at the east end of Wexcombe Hall, the cadet room beside the sofa is flush with the hall and has its sink and mirror.
 - St. Jasper's: fewer, fuller tufts of grass at walls and trees, and the lawn before each memorial is clear, so its names can be read.
@@ -158,8 +173,11 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: Hang on walls, a tick beside the props: banners, boards, awnings and vines go on the wall where you click, over water too, and a drag along the wall hangs a row.
 - MapMaker: choosing only a colour in Paint no longer changes the material. A block's card has a Tint, and several blocks and props can be given one tint, or one material, in one step.
 - A wall's damp base no longer has a row of bright or dark dots along its top edge.
+- Jump pads: their rising rings look the same with a seventh of the drawing work, which helps slower devices on maps with many pads.
 - MapMaker: a style of your own keeps its trim: "Save as my style…" takes a building's ledges, cornice and posts along, Trim… gives it a patterned band, a damp base and a cornice, and blocks of your own set piece you mark as walls wear them too. Maps saved from now on need this version of the game.
 - Swarm Launcher: its rockets show their fins behind a narrow white and orange flame and leave thin grey trails that follow their turns, and each volley leaves with four flames at the tubes. In your hands it kicks back a little harder, and its four lights show the volleys left: one goes out with each, and the reload fills them again. The Bamboo Rockets look as before.
+- St. Jasper's Military Academy: at Harlan Pryce's centre stair the hall and the lounge are one open room on all three floors. MapMaker: the Barracks Centre has that as a choice.
+- Oda Nobunaga: both hands close round pistols, revolvers and rifles instead of standing off them.
 - St. Jasper's Military Academy: Aldergrove Hall has a new south front by the cairn: a porch with a round brick arch and oak doors between a round turret and the stair tower, a four-lobed window over it, and brick arches over the wing's windows.
 - St. Jasper's Military Academy: the three walk-in freezers in the mess hall's kitchen have steel doors that open as you walk up.
 - MapMaker: the Rose Window has a four-lobed look (quatrefoil) in a deep stone ring.
@@ -167,7 +185,12 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: the Stair End Bay with Tower has a second front, a low porch with a brick arch between a round turret and the square tower, whose top is closed with a metal cap.
 - Three new Historical characters: William Wallace, Oda Nobunaga and Wolfgang Amadeus Mozart.
 - Five new characters: Billy and Suzy FunFun (Toys), Harlow Barksdale, Dee Bellylaff and Tonkazan (Animals).
+- Characters grunt when hurt, cry out going down and strain at a heavy landing, each in the voice of its kind: people, robots, the undead, monsters and animals.
+- The announcer has 32 new lines: its own calls at 3, 7, 12, 20 and 25 kills, overtime, sudden death, the last thirty and ten seconds, hills, hostages, sectors and waves, revenge, comebacks, and a few jokes.
+- A new track in the menus: Temporal Rift Warriors.
 - Big fights: a fighter raising or lowering a handgun no longer has every finger worked out anew in each picture.
+- MapMaker: a smooth, flanged Pipe Bend that fits the Pipe Valve, from the floor, upwards or level, in seven colours and one plain look to tint; with it a straight Pipe (4 m and 2 m) and a Valve Stand with a hand wheel.
+- MapMaker: a pointed library window, 4 m wide and 7.4 m high, and a turned gallery balustrade, 4 m long, each in several looks.
 - Collection and Character Select: characters stand at ease, feet a little apart with one ahead and the knees soft, instead of at attention.
 - Story: every sector is a row of mission cards with the briefing beside it, and each character stands on the card of the mission that earns it. The arrow keys walk all the cards.
 - Vex Scrapjaw now stands with the Machines in Character Select and the Collection.
@@ -177,6 +200,15 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: sixteen of its ways in have doors that really open and shut, by themselves or by hand: oak at the halls' ends, red under the chapel's porch, a round one at Aldergrove, glazed ones with push bars at the pool's locker room, the health center and the post office.
 - MapMaker: the Dorm Entry Bay can have a round oak door that opens by itself (Way in, Round door).
 - After an update that changes a gun, your next visit downloads that gun alone, not every gun of your match again (about 4 MB on St. Jasper's instead of 32).
+- High: trees seen through a window are green instead of whitish, and windows are clearer, most of all at a slant.
+- The room furniture (armchairs, sofas, chairs, desks, tables, bookcases, cabinets, wall shelves, bins, beds) is drawn again: rounded cushions, turned and tapered legs, panelled drawers and doors; their looks differ in form too. Size and cover are as before.
+- Burned-out camp fires, coolant pipes, support trusses, station columns, frame modules and stacked coins are drawn again: field stones and charred logs, bolted flanges, rolled steel beams, thin coins. Size and cover are as before.
+- Street lamps and lantern posts, toilets, candles and the stone cross are drawn again: turned cast iron, round porcelain, wax that ran, carved stone. Size, light and cover are as before.
+- The computer bank, globe table, fire bowl, round shield, fusion generator and canister trolley are drawn again, and the anvil's iron no longer shows wood grain. Size and cover are as before.
+- Wooden fences, supply chests, nightstands, station barrels, canisters and cargo crates, ore skips and high guard frames are drawn again: moulded cases, round kegs with rolled hoops, sloping steel skips, bolted beams. Size and cover are as before.
+- Wooden and framed crates, the open bin, cartons, narrow track, the conveyor and the concrete barrier are drawn again: separate boards, bolted steel, soft cardboard, slanting stripes. Size and cover are as before.
+- School and hall pieces are drawn again: painted portraits, the wall map, honours boards, the crest, the globe, notice boards, washstands, the candle chandelier, tall library cases, chalkboards and the iron fence; archive boxes stand on the filing cabinets. Size and cover are as before.
+- Pipes, factory machines, the control console, hoppers, warning signs, traffic cones, factory crates and stone walls are drawn again: round flanges and bolts, louvres and portholes, braced crates with shipping labels, laid stones. Size and cover are as before.
 - Chairs, shelves, lamps, consoles, crates, wagons and other furniture on 57 maps are pieces of our own now, 105 kinds of them; cover, ways and health are as before.
 - MapMaker: Rubble, Brick Rubble, a Concrete Block, a Broken Barrier, a Stone Altar, a stout Column, a Wide Container and Hanging Moss of our own, in three looks each.
 - MapMaker: a Flat Television, a Wide Rug, a High Bar Stool, a Pail, a Corner Desk and a Tavern Table of our own, in three looks each.
@@ -321,6 +353,11 @@ made only on a commit that passed CI on a check branch.
 - A scorch, a pool or blood lying across grass, a path and a road is evenly dark; before, a hard-edged black block could show where they met.
 - MapMaker: edits on big maps take about a quarter less time; the ground under floors is only worked out again round the change.
 - A Blast door stops shots, players and vehicles at the steel you see; they went 10 cm into it before.
+- On Low quality the burn barrel and the burning landing craft show a still flame; before, neither showed any fire. Medium and High keep their moving flames; past about 70 m, where no moving flame is drawn, the still one now shows there too.
+- Bullets fly through fire: the flames of braziers, torches, fire bowls and camp fires no longer stop a shot, only what holds them does.
+- On Medium and High, low health greys the picture again: while the day runs, as it does in most matches, the grey was lost. In split screen nobody's health greys the shared picture any more. On Low, a night or a storm no longer changes colour with a jump every few seconds.
+- High graphics: a fighter behind a camp fire, a burning patch or a burning wreck no longer shows through the flames as a dark figure.
+- MapMaker: 22 more pieces of our own: a burial enclosure, a pillar with a cross, two dish aerials, a transmitter, a slot vent, a broad road barrier, a cannon, a pile of logs, a hay cart, a water wheel, two round-lidded chests, a raft, a wide steel stair, floor spikes, a sprung pad, a bear trap and four floor marks. The plank heap, the fire bowl and the hanging banner are fuller.
 
 ## 0.13.0 (2026-12-28)
 **In short:**

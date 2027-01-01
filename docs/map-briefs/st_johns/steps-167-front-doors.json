@@ -1,0 +1,173 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1167. The fronts one can walk in at have working doors in place of leaves built standing open (owner, MODULAR-DOORS: replace old leaves at usable openings; the lead, 30 December): the six houses, shut at the start, and the Lantern Hall's red door, open at the start; by hand, same size, side and colour (blue is the doors' navy)"
+  },
+  {
+   "op": "delete",
+   "ids": [
+    "prop_0p2ezlq9tu"
+   ],
+   "what": "a house's front door: the still leaf"
+  },
+  {
+   "op": "door",
+   "edge": [
+    -35,
+    32,
+    "E"
+   ],
+   "level": -1,
+   "kind": "dorm",
+   "parts": {
+    "finish": "navy",
+    "into": "back",
+    "hinge": "left"
+   },
+   "opens": "press",
+   "what": "and a working one"
+  },
+  {
+   "op": "delete",
+   "ids": [
+    "prop_8qfmzz0s72"
+   ],
+   "what": "a house's front door: the still leaf"
+  },
+  {
+   "op": "door",
+   "edge": [
+    -6,
+    31,
+    "N"
+   ],
+   "level": 0,
+   "kind": "dorm",
+   "parts": {
+    "finish": "navy"
+   },
+   "opens": "press",
+   "what": "and a working one"
+  },
+  {
+   "op": "delete",
+   "ids": [
+    "prop_i12c5e541r"
+   ],
+   "what": "a house's front door: the still leaf"
+  },
+  {
+   "op": "door",
+   "edge": [
+    15,
+    31,
+    "N"
+   ],
+   "level": 0,
+   "kind": "dorm",
+   "parts": {
+    "finish": "red"
+   },
+   "opens": "press",
+   "what": "and a working one"
+  },
+  {
+   "op": "delete",
+   "ids": [
+    "prop_ido37y6czk"
+   ],
+   "what": "a house's front door: the still leaf"
+  },
+  {
+   "op": "door",
+   "edge": [
+    27,
+    28,
+    "E"
+   ],
+   "level": 0,
+   "kind": "dorm",
+   "parts": {
+    "finish": "red",
+    "into": "back",
+    "hinge": "left"
+   },
+   "opens": "press",
+   "what": "and a working one"
+  },
+  {
+   "op": "delete",
+   "ids": [
+    "prop_eqnj9qvpkq"
+   ],
+   "what": "a house's front door: the still leaf"
+  },
+  {
+   "op": "door",
+   "edge": [
+    39,
+    30,
+    "N"
+   ],
+   "level": 0,
+   "kind": "dorm",
+   "parts": {
+    "finish": "navy"
+   },
+   "opens": "press",
+   "what": "and a working one"
+  },
+  {
+   "op": "delete",
+   "ids": [
+    "prop_atgmwhx9m3"
+   ],
+   "what": "a house's front door: the still leaf"
+  },
+  {
+   "op": "door",
+   "edge": [
+    45,
+    -21,
+    "N"
+   ],
+   "level": -2,
+   "kind": "dorm",
+   "parts": {
+    "finish": "red"
+   },
+   "opens": "press",
+   "what": "and a working one"
+  },
+  {
+   "op": "hide",
+   "id": "setpiece_hgx183rbia",
+   "parts": [
+    19
+   ],
+   "what": "the Lantern Hall's gabled door: the still leaf"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:door",
+   "x": -44,
+   "z": -30.15,
+   "pos": [
+    -44,
+    0.6,
+    -30.15
+   ],
+   "facing": 180,
+   "door": {
+    "kind": "dorm",
+    "parts": {
+     "finish": "red"
+    },
+    "opens": "press",
+    "startOpen": true
+   },
+   "what": "and a working one, open at the start"
+  }
+ ]
+}

@@ -59,7 +59,7 @@ export function ruleInfo(rule: PartRule, b: Pick<BuildingData, 'roof' | 'posts' 
       return { name: 'Ceilings', why: 'A room (bays joined with no wall between, walled round) gets a ceiling: under the storey above it is that floor, else a roof slab.', switch: 'ceilings' };
     case 'roof': {
       const deg = Math.round(((b.roof === 'lean_to' ? ROOF_PITCH.lean_to : ROOF_PITCH.gable) * 180) / Math.PI);
-      const shape = b.roof === 'cone' ? 'a stepped dome on each rectangle of the top rooms' : `${ROOF_WORDS[b.roof]} over each rectangle of the top rooms, ${deg}°, at most a storey high`;
+      const shape = b.roof === 'cone' ? 'a dome on each rectangle of the top rooms' : `${ROOF_WORDS[b.roof]} over each rectangle of the top rooms, ${deg}°, at most a storey high`;
       return { name: 'Roof', why: b.roof === 'flat' || b.roof === 'none' ? `${ROOF_WORDS[b.roof]}: the building’s Roof.` : `The building’s Roof: ${shape}. A solid wedge: courses fill it under the sloped face, so nothing stands inside it and shots stop in it.` };
     }
     case 'parapet':

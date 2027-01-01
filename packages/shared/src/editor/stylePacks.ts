@@ -424,7 +424,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
     gameplay: ['block:lattice', 'door:oak', 'door:portcullis', 'mover:portcullis', 'ladder', 'block:planks', 'boards', 'crate', 'barrel', 'light:wall', 'portal', 'trap:spikes', 'trap:crusher', 'trap:flames', 'block:crumble', 'block:trapdoor', 'mover:slider', 'water:water', 'button', 'light:brazier', 'zone', 'ladder'],
     gameplayNotes: {
       'block:lattice': 'Lattice screen: a carved cedar mashrabiya across a window or a gap; shoot it to pieces, back after 30 s',
-      'door:oak': 'Oak door: a house door that swings open as anyone comes close (lock it for logic)',
+      'door:oak': 'Oak door: a house door one opens and shuts by hand (lock it for logic)',
       'door:portcullis': 'Portcullis: the iron gate in the City Gate passage (E at the gate, or a button and a rule)',
       'mover:portcullis': 'Portcullis gate: a grille block that a rule raises (Send mover)',
       'block:planks': 'Breakable planks: board up a shop front or a window',
@@ -476,7 +476,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
     facades: ['timber_frame', 'village_plaster'],
     gameplay: ['door:oak', 'door:arched', 'door:portcullis', 'mover:portcullis', 'mover:drawbridge', 'block:wattle', 'block:planks', 'block:old_planks', 'boards', 'crate', 'barrel', 'button', 'ladder', 'light:brazier', 'light:wall', 'light:candle', 'water:water', 'zone', 'glass'],
     gameplayNotes: {
-      'door:oak': 'Oak door: an iron-bound plank door that swings open as anyone comes close (lock it for logic)',
+      'door:oak': 'Oak door: an iron-bound plank door one opens and shuts by hand (lock it for logic)',
       'door:arched': 'Arched door: a round-headed oak double door; it cuts an arched doorway in the wall it goes in',
       'door:portcullis': 'Portcullis: the iron grille in the Town Gate passage (E at the gate, or a button and a rule)',
       'mover:portcullis': 'Portcullis gate: a grille block that a rule raises (Send mover)',
@@ -595,7 +595,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
     props: /* @__PURE__ */ props(
       // Our kit families first: the belt, crates, drums, containers, the valve and the console.
       'kit.conveyor.belt', 'kit.crate.factory', 'kit.crate.factory_long', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.crate.bin', 'kit.crate.framed', 'kit.drum.steel', 'kit.drum.steel_open',
-      'kit.container.shipping', 'kit.barrier.concrete', 'kit.sign.warning', 'kit.console.panel', 'kit.pipe.valve', 'kit.fence.iron', 'kit.shelf.gondola', 'kit.shelf.end', 'kit.box.carton', 'kit.bin.waste', 'kit.table.desk', 'kit.seat.office',
+      'kit.container.shipping', 'kit.barrier.concrete', 'kit.sign.warning', 'kit.console.panel', 'kit.pipe.valve', 'kit.pipebend.floor', 'kit.pipebend.rise', 'kit.pipebend.level', 'kit.pipebend.straight', 'kit.pipebend.short', 'kit.pipebend.stand', 'kit.fence.iron', 'kit.shelf.gondola', 'kit.shelf.end', 'kit.box.carton', 'kit.bin.waste', 'kit.table.desk', 'kit.seat.office',
       // Already in the game: machines, pipes, tanks, the gantry crane, yard pieces.
       'kit.machine.heavy', 'kit.machine.window', 'kit.hopper.round', 'kit.hopper.tall', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.lever', 'kit.machine.cog', 'kit.pipe.riser', 'kit.table.workbench', 'mp_control_cabinet', 'so_pipe_run',
       'cargo_ibc_tank', 'cargo_gantry_crane', 'kit.crate.cargo_stack', 'so_generator', 'so_chainlink_fence',

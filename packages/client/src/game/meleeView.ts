@@ -9,8 +9,8 @@ import { TICK_RATE, type ModelPoint, type WeaponDefinition, type WeaponHold } fr
  * viewmodel is placed by its grip, not by `viewOffset`. The grip goes to a fixed place in the lower right of the view,
  * where the hands show, and the weapon is turned from there: a blade or bat stands upright in the right hand at the
  * edge of the view (a ready guard; owner, 2026-12-03), a polearm (one reaching further than POLE_REACH ahead of the
- * hand: the Spear) low in both hands, pointing ahead, a weapon held as a gun first (the Battle Axe) in both hands with
- * its head raised above them. A blade or bat is held in the right hand alone (owner, 2026-11-30, "Melee weapons held
+ * hand: the Spear) low in both hands, pointing ahead, a two-handed haft (WeaponHold.haft: the Battle Axe) in both fists
+ * with its head raised above them. A blade or bat is held in the right hand alone (owner, 2026-11-30, "Melee weapons held
  * like guns": not both hands on it); a polearm and the Battle Axe two-handed, the support hand ahead of the grip. The same rule for every long melee
  * weapon, from its grip and measured length, none per weapon. Third person: shieldArm3p.ts's guards.
  *
@@ -23,7 +23,7 @@ import { TICK_RATE, type ModelPoint, type WeaponDefinition, type WeaponHold } fr
 export const LONG_MELEE_GRIP = 0.2;
 /** Reach (model m, from the grip to the far end) past which a long melee weapon is a polearm, held level and thrust. */
 export const POLE_REACH = 1.2;
-/** How far (model m) ahead of the grip the support hand goes on a polearm (and on a weapon held as a gun first). */
+/** How far (model m) ahead of the grip the support hand goes on a polearm. */
 export const POLE_SUPPORT_AHEAD = 0.3;
 /** Seconds the swing's pose curve lasts at most (a slower weapon's swing still ends here; a quicker one sooner). */
 export const SWING_SECONDS = 0.5;
@@ -90,25 +90,18 @@ const POLE_SWING: readonly Key[] = [
 const POLE_DRAW: Key = { at: 0, hand: [0.24, -0.5, 0.3], pitch: -0.6, yaw: 0.2, roll: 0.1 };
 
 /**
- * A long melee weapon whose barrel comes first (AltFire.first: the Battle Axe is a shotgun first, an axe second; owner,
- * 2026-11-30): held two-handed at rest (owner, 2026-12-03: "reads as a stick" by its end alone), the right hand low on
- * the haft at the lower right, the left hand ahead of it, the haft raised and leaning in so the head shows above the
- * hands, right of the middle; its barrel going off levels it to the aim (meleePlacement `level`); its swing winds up
- * from the rest, cuts down and across as a blade's, and comes back.
+ * A two-handed haft (WeaponHold.haft: the Battle Axe; owner, 2026-12-03: by its end alone it "reads as a stick"): the
+ * right fist low on it at the lower right, the left ahead of it, the haft raised and leaning in so the head shows above
+ * the hands, right of the middle, turned so the blade's face shows (edge-on it was a stick with a spike).
  */
-const GUN_REST: Key = { at: 0, hand: [0.26, -0.26, 0.44], ...turnTo([-0.12, 0.85, 0.5], [1, 0, 0]) };
+const HAFT_REST: Key = { at: 0, hand: [0.26, -0.265, 0.46], ...turnTo([-0.12, 0.85, 0.5], [Math.cos(0.7), 0, Math.sin(0.7)]) };
 /** Its swing, both hands on: the head drawn back up over the right shoulder, then chopped down ahead, low in the middle. */
-const GUN_SWING: readonly Key[] = [
-  GUN_REST,
-  { at: 0.25, hand: [0.24, -0.2, 0.36], ...turnTo([0.05, 0.9, -0.3], [1, 0, 0]) },
+const HAFT_SWING: readonly Key[] = [
+  HAFT_REST,
+  { at: 0.25, hand: [0.25, -0.27, 0.38], ...turnTo([0.05, 0.9, -0.3], [1, 0, 0]) },
   { at: 0.5, hand: [0.06, -0.3, 0.5], ...turnTo([-0.2, -0.15, 1], [1, 0, 0]) },
-  { ...GUN_REST, at: 1 },
+  { ...HAFT_REST, at: 1 },
 ];
-
-/** Whether a long melee weapon is held as a gun first (its second trigger comes first: AltFire.first). */
-export function gunFirst(def: WeaponDefinition): boolean {
-  return !!def.alt?.first;
-}
 
 /** Whether a weapon model's edge runs along its y (wider in y than in x, measured: `size` its bounds' size). */
 export function edgeAlongY(size: { x: number; y: number }): boolean {
@@ -127,17 +120,17 @@ export function isPolearm(def: WeaponDefinition, tipZ?: number): boolean {
 
 /**
  * The hold first person uses: a polearm two-handed (the shooting hand on its grip, the support hand ahead of it along
- * the shaft, held as a long gun's hands are), a long melee weapon held as a gun first two-handed the same way, a blade,
- * bat or axe in the shooting hand alone (its own one-handed hold); any other weapon its own hold.
+ * the shaft, held as a long gun's hands are), a two-handed haft in both fists, a blade or
+ * bat in the shooting hand alone (its own one-handed hold); any other weapon its own hold.
  */
 export function firstPersonHold(def: WeaponDefinition, tipZ?: number, _rearZ?: number, edgeY = false): WeaponHold {
   const hold = def.view.hold;
   if (!isLongMelee(def)) return hold;
+  if (hold.haft) return { style: 'melee', grip: hold.grip, support: hold.support!, haft: true };
   // (A model whose edge runs along its y is turned a quarter about its length (edgeOnY): the fist turns with it, meleeFist.)
-  if (!isPolearm(def, tipZ) && !gunFirst(def)) return { style: 'melee', grip: hold.grip, ...(edgeY ? { edge: 'y' as const } : {}) };
+  if (!isPolearm(def, tipZ)) return { style: 'melee', grip: hold.grip, ...(edgeY ? { edge: 'y' as const } : {}) };
   const g = hold.grip;
-  // (A polearm's support hand leads, ahead of the grip along the shaft: the shooting hand drives the thrust from behind.
-  // So does a weapon held as a gun first: the support hand on the haft ahead of the grip, as on a fore-end.)
+  // (A polearm's support hand leads, ahead of the grip along the shaft: the shooting hand drives the thrust from behind.)
   const support: ModelPoint = [g[0], g[1], g[2] + POLE_SUPPORT_AHEAD];
   return { style: 'long', grip: g, support };
 }
@@ -176,16 +169,14 @@ function along(keys: readonly Key[], u: number): Key {
 
 /**
  * Where a long melee weapon's viewmodel goes. `swing`: how far through the swing (0..1, null: none), `raise`: the
- * draw still to go (1 just switched to, 0 up), `level`: 0..1 toward pointing along the aim (the Battle Axe's barrel
- * going off: it fires from where you look, not from the sky).
+ * draw still to go (1 just switched to, 0 up).
  */
-export function meleePlacement(def: WeaponDefinition, o: { tipZ?: number; swing?: number | null; raise?: number; level?: number; edgeY?: boolean } = {}): MeleePlacement {
+export function meleePlacement(def: WeaponDefinition, o: { tipZ?: number; swing?: number | null; raise?: number; edgeY?: boolean } = {}): MeleePlacement {
   const pole = isPolearm(def, o.tipZ);
-  const gun = !pole && gunFirst(def);
-  let key = o.swing === null || o.swing === undefined ? (pole ? POLE_REST : gun ? GUN_REST : BLADE_REST) : along(pole ? POLE_SWING : gun ? GUN_SWING : BLADE_SWING, o.swing);
+  const haft = !pole && !!def.view.hold.haft;
+  let key = o.swing === null || o.swing === undefined ? (pole ? POLE_REST : haft ? HAFT_REST : BLADE_REST) : along(pole ? POLE_SWING : haft ? HAFT_SWING : BLADE_SWING, o.swing);
   if (o.raise) key = blend(key, pole ? POLE_DRAW : BLADE_DRAW, smooth(Math.max(0, Math.min(1, o.raise))));
-  if (o.edgeY && !pole && !gun) key = edgeOnY(key);
-  if (o.level) key = blend(key, { ...key, pitch: 0, yaw: 0, roll: 0 }, Math.max(0, Math.min(1, o.level)));
+  if (o.edgeY && !pole && !haft) key = edgeOnY(key);
   return placeByGrip(def.view.hold.grip, key);
 }
 

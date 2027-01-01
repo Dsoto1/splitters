@@ -697,7 +697,8 @@ maps and stay in code.
    one that is used (the generator refuses). Materials have **no network code**: maps carry the id.
 2. **Procedural or scanned:** a procedural material names a `pattern` and gives `base` and `accent` (lower-case
    #rrggbb). A new pattern is code first (its id in `PATTERN_IDS`, `map/materials.ts`, and its painter in
-   `client/materials/patterns.ts`). A scanned material gives `texture` (and no pattern or accent): the set must be in
+   `client/materials/patterns.ts`). A tint multiplies both colours, so it can only darken: a finish meant to be tinted
+   needs a pale one (Figured Damask, Ivory beside the Red). A scanned material gives `texture` (and no pattern or accent): the set must be in
    `content/textures.json` and prepared (`node tools/content/prepare-textures.mjs --only <id>`), so that
    `packages/client/public/textures/<id>_color.jpg` and `_normal.jpg` exist (and `_emission.jpg` for `emissive`).
 3. **Settings:** `scale` above 0, `shine` 0-1, `emissive: true` only for light panels, neon, lava.
@@ -1017,7 +1018,14 @@ barrels and boxes first; fences and walls, then containers, come next.
   press, the chamber machine with a port in each end, the round and the tall hopper, the piston, the scanner gate,
   the lever panel, the giant cog), `yard.mjs` (the glass pipe, the capped pipe riser, the workbench, the traffic
   cone, the anvil on its timber block; all but the cone collide as finer boxes written in their generators),
-  `pipes.mjs` (the station's coolant pipe and its pipe junction: pipes along z, the bore open from end to end),
+  `outpost.mjs` (the station's coolant pipe along z, the bore open from end to end; its column, truss and frame module; the
+  camp fire that is out; stacked coins),
+  `pipebend.mjs` (the smooth quarter bend with a flange at each end, in the big valve's bore and flange, `kit.pipebend.*`: a prop
+  turns about the upright only, so one bend stands here three times, from the floor, upwards and level;
+  with it the straight pipe, 4 m and 2 m, and the hand-wheel valve stand),
+  `crag.mjs` (a rock wall in pieces, `kit.crag.*`, 4 m or 8 m high: upright cracks first, each column broken across at heights of its own; a face stands every 8 m
+  along and the next one on its top, forms and heights join in any order; a corner's middle is where the two walls' middle lines cross, 6.6 m from the next face
+  either way; every wall box is the full height, so no ledge can be climbed),
   `messhall.mjs` (the mess hall's pieces, St. Jasper's step 7d: "The mess hall's kit" below),
   `dome.mjs` (the Desert City dome kit: "The dome kit" below), `academy.mjs` (the dormitory pieces: the Oak Door
   in its frame, shut, ajar and open as three families, since a family has one collision; the desk with a hutch; the
@@ -1553,6 +1561,23 @@ on the pylon's upper ring, 7.06 m up. The body is `loft`, rings from back to fro
 set for every 20 cm of the raked nose. Numbers and
 pictures: docs/verify/2026-12-28-streets-and-yards/.
 
+#### The far planet
+
+`content/kitprops/planet.json`, drawn by `tools/content/kit/planet.mjs`: `kit.planet.far`, scenery for a map in space (Void Decks, 30 December 2026).
+Stand it well past the boundary, its +Z side to the map, about 370 m off at scale 4; it collides with nothing. It is only the part of a ball that is
+seen from there (`from`: how many of its own radii off), because from so near a ball hides its own edge: the first version was a whole half, and its
+bright rim and thin air stood behind its curve, unseen. Its light is part of its colours (`light`: lit from the upper right, dark at the lower left), so
+no map's sun turns it; the spokes crowd on the lit half, where the clouds are. It needs no word about shadows: they end 120 m from the eye, and at
+370 m it is drawn into none, not even on the sun's side of the map (measured on High, both places). `tools/content/test/planet.test.mjs`.
+
+#### The manor
+
+`content/kitprops/manor.json`, drawn by `tools/content/kit/manor.mjs` (30 December 2026): a pointed window one sees through, a balustrade in lengths of 4, 2 and 1 m (each ends in half a post, so any two share one) with a whole post for an end, a corner or a junction (its middle goes on the length's end), a wall bookcase as high as a storey (flat back at -Z, one binding in three is pale so that dark clothes stand out), a ladder to lean on it, a great chandelier, a longcase clock and a pair of curtains tied back. `grainUp` turns the wood's grain on upright parts. The two lit windows (`litwindow`) stand on a closed wall: their glass is `panes`, each corner carrying its own share of the light, so the glow is brightest in the middle and the whole window is one draw. The weeping willow (`willow`): `shoots` and `leaves` a level, all picked from one list so that its outline holds from afar, `wide` broadens a leaf with distance so that it never thins to a pixel; its leaves lie on both sides and take a round crown's light; only the trunk collides.
+
+#### The rainforest
+
+`content/kitprops/rainforest.json`, drawn by `tools/content/kit/rainforest.mjs` (30 December 2026): the Buttressed Root (set a tree in its middle: a jungle tree at 1.45 to 1.6 fills it) and the Temple Panel (a variant's `look.motif` picks the serpent or the sun; its flat back is at -Z, its origin at the foot like every piece's). The River Canoe, empty or with its load of cloth, points its bow to +Z and collides as floor, ends and sides, so a body can jump into it. A canoe on deep water needs something under its middle, at most 20 cm below it (a sunk timber does), or it settles to the bed when the map opens.
+
 #### The station (28 December 2026, in place of the old packs')
 
 `content/kitprops/station.json`, drawn by `tools/content/kit/station.mjs`: consoles, a computer bank, a wall display, two tables that show things, a power
@@ -1561,6 +1586,11 @@ along, up)`, a flat of its own on which `strip`, `pad`, `vents`, `keys` and `dis
 Round pieces are `rise`: rings from the foot up, each skin run 2.5 cm past every inward fold, so no sun comes through where two meet. Their
 collision boxes come from the same rings (`round`). Screens are `panes` as lamps are. A one-sided piece stands as the old one stood: `swapped`
 turns the left and the right about. Numbers and pictures: docs/verify/2026-12-28-station/.
+
+#### Works (31 December 2026)
+
+`content/kitprops/works.json` (`tools/content/kit/workyard.mjs`): the air cargo case, switch cabinet, smith's bench, jerrycan and village well. Helpers
+worth reusing: `block` (a box with cut edges, plain when the cut is 0) and `wedge` (one convex outline pushed along an axis).
 
 #### Crates and barriers (in place of the Meshy set, 2026-12-13)
 

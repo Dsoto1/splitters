@@ -557,9 +557,10 @@
       "id": "kit.station.computer_bank",
       "displayName": "Computer Bank",
       "category": "Orbital Station",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (STATION, 2026-12-28): two racks with a console between them and drawers at the ends. The size of the old pack's Computer Bank (`prop.computer_bank`); breaks as it does."
+        "1": "First version (STATION, 2026-12-28): two racks with a console between them and drawers at the ends. The size of the old pack's Computer Bank (`prop.computer_bank`); breaks as it does.",
+        "2": "Kit refresh, wave 6. Drawn again: racks curved into their slope, every edge eased, a toe under the console, a rounded hood; white: a plan, units with grips, slate: a trace, open drive bays, sand: cells, both kinds. Boxes as before."
       },
       "size": [
         3,
@@ -575,7 +576,9 @@
       "panes": "#7fd4ff",
       "generator": {
         "kind": "computerbank",
-        "show": "plan"
+        "show": "plan",
+        "bay": "units",
+        "handles": "bar"
       },
       "lods": [
         {
@@ -609,6 +612,10 @@
           "index": 1,
           "name": "slate",
           "seed": 77017,
+          "set": {
+            "show": "trace",
+            "bay": "drives"
+          },
           "look": {
             "paint": "#5b666f",
             "trim": "#4aa6bb",
@@ -625,6 +632,11 @@
           "index": 2,
           "name": "sand",
           "seed": 77018,
+          "set": {
+            "show": "cells",
+            "bay": "mixed",
+            "handles": "pull"
+          },
           "look": {
             "paint": "#b8a688",
             "trim": "#58705f",
@@ -729,9 +741,10 @@
       "id": "kit.station.globe_table",
       "displayName": "Globe Table",
       "category": "Orbital Station",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (STATION, 2026-12-28): a planet on a pin over a lit ring, a moon on its path. The size of the old pack's Holo Table (`prop.holo_table`); breaks as it does."
+        "1": "First version (STATION, 2026-12-28): a planet on a pin over a lit ring, a moon on its path. The size of the old pack's Holo Table (`prop.holo_table`); breaks as it does.",
+        "2": "Kit refresh, wave 6. Drawn again: a foot on a dark toe with a panel in every side, a collar round the lit ring, a smooth globe on a turned stem; slate: two paths that cross, sand: held in a half hoop. The ring's and the globe's light as before. Boxes as before."
       },
       "size": [
         1.625,
@@ -746,7 +759,9 @@
       },
       "panes": "#7fd4ff",
       "generator": {
-        "kind": "globetable"
+        "kind": "globetable",
+        "paths": 1,
+        "stem": "pin"
       },
       "lods": [
         {
@@ -782,6 +797,9 @@
           "index": 1,
           "name": "slate",
           "seed": 77023,
+          "set": {
+            "paths": 2
+          },
           "look": {
             "paint": "#5b666f",
             "trim": "#4aa6bb",
@@ -800,6 +818,9 @@
           "index": 2,
           "name": "sand",
           "seed": 77024,
+          "set": {
+            "stem": "arm"
+          },
           "look": {
             "paint": "#b8a688",
             "trim": "#58705f",
@@ -1064,9 +1085,10 @@
       "id": "kit.station.supply_chest",
       "displayName": "Supply Chest",
       "category": "Crates & Barrels",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (STATION, 2026-12-28): a chest with a lid, straps and latches. The size of the old pack's Supply Chest (`prop.sf_chest`)."
+        "1": "First version (STATION, 2026-12-28): a chest with a lid, straps and latches. The size of the old pack's Supply Chest (`prop.sf_chest`).",
+        "2": "Drawn again (look only): a moulded transit case with soft corners, two lips, pressed ribs, latches and folding grips. By look: ribs, latches and where the second colour sits. Size, solids, looks and breaking as before."
       },
       "size": [
         1.503,
@@ -1076,9 +1098,7 @@
       "surface": "metal_as_concrete",
       "detail": "painted_metal",
       "panes": "#7fd4ff",
-      "generator": {
-        "kind": "supplychest"
-      },
+      "generator": { "kind": "transitcase", "seam": 0.43, "ribs": [-0.78, -0.3, 0.3, 0.78], "latches": [-0.54, 0.54], "mark": "plate", "boxes": [[-0.751, 0, -0.376, 0.752, 0.61, 0.377], [-0.751, 0.6, -0.376, 0.752, 0.643, 0.377], [-0.751, 0.643, -0.345, 0.752, 0.686, 0.345], [-0.751, 0.686, -0.313, 0.752, 0.729, 0.313]] },
       "lods": [
         {
           "distance": 0
@@ -1111,6 +1131,7 @@
           "index": 1,
           "name": "slate",
           "seed": 77035,
+          "set": { "ribs": [-0.8, -0.66, 0.66, 0.8], "latches": [-0.42, 0.42], "mark": "band" },
           "look": {
             "paint": "#5b666f",
             "trim": "#4aa6bb",
@@ -1127,6 +1148,7 @@
           "index": 2,
           "name": "orange",
           "seed": 77036,
+          "set": { "ribs": [-0.78, -0.32, 0.32, 0.78], "mark": "corners" },
           "look": {
             "paint": "#c0783a",
             "trim": "#d9d6cc",
@@ -1145,9 +1167,10 @@
       "id": "kit.station.cargo_crate",
       "displayName": "Cargo Crate",
       "category": "Crates & Barrels",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (STATION, 2026-12-28): a frame of rails round panels. The size of the old pack's Large Cargo Crate (`prop.sf_crate_large`)."
+        "1": "First version (STATION, 2026-12-28): a frame of rails round panels. The size of the old pack's Large Cargo Crate (`prop.sf_crate_large`).",
+        "2": "Drawn again (look only): sheet sides with pressed fields, a thin foot rail, cast corners, a lid on latches, fork pockets. By look: upright ribs, a plain field, level grooves. Size, solids, looks and breaking as before."
       },
       "size": [
         1.121,
@@ -1157,9 +1180,7 @@
       "surface": "metal_as_thin_wood",
       "detail": "painted_metal",
       "panes": "#7fd4ff",
-      "generator": {
-        "kind": "cargocrate"
-      },
+      "generator": { "kind": "cargobox", "field": "ribs", "seam": 0.84, "boxes": [[-0.56, 0, -0.56, 0.561, 1.121, 0.561]] },
       "lods": [
         {
           "distance": 0
@@ -1192,6 +1213,7 @@
           "index": 1,
           "name": "white",
           "seed": 77038,
+          "set": { "field": "plain" },
           "look": {
             "paint": "#cdd1d2",
             "trim": "#d08a35",
@@ -1208,6 +1230,7 @@
           "index": 2,
           "name": "orange",
           "seed": 77039,
+          "set": { "field": "swage" },
           "look": {
             "paint": "#c0783a",
             "trim": "#d9d6cc",
@@ -1226,9 +1249,10 @@
       "id": "kit.station.canister",
       "displayName": "Supply Canister",
       "category": "Crates & Barrels",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (STATION, 2026-12-28): an eight-cornered canister between two bands. The size of the old pack's Supply Container (`prop.container`); breaks as it does."
+        "1": "First version (STATION, 2026-12-28): an eight-cornered canister between two bands. The size of the old pack's Supply Container (`prop.container`); breaks as it does.",
+        "2": "Drawn again (look only): round, with rolled hoops in its own paint, a domed lid under a ring, a level behind glass. By look: grips, flat staves, slanting stripes with a bolted ring. Size, solids, looks and breaking as before."
       },
       "size": [
         1.054,
@@ -1242,125 +1266,7 @@
         "debris": "#7a8088"
       },
       "panes": "#7fd4ff",
-      "generator": {
-        "kind": "canister",
-        "n": 8,
-        "rows": [
-          [
-            0.4,
-            0,
-            "iron"
-          ],
-          [
-            0.43,
-            0.06,
-            "iron"
-          ],
-          [
-            0.45,
-            0.1,
-            "iron",
-            1
-          ],
-          [
-            0.45,
-            0.16,
-            "paint"
-          ],
-          [
-            0.507,
-            0.18,
-            "iron",
-            1
-          ],
-          [
-            0.527,
-            0.2,
-            "iron"
-          ],
-          [
-            0.527,
-            0.32,
-            "iron"
-          ],
-          [
-            0.507,
-            0.34,
-            "iron",
-            1
-          ],
-          [
-            0.45,
-            0.36,
-            "iron"
-          ],
-          [
-            0.45,
-            0.76,
-            "paint"
-          ],
-          [
-            0.507,
-            0.78,
-            "iron",
-            1
-          ],
-          [
-            0.527,
-            0.8,
-            "iron"
-          ],
-          [
-            0.527,
-            0.9,
-            "iron"
-          ],
-          [
-            0.507,
-            0.92,
-            "iron",
-            1
-          ],
-          [
-            0.45,
-            0.94,
-            "iron"
-          ],
-          [
-            0.45,
-            0.98,
-            "paint"
-          ],
-          [
-            0.35,
-            1.07,
-            "paint"
-          ],
-          [
-            0.3,
-            1.07,
-            "paint",
-            1
-          ],
-          [
-            0.27,
-            1.1,
-            "lid"
-          ]
-        ],
-        "gauge": [
-          0.42,
-          0.7,
-          0.16,
-          0.45
-        ],
-        "posts": [
-          0.455,
-          0.36,
-          0.76,
-          0.05
-        ]
-      },
+      "generator": { "kind": "hoopvessel", "sides": [14, 8, 6], "rows": [[0.425, 0, "iron"], [0.45, 0.025, "iron", 1], [0.45, 0.075, "iron", 0, 1], [0.45, 0.16964, "paint"], [0.527, 0.20035999999999998, "hoop"], [0.527, 0.23364000000000001, "hoop", 1], [0.49, 0.249, "hoop", 1], [0.49, 0.28099999999999997, "hoop", 1], [0.527, 0.29635999999999996, "hoop", 1], [0.527, 0.32964, "hoop"], [0.45, 0.36035999999999996, "hoop", 0, 1], [0.45, 0.76012, "paint"], [0.527, 0.78988, "hoop"], [0.527, 0.8221200000000001, "hoop", 1], [0.49, 0.8370000000000001, "hoop", 1], [0.49, 0.868, "hoop", 1], [0.527, 0.88288, "hoop", 1], [0.527, 0.91512, "hoop"], [0.45, 0.94488, "hoop", 0, 1], [0.462, 0.958, "iron", 1], [0.462, 0.99, "iron", 0, 1], [0.41, 1.03, "lid", 1], [0.33, 1.066, "lid"], [0.1, 1.088, "lid", 1], [0.1, 1.1, "iron", 1], [0, 1.1, "lid"]], "gauge": [0.42, 0.7, 0.13, 0.45], "rails": [0.45, 0.35, 0.77, "grip", 0.055], "boxes": [[-0.274, 0, -0.45, 0.275, 0.16, 0.45], [-0.362, 0, -0.362, 0.362, 0.16, 0.362], [-0.45, 0, -0.274, 0.45, 0.16, 0.275], [-0.321, 0.16, -0.527, 0.321, 0.36, 0.527], [-0.424, 0.16, -0.424, 0.424, 0.36, 0.424], [-0.527, 0.16, -0.321, 0.527, 0.36, 0.321], [-0.274, 0.36, -0.45, 0.275, 0.76, 0.45], [-0.362, 0.36, -0.362, 0.362, 0.76, 0.362], [-0.45, 0.36, -0.274, 0.45, 0.76, 0.275], [-0.321, 0.76, -0.527, 0.321, 0.94, 0.527], [-0.424, 0.76, -0.424, 0.424, 0.94, 0.424], [-0.527, 0.76, -0.321, 0.527, 0.94, 0.321], [-0.274, 0.94, -0.45, 0.275, 1.07, 0.45], [-0.362, 0.94, -0.362, 0.362, 1.07, 0.362], [-0.45, 0.94, -0.274, 0.45, 1.07, 0.275], [-0.183, 1.07, -0.3, 0.183, 1.1, 0.3], [-0.241, 1.07, -0.241, 0.242, 1.1, 0.242], [-0.3, 1.07, -0.183, 0.3, 1.1, 0.183], [-0.402, 0.36, -0.402, 0.402, 0.76, 0.402], [-0.08, 0.42, 0, 0.08, 0.7, 0.468]] },
       "lods": [
         {
           "distance": 0
@@ -1393,6 +1299,7 @@
           "index": 1,
           "name": "green",
           "seed": 77041,
+          "set": { "rails": [0.448, 0.36, 0.76, "stave", 0.05] },
           "look": {
             "paint": "#8fa79a",
             "trim": "#d7c07a",
@@ -1409,6 +1316,7 @@
           "index": 2,
           "name": "orange",
           "seed": 77042,
+          "set": { "stripe": [0.4515, 0.46, 0.64], "clamp": [0.43, 0.998] },
           "look": {
             "paint": "#c0783a",
             "trim": "#d9d6cc",
@@ -1427,9 +1335,10 @@
       "id": "kit.station.tall_canister",
       "displayName": "Tall Canister",
       "category": "Crates & Barrels",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (STATION, 2026-12-28): a tall canister with a gauge, a hatch and a hand wheel on its lid. The size of the old pack's Tall Container (`prop.container_tall`)."
+        "1": "First version (STATION, 2026-12-28): a tall canister with a gauge, a hatch and a hand wheel on its lid. The size of the old pack's Tall Container (`prop.container_tall`).",
+        "2": "Drawn again (look only): a round tank with rolled hoops, a domed head, a hand wheel, a bolted hatch. By look: grips, flat staves, slanting stripes with a bolted ring. Size, solids, looks and breaking as before."
       },
       "size": [
         1.467,
@@ -1439,134 +1348,7 @@
       "surface": "sheet_metal",
       "detail": "painted_metal",
       "panes": "#7fd4ff",
-      "generator": {
-        "kind": "canister",
-        "n": 8,
-        "rows": [
-          [
-            0.58,
-            0,
-            "iron"
-          ],
-          [
-            0.62,
-            0.08,
-            "iron"
-          ],
-          [
-            0.65,
-            0.12,
-            "iron",
-            1
-          ],
-          [
-            0.65,
-            0.4,
-            "paint"
-          ],
-          [
-            0.7135,
-            0.42,
-            "iron",
-            1
-          ],
-          [
-            0.7335,
-            0.44,
-            "iron"
-          ],
-          [
-            0.7335,
-            0.7,
-            "iron"
-          ],
-          [
-            0.7135,
-            0.72,
-            "iron",
-            1
-          ],
-          [
-            0.65,
-            0.74,
-            "iron"
-          ],
-          [
-            0.65,
-            1.44,
-            "paint"
-          ],
-          [
-            0.7135,
-            1.46,
-            "iron",
-            1
-          ],
-          [
-            0.7335,
-            1.48,
-            "iron"
-          ],
-          [
-            0.7335,
-            1.72,
-            "iron"
-          ],
-          [
-            0.7135,
-            1.74,
-            "iron",
-            1
-          ],
-          [
-            0.65,
-            1.76,
-            "iron"
-          ],
-          [
-            0.65,
-            1.88,
-            "paint"
-          ],
-          [
-            0.52,
-            2.03,
-            "paint"
-          ],
-          [
-            0.34,
-            2.05,
-            "lid",
-            1
-          ],
-          [
-            0.32,
-            2.08,
-            "iron"
-          ]
-        ],
-        "gauge": [
-          0.86,
-          1.34,
-          0.2,
-          0.65
-        ],
-        "posts": [
-          0.655,
-          0.74,
-          1.44,
-          0.06
-        ],
-        "wheel": [
-          2.07,
-          0.2
-        ],
-        "hatch": [
-          0.65,
-          0.84,
-          1.36
-        ]
-      },
+      "generator": { "kind": "hoopvessel", "sides": [16, 8, 6], "rows": [[0.61, 0, "iron"], [0.65, 0.045, "iron", 1], [0.65, 0.12, "iron", 0, 1], [0.65, 0.3912, "paint"], [0.7335, 0.4488, "hoop"], [0.7335, 0.5112, "hoop", 1], [0.69, 0.54, "hoop", 1], [0.69, 0.6, "hoop", 1], [0.7335, 0.6288, "hoop", 1], [0.7335, 0.6911999999999999, "hoop"], [0.65, 0.7488, "hoop", 0, 1], [0.65, 1.43312, "paint"], [0.7335, 1.48688, "hoop"], [0.7335, 1.54512, "hoop", 1], [0.69, 1.572, "hoop", 1], [0.69, 1.628, "hoop", 1], [0.7335, 1.65488, "hoop", 1], [0.7335, 1.71312, "hoop"], [0.65, 1.76688, "hoop", 0, 1], [0.67, 1.795, "iron", 1], [0.67, 1.835, "iron", 0, 1], [0.61, 1.92, "lid", 1], [0.5, 1.995, "lid"], [0.33, 2.05, "lid", 1], [0.13, 2.07, "lid", 1], [0, 2.085, "lid"]], "gauge": [0.86, 1.34, 0.16, 0.65], "rails": [0.65, 0.73, 1.45, "grip", 0.055], "wheel": [2.075, 0.2], "hatch": [0.65, 0.84, 1.36], "boxes": [[-0.396, 0, -0.65, 0.397, 0.4, 0.65], [-0.523, 0, -0.523, 0.523, 0.4, 0.523], [-0.65, 0, -0.396, 0.65, 0.4, 0.397], [-0.447, 0.4, -0.733, 0.447, 0.74, 0.734], [-0.59, 0.4, -0.59, 0.59, 0.74, 0.59], [-0.733, 0.4, -0.447, 0.734, 0.74, 0.447], [-0.396, 0.74, -0.65, 0.397, 1.44, 0.65], [-0.523, 0.74, -0.523, 0.523, 1.44, 0.523], [-0.65, 0.74, -0.396, 0.65, 1.44, 0.397], [-0.447, 1.44, -0.733, 0.447, 1.76, 0.734], [-0.59, 1.44, -0.59, 0.59, 1.76, 0.59], [-0.733, 1.44, -0.447, 0.734, 1.76, 0.447], [-0.396, 1.76, -0.65, 0.397, 2.03, 0.65], [-0.523, 1.76, -0.523, 0.523, 2.03, 0.523], [-0.65, 1.76, -0.396, 0.65, 2.03, 0.397], [-0.317, 2.03, -0.52, 0.317, 2.05, 0.52], [-0.419, 2.03, -0.419, 0.419, 2.05, 0.419], [-0.52, 2.03, -0.317, 0.52, 2.05, 0.317], [-0.207, 2.05, -0.34, 0.207, 2.08, 0.34], [-0.274, 2.05, -0.274, 0.274, 2.08, 0.274], [-0.34, 2.05, -0.207, 0.34, 2.08, 0.207], [-0.544, 0.74, -0.544, 0.544, 1.44, 0.544], [-0.1, 0.86, 0, 0.1, 1.34, 0.668], [-0.16, 0.84, -0.664, 0.16, 1.36, 0], [-0.109, 2.164, -0.218, 0.109, 2.2, 0.218], [-0.189, 2.164, -0.189, 0.189, 2.2, 0.189], [-0.218, 2.164, -0.109, 0.218, 2.2, 0.109], [-0.05, 2.07, -0.05, 0.05, 2.2, 0.05]] },
       "lods": [
         {
           "distance": 0
@@ -1599,6 +1381,7 @@
           "index": 1,
           "name": "green",
           "seed": 77044,
+          "set": { "rails": [0.648, 0.74, 1.44, "stave", 0.05] },
           "look": {
             "paint": "#8fa79a",
             "trim": "#d7c07a",
@@ -1615,6 +1398,7 @@
           "index": 2,
           "name": "orange",
           "seed": 77045,
+          "set": { "stripe": [0.6515, 0.95, 1.22], "clamp": [0.655, 1.842] },
           "look": {
             "paint": "#c0783a",
             "trim": "#d9d6cc",
@@ -1633,9 +1417,10 @@
       "id": "kit.station.barrel",
       "displayName": "Station Barrel",
       "category": "Crates & Barrels",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (STATION, 2026-12-28): a round barrel with a level in its front and a bail over its lid. The size of the old pack's Sci-Fi Barrel (`prop.sf_barrel`)."
+        "1": "First version (STATION, 2026-12-28): a round barrel with a level in its front and a bail over its lid. The size of the old pack's Sci-Fi Barrel (`prop.sf_barrel`).",
+        "2": "Drawn again (look only): a slim drum with two rolled hoops, a steel ring round its lid, a level behind glass. By look: where its stripes sit and how tall they are. Size, solids, looks and breaking as before."
       },
       "size": [
         0.508,
@@ -1645,92 +1430,7 @@
       "surface": "sheet_metal",
       "detail": "painted_metal",
       "panes": "#7fd4ff",
-      "generator": {
-        "kind": "canister",
-        "n": 12,
-        "rows": [
-          [
-            0.23,
-            0,
-            "iron"
-          ],
-          [
-            0.25,
-            0.02,
-            "iron"
-          ],
-          [
-            0.25,
-            0.1,
-            "iron"
-          ],
-          [
-            0.226,
-            0.12,
-            "iron"
-          ],
-          [
-            0.226,
-            0.5,
-            "paint"
-          ],
-          [
-            0.232,
-            0.505,
-            "trim",
-            1
-          ],
-          [
-            0.232,
-            0.555,
-            "trim",
-            1
-          ],
-          [
-            0.226,
-            0.56,
-            "trim",
-            1
-          ],
-          [
-            0.226,
-            0.9,
-            "paint"
-          ],
-          [
-            0.25,
-            0.92,
-            "iron"
-          ],
-          [
-            0.25,
-            1.0,
-            "iron"
-          ],
-          [
-            0.21,
-            1.03,
-            "lid"
-          ],
-          [
-            0.2,
-            1.04,
-            "lid",
-            1
-          ]
-        ],
-        "gauge": [
-          0.16,
-          0.46,
-          0.1,
-          0.226,
-          0.036
-        ],
-        "handle": [
-          0.12,
-          1.02
-        ]
-      },
+      "generator": { "kind": "hoopvessel", "sides": [14, 9, 6], "rows": [[0.25, 0, "iron"], [0.25, 0.04, "iron"], [0.23, 0.055, "iron"], [0.23, 0.33, "paint", 1], [0.242, 0.352, "hoop", 1], [0.23, 0.375, "hoop", 1], [0.23, 0.66, "paint", 1], [0.242, 0.682, "hoop", 1], [0.23, 0.705, "hoop", 1], [0.23, 0.915, "paint"], [0.25, 0.928, "steel", 0, 1], [0.25, 0.978, "steel", 0, 1], [0.225, 1.005, "lid", 1], [0.17, 1.03, "lid"], [0, 1.024, "lid"]], "gauge": [0.16, 0.46, 0.08, 0.23, 0.032], "handle": [0.12, 1.02], "stripe": [0.2315, 0.5, 0.56], "boxes": [[-0.129, 0, -0.259, 0.13, 1.03, 0.259], [-0.224, 0, -0.224, 0.224, 1.03, 0.224], [-0.254, 0, -0.129, 0.254, 1.03, 0.13], [-0.109, 1.03, -0.217, 0.109, 1.04, 0.217], [-0.188, 1.03, -0.188, 0.188, 1.04, 0.188], [-0.217, 1.03, -0.109, 0.217, 1.04, 0.109], [-0.05, 0.16, 0, 0.05, 0.46, 0.266], [-0.131, 1.02, -0.012, 0.131, 1.103, 0.012]] },
       "lods": [
         {
           "distance": 0
@@ -1763,6 +1463,7 @@
           "index": 1,
           "name": "green",
           "seed": 77047,
+          "set": { "stripe": [0.2315, 0.74, 0.8] },
           "look": {
             "paint": "#8fa79a",
             "trim": "#d7c07a",
@@ -1779,6 +1480,7 @@
           "index": 2,
           "name": "orange",
           "seed": 77048,
+          "set": { "stripe": [0.2315, 0.42, 0.62] },
           "look": {
             "paint": "#c0783a",
             "trim": "#d9d6cc",
@@ -1797,9 +1499,10 @@
       "id": "kit.station.ore_skip",
       "displayName": "Ore Skip",
       "category": "Industrial",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (STATION, 2026-12-28): a tub on skids, heaped with ore. The size of the old pack's Ore Skip (`prop.skip`)."
+        "1": "First version (STATION, 2026-12-28): a tub on skids, heaped with ore. The size of the old pack's Ore Skip (`prop.skip`).",
+        "2": "Drawn again (look only): plates that slope up to a rolled rim, folded stiffeners, hollow channels for a fork, a heap of broken rock. By look: a lug, a bolted plate or bars at the ends, lumps or gravel. Size, solids, looks and breaking as before."
       },
       "size": [
         1.2,
@@ -1808,9 +1511,7 @@
       ],
       "surface": "metal_as_concrete",
       "detail": "painted_metal",
-      "generator": {
-        "kind": "oreskip"
-      },
+      "generator": { "kind": "muckskip", "rim": 0.92, "ribs": [-0.72, -0.36, 0, 0.36, 0.72], "ends": "hook", "heap": "lumps", "boxes": [[-0.43, 0, -0.86, 0.43, 0.12, 0.86], [-0.525, 0.1, -0.871, 0.525, 0.327, 0.872], [-0.56, 0.327, -0.931, 0.56, 0.553, 0.931], [-0.595, 0.553, -0.99, 0.595, 0.78, 0.991], [-0.6, 0.76, -1.028, 0.6, 0.92, 1.029], [-0.516, 0.92, -0.905, 0.516, 1.09, 0.905], [-0.36, 1.09, -0.72, 0.36, 1.2, 0.72]] },
       "lods": [
         {
           "distance": 0
@@ -1841,6 +1542,7 @@
           "index": 1,
           "name": "slate",
           "seed": 77050,
+          "set": { "ribs": [-0.66, -0.22, 0.22, 0.66], "ends": "plate" },
           "look": {
             "paint": "#5b666f",
             "trim": "#4aa6bb",
@@ -1855,6 +1557,7 @@
           "index": 2,
           "name": "green",
           "seed": 77051,
+          "set": { "ribs": [-0.75, -0.45, -0.15, 0.15, 0.45, 0.75], "ends": "bars", "heap": "gravel" },
           "look": {
             "paint": "#8fa79a",
             "trim": "#d7c07a",
@@ -1882,6 +1585,102 @@
         {"index": 0, "name": "amber", "seed": 82061, "look": {"paint": "#dda23a", "trim": "#a3a7b8", "iron": "#5d6270", "steel": "#90969a", "rust": 0.05, "dark": "#1d2126", "glass": "#0d2029", "ink": "#7fd0ea", "mark": "#d9a54a"}},
         {"index": 1, "name": "white", "seed": 82062, "look": {"paint": "#cdd1d2", "trim": "#58789a", "iron": "#5d6270", "steel": "#90969a", "rust": 0.05, "dark": "#1d2126", "glass": "#0d2029", "ink": "#7fd0ea", "mark": "#d9a54a"}},
         {"index": 2, "name": "green", "seed": 82063, "look": {"paint": "#6f8f78", "trim": "#8b8f94", "iron": "#5d6270", "steel": "#90969a", "rust": 0.05, "dark": "#1d2126", "glass": "#0d2029", "ink": "#7fd0ea", "mark": "#d9a54a"}}
+      ]
+    },
+    {
+      "id": "kit.station.dish_large",
+      "displayName": "Large Dish Aerial",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (1 January 2027): a round dish with ribs behind it and a horn before it, in a fork on a steel column. The size, all 45 collision boxes and the bullet class (concrete) of the old Satellite Dish (`prop.os_satellite_dish`)."
+      },
+      "size": [3.753, 3.6, 3.258],
+      "surface": "metal_as_concrete",
+      "detail": "painted_metal",
+      "generator": {"kind": "dish", "dish": {"at": [2.55, 0.02], "look": [0.846, -0.533], "r": 1.876, "deep": 0.74, "back": 0.58, "lip": 0.08, "thick": 0.17}, "feed": 1.5, "horn": 0.075, "ribs": 12, "mount": "column", "foot": [0.4385, 0.884, 0.3, 0.63, 0.5, 1.25], "boxes": [[-0.884, 0, -0.446, 0.884, 0.3, 1.323], [-0.65, 0.3, -0.211, 0.65, 0.6, 1.089], [-0.6, 0.6, -0.161, 0.6, 0.9, 1.039], [-0.75, 0.9, -0.15, 0.75, 2.7, 1.05], [-0.15, 1.2, -1.05, 0.15, 2.1, 0.939], [-0.75, 1.2, -0.75, 0.75, 2.1, 0.939], [-1.05, 1.393, -0.45, 1.05, 2.329, -0.15], [-0.75, 1.5, -1.629, 0.75, 1.8, 0.889], [-1.05, 1.5, -1.05, 1.05, 2.1, 0.45], [-1.35, 1.5, -0.15, 1.35, 2.4, 0.45], [0.15, 1.8, -1.521, 1.05, 2.1, 0.881], [-1.05, 1.8, -1.521, -0.15, 2.1, 0.881], [-1.401, 1.8, -1.35, 1.401, 2.1, -0.45], [-1.35, 1.8, -0.45, 1.35, 2.4, 1.05], [1.05, 2.1, -0.996, 1.65, 2.4, 0.45], [-1.65, 2.1, -0.996, -1.05, 2.4, 0.45], [0.974, 2.1, -0.75, 1.652, 2.4, -0.45], [-1.652, 2.1, -0.75, -0.974, 2.4, -0.45], [-1.05, 2.251, 1.05, 1.05, 3.3, 1.35], [1.35, 2.4, -0.471, 1.876, 2.7, 0.45], [-1.876, 2.4, -0.471, -1.35, 2.7, 0.45], [-1.876, 2.4, -0.15, -1.05, 2.7, 0.45], [1.05, 2.4, -0.085, 1.35, 2.7, 0.996], [-1.769, 2.4, 0.15, 1.05, 2.7, 0.45], [-1.514, 2.4, 0.45, 1.514, 2.7, 0.75], [-1.35, 2.4, 0.75, 1.05, 3, 1.05], [-0.45, 2.422, 1.35, 0.45, 3.6, 1.629], [-0.078, 2.7, -0.367, 0.078, 3.267, 0.072], [1.65, 2.7, 0.054, 1.851, 2.94, 0.474], [-1.851, 2.7, 0.054, -1.65, 2.94, 0.474], [-1.805, 2.7, 0.15, -1.05, 3, 0.75], [1.05, 2.7, 0.188, 1.65, 3, 1.05], [-1.662, 2.7, 0.45, -0.806, 3, 0.75], [-0.45, 2.7, 0.5, 0.45, 3, 1.469], [0.75, 2.7, 0.587, 1.05, 3, 1.24], [-1.35, 2.7, 1.05, 1.35, 3.3, 1.35], [-1.519, 2.84, 0.75, -1.35, 3.269, 1.05], [1.05, 3, 0.579, 1.6, 3.3, 1.229], [-1.6, 3, 0.579, -1.05, 3.3, 1.229], [-1.519, 3, 0.75, -0.45, 3.3, 1.35], [0.45, 3, 0.946, 1.05, 3.3, 1.35], [-0.75, 3, 1.35, 0.75, 3.6, 1.629], [0.267, 3.3, 1.104, 1.35, 3.441, 1.35], [-1.35, 3.3, 1.104, -0.267, 3.441, 1.35], [-0.776, 3.3, 1.35, 0.776, 3.6, 1.629]]},
+      "lods": [{"distance": 0},{"distance": 20},{"distance": 60}],
+      "variants": [
+        {"index": 0, "name": "white", "seed": 82721, "look": {"dish": "#c3c7cb", "inside": "#d4d7d9", "mount": "#8d9399", "dark": "#3a3d41", "mark": "#b5502c"}},
+        {"index": 1, "name": "sand", "seed": 82722, "look": {"dish": "#a99d84", "inside": "#bdb299", "mount": "#857b66", "dark": "#3b3831", "mark": "#8c3a24"}},
+        {"index": 2, "name": "slate", "seed": 82723, "look": {"dish": "#6d7680", "inside": "#8a939c", "mount": "#525a63", "dark": "#292c30", "mark": "#c08a2c"}}
+      ]
+    },
+    {
+      "id": "kit.station.dish_small",
+      "displayName": "Dish Aerial on Feet",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (1 January 2027): a shallow round dish on a post with four splayed feet. The size, all 41 collision boxes and the bullet class (concrete) of the old Comms Dish (`prop.os_comms_dish`)."
+      },
+      "size": [2.68, 2.4, 2.205],
+      "surface": "metal_as_concrete",
+      "detail": "painted_metal",
+      "generator": {"kind": "dish", "dish": {"at": [1.42, -0.09], "look": [0.72, -0.694], "r": 1.34, "deep": 0.34, "back": 0.7, "lip": 0.1, "thick": 0.2}, "feed": 1.15, "horn": 0.055, "ribs": 10, "mount": "feet", "foot": [0.13, 0.27, 0.2, 0.389, 0.2, 0.7, 0.7], "boxes": [[0.35, 0, -0.844, 0.973, 0.2, -0.25], [-0.973, 0, -0.844, -0.35, 0.2, -0.25], [-0.973, 0, -0.55, 0.35, 0.2, -0.25], [-0.65, 0, -0.25, 0.65, 0.2, 0.75], [-0.973, 0, 0.45, 0.973, 0.2, 0.75], [0.389, 0, 0.75, 0.973, 0.195, 0.95], [-0.973, 0, 0.75, -0.389, 0.195, 0.95], [0.389, 0, 0.95, 0.834, 0.195, 1.103], [-0.834, 0, 0.95, -0.389, 0.195, 1.103], [-0.389, 0.2, -0.26, 0.389, 0.4, 0.519], [-0.35, 0.314, -1.103, 0.35, 0.7, -0.35], [-0.65, 0.4, -1.05, 0.65, 0.7, -0.35], [-0.25, 0.4, -0.15, 0.25, 1.3, 0.324], [-0.95, 0.5, -0.85, 0.95, 0.7, -0.35], [-1.041, 0.6, -1.008, 1.041, 0.8, -0.15], [-1.05, 0.7, -0.85, -0.45, 0.9, -0.139], [0.45, 0.8, -0.808, 1.1, 0.9, -0.139], [-1.217, 0.8, -0.75, -0.75, 1.1, 0.061], [-1.158, 0.8, -0.55, 1.158, 1, -0.05], [0.75, 0.9, -0.708, 1.217, 1.1, 0.061], [-1.334, 0.9, -0.35, 1.334, 1.3, 0.15], [0.85, 1.1, -0.508, 1.25, 1.3, 0.261], [-1.334, 1.1, -0.508, -0.85, 1.3, 0.25], [-1.34, 1.1, -0.05, 0.95, 1.5, 0.25], [0.95, 1.2, -0.35, 1.34, 1.6, 0.15], [-1.34, 1.2, -0.35, -0.95, 1.5, 0.15], [-0.15, 1.2, -0.25, 0.15, 1.7, 0.55], [-1.245, 1.2, 0.15, 1.245, 1.7, 0.35], [-1.127, 1.389, 0.35, 1.127, 1.9, 0.55], [0.85, 1.4, -0.053, 1.05, 1.8, 0.65], [-0.071, 1.447, -0.55, 0.071, 1.9, -0.25], [-1.312, 1.5, -0.108, -0.85, 1.8, 0.25], [-1.05, 1.5, 0.45, 1.05, 2.2, 0.75], [0.853, 1.6, -0.008, 1.254, 1.8, 0.25], [-0.05, 1.7, -0.727, 0.05, 2.025, -0.45], [0.75, 1.7, 0.15, 1.15, 2, 0.55], [-1.15, 1.7, 0.15, -0.65, 2.1, 0.65], [-0.85, 1.7, 0.55, 0.85, 2.3, 0.85], [0.65, 1.8, 0.35, 1.05, 2.1, 0.793], [-0.55, 1.8, 0.65, 0.55, 2.4, 0.95], [-0.15, 1.9, 0.548, 0.35, 2.2, 0.983]]},
+      "lods": [{"distance": 0},{"distance": 20},{"distance": 60}],
+      "variants": [
+        {"index": 0, "name": "white", "seed": 82731, "look": {"dish": "#c3c7cb", "inside": "#d4d7d9", "mount": "#8d9399", "dark": "#3a3d41", "mark": "#b5502c"}},
+        {"index": 1, "name": "sand", "seed": 82732, "look": {"dish": "#a99d84", "inside": "#bdb299", "mount": "#857b66", "dark": "#3b3831", "mark": "#8c3a24"}},
+        {"index": 2, "name": "slate", "seed": 82733, "look": {"dish": "#6d7680", "inside": "#8a939c", "mount": "#525a63", "dark": "#292c30", "mark": "#c08a2c"}}
+      ]
+    },
+    {
+      "id": "kit.station.transmitter",
+      "displayName": "Transmitter on a Skid",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (1 January 2027): a tall and a low cabinet on a steel skid with cooling fins, gauges and two whip aerials. The size, the seven collision boxes and the bullet class (concrete) of the old Transmitter (`prop.os_transmitter`)."
+      },
+      "size": [1.875, 1.5, 1.25],
+      "surface": "metal_as_concrete",
+      "detail": "painted_metal",
+      "generator": {"kind": "transmitter", "deck": 0.2, "tall": [0.06, 0.2, -0.49, 0.74, 0.69, 0.44], "low": [-0.805, 0.2, -0.49, 0.14, 0.39, 0.49], "ridge": [0.748, 0.14], "fin": 0.09, "whips": [[0.4, -0.425, 0.68, 1, 0.016], [0.125, -0.437, 0.68, 1.5, 0.018]], "boxes": [[-0.937, 0, -0.625, 0.937, 0.2, 0.625], [0.05, 0.2, -0.5, 0.75, 0.7, 0.45], [0.35, 0.2, -0.5, 0.45, 1, -0.35], [-0.812, 0.2, -0.5, 0.15, 0.4, 0.5], [0.05, 0.2, -0.15, 0.812, 0.75, 0.15], [-0.437, 0.4, -0.25, 0.05, 0.498, 0.25], [0.1, 0.7, -0.462, 0.15, 1.5, -0.412]]},
+      "lods": [{"distance": 0},{"distance": 20},{"distance": 60}],
+      "variants": [
+        {"index": 0, "name": "amber", "seed": 82741, "look": {"case": "#b9bdc1", "tall": "#b88a34", "deck": "#82878d", "dark": "#35383c", "light": "#cfd6c4"}},
+        {"index": 1, "name": "white", "seed": 82742, "look": {"case": "#a9aeb3", "tall": "#c3c7cb", "deck": "#6b7076", "dark": "#35383c", "light": "#cfd6c4"}},
+        {"index": 2, "name": "olive", "seed": 82743, "look": {"case": "#6c7056", "tall": "#7b7f60", "deck": "#54573f", "dark": "#2b2d27", "light": "#c9cdb4"}}
+      ]
+    },
+    {
+      "id": "kit.station.slot_vent",
+      "displayName": "Slot Vent",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (1 January 2027): a long low grille with slanted slats in a screwed frame. The size of the old Slot Vent (`prop.sf_vent_wide`); like it, nothing collides."
+      },
+      "size": [1.938, 0.07, 0.291],
+      "collide": "none",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {"kind": "slotvent", "rim": 0.045, "slats": [22, 10, 4]},
+      "lods": [{"distance": 0},{"distance": 12},{"distance": 30}],
+      "variants": [
+        {"index": 0, "name": "grey", "seed": 82751, "look": {"frame": "#6a6f74", "slat": "#7c8187", "dark": "#121315"}},
+        {"index": 1, "name": "dark", "seed": 82752, "look": {"frame": "#3b3f44", "slat": "#4a4f55", "dark": "#0e0f10"}},
+        {"index": 2, "name": "white", "seed": 82753, "look": {"frame": "#b4b8bb", "slat": "#c2c6c8", "dark": "#1b1c1e"}}
+      ]
+    },
+    {
+      "id": "kit.station.wide_stair",
+      "displayName": "Wide Steel Stair",
+      "category": "Orbital Station",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (1 January 2027): nine steel steps, 2 m up in 4 m, closed at the sides. The size, the nine collision boxes (each step where it was) and the bullet class (concrete) of the old Wide Stairs (`prop.sf_stairs_wide`)."
+      },
+      "size": [4, 2.008, 4.083],
+      "surface": "metal_as_concrete",
+      "detail": "painted_metal",
+      "generator": {"kind": "widestair", "boxes": [[-2, 0, -2.041, 2, 0.223, 2.042], [-2, 0, -1.588, 2, 0.446, 2.042], [-2, 0, -1.134, 2, 0.669, 2.042], [-2, 0, -0.681, 2, 0.892, 2.042], [-2, 0, -0.227, 2, 1.116, 2.042], [-2, 0, 0.227, 2, 1.339, 2.042], [-2, 0, 0.68, 2, 1.562, 2.042], [-2, 0, 1.134, 2, 1.785, 2.042], [-2, 0, 1.588, 2, 2.008, 2.042]]},
+      "lods": [{"distance": 0},{"distance": 20},{"distance": 60}],
+      "variants": [
+        {"index": 0, "name": "grey", "seed": 82841, "look": {"tread": "#74797e", "riser": "#5b6065", "side": "#666b70", "grip": "#2e3134", "edge": "#a3a7aa"}},
+        {"index": 1, "name": "amber", "seed": 82842, "look": {"tread": "#6b6f73", "riser": "#4d5155", "side": "#585c61", "grip": "#2b2d30", "edge": "#b5852f"}},
+        {"index": 2, "name": "white", "seed": 82843, "look": {"tread": "#a4a9ad", "riser": "#8c9195", "side": "#b4b8bb", "grip": "#3b3f43", "edge": "#c9cccd"}}
       ]
     }
   ]

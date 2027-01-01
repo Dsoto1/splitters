@@ -1,5 +1,5 @@
 import { PLAYER } from '../sim/constants.ts';
-import { MODEL_FACADES, SIDES, SIDE_DIRS, TILE_DIMENSIONS, coreCatalog, floorInsertBoxes, footprintSize, roomLayoutBoxes, seededRandom, vault, type Corner, type EdgeArch, type EdgeStyle, type Facade, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
+import { MODEL_FACADES, SIDES, SIDE_DIRS, TILE_DIMENSIONS, coreCatalog, floorInsertBoxes, footprintSize, roomLayoutBoxes, seededRandom, vault, type Corner, type EdgeArch, type EdgeStyle, type Facade, type FacadeStone, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
 import type { MapDocument, MapEntity, TilePlacement } from './schema.ts';
 import { dressingOf, type SurfaceSlot } from './materials.ts';
 import { BREAK_WALL_HEALTH } from './mapKeys.ts';
@@ -118,6 +118,14 @@ export interface WorldBox {
  */
 export interface PlayedTrim {
   setPieceTrim?: WorldBox[];
+}
+
+/**
+ * The rooms whose Collegiate facade has another wall stone (by tile id), where an option of their set piece gives one: worked out as the set pieces
+ * expand and never stored in a map file, as the trim is. Drawn only: the stones are of one bullet class, and the shapes are the same.
+ */
+export interface PlayedStones {
+  facadeStones?: Record<string, FacadeStone>;
 }
 
 /** The most breakable wall sections a map plays (sim/breakWalls.ts): walls marked past it stay solid (a validator warning). */
@@ -2097,6 +2105,12 @@ const PACK_FACADES: Record<PackFacade, { skin: string; tint: string | null; dept
   desert_ashlar: { skin: 'core.ashlar', tint: null, depth: 0.1 },
   desert_plaster: { skin: 'core.stucco', tint: null, depth: 0.08 },
 };
+/**
+ * The wall stones a Collegiate facade can have in place of its own (`facadeStone`). `buff`: squared blocks of warm buff limestone (St. Jasper's
+ * Aldergrove Hall: owner, 30 December 2026).
+ */
+export const FACADE_STONE_SKINS: Record<FacadeStone, { skin: string; tint: string | null }> = { buff: { skin: 'core.pbr_limestone_buff', tint: '#f4f0ea' } };
+const STONE_FACADES: ReadonlySet<Facade> = new Set(['collegiate_stone', 'collegiate_red', 'collegiate_fieldstone']);
 /** Red brick for window surrounds on Collegiate stone (St. Jasper's 7c). */
 const BRICK_RED = 'core.pbr_brick_red';
 const BRICK_TINT = '#b8705c';
@@ -2226,11 +2240,13 @@ const FACADE_ROOFLINE_FROM = 0.12;
 function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, breakAt: ReadonlyMap<string, number>, cover?: WorldBox[]): WorldBox[] {
   const { cellSize, levelHeight } = map.classicStructure;
   const half = cellSize / 2;
+  const stones = (map as MapDocument & PlayedStones).facadeStones;
   const out: WorldBox[] = [];
   for (const [key, occ] of cells) {
     const facade = occ.placement.options?.facade;
     if (!facade || facade === 'none' || MODEL_FACADES.has(facade)) continue;
-    const look = PACK_FACADES[facade as PackFacade];
+    const stone = STONE_FACADES.has(facade) ? stones?.[occ.placement.id] : undefined;
+    const look = { ...PACK_FACADES[facade as PackFacade], ...(stone ? FACADE_STONE_SKINS[stone] : {}) };
     const [gx, gy, gz] = key.split(',').map(Number) as [number, number, number];
     const cx = gx * cellSize;
     const cz = gy * cellSize;

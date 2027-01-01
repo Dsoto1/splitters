@@ -47,6 +47,15 @@ export interface ClientMount {
   tint: string | null;
   /** Smoothed pose for drawing. */
   shown: { pos: Vec3; yaw: number; aimYaw: number; aimPitch: number };
+  /**
+   * The body's height as drawn (m), smoothed like `shown`: the vehicle's feet and its springs' offset (`susp.h`)
+   * together. Over a kerb the feet jump and the offset takes it back; eased apart, the two never met. `lift`: how
+   * fast it rises (m/s).
+   */
+  rideY: number;
+  lift: number;
+  /** That height in the latest snapshot. */
+  ridden: number;
   /** Motion between the last two snapshots (m/s, rad/s), the snapshot's tick, and when it arrived (ms). */
   vel: Vec3;
   spin: number;
@@ -116,7 +125,7 @@ export class MountState {
       if (plane) physics.setBoxEnabled(body, false);
       const team = e.kind === 'mount' && e.faction ? (teams.find((t) => t.id === e.faction)?.color ?? null) : null;
       const tint = e.kind === 'mount' && def.kind !== 'sentry' ? mountTint(e.skin, team) : null;
-      this.mounts.set(index, { index, def, model: def.id, pos, yaw, aimYaw: yaw, aimPitch: 0, health: 100, alive: true, wreck: false, burning: false, off: false, charging: 0, arcing: false, wreckGoneAt: 0, seats: def.seats.map(() => -1), supply: def.resupply?.uses ?? 0, tint, shown: { pos: { ...pos }, yaw, aimYaw: yaw, aimPitch: 0 }, vel: { x: 0, y: 0, z: 0 }, spin: 0, tick: -1, at: 0, body, susp: null });
+      this.mounts.set(index, { index, def, model: def.id, pos, rideY: pos.y, ridden: pos.y, lift: 0, yaw, aimYaw: yaw, aimPitch: 0, health: 100, alive: true, wreck: false, burning: false, off: false, charging: 0, arcing: false, wreckGoneAt: 0, seats: def.seats.map(() => -1), supply: def.resupply?.uses ?? 0, tint, shown: { pos: { ...pos }, yaw, aimYaw: yaw, aimPitch: 0 }, vel: { x: 0, y: 0, z: 0 }, spin: 0, tick: -1, at: 0, body, susp: null });
     });
   }
 
@@ -138,6 +147,10 @@ export class MountState {
         m.vel = { x: 0, y: 0, z: 0 };
         m.spin = 0;
       }
+      const lifted = pos.y + (m.susp?.h ?? 0);
+      if (dt > 0 && dt < 0.5) m.lift += ((lifted - m.ridden) / dt - m.lift) * 0.5;
+      else if (dt >= 0.5) m.lift = 0;
+      m.ridden = lifted;
       if (tick >= 0) m.tick = tick;
       // When this snapshot "is" on our clock, for carrying the pose on between snapshots: the previous one plus the
       // ticks between them, pulled a tenth of the way toward when it actually arrived (and never later than now).
@@ -158,7 +171,8 @@ export class MountState {
       if (!m.alive && alive) {
         m.shown = { pos: { ...m.pos }, yaw: m.yaw, aimYaw: m.aimYaw, aimPitch: m.aimPitch };
         m.vel = { x: 0, y: 0, z: 0 };
-        m.spin = 0;
+        m.spin = m.lift = 0;
+        m.rideY = m.ridden;
       }
       if (m.wreck && !wreck && !alive) m.wreckGoneAt = now;
       if (alive || wreck) m.wreckGoneAt = 0;
@@ -180,14 +194,15 @@ export class MountState {
       this.physics.setBoxEnabled(m.body, solid);
       // (One that stands where it stood stays untouched: a body put anywhere, even where it is, has the whole physics
       // world worked out again, and a parked vehicle is in every message.)
-      const at = { x: m.pos.x, y: m.pos.y + m.def.half[1], z: m.pos.z };
+      const at = { x: m.pos.x, y: m.ridden + m.def.half[1], z: m.pos.z };
       if (solid && !(perfOn('parkedmounts') && standsAt(m.body, at, m.yaw))) this.physics.setBoxPose(m.body, at, m.yaw);
     }
     this.physics.commit();
   }
 
   /**
-   * The suspension entries of a snapshot (`ms`, see suspensionSnapshot): latest values, drawn eased by View.suspend.
+   * The suspension entries of a snapshot (`ms`, see suspensionSnapshot; before its `apply`, which reads the body's height
+   * with the vehicle's): latest values, drawn eased by View.suspend.
    * Undefined (none sent): every vehicle goes back to the drawn-only suspension.
    */
   applySuspension(list: readonly (readonly number[])[] | undefined): void {
@@ -208,7 +223,7 @@ export class MountState {
     const pos = { x: s[1]!, y: s[2]!, z: s[3]! };
     const yaw = s[4]!;
     const body = this.physics.createBox({ x: pos.x, y: pos.y + def.half[1], z: pos.z }, { x: def.half[0], y: def.half[1], z: def.half[2] }, yaw);
-    const m: ClientMount = { index: s[0]!, def, model: def.id, pos, yaw, aimYaw: yaw, aimPitch: 0, health: 100, alive: false, wreck: false, burning: false, off: false, charging: 0, arcing: false, wreckGoneAt: 0, seats: [], supply: 0, tint: null, shown: { pos: { ...pos }, yaw, aimYaw: yaw, aimPitch: 0 }, vel: { x: 0, y: 0, z: 0 }, spin: 0, tick: -1, at: 0, body, susp: null };
+    const m: ClientMount = { index: s[0]!, def, model: def.id, pos, rideY: pos.y, ridden: pos.y, lift: 0, yaw, aimYaw: yaw, aimPitch: 0, health: 100, alive: false, wreck: false, burning: false, off: false, charging: 0, arcing: false, wreckGoneAt: 0, seats: [], supply: 0, tint: null, shown: { pos: { ...pos }, yaw, aimYaw: yaw, aimPitch: 0 }, vel: { x: 0, y: 0, z: 0 }, spin: 0, tick: -1, at: 0, body, susp: null };
     this.mounts.set(m.index, m);
     return m;
   }
@@ -226,9 +241,13 @@ export class MountState {
       const p = m.shown.pos;
       const ahead = m.alive ? Math.min(0.1, (now - m.at) / 1000) : 0;
       const want = { x: m.pos.x + m.vel.x * ahead, y: m.pos.y + m.vel.y * ahead, z: m.pos.z + m.vel.z * ahead };
+      const ride = m.ridden + (m.alive ? m.lift * ahead : 0);
       // Respawns and long jumps snap.
-      if (Math.hypot(want.x - p.x, want.z - p.z) > 8) m.shown.pos = want;
-      else m.shown.pos = { x: p.x + (want.x - p.x) * k, y: p.y + (want.y - p.y) * k, z: p.z + (want.z - p.z) * k };
+      if (Math.hypot(want.x - p.x, want.z - p.z) > 8) {
+        m.shown.pos = want;
+        m.rideY = ride;
+      } else m.shown.pos = { x: p.x + (want.x - p.x) * k, y: p.y + (want.y - p.y) * k, z: p.z + (want.z - p.z) * k };
+      m.rideY += (ride - m.rideY) * k;
       m.shown.yaw = angleLerp(m.shown.yaw, m.yaw + m.spin * ahead, k);
       m.shown.aimYaw = angleLerp(m.shown.aimYaw, m.aimYaw, k);
       m.shown.aimPitch += (m.aimPitch - m.shown.aimPitch) * k;

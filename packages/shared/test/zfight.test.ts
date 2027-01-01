@@ -356,18 +356,6 @@ describe('visibleFaces on real maps', () => {
   });
 });
 
-/**
- * The pieces that draw sides twice because they keep a quarter turn to three decimals (1.571) and so miss what stands beside
- * them by a few hundredths of a millimetre: four of the tunnel kit's and the bandstand's roof (COARSE-TURNS in docs/QUEUE.md).
- */
-const COARSE = ['core.tunnel_road_wide_t', 'core.tunnel_concrete_t', 'core.tunnel_concrete_to_cave', 'core.tunnel_brick_to_concrete', 'setpiece.bandstand'];
-const coarseTurns = (id: string): RegExp => {
-  const map = JSON.parse(readFileSync(new URL(`${id}.json`, MAPS), 'utf8')) as { classicStructure: { tiles: { id: string; tile: string }[] }; setPieces?: { id: string; piece: string }[] };
-  const tiles = map.classicStructure.tiles.filter((t) => COARSE.includes(t.tile)).map((t) => t.id);
-  const pieces = (map.setPieces ?? []).filter((p) => COARSE.includes(p.piece)).map((p) => `sp_${p.id}_\\d+`);
-  return new RegExp(`^(${[...tiles, ...pieces].join('|') || '-'})$`);
-};
-
 // The audit: coplanar overlaps (two faces in the same plane, facing the same way, overlapping by more than a
 // SLIVER both ways) in what every map draws. Goal zero, with no allow-list.
 describe('z-fighting audit over maps/', () => {
@@ -383,8 +371,7 @@ describe('z-fighting audit over maps/', () => {
       `${left.length} coplanar overlaps (thinner than ${SLIVER} m don't count)`,
     ).toEqual([]);
     // Again by a measure of its own, taken where two sides meet.
-    const known = coarseTurns(id);
-    const twice = doubled(boxes, faces).filter((d) => !known.test(boxes[d.a]!.sourceId));
+    const twice = doubled(boxes, faces);
     expect(twice.slice(0, 5).map((d) => `${boxes[d.a]!.sourceId} / ${boxes[d.b]!.sourceId} at ${d.at.map((v) => v.toFixed(2))} (${d.area.toFixed(3)} m²)`), `${twice.length} sides drawn twice`).toEqual([]);
   });
 });
@@ -488,6 +475,17 @@ describe('coplanar spots (MapMaker warning and Overlaps highlight)', () => {
   it('nothing to say when the faces look the same, or nothing lines up', () => {
     expect(coplanarIssues(withBlocks([block('b1', [0, 0, 0], [4, 1, 4], 'core.concrete'), block('b2', [2, 0, 0], [4, 1, 2], 'core.concrete')]))).toEqual([]);
     expect(coplanarIssues(withBlocks([block('b1', [0, 0, 0], [4, 1, 4], 'core.concrete'), block('b2', [2, 0.1, 0], [4, 1.2, 2], 'core.sandstone')]))).toEqual([]);
+  });
+
+  it('nothing to say where another solid stands right against both faces: nobody sees them (glass covers nothing)', () => {
+    const flush = [block('b1', [0, 0, 0], [4, 1, 4], 'core.concrete'), block('b2', [1.5, 0, 0], [1, 1, 2], 'core.sandstone')];
+    expect(coplanarSpots(withBlocks(flush)).some((s) => s.normal[0] === 1)).toBe(true);
+    const cover = block('b3', [3, 0, 0], [2, 1, 6], 'core.concrete');
+    const glazed = { ...cover, glass: 'breakable' } as MapEntity;
+    expect(coplanarSpots(withBlocks([...flush, cover])).some((s) => s.normal[0] === 1)).toBe(false);
+    expect(coplanarSpots(withBlocks([...flush, glazed])).some((s) => s.normal[0] === 1)).toBe(true);
+    // Half covered still shows.
+    expect(coplanarSpots(withBlocks([...flush, { ...cover, position: [3, 0, 3] }])).some((s) => s.normal[0] === 1)).toBe(true);
   });
 
   it("a set piece's parts against each other are one piece (nothing the author can move); a block flush with a part is a spot", () => {

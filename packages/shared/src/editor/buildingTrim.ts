@@ -131,8 +131,8 @@ export function dampStrips(top: number | null): DampStrip[] {
 }
 /** What a strip of damp on the plinth is made of: the plinth's look, wet. */
 export const wetLook = (plinth: TrimLook, shade: string): string => shadeTint(plinth.shade ?? null, shade);
-/** How far damp on a plinth goes round the plinth's own ends, so that they are wet too. */
-export const DAMP_WRAP = 0.003;
+/** How far damp on a plinth goes round the plinth's own ends, so that they are wet too: less than the 2.5 mm two walls' trims stand apart. */
+export const DAMP_WRAP = 0.002;
 
 /**
  * Sizes (m). `proud`: how far it stands out from the wall's face. Each band is let 1 cm into the wall (EMBED), so no

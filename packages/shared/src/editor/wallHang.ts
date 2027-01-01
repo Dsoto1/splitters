@@ -81,6 +81,12 @@ export function hangAt(origin: Vec3, dir: Vec3, boxes: readonly WorldBox[], grou
   return { position: [round3(out * n[0] + at * n[1]), round3(snap(hit.point.y - height / 2)), round3(out * n[1] - at * n[0])], yaw: turned(Math.atan2(n[0], n[1]) + quarters * QUARTER), n, width };
 }
 
+/** Whether the pointer's ray meets something built that is tilted (a pitched roof's edge): nothing hangs there, and MapMaker says so. */
+export function tiltedHere(origin: Vec3, dir: Vec3, boxes: readonly WorldBox[], ground: TerrainData | null): boolean {
+  const box = surfaceHit(origin, dir, boxes, ground)?.box;
+  return !!box && box.kind !== 'prop' && !!(box.pitch || box.roll);
+}
+
 /** Whether a wall stands behind a hung piece, from side to side, at half its height. */
 function backed(boxes: readonly WorldBox[], h: Hung, position: Hung['position'], off: number, height: number): boolean {
   const y = position[1] + height / 2;

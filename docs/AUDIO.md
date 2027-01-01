@@ -22,7 +22,7 @@
 | Kill confirm, health pickup | Kenney Interface Sounds (CC0) | |
 | Armor and powerup pickups | Kenney Impact / Sci-Fi Sounds (CC0) | |
 | Prize bubbles found (collectables) | in-house synthesiser (`bubble`, the Acid Blaster's "Bubble: synthesised") | `pickup.prize`, a little higher (rate 1.15), heard near the bubble (owner, 2026-12-01) |
-| Announcer | **The owner's own lines** (40 shipped, 38 in use: two switched off, see [`AUDIO_MUSIC_ANNOUNCER_PLAN.md`](AUDIO_MUSIC_ANNOUNCER_PLAN.md); `content/owner-audio.json`, made by the owner, owned) and Kenney Voiceover Pack: Fighter (CC0) | the owner's lines on the conditions in [`AUDIO_MUSIC_ANNOUNCER_PLAN.md`](AUDIO_MUSIC_ANNOUNCER_PLAN.md); Kenney's "You win", "You lose" and "Tie" (no owner line for them), and "Fight!" / "Multi kill" while an owner line isn't loaded |
+| Announcer | **The owner's own lines** (72 shipped, 70 in use: two switched off, see [`AUDIO_MUSIC_ANNOUNCER_PLAN.md`](AUDIO_MUSIC_ANNOUNCER_PLAN.md); `content/owner-audio.json`, made by the owner, owned) and Kenney Voiceover Pack: Fighter (CC0) | the owner's lines on the conditions in [`AUDIO_MUSIC_ANNOUNCER_PLAN.md`](AUDIO_MUSIC_ANNOUNCER_PLAN.md); Kenney's "You win", "You lose" and "Tie" (no owner line for them), and "Fight!" / "Multi kill" while an owner line isn't loaded |
 | Music | **The owner's own tracks** (`content/owner-audio.json`, owned) | five on the main menu, Match Setup and lobbies, five in MapMaker; none in a match |
 | Scenario (M3) | Kenney Sci-Fi / Impact / Interface (CC0) + synthesiser | doors, button press and refusal, spike/crusher/laser traps, crate and wall breaks, chime/buzzer cues, objective and message chimes; synthesised flame roar, mine warning beep and alarm siren |
 | Glass and water | Kenney Impact Sounds (CC0) + synthesiser | `break.glass` when a pane shatters; synthesised `glass.crack` (a bright tick and short ring) when bulletproof glass takes a hit, and `water.splash` (a falling "bloop" under filtered spray) when someone or something goes into water |
@@ -200,7 +200,7 @@ QUEUE "Sound pass 2, restarted" (owner, 2026-11-28). Every new sound is a **Free
 - **Engines** (`EngineSounds`): `engineSoundOf`: flyers `vehicle.engine.flyer` (a jet's roar), hover craft `vehicle.engine.hover` (a sci-fi engine hum), the tank and anything of mass 3 or more `vehicle.engine.heavy` (a tank's diesel), the rest `vehicle.engine.car`; `engineVoice` climbs each from its idle with the share of top speed (rate 0.8-1.4 by class, level 0.6-1.1). Loaded only for a map with vehicles.
 - **Ambience beds** (`AmbienceBed`; shared `map/ambience.ts`): one quiet stereo loop round you for the match, faded in over 2 s, on the game sound volume (the master slider, as every effect; the Music slider is for music only), 45 % lower in full rain or wind (their own beds cover it) and 35 % lower under a roof. The bed: the map's own `ambience` (**map format v57**: one of the beds or `none`; MapMaker → Map properties → Time of day and weather → **Ambience**, `ed-ambience`, with undo), else by its theme (`ambienceFor`): city, neon, suburban and imperial → city; garden, forest, manor, castle, medieval, gothic estate → woods; factory, industrial, military, bunker → industrial; lab, station, orbital (and any map under a space sky) → station; ruins, temples, Egypt, canyon, desert city, frontier, saloon → desert; arctic and snow outpost → arctic; coastal → coast; jungle temple → jungle; tomb → cave; the plain prototype none. Outdoors after dark (a night sky, or a time of day before 5:30 or after 20:30) woods, desert and jungle turn to crickets; by an ocean backdrop, surf. Loaded for the map in play only.
 - **Captions** (above): bounces and the steady loops. **Flashing**: sounds only; nothing drawn.
-- **Hearing them**: the Weapon Manager's picker (▶ on any `loop.*`, `bounce.*`, `vehicle.engine.*` or `ambience.*`; a loop plays one pass of its file), or in a match: an Incendiary, Gas, Gravity or Smoke Grenade, the Airstrike Flare, the Flare Gun; a frag thrown at concrete, a metal floor, grass; any vehicle; the map's bed (MapMaker's Ambience to try each on one map).
+- **Hearing them**: the Weapon Manager's picker (▶ on any `loop.*`, `bounce.*`, `vehicle.engine.*` or `ambience.*`; a loop plays one pass of its file); the map's bed with ▶ beside Ambience and Indoors in MapMaker's Map settings (`hearSound.ts`: one at a time, as loud as in a match, MapMaker's music quiet meanwhile, until ■, Map settings closes or a Test starts); or in a match: an Incendiary, Gas, Gravity or Smoke Grenade, the Airstrike Flare, the Flare Gun; a frag thrown at concrete, a metal floor, grass; any vehicle; the map's bed (MapMaker's Ambience to try each on one map).
 
 | Sound | Source (Freesound CC0, author) | Cut |
 |---|---|---|
@@ -619,6 +619,17 @@ Seven are synthesised by the game (`audio/synth.ts`), one is recorded. **Made by
 | Picked up | `pickup.emp` | (recorded) | Sonniss 2016, SoundMorph: Future Weapons 2 - Source - ammunition_elements_13, 0.52 s + 0.70, fade 0.15 |
 
 A stopped vehicle's engine loop fades out and starts again with its power (`EngineSounds`). A thing already off when you come, or destroyed while off, makes no sound (`MountState.takePower`). The two loops are the first synthesised ones: whole turns over one second, so the end runs on into the start (`SYNTH_LOOPS`; client/test/audio.test.ts measures the join). On a shared screen each player has their own whine and chime. Tests: client/test/empSounds.test.ts.
+
+## Characters' reactions (2026-12-30)
+
+Owner, 2026-12-30: wordless reactions from the sound library we ship; spoken lines stay for later. `content/character-reactions.json` holds the clips per kind of voice (man, woman, robot, undead, monster, spirit, alien, small, beast, dog, pig, silent) for three moments: **hurt**, **down** and **effort**. `audio/reactions.ts` picks the kind (`byLook`, else the look's name theme, else its body) and the clip (in turn), and `game/sessionAudio.ts` tells it what happened. Nothing is sent and the match knows nothing of it.
+
+- **Hurt:** a hit in the flesh, said once the message is read, so a hit that kills is only the cry. One person's hurts keep 2.2 s apart; heard to 22 m.
+- **Down:** over the fall's own sound; heard to 35 m.
+- **Effort:** a landing at 9 m/s or more, or the fourth jump in 6 s; your own and your couch partners' only, at most every 8 s.
+- **A crowd stays few voices:** other people's hurts and cries give way once 2 hurts or 3 cries have started within 0.3 s on the whole screen. The people playing on this screen are never cut off: their own hurt or cry always plays and counts towards that limit, so with four seats hit at once more than 2 can sound. And one person's next clip takes over from their last (`chain`). What gives way makes no audio node. Each clip is cut to a second or less (`PlayOptions.most`).
+- No clip with words in it and no child's voice.
+- To change one: edit the table; a new character needs a line only where its theme and body say the wrong kind.
 
 ## A reload, stage by stage (2026-12-29)
 

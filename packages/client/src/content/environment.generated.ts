@@ -53,3 +53,15 @@ export const ENV_RENDER: readonly { id: string; category: string; role: string; 
   { id: 'env.succulent.agave', category: 'groundcover', role: 'decorative', lods: [0], triangles: [60], variants: [{ index: 0, name: 'blue', file: 'env/succulent.agave.blue.glb' }, { index: 1, name: 'green', file: 'env/succulent.agave.green.glb' }] },
   { id: 'env.water.eelgrass', category: 'groundcover', role: 'decorative', lods: [0], triangles: [49], variants: [{ index: 0, name: 'green', file: 'env/water.eelgrass.green.glb' }, { index: 1, name: 'olive', file: 'env/water.eelgrass.olive.glb' }] },
 ];
+
+/** Far trees seen from many sides (environment/farTrees.ts): how their pictures are laid out, and each look's pictures and size. */
+export const ENV_FAR_VIEWS = { cell: 192, rim: 4, yaws: 8, pitches: [0, 30, 65] } as const;
+export const ENV_FAR: readonly { file: string; colour: string; normal: string; radius: number; half: number; middle: number; facing: readonly [number, number, number, number] }[] = [
+  { file: 'env/broadleaf.oak.summer.glb', colour: 'env/far.broadleaf.oak.summer.ktx2', normal: 'env/far.broadleaf.oak.summer_n.ktx2', radius: 5.02, half: 4.494, middle: 4.194, facing: [0.479, 1.451, -0.188, 0.698] },
+  { file: 'env/broadleaf.oak.autumn.glb', colour: 'env/far.broadleaf.oak.autumn.ktx2', normal: 'env/far.broadleaf.oak.summer_n.ktx2', radius: 5.02, half: 4.494, middle: 4.194, facing: [0.479, 1.451, -0.188, 0.698] },
+  { file: 'env/broadleaf.maple.summer.glb', colour: 'env/far.broadleaf.maple.summer.ktx2', normal: 'env/far.broadleaf.maple.summer_n.ktx2', radius: 4.073, half: 3.73, middle: 3.43, facing: [0.484, 1.313, -0.081, 0.831] },
+  { file: 'env/broadleaf.maple.autumn.glb', colour: 'env/far.broadleaf.maple.autumn.ktx2', normal: 'env/far.broadleaf.maple.summer_n.ktx2', radius: 4.073, half: 3.73, middle: 3.43, facing: [0.484, 1.313, -0.081, 0.831] },
+  { file: 'env/conifer.spruce.summer.glb', colour: 'env/far.conifer.spruce.summer.ktx2', normal: 'env/far.conifer.spruce.summer_n.ktx2', radius: 2.042, half: 4.648, middle: 4.348, facing: [0.268, 0.893, 0.803, -0.02] },
+  { file: 'env/conifer.spruce.snow.glb', colour: 'env/far.conifer.spruce.snow.ktx2', normal: 'env/far.conifer.spruce.snow_n.ktx2', radius: 2.102, half: 4.648, middle: 4.348, facing: [0.275, 0.901, 0.804, -0.017] },
+  { file: 'env/conifer.spruce.alpine.glb', colour: 'env/far.conifer.spruce.alpine.ktx2', normal: 'env/far.conifer.spruce.summer_n.ktx2', radius: 2.042, half: 4.648, middle: 4.348, facing: [0.268, 0.893, 0.803, -0.02] },
+];

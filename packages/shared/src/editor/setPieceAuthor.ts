@@ -138,6 +138,13 @@ export function wallFacesFor(size: readonly [number, number, number], sides: Wal
   return sides === 'all' ? ['front', 'back', 'left', 'right'] : sides === 'both' ? [one, other] : [sides === 'one' ? one : other];
 }
 
+/** The sides the walls marked among these blocks have, where they all have the same (null: none marked, or not alike). */
+export function wallSidesOf(blocks: readonly Pick<Extract<SetPiecePart, { kind: 'block' }>, 'size' | 'wall'>[]): WallSides | null {
+  const marked = blocks.filter((b) => b.wall);
+  const has = (s: WallSides) => marked.every((b) => [...wallFacesFor(b.size, s)].sort().join() === [...b.wall!.faces].sort().join());
+  return marked.length ? (WALL_SIDES.find(has) ?? null) : null;
+}
+
 /**
  * (STYLE-TRIM F1) In the map's own piece `defId`, the blocks among `parts` (none given: every block that can be) marked as
  * walls on these sides, or the mark taken off (`sides` null): every copy's style then dresses them with its trim

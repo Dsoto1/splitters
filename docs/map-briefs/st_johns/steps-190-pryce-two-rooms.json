@@ -1,0 +1,135 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1190. Harlan Pryce, ground floor, the middle bay (owner, 1 January): the office behind two doors becomes two cadet rooms, laid out as the same bay's rooms upstairs. The office's parts are hidden on this copy alone"
+  },
+  {
+   "op": "hide",
+   "id": "setpiece_stvv4tctvq",
+   "parts": [
+    184,
+    185,
+    186,
+    199,
+    200
+   ],
+   "what": "the long table with its chalkboard, the rug, the lamp on the new wall's line, the tall bookcase, the wall piece"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -108,
+   "z": -80.71,
+   "pos": [
+    -108,
+    0,
+    -80.71
+   ],
+   "facing": 0,
+   "what": "the wall between the two rooms",
+   "fields": {
+    "Width": 0.12,
+    "Thickness": 3.5,
+    "Depth": 5.58
+   },
+   "selects": {
+    "Material": "core.pbr_plaster_white"
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.room.cadet",
+   "x": -106,
+   "z": -80.7,
+   "pos": [
+    -106,
+    0,
+    -80.7
+   ],
+   "facing": 180,
+   "what": "the east room's furniture",
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.cabinet.sink_mirror",
+   "x": -104.39,
+   "z": -79.3,
+   "pos": [
+    -104.39,
+    0,
+    -79.3
+   ],
+   "facing": 270,
+   "what": "its sink and mirror"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:light:ceiling",
+   "x": -106,
+   "z": -80.6,
+   "pos": [
+    -106,
+    3.3,
+    -80.6
+   ],
+   "facing": 0,
+   "what": "its lamp",
+   "fields": {
+    "Brightness": 0.7,
+    "Reach": 6,
+    "Colour": "#ffe9c4"
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.room.cadet",
+   "x": -110,
+   "z": -80.7,
+   "pos": [
+    -110,
+    0,
+    -80.7
+   ],
+   "facing": 180,
+   "what": "the west room's furniture",
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.cabinet.sink_mirror",
+   "x": -108.39,
+   "z": -79.3,
+   "pos": [
+    -108.39,
+    0,
+    -79.3
+   ],
+   "facing": 270,
+   "what": "its sink and mirror"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:light:ceiling",
+   "x": -110,
+   "z": -80.6,
+   "pos": [
+    -110,
+    3.3,
+    -80.6
+   ],
+   "facing": 0,
+   "what": "its lamp",
+   "fields": {
+    "Brightness": 0.7,
+    "Reach": 6,
+    "Colour": "#ffe9c4"
+   }
+  }
+ ]
+}

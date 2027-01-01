@@ -24,6 +24,7 @@ import {
   DOOR_STYLE_LABELS,
   blockTakesDoorways,
   fitDoor,
+  openerLogicCommand,
   ELECTRIC_FENCE,
   ENCOUNTER_ENTRANCES,
   entityLabel,
@@ -71,6 +72,7 @@ import {
   WEAPON_CATEGORIES,
   WEAPON_CATEGORY_LABELS,
   yawStep,
+  type EditCommand,
   type AirCraft,
   type AirdropMode,
   type DoorStyle,
@@ -98,6 +100,7 @@ import {
   unlockByKey,
   unlockKey,
   fitToPatternCommand,
+  fitWords,
   hasMotif,
 } from '@tiletrigger/shared';
 import { envRendererOn } from '../environment/envFlag.ts';
@@ -110,7 +113,7 @@ import { offeredProps } from './paletteCatalog.ts';
 import { pathLabel } from './pathTool.ts';
 import { ruleStarter } from './ruleStarter.ts';
 import { finishRows } from './finishRows.ts';
-import { doorKinds, doorPartsRows, doorPictures, partsKept } from './doorCard.ts';
+import { doorKinds, kindChosen, kindShown, doorPartsRows, doorPictures, partsKept } from './doorCard.ts';
 import { botsMiss, sizeRow } from './wallCardPanel.ts';
 
 /** The inspector for one entity: spawns, pickups, props, doors, lights, movers, triggers, traps, NPC squads, vehicles, objectives and the rest (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
@@ -268,18 +271,25 @@ export class EntityInspector {
       }
       case 'door': {
         // Doors that fit themselves: a new look re-cuts the wall's doorway to match it, as one undo step.
-        const refit = (label: string, door: typeof e) => {
+        const refit = (label: string, door: typeof e, logic: EditCommand | null = null) => {
           const fit = fitDoor(doc, door);
           const set = { kind: 'updateEntities' as const, before: [e], after: [fit.door] };
-          return this.app.run(label, fit.commands.length ? { kind: 'batch', commands: [set, ...fit.commands] } : set);
+          const more = [...fit.commands, ...(logic ? [logic] : [])];
+          return this.app.run(label, more.length ? { kind: 'batch', commands: [set, ...more] } : set);
         };
         {
           const sel = document.createElement('select');
           sel.id = 'ed-door-look';
           doorKinds(sel);
-          sel.value = e.style ?? 'sliding';
-          const look = (s: DoorStyle) => refit('Set look', { ...e, style: s === 'sliding' ? undefined : s, size: oneSize(s) ? undefined : e.size, parts: partsKept(e.parts, s) });
-          sel.addEventListener('change', () => look(sel.value as DoorStyle));
+          const was = kindShown(e.style ?? 'sliding', e.auto)!;
+          sel.value = was;
+          const look = (value: string) => {
+            const { kind: s = 'sliding', opener } = kindChosen(value, was, e.auto);
+            // (Chosen for what opens it, it is a button's no more: the rule the wall's card wrote goes, and its lock, as there.)
+            const logic = opener ? openerLogicCommand(doc, e.id, null) : null;
+            refit('Set look', { ...e, ...(opener ? { auto: opener.kind === 'near', ...(logic ? { locked: false } : {}) } : {}), style: s === 'sliding' ? undefined : s, size: oneSize(s) ? undefined : e.size, parts: partsKept(e.parts, s) }, logic);
+          };
+          sel.addEventListener('change', () => look(sel.value));
           el.append(doorPictures(this.app, e.style, doorwayOf(e.style, e.size, e.parts), look));
           el.append(row('Look', sel), sizeRow(e, 'ed-door-size', (size) => refit('Door size', { ...e, size })));
           const parts = doorPartsRows(e, e.yaw, (next) => refit('Door parts', { ...e, parts: next }));
@@ -359,7 +369,7 @@ export class EntityInspector {
           const fit = button('Fit to its pattern', () => {
             const r = fitToPatternCommand(this.app.doc, e.id);
             if ('error' in r) return this.app.toast(r.error);
-            if (this.app.run('Fit to its pattern', r.command)) this.app.toast(`${r.block.size.map((v) => Math.round(v * 100) / 100).join(' × ')} m: whole motifs, none cut`);
+            if (this.app.run('Fit to its pattern', r.command)) this.app.toast(fitWords(e, r.block));
           });
           fit.id = 'ed-block-fit-pattern';
           fit.title = 'Moves and resizes this block a little, so that its edges lie between the motifs of its material. Its thickness, turn and tint stay';

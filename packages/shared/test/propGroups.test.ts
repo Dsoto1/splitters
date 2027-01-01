@@ -360,6 +360,8 @@ describe('saving a selection as a group', () => {
 
 describe('the prop groups we ship (content/setpieces/groups.json)', () => {
   const shipped = [...builtInSetPieces().pieces.values()].filter(isPropGroup);
+  /** A 30° section of round tiers: its circle's centre lies 7.6125 m in front of its middle. */
+  const ROUND = 'kit.seat.tiers_round';
   const boxOf = (e: MapEntity) => {
     if (e.kind !== 'prop') throw new Error(e.kind);
     const at = footprint(e);
@@ -386,6 +388,21 @@ describe('the prop groups we ship (content/setpieces/groups.json)', () => {
     expect(Math.max(...at.map((b) => b.z1))).toBeGreaterThan(INNER - 0.01);
     expect(Math.min(...at.map((b) => b.y0))).toBeGreaterThanOrEqual(0);
     at.forEach((a, i) => at.slice(i + 1).forEach((b, k) => {
+      const [p, q] = [things[i]!, things[i + 1 + k]!].map((e) => e as Extract<MapEntity, { kind: 'prop' }>) as [Extract<MapEntity, { kind: 'prop' }>, Extract<MapEntity, { kind: 'prop' }>];
+      if (p.model === ROUND || q.model === ROUND) {
+        // Slices of one ring: their rectangles cross, the slices meet face to face (tools/content/test/roundTiers.test.mjs), and what they stand round
+        // keeps inside the first tier's front, 6.6 m from the centre.
+        const centre = (e: typeof p) => [e.position[0] + 7.6125 * Math.sin(e.yaw), e.position[2] + 7.6125 * Math.cos(e.yaw)] as const;
+        const [c, other] = p.model === ROUND ? [centre(p), q] : [centre(q), p];
+        if (other.model === ROUND) {
+          const d = centre(other);
+          expect(Math.hypot(c[0] - d[0], c[1] - d[1]), `${def.displayName}: ${i} and ${i + 1 + k}, one centre`).toBeLessThan(0.01);
+          const turns = ((q.yaw - p.yaw) * 6) / Math.PI;
+          expect(Math.abs(turns - Math.round(turns))).toBeLessThan(0.01);
+          expect(Math.abs(Math.round(turns)) % 12).not.toBe(0);
+        } else expect(Math.max(...footprint(other).map(([x, z]) => Math.hypot(x! - c[0], z! - c[1])))).toBeLessThan(6.5);
+        return;
+      }
       const deep = Math.min(Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0), Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
       expect(deep, `${def.displayName}: ${i} and ${i + 1 + k}`).toBeLessThan(0.02);
     }));

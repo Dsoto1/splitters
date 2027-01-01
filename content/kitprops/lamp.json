@@ -6,9 +6,10 @@
       "id": "kit.lamp.post_banner",
       "displayName": "Lamp Post with Banner",
       "category": "Town & Market",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. Jasper's step 4): a black lamp post 4.5 m tall, a lantern head, an arm at 3.3 m reaching +x with a banner of two colours and a chevron (plain colours, no mark). Collides as the post only."
+        "1": "First version (St. Jasper's step 4): a black lamp post 4.5 m tall, a lantern head, an arm at 3.3 m reaching +x with a banner of two colours and a chevron (plain colours, no mark). Collides as the post only.",
+        "2": "Its lantern's glass shines from dusk to dawn (`panes`; CAMPUS-LAMPS; the owner's yes, 30 December 2026), as the street lamps' does; from far off the lantern has its own shape. Look only."
       },
       "size": [
         1.6,
@@ -18,6 +19,7 @@
       "bounds": "within",
       "surface": "metal",
       "detail": "painted_metal",
+      "panes": "#ffbf78",
       "generator": {
         "kind": "bannerpost",
         "base": 0.6,
@@ -92,9 +94,10 @@
       "id": "kit.lamp.chandelier_bowl",
       "displayName": "Chandelier with Bowl",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. Jasper's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): a round iron chandelier 1.3 m across hung on three chains from a ceiling rose 1.6 m over its foot: an iron ring with eight small shades, a pale disc of a bowl under it. Plain colours: it does not glow, flicker or swing (a set piece's light gives the light). Its top is the ceiling: place its foot 1.6 m under it. Collides as nothing."
+        "1": "First version (St. Jasper's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): a round iron chandelier 1.3 m across hung on three chains from a ceiling rose 1.6 m over its foot: an iron ring with eight small shades, a pale disc of a bowl under it. Plain colours: it does not glow, flicker or swing (a set piece's light gives the light). Its top is the ceiling: place its foot 1.6 m under it. Collides as nothing.",
+        "2": "The campus refresh (2026-12-30): candles in drip pans on the ring instead of square shades, a deep bowl in iron straps instead of a flat dish, chains of links. Same size; it gives no more light than before."
       },
       "size": [
         1.3,
@@ -190,9 +193,10 @@
       "id": "kit.lamp.post",
       "displayName": "Cast-Iron Lamp Post",
       "category": "Gothic",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (CAMPUS-LAMPS, 2026-12-27): a cast-iron post 3 m tall on a square plinth, a four-sided lantern hung from its swan neck. The size, the collision (the post alone) and what a round does to it are Lamp Post's (`prop.lightpost`: nothing goes through and nothing glances off; `cast_iron`). Its glass shines from dusk to dawn (`panes`, the light's colour), eased and steady; by day it is plain pale glass. Stand a light entity in the lantern for the light on the ground."
+        "1": "First version (CAMPUS-LAMPS, 2026-12-27): a cast-iron post 3 m tall on a square plinth, a four-sided lantern hung from its swan neck. The size, the collision (the post alone) and what a round does to it are Lamp Post's (`prop.lightpost`: nothing goes through and nothing glances off; `cast_iron`). Its glass shines from dusk to dawn (`panes`, the light's colour), eased and steady; by day it is plain pale glass. Stand a light entity in the lantern for the light on the ground.",
+        "2": "Kit refresh, wave 6. Drawn again: a base turned like cast iron, collars, a slim shaft, a lantern with thin bars; black: fluted, on a scrolled bracket under a finial, green: plain, bent over like a crook. Lantern, light and boxes as before."
       },
       "size": [
         0.495,
@@ -203,84 +207,95 @@
       "detail": "painted_metal",
       "panes": "#ffbf78",
       "generator": {
-        "kind": "lamppost",
+        "kind": "streetlamp",
         "at": -0.3005,
-        "lanterns": [
-          0.303
-        ],
+        "lantern": 0.303,
         "plinth": [
           0.2475,
-          0.17,
-          0.235,
-          0.185
+          0.1,
+          0.215
         ],
-        "pedestal": [
+        "foot": [
           [
-            0.17,
+            0.22,
+            0.115,
+            1
+          ],
+          [
+            0.225,
+            0.15
+          ],
+          [
+            0.178,
             0.2
           ],
           [
+            0.17,
+            0.24,
+            1
+          ],
+          [
             0.186,
-            0.62
+            0.38
           ],
           [
-            0.128,
-            0.84
-          ]
-        ],
-        "ring": [
-          [
-            0.1,
-            0.8
+            0.18,
+            0.56
           ],
           [
-            0.166,
+            0.125,
+            0.85,
+            1
+          ],
+          [
+            0.155,
             0.88
           ],
           [
-            0.166,
+            0.155,
             0.92
           ],
           [
             0.1,
-            1.04
+            0.96
+          ]
+        ],
+        "far": [
+          [
+            0.215,
+            0.115
+          ],
+          [
+            0.178,
+            0.26
+          ],
+          [
+            0.17,
+            0.56
+          ],
+          [
+            0.12,
+            0.88
           ]
         ],
         "shaft": [
           [
-            0.1,
-            1.0
-          ],
-          [
-            0.09,
-            2.42
-          ]
-        ],
-        "crown": [
-          [
-            0.08,
-            2.38
-          ],
-          [
-            0.128,
-            2.5
+            0.104,
+            0.86
           ],
           [
             0.084,
-            2.66
-          ],
-          [
-            0.07,
-            2.84
-          ],
-          [
-            0.004,
-            3
+            2.44
           ]
         ],
+        "flutes": 7,
+        "bands": [
+          1.5
+        ],
+        "arm": "bracket",
         "lamp": [
           1.93,
-          2.0,
+          2,
           2.42,
           2.62,
           2.86
@@ -335,6 +350,24 @@
           "index": 1,
           "name": "green",
           "seed": 52102,
+          "set": {
+            "arm": "crook",
+            "flutes": 0,
+            "bands": [
+              1.2,
+              2.0
+            ],
+            "shaft": [
+              [
+                0.104,
+                0.86
+              ],
+              [
+                0.092,
+                2.5
+              ]
+            ]
+          },
           "look": {
             "iron": "#27553f",
             "worn": "#4a7862",
@@ -513,9 +546,10 @@
       "id": "kit.lamp.lantern_post",
       "displayName": "Street Lantern",
       "category": "Town & Market",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (CAMPUS-LAMPS, 2026-12-27; request 8 of the campus): a slim cast-iron post 2.6 m tall with a ladder's bar and a four-sided lantern on top, in green and in black. The size, the collision and what a round does to it are Lantern Post's (`prop.lantern_post`; class concrete, as there). Its glass shines from dusk to dawn (`panes`, the light's colour), eased and steady; by day it is plain pale glass. Stand a light entity in the lantern for the light on the ground."
+        "1": "First version (CAMPUS-LAMPS, 2026-12-27; request 8 of the campus): a slim cast-iron post 2.6 m tall with a ladder's bar and a four-sided lantern on top, in green and in black. The size, the collision and what a round does to it are Lantern Post's (`prop.lantern_post`; class concrete, as there). Its glass shines from dusk to dawn (`panes`, the light's colour), eased and steady; by day it is plain pale glass. Stand a light entity in the lantern for the light on the ground.",
+        "2": "Kit refresh, wave 6. Drawn again: a turned base, a slim shaft with collars and a ladder bar, a cradle under the lantern's thin bars; green: fluted, black: plain with rings. Lantern, light and boxes as before."
       },
       "size": [
         0.362,
@@ -526,80 +560,92 @@
       "detail": "painted_metal",
       "panes": "#ffbf78",
       "generator": {
-        "kind": "lanternpost",
+        "kind": "toplantern",
         "plinth": [
           0.181,
-          0.09,
-          0.14,
-          0.158
+          0.05,
+          0.15
         ],
-        "pedestal": [
+        "foot": [
           [
-            0.156,
-            0.11
+            0.15,
+            0.066,
+            1
           ],
           [
-            0.14,
-            0.47
+            0.16,
+            0.09
           ],
           [
-            0.086,
+            0.126,
+            0.13
+          ],
+          [
+            0.12,
+            0.17,
+            1
+          ],
+          [
+            0.135,
+            0.27
+          ],
+          [
+            0.128,
+            0.4
+          ],
+          [
+            0.08,
+            0.58,
+            1
+          ],
+          [
+            0.102,
             0.6
-          ]
-        ],
-        "ring": [
-          [
-            0.07,
-            0.55
           ],
           [
-            0.1,
-            0.6
-          ],
-          [
-            0.1,
+            0.102,
             0.625
           ],
           [
-            0.07,
-            0.68
+            0.066,
+            0.655
+          ]
+        ],
+        "far": [
+          [
+            0.15,
+            0.066
+          ],
+          [
+            0.13,
+            0.2
+          ],
+          [
+            0.124,
+            0.42
+          ],
+          [
+            0.08,
+            0.6
           ]
         ],
         "shaft": [
           [
-            0.078,
-            0.6
+            0.075,
+            0.58
           ],
           [
-            0.062,
-            1.2
-          ],
-          [
-            0.056,
+            0.055,
             1.9
           ]
         ],
-        "crown": [
-          [
-            0.05,
-            1.86
-          ],
-          [
-            0.086,
-            1.91
-          ],
-          [
-            0.058,
-            1.95
-          ],
-          [
-            0.07,
-            1.985
-          ]
+        "flutes": 6,
+        "bands": [
+          1.25
         ],
         "bar": [
-          1.8,
-          0.15
+          1.79,
+          0.16
         ],
         "lamp": [
           1.95,
@@ -640,6 +686,13 @@
           "index": 1,
           "name": "black",
           "seed": 52122,
+          "set": {
+            "flutes": 0,
+            "bands": [
+              0.95,
+              1.5
+            ]
+          },
           "look": {
             "iron": "#232528",
             "worn": "#45474a",

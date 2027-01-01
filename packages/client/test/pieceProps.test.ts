@@ -91,7 +91,7 @@ describe('walls that wear the style’s trim, on the same card (STYLE-TRIM F1)',
     expect(faces(c)).toEqual([['front', 'back'], ['right', 'left'], undefined]);
     expect(c.app.said).toBe('2 walls marked: each copy’s style draws its trim on them');
     const again = card(c.app.doc.setPieceDefs![0]!);
-    expect(words(again)).toContain('2 blocks marked.');
+    expect(words(again)).toContain('2 blocks marked (both long sides).');
     again.el.querySelectorAll('input[data-pick]')[0]!.checked = true;
     again.at('ed-sp-wall-off').click();
     expect(faces(again)).toEqual([undefined, ['right', 'left'], undefined]);

@@ -7,9 +7,10 @@
       "displayName": "Steam Locomotive",
       "category": "Trains & Rail",
       "pictured": "back",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a boiler with brass bands, sand and steam domes, a bell, a lamp and a balloon stack; a panelled cab under an arched roof, a coal bunker behind it; two pairs of spoked drivers with their rods, small wheels before and behind, a slatted pilot. The front is towards -z, wheels on y = 0. It collides as 18 boxes; nobody gets into the cab."
+        "1": "First version: a boiler with brass bands, sand and steam domes, a bell, a lamp and a balloon stack; a panelled cab under an arched roof, a coal bunker behind it; two pairs of spoked drivers with their rods, small wheels before and behind, a slatted pilot. The front is towards -z, wheels on y = 0. It collides as 18 boxes; nobody gets into the cab.",
+        "2": "The cab reaches 24 cm further forward, its roof with it, so that the engine covers as much as the old ones (1 January 2027)."
       },
       "size": [3.411, 4.3, 6.737],
       "surface": "metal",
@@ -18,8 +19,8 @@
         "kind": "locomotive",
         "boiler": [2.06, 0.8],
         "deck": 1.2,
-        "roof": 4.02,
-        "boxes": [[-0.96, 0, -2.5, 0.96, 1.08, 3.14], [-1.6, 0.42, -2.22, 1.6, 1.08, -1.22], [-1.46, 1.06, -3.24, 1.46, 1.2, 3.22], [-1.12, 0.1, -3.3685, 1.12, 1.17, -2.8], [-0.62, 1.2, -2.62, 0.62, 1.6, 0.76], [-0.4, 2.86, -2.66, 0.4, 4.3, -1.82], [-0.24, 2.86, -2.9, 0.24, 3.36, -2.46], [-0.3, 2.86, -1.42, 0.3, 3.36, -0.82], [-0.34, 2.86, -0.7, 0.34, 3.48, 0.44], [-1.7055, 3.34, 0.38, 1.7055, 3.6, 3.04], [-1.25, 3.6, 0.38, 1.25, 3.88, 3.04], [-1.24, 1.2, 2.62, 1.24, 2.2, 3.2], [-0.12, 0.75, 3.2, 0.12, 1.0, 3.3685], [-0.264, 1.205, -2.86, 0.264, 2.915, 0.76], [-0.503, 1.247, -2.86, 0.503, 2.873, 0.76], [-0.692, 1.368, -2.86, 0.692, 2.752, 0.76], [-0.813, 1.557, -2.86, 0.813, 2.563, 0.76], [-0.855, 1.796, -2.86, 0.855, 2.324, 0.76], [-0.46, 1.6, -2.92, 0.46, 2.52, -2.8], [-1.515, 1.2, 0.66, 1.515, 3.46, 2.88], [-1.49, 0.66, 2.7, 1.49, 1.2, 3.24], [-1.37, 0.42, -2.92, 1.37, 1.07, -2.2], [-1.43, 3.6, 0.38, 1.43, 3.72, 3.04], [-0.75, 3.88, 0.38, 0.75, 4.125, 3.04], [0.95, 0.2, -1.1, 1.37, 0.9, 1.76], [-1.37, 0.2, -1.1, -0.95, 0.9, 1.76]]
+        "roof": 4.02, "cab": -0.48,
+        "boxes": [[-0.96, 0, -2.5, 0.96, 1.08, 3.14], [-1.6, 0.42, -2.22, 1.6, 1.08, -1.22], [-1.46, 1.06, -3.24, 1.46, 1.2, 3.22], [-1.12, 0.1, -3.3685, 1.12, 1.17, -2.8], [-0.62, 1.2, -2.62, 0.62, 1.6, 0.76], [-0.4, 2.86, -2.66, 0.4, 4.3, -1.82], [-0.24, 2.86, -2.9, 0.24, 3.36, -2.46], [-0.3, 2.86, -1.42, 0.3, 3.36, -0.82], [-0.34, 2.86, -0.7, 0.34, 3.48, 0.44], [-1.7055, 3.34, 0.14, 1.7055, 3.6, 3.04], [-1.25, 3.6, 0.14, 1.25, 3.88, 3.04], [-1.24, 1.2, 2.62, 1.24, 2.2, 3.2], [-0.12, 0.75, 3.2, 0.12, 1.0, 3.3685], [-0.264, 1.205, -2.86, 0.264, 2.915, 0.76], [-0.503, 1.247, -2.86, 0.503, 2.873, 0.76], [-0.692, 1.368, -2.86, 0.692, 2.752, 0.76], [-0.813, 1.557, -2.86, 0.813, 2.563, 0.76], [-0.855, 1.796, -2.86, 0.855, 2.324, 0.76], [-0.46, 1.6, -2.92, 0.46, 2.52, -2.8], [-1.515, 1.2, 0.43, 1.515, 3.46, 2.88], [-1.49, 0.66, 2.7, 1.49, 1.2, 3.24], [-1.37, 0.42, -2.92, 1.37, 1.07, -2.2], [-1.43, 3.6, 0.14, 1.43, 3.72, 3.04], [-0.75, 3.88, 0.14, 0.75, 4.125, 3.04], [0.95, 0.2, -1.1, 1.37, 0.9, 1.76], [-1.37, 0.2, -1.1, -0.95, 0.9, 1.76]]
       },
       "lods": [{ "distance": 0 }, { "distance": 36 }, { "distance": 95 }],
       "variants": [
@@ -360,9 +361,10 @@
       "id": "kit.train.track",
       "displayName": "Railway Track",
       "category": "Trains & Rail",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a straight piece of 10.4 m, two rails on sixteen sleepers with their plates and spikes; it joins its like end to end without a gap in the sleepers. The wheels of the kit's train stand on its rails. Nothing to stumble over: no collision."
+        "1": "First version: a straight piece of 10.4 m, two rails on sixteen sleepers with their plates and spikes; it joins its like end to end without a gap in the sleepers. The wheels of the kit's train stand on its rails. Nothing to stumble over: no collision.",
+        "2": "Look only: its steel is bare, without wood's grain. Same shape."
       },
       "size": [2.6, 0.26, 10.4],
       "surface": "metal",
@@ -374,7 +376,8 @@
         "ties": 16,
         "tie": 0.24,
         "rail": 0.13,
-        "head": 0.075
+        "head": 0.075,
+        "plain": true
       },
       "lods": [{ "distance": 0 }, { "distance": 30 }, { "distance": 80 }],
       "variants": [
@@ -386,9 +389,10 @@
       "id": "kit.train.track_narrow",
       "displayName": "Narrow Track",
       "category": "Trains & Rail",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a short straight piece of narrow track, three sleepers; it joins its like end to end. No collision."
+        "1": "First version: a short straight piece of narrow track, three sleepers; it joins its like end to end. No collision.",
+        "2": "Drawn again (look only): sleepers with worn edges, rounded rail heads without wood's grain, bolted joint bars; spikes or bolted clips by look. Same size, no collision."
       },
       "size": [1.667, 0.25, 1.667],
       "surface": "metal",
@@ -400,12 +404,13 @@
         "ties": 3,
         "tie": 0.2,
         "rail": 0.13,
-        "head": 0.07
+        "head": 0.07,
+        "hewn": true
       },
       "lods": [{ "distance": 0 }, { "distance": 24 }, { "distance": 60 }],
       "variants": [
         { "index": 0, "name": "worn", "seed": 73081, "look": { "iron": "#4a3b33", "steel": "#8d8b88", "wood": "#7a6650", "dark": "#43372b", "rust": 0.8 } },
-        { "index": 1, "name": "tarred", "seed": 73082, "look": { "iron": "#40332d", "steel": "#8d8b88", "wood": "#4a4038", "dark": "#262120", "rust": 0.9 } }
+        { "index": 1, "name": "tarred", "seed": 73082, "set": { "clips": true }, "look": { "iron": "#40332d", "steel": "#8d8b88", "wood": "#4a4038", "dark": "#262120", "rust": 0.9 } }
       ]
     },
     {

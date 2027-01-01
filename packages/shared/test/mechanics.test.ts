@@ -26,7 +26,7 @@ import {
   type PlayerInput,
 } from '../src/index.ts';
 import { Match, heldWeapon, initNavigation, type Combatant } from '../src/match.ts';
-import { makeMap } from './helpers.ts';
+import { makeMap, wearPick } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
@@ -71,6 +71,7 @@ function duel(targets: [number, number, number][], weaponId: string) {
   const d = new Driver(match);
   const a = match.addHuman('a')!;
   const others = targets.map((_, i) => match.addHuman(`t${i}`)!);
+  for (const c of others) wearPick(match, c);
   // Spawns are picked by distance from enemies, so place everyone by hand.
   a.move = { pos: { x: 0, y: 0, z: 4 }, velY: 0, grounded: true };
   targets.forEach((t, i) => (others[i]!.move = { pos: { x: t[0], y: t[1], z: t[2] }, velY: 0, grounded: true }));
@@ -159,6 +160,13 @@ describe('throw arc', () => {
     // The first bounce is where the real one first turned upward.
     const firstBounce = plan.bounces[0]!;
     expect(track.some((p) => Math.hypot(p.x - firstBounce.x, p.y - firstBounce.y, p.z - firstBounce.z) < 0.4)).toBe(true);
+    // (For the guide: each bounce's point on the way, and no surface under a burst whose fuse ran out.)
+    expect(plan.touched).toHaveLength(plan.bounces.length);
+    for (const [i, at] of plan.touched.entries()) expect(Math.hypot(plan.points[at]!.x - plan.bounces[i]!.x, plan.points[at]!.y - plan.bounces[i]!.y, plan.points[at]!.z - plan.bounces[i]!.z)).toBeLessThan(0.06);
+    expect(plan.normal).toBeNull();
+    const mine = predictThrow(THROWABLE_DEFS.mine.projectile, a.move.pos, yaw, pitch, 0.12, (o, dir, len) => match.physics.raycastNormal(o, dir, len));
+    expect(mine.ending).toBe('mine');
+    expect(mine.normal!.y).toBeGreaterThan(0.9);
   });
 });
 
@@ -184,110 +192,36 @@ describe('extended arsenal', () => {
     for (const slot of [2, 3, 4, 6, 9]) expect(WEAPONS_BY_SLOT.filter((w) => w.slot === slot).length, `slot ${slot}`).toBeGreaterThanOrEqual(3);
   });
 
-  it('the battle axe hits hard and shoves; its haft barrel fires a short scattershot from two shells of its own', () => {
+  it('the battle axe is melee only (owner, 2026-12-30): the trigger hits hard and shoves up close; at 5 m neither trigger does anything, and there is nothing to load', () => {
+    const axe = getWeapon('core.battle_axe');
+    expect([weaponCode(axe), axe.kind, axe.alt, axe.ammo, axe.magazine, axe.reserveMax, axe.pickupAmmo]).toEqual([48, 'melee', undefined, undefined, 0, 0, 0]);
     const near = duel([[0, 0, 5.8]], 'core.battle_axe');
     const target = near.others[0]!;
     near.d.run(12, () => near.aim({ buttons: BUTTON_FIRE }));
-    expect(target.health).toBe(PLAYER.maxHealth - getWeapon('core.battle_axe').damage);
+    expect(target.health).toBe(PLAYER.maxHealth - 85);
     expect(target.move.vz ?? 0).toBeGreaterThan(2);
-    const far = duel([[0, 0, 10]], 'core.battle_axe');
-    heldWeapon(far.a).alt = 2;
-    // Out of the swing's reach, in the barrel's.
-    far.d.run(12, () => far.aim({ buttons: BUTTON_FIRE }));
-    expect(far.others[0]!.health).toBe(PLAYER.maxHealth);
-    // The swing's recovery first.
-    far.d.run(getWeapon('core.battle_axe').fireIntervalTicks, () => far.aim());
-    far.d.run(6, () => far.aim({ buttons: BUTTON_ALT }));
-    expect(far.others[0]!.health).toBeLessThan(PLAYER.maxHealth);
-    expect(heldWeapon(far.a).alt).toBe(1);
-  });
-
-  it("the battle axe's blunderbuss: a wide pellet blast that kicks the aim, and swings still work right after", () => {
-    const axe = getWeapon('core.battle_axe');
-    const alt = axe.alt!;
-    const { d, a, others, aim } = duel([[0, 0, 7]], 'core.battle_axe');
-    heldWeapon(a).alt = 2;
-    const target = others[0]!;
-    const ev = d.run(2, () => aim({ buttons: BUTTON_ALT }));
-    const shot = ev.find((e) => e.e === 'shot');
-    expect(shot?.e === 'shot' && shot.alt).toBe(1);
-    expect(shot?.e === 'shot' && shot.to.length).toBe(alt.pellets);
-    // 3 m: most of the pattern lands, at full damage.
-    expect(target.health).toBeLessThan(PLAYER.maxHealth - 30);
-    expect(target.health).toBeGreaterThan(PLAYER.maxHealth - alt.damage! * alt.pellets! - 1);
-    // The heavy kick moved the aim up.
-    expect(a.gun.rp).toBeGreaterThan(0.05);
-    expect(heldWeapon(a).alt).toBe(1);
-    // The aim settles back.
-    d.run(120, () => aim());
-    expect(a.gun.rp).toBe(0);
-    // Swinging still works (and spends no shells).
-    target.move = { pos: { x: 0, y: 0, z: 6 }, velY: 0, grounded: true };
-    const before = target.health;
-    d.run(6, () => d.input(a, { ...lookAngles(eye(a.move.pos), chest(target.move.pos)), buttons: BUTTON_FIRE }));
-    expect(target.health).toBe(Math.max(0, before - axe.damage));
-    expect(heldWeapon(a).alt).toBe(1);
-  });
-
-  it("the battle axe's barrel falls off fast: at 14 m it does far less than the Shotgun", () => {
-    const hurt = (id: string, buttons: number) => {
-      let total = 0;
-      for (let i = 0; i < 6; i++) {
-        const { d, a, others, aim } = duel([[14, 0, 4]], id);
-        heldWeapon(a).alt = 2;
-        const shot = d.run(2, () => aim({ buttons })).find((e) => e.e === 'shot');
-        // Pellets reach well past the swing (the barrel's own range, not the blade's).
-        if (shot?.e === 'shot') expect(Math.max(...shot.to.map((t) => Math.hypot(t[0] - shot.from[0], t[2] - shot.from[2])))).toBeGreaterThan(12);
-        total += PLAYER.maxHealth - others[0]!.health;
-      }
-      return total / 6;
-    };
-    const axe = hurt('core.battle_axe', BUTTON_ALT);
-    const shotgun = hurt('core.shotgun', BUTTON_FIRE);
-    expect(axe).toBeLessThan(shotgun);
-    expect(axe).toBeLessThan(25);
-  });
-
-  it("the battle axe's barrel loads one shot at a time from its shells, slowly; a swing interrupts loading", () => {
-    const axe = getWeapon('core.battle_axe');
-    const alt = axe.alt!;
-    const r = alt.reload!;
+    for (const buttons of [BUTTON_FIRE, BUTTON_ALT]) {
+      const far = duel([[0, 0, 9]], 'core.battle_axe');
+      const ev = far.d.run(axe.fireIntervalTicks + 6, () => far.aim({ buttons }));
+      expect(ev.filter((e) => e.e === 'shot'), `${buttons}`).toEqual([]);
+      expect(far.others[0]!.health, `${buttons}`).toBe(PLAYER.maxHealth);
+    }
+    // The reload key and a box of shells: nothing.
     const { match, d, a, aim } = duel([[20, 0, 4]], 'core.battle_axe');
-    const w = heldWeapon(a);
-    w.alt = 0;
-    w.reserve = 3;
-    // An empty barrel: the alt trigger starts loading instead of firing.
-    const empty = d.run(2, () => aim({ buttons: BUTTON_ALT }));
-    expect(empty.some((e) => e.e === 'shot')).toBe(false);
-    expect(a.reloadTicks).toBeGreaterThan(0);
-    // One load is in after the opening and one `each`, not before.
-    d.run(r.start + r.each - 4, () => aim());
-    expect(w.alt).toBe(0);
-    d.run(6, () => aim());
-    expect(w.alt).toBe(1);
-    expect(w.reserve).toBe(2);
-    d.run(r.each + r.end + 4, () => aim());
-    expect(w.alt).toBe(alt.max);
-    expect(w.reserve).toBe(1);
-    expect(a.reloadTicks).toBe(0);
-    // Both loads go; the reload key loads the last shell; a swing mid-load stops it with nothing lost.
-    d.run(alt.fireIntervalTicks * 2 + 4, () => aim({ buttons: BUTTON_ALT }));
-    expect(w.alt).toBe(0);
-    d.run(2, () => aim({ buttons: BUTTON_RELOAD }));
-    expect(a.reloadTicks).toBeGreaterThan(0);
-    d.run(10, () => aim());
-    d.run(2, () => aim({ buttons: BUTTON_FIRE }));
-    expect(a.reloadTicks).toBe(0);
-    expect(w.alt).toBe(0);
-    expect(w.reserve).toBe(1);
-    // Out of shells: nothing to load. A shell box tops the reserve up (not past its cap).
-    w.reserve = 0;
     d.run(2, () => aim({ buttons: BUTTON_RELOAD }));
     expect(a.reloadTicks).toBe(0);
     const shells = CORE_ITEMS.find((i) => i.effect.kind === 'ammo' && i.effect.ammo === 'shells')!;
-    expect((match as unknown as { applyItem(c: Combatant, i: typeof shells): boolean }).applyItem(a, shells)).toBe(true);
-    expect(w.reserve).toBe(axe.pickupAmmo);
-    expect(w.alt).toBe(0);
+    (match as unknown as { applyItem(c: Combatant, i: typeof shells): boolean }).applyItem(a, shells);
+    expect(heldWeapon(a)).toMatchObject({ mag: 0, reserve: 0, alt: 0 });
+  });
+
+  // The blunderbuss itself is a weapon of its own, as it was.
+  it('the Blunderbuss of its own still shoots and loads', () => {
+    const far = duel([[0, 0, 8]], 'core.blunderbuss');
+    const ev = far.d.run(4, () => far.aim({ buttons: BUTTON_FIRE }));
+    expect(ev.some((e) => e.e === 'shot')).toBe(true);
+    expect(far.others[0]!.health).toBeLessThan(PLAYER.maxHealth);
+    expect(getWeapon('core.blunderbuss').magazine).toBeGreaterThan(0);
   });
 
   it('a second trigger with its own barrel leaves the other weapons as they were', () => {

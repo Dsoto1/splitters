@@ -1,0 +1,44 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1177. Two wall lamps at the health center: one beside the east door, one beside the west door, lit in the street lamps' hours. Neither side door had a light. A step of its own, so it can be left out"
+  },
+  {
+   "op": "place",
+   "what": "a wall lamp: the east door, on the right as one comes in",
+   "pick": "scenario:light:wall",
+   "x": -31.98,
+   "z": -135.55,
+   "pos": [
+    -31.98,
+    2.35,
+    -135.55
+   ],
+   "facing": 90,
+   "fields": {
+    "Brightness": 0.6,
+    "Reach": 8,
+    "Colour": "#ffe0b0"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a wall lamp: the west door, on the right as one comes in",
+   "pick": "scenario:light:wall",
+   "x": -44.02,
+   "z": -136.45,
+   "pos": [
+    -44.02,
+    2.35,
+    -136.45
+   ],
+   "facing": 270,
+   "fields": {
+    "Brightness": 0.6,
+    "Reach": 8,
+    "Colour": "#ffe0b0"
+   }
+  }
+ ]
+}

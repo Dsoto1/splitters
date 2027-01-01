@@ -6,7 +6,7 @@
 // x = +w/2, its foot at y = 0. Both faces are alike, mirrored through the leaf (z → −z), so the same leaf turned half round is
 // the other hand's: one model hangs on either post, and the two leaves of a double door are one model twice. It comes without
 // its handle and its great hinges, which are pieces of their own, so a door's hardware can be changed. All leaves are 8 cm thick:
-// 'dorm' (framed, six raised panels, a kick plate; the rail at 1.68–1.86 m is left plain for the room's number), 'entrance'
+// 'dorm' (framed, six raised panels, a kick plate; the rail at 1.68–1.86 m is left plain for the room's number; with `glass` the four panels over the lock rail are frosted panes), 'entrance'
 // (framed oak planks, a small barred window), 'chapel' (planks under half an arch that springs at `spring`: a round head where
 // the leaf rises above that by its width, a pointed one where it rises higher; a nailed border along the curve), 'gym' (a steel frame round one tall pane and a panel),
 // 'utility' (sheet steel, two pressed fields, a louvred vent).
@@ -170,8 +170,20 @@ function butts(m, w, z, ys, colour) {
 
 // ---------------------------------------------------------------- the leaves
 
+/** The two rows of panels over the lock rail: where a half-glazed leaf has its panes. */
+const LIGHTS = [[1.15, 1.68], [1.86, 2.36]];
+/** Frosted glass: pale and even, a little lighter toward its top. No gleam: it scatters what falls on it. */
+const frosted = (c, y0, y1) => (p) => scale3(c, 0.86 + 0.14 * clamp01((p[1] - y0) / (y1 - y0)));
+
+/** A frosted pane in its bead, in place of a raised panel. Drawn on the leaf, not a hole in it: nothing is seen through it. */
+function frostedLight(m, x0, x1, y0, y1, z, fine, bead, glass) {
+  const inset = fine ? 0.03 : 0.04;
+  slopes(m, x0, x1, y0, y1, z, inset, z - 0.016, bead);
+  bare(m, () => field(m, x0 + inset, x1 - inset, y0 + inset, y1 - inset, z - 0.016, frosted(glass, y0, y1)));
+}
+
 function dorm(m, ctx) {
-  const { w, h, z, level, wood, tone, brass } = ctx;
+  const { w, h, z, level, wood, tone, brass, look } = ctx;
   const X = w / 2;
   const fine = level === 0;
   const [st, mid] = [0.17, 0.15];
@@ -179,6 +191,7 @@ function dorm(m, ctx) {
   edges(m, w, h, z, tone(scale3(wood, 0.8), 1));
   if (level >= 2) {
     field(m, -X, X, 0, h, z, scale3(wood, 0.92));
+    if (look.glass) bare(m, () => LIGHTS.forEach(([a, b]) => field(m, -X + st, X - st, a, b, z + 0.004, frosted(hex(look.glass), a, b))));
     return;
   }
   field(m, -X, -X + st, 0, h, z, tone(wood, 2));
@@ -188,6 +201,10 @@ function dorm(m, ctx) {
     const [a, b] = [rails[r][1], rails[r + 1][0]];
     field(m, -mid / 2, mid / 2, a, b, z, tone(wood, 8 + r));
     for (const [x0, x1] of [[-X + st, -mid / 2], [mid / 2, X - st]]) {
+      if (r && look.glass) {
+        frostedLight(m, x0, x1, a, b, z, fine, scale3(wood, 0.6), hex(look.glass));
+        continue;
+      }
       const c = tone(scale3(wood, 0.94), 12 + r * 2 + (x0 > 0 ? 1 : 0));
       const deep = (p) => scale3(c(p), 0.62);
       if (fine) {
@@ -247,6 +264,9 @@ function entrance(m, ctx) {
   field(m, -X + st, X - st, 0, 0.22, z, tone(wood, 4));
   field(m, -X + st, X - st, h - 0.16, h, z, tone(wood, 5));
   slopes(m, -X + st, X - st, 0.22, h - 0.16, z, 0.012, inner, tone(scale3(wood, 0.55), 6));
+  // A board inside the leaf, behind the grooves and 3 cm past the panel all round: the leaf is hollow, and without it one saw through the
+  // grooves' open ends and the hairlines round the panel (a row of light dots under the top rail).
+  if (fine) field(m, -X + st - 0.03, X - st + 0.03, 0.19, h - 0.13, z - 0.029, scale3(wood, 0.4));
   if (fine) planks(m, -X + st + 0.012, X - st - 0.012, 0.232, h - 0.172, inner, 6, wood, tone);
   else field(m, -X + st + 0.012, X - st - 0.012, 0.232, h - 0.172, inner, tone(wood, 20));
   bare(m, () => {

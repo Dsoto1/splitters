@@ -279,6 +279,8 @@ const RULES = [
   [/^packages\/client\/src\/frontend\/(portraits|portraitFraming\.generated)\.ts$/, ['charactermanager', ...CHARACTER_FLOWS, 'offline', 'visual'], ['client']],
   // The Armory and its Gunsmith, whose picks the pause menu draws too (characters3, sceneretention, splitscreen), with the locks (unlocks) and the range's picker of weapons.
   [/^packages\/client\/src\/frontend\/(armoryData|gunsmithData|gunsmithPanel|weaponModels|weaponPictures|weaponPictureIndex|design\/(armoryPage|weaponCard|weaponStage))\.(ts|css)$/, ['armory', 'armorypage', 'unlocks', 'testrange', 'practicerange', ...CHARACTER_FLOWS, 'offline', 'sceneretention', 'splitscreen', 'iphone'], ['client']],
+  // What the browser kept about maps whose place another took, renamed as the page loads (favourites, recent, setups, Play again).
+  [/^packages\/client\/src\/frontend\/keptMaps\.ts$/, ['offline', 'teamsetup', 'padsetup', 'newplayer', 'oneplay', 'visual'], ['client']],
   [/^packages\/client\/src\/frontend\//, ['story', 'padsetup', 'newplayer', 'fireteams', 'offline', ...MOBILE_FLOWS, 'teams', 'teamsetup', 'weaponsets', 'breakthrough', 'roulette', 'lobby', 'community', 'hostgame', 'hostcontrols', 'hostfriend', 'party', 'dedicatedhost', 'firstperson', ...CHARACTER_FLOWS, 'editor', 'webgpu', 'visual', 'testrange', 'practicerange', 'armory', 'armorypage', 'captions', 'firstlaunch', 'horde', 'oneplay', 'setupscreens'], ['client']],
   [/^packages\/client\/src\/hostPage\.ts$/, ['hostpage'], ['client']],
   // Crash and error reports (docs/CRASH_REPORTS.md): the panel, and the owner's list on Profile.
@@ -333,7 +335,7 @@ const RULES = [
   // `classes`, vehicles, touch's Use button in `iphone`; a second player's: `splitscreen5`).
   [/^packages\/client\/src\/game\/usePrompt\.ts$/, ['editor', 'classes', 'vehicles', 'iphone', 'splitscreen5'], ['client']],
   [/^packages\/client\/src\/game\/rouletteHud\.ts$/, ['roulette', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/game\/(flagVisuals|modeHud|markerLayout)\.ts$/, ['ctf', 'forts', 'breakthrough', 'zombies', 'teams', 'teamsetup', 'classes', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/game\/(flagVisuals|modeHud|markerLayout|claws)\.ts$/, ['ctf', 'forts', 'breakthrough', 'zombies', 'teams', 'teamsetup', 'classes', ...FLASHING_FLOWS], ['client']],
   [/^packages\/client\/src\/game\/(rankBook|rankGlow|ranksSetting|insigniaSvg|insigniaMesh)\.ts$/, ['teams', 'teamsetup', ...FLASHING_FLOWS], ['client']],
   // Colour vision (Options → Accessibility): safe team colours and the team symbols beside them.
   [/^packages\/client\/src\/game\/(colourVision|teamColours|teamSymbols|colourSim)\.ts$/, [...COLOURVISION_FLOWS, 'teams', 'teamsetup', 'offline'], ['client']],
@@ -389,7 +391,7 @@ const RULES = [
   // Placed props drawn in batches and merged squares, their levels of detail and the fades between them (the flicker
   // check's day scene walks up to a row of shop shelves and away: flashing5's `shelves` and `shelffade`).
   [/^packages\/client\/src\/game\/(propBatches|propFade|propLod|propMerge|kitOne)\.ts$/, [...MAP_FLOWS, 'scenery', 'setpieces', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/game\/(scenarioVisuals|scenarioState|pickupVisuals|propVisuals|canopyVisuals|cityVisuals|creatureAnimator|gait|torsoSurface|minimap|perfProbe)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'zombies', ...CHARACTER_FLOWS, ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2'], ['client']],
+  [/^packages\/client\/src\/game\/(scenarioVisuals|scenarioState|pickupVisuals|propVisuals|canopyVisuals|cityVisuals|creatureAnimator|gait|torsoSurface|minimap|planGround|perfProbe)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'zombies', ...CHARACTER_FLOWS, ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2'], ['client']],
   // A loose barrel giving way to who pushes it, for each player on the screen.
   [/^packages\/client\/src\/game\/barrelGive\.ts$/, ['offline', 'coverage', 'outpost', 'physicsfx', 'splitscreen6'], ['client']],
   // (The match's sounds: as the row above, and a second player's own sounds on a shared screen in `splitscreen8`.)
@@ -397,7 +399,7 @@ const RULES = [
   // The borders past the map's edge: as the row below, and MapMaker's choice per side in `editorenv` (it draws the coast
   // and the sea; `canyon` a fence and cliffs). The coast side is one map's alone, toured with it (MAPS_OF_CODE).
   [/^packages\/client\/src\/(borderVisuals|borderCoast)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'editorenv', 'visual', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/(backdrop|foliage|lightSquares|levelDrawing|mapMeshes|playlists)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'visual', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/(backdrop|foliage|groundGrass|lightSquares|levelDrawing|mapMeshes|playlists)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'visual', ...FLASHING_FLOWS], ['client']],
   // What a match's shaders hold on to is let go as it ends (effectScrub.ts): the flows that count ended matches in memory
   // (sceneretention, setupscreens, editortools), and those that play or draw on in the same page after one: MapMaker after
   // a Test, the ranges, the next map of a hosted game.

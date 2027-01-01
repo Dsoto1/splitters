@@ -1,0 +1,230 @@
+{
+  "$comment": "The manor kit (tools/content/kit/manor.mjs): a pointed window one sees through, a wooden balustrade, a wall bookcase with its ladder and a great chandelier, for any house, hall or chapel. All take a placement's tint.",
+  "type": "manor",
+  "props": [
+    {
+      "id": "kit.manor.window_pointed",
+      "displayName": "Pointed Window Bay",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {"1": "First version (Gothic manor, 30 December 2026): a wall bay 4 m wide and 7.4 m high of dressed stone with one tall pointed opening, two lights under a round eye with four petals and dark glazing bars. The opening is real and has no glass: one sees and shoots through it; put a Bulletproof Glass block 0.1 m thick in its middle to close it. Both faces are the same. Collides as its stone and its middle post."},
+      "size": [4, 7.4, 0.6],
+      "surface": "stone",
+      "detail": "stone",
+      "generator": {"kind": "pointedwindow", "light": 1.55, "sill": 1, "spring": 4.1, "wall": 0.44, "tracery": 0.13, "bars": 0.52},
+      "lods": [{"distance": 0}, {"distance": 18}, {"distance": 45}],
+      "variants": [
+        {"index": 0, "name": "limestone", "seed": 88001, "look": {"stone": "#b9b0a0", "lead": "#1d1e20"}},
+        {"index": 1, "name": "dark", "seed": 88002, "look": {"stone": "#6f6e70", "lead": "#1d1e20"}}
+      ]
+    },
+    {
+      "id": "kit.manor.balustrade",
+      "displayName": "Wooden Balustrade",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {"1": "First version (Gothic manor, 30 December 2026): 4 m of gallery rail 1 m high, turned balusters between a foot rail and a moulded handrail, half a newel post at each end so that two in a row share one. Collides as its posts, its rails and each baluster: rounds pass between them, players don't."},
+      "size": [4, 1, 0.2],
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {"kind": "balustrade", "post": 0.24, "pitch": 0.235, "turn": 0.09},
+      "lods": [{"distance": 0}, {"distance": 9}, {"distance": 22}],
+      "variants": [
+        {"index": 0, "name": "walnut", "seed": 88011, "look": {"wood": "#8a5232"}},
+        {"index": 1, "name": "oak", "seed": 88012, "look": {"wood": "#9a6a3e"}},
+        {"index": 2, "name": "white", "seed": 88013, "look": {"wood": "#e4dfd2"}},
+        {"index": 3, "name": "dark", "seed": 88014, "look": {"wood": "#3a2216"}}
+      ]
+    },
+    {
+      "id": "kit.manor.balustrade_2m",
+      "displayName": "Wooden Balustrade, 2 m",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {"1": "First version (31 December 2026): the Wooden Balustrade, 2 m long; same profile, half posts and woods, so any two lengths share a post."},
+      "size": [2, 1, 0.2],
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {"kind": "balustrade", "post": 0.24, "pitch": 0.235, "turn": 0.09},
+      "lods": [{"distance": 0}, {"distance": 9}, {"distance": 22}],
+      "variants": [
+        {"index": 0, "name": "walnut", "seed": 88091, "look": {"wood": "#8a5232"}},
+        {"index": 1, "name": "oak", "seed": 88092, "look": {"wood": "#9a6a3e"}},
+        {"index": 2, "name": "white", "seed": 88093, "look": {"wood": "#e4dfd2"}},
+        {"index": 3, "name": "dark", "seed": 88094, "look": {"wood": "#3a2216"}}
+      ]
+    },
+    {
+      "id": "kit.manor.balustrade_1m",
+      "displayName": "Wooden Balustrade, 1 m",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {"1": "First version (31 December 2026): the Wooden Balustrade, 1 m long; same profile, half posts and woods, so any two lengths share a post."},
+      "size": [1, 1, 0.2],
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {"kind": "balustrade", "post": 0.24, "pitch": 0.235, "turn": 0.09},
+      "lods": [{"distance": 0}, {"distance": 9}, {"distance": 22}],
+      "variants": [
+        {"index": 0, "name": "walnut", "seed": 88095, "look": {"wood": "#8a5232"}},
+        {"index": 1, "name": "oak", "seed": 88096, "look": {"wood": "#9a6a3e"}},
+        {"index": 2, "name": "white", "seed": 88097, "look": {"wood": "#e4dfd2"}},
+        {"index": 3, "name": "dark", "seed": 88098, "look": {"wood": "#3a2216"}}
+      ]
+    },
+    {
+      "id": "kit.manor.balustrade_post",
+      "displayName": "Balustrade Post",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {"1": "First version (31 December 2026): a whole newel post for the Wooden Balustrade. Its middle goes on the end of a length and it takes the half post into itself, at a free end, a corner or a junction. Collides as its box."},
+      "size": [0.32, 1.1, 0.32],
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {"kind": "balustradepost"},
+      "lods": [{"distance": 0}, {"distance": 9}, {"distance": 22}],
+      "variants": [
+        {"index": 0, "name": "walnut", "seed": 88101, "look": {"wood": "#8a5232"}},
+        {"index": 1, "name": "oak", "seed": 88102, "look": {"wood": "#9a6a3e"}},
+        {"index": 2, "name": "white", "seed": 88103, "look": {"wood": "#e4dfd2"}},
+        {"index": 3, "name": "dark", "seed": 88104, "look": {"wood": "#3a2216"}}
+      ]
+    },
+    {
+      "id": "kit.manor.bookwall",
+      "displayName": "Wall Bookcase, Storey High",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {"1": "First version (Gothic manor, 30 December 2026): a bookcase 3.4 m wide and 3.3 m high to stand flat against a wall between two posts or windows: a panelled base, six shelves in three bays, a stepped cornice. Its books are two in three red-brown and dark leather, one in three pale vellum and paper, so a player in dark clothes stands out before them. Collides as one box."},
+      "size": [3.4, 3.3, 0.5],
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {"kind": "bookwall", "bays": 3, "shelves": 6, "base": 0.6, "fill": 0.86},
+      "lods": [{"distance": 0}, {"distance": 11}, {"distance": 30}],
+      "variants": [
+        {"index": 0, "name": "dark", "seed": 88021, "look": {"wood": "#3f2718"}},
+        {"index": 1, "name": "dark_two", "seed": 88022, "look": {"wood": "#3f2718"}},
+        {"index": 2, "name": "oak", "seed": 88023, "look": {"wood": "#6a452a"}}
+      ]
+    },
+    {
+      "id": "kit.manor.library_ladder",
+      "displayName": "Library Ladder",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {"1": "First version (Gothic manor, 30 December 2026): a wooden ladder on two small wheels that leans on a bookcase 3.3 m high; its head is at -Z. Collides as nothing: nobody climbs it or catches on it."},
+      "size": [0.56, 3.15, 0.95],
+      "surface": "wood",
+      "detail": "wood",
+      "collide": "none",
+      "generator": {"kind": "libraryladder", "steps": 9},
+      "lods": [{"distance": 0}, {"distance": 12}, {"distance": 32}],
+      "variants": [
+        {"index": 0, "name": "dark", "seed": 88031, "look": {"wood": "#5a3820", "brass": "#b48a3c"}},
+        {"index": 1, "name": "oak", "seed": 88032, "look": {"wood": "#8a5c36", "brass": "#b48a3c"}}
+      ]
+    },
+    {
+      "id": "kit.manor.chandelier",
+      "displayName": "Great Chandelier",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {"1": "First version (Gothic manor, 30 December 2026): two iron rings, 3 m and 1.6 m across, with 15 candles, for a hall two storeys high; the size of a crusher. Its flames glow at night; put a light beside it for what it lights. Collides as nothing."},
+      "size": [3, 1.9, 3],
+      "surface": "metal",
+      "detail": "painted_metal",
+      "collide": "none",
+      "panes": "#ff9030",
+      "generator": {"kind": "manorchandelier", "candles": 10},
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 34}],
+      "variants": [
+        {"index": 0, "name": "iron", "seed": 88041, "look": {"iron": "#2c2a29"}},
+        {"index": 1, "name": "brass", "seed": 88042, "look": {"iron": "#8a6a34"}}
+      ]
+    },
+    {
+      "id": "kit.manor.longcase_clock",
+      "displayName": "Longcase Clock",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {"1": "First version (Gothic manor, 30 December 2026): a tall clock in a narrow wooden case, brass round a pale dial, standing at ten past ten. Collides as its plinth, its case and its hood."},
+      "size": [0.62, 2.4, 0.42],
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {"kind": "longcaseclock"},
+      "lods": [{"distance": 0}, {"distance": 10}, {"distance": 28}],
+      "variants": [
+        {"index": 0, "name": "dark", "seed": 88051, "look": {"wood": "#442818", "brass": "#b48a3c", "dial": "#e2d8bc"}},
+        {"index": 1, "name": "oak", "seed": 88052, "look": {"wood": "#7a5232", "brass": "#b48a3c", "dial": "#e2d8bc"}}
+      ]
+    },
+    {
+      "id": "kit.manor.curtains",
+      "displayName": "Long Curtains, Tied Back",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {"1": "First version (Gothic manor, 30 December 2026): a pair of heavy curtains for a window or a doorway up to 2 m wide, drawn aside and tied back with gold cord, a valance over them. Collides as nothing. The cream one is there to be tinted."},
+      "size": [2.8, 3, 0.3],
+      "surface": "fabric",
+      "detail": "fabric",
+      "collide": "none",
+      "generator": {"kind": "curtains", "open": 1.7, "folds": 5, "tie": 1.05},
+      "lods": [{"distance": 0}, {"distance": 11}, {"distance": 30}],
+      "variants": [
+        {"index": 0, "name": "red", "seed": 88061, "look": {"cloth": "#6a1a20", "gold": "#a8823c", "wood": "#3a2216"}},
+        {"index": 1, "name": "green", "seed": 88062, "look": {"cloth": "#2c4030", "gold": "#a8823c", "wood": "#3a2216"}},
+        {"index": 2, "name": "cream", "seed": 88063, "look": {"cloth": "#d8cfba", "gold": "#a8823c", "wood": "#3a2216"}}
+      ]
+    },
+    {
+      "id": "kit.manor.window_lit",
+      "displayName": "Lit Window",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {"1": "First version (Gothic manor, 30 December 2026): a stone window with a post, a crossbar and lead bars; amber glass that glows steadily at night, painted into the piece, brighter round a lamp behind it. For a closed wall, or behind an opening: its back is a dark shutter. The glass does not break. Collides as its body."},
+      "size": [1.5, 2, 0.24],
+      "surface": "stone",
+      "detail": "stone",
+      "panes": "#ff8a2a",
+      "generator": {"kind": "litwindow", "pointed": false, "frame": 0.14, "lights": 2, "rows": 2, "lead": 0.2},
+      "lods": [{"distance": 0}, {"distance": 16}, {"distance": 40}],
+      "variants": [
+        {"index": 0, "name": "sandstone", "seed": 88071, "look": {"stone": "#8a7a64", "glass": "#7a4416", "lead": "#17130f", "shutter": "#3a2618"}},
+        {"index": 1, "name": "limestone", "seed": 88072, "look": {"stone": "#a89c88", "glass": "#7a4416", "lead": "#17130f", "shutter": "#3a2618"}}
+      ]
+    },
+    {
+      "id": "kit.manor.window_lit_pointed",
+      "displayName": "Lit Pointed Window",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {"1": "First version (Gothic manor, 30 December 2026): as the Lit Window, tall, with a pointed head over two lights and a round eye. Collides as its body, in steps under its arch."},
+      "size": [2.5, 5.2, 0.24],
+      "surface": "stone",
+      "detail": "stone",
+      "panes": "#ff8a2a",
+      "generator": {"kind": "litwindow", "pointed": true, "frame": 0.18, "lights": 2, "rows": 3, "lead": 0.26},
+      "lods": [{"distance": 0}, {"distance": 16}, {"distance": 40}],
+      "variants": [
+        {"index": 0, "name": "sandstone", "seed": 88081, "look": {"stone": "#8a7a64", "glass": "#7a4416", "lead": "#17130f", "shutter": "#3a2618"}},
+        {"index": 1, "name": "limestone", "seed": 88082, "look": {"stone": "#a89c88", "glass": "#7a4416", "lead": "#17130f", "shutter": "#3a2618"}}
+      ]
+    },
+    {
+      "id": "kit.manor.willow",
+      "displayName": "Weeping Willow",
+      "category": "Trees",
+      "assetVersion": 1,
+      "notes": {"1": "First version (Gothic manor, 1 January 2027): a stout leaning trunk that forks low, eight boughs and a curtain of hanging shoots with gaps between them, their feet at knee to head height. Collides as its trunk alone: one walks, sees and shoots through the shoots."},
+      "size": [7.4, 6.6, 7.2],
+      "surface": "bark",
+      "detail": "plastic",
+      "generator": {"kind": "willow", "boughs": 8, "shoots": [80, 47, 31], "leaves": [9, 5, 2], "wide": [1, 2, 3.8], "boxes": [[-0.55, 0, -0.25, 0.15, 1.2, 0.42], [-0.35, 1.2, -0.35, 0.4, 2.4, 0.3]]},
+      "lods": [{"distance": 0}, {"distance": 18}, {"distance": 45}],
+      "variants": [
+        {"index": 0, "name": "grey_green", "seed": 88191, "look": {"bark": "#6b5f50", "dark": "#3a322a", "leaf": "#72825a", "young": "#a3ad78", "deep": "#44543c"}},
+        {"index": 1, "name": "autumn", "seed": 88192, "look": {"bark": "#6b5f50", "dark": "#3a322a", "leaf": "#a08a45", "young": "#c8a955", "deep": "#6a5a30"}}
+      ]
+    }
+  ]
+}

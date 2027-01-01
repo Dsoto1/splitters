@@ -1,10 +1,12 @@
-import { MODE_LABELS, type GameMode } from '@tiletrigger/shared';
+import type { GameMode } from '@tiletrigger/shared';
 import { isMenuKey } from '../../game/keyBindings.ts';
 import { PAD } from '../../inputMode.ts';
 import type { ArcadeMap } from '../frontEnd.ts';
 import { shippedCardPicture, shippedPicture } from '../mapThumbs.ts';
 import { nextInDirection, type Dir } from '../padNav.ts';
 import { el } from '../setupControls.ts';
+import { wavesOffered } from '../waves.ts';
+import { modeName, modeWords } from './modeFamilies.ts';
 import { modeSign } from './modeSigns.ts';
 import { counted, footer, header, kicker, lowBar, sign, signButton, title, type HeaderOptions } from './parts.ts';
 import './modeBrowser.css';
@@ -47,15 +49,15 @@ export interface ModeCard {
   more?: boolean;
 }
 
-/** The modes, in the picture's order. */
+/** The modes, in the picture's order; Deathmatch's two and Elimination's two side by side (modeFamilies.ts). */
 export const MODES: readonly ModeCard[] = [
   { mode: 'core.deathmatch', group: 'combat', map: 'neon_spire', wide: true, line: 'Everyone for themselves. The most kills wins.' },
   { mode: 'core.tdm', group: 'combat', map: 'sandgate', wide: true, low: true, line: 'Fight as a team. Every kill adds to your side’s score.' },
   { mode: 'core.ctf', group: 'objectives', map: 'qasr_medina', wide: true, whole: true, line: 'Bring the enemy flag home while your own is there. The most captures wins.' },
   { mode: 'core.koth', group: 'objectives', map: 'cinder_foundry', line: 'Hold the hill as it moves. Every second on it adds to your side’s score.' },
   { mode: 'core.forts', group: 'objectives', map: 'fort_meadow', more: true, line: 'Build a fort, then play Capture the Flag over it. The most captures wins.' },
-  { mode: 'core.elim', group: 'combat', map: 'halcyon_station', line: 'Rounds with no respawns. The last team standing wins each.' },
   { mode: 'core.lastman', group: 'combat', map: 'crossroads', line: 'Everyone for themselves with one life a round. The last one alive wins it.' },
+  { mode: 'core.elim', group: 'combat', map: 'halcyon_station', line: 'Rounds with no respawns. The last team standing wins each.' },
   { mode: 'core.bomb', group: 'attack', map: 'crossroads', more: true, line: 'Plant the bomb and guard it, or stop it. The side with more rounds wins.' },
   { mode: 'core.hostage', group: 'attack', map: 'runway_nine', more: true, line: 'Lead the hostages out, or hold them. The side with more rounds wins.' },
   { mode: 'core.breakthrough', group: 'attack', map: 'iron_coast', more: true, line: 'Take every sector before your reinforcements run out, or hold the line until they do.' },
@@ -64,6 +66,10 @@ export const MODES: readonly ModeCard[] = [
   { mode: 'core.roulette', group: 'arcade', map: 'crossroads', more: true, line: 'A new character every life. Every kill scores; the most points wins.' },
   { mode: 'core.discs', group: 'arcade', map: 'sushi_belt_sumo', more: true, line: 'Knock rivals into the void with bouncing discs. The most knock-offs wins.' },
 ];
+
+/** What its card says: Zombies' with its two choices, while they are tried (waves.ts). */
+export const lineOf = (m: ModeCard, offered = wavesOffered()): string =>
+  offered && m.mode === 'core.zombies' ? 'Hold out against zombies, soldiers or both. Or turn when you fall, and hunt the rest. Choose which in Match Setup.' : m.line;
 
 /**
  * The map to play `card`'s mode on: the one picked where it plays the mode; else the one on the mode's picture, else the first
@@ -121,13 +127,13 @@ export function modeBrowser(o: ModeBrowserOptions): ModeBrowser {
   // ---- a tile for each mode: pressed, or gone to with the arrow keys, it is the one looked at
   const tiles = MODES.map((m) => {
     const locked = !!o.lock(m.mode);
-    const name = MODE_LABELS[m.mode];
+    const { name, form } = modeWords(m.mode);
     const lock = sign('lock');
     lock.classList.add('lock');
-    const t = el('button', { type: 'button', class: `d-tile${m.wide ? ' wide' : ''}${m.whole ? ' whole' : ''}${m.low ? ' low' : ''}${locked ? ' locked' : ''}`, id: `arcade-mode-${m.mode.replace('core.', '')}` }, el('img', { alt: '', decoding: 'async', src: shippedCardPicture(m.map) }), modeSign(m.mode), el('b', { textContent: name }), locked ? lock : el('i', {}));
+    const t = el('button', { type: 'button', class: `d-tile${m.wide ? ' wide' : ''}${m.whole ? ' whole' : ''}${m.low ? ' low' : ''}${locked ? ' locked' : ''}`, id: `arcade-mode-${m.mode.replace('core.', '')}` }, el('img', { alt: '', decoding: 'async', src: shippedCardPicture(m.map) }), modeSign(m.mode), form ? el('b', {}, el('small', { textContent: name }), form) : el('b', { textContent: name }), locked ? lock : el('i', {}));
     t.dataset.mode = m.mode;
     t.setAttribute('role', 'radio');
-    if (locked) t.setAttribute('aria-label', `${name}, locked`);
+    if (form || locked) t.setAttribute('aria-label', `${modeName(m.mode)}${locked ? ', locked' : ''}`);
     t.addEventListener('focus', () => look(m));
     t.addEventListener('click', () => look(m));
     return t;
@@ -193,7 +199,7 @@ export function modeBrowser(o: ModeBrowserOptions): ModeBrowser {
       ...(full ? [o.about(at.mode), ...(maps.length <= NAMED ? [`Played on ${maps.join(', ')}.`] : [])] : []),
       ...(lock ? [`${lock} Joining a match playing it works.`] : !map ? ['No map here plays it.'] : map !== o.map ? [`${o.map.metadata.name} doesn’t play it. The match moves to ${map.metadata.name}, with that map’s own settings.`] : []),
     ];
-    words.replaceChildren(el('p', { textContent: at.line }), ...lines.map((l) => el('p', { class: 'd-note d-say' }, ...counted(l))));
+    words.replaceChildren(el('p', { textContent: lineOf(at) }), ...lines.map((l) => el('p', { class: 'd-note d-say' }, ...counted(l))));
     words.scrollTop = 0;
     cut();
   };
@@ -220,14 +226,16 @@ export function modeBrowser(o: ModeBrowserOptions): ModeBrowser {
     card.prepend(picture);
     const maps = plays(m);
     what.replaceChildren(modeSign(m.mode), el('i', { textContent: GROUPS.find(([id]) => id === m.group)![1] }), el('span', { textContent: '/' }), el('span', { textContent: `${maps.length} map${maps.length === 1 ? '' : 's'}`, title: maps.join(', ') }));
-    name.textContent = MODE_LABELS[m.mode];
+    const w = modeWords(m.mode);
+    name.replaceChildren(w.name, ...(w.form ? [el('small', { textContent: w.form })] : []));
+    name.setAttribute('aria-label', modeName(m.mode));
     more.hidden = !m.more;
     say(false);
     const map = target(m);
     const off = !takes(m);
     const moves = !off && map && map !== o.map ? map.metadata.name : '';
-    take.setAttribute('aria-label', `Match setup with ${MODE_LABELS[m.mode]}${moves ? ` on ${moves}` : ''}`);
-    const again = el('button', { type: 'button', class: 'd-start', id: 'mode-peek-take' }, el('b', { textContent: 'Match setup' }), el('span', {}, el('span', {}, MODE_LABELS[m.mode], ...(moves ? [el('i', { textContent: '/' }), moves] : []))));
+    take.setAttribute('aria-label', `Match setup with ${modeName(m.mode)}${moves ? ` on ${moves}` : ''}`);
+    const again = el('button', { type: 'button', class: 'd-start', id: 'mode-peek-take' }, el('b', { textContent: 'Match setup' }), el('span', {}, el('span', {}, modeName(m.mode), ...(moves ? [el('i', { textContent: '/' }), moves] : []))));
     // (It can't be taken: the card says why.)
     again.addEventListener('click', () => (off ? take.scrollIntoView({ block: 'end' }) : choose()));
     for (const b of [take, again]) {

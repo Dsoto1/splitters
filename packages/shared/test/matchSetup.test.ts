@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_RULES, MAX_PLAYER_SLOTS, SETUP_PRESETS, akimboAllowed, effectiveSetting, initPhysics, modeOptions, normalizeSetup, parseClientMessage, playableModes, presetPlayers, rulesFromSetup, setupFit, setupPlayers, setupTeams, validateTeamSizes, type MapDocument, type MatchSetup } from '../src/index.ts';
+import { DEFAULT_RULES, MAX_PLAYER_SLOTS, SETUP_PRESETS, akimboAllowed, effectiveSetting, initPhysics, modeOptions, normalizeSetup, parseClientMessage, playableModes, playerCap, presetPlayers, rulesFromSetup, setupFit, setupPlayers, setupTeams, sizePresets, validateTeamSizes, type MapDocument, type MatchSetup } from '../src/index.ts';
 import { BotFiller, HostControl, Match, initNavigation } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -190,5 +190,38 @@ describe('team assignment in the match', () => {
     expect(parseClientMessage(JSON.stringify({ t: 'host', cmd: { c: 'bots', teamSizes: [2] } }))).toBeNull();
     expect(parseClientMessage(JSON.stringify({ t: 'host', cmd: { c: 'rules', rules: { scoreLimit: 5, friendlyFire: 'half' } } }))).toEqual({ t: 'host', cmd: { c: 'rules', rules: { scoreLimit: 5, friendlyFire: 'half' } } });
     expect(parseClientMessage(JSON.stringify({ t: 'host', cmd: { c: 'rules', rules: { friendlyFire: 'always' } } }))).toBeNull();
+  });
+});
+
+describe("Zombies' two choices (enemies, fall)", () => {
+  const waves = (over: Partial<MatchSetup>) => base({ mode: 'core.zombies', bots: 15, ...over });
+  const wide = (): MapDocument => ({ ...yard(16), metadata: { ...yard(16).metadata, recommendedPlayers: { min: 2, max: 24 } } });
+
+  it('go into the rules, Turned with its four minutes and never with who comes; without them, and in other modes, nothing changes', () => {
+    const rules = (over: Partial<MatchSetup>) => rulesFromSetup(waves(over), wide()).rules;
+    expect(rules({})).toEqual({ ...DEFAULT_RULES['core.zombies'] });
+    expect(rules({ enemies: 'soldiers' })).toEqual({ ...DEFAULT_RULES['core.zombies'], enemies: 'soldiers' });
+    expect(rules({ enemies: 'mixed' })).toEqual({ ...DEFAULT_RULES['core.zombies'], enemies: 'mixed' });
+    expect(rules({ enemies: 'soldiers', fall: 'turn' })).toEqual({ ...DEFAULT_RULES['core.zombies'], fall: 'turn', timeLimitSeconds: 240 });
+    const dm = rulesFromSetup(base({ mode: 'core.deathmatch', enemies: 'soldiers', fall: 'turn' }), wide()).rules;
+    expect([dm.enemies, dm.fall]).toEqual([undefined, undefined]);
+  });
+
+  it('against soldiers a squad is eight at most, in the match, the counts and the sizes to pick; the others keep sixteen', () => {
+    const most = (over: Partial<MatchSetup>) => {
+      const s = waves(over);
+      const cap = playerCap(s.mode, wide(), 64, s).max;
+      return [rulesFromSetup(s, wide()).fill, cap, setupPlayers(s, wide(), cap), Math.max(...sizePresets(s.mode, wide(), { deviceMax: 64, waves: s }).map((p) => p.players!))];
+    };
+    expect(most({ enemies: 'soldiers' })).toEqual([8, 8, 8, 8]);
+    for (const over of [{}, { enemies: 'mixed' }, { fall: 'turn' }, { enemies: 'soldiers', fall: 'turn' }] as const) expect(most(over), JSON.stringify(over)).toEqual([16, 16, 16, 16]);
+    // (A phone that runs fewer still runs fewer.)
+    expect(playerCap('core.zombies', wide(), 6, { enemies: 'soldiers' }).max).toBe(6);
+  });
+
+  it('a saved word this build does not know is left out', () => {
+    expect(normalizeSetup({ ...waves({}), enemies: 'dragons', fall: 'rise' })).not.toMatchObject({ enemies: expect.anything() });
+    expect(normalizeSetup({ ...waves({}), fall: 'rise' })).not.toHaveProperty('fall');
+    expect(normalizeSetup(waves({ enemies: 'mixed', fall: 'turn' }))).toMatchObject({ enemies: 'mixed', fall: 'turn' });
   });
 });

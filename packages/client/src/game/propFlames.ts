@@ -3,6 +3,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { PropFlame, Vec3 } from '@tiletrigger/shared';
 import type { LastingFx } from './lastingFx.ts';
+import { eyeDistance, type Eyes } from './viewSeats.ts';
 
 /** Fire props further than this aren't asked for at all (LastingFx draws none past 70 m). */
 const ASK_RANGE = 75;
@@ -65,17 +66,14 @@ export class PropFlames {
     return this.entries.length;
   }
 
-  /** Ask for the flames near the camera (before LastingFx.update). */
-  want(cam: Vec3): void {
+  /** Ask for the flames near the camera, any player's on a split screen (before LastingFx.update). */
+  want(cam: Eyes): void {
     if (!this.enabled) return;
     for (const e of this.entries) {
       // A broken prop (its root switched off) has no flame.
       if (!e.root.isEnabled(false)) continue;
       const at = this.flamePoint(e);
-      const dx = at.x - cam.x;
-      const dy = at.y - cam.y;
-      const dz = at.z - cam.z;
-      if (dx * dx + dy * dy + dz * dz > ASK_RANGE * ASK_RANGE) continue;
+      if (eyeDistance(cam, at) > ASK_RANGE) continue;
       this.lasting.want(e.id, e.key, at, { size: e.size });
       // Smoke rises over a burning wreck: the same column a burnt-out vehicle smoulders with (steady, never a flash).
       if (e.smoke) this.lasting.want(`${e.id}:smoke`, 'smoke.wreck', at, { size: e.smoke });

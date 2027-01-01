@@ -4,8 +4,9 @@
 // stand in for. Nothing is written on any of them.
 import { noise3 } from '../env/noise.mjs';
 import { rng as stream } from '../env/rng.mjs';
-import { Mesh, box, clamp01, groundShade, hex, mix3, quadN, scale3, triN } from './geom.mjs';
-import { along, fill, ringAt, sheet, skin, tube as shellTube } from './vessel.mjs';
+import { Mesh, bare, box, clamp01, groundShade, hex, mix3, quadN, scale3, triN } from './geom.mjs';
+import { along, fan, fill, plan, ringAt, sheet, skin, tube as shellTube } from './vessel.mjs';
+import { drawnIn, rounded, softPrism } from './soft.mjs';
 import { apart, layerStep } from './coplanar.mjs';
 
 /** How far a layer stands off what is under it at the middle and the far level (m; kit/coplanar.mjs), but no more than a small thing bears. */
@@ -40,7 +41,7 @@ export function paint(seed, c, { rust = 0, rusty = [0.13, 0.045, 0.02], reach = 
 }
 
 /** A body cut from a flat outline: `pts` [[u, y], …] round it, from `a` to `b` along the axis `ax` (0: x, u is z; 2: z, u is x). Convex. */
-function cut(m, pts, ax, a, b, colour, { ends = true, skip = [] } = {}) {
+export function cut(m, pts, ax, a, b, colour, { ends = true, skip = [] } = {}) {
   const P = (u, y, w) => (ax === 0 ? [w, y, u] : [u, y, w]);
   const mu = pts.reduce((s, p) => s + p[0], 0) / pts.length;
   const my = pts.reduce((s, p) => s + p[1], 0) / pts.length;
@@ -55,7 +56,7 @@ function cut(m, pts, ax, a, b, colour, { ends = true, skip = [] } = {}) {
 }
 
 /** A slab on a plan with its corners cut off: half widths x and z, the cut `c`, from y0 to y1; `lean`: how much wider it is at the top. */
-function block(m, x, z, c, y0, y1, colour, { lean = 0, top = true, topColour = colour } = {}) {
+export function block(m, x, z, c, y0, y1, colour, { lean = 0, top = true, topColour = colour } = {}) {
   const plan = (k) => [[x + k, z - c], [x - c, z + k], [c - x, z + k], [-x - k, z - c], [-x - k, c - z], [c - x, -z - k], [x - c, -z - k], [x + k, c - z]];
   const ring = (k, y) => plan(k).map(([u, w]) => [u, y, w]).reverse();
   const [A, B] = [ring(0, y0), ring(lean, y1)];
@@ -67,7 +68,7 @@ function block(m, x, z, c, y0, y1, colour, { lean = 0, top = true, topColour = c
 }
 
 /** A round body standing up at (cx, cz): rows [[r, y], …]. */
-function drum(m, rows, seg, cx, cz, colour, { cap = true, phase = 0 } = {}) {
+export function drum(m, rows, seg, cx, cz, colour, { cap = true, phase = 0 } = {}) {
   const rings = rows.map(([r, y]) => ringAt(r, y, seg, phase).map((p) => [p[0] + cx, p[1], p[2] + cz]));
   skin(m, rings, colour, { wrap: true, hard: rows.map((_, i) => i) });
   if (cap) sheet(m, rings[rings.length - 1], [0, 1, 0], (p) => colour(p, [0, 1, 0], rows.length));
@@ -153,44 +154,99 @@ export const oldBookcaseMesh = piece((m, seed, [w, h, d], g, look, level) => {
 
 // ---------------------------------------------------------------- fusion generator
 
-/** A fusion generator: a stepped plinth, a finned core between two leaning frames, a coil housing on either side with a lit window. */
+/**
+ * A fusion generator: a plinth with louvres on a toe, a core between two leaning frames with rounded heads, a housing on either side with a lit window. `g.core`: 'fins' (rolled plates
+ * across the core, a duct along its top), 'coils' (round windings, a cowl over them) or 'grille' (narrow bars under a flat cap).
+ */
 export const generatorMesh = piece((m, seed, [w, h, d], g, look, level) => {
+  const near = level === 0;
   const pale = paint(seed, hex(look.paint), { rust: look.rust ?? 0 });
   const frame = paint(seed + 1, hex(look.trim), { rust: look.rust ?? 0 });
   const dark = paint(seed + 2, hex(look.dark));
   const lit = hex(look.light);
   const [X, Z] = [w / 2, d / 2];
-  block(m, X, Z, 0.14, 0, 0.6, pale);
-  block(m, X - 0.13, Z - 0.13, 0.12, 0.6, 0.7, dark);
   const wedge = (z0, z1, y0, y1) => [[-z0, y0], [z0, y0], [z1, y1], [-z1, y1]];
-  // The core, and the two frames over it.
-  cut(m, wedge(1.12, 0.6, 0.7, 1.62), 0, -0.36, 0.36, pale, { ends: false, skip: [0] });
+  if (near) {
+    const ring = (y, i, r) => plan(y, X - i, i - Z, Z - i, r, 3);
+    skin(m, [ring(0, 0.05, 0.12), ring(0.09, 0.05, 0.12), ring(0.12, 0, 0.16), ring(0.53, 0, 0.16), ring(0.585, 0.02, 0.15), ring(0.6, 0.06, 0.12)], (p, q, b) => (b === 0 ? dark(p, q) : pale(p, q)), { wrap: true, hard: [1, 2] });
+    const deck = (y, i) => plan(y, X - 0.13 - i, i + 0.13 - Z, Z - 0.13 - i, 0.13, 3);
+    sheet(m, ring(0.6, 0.06, 0.12), [0, 1, 0], pale);
+    skin(m, [deck(0.598, 0), deck(0.68, 0), deck(0.7, 0.03)], dark, { wrap: true, hard: [1] });
+    sheet(m, deck(0.7, 0.03), [0, 1, 0], dark);
+  } else { block(m, X, Z, 0.14, 0, 0.6, pale); block(m, X - 0.13, Z - 0.13, 0.12, 0.6, 0.7, dark); }
+  // The core, and the two frames over it, a sunk field and bolts down each of their slopes.
+  cut(m, wedge(1.12, 0.6, 0.7, 1.62), 0, -0.36, 0.36, near ? (g.core === 'fins' ? pale : dark) : pale, { ends: false, skip: [0] });
+  const [lean, head] = [rounded(wedge(1.294, 0.66, 0.7, h), [0, 0, 0.2, 0.2], near ? 3 : 1), rounded(wedge(0.75, 0.5, 0.7, 1.3), [0, 0, 0.12, 0.12], near ? 3 : 1)];
   for (const s of [-1, 1]) {
     const [a, b] = s > 0 ? [0.35, 0.7] : [-0.7, -0.35];
-    cut(m, wedge(1.294, 0.66, 0.7, h), 0, a, b, frame, { skip: [0] });
     const [c, e] = s > 0 ? [0.7, 0.922] : [-0.922, -0.7];
-    cut(m, wedge(0.75, 0.5, 0.7, 1.3), 0, c, e, pale, { skip: [0] });
+    if (!near) {
+      cut(m, level === 2 ? wedge(1.294, 0.66, 0.7, h) : lean, 0, a, b, frame, { skip: [0] });
+      cut(m, wedge(0.75, 0.5, 0.7, 1.3), 0, c, e, pale, { skip: [0] });
+    } else {
+      softPrism(m, 0, lean, a, b, 0.03, frame, { skip: [0] });
+      softPrism(m, 0, head, c, e, 0.028, pale, { skip: [0], ends: [s < 0, s > 0] });
+      for (const q of [-1, 1]) {
+        const L = Math.hypot(0.634, h - 0.7);
+        const F = (x, t, k) => [x, 0.7 + (t * (h - 0.7) - 0) / L + (k * 0.634) / L, q * (1.294 - (t * 0.634) / L + (k * (h - 0.7)) / L)];
+        const out = [0, 0.5, q];
+        const [x0, x1] = [a + 0.085, b - 0.085];
+        quadN(m, F(x0, 0.16, 0.003), F(x1, 0.16, 0.003), F(x1, 0.86, 0.003), F(x0, 0.86, 0.003), out, (p, n) => scale3(frame(p, n), 0.72));
+        for (const t of [0.08, 0.95]) drumOn(m, F((a + b) / 2, t, 0), out, 0.024, 0.014, 5, dark);
+      }
+    }
     if (level < 2) {
-      const x = s * 0.93;
-      quadN(m, [x, 0.86, -0.36], [x, 0.86, 0.36], [x, 1.1, 0.3], [x, 1.1, -0.3], [s, 0, 0], lit);
+      const x = s * 0.922;
+      if (near) {
+        // The window: a dark frame proud of the housing, the light behind it.
+        const [P, Q] = [rounded([[-0.4, 0.82], [0.4, 0.82], [0.33, 1.13], [-0.33, 1.13]], [0.06, 0.06, 0.06, 0.06], 2), drawnIn(rounded([[-0.4, 0.82], [0.4, 0.82], [0.33, 1.13], [-0.33, 1.13]], [0.06, 0.06, 0.06, 0.06], 2), 0.035)];
+        P.forEach((p, i) => { const j = (i + 1) % P.length; quadN(m, [x, p[1], p[0]], [x, P[j][1], P[j][0]], [x + s * 0.0095, Q[j][1], Q[j][0]], [x + s * 0.0095, Q[i][1], Q[i][0]], [s, 0, 0], dark); });
+        sheet(m, Q.map(([z, y]) => [x + s * 0.004, y, z]), [s, 0, 0], (p) => scale3(lit, 0.72 + 0.4 * clamp01((p[1] - 0.8) / 0.3)));
+      } else quadN(m, [s * 0.93, 0.86, -0.36], [s * 0.93, 0.86, 0.36], [s * 0.93, 1.1, 0.3], [s * 0.93, 1.1, -0.3], [s, 0, 0], lit);
       const vx = s * (X + 0.004);
-      for (const z of level === 0 ? [-0.9, -0.45, 0, 0.45, 0.9] : [0]) {
-        const q = level === 0 ? 0.16 : 1.1;
-        quadN(m, [vx, 0.16, z - q], [vx, 0.16, z + q], [vx, 0.42, z + q], [vx, 0.42, z - q], [s, 0, 0], hex(look.dark));
+      for (const z of near ? [-0.9, -0.45, 0, 0.45, 0.9] : [0]) {
+        const q = near ? 0.17 : 1.1;
+        quadN(m, [near ? s * (X + 0.0015) : vx, 0.18, z - q], [near ? s * (X + 0.0015) : vx, 0.18, z + q], [near ? s * (X + 0.0015) : vx, 0.46, z + q], [near ? s * (X + 0.0015) : vx, 0.46, z - q], [s, 0, 0], hex(look.dark));
+        // Louvres: slats that lean out at their foot.
+        if (near) for (let i = 0; i < 4; i++) { const y = 0.2 + i * 0.065; quadN(m, [s * (X + 0.0125), y, z - q + 0.015], [s * (X + 0.0125), y, z + q - 0.015], [s * (X + 0.003), y + 0.05, z + q - 0.015], [s * (X + 0.003), y + 0.05, z - q + 0.015], [s, 0.3, 0], (p, n) => scale3(pale(p, n), 0.9)); }
       }
     }
   }
-  if (level === 0) {
-    // Fins over the core's slopes, a pipe along its top, bolts of the plinth.
-    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) {
-      const k = (i + 0.5) / 6;
-      const [z, y] = [s * (1.12 - 0.52 * k), 0.7 + 0.92 * k];
-      box(m, [-0.33, y - 0.03, s > 0 ? z - 0.06 : z - 0.1], [0.33, y + 0.03, s > 0 ? z + 0.1 : z + 0.06], dark);
+  if (!near) return;
+  const on = (k, out = 0) => [1.12 - 0.52 * k + out * 0.871, 0.7 + 0.92 * k + out * 0.492];
+  if (g.core === 'coils') {
+    // Windings across the slopes, and a cowl along the top.
+    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const [z, y] = on((i + 0.6) / 7.6, 0.012); tube(m, [[-0.352, y, s * z], [0.352, y, s * z]], 0.056, 6, frame); }
+    const cowl = Array.from({ length: 7 }, (_, i) => { const a = (i / 6) * Math.PI; return [Math.cos(a) * 0.6, 1.6 + Math.sin(a) * 0.15]; });
+    softPrism(m, 0, cowl, -0.3, 0.3, 0.02, pale, { skip: [6] });
+  } else if (g.core === 'grille') {
+    for (const s of [-1, 1]) { for (let i = 0; i < 9; i++) { const [z, y] = on((i + 0.6) / 9.4, 0.03); box(m, [-0.352, y - 0.02, s > 0 ? z - 0.09 : -z - 0.015], [0.352, y + 0.02, s > 0 ? z + 0.015 : 0.09 - z], pale, ['px', 'nx', s > 0 ? 'nz' : 'pz']); } tube(m, [[0, ...yz(on(0.02, 0.05), s)], [0, ...yz(on(0.98, 0.05), s)]], 0.022, 5, frame); }
+    softPrism(m, 0, rounded([[-0.66, 1.6], [0.66, 1.6], [0.58, 1.74], [-0.58, 1.74]], [0, 0, 0.06, 0.06], 2), -0.33, 0.33, 0.02, dark, { skip: [0] });
+  } else {
+    // Plates across the slopes, thin at their edge, and a duct along the top in three collars.
+    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) {
+      const [z, y] = on((i + 0.5) / 7);
+      const [z0, z1, z2] = [z - 0.1, z + 0.075, z + 0.1].map((v) => v * s);
+      const row = [[z0, y + 0.034], [z1, y + 0.028], [z2, y + 0.006], [z1, y - 0.016], [z0, y - 0.022]];
+      for (let k = 0; k < 4; k++) quadN(m, [-0.352, row[k][1], row[k][0]], [0.352, row[k][1], row[k][0]], [0.352, row[k + 1][1], row[k + 1][0]], [-0.352, row[k + 1][1], row[k + 1][0]], [[0, 1, 0], [0, 1, s], [0, -1, s], [0, -1, 0]][k], (p, n) => scale3(dark(p, n), k === 1 ? 1.5 : 1.15));
     }
-    tube(m, [[0, 1.66, -0.6], [0, 1.66, 0.6]], 0.1, 8, frame, { caps: true });
-    for (const s of [-1, 1]) for (const q of [-1, 1]) drum(m, [[0.05, 0.7], [0.05, 0.74]], 6, s * (X - 0.27), q * (Z - 0.27), frame);
+    tube(m, [[0, 1.66, -0.62], [0, 1.66, 0.62]], 0.1, 8, frame, { caps: true });
+    for (const z of [-0.45, 0.45]) tube(m, [[0, 1.66, z - 0.03], [0, 1.66, z + 0.03]], 0.116, 8, dark, { caps: true });
   }
+  for (const s of [-1, 1]) for (const q of [-1, 1]) drum(m, [[0.055, 0.7], [0.052, 0.722], [0.034, 0.724], [0.03, 0.75]], 6, s * (X - 0.27), q * (Z - 0.27), frame);
 });
+/** The height and the depth of a point [z, y] on the side `s`. */
+const yz = ([z, y], s) => [y, s * z];
+/** A bolt's head on a slope: at `o`, looking along `n`, radius `r`, `k` high. */
+function drumOn(m, o, n, r, k, seg, colour) {
+  const l = Math.hypot(...n);
+  const N = n.map((v) => v / l);
+  const V = [0, N[2], -N[1]]; // (Every slope here runs across x.)
+  const at = (q, t) => Array.from({ length: seg }, (_, i) => { const a = (i / seg) * Math.PI * 2; return [0, 1, 2].map((j) => o[j] + N[j] * t + ((j === 0 ? Math.cos(a) : 0) + V[j] * Math.sin(a)) * q); });
+  const [A, B] = [at(r, 0), at(r * 0.8, k)];
+  for (let i = 0; i < seg; i++) { const j = (i + 1) % seg; quadN(m, A[i], A[j], B[j], B[i], [0, 1, 2].map((c) => (A[i][c] + A[j][c]) / 2 - o[c]), colour); }
+  sheet(m, B, N, colour);
+}
 
 // ---------------------------------------------------------------- skips
 
@@ -282,29 +338,66 @@ export const townSkipMesh = piece((m, seed, [w, h, d], g, look, level) => {
 
 // ---------------------------------------------------------------- canister rack
 
-/** Four canisters on a low trolley between two bent rails. */
+/**
+ * Four canisters on a low trolley between two bent rails. `g.head`: 'valve' (a hand wheel on a neck), 'cap' (a screwed cap) or 'guard' (a collar with two openings round the valve);
+ * `g.belt`: a strap round every pair.
+ */
 export const canisterRackMesh = piece((m, seed, [w, h, d], g, look, level) => {
+  const near = level === 0;
   const pale = paint(seed, hex(look.paint));
   const rail = paint(seed + 1, hex(look.trim));
   const dark = paint(seed + 2, hex(look.dark));
   const [X, Z] = [w / 2, d / 2];
-  box(m, [-X, 0.14, -Z], [X, 0.4, Z], pale, []);
-  for (const s of [-1, 1]) box(m, [s > 0 ? 0.55 : -0.85, 0, 0.1 - Z], [s > 0 ? 0.85 : -0.55, 0.14, Z - 0.1], dark, ['py', 'ny']);
-  const seg = [12, 6, 5][level];
-  for (const x of [-0.44, 0.44]) for (const z of [-0.33, 0.33]) {
-    const r = 0.27;
-    const rows = level === 0 ? [[r - 0.04, 0.4], [r, 0.44], [r, 0.58], [r - 0.02, 0.6], [r - 0.02, 0.92], [r, 0.94], [r, 1.08], [r - 0.07, 1.16], [0.1, 1.16], [0.1, h]] : level === 1 ? [[r, 0.4], [r, 0.59], [r, 0.94], [r - 0.08, h]] : [[r, 0.4], [r, 1.05], [r - 0.08, h]];
-    drum(m, rows, seg, x, z, (p, q, band = 0) => (level === 2 ? mix3(rail(p, q), pale(p, q), p[1] > 0.6 && p[1] < 1 ? 1 : 0.35) : (level === 1 ? band !== 1 : p[1] < 0.595 || p[1] > 0.93) ? rail(p, q) : pale(p, q)));
+  if (near) {
+    // A pressed deck: its edge rolled over, its floor sunk, two skids whose ends slope up.
+    const ring = (y, i, r = 0.07) => plan(y, X - i, i - Z, Z - i, r, 3);
+    skin(m, [ring(0.14, 0.03), ring(0.17, 0), ring(0.375, 0), ring(0.4, 0.022), ring(0.4, 0.05), ring(0.378, 0.062)], pale, { wrap: true, hard: [1, 4] });
+    sheet(m, ring(0.378, 0.062), [0, 1, 0], (p, n) => scale3(pale(p, n), 0.8));
+    sheet(m, ring(0.14, 0.03), [0, -1, 0], (p, n) => scale3(pale(p, n), 0.45));
+    for (const s of [-1, 1]) softPrism(m, 0, [[0.16 - Z, 0], [Z - 0.16, 0], [Z - 0.08, 0.07], [Z - 0.08, 0.15], [0.08 - Z, 0.15], [0.08 - Z, 0.07]], s > 0 ? 0.55 : -0.85, s > 0 ? 0.85 : -0.55, 0.012, dark, { skip: [0, 3] });
+  } else {
+    box(m, [-X, 0.14, -Z], [X, 0.4, Z], pale, []);
+    for (const s of [-1, 1]) box(m, [s > 0 ? 0.55 : -0.85, 0, 0.1 - Z], [s > 0 ? 0.85 : -0.55, 0.14, Z - 0.1], dark, ['py', 'ny']);
   }
-  // The rails.
-  const t = 0.075;
+  const seg = [12, 6, 5][level];
+  const r = 0.318;
+  // [radius, height, a crease there]; a band of colour at the foot and round the shoulder.
+  const rows = near ? [[r, 0.375], [r, 0.55, 1], [r - 0.012, 0.565, 1], [r - 0.012, 0.86, 1], [r, 0.875, 1], [r, 1.03], [r - 0.035, 1.085], [0.12, 1.125, 1]] : level === 1 ? [[r, 0.4], [r, 0.59], [r, 1.03], [r - 0.1, h]] : [[r, 0.4], [r, 1.08], [r - 0.1, h]];
+  for (const x of [-0.43, 0.43]) for (const z of [-0.372, 0.372]) {
+    if (!near) { drum(m, rows, seg, x, z, (p, q, band = 0) => (level === 2 ? mix3(rail(p, q), pale(p, q), p[1] > 0.6 && p[1] < 1 ? 1 : 0.35) : band !== 1 ? rail(p, q) : pale(p, q))); continue; }
+    const put = (R, n, colour, hard, top = true) => { const P = R.map(([q, y]) => ringAt(q, y, n, 0).map((p) => [p[0] + x, p[1], p[2] + z])); skin(m, P, colour, { wrap: true, hard }); if (top) sheet(m, P[P.length - 1], [0, 1, 0], (p) => colour(p, [0, 1, 0], 9)); };
+    put(rows, seg, (p, q, b) => (b === 1 || b === 2 ? pale(p, q) : rail(p, q)), rows.flatMap((q, i) => (q[2] ? [i] : [])));
+    if (g.head === 'cap') put([[0.1, 1.09], [0.1, 1.17], [0.082, h]], 8, dark, [0, 1, 2]);
+    else {
+      put([[0.045, 1.1], [0.045, 1.14], [0.028, 1.145], [0.028, 1.19]], 6, dark, [0, 1, 2]);
+      if (g.head === 'guard') {
+        // A collar in two halves, open to the front and the back.
+        for (const s of [-1, 1]) {
+          const arc = (q, y) => Array.from({ length: 5 }, (_, i) => { const a = -1.05 + (i / 4) * 2.1; return [x + s * Math.cos(a) * q, y, z + Math.sin(a) * q]; });
+          const [A, B, C, D] = [arc(0.13, 1.08), arc(0.13, h), arc(0.112, h), arc(0.112, 1.08)];
+          for (let i = 0; i < 4; i++) { const n = [(A[i][0] + A[i + 1][0]) / 2 - x, 0, (A[i][2] + A[i + 1][2]) / 2 - z]; quadN(m, A[i], A[i + 1], B[i + 1], B[i], n, rail); quadN(m, B[i], B[i + 1], C[i + 1], C[i], [0, 1, 0], rail); quadN(m, C[i], C[i + 1], D[i + 1], D[i], [-n[0], 0, -n[2]], (p, q) => scale3(rail(p, q), 0.6)); }
+          for (const e of [0, 4]) quadN(m, A[e], B[e], C[e], D[e], [0, 0, e ? 1 : -1], rail);
+        }
+      } else {
+        // A hand wheel.
+        put([[0.074, 1.172], [0.086, 1.182], [0.074, 1.195], [0.03, h]], 8, rail, [0, 2], true);
+      }
+    }
+  }
+  // The rails, each on two flanged feet, with a flat stay between.
+  const t = 0.07;
   for (const s of [-1, 1]) {
-    const z = s * (Z - t);
+    const z = s * (Z - 0.075);
     const y = 0.988 - t;
-    const bend = level === 0 ? [[-X + t, 0.4, z], [-X + t, y - 0.2, z], [-X + t + 0.06, y - 0.06, z], [-X + t + 0.2, y, z]] : [[-X + t, 0.4, z], [-X + t, y - 0.12, z], [-X + t + 0.12, y, z]];
+    const bend = near ? [[-X + t, 0.39, z], [-X + t, y - 0.19, z], [-X + t + 0.045, y - 0.065, z], [-X + t + 0.17, y, z]] : [[-X + t, 0.4, z], [-X + t, y - 0.12, z], [-X + t + 0.12, y, z]];
     const path = [...bend, ...bend.map(([a, b, c]) => [-a, b, c]).reverse()];
-    tube(m, path, t, level === 0 ? 8 : 4, rail, { phase: Math.PI / 4 });
-    if (level < 2) box(m, [-X + t, 0.6, z - 0.025], [X - t, 0.68, z + 0.025], pale, ['px', 'nx']);
+    tube(m, path, t, near ? 7 : level === 1 ? 3 : 4, rail, { phase: level === 1 ? Math.PI / 6 : Math.PI / 4 });
+    if (level < 2) box(m, [-X + t, 0.6, z - 0.025], [X - t, 0.68, z + 0.025], pale, near ? ['px', 'nx'] : ['px', 'nx', 'ny', 'py']);
+    if (near && g.belt) {
+      // A strap round both canisters of this side, drawn to the stay.
+      const R = r + 0.006;
+      for (const x of [-0.43, 0.43]) { const P = [0.72, 0.775].map((q) => ringAt(R, q, seg, 0).map((p) => [p[0] + x, p[1], p[2] + s * 0.372])); skin(m, P, dark, { wrap: true }); }
+    }
   }
 });
 
@@ -459,63 +552,88 @@ export const pumpkinMesh = piece((m, seed, [w, h, d], g, look, level) => {
 
 // ---------------------------------------------------------------- round shield
 
-/** A round shield of boards for a wall, its front to +z: an iron rim with rivets, a boss, iron straps. */
-export const roundShieldMesh = piece((m, seed, [w, h, d], g, look, level) => {
+/**
+ * A round shield for a wall, its front to +z: boards jointed side by side and a little domed, a rim, a boss on a flange with rivets, its iron bare of the wood's grain. `g.rim`: 'iron'
+ * (a rolled band with clips) or 'hide' (a raw hide edge, stitched); `g.bars`: 'cross' (four straps that widen towards the boss), 'two' (bars across the boards) or 'none'.
+ */
+export const roundShieldMesh = piece((m, seed, [w, , d], g, look, level) => {
   const R = w / 2;
+  const near = level === 0;
   const n = noise3(seed);
   const wood = hex(look.wood);
   const field = hex(look.field);
-  const iron = (k = 1) => (p) => scale3(hex(look.iron), k * (1 + 0.16 * n(p[0] * 8, p[1] * 8, p[2] * 8)));
-  const seg = [28, 12, 8][level];
-  const ring = (r, z) => Array.from({ length: seg }, (_, i) => { const a = (i / seg) * Math.PI * 2; return [Math.cos(a) * r, R + Math.sin(a) * r, z]; });
+  const metal = hex(look.iron);
+  const iron = (k = 1) => (p) => scale3(metal, k * (1 + 0.14 * n(p[0] * 8, p[1] * 8, p[2] * 8)));
+  const hide = hex(look.hide ?? '#8a7355');
+  const seg = [24, 12, 8][level];
+  const ring = (r, z, k = seg) => Array.from({ length: k }, (_, i) => { const a = (i / k) * Math.PI * 2; return [Math.cos(a) * r, R + Math.sin(a) * r, z]; });
   const zb = -d / 2;
-  const band = (A, B, want, c) => { for (let i = 0; i < seg; i++) { const j = (i + 1) % seg; const mid = [A[i][0] + A[j][0], A[i][1] + A[j][1] - 2 * R, 0]; quadN(m, A[i], A[j], B[j], B[i], want(mid), c); } };
-  const out = (p) => [p[0], p[1], 0];
-  const inn = (p) => [-p[0], -p[1], 0.01];
-  const fwd = () => [0, 0, 1];
-  // Boards, front and back: strips across.
-  const boards = [8, 1, 1][level];
-  const rin = R * 0.88;
-  for (const [z, s] of [[zb + 0.075, 1], [zb + 0.012, -1]]) for (let i = 0; i < boards; i++) {
-    const [y0, y1] = [-rin + (2 * rin * i) / boards, -rin + (2 * rin * (i + 1)) / boards];
-    const tone = 0.85 + 0.3 * clamp01(0.5 + n(i * 3.3, 1, 4));
-    const c = s > 0 ? field : wood;
-    if (level > 0) { sheet(m, ring(rin, z), [0, 0, s], c); break; }
-    const X = (y) => Math.sqrt(Math.max(0, rin * rin - y * y));
-    const pts = [];
-    const cutN = 3;
-    for (let k = 0; k <= cutN; k++) { const y = y0 + ((y1 - y0) * k) / cutN; pts.push([X(y), R + y, z]); }
-    for (let k = cutN; k >= 0; k--) { const y = y0 + ((y1 - y0) * k) / cutN; pts.push([-X(y), R + y, z]); }
-    along(m, [1, 0, 0], () => sheet(m, pts.filter((p, k) => k === 0 || Math.hypot(p[0] - pts[k - 1][0], p[1] - pts[k - 1][1]) > 1e-6), [0, 0, s], (p) => scale3(c, tone * (1 + 0.12 * n(p[0] * 3, p[1] * 20, 1)))));
-  }
-  // The rim.
-  const zr = zb + 0.12;
-  band(ring(R, zb), ring(R, zr - 0.02), out, iron(0.9));
-  band(ring(R, zr - 0.02), ring(R * 0.96, zr), (p) => [p[0], p[1], 1], iron(1.1));
-  band(ring(R * 0.96, zr), ring(R * 0.84, zr), fwd, iron(1));
-  band(ring(R * 0.84, zr), ring(R * 0.84, zb + 0.07), inn, iron(0.7));
-  band(ring(R, zb), ring(R * 0.85, zb), () => [0, 0, -1], iron(0.7));
-  if (level === 0) band(ring(R * 0.85, zb), ring(R * 0.85, zb + 0.013), inn, iron(0.6));
-  // The boss.
-  const bs = [12, 6, 5][level];
-  const b = level === 0 ? [[0.17, zb + 0.07], [0.165, zb + 0.095], [0.12, zb + 0.1], [0.105, zb + 0.16], [0.065, zb + 0.205], [0.012, d / 2]] : [[0.165, zb + 0.07], [0.12, zb + 0.1], [0.08, zb + 0.19], [0.012, d / 2]];
-  for (let k = 0; k + 1 < b.length; k++) for (let i = 0; i < bs; i++) {
-    const p = (q, e) => { const a = ((i + e) / bs) * Math.PI * 2; return [Math.cos(a) * b[q][0], R + Math.sin(a) * b[q][0], b[q][1]]; };
-    const [A, B, C, D] = [p(k, 0), p(k, 1), p(k + 1, 1), p(k + 1, 0)];
-    quadN(m, A, B, C, D, [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2 - R, 0.12], iron(1.05 + 0.1 * k));
-  }
-  if (level === 0) {
-    for (let i = 0; i < 12; i++) {
-      const a = ((i + 0.5) / 12) * Math.PI * 2;
-      const [x, y] = [Math.cos(a) * R * 0.9, R + Math.sin(a) * R * 0.9];
-      const q = Array.from({ length: 4 }, (_, k) => [x + Math.cos((k * Math.PI) / 2) * 0.017, y + Math.sin((k * Math.PI) / 2) * 0.017, zr + 0.002]);
-      for (let k = 0; k < 4; k++) triN(m, q[k], q[(k + 1) % 4], [x, y, zr + 0.014], [q[k][0] + q[(k + 1) % 4][0] - 2 * x, q[k][1] + q[(k + 1) % 4][1] - 2 * y, 0.02], iron(1.4));
+  // The boards: each with its edges eased, higher towards the middle.
+  const rin = R * 0.9;
+  const dome = (y) => zb + 0.062 + 0.02 * Math.sqrt(Math.max(0, 1 - (y / R) ** 2));
+  if (!near) sheet(m, ring(R * 0.88, zb + 0.075), [0, 0, 1], field);
+  else {
+    const boards = 7;
+    const e = 0.006;
+    for (let i = 0; i < boards; i++) {
+      const [x0, x1] = [-rin + (2 * rin * i) / boards, -rin + (2 * rin * (i + 1)) / boards];
+      const tone = 0.86 + 0.26 * clamp01(0.5 + n(i * 3.3, 1, 4));
+      const Y = (x) => Math.sqrt(Math.max(0, rin * rin - x * x));
+      const c = (p) => scale3(field, tone * (1 + 0.14 * n(p[0] * 24, p[1] * 3, 1)));
+      const z = dome((x0 + x1) / 2);
+      along(m, [0, 1, 0], () => {
+        const xs = [x0 + e, (x0 + x1) / 2, x1 - e];
+        sheet(m, [...xs.map((x) => [x, R - Y(x), z]), ...[...xs].reverse().map((x) => [x, R + Y(x), z])], [0, 0, 1], c);
+        for (const [a, b, s] of [[x0, x0 + e, -1], [x1, x1 - e, 1]]) if (Math.abs(a) < rin - 0.001) quadN(m, [a, R - Y(b), zb + 0.054], [a, R + Y(b), zb + 0.054], [b, R + Y(b), z], [b, R - Y(b), z], [s, 0, 1], (p) => scale3(field, tone * 0.5));
+      });
     }
   }
-  // Two straps across the boards.
-  if (level < 2) for (const [ux, uy] of [[1, 0], [0, 1]]) for (const s of [-1, 1]) {
-    const [r0, r1, t, z] = [0.15, R * 0.86, 0.022, zb + 0.087];
-    const q = (r, o) => [s * ux * r + uy * o, R + s * uy * r + ux * o, z];
-    quadN(m, q(r0, -t), q(r1, -t), q(r1, t), q(r0, t), [0, 0, 1], iron(0.95));
-  }
+  along(m, [0, 1, 0], () => sheet(m, ring(R * 0.88, zb + 0.012, near ? 16 : seg), [0, 0, -1], wood));
+  // The rim: a band rolled over the boards' edge.
+  const zr = zb + 0.105;
+  const isHide = g.rim === 'hide';
+  const rows = near ? [[0.9, zb], [1, zb + 0.004], [1, zr - 0.03], [0.985, zr - 0.01], [0.955, zr], [isHide ? 0.9 : 0.885, zr - 0.004], [isHide ? 0.875 : 0.875, zr - 0.05]] : [[0.88, zb], [1, zb], [1, zr], [0.88, zr], [0.86, zb + 0.07]];
+  const edge = () => skin(m, rows.map(([r, z]) => ring(r * R, z).reverse()), (p, q, b) => scale3(isHide ? hide : metal, (b === 0 ? 0.6 : b === rows.length - 2 ? 0.7 : 1) * (1 + 0.14 * n(p[0] * 9, p[1] * 9, p[2] * 9))), { wrap: true, hard: near ? [1] : [1, 2, 3] });
+  bare(m, () => {
+    edge();
+    // The boss on its flange.
+    const bs = [14, 6, 5][level];
+    const top = d / 2;
+    const b = near ? [[0.172, zb + 0.07], [0.172, zb + 0.094], [0.166, zb + 0.098], [0.112, zb + 0.1], [0.106, zb + 0.112], [0.1, zb + 0.145], [0.076, zb + 0.183], [0.036, zb + 0.206], [0.014, zb + 0.212], [0.012, top - 0.002]] : [[0.165, zb + 0.07], [0.12, zb + 0.1], [0.08, zb + 0.19]];
+    skin(m, b.map(([r, z]) => ring(r, z, bs).reverse()), (p, q, k) => iron(near ? (k < 3 ? 0.95 : 1.12) : 1.1)(p), { wrap: true, hard: near ? [1, 3, 8] : [1] });
+    fan(m, ring(b[b.length - 1][0], b[b.length - 1][1], bs), [0, 0, 1], iron(1.2), [0, R, top]);
+    const stud = (r, a, z, s = 0.0125, c = iron(1.35)) => { const [x, y] = [Math.cos(a) * r, R + Math.sin(a) * r]; const q = Array.from({ length: 5 }, (_, k) => [x + Math.cos(k * 1.2566) * s, y + Math.sin(k * 1.2566) * s, z]); for (let k = 0; k < 5; k++) { const j = (k + 1) % 5; triN(m, q[k], q[j], [x, y, z + s * 0.8], [(q[k][0] + q[j][0]) / 2 - x, (q[k][1] + q[j][1]) / 2 - y, 0.01], c); } };
+    if (near) for (let i = 0; i < 6; i++) stud(0.14, (i / 6) * Math.PI * 2 + 0.26, zb + 0.0985);
+    // Straps.
+    const strap = (a, r0, r1, t0, t1, z) => {
+      const [c, s] = [Math.cos(a), Math.sin(a)];
+      const q = (r, o, k) => [c * r - s * o, R + s * r + c * o, k];
+      quadN(m, q(r0, -t0, z), q(r1, -t1, z), q(r1, t1, z), q(r0, t0, z), [0, 0, 1], iron(0.98));
+      if (near) for (const o of [-1, 1]) quadN(m, q(r0, o * t0, z), q(r1, o * t1, z), q(r1, o * (t1 + 0.004), z - 0.022), q(r0, o * (t0 + 0.004), z - 0.022), [-s * o, c * o, 0.2], iron(0.8));
+    };
+    if (g.bars === 'two') {
+      // Two flat bars across the boards, bent over them.
+      if (level < 2) for (const s of [-1, 1]) {
+        const y = R + s * 0.22;
+        const x = Math.sqrt((R * 0.88) ** 2 - 0.22 ** 2);
+        const [z, t] = [zb + 0.09, 0.024];
+        quadN(m, [-x, y - t, z], [x, y - t, z], [x, y + t, z], [-x, y + t, z], [0, 0, 1], iron(0.98));
+        if (near) { for (const o of [-1, 1]) quadN(m, [-x, y + o * t, z], [x, y + o * t, z], [x, y + o * (t + 0.004), z - 0.026], [-x, y + o * (t + 0.004), z - 0.026], [0, o, 0.2], iron(0.8)); for (const u of [-0.22, 0, 0.22]) stud(Math.hypot(u, 0.22), Math.atan2(s * 0.22, u), z); }
+      }
+    } else if (g.bars !== 'none' && level < 2) for (let k = 0; k < 4; k++) { const a = (k * Math.PI) / 2; strap(a, 0.15, R * 0.9, near ? 0.034 : 0.022, near ? 0.018 : 0.022, zb + 0.09); if (near) stud(R * 0.68, a, zb + 0.09); }
+    if (near && !isHide) for (let i = 0; i < 12; i++) {
+      // A clip over the band between the straps, a rivet in it.
+      const a = ((i + 0.5) / 12) * Math.PI * 2;
+      if (i % 3 !== 1) stud(R * 0.92, a, zr - 0.001);
+      else { const [c, s] = [Math.cos(a), Math.sin(a)]; const q = (r, o, z) => [c * r - s * o, R + s * r + c * o, z]; quadN(m, q(R * 0.8, -0.022, zb + 0.09), q(R * 0.975, -0.028, zr + 0.004), q(R * 0.975, 0.028, zr + 0.004), q(R * 0.8, 0.022, zb + 0.09), [c * -0.1, s * -0.1, 1], iron(1.12)); for (const o of [-1, 1]) quadN(m, q(R * 0.8, o * 0.022, zb + 0.09), q(R * 0.975, o * 0.028, zr + 0.004), q(R * 0.975, o * 0.028, zr - 0.03), q(R * 0.8, o * 0.022, zb + 0.07), [-s * o, c * o, 0], iron(0.8)); stud(R * 0.86, a, zr); }
+    }
+    if (near && isHide) for (let i = 0; i < 20; i++) {
+      // Stitches over the hide's edge.
+      const a = ((i + 0.5) / 20) * Math.PI * 2;
+      const [c, s] = [Math.cos(a), Math.sin(a)];
+      const q = (r, o, z) => [c * r - s * o, R + s * r + c * o, z];
+      quadN(m, q(R * 0.862, -0.006, zr - 0.016), q(R * 0.95, 0.003, zr + 0.003), q(R * 0.95, 0.013, zr + 0.003), q(R * 0.862, 0.004, zr - 0.016), [0, 0, 1], scale3(hide, 0.42));
+    }
+  });
+
 });

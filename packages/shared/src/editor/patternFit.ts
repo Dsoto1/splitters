@@ -77,3 +77,18 @@ export function fitToPatternCommand(doc: MapDocument, id: string): { command: Ed
   const block = fitToPattern(b);
   return block === b ? { error: 'It fits its pattern already' } : { command: { kind: 'updateEntities', before: [b], after: [block] }, block };
 }
+
+/**
+ * What fitting did, in plain words: how far the block's middle moved (by the map's own sides, as MapMaker names them), the
+ * size it has now, and why it moved.
+ */
+export function fitWords(before: Block, after: Block): string {
+  const middle = (b: Block) => [b.position[0], b.position[1] + b.size[1] / 2, b.position[2]] as const;
+  const [a, b] = [middle(before), middle(after)];
+  const ways = ([[0, 'east', 'west'], [2, 'north', 'south'], [1, 'up', 'down']] as const).flatMap(([i, more, less]) => {
+    const cm = Math.round((b[i] - a[i]) * 100);
+    return cm ? [`${Math.abs(cm)} cm ${cm > 0 ? more : less}`] : [];
+  });
+  const moved = ways.length ? `moved ${ways.length > 1 ? `${ways.slice(0, -1).join(', ')} and ${ways.at(-1)}` : ways[0]}, now` : 'now';
+  return `Fitted to its pattern: ${moved} ${after.size.map((v) => Math.round(v * 100) / 100).join(' × ')} m. The pattern is fixed to the map's grid; Undo puts it back`;
+}

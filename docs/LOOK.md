@@ -31,7 +31,7 @@ through either.
   It is worked out from the solid scene and laid over the finished picture as the last step, so it needs telling what
   hides things: a smoke's material is marked `hidesShading` (`game/shadingVeil.ts`, SMOKE-SEE-THROUGH), which takes the
   smoke's cover out of the picture's alpha, and the last step shades by that alpha. Marked today: the smoke grenade's
-  cloud, the toxic cloud, vehicles', wrecks' and flares' smoke. A new smoke or gas that hides a fighter has to be marked
+  cloud, the toxic cloud, vehicles', wrecks' and flares' smoke, and window glass (below, "No frosted leaves"). A new smoke or gas that hides a fighter has to be marked
   too. Fires and blasts are not: unshaded they get brighter (BLAST-DARK). Checked by the `highshading`
   flow (e2e/smokeHides.mjs) and client/test/shadingVeil.test.ts.
 
@@ -63,7 +63,13 @@ tint darkens a little, so "brightness back" (the curves' global exposure, 50 abo
 neutral (the world grade was tuned under them; a cool tint by day turned beige walls grey). With a time of day or the day
 cycle the grade blends between the keys' skies as the light does (`gradeAt`: tints as vectors, so a blend never sweeps
 through other hues; a grey day's sunrise and sunset half the preset's, half its own). Night sight keeps the curves'
-global hue and density, the sky grade never touches them. MapMaker shows it live in the view and says it under the Sky
+global hue and density, the sky grade never touches them. The saturation has two parts on the world
+grade's, the sky's and the player's own (the low-health grey, `GameView.setGradeSaturation`): each writes its part and
+`skyGradeView.ts` shows the sum; nothing else may write `globalSaturation` in a match. The sky's part (the table's
+Saturation) shows in a match only under a day that runs, on Medium and High, and in MapMaker; under a standing sky and
+on Low a match is drawn without it, as it always was. Low health takes the picture no lower than the world grade less
+`LOW_HEALTH.desaturate` (-57), so a night greys to the same as noon; with two or more seats on the screen nobody's health
+greys the picture they share. MapMaker shows it live in the view and says it under the Sky
 choice (Map properties → Backdrop, `ed-bd-grade`). Retunes are data: a sky's row in `SKY_GRADES`.
 
 Pictures: `docs/pictures/look-eye-skies.jpg` (Bunker Cross out of a doorway, clear, sunset, dusk, night and storm; left
@@ -294,7 +300,15 @@ to full detail at a sprint (`prop-fade-walk-fade.png`; with `E2E_FLASH_QUERY=&pe
   behind it in its middle (10 % before) and about 30 % at its rim, as before, so its edge still shows there is glass. It
   mirrors less sky, straight on (3 % instead of 6) and at a slant (half instead of nearly three quarters). What must be
   seen stays: the rim, cracks, wired and bulletproof glass, which turns as white as before the more it is cracked.
-  Three numbers in `glassVisuals.ts` (`GLASS_MIDDLE`, `GLASS_RIM`, `FROST`); no drawing more, no texture more.
+  The numbers are in `glassVisuals.ts` (`GLASS_LOOK`, `GLASS_RIM`, `CRACKED`); no drawing more, no texture more. (These are
+  Low's and Medium's; High's are smaller, for the same look: next item.)
+- **No frosted leaves** (FROSTED-LEAVES, 2026-12-30; docs/verify/2026-12-30-frosted-leaves). On High, trees behind a pane
+  looked snowed on. The ambient occlusion, worked out from the leaves behind the pane, was laid over the sky mirrored in it
+  too, so every gap between leaves was cut into that light; a pane now takes its cover out of the occlusion (`hidesShading`).
+  And High mixes the pane in before the picture is toned, where a little sunlit glass or bright sky hides far more of
+  something dark than the same share does on Low and Medium; there it adds less (`GLASS_LOOK`, `linear`: 1.6 % in its middle,
+  a fifth of a mirror at a slant). The rim, cracks in the glass and fully cracked bulletproof glass are as before; a
+  half-cracked bulletproof pane has a more solid rim on High.
 - **Texture shimmer on phones** (`levelMipBias`, levelMerge.ts). A phone draws at 0.75 px per CSS pixel on a 2.5-3x
   screen, so each drawn pixel is shown 3-4 screen pixels wide; a speckled floor (terrazzo, gravel, carpet) whose
   specks are about a drawn pixel twinkles as you turn, mipmaps or not. The merged level's colour and normal lookups
@@ -328,6 +342,14 @@ about 10 degrees apart too). A corner exactly beside the picture lies 90 degrees
 are the same otherwise: the sky's is looked up by direction, the clouds' runs on evenly across the rings. Seen on software
 renderers only; nobody has looked at an exact diagonal on a real graphics card. Test:
 `packages/client/test/skyShapes.test.ts` (every sky, two blended ones, the clouds, and nothing else goes with the camera).
+
+What stands still has the same fault when a corner of it lies exactly beside the picture. Eyes stand on whole
+millimetres, starts on whole metres looking exactly along an axis, and the far ground's and the walls' corners lie on
+the same lines: in the middle of Maple Court, looking due east, the far ground lay over the whole lower half of the
+picture, and 4 of its 28 starts showed some of it over the map until the player moved (31 December 2026). So the picture
+is drawn from 0.4 mm along x and 0.2 mm along z beside the eye (`EYE_ASIDE`, `GameView.setCamera`), where no such corner
+lies, along an axis or a diagonal; the aim keeps the eye's own place. Test: `packages/client/test/eyeAside.test.ts`. A
+flat piece in a picture of your own camera: move it half a millimetre.
 
 ### Where the map's ground ends
 
@@ -466,7 +488,8 @@ Owner, 2026-11-29 ("play a long match at St. Jasper's and it go through entire d
   before 05:30 (`cricketsAt`, as map/ambience.ts reads a fixed time): the session makes the hour's bed, the old one
   fading out as the new fades in.
 - **Lamps' glass** (CAMPUS-LAMPS, 2026-12-27; `content/lampPanes.ts`). The glass of our own street lamps (`kit.lamp.post`,
-  `post_double`, `lantern_post`) shines from dusk to dawn by the same switch, eased over the same 6 s and steady between;
+  `post_double`, `lantern_post`), of the banner lamp (`kit.lamp.post_banner`) and of the globe on the gate pier
+  (`kit.wall.pier_lamp`) shines from dusk to dawn by the same switch, eased over the same 6 s and steady between;
   by day it is plain pale glass. Where the time stands still it is lit under a night, dusk or space sky, as the
   backdrop's windows are, in MapMaker too. It is a glow of the material alone: it lights nothing round it (that is the
   light entity a map maker stands in the lantern), it adds no lamp, and it stays on a phone on Low, where the map's lamps
@@ -1204,6 +1227,15 @@ as dark as the ground beside it. At 2.4 crowns outshine the lawn. Not `environme
 reflection alone, and Low has none. No draw, light or pass more. `?perfoff=plantlight` turns it off. Rocks keep their own
 gain (`ROCK_GAIN`); people are physical too and are not part of this.
 
+### Grass at dusk
+At dusk and night tufts of grass stood pale on a nearly black lawn, on every map: 2.2 to 4 times as bright as the lawn on Low,
+where noon has 1.3 to 2.1. With `PLANT_LIGHT` they take about twice the sky's light the lawn shows, and as the light fades the
+lawn darkens faster than they do. So grass (`env.grass` alone) takes less as it gets dark (`grassLight`, envMaterials.ts): its
+share goes by the light on the lawn, the sky's plus the sun's times the sun's height. 2 by day, as every plant; 0.8 at dusk;
+about 1.3 under a high moon. It is one number on the material, set as the light changes in steps of half a percent: no draw,
+texture or pass more. Trees and bushes keep theirs. `?perfoff=plantlight` turns this off as well.
+docs/verify/2026-12-31-grass-dusk.
+
 ### Light through leaves
 Leaves, grass and the far stand-ins of trees glow softly when the sun is behind them (`EnvBackLightPlugin`). The glow is
 the leaf's own colour, warmed toward yellow green, times the sun's colour and intensity (so dusk maps glow most and
@@ -1360,7 +1392,7 @@ What flickered, and what the setting does to each:
 | Light from shots and blasts (`flashLights.ts`) | a shot's lamp flares and falls in a few hundredths of a second (flickering with an automatic's rate of fire); a blast's flares in 0.03 s | 0.4 (shots) and 0.45 (blasts) as bright, eased up over 0.25 s and down over 0.5 s, held while firing: one steady glow; a lamp fades before moving. Its moment: `shotlight` |
 | Light from glowing surfaces (`glowLights.ts`) | steady lamps; a lamp changing pieces eases out over 0.4 s and in over 0.6 s | the same steady lamps, eased out over 0.6 s and in over 0.9 s: never a jump or a flicker |
 | Status auras on other characters (`statusFx.ts`, Binbun's Stylized Status FX: burning, poisoned, slowed by goo, chilled, frozen, being healed) and powerup auras (`powerupAura.ts`) and the plain shell | flames, bubbles and ice crystals drifting at the pack's speed, eased in over a quarter second; the plain shell pulses about twice a second | half speed, 0.65 of its strength instead of 0.8, eased in over about 0.8 s; the plain shell holds still |
-| The low-health warning (`lowHealth.ts`, below 35 % health) | the screen's edges darken toward near-black and the world loses colour, eased in over 0.6 s and out over 1 s; a heartbeat every 1.35 s at 35 % to every 1 s near death; the health bar brightens 25 % with each beat (a soft sin² bump over 0.4 s) | the same darkening and grey, eased in over 1.2 s; the bar's bump at 0.6 of that. Never a red, never brighter than the scene, never more than once a second. Its moment in the flicker check: `lowhealth` |
+| The low-health warning (`lowHealth.ts`, below 35 % health) | the screen's edges darken toward near-black and the world loses colour (never below -57; not with two or more seats on the screen), eased in over 0.6 s and out over 1 s; a heartbeat every 1.35 s at 35 % to every 1 s near death; the health bar brightens 25 % with each beat (a soft sin² bump over 0.4 s) | the same darkening and grey, eased in over 1.2 s; the bar's bump at 0.6 of that. Never a red, never brighter than the scene, never more than once a second. Its moment in the flicker check: `lowhealth` |
 | A portal's swirl and a jump pad's lift (`fixtureFx.ts`, Binbun's Portal VFX and Magic Area VFX) | the swirl turns slowly and draws inward, the lift's streaks rise slowly; eased in over about a second | held still, dimmer (portal 0.7 of its strength, pad 0.6), eased in over about two seconds |
 | Blood by character's sparks and wisps (`bloodVisuals.ts`; Binbun's Electric FX off a robot, Hit FX tinted white-grey off a ghost) | at the pack's size and strength (the wisp 0.45 of it, eased in), at most one of each every 60 ms | 0.8 of the size, 0.55 of the strength, eased in over 0.12 s, at most one of each a second (a machine gun on a robot no longer crackles ten times a second); the `flashing` flow's `blood` moment |
 | Small splashes (goo blobs, acid bubbles, plasma bolts: `View.splash`, `splashMerge.ts`) | their own small impact (map.splashes), minor, one per shooter every 120 ms within 1.2 m | at most half bright, faded in, at most one every 0.4 s per shooter; the `flashing4` flow's `goostream` moment |

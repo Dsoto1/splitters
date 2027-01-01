@@ -135,6 +135,35 @@ describe('BR02: a cancelled touch is not a lift', () => {
   });
 });
 
+describe('a class ability on a phone (Classes): the throw button is its button, as G is', () => {
+  const near = { use: false, reload: false };
+  it('is there without a grenade, says what it does and how far it is, and a tap is the throw button', async () => {
+    const { thrw, calls, tc } = await controls();
+    const [does, far] = thrw.children;
+    tc.update({ ...near, throw: false, ability: { word: 'Sentry', state: '40%', ready: false } });
+    expect([does!.textContent, far!.textContent]).toEqual(['Sentry', '40%']);
+    expect(['tc-idle', 'tc-ability', 'out'].map((c) => thrw.classList.contains(c))).toEqual([false, true, true]);
+    tc.update({ ...near, throw: true, ability: { word: 'Sentry', state: 'ready', ready: true } });
+    expect([does!.textContent, far!.textContent]).toEqual(['Sentry', 'ready']);
+    expect(thrw.classList.contains('out')).toBe(false);
+    pointer(thrw, 'pointerdown', 0, 0, 1000, 5);
+    pointer(thrw, 'pointerup', 0, 0, 1080, 5);
+    expect(calls).toEqual(['throw:down', 'throw:up']);
+    tc.dispose();
+  });
+
+  it('is Throw again for a class without one, and only with something to throw', async () => {
+    const { thrw, tc } = await controls();
+    tc.update({ ...near, throw: false, ability: null });
+    expect(thrw.classList.contains('tc-idle')).toBe(true);
+    tc.update({ ...near, throw: false, ability: { word: 'Cloak', state: '10%', ready: false } });
+    tc.update({ ...near, throw: true, ability: null });
+    expect([thrw.children[0]!.textContent, thrw.children[1]!.textContent]).toEqual(['Throw', '']);
+    expect(['tc-idle', 'tc-ability', 'out'].map((c) => thrw.classList.contains(c))).toEqual([false, false, false]);
+    tc.dispose();
+  });
+});
+
 describe("a gun's second trigger on a phone (PAD-ALT)", () => {
   it('Alt held and dragged fires and aims, as Fire does; lifted or called off it lets go', async () => {
     for (const end of ['pointerup', 'pointercancel']) {

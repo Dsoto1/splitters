@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { MAX_PLAYER_SLOTS, ROTATION_MAX, isGameMode, isMapId, isRegion, regionForTimeZone, plainName, validateServerRules, type GameMode, type Region, type ServerRules } from '@tiletrigger/shared';
+import { MAX_PLAYER_SLOTS, ROTATION_MAX, isGameMode, isMapId, isRegion, mapNow, regionForTimeZone, plainName, validateServerRules, type GameMode, type Region, type ServerRules } from '@tiletrigger/shared';
 
 /**
  * The Host Service's settings: environment variables, optionally on top of a
@@ -155,7 +155,7 @@ export function parseConfig(raw: Record<string, unknown>, cwd = process.cwd()): 
   const motd = str(raw.motd)?.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 200);
   return {
     hub: url.origin + url.pathname.replace(/\/+$/, ''),
-    map: isMapId(map) ? map : resolve(cwd, map),
+    map: isMapId(map) ? mapNow(map) : resolve(cwd, map),
     ...(mode ? { mode: mode as GameMode } : {}),
     botFill: num(raw.botFill, 'BOT_FILL', 0, MAX_PLAYER_SLOTS, 24),
     maxPlayers: num(raw.maxPlayers, 'MAX_PLAYERS', 1, MAX_PLAYER_SLOTS, DEFAULT_MAX_PLAYERS),
@@ -225,6 +225,12 @@ function regionSetting(v: string | undefined): Region {
   if (!isRegion(v)) throw new ConfigError(`REGION must be one of na-west, na-east, sa, eu, africa, me, asia-south, asia-east, oceania (got ${v})`);
   return v;
 }
+
+/** What the log says of rules kept for one map whose place another took: they stay as set, and the new map doesn't take them. */
+export const movedRuleLines = (rules: ServerRules | undefined): string[] =>
+  Object.keys(rules?.maps ?? {})
+    .filter((id) => mapNow(id) !== id)
+    .map((id) => `the rules set for ${id} alone no longer apply: ${mapNow(id)} took its place (set them for ${mapNow(id)} to use them there)`);
 
 /** The settings for the log, without the admin token. */
 export function describeConfig(c: HostConfig): string {

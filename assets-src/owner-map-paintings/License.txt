@@ -1,0 +1,7 @@
+Map paintings for Match Setup's backdrop.
+
+Supplied by the owner of Tile Trigger, who approved the design they belong to (1 January 2027). "St. Jasper's campus" was made from
+the owner's own screenshot of the map; the hand-off (docs/audits/gpt/MASTER.md, setup-concept, at the commit in content/map-backdrops.json)
+does not say with what tool. They belong to the project (licence "Owned"); no credit is needed.
+
+The paintings themselves do not ship: the game has two cuts of each (tools/content/map-backdrops.mjs, content/map-backdrops.json).

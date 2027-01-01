@@ -48,8 +48,10 @@ const mapIds = readdirSync(MAPS).filter((f) => f.endsWith('.json')).map((f) => f
 const prop = (over: Partial<PropEntity> = {}): PropEntity => ({ kind: 'prop', id: 'p1', name: '', position: [1, 0, 2], yaw: 0.5, scale: 1, solid: true, tint: null, model: 'prop.crate_small', ...over }) as PropEntity;
 
 /** Families with no collision: the cones replace props that had none (kit props part 10); the dome kit's trims are mouldings on a wall. */
-const NO_COLLISION = new Set([
+const NO_COLLISION = new Set(['kit.manor.library_ladder', 'kit.manor.chandelier', 'kit.manor.curtains', 
   'kit.sign.cone', 'kit.sign.cone_slim',
+  // For the last old pieces (tools/content/kit/leftovers.mjs, dishes.mjs): nothing collided with those either.
+  'kit.station.slot_vent', 'kit.hall.floor_spikes', 'kit.sign.mark_warning', 'kit.sign.mark_emblem', 'kit.sign.mark_cross', 'kit.sign.mark_dashes', 'kit.supply.jump_pad', 'kit.camp.bear_trap',
   // A door's hardware: parts of a door made of parts, whose leaf does the colliding (tools/content/kit/doors.mjs).
   'kit.hardware.straps', 'kit.hardware.straps_chapel', 'kit.hardware.knob', 'kit.hardware.lever', 'kit.hardware.ring', 'kit.hardware.pull', 'kit.hardware.push_bar',
   // St. Jasper's cairn step: the walk's post-and-chain edging is stepped over (it edges a walk; it is not cover).
@@ -111,6 +113,8 @@ const NO_COLLISION = new Set([
   'kit.house.rug_wide', 'kit.house.bar_stool_high', 'kit.house.pail',
   // Both heaps and the moss, as the old ones (docs/coordination/2026-12-29-ruins.md).
   'kit.garden.rubble', 'kit.garden.rubble_brick', 'kit.garden.moss_hanging',
+  // What hangs from eaves, beams and lines (docs/coordination/2026-12-30-hangings.md): leaves, cloth and vines, walked and shot through as the old Vine Curtain is.
+  'kit.hanging.leaf_edge', 'kit.hanging.leaf_edge_wide', 'kit.hanging.cloth', 'kit.hanging.cloth_wide', 'kit.hanging.vines', 'kit.hanging.vines_wide',
   // The railway's track (2026-12-28) is stepped over, as the old track was: a rail's head stands 0.26 m over the ballast.
   'kit.train.track', 'kit.train.track_narrow', 'kit.train.rails',
   // Supplies one walks through, as through the old ones.
@@ -122,6 +126,8 @@ const NO_COLLISION = new Set([
   'kit.oddments.grave_mound', 'kit.oddments.pumpkin', 'kit.oddments.round_shield',
   // What hangs on a door's leaf (2026-12-28): the leaf collides, not its straps and handles.
   'kit.hardware.straps', 'kit.hardware.straps_chapel', 'kit.hardware.straps_gothic', 'kit.hardware.knob', 'kit.hardware.lever', 'kit.hardware.ring', 'kit.hardware.pull', 'kit.hardware.push_bar',
+  // Scenery past a map's boundary (2026-12-30): nobody reaches it.
+  'kit.planet.far',
 ]);
 
 describe('kit families', () => {

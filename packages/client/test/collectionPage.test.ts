@@ -104,6 +104,7 @@ const open = (more: Partial<CollectionOptions> = {}): CollectionPage => {
     shown: null,
     kept: { query: '', favsOnly: false },
     name: (id: string) => getLook(id).name,
+    recent: [],
     lock: () => null,
     open: () => true,
     match: { setup: { mode: 'core.deathmatch', stats: true, sizes: true }, map: null },
@@ -235,6 +236,18 @@ describe('who is shown', () => {
     img.dispatch('error');
     await settled();
     expect(img.src).toBe('the portrait');
+  });
+
+  it('leads to whom they belong with: Billy and Suzy FunFun', () => {
+    const DOLLS = { id: 'toys', label: 'Toys', looks: ['core.rustydoll', 'core.tatterdoll'].map((id) => ({ id, name: getLook(id).name })), unknown: 0 };
+    open({ sections: [...SECTIONS, DOLLS] });
+    expect(one('#char-kin').hidden).toBe(true);
+    press(tile('core.rustydoll'));
+    expect(says('#char-kin')).toBe('FunFun DollsSuzy');
+    press(one('#char-kin-core-tatterdoll'));
+    expect(lit()).toEqual(['core.tatterdoll']);
+    expect(says('#char-kin')).toBe('FunFun DollsBilly');
+    expect(asked.equip).not.toHaveBeenCalled();
   });
 
   it('a variant: its own name and words, the tile of its base lit, and the focus still on what was pressed', () => {
@@ -627,6 +640,57 @@ describe('who is shown', () => {
   });
 });
 
+describe('the portraits further down the list', () => {
+  it('are asked for as one comes near them, and where the next section begins; each once', async () => {
+    const frames: ((now: number) => void)[] = [];
+    vi.stubGlobal('requestAnimationFrame', (f: (now: number) => void) => frames.push(f));
+    try {
+      open();
+      const grid = one('.char-grid');
+      const tiles = all('.char-tile');
+      expect(tiles.length).toBeGreaterThan(5);
+      // (One to a row, each as high as the list: in view one, and two more either way are near.)
+      grid.clientHeight = 300;
+      tiles.forEach((t, i) => Object.assign(t, { offsetTop: i * 300 + 10, offsetHeight: 280 }));
+      grid.scrollHeight = tiles.length * 300;
+      tiles.forEach((t, i) => {
+        const box = t.closest('.char-sec')!;
+        if (box !== tiles[i - 1]?.closest('.char-sec')) box.offsetTop = i * 300;
+      });
+      const asked: string[] = [];
+      for (const t of tiles) {
+        const img = t.querySelector('img')! as unknown as HTMLImageElement;
+        img.decode = () => (asked.push(t.dataset.look!), Promise.resolve());
+      }
+      const looks = tiles.map((t) => t.dataset.look!);
+      for (const f of frames.splice(0)) f(0);
+      await settled();
+      expect(asked).toEqual(looks.slice(0, 1));
+      paintings[0]!.there();
+      await settled();
+      // (And who begins the next section and the last one, where Q or E would go.)
+      const by = (...at: number[]) => at.map((i) => looks[i]!).sort();
+      expect([...asked].sort()).toEqual(by(0, 1, 2, 3, 6));
+      // Nothing twice.
+      grid.dispatch('scroll');
+      await settled();
+      expect(asked).toHaveLength(5);
+      grid.scrollTop = 600;
+      grid.dispatch('scroll');
+      await settled();
+      expect([...asked].sort()).toEqual(by(0, 1, 2, 3, 4, 6));
+      // And nothing for a list that is gone.
+      ui!.leave();
+      grid.scrollTop = (tiles.length - 1) * 300;
+      grid.dispatch('scroll');
+      await settled();
+      expect(asked).toHaveLength(6);
+    } finally {
+      vi.stubGlobal('requestAnimationFrame', none);
+    }
+  });
+});
+
 describe('the stage', () => {
   it('has nothing drawn while a phone shows another part of the page', async () => {
     await settled();
@@ -733,6 +797,64 @@ describe('the list', () => {
     expect(says('.char-empty')).toBe('No characters match "balam" among your favourites.');
   });
 
+  it('says how many of a section are open, lists only those, and shows a favourite by chance without making them yours', () => {
+    kept.set('tiletrigger.charFavs', JSON.stringify([RIO, ZIGGY]));
+    const visit = { query: '', favsOnly: false };
+    const lock = (id: string) => (id === ZIGGY ? { how: 'Reach level 4', why: 'Reach level 4 to unlock them.' } : null);
+    open({ lock, kept: visit });
+    expect(all('.char-sec-head').map((h) => h.textContent)).toEqual(['Historical3/3', 'Animals1/2', 'Space1/1', 'Chrono Crew1/1']);
+    press(one('#char-open-only'));
+    expect(all('.char-tile').filter((t) => !t.hidden).map((t) => t.dataset.look)).toEqual([BALAM, GLADIATOR, ELDER, RIO, QUARTZ, JUNO]);
+    expect(says('#char-count')).toBe('6 shown');
+    press(one('#char-open-only'));
+    // (Ziggy is starred too, but locked; the one shown already is all there is the second time.)
+    for (let i = 0; i < 3; i++) press(one('#char-random-fav'));
+    expect(lit()).toEqual([RIO]);
+    expect(asked.equip).not.toHaveBeenCalled();
+    expect(body.querySelector('#char-no-favourite')).toBeNull();
+    kept.set('tiletrigger.charFavs', JSON.stringify([ZIGGY]));
+    open({ lock });
+    press(one('#char-random-fav'));
+    expect(says('#char-no-favourite')).toContain('all still locked');
+    expect(lit()).toEqual([BALAM]);
+    kept.delete('tiletrigger.charFavs');
+    open();
+    press(one('#char-random-fav'));
+    expect(says('#char-no-favourite')).toContain('No favourites yet');
+  });
+
+  it('lists who was unlocked lately, newest first, and everyone in their section again after', () => {
+    const lock = (id: string) => (id === ZIGGY ? { how: 'Reach level 4', why: '' } : null);
+    // (A variant stands for its base; one locked again, after a fresh start, and one nobody knows are not listed.)
+    open({ recent: [QUARTZ, ZIGGY, 'core.nosuch', BALAM], lock });
+    const order = () => all('.char-tile').filter((t) => !t.hidden && !t.parentElement!.parentElement!.hidden).map((t) => t.dataset.look);
+    const before = all('.char-tile').map((t) => t.dataset.look);
+    press(one('#char-eras'));
+    press(one('#char-section-recent'));
+    expect(order()).toEqual([QUARTZ, BALAM]);
+    expect([says('#char-eras'), says('#char-count')]).toEqual(['Recently unlocked', '2 shown']);
+    press(one('#char-eras'));
+    press(one('#char-section-animals'));
+    expect(all('.char-tile').map((t) => t.dataset.look)).toEqual(before);
+    expect(says('#char-eras')).toBe('Animals');
+    // Searched, it is still that list: its name stands, and somebody not on it isn't said to be missing from the game.
+    press(one('#char-eras'));
+    press(one('#char-section-recent'));
+    Object.assign(one('#char-search'), { value: 'flamingo' });
+    one('#char-search').dispatch('input', {});
+    expect([says('#char-eras'), says('.char-empty')]).toEqual(['Recently unlocked', 'No characters match "flamingo" among the recently unlocked.']);
+    press(one('#char-favs-only'));
+    expect(says('#char-eras')).toBe('Recently unlocked');
+    press(one('#char-favs-only'));
+    // Nobody known: it says so.
+    open();
+    press(one('#char-eras'));
+    press(one('#char-section-recent'));
+    expect(says('.char-empty')).toBe('Nobody yet: characters a match unlocks in this browser are listed here.');
+    ui!.step(1);
+    expect(order()).toHaveLength(7);
+  });
+
   it("has a phone's stage make room while one types; whoever is pressed, it is back, and the keyboard goes", () => {
     const search = one('#char-search');
     const finding = () => ui!.root.classList.contains('c-finding');
@@ -792,7 +914,7 @@ describe('the list', () => {
     expect(says('#char-eras')).toBe('Chrono Crew');
     // The list of them all, for a mouse or a finger.
     press(one('#char-eras'));
-    expect(says('#char-sections .on')).toBe('Chrono Crew1');
+    expect(says('#char-sections .on')).toBe('Chrono Crew1/1');
     press(one('#char-section-animals'));
     expect(all('#char-sections')).toEqual([]);
     expect(says('#char-eras')).toBe('Animals');
@@ -817,6 +939,16 @@ describe('a controller', () => {
   const at = () => page.activeElement?.dataset.look ?? page.activeElement?.id;
   const go = (...buttons: number[]) => buttons.map((b) => (ui!.pad(b), at()));
 
+  it('goes row by row in the card: from EQUIP up to the "i" beside the name, and back', () => {
+    press(tile(JUNO));
+    layOut();
+    Object.assign(one('#char-more'), { spot: { left: 1300, top: 400, width: 44, height: 44 } });
+    // (A tab stands straight over EQUIP, further up: the ring went there, past it.)
+    Object.assign(one('#char-tab-armory'), { spot: { left: 820, top: 40, width: 100, height: 40 } });
+    tile(JUNO).focus();
+    expect(go(PAD.right, PAD.up, PAD.down)).toEqual(['char-choose', 'char-more', 'char-choose']);
+  });
+
   it("walks the portraits, off a row's right end onto EQUIP and back, and over the list to the tabs", () => {
     press(tile(JUNO));
     layOut();
@@ -826,6 +958,20 @@ describe('a controller', () => {
     expect(go(PAD.left)).toEqual([JUNO]);
     expect(go(PAD.up, PAD.up, PAD.up, PAD.up, PAD.up)).toEqual([QUARTZ, RIO, 'core.elder', BALAM, 'char-tab-armory']);
     expect(asked.equip).not.toHaveBeenCalled();
+  });
+
+  it('goes on in Recently unlocked when the one shown is not among them, or nobody is', () => {
+    // (Their tile, away with its section, measures nothing in a browser: it passed for one in view, and the ring's first step there failed.)
+    for (const [recent, first] of [[[QUARTZ], QUARTZ], [[], 'char-tab-armory']] as const) {
+      open({ recent });
+      press(one('#char-eras'));
+      press(one('#char-section-recent'));
+      layOut();
+      Object.assign(tile(BALAM), { offsetTop: 0, offsetHeight: 0 });
+      Object.assign(one('#char-tab-armory'), { spot: { left: 55, top: 240, width: 100, height: 40 } });
+      one('#char-eras').focus();
+      expect(go(PAD.up)).toEqual([first]);
+    }
   });
 
   it('turns them, goes from section to section, opens the list of them, stars; the page scrolls under the right stick', () => {

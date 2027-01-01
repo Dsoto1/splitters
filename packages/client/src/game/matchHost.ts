@@ -3,6 +3,7 @@ import {
   BOT_DIFFICULTIES,
   BROWSER_HOST_MAX_GUESTS,
   CHECKPOINT_EVERY_SECONDS,
+  CHECKPOINT_STREAM_READS,
   STANDBY_ANSWER_SECONDS,
   breakthroughToSend,
   handoffKey,
@@ -143,8 +144,8 @@ export interface HostFacts {
 export interface MatchHostSink {
   /** A message for this browser's player. */
   local(msg: ServerMessage): void;
-  /** Text for one friend's link. */
-  send(id: number, text: string): void;
+  /** Text for one friend's link; `second`: in the link's second compressed stream, where it is compressed (net/peerZip.ts). */
+  send(id: number, text: string, second?: boolean): void;
   /** From now on, compress what goes to this friend's link (one deflate stream, shared/net/peerZip.ts). */
   compress?(id: number): void;
   /** Close a friend's link, after `delayMs` (time for a last message to arrive). */
@@ -981,7 +982,7 @@ export class MatchHost {
       // A guest that can't read this map (an older build) is told so now, before it takes a place or retires a working
       // tab of the same browser (GPT audit MV01/MV02; the dedicated server's hello does the same).
       // (Nor one that doesn't know the mode.)
-      const tooNew = mapFormatRefusal(this.map.formatVersion, msg.mf) ?? modeRefusal(match.rules.mode, msg.hv);
+      const tooNew = mapFormatRefusal(this.map.formatVersion, msg.mf) ?? modeRefusal(match.rules, msg.hv);
       if (tooNew) {
         this.sink.send(id, JSON.stringify({ t: 'reject', reason: tooNew } satisfies ServerMessage));
         return this.drop(id);
@@ -1022,7 +1023,7 @@ export class MatchHost {
       // Signed in, they may still be in it by their browser's: they were a guest then. (A host's page older than 23
       // December 2026 had itself in it by that one, signed in or not.)
       const keys = [key, r.account && r.pk ? `pk:${r.pk}` : null].flatMap((k) => (k ? [k, handoffKey(k)] : []));
-      const back = keys.reduce<Combatant | null>((c, k) => c ?? bots.reclaim(k, name), null);
+      const back = keys.reduce<Combatant | null>((c, k) => c ?? bots.reclaim(k, name, msg.look), null);
       // The map's player cap for this mode (or the match's size, when the host set more): people fill up to it, as
       // bots do (a back player's place is theirs).
       const people = this.mod!.placesTaken(match);
@@ -1223,7 +1224,7 @@ export class MatchHost {
     if (!cp) return;
     this.checkpointAt = Date.now();
     this.standingSent = this.standing(this.match!);
-    this.sink.send(r.id, JSON.stringify({ t: 'checkpoint', cp } satisfies ServerMessage));
+    this.sink.send(r.id, JSON.stringify({ t: 'checkpoint', cp } satisfies ServerMessage), (r.hv ?? 0) >= CHECKPOINT_STREAM_READS);
   }
 
   /**
@@ -1496,6 +1497,8 @@ export type FromSimHost =
  */
 export function sinkTo(post: (m: FromSimHost, transfer?: Transferable[]) => void, opts: { snap?: number } = {}): MatchHostSink {
   const zips = new Map<number, Zipper>();
+  /** The second streams, of friends who were successor: made with their first checkpoint, kept as long as the link. */
+  const seconds = new Map<number, Zipper>();
   // This player's snapshots in binary, when the page said it reads the version written here (a worker's page:
   // the buffer is transferred, and the page reads it into objects it reuses). Anything else: objects, as ever.
   let binary = opts.snap === SNAPSHOT_BINARY_VERSION ? new SnapshotBinaryEncoder() : null;
@@ -1516,18 +1519,26 @@ export function sinkTo(post: (m: FromSimHost, transfer?: Transferable[]) => void
     objectsOnly: () => void (binary = null),
     failed: (error) => post({ k: 'failed', error }),
     stage: (stage) => post({ k: 'stage', stage }),
-    send: (id, text) => {
-      const zip = zips.get(id);
+    send: (id, text, second) => {
+      let zip = zips.get(id);
       if (!zip) return post({ k: 'send', id, text });
+      if (second) {
+        zip = seconds.get(id) ?? new Zipper(undefined, true);
+        seconds.set(id, zip);
+      }
       const t0 = performance.now();
       const pieces = zip.pieces(text);
       simWake.zipMs += performance.now() - t0;
       simWake.zipChars += text.length;
       post({ k: 'bytes', id, pieces }, pieces.map((p) => p.buffer as ArrayBuffer));
     },
-    compress: (id) => void zips.set(id, new Zipper()),
+    compress: (id) => {
+      zips.set(id, new Zipper());
+      seconds.delete(id);
+    },
     close: (id, delay) => {
       zips.delete(id);
+      seconds.delete(id);
       post({ k: 'close', id, delay });
     },
     guest: (id, slot) => post({ k: 'guest', id, slot }),

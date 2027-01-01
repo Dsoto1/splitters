@@ -1359,6 +1359,8 @@ html.touch .sb-box .sb-long { display: none; }
 @media (max-width: 760px), (max-height: 520px) { #captions { bottom: auto; top: 58%; } #captions .cap { font-size: 14px; padding: 2px 9px; } }
 #prompt { position: absolute; left: 50%; top: calc(50% + 34px); transform: translateX(-50%); font-weight: 600; color: #fff; text-shadow: 0 0 2px rgba(0, 0, 0, 0.95), 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.6); white-space: nowrap; }
 #prompt:not(:empty) { padding: 2px 10px; border-radius: 6px; background: rgba(6, 10, 18, 0.42); }
+/* (A button on the screen as it reads there.) */
+html.touch #prompt kbd { text-transform: uppercase; }
 #prompt kbd { display: inline-block; min-width: 18px; height: auto; padding: 0 5px; margin-right: 6px; border: 1px solid #7dff9a; border-radius: 4px; background: rgba(8, 22, 12, 0.88); color: #7dff9a; font: inherit; text-align: center; text-shadow: none; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), 0 1px 4px rgba(0, 0, 0, 0.6); }
 #prompt.denied { color: #ffb3b3; }
 #prompt .prompt-hint { margin-left: 14px; opacity: 0.9; font-weight: 500; }
@@ -1679,6 +1681,14 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
   #hud:not(.hud-split):has(.bt-strip) #banner.own { top: auto; bottom: 12px; }
   #hud:not(.hud-split):has(.bt-strip):has(> #death-recap:not([hidden])) > #spectating { bottom: 48px; }
   #hud:not(.hud-split):has(.bt-strip) > #death-recap { top: auto; bottom: 102px; }
+}
+/* Touch: the watch buttons (.tc-watch) stand 64 to 108 px up, so whom you watch goes under them; and on a phone the wait's
+   line clears the kill cam's box. */
+html.touch #hud:not(.hud-split):not(:has(.bt-strip)):has(> #death-recap:not([hidden])) > #spectating { bottom: 10px; }
+@media (max-height: 520px) {
+  html.touch #hud:not(.hud-split) > #banner.own { top: max(30%, 128px); }
+  /* (Your running power-ups and class line are for the living: whom you watch stands there.) */
+  html.touch #hud:not(.hud-split):has(> #spectating:not([hidden])) > #powerups { visibility: hidden; }
 }
 /* Out of play (dead, or spectating): no crosshair. The kill cam's banner: who killed you, with what, their health. */
 #hud.watching #crosshair, #hud.watching #reddot { display: none; }
@@ -2322,6 +2332,7 @@ html.touch.tc-left #powerups .pu-line { align-self: flex-end; }
 html:not(.touch) #hud:not(.hud-split) { --feed: calc(50vw - 336px); }
 #hud:not(.hud-split) #feed > div { display: flex; align-items: center; box-sizing: border-box; max-width: var(--feed); white-space: nowrap; }
 #hud:not(.hud-split) #feed > div > * { flex: none; }
+#hud:not(.hud-split) #feed > div > small { margin: 0 5px; }
 #hud:not(.hud-split) #feed > div > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #hud:not(.hud-split) #feed > div > .feed-as { flex-shrink: 1000; }
 #hud:not(.hud-split) #feed > .say { display: block; overflow: hidden; text-overflow: ellipsis; }
@@ -2438,6 +2449,13 @@ html.touch #ammo.mode-button { outline: 1px solid rgba(230, 240, 255, 0.45); out
 html.touch #fire-mode { font-size: 12px; letter-spacing: 0.06em; margin-top: 0; }
 #touch-ui .tc-reload { --x: 84px; bottom: 148px; }
 #touch-ui .tc-throw { --x: 14px; bottom: 146px; width: 50px; height: 50px; }
+/* A class with an ability (Classes): the throw button is the ability's, as G is. What it does and how far it is, dim while it waits. */
+#touch-ui .tc-throw.tc-ability { bottom: 142px; width: 76px; height: 76px; flex-direction: column; border-color: rgba(255, 210, 74, 0.8); font-size: 12px; line-height: 1.1; text-transform: none; letter-spacing: -0.03em; }
+#touch-ui .tc-throw small { font: 700 13px var(--font-display); color: var(--cyan); }
+html.tc-small #touch-ui .tc-throw small { font-size: 14px; }
+#touch-ui .tc-throw small:empty { display: none; }
+#touch-ui .tc-throw.out { border-color: rgba(230, 240, 255, 0.25); }
+#touch-ui .tc-throw.out > * { opacity: 0.55; }
 #touch-ui .tc-use { --x: 204px; bottom: 50px; }
 #touch-ui .tc-dodge { --x: 270px; bottom: 64px; width: 52px; height: 52px; }
 #touch-ui .tc-wheel { --x: 158px; bottom: 160px; width: 68px; height: 68px; border-color: rgba(0, 209, 255, 0.6); font-size: 12px; letter-spacing: -0.02em; }
@@ -2584,7 +2602,7 @@ html.touch #menu .screen.profile { padding-bottom: 14px; }
 #rl-pick p { margin: 10px 0 0; opacity: 0.75; font-size: 13px; }
 .rl-pick-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
 .rl-pick-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px 12px; background: #1c2333; border: 1px solid #2f384c; color: inherit; font: inherit; cursor: pointer; }
-.rl-pick-card:hover, .rl-pick-card:focus-visible { border-color: var(--cyan, #00d1ff); outline: none; }
+.rl-pick-card:is(:hover, :focus-visible, .on) { border-color: var(--cyan, #00d1ff); outline: none; }
 .rl-pick-card kbd { position: absolute; left: 8px; top: 6px; font: 700 13px var(--font-display); opacity: 0.7; }
 .rl-pick-card img { width: 84px; height: 84px; object-fit: cover; border-radius: 4px; background: #11161f; }
 .rl-pick-card b { font: 700 17px var(--font-display); }
@@ -2592,6 +2610,34 @@ html.touch #menu .screen.profile { padding-bottom: 14px; }
 .rl-pick-card i { font-style: normal; font-size: 12px; color: #ffd36b; }
 .rl-pick-card em { position: absolute; right: 8px; top: 6px; font: italic 800 12px var(--font-display); color: #ffc93c; text-transform: uppercase; letter-spacing: 0.06em; }
 .rl-pick-card.jackpot { border-color: #ffc93c; box-shadow: inset 0 0 18px rgba(255, 196, 60, 0.25); }
+/* A choice to make stands alone: the lines about your last death come back once a card is picked. */
+#hud:has(:is(#rl-pick, #class-menu):not([hidden])) > :is(#death-recap, #spectating, #banner.own) { visibility: hidden; }
+/* Touch: Reroll and the class screen's cards are buttons over the look area (a tap on them neither turns the view nor fires);
+   Reroll a finger high. */
+html.touch :is(#rl-next, #class-menu) { z-index: 6; }
+html.touch .rl-reroll { min-height: 44px; white-space: nowrap; }
+/* A phone's death screen in columns, nothing over anything: the kill cam, the wait, the damage and the watch buttons down
+   the middle, whom you watch under them, and your next character under the minimap, where your health was. */
+@media (max-height: 520px) {
+  html.touch #hud:has(:is(#rl-pick, #class-menu):not([hidden])) > #killcam { visibility: hidden; }
+  html.touch #hud:not(.hud-split):has(#rl-next:not([hidden])) > #vitals { visibility: hidden; }
+  html.touch #hud:not(.hud-split) #rl-next { left: calc(8px + env(safe-area-inset-left)); top: 116px; transform: none; box-sizing: border-box; max-width: 224px; padding: 4px 12px 6px; font-size: 12px; line-height: 15px; }
+  html.touch.tc-left #hud:not(.hud-split) #rl-next { left: auto; right: calc(8px + env(safe-area-inset-right)); }
+  html.touch #hud:not(.hud-split) #rl-next :is(b, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.touch #hud:not(.hud-split) #rl-next b { font-size: 18px; line-height: 21px; }
+  html.touch #hud:not(.hud-split) .rl-reroll { margin-top: 4px; padding: 0 10px; }
+}
+@media (max-height: 520px) and (max-width: 760px) {
+  html.touch #hud:not(.hud-split) #rl-next { top: 106px; max-width: 176px; padding-inline: 6px; }
+  html.touch #hud:not(.hud-split) #rl-next b { font-size: 15px; letter-spacing: 0; }
+  html.touch #hud:not(.hud-split) #rl-next span { letter-spacing: -0.03em; }
+  html.touch #hud:not(.hud-split) > #killcam { width: max-content; padding: 2px 10px; gap: 0 8px; }
+  html.touch #hud:not(.hud-split) > #killcam b { font-size: 15px; }
+  html.touch #hud:not(.hud-split) > #killcam em { display: none; }
+  /* (Dodge does nothing now, and stands where the watch buttons' last one ends.) */
+  html.touch #hud.watching:not(.hud-split) #touch-ui .tc-dodge { visibility: hidden; }
+  html.touch #hud:not(.hud-split) .rl-reroll { padding: 0 6px; letter-spacing: -0.02em; }
+}
 #rl-storm { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); padding: 8px 20px; background: rgba(28, 18, 60, 0.82); border: 2px solid #8f7bff; color: #e4ddff; font: 700 20px var(--font-display); text-transform: uppercase; letter-spacing: 0.06em; }
 #rl-storm.on { background: rgba(40, 26, 84, 0.78); }
 #rl-storm.heavy { border-color: #ff9a3c; color: #ffe2c6; background: rgba(60, 30, 10, 0.8); }

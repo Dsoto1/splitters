@@ -1,0 +1,8 @@
+{
+ "steps": [
+  {"op": "note", "text": "SEED=1163. Across from Brennock the three seating tiers curve round the fountain, and the Marchbank gym's roof ends at the corner tower (owner, 30 December): the Fountain Corner becomes Fountain Corner, round tiers, same place and turn; the Gym Front takes its roof end cut to the tower"},
+  {"op": "delete", "ids": ["prop_0xmpdonnd2"], "what": "the fountain corner with straight tiers"},
+  {"op": "place", "pick": "prop:kit.monument.fountain_round", "x": -72.855, "z": -56.145, "pos": [-72.855, 0.15, -56.145], "facing": 135, "what": "the same with round tiers"},
+  {"op": "option", "id": "setpiece_ythybqd2qr", "name": "roofCorner", "value": "tower", "what": "the roof's end cut to the corner tower"}
+ ]
+}

@@ -1,5 +1,5 @@
-// DYERS-TOOLS C (docs/design/art/2026-12-30-dyers-tools): a patterned band shows whole repeats between its ends. On the two
-// Dyers' Landing maps 47 of 122 stopped mid-pattern.
+// DYERS-TOOLS C (docs/design/art/2026-12-30-dyers-tools): a patterned band shows whole repeats between its ends. On two
+// test maps 47 of 122 stopped mid-pattern.
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BAND_STRETCH, SetPieceDefinition, SetPieceLookDef, applyCommand, bandFit, buildingTrim, builtInSetPieces, deriveBuilding, expandSetPieces, loadMap, mapAsPlayed, newMapDocument, roomCommand, visibleFaces, type MapDocument, type TrimPiece, type WorldBox } from '../src/index.ts';

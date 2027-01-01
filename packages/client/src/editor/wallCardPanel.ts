@@ -61,7 +61,7 @@ import {
 import { keyFor } from '../game/keyBindings.ts';
 import type { CopyControl } from './copyScope.ts';
 import type { EditorApp } from './editorApp.ts';
-import { doorKinds, doorPartsRows, doorPictures, partsKept } from './doorCard.ts';
+import { doorKinds, kindChosen, kindShown, doorPartsRows, doorPictures, partsKept } from './doorCard.ts';
 import { button, row, small, text } from './editorDom.ts';
 import { openingRepeatRow } from './repeatRows.ts';
 
@@ -292,8 +292,10 @@ function buildingCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, 
     // (A Room doorway is an opening without a door until one is chosen here.)
     kind.append(new Option(roomy ? 'No door' : `From the building’s look`, ''));
     doorKinds(kind, (s) => !roomy || s !== 'arched');
-    kind.value = roomy && w.door ? (d.kind ?? ROOM_LEAF) : (d.kind ?? '');
-    const opener = doorOpener(doc.logic, w.doorId, { auto: !d.press, locked: !!d.locked });
+    // (A Room doorway without a door: the one chosen here is opened by hand, as every new door.)
+    const opener = doorOpener(doc.logic, w.doorId, { auto: !d.press && !(roomy && !w.door), locked: !!d.locked });
+    const near = opener.kind === 'near';
+    kind.value = roomy && !w.door ? '' : (kindShown(d.kind ?? (roomy ? ROOM_LEAF : undefined), near) ?? '');
     const opens = openerSelect(doc, opener, (o, from) => apply(from, {}, o));
     const startOpen = document.createElement('input');
     startOpen.type = 'checkbox';
@@ -311,9 +313,12 @@ function buildingCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, 
       };
       app.copyScope.change(copy, { label: 'Door', all: make, one: () => ({ error: DOOR_WORDS }), wall }, from);
     };
-    const hang = (from: CopyControl, k: DoorStyle | undefined) => apply(from, { kind: k, parts: partsKept(d.parts, k) });
     const was = kind.value;
-    kind.addEventListener('change', () => hang({ el: kind, was }, (kind.value || undefined) as DoorStyle | undefined));
+    const hang = (from: CopyControl, value: string) => {
+      const { kind: k, opener: o } = kindChosen(value, was, near);
+      apply(from, { kind: k, parts: partsKept(d.parts, k) }, o ?? opener);
+    };
+    kind.addEventListener('change', () => hang({ el: kind, was }, kind.value));
     box.append(doorPictures(app, d.kind, w.style as DoorwayStyle, (s) => hang({ el: kind, was }, s)));
     startOpen.addEventListener('change', () => apply({ el: startOpen, was: !!d.startOpen }, { startOpen: startOpen.checked || undefined }));
     box.append(row('Kind', kind));
@@ -332,7 +337,7 @@ function buildingCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, 
       id.title = w.doorId;
       id.id = 'ed-wall-door-id';
       box.append(id);
-    } else box.append(small('As derived: a sliding door that opens as you walk up. Set its kind or what opens it here.'));
+    } else box.append(small(d.press ? 'The look’s own door, opened and shut by hand. Set its kind or what opens it here.' : 'As derived: a sliding door that opens as you walk up. Set its kind or what opens it here.'));
   }
   return true;
 }
@@ -382,7 +387,7 @@ function tileCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, { ki
     box.append(row('Door', hang), small('An empty doorway. Hang a door to give it a kind, a lock and what opens it.'));
     return true;
   }
-  const update = (label: string, next: Door, o: DoorOpener | null = null) => {
+  const update = (label: string, next: Door, o?: DoorOpener) => {
     const fit = fitDoor(app.doc, next);
     const commands: EditCommand[] = [{ kind: 'updateEntities', before: [door], after: [fit.door] }, ...fit.commands];
     if (o) {
@@ -394,11 +399,16 @@ function tileCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, { ki
   const kind = document.createElement('select');
   kind.id = 'ed-wall-door-kind';
   doorKinds(kind);
-  kind.value = door.style ?? 'sliding';
-  const hang = (s: DoorStyle) => update('Door kind', { ...door, style: s === 'sliding' ? undefined : s, size: oneSize(s) ? undefined : door.size, parts: partsKept(door.parts, s) });
-  kind.addEventListener('change', () => hang(kind.value as DoorStyle));
-  box.append(doorPictures(app, door.style, doorwayOf(door.style, door.size, door.parts), hang));
   const opener = doorOpener(doc.logic, door.id, door);
+  const near = opener.kind === 'near';
+  const was = kindShown(door.style ?? 'sliding', near)!;
+  kind.value = was;
+  const hang = (value: string) => {
+    const { kind: s = 'sliding', opener: o } = kindChosen(value, was, near);
+    update('Door kind', { ...door, ...(o ? openerFields(o) : {}), style: s === 'sliding' ? undefined : s, size: oneSize(s) ? undefined : door.size, parts: partsKept(door.parts, s) }, o);
+  };
+  kind.addEventListener('change', () => hang(kind.value));
+  box.append(doorPictures(app, door.style, doorwayOf(door.style, door.size, door.parts), hang));
   const opens = openerSelect(doc, opener, (o) => update('Door opened by', { ...door, ...openerFields(o) }, o));
   const startOpen = document.createElement('input');
   startOpen.type = 'checkbox';

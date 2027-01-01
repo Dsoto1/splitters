@@ -165,6 +165,46 @@ off where they were, as when they die, never on whoever takes their slot. A buil
 changes team (fix 5; `Classes.onTeamChange`), as when they leave or change class, for a bot moved to keep the teams
 even too.
 
+## One of each character
+
+Every mode (owner, 2026-11-30 and 2026-12-30; `sim/oneOfEach.ts`): in a match nobody plays a character somebody else
+plays, on either side, people and bots alike. An outfit counts as the character it dresses (`lookBase`). NPCs, the
+soldiers and creatures a map places, don't count.
+
+- **Automatic draws skip taken characters:** bots as they are added or refilled, Random characters at each spawn, and
+  Roulette's next card, streak picks, rerolls and Swap on kill. Where the match deals the characters (Random
+  characters, Roulette) those of the living are taken. Elsewhere everybody's are, down or not, and those of people who
+  watch, are away or left and may be back.
+- **Roulette:** a card on a player's hand (the next one, or on an offer not chosen from yet) that somebody else becomes
+  is dealt again from the free ones, and its files load as soon as the player's private state names it. A chosen card is
+  kept for whoever chose it.
+- **A player's pick beats a bot's.** A bot with the character of a player who joins comes back as another at its next
+  spawn (before play begins, at once), with a name for it. Until then the player has a free character that plays the
+  same (size, health, speed), and a line says so. When a bot makes room for them it is that bot, among bots alike.
+- **Two people with the same pick:** the first in the match keeps it (one screen: the lower seat). The later one has a
+  free character that plays the same, is told, and has their own at the first spawn that finds it free. Their saved pick
+  stays as it is.
+- **Nobody has to give way in the middle of a life.** (Swap on kill, and a host who changes Bot characters during a
+  match, still change a body at once.)
+- **Casts:** the bots written into a map stay as they are written, two alike too, but for a player's pick. Before play
+  begins the player has the character and that bot a free one that plays the same; its name, team, skill and style stay.
+  Whoever joins later has a free character until that bot is down: it comes back as another, and the player has their pick
+  at their own next spawn. The bot has its written character again at the first spawn that finds it free. The bots written
+  into a co-op mission's map never change: there the player keeps the free character. In the host's own bot set the first
+  of two alike keeps the character, and a player's pick beats both.
+- **Another pick on coming back** to a held place (the `look` of the guest's hello) counts from the player's next life,
+  by the same order; the body they left is theirs until then.
+- **Names:** where every life brings another character (Roulette, Random characters) bots have general names, kept for
+  the match, since a name after the first character would soon be on another one.
+- **Too few characters** (a narrow Bot characters setting with many bots): some come twice, and a line says so once.
+- **A new host** carries on with everyone as the character they are (the checkpoint's `look`), and a pick a player waits
+  for comes back with their own hello. Where the match deals the characters `look` is the pick, and they are dealt anew. A bot that keeps its character
+  has that character's size, speed and full health, in the life it is in and in every later one.
+
+Who has what is read from the match's slots when a look is chosen, never per frame, and there is no message for it: a
+spawn event, Roulette's private state and the roster carry the looks as before. The same seed deals the same
+characters. Tests: shared `oneOfEach.test.ts`.
+
 ## Player caps
 
 Each map has a **recommended** and a **most** player count for every mode it plays (free-for-all and team modes;
@@ -183,7 +223,9 @@ A mode without its own takes the **automatic caps** (`autoPlayerCaps`, sim/match
 For example Sandgate: Deathmatch 16 recommended, 48 at most; Team Deathmatch 16 / 48. Citadel Deathmatch 12 / 36;
 Crossroads Deathmatch 11 / 33, TDM 16 / 48; Iron Coast TDM 48 / 128.
 
-Match Setup shows them as a chip ("16 best · up to 48") and in the fit check (more than the most is a problem with
+Match Setup's map picture says "Best with 16 · 64 max": the recommended, and the most the size controls take (this device's and
+the mode's limit, not the map's most, which it was until 1 January 2027); a phone leaves the bots' skill out for it. The pause
+menu shows the map's own as a chip ("16 best · up to 48") and in the fit check (more than the most is a problem with
 a "Use 16" button; more than recommended is busy). Map changes and the rotation keep a match within the most: the
 fill drops to it on a smaller map, and on a dedicated server the next bigger map fills up again to what the admin
 asked for; the rotation skips a map whose most is below the people in the match.
@@ -509,7 +551,8 @@ of zombies (`sim/zombies.ts`).
   many are up at once (10 + 3 × wave, 3 more for every player after the first,
   64 at the most); the rest wait
   their turn. A wave is beaten when every zombie in it is down, then there is
-  a 12 s break.
+  a 12 s break, and everyone standing is **resupplied**: full health, full magazines, reserves topped up, grenades back
+  to the start's.
 - **The fallen** stay down until the next wave starts, then come back. When
   nobody is left standing the game is over ("Overrun on wave N") and a new
   one starts after the intermission. The HUD shows the wave, how many are
@@ -521,7 +564,7 @@ of zombies (`sim/zombies.ts`).
   the walls or under the map, however large).
 - **A wave can always be beaten.** One that comes no nearer to anybody for 30 s
   (`ZOMBIE_LOST_SECONDS`), out of everybody's sight and over 16 m away or on
-  another floor, rises again elsewhere. Horde goes by both rules too.
+  another floor, rises again elsewhere; closer by, after twice as long. Horde goes by both rules too.
 - **Zombies** are an NPC kind on the soldiers' rig with Quaternius' zombie
   clips (UAL2): they shamble at the nearest living player and claw (no
   weapon). They always know where you are. They are also an encounter
@@ -535,17 +578,23 @@ of zombies (`sim/zombies.ts`).
 **Put away until it's reworked (owner, 2026-11-30)**: "practically unplayable … put that mode on backburner until we
 can actually flesh it out". `HIDDEN_MODES` (shared `sim/rules.ts`) keeps it off every picker: `playableModes` leaves it
 out (Match setup, Filter maps, hosting, rotations, votes), Quick Play offers Capture the Flag in its place, the host
-console doesn't take it, a playlist entry plays the map's own mode, and a saved setup or an old link that asks for it
-gets Team Deathmatch (`?test=1` links still start it, for its e2e). The sim and its tests stay; docs/QUEUE.md "Parked"
+console doesn't take it, and a saved setup, a playlist entry or an old link that asks for it gets Zombies
+(`offeredMode`). The sim and its tests stay; docs/QUEUE.md "Parked"
 holds the rework. What follows is how it plays when it comes back.
+
+**It comes back as a choice of enemy, not as a mode** (Holdout; docs/design/2026-12-31-holdout.md, `sim/holdout.ts`).
+Zombies' rules can say who comes, `MatchRules.enemies`: absent, zombies; `soldiers`, everything below; `mixed`, Zombies'
+waves with soldiers among them from wave 2 (one in ten; up at once a twelfth of wave × headcount, 1 to 12; no heavies,
+each as tough as its own kind is by then). Match Setup offers them only with `?holdout=1` in the address, for the owner to try (`frontend/waves.ts`: Enemies, When you fall; without it a setup that names one opens as Zombies), and only on a map whose own enemies don't stand from the start (`offersEnemies`); elsewhere a sentence says why, and a setup that names one plays as Zombies. Straight into a match: `?offline=<map>&gamemode=core.zombies&enemies=soldiers&test=1`
+plays them. The choice goes along to the next map and the next host (`hv` 10; an older successor goes on with zombies).
 
 Owner's request, 2026-11-29 (`shared/src/sim/horde.ts`, run by Zombies' wave director `sim/zombies.ts` with its own
 numbers, `HORDE_TUNING`). You and your bot squadmates (one side, the players' faction, as in Co-op and Zombies) hold out
 against **waves of armed soldiers**: the NPC roles' soldiers, each playing with its role's bot brain (`NPC_ROLE_BOTS`),
 on the map's first faction.
 
-- **Waves**: 6 soldiers for one player in wave 1, two more each wave, more with a bigger squad (people count one, bot
-  squadmates a half: `hordeInWave`); at most 24 up at once (`hordeCap`), arriving out of sight a second or two apart
+- **Waves**: 3 soldiers for one player in wave 1, one at a time, two more each wave, more with a bigger squad (people
+  count one, bot squadmates a half: `hordeInWave`); at most 24 up at once (`hordeCap`), arriving out of sight a second or two apart
   (faster as the waves go on), at the map's spawn points first. Each wave a little tougher (+10 % health a wave).
 - **The mix** (`hordeRole`): troopers (rifles) to start; gunners (shotguns) from wave 2, snipers from wave 3, heavies
   (launchers) from wave 4, the heavier ones more often as it goes on.
@@ -588,7 +637,15 @@ weapons, health and speed. Classes replace character sizes' health and speed
   so it works over every transport.
 - **Limits.** `MatchRules.classLimit` caps players per team in one class
   (Arcade: Max 1 / Max 2). Full classes are dimmed on the class screen.
-- **Abilities (G, instead of a grenade).**
+- **Abilities (G, instead of a grenade).** These three carry no grenades or
+  mines: they leave the pickups lying for teammates (bots don't walk to them),
+  and a resupply gives them none. A kill streak's airstrike is theirs all the
+  same: while they hold it G calls it in (the class line and the phone's button
+  say so), then G is the ability again. Two presses never call it in: one while
+  a Shade is cloaked (G ends the cloak, the next press calls it), and one made
+  before it had been on the screen for a quarter of a second (that was meant for
+  the ability). A class starts with its own throwables
+  only: whatever the class before held is gone, an airstrike too.
   - Mechanic: builds the map's **sentry gun** mount on the floor ahead
     (one per Mechanic; kills are the Mechanic's). It is also a
     **dispenser**: teammates within 3.5 m get 10 HP/s and ammo each second.
@@ -604,7 +661,9 @@ weapons, health and speed. Classes replace character sizes' health and speed
 - **HUD.** Your class and its ability state sit over the vitals; the
   scoreboard shows everyone's class (`PlayerSnapshot.cl`); your own class
   and ability charge come in `PrivateState.cl` (which also lets the client
-  predict the Runner's double jump and class speeds).
+  predict the Runner's double jump and class speeds). By touch the Throw
+  button is the ability's, as G is: it names it and shows its recharge, with or
+  without a grenade in the hand.
 - **Bots** take whatever their team has fewest of (Rocketeer, Medic,
   Bulwark, Mechanic, Runner, Torch, Breacher, Marksman, Shade), within the
   limit. Mechanics build at the objective (or wherever they are after 10 s,
@@ -677,7 +736,8 @@ points.
 
 - **The core (always on).** Each player draws from their own shuffled deck of the roster (`RANDOM_LOOK_POOL`: playable,
   never retired, never NPC skins), seeded by the match seed and the slot: every look once a round, and no look again
-  within 6 deals across the end of one deck and the start of the next (`rouletteDeck`, `NO_REPEAT`). Character stats
+  within 6 deals across the end of one deck and the start of the next (`rouletteDeck`, `NO_REPEAT`). A card that is
+  somebody else's character waits in the deck (One of each character, above). Character stats
   are on (`characterStats: true` in its rules): size class, hitbox, health, speed. A **spawn card** for 2 s: "You are
   Big Bab · Large: tougher, slower" and the weapon in hand. **Spawn protection**: 2 s where no other player's hit
   hurts, ended at once by firing, throwing or a melee strike (`FX_PROTECTED` in the snapshot).

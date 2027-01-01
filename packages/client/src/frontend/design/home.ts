@@ -71,8 +71,8 @@ export interface HomeArt {
 
 export interface HomeOptions {
   entries: readonly HomeEntry[];
-  /** Which one is lit, kept while the menu is open. */
-  kept: { at: number };
+  /** Which one is lit, kept while the menu is open; `on`: Options or who plays, while the focus is there: Back from their pages comes to them again. */
+  kept: { at: number; on?: string };
   /** The painting behind it all. */
   art: HomeArt;
   player(): PlayerOptions;
@@ -113,12 +113,18 @@ const shows = (b: HTMLElement): boolean => !b.hidden && b.getClientRects().lengt
 const dotted = (text: string): (string | HTMLElement)[] => text.split(' · ').flatMap((t, i) => (i ? [el('i', { textContent: ' · ' }), t] : [t]));
 
 /** The painting, one element for as long as the page is open: Home drawn again shows it at once, never the empty ground first. (One that didn't come is asked for again then.) */
-let painting: { src: string; img: HTMLImageElement } | null = null;
-const paint = (src: string): HTMLImageElement => {
-  if (painting?.src === src) return painting.img;
+let painting: { src: string; img: HTMLImageElement; /** What the page that shows it does if it doesn't come. (The last page only: the painting outlives them all.) */ gone: () => void } | null = null;
+const paint = (src: string, gone: () => void): HTMLImageElement => {
+  if (painting?.src === src) {
+    painting.gone = gone;
+    return painting.img;
+  }
   const img = el('img', { alt: '', src, decoding: 'async', fetchPriority: 'high' });
-  painting = { src, img };
-  img.addEventListener('error', () => painting?.img === img && (painting = null), { once: true });
+  const mine = (painting = { src, img, gone });
+  img.addEventListener('error', () => {
+    if (painting === mine) painting = null;
+    mine.gone();
+  }, { once: true });
   return img;
 };
 /** Paintings that didn't come: Home stands on their other one from then on, and asks for them again each time it is drawn, until they are there. */
@@ -152,6 +158,7 @@ export function home(o: HomeOptions): HomePage {
   const offered = (i: number): boolean => o.entries[i]!.shown?.() ?? true;
   const light = (i: number) => {
     kept.at = i;
+    kept.on = undefined;
     buttons.forEach((b, j) => b.classList.toggle('on', j === i));
   };
   /** To an entry, over those that aren't offered here, round at the ends. */
@@ -203,7 +210,9 @@ export function home(o: HomeOptions): HomePage {
     const enter = o.signIn();
     const signin = enter ? [link('Sign in', enter, { id: 'sign-in' })] : [];
     if (signin[0]) signin[0].dataset.tip = 'Optional: a ToshiroPlay account (Google) gets you a username. Playing never needs one.';
-    return el('div', { class: 'h-corner' }, ...signin, signButton('cog', 'Options (O, controller Menu)', () => o.options(), 'nav-options'), who);
+    const options = signButton('cog', 'Options (O, controller Menu)', () => o.options(), 'nav-options');
+    for (const b of [options, who]) b.addEventListener('focus', () => (kept.on = b.id));
+    return el('div', { class: 'h-corner' }, ...signin, options, who);
   };
 
   const direct = el(
@@ -227,22 +236,17 @@ export function home(o: HomeOptions): HomePage {
       again.src = a.src;
       return stand(a.other);
     }
-    const art = paint(a.src);
+    const art = paint(a.src, () => {
+      if (a.other) return (missing.add(a.src), stand(a.other));
+      // (Nobody is there to be named; and a picture that failed draws a line round its empty place.)
+      star.remove();
+      art.remove();
+    });
     whose.textContent = a.name;
     star.style.setProperty('--h-letters', String(a.name.length));
     behind.classList.toggle('h-beside', !!a.beside);
     behind.style.setProperty('--h-face', String(a.face));
     behind.replaceChildren(art);
-    art.addEventListener(
-      'error',
-      () => {
-        if (a.other) return (missing.add(a.src), stand(a.other));
-        // (Nobody is there to be named; and a picture that failed draws a line round its empty place.)
-        star.remove();
-        art.remove();
-      },
-      { once: true },
-    );
   };
   stand(o.art);
   direct.addEventListener('click', () => o.direct.act());
@@ -310,13 +314,16 @@ export function home(o: HomeOptions): HomePage {
     if (!offered(kept.at)) goTo(kept.at + 1, 1);
   };
   buttons.forEach((b, i) => (b.hidden = !offered(i)));
+  const { on } = kept;
   light(kept.at);
+  kept.on = on;
   drawQuick(o.quick.open);
 
   /** To what stands next in a direction, whatever it is (the controller's d-pad). */
   const walk = (dir: Dir) => {
     const at = root.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
-    const can = [...root.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')].filter(shows);
+    // (Privacy is a link.)
+    const can = [...root.querySelectorAll<HTMLElement>('button:not(:disabled), a')].filter(shows);
     const from = at?.getBoundingClientRect();
     const i = from ? nextInDirection(from, can.map((b) => b.getBoundingClientRect()), dir) : null;
     const to = i === null ? null : can[i]!;
@@ -382,7 +389,7 @@ export function home(o: HomeOptions): HomePage {
       page.focus();
     },
     focus() {
-      const to = root.classList.contains('picking') ? (choices().find((b) => b.id === o.quick.first()) ?? choices()[0]) : buttons[kept.at];
+      const to = root.classList.contains('picking') ? (choices().find((b) => b.id === o.quick.first()) ?? choices()[0]) : ((kept.on ? root.querySelector<HTMLElement>(`#${kept.on}`) : null) ?? buttons[kept.at]);
       to?.focus({ preventScroll: true });
     },
   };

@@ -3,6 +3,7 @@ import type { HostRulesPatch } from '../protocol.ts';
 import { MAX_PLAYER_SLOTS } from './constants.ts';
 import { limitsScale, mapPlayerCaps, suggestedLimits } from './matchSetup.ts';
 import { fireteamMode } from './fireteams.ts';
+import { offersEnemies } from './holdout.ts';
 import { MODE_LABELS, isTeamMode, isTwoTeamMode, mapCanRun, rulesForMap, rulesForMode, type GameMode, type MatchRules } from './rules.ts';
 
 /**
@@ -11,13 +12,13 @@ import { MODE_LABELS, isTeamMode, isTwoTeamMode, mapCanRun, rulesForMap, rulesFo
  */
 const KEPT = ['teamAssign', 'hostTeam', 'bodySizes', 'characterStats', 'randomCharacters', 'emotes', 'aimAssist', 'botStyle', 'botCast', 'themedNames', 'killstreaks', 'powerupsOff', 'mixPickups', 'dropWeapons', 'akimbo', 'weaponSet', 'weather', 'dayCycle', 'squadSpawn', 'friendlyFire', 'weapons', 'classes', 'classLimit', 'vehicleDamage', 'gravity', 'fallDamage', 'lunar', 'headshots', 'ammo', 'reloads', 'wallPenetration', 'damageScale', 'healthScale', 'lethality', 'ballistics', 'teamNames', 'teamColors', 'teamEmblems'] as const;
 /** Kept too when the mode stays the same (they mean different things in different modes). */
-const SAME_MODE = ['scoreLimit', 'timeLimitSeconds', 'respawnDelayTicks', 'flagReturnSeconds', 'hillSeconds', 'fortBuildSeconds', 'fortCombatSeconds', 'fortCycles', 'fortBudget', 'breakthroughPool', 'breakthroughSectorSeconds', 'breakthroughSwap', 'roulette', 'rouletteSignature', 'rouletteJackpots', 'rouletteStreakPick', 'rouletteRerolls', 'rouletteSwapOnKill', 'rouletteVariety', 'teamOutlines'] as const;
+const SAME_MODE = ['scoreLimit', 'timeLimitSeconds', 'respawnDelayTicks', 'flagReturnSeconds', 'hillSeconds', 'fortBuildSeconds', 'fortCombatSeconds', 'fortCycles', 'fortBudget', 'breakthroughPool', 'breakthroughSectorSeconds', 'breakthroughSwap', 'enemies', 'fall', 'roulette', 'rouletteSignature', 'rouletteJackpots', 'rouletteStreakPick', 'rouletteRerolls', 'rouletteSwapOnKill', 'rouletteVariety', 'teamOutlines'] as const;
 /**
  * Not simply carried over: the mode and the teams' sizes are worked out for the new map, leaders and fireteams stay where
- * the mode has them, and what everyone spawns with, the pause between matches and the spawn protection are the mode's (no
+ * the mode has them, a wave choice is held while the map doesn't offer it (holdWaves), and what everyone spawns with, the pause between matches and the spawn protection are the mode's (no
  * host sets them). A Story mission's own ending stays with its map.
  */
-const OWN = ['mode', 'teamSizes', 'leaders', 'fireteams', 'startingWeapons', 'startingGrenades', 'intermissionTicks', 'spawnProtection', 'missionEnds'] as const;
+const OWN = ['mode', 'teamSizes', 'leaders', 'fireteams', 'startingWeapons', 'startingGrenades', 'intermissionTicks', 'spawnProtection', 'missionEnds', 'enemiesHeld'] as const;
 /** Every rule is in one of the three lists: a new one in none of them doesn't compile here (test/travelRules.test.ts says so too). */
 type AllSorted<Missing extends never> = Missing;
 export type UnsortedRules = AllSorted<Exclude<keyof MatchRules, (typeof KEPT)[number] | (typeof SAME_MODE)[number] | (typeof OWN)[number]>>;
@@ -51,6 +52,7 @@ export function rulesForTravel(prev: MatchRules, map: MapDocument, fill: number,
   for (const k of KEPT) put(k);
   const sameMode = base.mode === prev.mode;
   if (sameMode) for (const k of SAME_MODE) put(k);
+  if (sameMode) holdWaves(out, prev, map, base);
   if (prev.leaders && isTeamMode(base.mode)) out.leaders = prev.leaders;
   if (prev.fireteams && fireteamMode(base.mode)) out.fireteams = prev.fireteams;
   if (classesClash(out)) delete out.classes;
@@ -73,6 +75,24 @@ export function rulesForTravel(prev: MatchRules, map: MapDocument, fill: number,
     out.timeLimitSeconds = s.minutes * 60;
   }
   return { rules: out, fill: players };
+}
+
+/**
+ * Soldiers, Mixed and Turned (MatchRules.enemies, .fall) on to a map with enemies of its own, which offers none of them:
+ * plain Zombies there, on that mode's own clock, and the choice waits in `enemiesHeld` for the next map that offers it.
+ */
+function holdWaves(out: MatchRules, prev: MatchRules, map: MapDocument, base: MatchRules): void {
+  const held = prev.enemiesHeld;
+  if (offersEnemies(map)) {
+    if (held) Object.assign(out, held);
+    return;
+  }
+  if (held) out.enemiesHeld = held;
+  else if (out.enemies || out.fall)
+    out.enemiesHeld = { ...(out.enemies ? { enemies: out.enemies } : {}), ...(out.fall ? { fall: out.fall, timeLimitSeconds: out.timeLimitSeconds } : {}) };
+  if (out.fall) out.timeLimitSeconds = base.timeLimitSeconds;
+  delete out.enemies;
+  delete out.fall;
 }
 
 /**

@@ -3,7 +3,7 @@
 // and out again, up every stair; players climb the stairs; nobody gets into a shut room. Then the bays as they are
 // meant to be used: end to end as one hall, on one floor, two and three, the stairs meeting floor to floor. What every
 // piece shares (turns, packs, ids, the z-fight audit) is setPieceExpand.test.ts and setPiecePlay.test.ts.
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
   PLAYER,
   PhysicsWorld,
@@ -44,6 +44,15 @@ beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
 const library = builtInSetPieces();
 /** An option's choices as MapMaker lists them: the first is how the piece comes. */
+/** A physics world that is given back after its test: they add up over this file (its tests build some hundreds), and the engine's memory ends at 4 GB. */
+const worlds: PhysicsWorld[] = [];
+const worldOf = (...of: ConstructorParameters<typeof PhysicsWorld>): PhysicsWorld => {
+  const w = new PhysicsWorld(...of);
+  worlds.push(w);
+  return w;
+};
+afterEach(() => worlds.splice(0).forEach((w) => w.free()));
+
 const choicesOf = (piece: string, option: string) => library.pieces.get(piece)!.options?.find((o) => o.name === option)?.choices.map((c) => c.value) ?? [];
 const ROTATIONS = [0, 1, 2, 3] as Rotation[];
 type P3 = [number, number, number];
@@ -65,7 +74,7 @@ function place(p: Vec3, rotation: Rotation, mirror: boolean, W: number): Vec3 {
 const placeYaw = (yaw: number, rotation: Rotation, mirror: boolean) => (mirror ? -yaw : yaw) + (rotation * Math.PI) / 2;
 
 function navOf(map: MapDocument): NavWorld {
-  const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+  const physics = worldOf(buildMapGeometry(map), mapTerrainMesh(map));
   return NavWorld.build(buildMapGeometry(map), mapTerrainMesh(map), navLinks(map.entities, physics));
 }
 function walk(physics: PhysicsWorld, from: Vec3, yaw: number, ticks: number): MoveState {
@@ -286,7 +295,7 @@ describe('the dormitory bays: every way through, every room, every stair, in eve
           for (const chain of [...chains, ...(inTurns?.turns.includes(rotation) ? inTurns.chains : [])]) for (let i = 1; i < chain.length; i++) expect(miss(nav, at(chain[i - 1]!), at(chain[i]!)), `${where}: ${chain[i - 1]} → ${chain[i]}`).toBeLessThan(1.2);
           for (const to of shut?.to ?? []) expect(miss(nav, at(shut!.from), at(to)), `${where}: into the shut room at ${to}`).toBeGreaterThan(2);
           nav.destroy();
-          const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+          const physics = worldOf(buildMapGeometry(map), mapTerrainMesh(map));
           for (const c of climbs ?? []) {
             const end = walk(physics, at(c.from), placeYaw(c.yaw, rotation, mirror), c.ticks);
             expect(end.pos.y - c.from[1], `${where}: climbed from ${c.from}`).toBeGreaterThan(c.up - 0.3);
@@ -339,7 +348,7 @@ describe('bays end to end make one hall', () => {
       expect(Math.max(...path!.map((p) => p.x))).toBeLessThan(36);
       nav.destroy();
       // A player walks up the middle stair, and up the west end's first flight.
-      const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+      const physics = worldOf(buildMapGeometry(map), mapTerrainMesh(map));
       expect(walk(physics, v([20.6, 0.3, 0]), Math.PI / 2, 260).pos.y).toBeGreaterThan(3.5);
       expect(walk(physics, v([-1.75, 0.02, 2.6]), Math.PI, 150).pos.y).toBeGreaterThan(1.7);
     });
@@ -470,7 +479,7 @@ describe("a three-floor mess hall with its clock tower (Wexcombe Hall's shape)",
 
   it('the belfry is a perch: its sills a metre over the gallery, nothing of the tower falls through or leans out', () => {
     const map = mapOf([{ id: 'tower', piece: 'setpiece.clock_tower', x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate' }]);
-    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    const physics = worldOf(buildMapGeometry(map), mapTerrainMesh(map));
     // Standing on the gallery (the stair's last landing, along the south wall), the opening's sill stops a walk south.
     const s = walk(physics, { x: -1.2, y: 17.85, z: -2.2 }, Math.PI, 60);
     expect(s.pos.z).toBeGreaterThan(-3.5);
@@ -508,7 +517,7 @@ describe('the clock tower has room to stand in (owner, 2026-11-19: the first bui
     // The belfry's gallery, under its roof.
     expect(over(-1.2, 17.5, -2.6)).toBeGreaterThanOrEqual(4 - 1e-6);
     // A player stands up all the way round: from the door, every tread's middle has standing room for the capsule.
-    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    const physics = worldOf(buildMapGeometry(map), mapTerrainMesh(map));
     for (const t of treads) expect(physics.headroom({ x: (t.min[0] + t.max[0]) / 2, y: t.max[1] + 0.3, z: (t.min[2] + t.max[2]) / 2 }, PLAYER.height), `standing on the step at ${t.max[1]} m`).toBe(true);
   });
 });
@@ -573,7 +582,7 @@ describe('the clock tower with floors (St. Jasper\'s step 10: one stair for the 
     expect(miss(nav, v([-2.3, 0, -2.4]), v([-2.3, 12, 2.3])), 'to the landing at 12 m').toBeLessThan(1.2);
     expect(miss(nav, v([-2.3, 0, -2.4]), v([-1.2, 17.75, -2.3])), 'to the perch').toBeLessThan(1.2);
     nav.destroy();
-    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    const physics = worldOf(buildMapGeometry(map), mapTerrainMesh(map));
     const up = walk(physics, { x: -2.3, y: 0.3, z: -2.3 }, Math.PI / 2, 100);
     expect(up.pos.y).toBeGreaterThan(0.9);
     const s = walk(physics, { x: -1.2, y: 17.85, z: -2.2 }, Math.PI, 60);
@@ -726,7 +735,7 @@ describe("a three-floor office hall with a basement and a roof perch, joined to 
     expect(miss(nav, v([4, 12, 10]), hallMiddle(0)), 'and down from the roof').toBeLessThan(1.2);
     nav.destroy();
     // A player walks from the mess hall through both doorways into the lobby, and up the roof stair's last flight.
-    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    const physics = worldOf(buildMapGeometry(map), mapTerrainMesh(map));
     expect(walk(physics, v([0, 0.05, -7]), 0, 140).pos.z, `${grid}: walked north out of the mess hall into the lobby`).toBeGreaterThan(-2.5);
     // No ground lies in the basement: over its corridor and offices the ground as played is cut away or above the ceiling.
     for (const z of [10, 16, 24]) for (const x of [-1, 3.6, 4.4, 9]) expect(physics.headroom({ x, y: -3.7, z }, PLAYER.height), `${grid}: standing room in the basement at (${x}, ${z})`).toBe(true);
@@ -803,7 +812,7 @@ describe("two halls joined at a corner: the porch, the corridors round the corne
     nav.destroy();
     // Players: through the porch and its doorway into the lobby; up the south outside stair; across the landing through
     // the door; through the 3rd floor's door from the landing room into the dorm wing.
-    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    const physics = worldOf(buildMapGeometry(map), mapTerrainMesh(map));
     expect(walk(physics, v([-12, 0.05, 0]), Math.PI / 2, 220).pos.x, 'walked east through the porch into the lobby').toBeGreaterThan(-3);
     expect(walk(physics, v([-6, 0.3, 14.2]), 0, 105).pos.y, 'walked north up the south outside stair').toBeGreaterThan(3.6);
     expect(walk(physics, v([-6, 4.05, 24]), Math.PI / 2, 160).pos.x, 'walked east off the landing into the 2nd floor').toBeGreaterThan(-3);
@@ -876,7 +885,7 @@ describe("two halls joined at a corner: the porch, the corridors round the corne
     // On the 2nd floor's landing of a three-floor bay: walking at the rail over the first flight (z 1.95) from the north.
     for (const rails of ['wood', 'metal']) {
       const map = withPiece('setpiece.stair_end_bay_3', 0, false, { rails });
-      const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+      const physics = worldOf(buildMapGeometry(map), mapTerrainMesh(map));
       const end = walk(physics, v([-1.75, 4.05, 3.4]), Math.PI, 120);
       expect(end.pos.z, `${rails}: stopped at the rail`).toBeGreaterThan(1.95);
       expect(end.pos.y, `${rails}: still on the landing`).toBeGreaterThan(3.9);
@@ -931,7 +940,7 @@ describe("a library of two storeys with a faceted end (Lantern Hall's shape)", (
       // The wing is a room of its own: up its steps and in at its north door.
       to([-0.5, 0, 31], [-0.5, 0.6, 23], 'into the wing');
       nav.destroy();
-      const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+      const physics = worldOf(buildMapGeometry(map), mapTerrainMesh(map));
       // A player walks west from the grounds under the arch, through the porch and its door into the library.
       expect(walk(physics, v([20, 0.05, 8]), -Math.PI / 2, 260).pos.x, `${grid}: walked in under the arch`).toBeLessThan(7.5);
       // Standing room on both storeys (no ground in the hall; nothing of the roof in the upper storey's way).
@@ -985,7 +994,7 @@ describe("a mess hall's main entrance: Twin arches (St. Jasper's step 7a, map fo
           expect(length, `${where}: the path through the arch at x ${x} is the straight one`).toBeLessThan(6);
         }
         nav.destroy();
-        const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+        const physics = worldOf(buildMapGeometry(map), mapTerrainMesh(map));
         const yaw = placeYaw(north ? Math.PI : 0, rotation, mirror);
         const local = (p: Vec3) => {
           // Back into the piece's frame: undo the turn, then the mirror.
@@ -1004,13 +1013,35 @@ describe("a mess hall's main entrance: Twin arches (St. Jasper's step 7a, map fo
       }
     });
   }
+  it('the banner hangs on the wall\'s face, not inside the wall, whichever way in the wall has', () => {
+    const def = library.pieces.get('setpiece.refectory_bay')!;
+    for (const c of def.options![0]!.choices.filter((x) => x.value !== 'main_south')) {
+      const map = withPiece('setpiece.refectory_bay', 0, false, { walls: c.value });
+      const banner = map.entities.find((e) => e.kind === 'prop' && e.model === 'kit.wall.banner')!;
+      const scale = (banner as { scale?: number }).scale ?? 1;
+      const [width, height, depth] = getProp('kit.wall.banner')!.size.map((v) => v * scale) as [number, number, number];
+      const [x, y, z] = banner.position;
+      const walls = buildMapGeometry(map).filter((b) => b.kind === 'wall' && b.min[2] < z && b.min[0] < x + width / 2 && b.max[0] > x - width / 2 && b.min[1] < y + height && b.max[1] > y);
+      expect(walls.length, `${c.value}: a wall behind it`).toBeGreaterThan(0);
+      const face = Math.max(...walls.map((b) => b.max[2]));
+      const gap = z - depth / 2 - face;
+      expect(gap, `${c.value}: its back stands ${gap.toFixed(3)} m before the wall`).toBeGreaterThanOrEqual(0);
+      expect(gap, `${c.value}: and close to it`).toBeLessThan(0.03);
+      // Clear of what stands out of the wall as well: beside the open archways the arch's stones reach 8 cm into the room (30 December 2026).
+      const proud = buildMapDecor(map).filter((b) => b.min[0] < x + width / 2 && b.max[0] > x - width / 2 && b.min[1] < y + height && b.max[1] > y && b.max[2] > z - depth / 2 && b.min[2] < z + depth / 2);
+      expect(proud.map((b) => `${c.value}: ${b.kind} at ${b.min[0].toFixed(2)} to ${b.max[0].toFixed(2)}`)).toEqual([]);
+      expect(y + height, `${c.value}: every pole at one height`).toBeCloseTo(3.15, 3);
+    }
+  });
   it('a part\'s `when` may list several choices: in for each of them, out for the rest; a choice the option lacks is refused', () => {
     const def = library.pieces.get('setpiece.refectory_bay')!;
-    const banner = def.parts.findIndex((p) => p.kind === 'prop' && p.model === 'prop.dg_banner');
-    expect(Array.isArray(def.parts[banner]!.when!.walls)).toBe(true);
+    const banner = def.parts.findIndex((p) => p.kind === 'prop' && p.model === 'kit.wall.banner');
+    const ways = def.parts[banner]!.when!.walls as string[];
+    expect(Array.isArray(ways)).toBe(true);
     for (const c of def.options![0]!.choices) {
       const { entities } = setPieceParts({ id: 'p_1', piece: def.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate', overrides: { options: { walls: c.value } } }, def, 'core.castle', library);
-      expect(entities.some((e) => e.id === `sp_p_1_${banner}`), c.value).toBe(c.value !== 'main_south');
+      expect(entities.some((e) => e.id === `sp_p_1_${banner}`), c.value).toBe(ways.includes(c.value));
+      expect(entities.filter((e) => e.kind === 'prop' && e.model === 'kit.wall.banner'), c.value).toHaveLength(c.value === 'main_south' ? 0 : 1);
     }
     const bad = { ...def, parts: def.parts.map((p, i) => (i === banner ? { ...p, when: { walls: ['windows', 'nowhere'] } } : p)) };
     expect(checkSetPieceDefinition(bad as typeof def).join('; ')).toMatch(/walls has no choice "nowhere"/);
@@ -1118,7 +1149,7 @@ describe('what the bays are made of, and what they cost', () => {
     // St. Jasper's step 6: a mess hall bay is two piers, two long tables with four benches, a chandelier and a banner, one
     // light; the fireplace adds six blocks. The clock tower is its tile (no entities) and four clock faces, one light.
     expect(made('setpiece.refectory_bay')).toMatchObject({ tiles: 2, blocks: 2, props: 8, doors: 0, lights: 1, tileIds: ['core.room'] });
-    expect(made('setpiece.refectory_bay').models).toEqual(['kit.home.table_long', 'kit.house.chandelier_glass', 'kit.seat.bench', 'prop.dg_banner']);
+    expect(made('setpiece.refectory_bay').models).toEqual(['kit.home.table_long', 'kit.house.chandelier_glass', 'kit.seat.bench', 'kit.wall.banner']);
     expect(made('setpiece.clock_tower')).toMatchObject({ tiles: 1, blocks: 0, props: 4, doors: 0, lights: 1, tileIds: ['gothic.clock_tower'], models: ['kit.sign.clock_face'] });
   });
 
@@ -1194,7 +1225,7 @@ describe('what the bays are made of, and what they cost', () => {
     const halves = paired.flatMap((e) => [-1.47, 1.47].map((d) => `${(e.position[0] + d).toFixed(2)},${e.position[2].toFixed(3)}`)).sort();
     expect(halves).toEqual(fronts.map((e) => `${e.position[0].toFixed(2)},${e.position[2].toFixed(3)}`).sort());
     expect(getProp('kit.cabinet.closet_front')!.collision).toBeNull();
-    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    const physics = worldOf(buildMapGeometry(map), mapTerrainMesh(map));
     for (const f of fronts) {
       const [x, , z] = f.position;
       const north = z > 4;
@@ -1230,7 +1261,7 @@ describe('what the bays are made of, and what they cost', () => {
     for (const [piece, options] of pieces)
       for (const rotation of [0, 1] as Rotation[]) {
         const map = withPiece(piece, rotation, false, options);
-        const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+        const physics = worldOf(buildMapGeometry(map), mapTerrainMesh(map));
         for (const e of map.entities) {
           if (e.kind !== 'prop' || e.model !== 'kit.bed.bunk_chest') continue;
           bunks++;
@@ -1296,7 +1327,7 @@ describe("a mess hall's kit: sunk floor, timber ceiling, arcade, rows, the line 
   const length = (path: Vec3[]) => path.reduce((sum, p, i) => (i ? sum + Math.hypot(p.x - path[i - 1]!.x, p.z - path[i - 1]!.z) : 0), 0);
   const world = (map: MapDocument) => {
     const geometry = buildMapGeometry(map);
-    const physics = new PhysicsWorld(geometry, mapTerrainMesh(map));
+    const physics = worldOf(geometry, mapTerrainMesh(map));
     return { physics, nav: NavWorld.build(geometry, mapTerrainMesh(map), navLinks(map.entities, physics)) };
   };
 
@@ -1304,7 +1335,7 @@ describe("a mess hall's kit: sunk floor, timber ceiling, arcade, rows, the line 
     for (const grid of GRIDS) {
       const map = one(BAY, 0, false, { floor: 'sunk', furniture: 'none' }, grid);
       expect(map.classicStructure.tiles.filter((t) => t.id.startsWith('sp_piece')).map((t) => t.tile)).toEqual(['core.room_sunk', 'core.room_sunk']);
-      const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+      const physics = worldOf(buildMapGeometry(map), mapTerrainMesh(map));
       // The floor is at -0.5 all over the bay (a ray down from head height), nothing of the ground lies over it, and
       // there are 4 m from it to the ceiling.
       for (const x of [-3, -1.3, 0.2, 1.9, 3.4]) for (const z of [-2.6, -0.9, 0.8, 2.4, 4, 5.7, 7.5, 9.2, 10.6]) {
@@ -1375,7 +1406,7 @@ describe("a mess hall's kit: sunk floor, timber ceiling, arcade, rows, the line 
   });
 
   it('every floor-standing part stands on its floor, every hung part hangs from the ceiling, whatever the choices', () => {
-    const HUNG: Record<string, number> = { 'kit.roof.timber_bay': 2.8, 'kit.lamp.chandelier_bowl': 1.9, 'kit.board.flags': 1.78, 'kit.house.chandelier_glass': 2.5, 'prop.dg_banner': 0.9, 'kit.wall.arcade': -0.45, 'kit.board.chalk': 1.3 };
+    const HUNG: Record<string, number> = { 'kit.roof.timber_bay': 2.8, 'kit.lamp.chandelier_bowl': 1.9, 'kit.board.flags': 1.78, 'kit.house.chandelier_glass': 2.5, 'kit.wall.arcade': -0.45, 'kit.board.chalk': 1.3 };
     for (const id of [BAY, 'setpiece.refectory_servery', 'setpiece.refectory_kitchen']) {
       const def = library.pieces.get(id)!;
       expect(checkSetPieceDefinition(def, { packs: library.packs })).toEqual([]);
@@ -1391,7 +1422,8 @@ describe("a mess hall's kit: sunk floor, timber ceiling, arcade, rows, the line 
           if (e.kind === 'prop') {
             const size = getProp(e.model)!.size;
             const top = e.position[1] + size[1] * (e.scale ?? 1);
-            if (HUNG[e.model] !== undefined) expect(e.position[1], `${where}: ${e.model} hangs`).toBeCloseTo(HUNG[e.model]!, 3);
+            if (e.model === 'kit.wall.banner') expect([0.9, 1.2], `${where}: ${e.model} hangs`).toContain(e.position[1]);
+            else if (HUNG[e.model] !== undefined) expect(e.position[1], `${where}: ${e.model} hangs`).toBeCloseTo(HUNG[e.model]!, 3);
             else expect(e.position[1], `${where}: ${e.model} stands on the floor`).toBe(y);
             expect(top, `${where}: ${e.model} stays under the ceiling`).toBeLessThanOrEqual(3.5 + 1e-6);
             // No twin: the same model twice in one place would be a level part and a sunk part both in play.
@@ -1951,5 +1983,19 @@ describe('the clock towers: a plinth only where there is wall', () => {
         expect(solids.some((b) => [0, 1, 2].every((k) => b.min[k]! <= at[k]! && b.max[k]! >= at[k]!)), `${piece} ${stair}: wall behind the plinth at ${at.map((v) => v.toFixed(2)).join(', ')}`).toBe(true);
       }
     }
+  });
+});
+
+describe("the officer's end bay: no pocket between the stair's end and the arch (St. Jasper's, owner's report of 30 December 2026)", () => {
+  it('a wall runs from the stair to the edge of the arch, floor to ceiling; the arch stays 3.2 m clear', () => {
+    const physics = worldOf(buildMapGeometry(withPiece('setpiece.officer_end_bay', 0)), null);
+    // From the hall toward the stair: how far west one gets, a little past the stair wall's end and on to the arch's own wall.
+    const reach = (y: number, z: number, x = 1) => x - (physics.raycastWorld({ x, y, z }, { x: -1, y: 0, z: 0 }, 9) ?? 9);
+    for (const y of [0.05, 0.6, 1.2, 1.7, 2.5, 3.45]) for (let z = 10.85; z < 11.42; z += 0.05) {
+      const line = -1.15 - (0.85 / 0.6) * (z - 10.82);
+      expect(reach(y, z), `at ${y} m, ${z.toFixed(2)}`).toBeCloseTo(line, 1);
+    }
+    // Through the opening, at either edge of it, nothing stands in the way.
+    for (const x of [-1.5, 0, 1.5]) expect(physics.raycastWorld({ x, y: 1, z: 15 }, { x: 0, y: 0, z: -1 }, 3.6) ?? 9, `through the arch at ${x}`).toBe(9);
   });
 });

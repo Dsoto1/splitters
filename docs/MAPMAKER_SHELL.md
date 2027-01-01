@@ -42,7 +42,7 @@ One **File** button in place of the six file buttons (`fileMenu.ts`); the items 
 ## Test leaves the workspace bar
 
 - The workspace tabs are Build, Props, Gameplay, Logic, Environment and Paths.
-- **▶ Play test** (F5) and **▶ Here** (Shift+F5) stay on the top bar; Play test's **▾** holds the bots and their skill.
+- **▶ Play test** (F5) and **▶ Here** (Shift+F5) stay on the top bar; Play test's **▾** holds its size (Recommended: the map's saved teams, or you and the bots picked; Custom size: so many per team, or in all, for the next test only, `playTestSize.ts`), the bots and their skill.
 - **Bot test** is View → Bot test (and the tool bar's ⋯ menu); **Plan view** is View → Plan view, K, the ⋯ menu and
   the Plan button on the level strip.
 - **Measure** is on Build's and Gameplay's tool bars, **Notes** and Bot hints on Gameplay's (a bar stays at ten tools for a laptop); every tool is also in the ⋯ menu.
@@ -210,7 +210,7 @@ The switches are stored per building in v65's `building.off` (`ceilings`, `suppo
 ## Decisions (where the review was silent)
 
 The wedge from tilted blocks (no engine primitive); no eaves past the footprint; the gable ridge along the longer side;
-one roof per rectangle (an L-shaped top meets in two roofs, no valley pieces); the dome drawn as a stepped dome;
+one roof per rectangle (an L-shaped top meets in two roofs, no valley pieces); the dome two rings of tilted panels under a flat cap (a heap of stepped stars until 2026-12-31);
 sockets 3 m wide with room to step on (from bot navigation: a 1.5 m flight has no navmesh), so the L takes 3 bays and
 the U and spiral 2 × 2; L turns right (R turns it round); supports to the floor or ceiling under them or the ground,
 never through one; rails round stairwells only (a terrace's edge is the user's railing); Dig basement adds a straight
@@ -239,6 +239,9 @@ of C4", the storey) and its cover ("full: bullets stop"), and the wall gets a st
   door, Window, Arch, Slit, Gap. A tile's side has the tile edge styles (Auto says what it resolves to) and Glass.
 - **Its door** (a doorway only): **Kind** (from the building's look, or a door style), **Opened by** (Walking up, Pressing
   E, Locked: a rule opens it, or a button on the map), **Starts open**, and "Logic names it: Door in Building (north side of L19)" (the name in the rules' door lists; its id on hover).
+  A new door is opened and shut by hand (*Pressing Use*; owner, 2026-12-30); a door there already opens as it did: a doorway that says nothing
+  opens as one walks up. A built-in piece with doors has the choice **Doors** (*Open by themselves*, what every copy says that says nothing;
+  *By hand*, which a new copy is given). A piece's sliding, blast and vault doors open by themselves either way.
   - A building's doorway keeps its door in the wall's edge (`BuildingEdge.door`: kind, locked, startOpen, press, team and
     a `ref`), so moving, joining and resizing a building carry it. The door part gets the id `sp_<placement>_d<ref>`,
     kept across edits, so logic (Open door, Close door, Toggle door) can name it; the logic panel's door list offers

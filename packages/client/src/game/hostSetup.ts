@@ -79,6 +79,8 @@ export function setupOfMatch(r: MatchRules, s: HostState, key: string): MatchSet
     out.fortBudget = r.fortBudget ?? 420;
   }
   put('btSwap', r.breakthroughSwap, bt);
+  put('enemies', r.enemies);
+  put('fall', r.fall);
   if (r.roulette || mode === 'core.roulette') {
     if (r.rouletteSignature === false) out.rlSignature = false;
     if (r.rouletteJackpots === false) out.rlJackpots = false;

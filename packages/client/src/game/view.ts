@@ -197,6 +197,7 @@ import { GodotVfx, type VfxHandle } from './godotVfx.ts';
 import { LastingFx } from './lastingFx.ts';
 import { HeatHaze, exhaustHeat } from './heatHaze.ts';
 import { FIRE_FX, ballPlace, straightDown } from './fireFx.ts';
+import { groundGrassFor, softOnLow } from '../groundGrass.ts';
 import { PropFlames } from './propFlames.ts';
 import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from './propHoles.ts';
 import { landed, type OwnRound } from './ownRounds.ts';
@@ -234,6 +235,7 @@ import { createPropNode, propLoaded, spawnStructures } from './propVisuals.ts';
 import { nearSpawn, type SpawnGate, type Structure } from './spawnView.ts';
 import { CityVisuals } from './cityVisuals.ts';
 import { SkyEffects } from './skyEffects.ts';
+import { OwnClaws } from './claws.ts';
 import { cloudReady, dressNewMaterials } from './cloudShadows.ts';
 import { WeatherVisuals } from '../weatherVisuals.ts';
 import { DayCycleView, dayCycleChange, type DayCycleParts } from './dayCycleView.ts';
@@ -267,7 +269,7 @@ import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type Pos
 import { perfOn } from './perfSwitches.ts';
 import { isTouchDevice } from '../touchDevice.ts';
 import { installViewsProbe, measuredViews, viewFov, viewRects, viewZoom } from './viewsProbe.ts';
-import { DEFAULT_MASK, cameraMask, hideMask, markerMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor, seatShadowCuts, withinSeatCut } from './viewSeats.ts';
+import { DEFAULT_MASK, cameraMask, eyeDistance, hideMask, markerMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor, seatShadowCuts, withinSeatCut, type Eyes } from './viewSeats.ts';
 import { type ViewBudget, squareWithin, viewBudget } from './viewBudget.ts';
 import { GLASS_CHUNK } from './glassVisuals.ts';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
@@ -282,7 +284,8 @@ import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, sel
 import { armsAlone, fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
 import { FirstPersonBodyRig, cutAhead } from './firstPersonBody.ts';
-import { WORLD_GRADE, edgeOfPage, edgeOfView, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
+import { setMatchSaturation } from '../skyGradeView.ts';
+import { edgeOfPage, edgeOfView, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
 import { takeOverViewmodel } from './viewmodelSwap.ts';
 import { GUN_LENS, gunLens, hasGunLens } from './gunLens.ts';
 import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, casingSide, easeUp, pairPlace, pairReloadDip, stepPairUp } from './pairView.ts';
@@ -451,6 +454,12 @@ const OPTIC_MASK = 'opticMask';
 export const DEFAULT_FOV = 1.35;
 /** Where a player's picture starts (m ahead of the camera). */
 const NEAR = 0.1;
+/**
+ * How far aside of its place the eye is drawn from (m). Eyes stand on whole millimetres, starts on whole metres looking exactly
+ * along an axis, and the ground's and the walls' corners lie on the same lines: exactly beside the picture, where a software
+ * renderer draws a triangle wrongly (docs/LOOK.md, "The sky's shape"). A fraction of a millimetre, and none ever does.
+ */
+const EYE_ASIDE = { x: 0.0004, z: 0.0002 };
 
 /** What a debris body or an effect moves: a mesh, or a thin instance of a shared batch placed like one (thinBatch.ts). */
 type Placed = Pick<Mesh, 'position' | 'scaling' | 'rotationQuaternion' | 'dispose'>;
@@ -838,6 +847,9 @@ interface KeptViewmodel extends ViewmodelSize {
  */
 class SeatView {
   viewmodel: TransformNode | undefined;
+  /** Turned (claws.ts): this seat's player has claws where others have their knife. */
+  clawed = false;
+  readonly claws = new OwnClaws();
   viewWeapon: string | undefined;
   /** Your own character's arms in first person, gripping the viewmodel. */
   fpArms: { look: string; anim: CharacterAnimator | null; root: TransformNode } | undefined;
@@ -996,6 +1008,8 @@ class SeatView {
   ownTurret: { node: TransformNode; gun: TransformNode | null; rel: number; x: number; z: number; hide: boolean; world: number; shown: boolean } | null = null;
   /** Gone (GameView.setSeats took it away): work that loads for it is thrown away when it comes in. */
   gone = false;
+  /** The guide for its held throw (throwArc.ts), once it has aimed one. */
+  throwArc: ThrowArc | undefined;
 
   constructor(
     readonly index: number,
@@ -1783,7 +1797,7 @@ export class GameView {
       engine.onContextRestoredObservable.remove(back);
     });
     this.scenario.onBlockReset = (body) => this.impacts.clearHolesOn(body);
-    this.throwArc = new ThrowArc(this.scene);
+    this.throwArc.warm();
     this.blood.enabled = bloodPreference();
     this.blood.onFx = (key, at) => this.bloodFx(key, at);
 
@@ -1996,6 +2010,11 @@ export class GameView {
     eyes.length = this.seats.length;
     for (let i = 0; i < eyes.length; i++) eyes[i] = this.seats[i]!.camera.globalPosition;
     return eyes;
+  }
+
+  /** The places fires, lasting effects and lamps are measured from: the camera's, or with more seats every seat's. */
+  private worldEyes(): Eyes {
+    return this.seats.length === 1 ? this.camera.globalPosition : this.eyesNow();
   }
 
   /**
@@ -2365,6 +2384,8 @@ export class GameView {
       seat.flashRig.dispose();
       seat.flashRig2?.dispose();
       seat.swarmHeld.dispose();
+      seat.claws.dispose();
+      seat.throwArc?.dispose();
       // (The star flashes' own materials: a mesh leaves its material behind. Their picture is everybody's and stays.)
       for (const flash of [seat.flash, seat.flash2]) flash?.material?.dispose(false, false);
       // (Its gun, arms, shield and flashes hang from its camera and go with it.)
@@ -2393,7 +2414,10 @@ export class GameView {
     // (the view budget); it collides at full.
     styler.terrainDrawStep = loadGraphicsQuality() === 'low' ? 2 : viewBudget(views, perfOn('viewbudget')).terrainStep;
     // Soft paint borders are a second, see-through layer over the border cells: not on Low.
-    styler.terrainBlend = loadGraphicsQuality() !== 'low';
+    // (On Low too on the campus's lawn, with little painted on it: groundGrass.ts.)
+    const softLawn = groundGrassFor(doc);
+    styler.softLawn = this.foliage.softLawn = softLawn;
+    styler.terrainBlend = loadGraphicsQuality() !== 'low' || (softLawn && softOnLow(doc.terrain!));
     // Breakable walls (shared sim/breakWalls.ts) are drawn apart, so they can go (breakWallVisuals.ts).
     const walls = cachedWallSections(doc, boxes);
     styler.build(doc, boxes, 'map', breakableApart(walls));
@@ -2419,7 +2443,7 @@ export class GameView {
     // floors they run in under.
     const floors = doc.paths?.length ? new FloorsOverWalks(boxes) : undefined;
     buildRoadMeshes(this.scene, doc, styler, 'road', { floors });
-    mergePathMeshes(buildPathMeshes(this.scene, doc, doc.terrain, styler, 'path', undefined, floors), pathLightLimit(loadGraphicsQuality()));
+    mergePathMeshes(buildPathMeshes(this.scene, doc, doc.terrain, styler, 'path', undefined, floors, undefined, softLawn), pathLightLimit(loadGraphicsQuality()));
     this.impacts.drawnOver = pathLifts(doc.paths, doc.terrain, floors);
     this.scenario.rivers(doc, doc.terrain);
     // The match's day cycle (setDayCycle, before the build): the sky, its city and the border are built at the clock's
@@ -2852,11 +2876,11 @@ export class GameView {
     // One body of each kind of surface first (their shaders), your own look among them, 32 in all (game/charWarmup.ts:
     // a match of more looks than that still builds every program); every look's maps are on the card by then either way
     // (CharacterLibrary.texturesIn). `?perfoff=charwarm`: the first 32 looks, as they come.
-    // A fight's own pieces as play draws them (bullet holes, splats, a smoke cloud, an arc beam, a sight's glass, a crack in a pane, the still water's mirror): their
+    // A fight's own pieces as play draws them (bullet holes, splats, a smoke cloud, an arc beam, a sight's glass, a crack in a pane, the still water's mirror, a sniper's glint): their
     // warm hooks built other variants or none, and the first shots of a match built these (docs/perf/2026-12-18-r03-
     // shaders-after-gate.md; e2e warmvariants). Each draws nothing to see (zero-size instances, near-zero visibility,
     // under the loading screen) until `ready` below has built them.
-    const warmDraws = [this.cockpitInterior.warmDraw(this.mountsHere, stage), this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), this.rewinds.warmDraw(stage), this.empFx.warmDraw(stage), ...(this.swarmFx ? [this.swarmFx.warmDraw()] : []), warmOpticGlass(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw(), this.scenario.glass.warmDraw(), this.scenario.liquids.warmDraw()];
+    const warmDraws = [this.cockpitInterior.warmDraw(this.mountsHere, stage), this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), this.rewinds.warmDraw(stage), this.empFx.warmDraw(stage), ...(this.swarmFx ? [this.swarmFx.warmDraw()] : []), warmOpticGlass(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw(), this.scenario.glass.warmDraw(), this.scenario.liquids.warmDraw(), this.glints.warmDraw(stage)];
     const warmOn = perfOn('charwarm');
     const chosen = Promise.resolve(warmOn ? warmupList(specs, (s) => this.characters.surfaceKind(s), WARMUP_BODIES, (s) => !!o.own && s.look === o.own) : specs.slice(0, WARMUP_BODIES));
     const making = chosen.then((chosenList) => {
@@ -3022,7 +3046,10 @@ export class GameView {
   readonly impacts: ImpactVisuals;
   /** Squads that come in through a vent, hatch, burrow or breach (their NPCs get an entrance). */
   private entrances: Extract<MapEntity, { kind: 'encounter' }>[] = [];
-  readonly throwArc: ThrowArc;
+  /** The guide for a held throw of the seat drawing now (made on its first throw; the first player's with the view). */
+  get throwArc(): ThrowArc {
+    return (this.seat.throwArc ??= new ThrowArc(this.scene, this.seat.index));
+  }
   private corpses: Corpse[] = [];
   /** Players whose body is lying as a corpse and who haven't respawned yet. */
   private readonly lyingDead = new Set<number>();
@@ -3062,12 +3089,9 @@ export class GameView {
     if (strength >= 1.3 && near) anim.trigger(zone === 1 ? 'hit_head' : 'hit');
   }
 
-  /** The low-health warning's grey (lowHealth.ts): colour taken off the world grade's saturation (`delta` ≤ 0). */
+  /** The low-health warning's grey (lowHealth.ts): colour taken off the world's (`delta` ≤ 0), beside the sky's own part (skyGradeView.ts). */
   setGradeSaturation(delta: number): void {
-    const c = this.scene.imageProcessingConfiguration.colorCurves;
-    if (!c) return;
-    const v = WORLD_GRADE.saturation + Math.round(delta * 2) / 2;
-    if (c.globalSaturation !== v) c.globalSaturation = v;
+    setMatchSaturation(this.scene, delta, !!this.dayCycle?.smooth);
   }
 
   cameraPosition(): Vec3 {
@@ -3784,7 +3808,7 @@ export class GameView {
       return null;
     }
     if (o.victim !== null) {
-      this.blood.hit(o.to, dir, o.zone === 1 ? o.strength * 1.8 : o.strength, this.bloodKind(o.victim));
+      this.bleed(o.victim, o.to, dir, o.zone === 1 ? o.strength * 1.8 : o.strength);
       this.accent(impactStyle('flesh').accent, o.to);
       return null;
     }
@@ -3857,7 +3881,7 @@ export class GameView {
     if (o.victim !== null) {
       if (style.body.blood > 0) {
         if (o.shield) this.shieldStrike(o.victim, o.to, dir, style.body.blood);
-        else this.blood.hit(o.to, dir, style.body.blood, this.bloodKind(o.victim));
+        else this.bleed(o.victim, o.to, dir, style.body.blood);
       }
       const g = style.body.glow;
       if (g) this.impacts.puff(o.to, g.hex, g.size, g.life, g.rise, g.glow);
@@ -3955,6 +3979,18 @@ export class GameView {
   /** What a slot's character bleeds (its look's `blood`; null: the map's, or nobody drawn there). */
   bloodKind(slot: number): BloodKind | null {
     return this.avatars.get(slot)?.blood ?? null;
+  }
+
+  /** `slot` is hit at `at` and bleeds along `dir`: in every view but its own from its own eyes, where the mist and drops, half a metre off, were balls across the picture. */
+  bleed(slot: number, at: Vec3, dir: Vec3, strength: number): void {
+    this.blood.hit(at, dir, strength, this.bloodKind(slot), this.bloodMask(slot));
+  }
+
+  /** The views that draw `slot`'s blood: those that draw its body (all of them in third person and once it is dead). */
+  private bloodMask(slot: number): number {
+    const a = this.avatars.get(slot);
+    if (this.seats.length > 1) return (a?.ownSeat ?? -1) >= 0 ? hideMask(a!.ownSeat!) : DEFAULT_MASK;
+    return a?.hiddenSelf ? 0 : DEFAULT_MASK;
   }
 
   /** When each blood effect last played (performance.now ms), for Reduce flashing's one a second. */
@@ -4116,13 +4152,14 @@ export class GameView {
     // The performance split (perfProbe.SYS): prop flames, effects, ragdolls; one boolean check each when off.
     const prof = perfProbe.on;
     let t = prof ? now : 0;
-    this.propFlames.want(this.camera.globalPosition);
+    const eyes = this.worldEyes();
+    this.propFlames.want(eyes);
     if (prof) t = perfProbe.add(SYS.flames, t);
     {
       // Effects out of the camera's view are ranked after the fixtures in it (lastingFx.ts).
-      // (Split screen: in any seat's view; ranked from the first seat's camera.)
+      // (Split screen: in any seat's view, ranked by the nearest seat's camera.)
       const planes = this.worldPlanes();
-      this.lasting.update(this.camera.globalPosition, planes.length ? (at, r) => inAnyView(planes, at.x, at.y, at.z, r) : undefined);
+      this.lasting.update(eyes, planes.length ? (at, r) => inAnyView(planes, at.x, at.y, at.z, r) : undefined);
     }
     if (prof) t = perfProbe.add(SYS.fx, t);
     this.propFlames.show();
@@ -4196,9 +4233,9 @@ export class GameView {
     }
     if (prof) t = perfProbe.add(SYS.ragdoll, t);
     this.blood.update(wall);
-    this.fires.update(this.camera.globalPosition);
-    this.flashLights.update(this.camera.globalPosition);
-    this.glowLights.update(this.camera.globalPosition);
+    this.fires.update(eyes);
+    this.flashLights.update(eyes);
+    this.glowLights.update(eyes);
     this.splats.update();
     this.blastMarks.update();
     if (prof) {
@@ -4373,7 +4410,7 @@ export class GameView {
 
   /** `behind`: on foot behind your own body, beside something or with room round the camera: where the picture starts (sim/thirdPerson.ts thirdPersonNear). */
   setCamera(eye: Vec3, yaw: number, pitch: number, fov: number, roll = 0, behind?: 'close' | 'open'): void {
-    this.camera.position.set(eye.x, eye.y, eye.z);
+    this.camera.position.set(eye.x + EYE_ASIDE.x, eye.y, eye.z + EYE_ASIDE.z);
     this.steadyEye.pos.set(eye.x, eye.y, eye.z);
     this.steadyEye.yaw = yaw;
     this.steadyEye.pitch = pitch;
@@ -4438,8 +4475,8 @@ export class GameView {
 
   /** The hold the first-person hands take on `def`'s viewmodel: a long melee weapon's two-handed one (meleeView.ts), else its own. */
   private heldHold(def: WeaponDefinition): WeaponHold {
-    // (A foregrip takes the support hand: game/attachments.ts holdWith.)
-    if (!isLongMelee(def)) return holdWith(def, def.view.hold);
+    // (A foregrip takes the support hand: game/attachments.ts holdWith; this seat's own pick, as its gun is drawn.)
+    if (!isLongMelee(def)) return holdWith(def, def.view.hold, this.pickSlot);
     const v = this.viewmodels.get(def.id);
     const key = `${def.id} ${v?.tipZ ?? ''} ${v?.rearZ ?? ''} ${v?.edgeY ?? ''}`;
     let hold = this.fpHolds.get(key);
@@ -4447,7 +4484,8 @@ export class GameView {
     return hold;
   }
 
-  setViewmodel(def: WeaponDefinition | undefined): void {
+  setViewmodel(def: WeaponDefinition | undefined, clawed = false): void {
+    this.seat.clawed = clawed;
     if (def?.id === this.viewWeapon) return;
     this.swingAt = null;
     this.viewWeapon = def?.id;
@@ -5368,6 +5406,7 @@ export class GameView {
     // A shield in hand is on your left arm (the shield arm, below): the right hand's slot is empty.
     const free = !!def?.offhand;
     this.viewRoot.setEnabled(!o.hidden && !!def && !free);
+    this.seat.claws.update(this.scene, this.viewWeapon, this.viewmodel, this.seat.clawed, !!this.fpBody);
     this.viewHidden = o.hidden || !def;
     // The second gun of a pair: up while the pair is in hand (not while a throwable is), away otherwise.
     const pair = def && o.pair && !this.throwHold?.node ? o.pair : null;
@@ -5420,7 +5459,11 @@ export class GameView {
     const { x, y: y0, z } = up > 0 ? pairPlace(def.view.viewOffset, up) : aim;
     // The gun's lens draws it larger about the view axis: it keeps its height on screen (the hands below it stay in
     // view) and goes out to the right with its size, so it reads larger and less upright (gunLens.ts).
-    const y = y0 / gunLens(def, ads);
+    // Claws, short beside a gun: in a split screen's wide view they keep their height on screen, not under its edge, and
+    // tip down by as much, so the fist is seen from as high above as in a whole one, its claws not hidden behind it.
+    const zoom = this.seat.clawed ? this.viewZoom : 1;
+    const y = y0 / gunLens(def, ads) / zoom;
+    const lower = zoom === 1 ? 0 : Math.atan2(-y0, z) - Math.atan2(-y, z);
     // One hand reloads a pair's gun: it dips out of view and comes back (pairView.ts), by itself.
     // One gun's reload is worked through its stages (reloadView.ts); a weapon without a grip to work it by dips as ever.
     const dip = pairReloadDip(o.reload);
@@ -5447,24 +5490,22 @@ export class GameView {
       y + Math.abs(Math.cos(this.bobPhase)) * 0.01 * bob - o.raise * 0.25 - drop,
       z - kick * (melee ? -0.25 : 0.06 * heavy) * (1 - ads * 0.5) - (worked?.back ?? 0),
     );
-    this.viewRoot.rotation.set(aim.pitch - kick * (melee ? -0.6 : 0.12 * heavy) + tip, aim.yaw + (melee ? kick * 0.5 : 0) + (worked?.yaw ?? 0), roll);
+    this.viewRoot.rotation.set(aim.pitch - lower - kick * (melee ? -0.6 : 0.12 * heavy) + tip, aim.yaw + (melee ? kick * 0.5 : 0) + (worked?.yaw ?? 0), roll);
     // The Swarm Launcher's own shove and its four lights (swarmHeld.ts: a picture only).
     if (def.id === 'core.swarm' && up === 0 && perfOn('swarmlook')) this.seat.swarmHeld.step(dt, this.viewRoot, this.viewmodel, { rounds: o.rounds ?? def.magazine, magazine: def.magazine, done: o.refill ?? null, kick: this.kickAmount, share: (still / picture) * (1 - ads * 0.5), calm: reduceFlashing(), seen: !o.hidden, at: performance.now() });
     if (isLongMelee(def) && up === 0) {
       // A long melee weapon (meleeView.ts): placed by its grip so both hands show, raised at rest, swung on a pose
-      // curve, drawn up from the shoulder; its barrel going off (the Battle Axe) brings it level to the aim with a
-      // gun's kick. The walk's bob as any weapon's.
+      // curve, drawn up from the shoulder. The walk's bob as any weapon's.
       const since = this.swingAt === null ? null : (performance.now() - this.swingAt) / 1000 / swingSeconds(def);
       if (since !== null && since >= 1) this.swingAt = null;
-      const shot = this.kickShot ? kick : 0;
       const vm = this.viewmodels.get(def.id);
-      const p = meleePlacement(def, { tipZ: vm?.tipZ, edgeY: vm?.edgeY, swing: since !== null && since < 1 ? since : null, raise: o.raise, level: Math.min(1, shot * 1.5) });
+      const p = meleePlacement(def, { tipZ: vm?.tipZ, edgeY: vm?.edgeY, swing: since !== null && since < 1 ? since : null, raise: o.raise });
       this.viewRoot.position.set(
         p.x + Math.sin(this.bobPhase) * 0.012 * bob,
         p.y + Math.abs(Math.cos(this.bobPhase)) * 0.01 * bob,
-        p.z - shot * 0.06 * heavy,
+        p.z,
       );
-      this.viewRoot.rotation.set(p.pitch - shot * 0.12 * heavy, p.yaw, p.roll);
+      this.viewRoot.rotation.set(p.pitch, p.yaw, p.roll);
     }
     // A punch or kick: the gun dips out of the way (aside for a punch) while the fist or boot comes in.
     const now = performance.now();
@@ -6712,7 +6753,7 @@ export class GameView {
     const mat = solid(this.scene, `avatar_${slot}_mat`, spec.npc?.color ?? this.sideColorOf?.(slot) ?? slotColor(slot));
     placeholder.material = mat;
     placeholder.isPickable = false;
-    const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, spec, standAt: performance.now(), vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie ? { unarmed: true } : {}) };
+    const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, spec, standAt: performance.now(), vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie || spec.bare ? { unarmed: true } : {}) };
     // (A file that didn't come: the body is made again a while later, as long as it is wanted. retryLoad.ts madeLater.)
     const wanted = () => !a.retired && !root.isDisposed();
     const { creature } = spec;
@@ -7161,7 +7202,7 @@ export class GameView {
   updatePickups(taken: ReadonlySet<string>, now: number, items: ReadonlyMap<string, string> | null): void {
     const dt = Math.min(0.1, Math.max(0, (now - this.pickupsAt) / 1000));
     this.pickupsAt = now;
-    const cam = this.camera.globalPosition;
+    const eyes = this.worldEyes();
     const calm = reduceFlashing();
     for (const [id, p] of this.pickups) {
       const want = items ? (items.get(id) ?? p.placed) : p.item;
@@ -7179,7 +7220,7 @@ export class GameView {
       // The glow on the floor under it while it waits (the nearest few; the rest look as they always did).
       const pos = p.root.position;
       const glowId = `loot:${id}`;
-      if (p.glowKey && !this.holdLootGlows && !taken.has(id) && (pos.x - cam.x) ** 2 + (p.baseY - cam.y) ** 2 + (pos.z - cam.z) ** 2 < LOOT_GLOW_RANGE ** 2) {
+      if (p.glowKey && !this.holdLootGlows && !taken.has(id) && eyeDistance(eyes, { x: pos.x, y: p.baseY, z: pos.z }) < LOOT_GLOW_RANGE) {
         p.glow = lootGlowLevel(p.glow, this.lasting.drawn(glowId), dt, calm);
         this.lasting.want(glowId, p.glowKey, { x: pos.x, y: p.baseY - PICKUP_HOVER + 0.02, z: pos.z }, { level: p.glow, steady: calm });
       } else p.glow = 0;
@@ -8725,21 +8766,21 @@ export class GameView {
   }
 
   /** Per vehicle with server suspension: the drawn (eased) body and wheels, the wheels' roll, and when it was drawn. */
-  private sprung = new Map<number, { h: number; p: number; r: number; steer: number; wheel: number[]; t: number }>();
+  private sprung = new Map<number, { p: number; r: number; steer: number; wheel: number[]; t: number }>();
 
   /**
    * The body as the simulation's raycast suspension holds it (snapshot `ms`: height, pitch, roll, steering and each
-   * wheel's spring), eased toward the latest values like the pose is (nothing here reads frame-to-frame movement).
+   * wheel's spring), eased toward the latest values like the pose is (nothing here reads frame-to-frame movement). Its
+   * height is the pose's own (ClientMount.rideY).
    */
   private suspendSprung(m: ClientMount, node: TransformNode, pose: GameView['mountPose']): void {
     const now = performance.now();
     const want = m.susp!;
     let st = this.sprung.get(m.index);
-    if (!st) this.sprung.set(m.index, (st = { h: want.h, p: want.p, r: want.r, steer: want.steer, wheel: [...want.wheel], t: now }));
+    if (!st) this.sprung.set(m.index, (st = { p: want.p, r: want.r, steer: want.steer, wheel: [...want.wheel], t: now }));
     const dt = Math.min(0.1, Math.max(0.001, (now - st.t) / 1000));
     st.t = now;
     const k = Math.min(1, dt * 18);
-    st.h += (want.h - st.h) * k;
     // The short way round (a rigid vehicle rolling over goes from +π to -π).
     st.p += Math.atan2(Math.sin(want.p - st.p), Math.cos(want.p - st.p)) * k;
     st.r += Math.atan2(Math.sin(want.r - st.r), Math.cos(want.r - st.r)) * k;
@@ -8748,7 +8789,7 @@ export class GameView {
     // Babylon: rotation.x + is nose down, rotation.z + lifts the right side.
     pose.nose = -st.p;
     pose.lean = -st.r;
-    pose.y += st.h;
+    pose.y = m.rideY;
     this.turnWheels(m, node, dt, st);
   }
 
@@ -8977,7 +9018,7 @@ export class GameView {
     const fx = arcFx(source);
     const plain: Vec3[][] = [];
     let drawn = 0;
-    const cam = this.camera.globalPosition;
+    const eyes = this.worldEyes();
     for (let i = 0; i + 1 < pts.length; i++) {
       const a = pts[i]!;
       const b = pts[i + 1]!;
@@ -8987,7 +9028,7 @@ export class GameView {
       const ok =
         !!fx &&
         len > 0.2 &&
-        Math.hypot(cam.x - b.x, cam.y - b.y, cam.z - b.z) <= ACCENT_RANGE * 2 &&
+        eyeDistance(eyes, b) <= ACCENT_RANGE * 2 &&
         this.vfx.play(fx.zap.pack, fx.zap.effect, new Vector3(b.x, b.y, b.z), {
           scale: fx.zap.scale,
           up: d.scale(1 / Math.max(len, 1e-3)),

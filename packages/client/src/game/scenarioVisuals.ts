@@ -83,13 +83,14 @@ import {
 } from '@tiletrigger/shared';
 import { BT_COLORS, createBombsiteModel, createFlagBase, createFlagModel, createHillModel, createSectorModel, createTargetModel } from './flagVisuals.ts';
 import { buildFence } from '../borderVisuals.ts';
-import { GLASS_MIDDLE, GlassVisuals, glassMaterial } from './glassVisuals.ts';
+import { GLASS_ALPHA, GlassVisuals, glassLook, glassMaterial } from './glassVisuals.ts';
+import { hidesShading } from './shadingVeil.ts';
 import { WaterVisuals } from './waterVisuals.ts';
 import { rayBoxLocalHit, type LocalHit } from './blockHoles.ts';
 import { loadGraphicsQuality } from './atmosphere.ts';
 import { SAFE_LIGHT, blinkLevel, ease, reduceFlashing } from './reduceFlashing.ts';
+import { createPadRing } from './padRing.ts';
 import { FIXTURE_FX, PAD_FX_RANGE, PAD_MOTION, PORTAL_FX_RANGE, PORTAL_GATE, PORTAL_WHITE_CALM, fixtureLevel, padChevrons, padRings, portalBlink, portalCover, portalEffect, portalPlace } from './fixtureFx.ts';
-import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 
 /** How each liquid looks: colour, glow, surface and depth opacity, shine and how fast it flows. */
 export const LIQUID_LOOKS: Record<Liquid, { color: string; glow: number; alpha: number; depthAlpha: number; shine: number; flow: number }> = {
@@ -1678,8 +1679,8 @@ export class ScenarioVisuals {
     const key = `frost|${tint ?? ''}|${step}`;
     let m = this.mats.get(key);
     if (!m) {
-      m = glassMaterial(this.scene, tint).clone(`glassFrost_${tint ?? 'clear'}_${step}`) as StandardMaterial;
-      m.alpha = (0.1 + step * 0.12) * (0.32 / GLASS_MIDDLE);
+      m = hidesShading(glassMaterial(this.scene, tint).clone(`glassFrost_${tint ?? 'clear'}_${step}`) as StandardMaterial);
+      m.alpha = (0.1 + step * 0.12) * (GLASS_ALPHA / glassLook(this.scene).middle);
       m.diffuseColor = m.diffuseColor.add(new Color3(0.08, 0.08, 0.08).scale(step));
       this.mats.set(key, m);
     }
@@ -1951,7 +1952,7 @@ export class ScenarioVisuals {
   private makePadMotion(): void {
     const chev = CreateBox('pad_chevrons', { width: 0.12, height: 0.05, depth: 0.5 }, this.scene);
     chev.material = this.mat('padGlow', '#36d6ff', { emissive: 1 });
-    const ring = CreateTorus('pad_rings', { diameter: 2, thickness: 0.05, tessellation: 40 }, this.scene);
+    const ring = createPadRing('pad_rings', 2, 0.05, this.scene);
     // Softer than the plate's glow (nothing bright: docs/LOOK.md, "Reduce flashing"), and see-through.
     ring.material = this.mat('padRing', '#36d6ff', { emissive: 0.55, alpha: 0.45 });
     const chevBuf = new Float32Array(this.pads.length * PAD_MOTION.chevrons * 2 * 16);

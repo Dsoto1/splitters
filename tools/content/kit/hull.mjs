@@ -1,5 +1,5 @@
 // The hull and the corridors of a space station or a laboratory (kit-prop type `hull`, docs/CONTENT_PIPELINE.md, "Kit props"; docs/coordination/2026-12-28-station-hull.md): airlock frames
-// (open, shut, shut with a window, with a gate of light), wall sections one or one and a half storeys high, columns, open frameworks, floor plates, a floor
+// (open, shut, shut with a window, with a gate of light), wall sections one or one and a half storeys high, columns, floor plates, a floor
 // fan, floor lights, cables, and a globe drawn in light on its stand. Each is the size of the old pack's piece it is to follow, with its front on the same
 // side (-z). Painted plates over a dark frame, in the station machines' colours (kit/station.mjs). Their lights glow steadily (`panes`: kit/lamps.mjs); nothing
 // blinks or turns. A window is an opening with bars and a few glints: one sees and shoots through it, nobody climbs through.
@@ -471,51 +471,6 @@ export function hullDoorwayMesh(seed, size, g, look, level) {
   const ys = [0, k1[1], ...Array.from({ length: 6 }, (_, k) => k1[1] + ((k2[1] - k1[1]) * (k + 1)) / 6)];
   for (let i = 0; i + 1 < ys.length; i++) for (const s of [-1, 1]) { const e = edge(ys[i + 1]); m.boxes.push([s < 0 ? -w / 2 : e, ys[i], -Z, s < 0 ? -e : w / 2, ys[i + 1], Z]); }
   m.boxes.push([-w / 2, k2[1], -Z, w / 2, h, Z]);
-  return done(apart(m, layerStep(size, level)), size);
-}
-
-// ---------------------------------------------------------------- open frameworks
-
-/**
- * An open framework one walks through: four posts in sockets, beams between them at the given heights with a joint plate at every corner. `g`: `post` (its width),
- * `foot` [the socket's width, its height], `beams` ([[from, to, width, 'paint' | 'trim' | 'iron'] …]), `inset` (how far the beams stand in from the posts'
- * outside). `look`: `paint`, `trim`, `iron`, `steel`. Collides as its posts, sockets and beams.
- */
-export function frameworkMesh(seed, size, g, look, level) {
-  const [w, h, d] = size;
-  const { m, c } = begin(seed, look);
-  const [X, Z] = [w / 2, d / 2];
-  const [fw, fh] = g.foot;
-  const e = (fw - g.post) / 2;
-  for (const x of [-1, 1]) for (const z of [-1, 1]) {
-    const [cx, cz] = [x * (X - fw / 2), z * (Z - fw / 2)];
-    const sq = (r, y0, y1, colour, opt) => part(m, level, [cx - r, y0, cz - r], [cx + r, y1, cz + r], colour, opt);
-    sq(g.post / 2, 0, h, c.paint(1), { b: 0.045, skip: ['ny'] });
-    if (fh) sq(fw / 2, 0, fh, c.trim(1), { b: 0.05, skip: ['ny'] });
-    if (level < 2 && g.collar) for (const [y0, y1, tone] of g.collar) sq(g.post / 2 + 0.02, y0, y1, c[tone](1), { b: 0.02, solid: !fh });
-  }
-  for (const [y0, y1, t, tone] of g.beams) {
-    const [ix, iz] = [X - e - g.inset - 0.008 - t, Z - e - g.inset - 0.008 - t];
-    const [lx, lz] = [X - e - g.post, Z - e - g.post];
-    // (How far a beam runs into its posts: near by, further than the shadow draws the two apart.)
-    const into = level === 0 ? 0.035 : 0.01;
-    for (const s of [-1, 1]) {
-      part(m, level, [-lx - into, y0, s < 0 ? -iz - t : iz], [lx + into, y1, s < 0 ? -iz : iz + t], c[tone](1), { b: 0.025, skip: ['nx', 'px'] });
-      part(m, level, [s < 0 ? -ix - t : ix, y0, -lz - into], [s < 0 ? -ix : ix + t, y1, lz + into], c[tone](1), { b: 0.025, skip: ['nz', 'pz'] });
-      if (level > 0) continue;
-      // Holes punched along the beams' outsides, a joint plate with four bolts at each end.
-      const n = Math.max(2, Math.round((2 * lx) / 0.55));
-      for (let k = 0; k < n; k++) {
-        const u = -lx + ((k + 0.5) * 2 * lx) / n;
-        const [r, y] = [Math.min(0.09, (y1 - y0) * 0.26), (y0 + y1) / 2];
-        for (const face of [0, 1]) {
-          const q = Array.from({ length: 6 }, (_, i) => { const a = (i / 6) * Math.PI * 2; return [u + Math.cos(a) * r, y + Math.sin(a) * r]; });
-          const out = s * ((face ? ix : iz) + t + 0.002);
-          sheet(m, q.map(([a, b]) => (face ? [out, b, a] : [a, b, out])), face ? [s, 0, 0] : [0, 0, s], c.iron(0.5));
-        }
-      }
-    }
-  }
   return done(apart(m, layerStep(size, level)), size);
 }
 

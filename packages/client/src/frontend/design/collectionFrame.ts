@@ -1,5 +1,6 @@
 import { PAD } from '../../inputMode.ts';
 import { nextInDirection, type Dir } from '../padNav.ts';
+import { nextRow } from './padRows.ts';
 import { el } from '../setupControls.ts';
 import { footer, header, kicker, lowBar, setFootKeys, title, type FootKey, type HeaderOptions } from './parts.ts';
 import type { PickList } from './pickList.ts';
@@ -93,13 +94,20 @@ export function collectionFrame(o: FrameOptions): CollectionFrame {
       if (!list.move(dx, dy)) ring(nearest(others()));
       return;
     }
+    // Up and down in the card go row by row: the sheet's "i" beside the name stands over nothing else and was passed over.
+    if (o.card.contains(at) && (dir === 'up' || dir === 'down')) {
+      const card = others().filter((e) => o.card.contains(e));
+      const i = nextRow(from!, card.map((e) => e.getBoundingClientRect()), dir);
+      if (i !== null && ring(card[i])) return;
+    }
     // (Back to the tiles: over their foot line, under their tabs, left of the one shown.)
     const box = list.box.getBoundingClientRect();
     const other = nearest(others());
     const towards = nextInDirection(from!, [box], dir) !== null;
     const off = (e: DOMRect) => Math.abs(dir === 'left' || dir === 'right' ? e.left + e.width / 2 - (from!.left + from!.width / 2) : e.top + e.height / 2 - (from!.top + from!.height / 2));
-    if (towards && (!other || off(box) < off(other.getBoundingClientRect()))) list.move(0, 0);
-    else ring(other);
+    // (With nobody in it the list is passed over.)
+    if (towards && (!other || off(box) < off(other.getBoundingClientRect())) && list.move(0, 0)) return;
+    ring(other);
   };
 
   return {

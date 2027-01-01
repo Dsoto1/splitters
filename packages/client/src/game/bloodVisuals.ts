@@ -7,6 +7,7 @@ import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { DEFAULT_BLOOD, type BloodAmount, type BloodKind, type EffectsWorld, type Vec3 } from '@tiletrigger/shared';
 import { MeshPool } from './meshPool.ts';
+import { DEFAULT_MASK } from './viewSeats.ts';
 
 const dropStep = new Vector3();
 const dropDir = { x: 0, y: 0, z: 0 };
@@ -212,9 +213,10 @@ export class BloodVisuals {
 
   /**
    * A hit at `at`, the shot travelling along `dir`; `strength` 1 for a bullet, more for big hits; `kind` what the
-   * character hit bleeds (its `blood`; null: the map's).
+   * character hit bleeds (its `blood`; null: the map's); `mask` which views draw its drops and mist (view.ts bloodMask;
+   * the splats they leave are everyone's).
    */
-  hit(at: Vec3, dir: Vec3, strength = 1, kind: BloodKind | null = null): void {
+  hit(at: Vec3, dir: Vec3, strength = 1, kind: BloodKind | null = null, mask = DEFAULT_MASK): void {
     if (!this.on) return;
     const style = bloodStyle(kind);
     const color = this.colorOf(style);
@@ -224,12 +226,13 @@ export class BloodVisuals {
     const d = new Vector3(dir.x, dir.y, dir.z).normalize();
     for (let i = 0; i < n; i++) {
       const v = d.scale(2 + Math.random() * 3 * strength).add(new Vector3((Math.random() - 0.5) * 3, Math.random() * 2.2, (Math.random() - 0.5) * 3));
-      this.drop(new Vector3(at.x, at.y, at.z), v, color, splats);
+      this.drop(new Vector3(at.x, at.y, at.z), v, color, splats, mask);
     }
     const puff = PUFFS[style.puff];
     for (let i = 0; i < puff.count && this.mist.length < MAX_MIST; i++) {
       const m = this.mistPool.take();
       m.scaling.setAll(puff.size);
+      m.layerMask = mask;
       const c = m.instancedBuffers.color as Color4;
       c.set(color.r, color.g, color.b, puff.easeIn ? 0 : 1);
       // Further puffs of a cloud a little off the first, along the shot.
@@ -267,16 +270,17 @@ export class BloodVisuals {
       const a = rnd() * Math.PI * 2;
       const s = speed * (0.45 + 0.55 * rnd());
       const up = 0.25 + rnd() * 0.85;
-      this.drop(new Vector3(at.x, at.y, at.z), new Vector3(Math.sin(a) * s, up * s, Math.cos(a) * s), c, { look, color }, speck, 0.05 + rnd() * 0.05);
+      this.drop(new Vector3(at.x, at.y, at.z), new Vector3(Math.sin(a) * s, up * s, Math.cos(a) * s), c, { look, color }, DEFAULT_MASK, speck, 0.05 + rnd() * 0.05);
       flung++;
     }
     return flung;
   }
 
-  private drop(pos: Vector3, vel: Vector3, color: Color3, splats: SplatKind | null, speck = 0, size = 0.03 + Math.random() * 0.05): void {
+  private drop(pos: Vector3, vel: Vector3, color: Color3, splats: SplatKind | null, mask: number, speck = 0, size = 0.03 + Math.random() * 0.05): void {
     if (this.drops.length >= MAX_DROPS) return;
     const mesh = this.dropPool.take();
     mesh.scaling.setAll(size);
+    mesh.layerMask = mask;
     mesh.position.copyFrom(pos);
     ((mesh as unknown as InstancedMesh).instancedBuffers.color as Color4).set(color.r, color.g, color.b, 1);
     this.drops.push({ mesh, pos, vel, age: 0, splats, speck });

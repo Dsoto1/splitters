@@ -11,7 +11,8 @@ import { blastRumble, fireRumble, hitRumble, rumble } from './rumble.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
 import { ownLine } from './ownLines.ts';
 import { RespawnWait } from './respawnWait.ts';
-import { statusLines } from './statusLines.ts';
+import { endsCloak, statusLines } from './statusLines.ts';
+import { aimThrow } from './throwArc.ts';
 import { streakLabel } from './streakLabel.ts';
 import { Dive } from './dive.ts';
 import { LowHealthWarning } from './lowHealth.ts';
@@ -21,6 +22,7 @@ import { PingBoard } from './pings.ts';
 import { ChatBox } from './chatBox.ts';
 import { chatHears } from '@tiletrigger/shared/chat';
 import { SquadHud, type SquadMate } from './squadHud.ts';
+import { clawed } from './claws.ts';
 import type { ModeHud } from './modeHud.ts';
 import { loadFirstPersonMode } from './graphicsSettings.ts';
 import type { EndReason } from './careerTally.ts';
@@ -53,7 +55,7 @@ import { CategoryPicks, WHEEL_CATEGORIES, type WheelCategory, byCategory, catego
 import { CategoryWheel, WeaponWheel, wheelEntries } from './weaponWheel.ts';
 import { CHAT_WHEEL_TYPE, LATCHED_HINT, chatEntries, orderEntries, orderOfPick, pingEntries, squadCallout } from './sayWheels.ts';
 import { KILL_CAM_SECONDS, SpectatorCam, followable, type CameraPose, type FreeBounds, type SpectateRule } from './spectatorCam.ts';
-import type { PadChoice } from '../seatPad.ts';
+import { padWords, type PadChoice } from '../seatPad.ts';
 import { PAD_HINTS } from './keyBindings.ts';
 import { plantHintFor } from './plantHint.ts';
 import { usePrompt, type UseWorld } from './usePrompt.ts';
@@ -78,6 +80,8 @@ export interface SeatHost {
   /** What broke the tie, when a tie-break decided the match, or that nobody won. */
   winWhy?(): EndReason | null;
   rules(): MatchRules | null;
+  /** The NPCs' names for this seat's kill feed and kill cam. */
+  nameNpcs(hud: Hud): void;
   scores(): ScoreEntry[];
   allied(): boolean;
   /** The pause menu is up, the match is loading, or the first player has not started: nobody plays. */
@@ -125,10 +129,6 @@ export interface SeatHost {
   quarter(): boolean;
 }
 
-/** What a hint shows for an action on their controller (a move key: the stick's way). */
-const PAD_MOVES: Readonly<Record<string, string>> = { forward: 'stick forward', back: 'stick back', left: 'stick left', right: 'stick right' };
-const padKey = (action: string): string => PAD_HINTS[action] ?? PAD_MOVES[action] ?? '';
-
 /** How many ticks' halves (the host's `seats` word, the snapshot's own entry) wait for the other. */
 const KEPT = 12;
 
@@ -148,6 +148,8 @@ const KEPT = 12;
  */
 export class SeatPlayer {
   readonly seat: Seat;
+  /** What a hint shows for an action on their controller, in its own words (a move key: the stick's way). */
+  private readonly padKey = (action: string): string => padWords(PAD_HINTS[action] ?? '', this.seat.input.padModel);
   private readonly weaponAsk = new WeaponRequest();
   private readonly triggerLatch = new TriggerLatch();
   private readonly categoryPicks = new CategoryPicks();
@@ -287,8 +289,8 @@ export class SeatPlayer {
     this.ownRounds = new OwnRounds({ removeHole: (r) => host.view.impacts.removeHole(r), moveHole: (r, by) => host.view.impacts.moveHole(r, by) });
     this.captions = host.captions(this.seat.hud.box, { self: () => this.slot, ear: () => this.ear() });
     // (Their Use prompt names their controller's button, whatever the first player plays with.)
-    this.seat.hud.useKey = () => padKey('use');
-    this.seat.hud.keyOf = padKey;
+    this.seat.hud.useKey = () => this.padKey('use');
+    this.seat.hud.keyOf = this.padKey;
     this.wheel = new CategoryWheel(this.seat.hud.box);
     this.orderWheel = new WeaponWheel(this.seat.hud.box, 'order-wheel');
     this.chatWheel = new WeaponWheel(this.seat.hud.box, 'chat-wheel');
@@ -314,7 +316,7 @@ export class SeatPlayer {
     input.onAction.set('vehicleCamera', () => {
       const r = this.seat.local?.alive ? this.rideMount() : undefined;
       if (!r || r.def.kind !== 'vehicle' || r.def.airplane) return;
-      const k = padKey('vehicleCamera');
+      const k = this.padKey('vehicleCamera');
       if (VehicleCamera.drives(r.def, this.ride![1]!)) {
         const view = this.vehicleCam.toggle(r.def);
         this.seat.hud.pickup(view === 'chase' ? `Chase camera (${k} for the cockpit)` : `Cockpit view (${k} for the chase camera)`);
@@ -326,13 +328,13 @@ export class SeatPlayer {
       const r = this.seat.local?.alive ? this.rideMount() : undefined;
       if (r && r.def.kind === 'vehicle' && !r.def.airplane) return;
       this.thirdPerson = !this.thirdPerson;
-      this.seat.hud.pickup(this.thirdPerson ? `Third-person view (${padKey('thirdPerson')} to go back)` : 'First-person view');
+      this.seat.hud.pickup(this.thirdPerson ? `Third-person view (${this.padKey('thirdPerson')} to go back)` : 'First-person view');
     });
     // LT + L3: its shoulder.
     input.onAction.set('shoulder', () => {
       const r = this.seat.local?.alive ? this.rideMount() : undefined;
       if (r && r.def.kind === 'vehicle' && !r.def.airplane) return;
-      this.seat.hud.pickup(this.shoulder.press(this.thirdPerson, this.host.knowsShoulder(), { swap: padKey('shoulder'), view: padKey('thirdPerson') }));
+      this.seat.hud.pickup(this.shoulder.press(this.thirdPerson, this.host.knowsShoulder(), { swap: this.padKey('shoulder'), view: this.padKey('thirdPerson') }));
     });
   }
 
@@ -359,8 +361,9 @@ export class SeatPlayer {
   /** The character the portrait in their HUD shows (a late portrait for an earlier body doesn't replace a newer one). */
   private portraitLook: string | null = null;
 
-  /** Their HUD's portrait is the character they play now: the couch screen's pick, or Random characters' next body. */
+  /** Their HUD's portrait and their own arms are the character they play now: the couch screen's pick, Random characters' next body, or a zombie's once they turned. */
   showLook(look: string): void {
+    this.wearArms(look);
     if (look === this.portraitLook) return;
     this.portraitLook = look;
     void this.host.portraitOf(look).then((src) => this.portraitLook === look && this.seat.hud.setPortrait(src), () => undefined);
@@ -371,6 +374,7 @@ export class SeatPlayer {
     this.seat.slot = slot;
     const hud = this.seat.hud;
     hud.self = slot;
+    this.host.nameNpcs(hud);
     hud.setTeams(teams);
     hud.setModeLabel(mode);
     hud.setMapName(map);
@@ -419,7 +423,6 @@ export class SeatPlayer {
 
   roster(players: RosterEntry[]): void {
     this.seat.hud.setRoster(players);
-    // This seat's own arms in its view are its character's.
     const mine = players.find((p) => p.slot === this.slot);
     this.seat.hud.setAwayLine(mine?.bot ? awayLine('pad') : null);
     if (mine?.look) this.showLook(mine.look);
@@ -433,8 +436,11 @@ export class SeatPlayer {
       hud.showMessage(watching ? 'Spectating · Menu, then Join game, to play again' : 'You joined the game', 3);
       if (watching && this.seat.local) this.seat.local.alive = false;
     }
-    const look = mine?.look;
-    if (look === undefined || look === this.look) return;
+  }
+
+  /** This seat's own arms in its view are its character's. */
+  private wearArms(look: string): void {
+    if (look === this.look) return;
     this.look = look;
     const { view } = this.host;
     view.useSeat(this.index);
@@ -542,6 +548,7 @@ export class SeatPlayer {
     v.fade(dt);
     const pose = v.pose(this.acc / TICK_DT);
     m.shown.pos = pose.pos;
+    m.rideY = m.ridden = pose.pos.y;
     m.shown.yaw = pose.yaw;
     m.susp = { h: 0, p: pose.pitch, r: pose.roll, steer: pose.steer, wheel: pose.comp };
   }
@@ -779,7 +786,7 @@ export class SeatPlayer {
         view.setCamera(pose.pos, pose.yaw, pose.pitch, fov);
         const hp = host.health(kc.killer);
         const npc = kc.killer >= NPC_ID_BASE;
-        hud.setKillCam({ name: hud.name(kc.killer), color: npc ? '#e74c3c' : (hud.team(kc.killer)?.color ?? slotColor(kc.killer)), weapon: kc.weapon, hp: k?.alive === false ? 0 : hp === undefined ? null : Math.round(hp * PLAYER.maxHealth), team: npc ? -1 : hud.teamIndex(kc.killer), skip: 'LB / RB: skip' });
+        hud.setKillCam({ name: hud.name(kc.killer), color: npc ? '#e74c3c' : (hud.team(kc.killer)?.color ?? slotColor(kc.killer)), weapon: hud.struckWith(kc.killer, kc.weapon), hp: k?.alive === false ? 0 : hp === undefined ? null : Math.round(hp * PLAYER.maxHealth), team: npc ? -1 : hud.teamIndex(kc.killer), skip: 'LB / RB: skip' });
         hud.setSpectating(null);
         return pose;
       }
@@ -1016,7 +1023,9 @@ export class SeatPlayer {
     input.swapTriggers = !input.pairTrigger && !!local.weapon?.alt?.first && !local.seatGun;
     input.breathScope = !!local.weapon && (!!local.weapon.view.zoomFov || !!eyepieceOf(local.weapon, opticFor(local.weapon, this.slot)));
 
-    view.setViewmodel(weapon);
+    const claws = clawed(host.rules(), hud.team(this.slot)?.id, this.look);
+    view.setViewmodel(weapon, claws);
+    hud.clawed = claws;
     view.refreshOptics();
     const pairSpec = weapon && local.paired ? akimboOf(weapon) : null;
     const [turn1, turn2] = pairSpec ? local.pairReloading() : [true, false];
@@ -1076,8 +1085,10 @@ export class SeatPlayer {
     const modeShown = pairMode ? { label: pairMode === 'pair' ? 'Pair' : 'One gun', mode: 'semi', burst: pairMode === 'pair' ? { count: 2 } : null } : local.fireMode();
     hud.setFireMode(local.alive && !handsBusy && !onGun ? modeShown : null, pairMode ? 2 : local.weapon ? fireModeCount(local.weapon) : 1);
     hud.setThrowable(local.throwable, local.alive);
+    // Holding the throw: its guide, in this view only (the first player's, session.ts).
+    aimThrow(view, input.throwAiming && local.alive && local.throwable && !handsBusy && !endsCloak(this.myClass) ? local.throwable.kind : null, local.state.pos, input.yaw, input.pitch);
     // (The first player's lines, session.ts: what runs out for them, their streak, their power disc and their class.)
-    hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, sentryUp: !!host.mounts()?.get(BUILT_MOUNT_BASE + this.slot)?.alive, key: padKey }));
+    hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, airstrike: local.throwable?.kind === 'airstrike', sentryUp: !!host.mounts()?.get(BUILT_MOUNT_BASE + this.slot)?.alive, key: this.padKey }));
     hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, streakLabel(this.streak, host.rules()), local.power);
     hud.setCountMessage(this.respawnWait.text(input.respawnAsked, this.respawnIn, local.alive, now));
     input.respawnAsked = false;
@@ -1089,7 +1100,7 @@ export class SeatPlayer {
     hud.setClassMenu(classes && input.classMenu, classes ? { current: this.myClass?.[0] ?? null, next: this.myClass?.[1] ?? null, full: host.classesFull(this.slot, this.myClass?.[0] ?? null), cursor: input.classCursor, pick: (i) => input.chooseClass(i) } : null);
     hud.tickHeavy();
     hud.tickRewound();
-    // Their own low-health warning (the red edge, its slow beat and the heartbeat; the greying is the first seat's).
+    // Their own low-health warning (the dark edge, its slow beat and the heartbeat; nobody's greys the picture all seats share: lowHealth.ts).
     const clock = performance.now();
     const w = this.lowHealth.update(clock, local.health / PLAYER.maxHealth, local.alive, reduceFlashing());
     // Their head under water, with their own air and their own ears.
@@ -1114,8 +1125,8 @@ export class SeatPlayer {
     // Their Use prompt (usePrompt.ts: the first player's rule, from their own place, aim, team and seat) and the
     // ring of a hold to use.
     const world = out ? null : host.useWorld();
-    const use = world ? usePrompt(world, { local, slot: this.slot, yaw: input.yaw, pitch: input.pitch, team: hud.team(this.slot)?.id ?? (host.rules()?.mode === 'core.coop' ? 'players' : null), seat: this.ride, holding: !!this.holdUse, key: padKey, moveKeys: () => 'the left stick', vehicleView: (def) => this.vehicleCam.viewFor(def) }) : null;
-    hud.setPrompt(use?.text ?? null, use?.denied, use?.hint);
+    const use = world ? usePrompt(world, { local, slot: this.slot, yaw: input.yaw, pitch: input.pitch, team: hud.team(this.slot)?.id ?? (host.rules()?.mode === 'core.coop' ? 'players' : null), seat: this.ride, holding: !!this.holdUse, key: this.padKey, moveKeys: () => 'the left stick', pad: true, vehicleView: (def) => this.vehicleCam.viewFor(def) }) : null;
+    hud.setPrompt(use?.text ?? null, use?.denied, use?.hint, use?.plain);
     const h = local.alive && !out ? this.holdUse : null;
     hud.setHold(h ? HOLD_LABEL[h.kind] : null, h ? Math.min(1, (h.done + ((clock - h.at) / 1000) * TICK_RATE) / h.total) : 0);
     hud.setCharge(out ? null : local.chargeNow);
@@ -1137,7 +1148,7 @@ export class SeatPlayer {
    */
   private updateWheel(local: LocalPlayer, current: number): void {
     const input = this.seat.input;
-    input.canOpenWheel = local.alive && !this.spectator && !this.ride && local.inventory.size > 0;
+    input.canOpenWheel = local.alive && !this.spectator && !this.ride && !this.seat.hud.clawed && local.inventory.size > 0;
     input.inVehicle = local.alive && !!this.ride;
     if (input.wheelOpen && input.wheelKind === 'weapon' && !input.canOpenWheel) input.closeWheel(false);
     if (input.wheelOpen && input.wheelKind === 'weapon') {

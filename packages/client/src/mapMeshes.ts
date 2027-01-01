@@ -9,6 +9,7 @@ import type { Material } from '@babylonjs/core/Materials/material';
 import type { Observer } from '@babylonjs/core/Misc/observable';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import { LAWN, LAWN_SCALE, lawnAt, lawnColour, ragged } from './groundGrass.ts';
 import { TERRAIN_MATERIALS, TERRAIN_SURFACES, cellGround, groundStyle, cutGroundPolygon, mapGroundBores, type GroundCut, type P3, axisFaces, boxQuat, quatRotate, coreMaterials, coreThemes, vertexY, yawXZ, resolveSurface, styleKey, type MapDocument, type MaterialDefinition, type ResolvedStyle, type RenderFace, type TilePlacement, type WorldBox, visibleFaces, facesFromHanded, LEVEL_DEPTH_BIAS } from '@tiletrigger/shared';
 import { materialPixels, patternSize } from './materials/patterns.ts';
 import { versioned } from './assetUrl.ts';
@@ -154,7 +155,11 @@ function keyGround(t: NonNullable<MapDocument['terrain']>, keys: Int32Array, key
  * is cut so the fade can end inside it (BLEND_CUTS / (2 × BLEND_SHARPNESS) must be a whole number of cuts).
  */
 const BLEND_SHARPNESS = 1.5;
+/** Under every other see-through thing in the order they are drawn in (a draw key, added to this, stays under -1). */
+const BORDERS_FIRST = -10000;
 const BLEND_CUTS = 3;
+/** How far a border wanders on a lawn (a share of the cover, at the most). */
+const BLEND_RAGGED = 0.7;
 
 /** MapMaker's level meshes are cut into ground squares this wide (m), so an edit rebuilds only the squares it touched. */
 const KEEP_SQUARE = 48;
@@ -397,6 +402,8 @@ export class MapStyler {
   private readonly images: Map<string, Texture>;
   private meshes: Mesh[] = [];
   private terrainMeshes: Mesh[] = [];
+  /** The lawn's shares of its colour, three a corner (groundGrass.ts): the merged ground carries them. */
+  private readonly shades = new WeakMap<Mesh, Float32Array>();
   /** The surface style each level and terrain mesh is drawn in (for merging, levelMerge.ts). */
   private readonly styleOf = new Map<Mesh, ResolvedStyle>();
 
@@ -690,7 +697,8 @@ export class MapStyler {
       const normals = new Float32Array(n * 12);
       const uvs = new Float32Array(n * 8);
       const indices = new Uint32Array(n * 6);
-      const inv = 1 / def.scale;
+      const lawn = def.id === LAWN && this.softLawn;
+      const inv = 1 / (lawn ? LAWN_SCALE : def.scale);
       let k = 0;
       // The pieces left of cut cells: vertices of their own, after the whole cells' (kept for MapMaker: a mesh of their
       // own, TerrainKept `pieces`, the cell's square in this one shut).
@@ -719,8 +727,9 @@ export class MapStyler {
           normals[p] = nrm[vi * 3]!;
           normals[p + 1] = nrm[vi * 3 + 1]!;
           normals[p + 2] = nrm[vi * 3 + 2]!;
-          uvs[(k * 4 + q) * 2] = x * inv;
-          uvs[(k * 4 + q) * 2 + 1] = z * inv;
+          const [u, v] = lawn ? lawnAt(x, z) : [x, z];
+          uvs[(k * 4 + q) * 2] = u * inv;
+          uvs[(k * 4 + q) * 2 + 1] = v * inv;
         }
         setSquare(indices, k, !cut);
         k++;
@@ -745,8 +754,9 @@ export class MapStyler {
         const uv = new Float32Array((whole + extra) * 2);
         uv.set(uvs.subarray(0, whole * 2));
         for (let j = 0; j < extra; j++) {
-          uv[(whole + j) * 2] = cutPos[j * 3]! * inv;
-          uv[(whole + j) * 2 + 1] = cutPos[j * 3 + 2]! * inv;
+          const [u, v] = lawn ? lawnAt(cutPos[j * 3]!, cutPos[j * 3 + 2]!) : [cutPos[j * 3]!, cutPos[j * 3 + 2]!];
+          uv[(whole + j) * 2] = u * inv;
+          uv[(whole + j) * 2 + 1] = v * inv;
         }
         const idx = new Uint32Array(k * 6 + cutIdx.length);
         idx.set(indices.subarray(0, k * 6));
@@ -758,6 +768,12 @@ export class MapStyler {
         vd.indices = idx;
       }
       const mesh = this.terrainMesh(`${name}_terrain_${material}`, vd, style, !!kept);
+      if (lawn) {
+        const at = vd.positions as ArrayLike<number>;
+        const shades = new Float32Array(at.length);
+        for (let j = 0; j < at.length; j += 3) lawnColour(t, at[j]!, at[j + 2]!, shades, j);
+        this.shades.set(mesh, shades);
+      }
       kept?.ground.push({ mesh, positions, normals, indices, cells });
       const lent = kept && this.standIn(mesh, wore(cells[0]!));
       if (lent) kept.lent.set(m, lent);
@@ -1010,6 +1026,8 @@ export class MapStyler {
    * sets it off on Low graphics. Drawing only; the cells' materials (footsteps, bullets, the plan) are as painted.
    */
   terrainBlend = true;
+  /** The lawn varied, its painted borders ragged (groundGrass.ts): the game sets it on the campus. */
+  softLawn = false;
 
   /**
    * Soft paint borders: over each cell, every other material painted on a neighbouring cell is drawn again, fading
@@ -1057,12 +1075,16 @@ export class MapStyler {
       }
     }
     // Each border cell is cut into BLEND_CUTS × BLEND_CUTS, so the fade can end inside it (below).
+    const soft = this.softLawn;
+    const base = soft ? groundDraw(LAWN).key : -1;
+    const corner = [0, 0, 0, 0].map(() => ({ at: [0, 0] as [number, number], by: [1, 1, 1] }));
     const N = BLEND_CUTS;
     const side = N + 1;
     const perCell = side * side;
     for (const [m, list] of quads) {
       const { name: material, style } = keyGround(t, keys, m);
-      const inv = 1 / style.material.scale;
+      const lawn = soft && style.material.id === LAWN;
+      const inv = 1 / (lawn ? LAWN_SCALE : style.material.scale);
       const n = list.length / 2;
       const positions = new Float32Array(n * perCell * 3);
       const normals = new Float32Array(n * perCell * 3);
@@ -1086,6 +1108,12 @@ export class MapStyler {
         const dx = (ci[cc + 1]! - ci[cc]!) * t.spacing;
         const dz = (ri[rr + 1]! - ri[rr]!) * t.spacing;
         const first = k * perCell;
+        // (The lawn's picture and colour run straight between a cell's corners, here as in the ground.)
+        if (lawn) corner.forEach((c, i) => {
+          const [x, z] = [x0 + (i % 2) * dx, z0 + (i >> 1) * dz];
+          c.at = lawnAt(x, z);
+          lawnColour(t, x, z, c.by);
+        });
         for (let b = 0; b <= N; b++) {
           for (let a = 0; a <= N; a++) {
             const u = a / N;
@@ -1099,7 +1127,20 @@ export class MapStyler {
             colors[at * 4] = colors[at * 4 + 1] = colors[at * 4 + 2] = 1;
             // The share, steepened about a half: the two sides still add up to one on the border, and each paint
             // is gone 1 / BLEND_SHARPNESS of a cell from it.
-            colors[at * 4 + 3] = Math.max(0, Math.min(1, (bil(w00, w10, w01, w11) - 0.5) * BLEND_SHARPNESS + 0.5));
+            const has = bil(w00, w10, w01, w11);
+            let cover = (has - 0.5) * BLEND_SHARPNESS + 0.5;
+            if (soft) {
+              // Ragged, the lawn giving where the other takes: the two still add up to one on the border, and none reaches past its cells.
+              const [x, z] = [positions[at * 3]!, positions[at * 3 + 2]!];
+              cover += (m === base ? 1 : -1) * ragged(x, z) * BLEND_RAGGED * 4 * has * (1 - has);
+              if (lawn) {
+                const mix = (f: (c: (typeof corner)[number]) => number) => bil(f(corner[0]!), f(corner[1]!), f(corner[2]!), f(corner[3]!));
+                uvs[at * 2] = mix((c) => c.at[0]) * inv;
+                uvs[at * 2 + 1] = mix((c) => c.at[1]) * inv;
+                for (let i = 0; i < 3; i++) colors[at * 4 + i] = mix((c) => c.by[i]!);
+              }
+            }
+            colors[at * 4 + 3] = Math.max(0, Math.min(1, cover));
           }
         }
         blendCellSurface(positions, normals, first, hy, nrm, v00, v10, v01, v11);
@@ -1117,8 +1158,9 @@ export class MapStyler {
       kept?.blend.push({ mesh, positions, normals, indices, list });
       mesh.hasVertexAlpha = true;
       mesh.material = this.blendMaterial(style);
-      // Where three paints meet they are laid in the same order from every side.
-      mesh.alphaIndex = m;
+      // Where three paints meet they are laid in the same order from every side; all of them before whatever lies on the
+      // ground see-through: a dirt trail (pathMeshes.ts, -1), then blood and scorch (splatDecals.ts, 0 and 1).
+      mesh.alphaIndex = BORDERS_FIRST + m;
       mesh.isPickable = false;
       // The ground under it casts the shadow.
       mesh.metadata = { castsNoShadow: true };
@@ -1188,10 +1230,10 @@ export class MapStyler {
       if (def.texture) {
         const id = def.texture;
         const pixels = (map: string) => () => jpegPixels(versioned(`${import.meta.env.BASE_URL}textures/${id}_${map}.jpg`), 512, () => !this.scene.isDisposed);
-        sources.push({ mesh, key: `img:${id}`, size: 512, color: pixels('color'), normal: pixels('normal'), tint, specular, power, lift });
+        sources.push({ mesh, key: `img:${id}`, size: 512, color: pixels('color'), normal: pixels('normal'), tint, specular, power, lift, shades: this.shades.get(mesh) });
       } else {
         const size = patternSize(def);
-        sources.push({ mesh, key: `pat:${def.id}`, size, color: async () => materialPixels(def, size), normal: null, tint, specular, power, lift });
+        sources.push({ mesh, key: `pat:${def.id}`, size, color: async () => materialPixels(def, size), normal: null, tint, specular, power, lift, shades: this.shades.get(mesh) });
       }
     }
     return sources;

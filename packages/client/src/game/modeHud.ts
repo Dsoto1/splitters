@@ -59,6 +59,8 @@ const clockText = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60)
 
 /** Last Man Standing, one round to the match. */
 const OUT_THIS_MATCH = 'Out until the next match';
+/** Holdout where the fallen turn (its waves have no ModeHud). */
+const RISING = 'You rise again as one of them…';
 
 export class ModeHud {
   private md: ModeSnapshot | undefined;
@@ -84,7 +86,7 @@ export class ModeHud {
     this.teams = hudTeams(teams);
     this.visuals = first?.visuals ?? new ModeVisuals(view.scene, map, teams, mode);
     if (!first) this.visuals.lasting = view.scenario.lasting;
-    hud.waitLabel = mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage' ? OUT_THIS_ROUND : 'Respawning…';
+    hud.waitLabel = mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage' ? OUT_THIS_ROUND : mode === 'core.zombies' ? RISING : 'Respawning…';
     this.sectors = mode === 'core.breakthrough' ? breakthroughSectors(map) : [];
     if (mode === 'core.breakthrough') {
       this.warning = document.createElement('div');
@@ -175,6 +177,8 @@ export class ModeHud {
   private hillCalls: HillCalls | null = new HillCalls();
   /** King of the Hill: a side was named as holding it (its sound; the first view's only). */
   onHillHeld: ((ours: boolean) => void) | null = null;
+  /** The hill your side holds is contested. */
+  onHillContested: (() => void) | null = null;
 
   /**
    * Breakthrough: the pool at this point of the message being read (null: not known, or no round on), and whether the
@@ -473,7 +477,10 @@ export class ModeHud {
     if (!team) return;
     const ours = team.id === this.myTeam?.id;
     if (call.kind === 'contested') {
-      if (ours) this.hud.showMessage('Hill contested!', 2);
+      if (ours) {
+        this.hud.showMessage('Hill contested!', 2);
+        this.onHillContested?.();
+      }
       return;
     }
     if (!this.once(`${this.teamName(team.id)} hold the hill!`, 2)) this.hud.showMessage(ours ? 'Your team holds the hill' : `${this.teamName(team.id)} hold the hill!`, 2);

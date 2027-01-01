@@ -59,12 +59,8 @@ describe('retired props', () => {
     for (const p of STYLE_PACKS) named[`Style Pack ${p.id}`] = [...p.props];
     named['scenery belt'] = beltModels();
 
-    // One does, for now: the refectory bay's old banner plays as the red Wall Banner on every map (2026-12-28). Whether St. Jasper's hangs the
-    // academy's purple there is the owner's to say; the set piece names one of ours when that is settled, and leaves this list.
-    const settled = new Set(['content/setpieces/academy.json setpiece.refectory_bay: prop.dg_banner', 'built set piece setpiece.refectory_bay: prop.dg_banner']);
     const hits = Object.entries(named).flatMap(([where, models]) => models.filter((m) => retired.has(m)).map((m) => `${where}: ${m}`));
-    expect(hits.filter((h) => !settled.has(h)).map((h) => `${h} (now ${aliases[h.split(': ')[1]!]!.model})`)).toEqual([]);
-    expect(hits.length, 'the refectory bay names its old banner still').toBe(settled.size);
+    expect(hits.map((h) => `${h} (now ${aliases[h.split(': ')[1]!]!.model})`)).toEqual([]);
 
     const all = Object.values(named).flat();
     expect(all.length).toBeGreaterThan(1000);
@@ -103,7 +99,7 @@ describe('retired props', () => {
 });
 
 /**
- * The nine stock set pieces that still hold an old piece (14 until 29 December 2026), and which: a known exception until each is rebuilt with pieces of
+ * The eight stock set pieces that still hold an old piece (14 until 29 December 2026), and which: a known exception until each is rebuilt with pieces of
  * ours, when it leaves this list. MapMaker offers these set pieces as before, so placing one, or "Explode to tiles" on it,
  * is one way an old piece still gets onto a map anew. The other: copy, paste and duplicate of what a map has, and a
  * player's own saved set piece that holds some (packages/shared/test/legacyPieces.test.ts).
@@ -112,7 +108,6 @@ const HOLD_OLD_PIECES: Record<string, string[]> = {
   'setpiece.dorm_bay_end': ['prop.hm_shower'],
   'setpiece.dorm_office_bay': ['prop.hm_shower', 'prop.hm_toilet'],
   'setpiece.dorm_corner_bay': ['prop.hm_shower', 'prop.hm_toilet'],
-  'setpiece.refectory_bay': ['prop.dg_banner'],
   'setpiece.gym_front': ['prop.hm_toilet'],
   'setpiece.pool_locker_wing': ['prop.hm_shower', 'prop.hm_toilet'],
   'setpiece.loading_dock': ['prop.supply_truck'],
@@ -129,7 +124,7 @@ const HOLD_OLD_PIECES: Record<string, string[]> = {
 describe("the two old asset packs' props", () => {
   const old = new Set(LEGACY_PACK_PROPS);
 
-  it('are held by nine stock set pieces and no other', () => {
+  it('are held by eight stock set pieces and no other', () => {
     const held = [...builtInSetPieces().pieces].flatMap(([id, def]) => {
       const models = [...new Set(def.parts.flatMap((q) => (q.kind === 'prop' && old.has(q.model) ? [q.model] : [])))].sort();
       return models.length ? [[id, models] as const] : [];

@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 57,
+  "formatVersion": 83,
   "metadata": {
     "id": "glasswork_office",
     "name": "Glasswork Office",
@@ -21,11 +21,11 @@
     ],
     "release": {
       "mapId": "m_eu7kdm7dnuvylmjv",
-      "versionId": "v_clzsnb7c6exunvlr",
-      "revision": 13,
-      "contentHash": "sha256:b4df81124cabad9395223eb926f5541d18c39972260911b0080a8d9a52c550a9",
-      "schemaVersion": 57,
-      "releasedAt": "2026-11-30T13:23:25.828Z"
+      "versionId": "v_gnp7f4tszt4z6moh",
+      "revision": 14,
+      "contentHash": "sha256:9b96dcfe87b40328f999ed78a0ed1cfecd64ce2e0e756d05fb8d4c9a0f05a1a0",
+      "schemaVersion": 83,
+      "releasedAt": "2026-12-30T20:27:12.250Z"
     },
     "category": "modern"
   },
@@ -3924,7 +3924,11 @@
       "yaw": 0,
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false,
+      "style": "gym",
+      "parts": {
+        "finish": "grey"
+      }
     },
     {
       "id": "door_2",
@@ -3938,7 +3942,11 @@
       "yaw": 0,
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false,
+      "style": "gym",
+      "parts": {
+        "finish": "grey"
+      }
     },
     {
       "id": "door_3",
@@ -3952,7 +3960,11 @@
       "yaw": 0,
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false,
+      "style": "gym",
+      "parts": {
+        "finish": "grey"
+      }
     },
     {
       "id": "door_4",
@@ -3966,7 +3978,11 @@
       "yaw": 0,
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false,
+      "style": "gym",
+      "parts": {
+        "finish": "grey"
+      }
     },
     {
       "id": "door_5",
@@ -3980,7 +3996,11 @@
       "yaw": 0,
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false,
+      "style": "gym",
+      "parts": {
+        "finish": "grey"
+      }
     },
     {
       "id": "door_6",
@@ -3994,7 +4014,11 @@
       "yaw": 0,
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false,
+      "style": "gym",
+      "parts": {
+        "finish": "grey"
+      }
     },
     {
       "id": "prop_137",
@@ -9630,6 +9654,6 @@
     ]
   },
   "weaponSet": "military",
-  "dependencies": [],
-  "ambience": "city"
+  "ambience": "city",
+  "dependencies": []
 }

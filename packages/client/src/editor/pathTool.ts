@@ -34,7 +34,9 @@ import {
   riverUphill,
   pathWithLength,
   refusalWords,
+  pathFollowers,
   setPathsCommand,
+  withFollowers,
   withPathPoint,
   withPathPointAdded,
   withoutPathPoint,
@@ -44,6 +46,7 @@ import {
   type MapDocument,
   type MapPath,
   type PathEndJoin,
+  type PathFollower,
   type PathKind,
   type PathStyle,
   type PathUse,
@@ -122,7 +125,7 @@ export function pathLabel(p: MapPath, i: number): string {
  * the first is) joins the ends into a loop; the pane's Close loop / Open and
  * Reverse direction do the same by button. An end dragged or put where the
  * map is drawn with it joined to another path goes right there, to that one's
- * end or its edge: a ring shows where (Alt: it stays where the pointer is). The pane lists the paths and sets
+ * end or its edge: a ring shows where (Alt: it stays where the pointer is). A point dragged takes the paths that end on its path along (Alt: that path alone). The pane lists the paths and sets
  * the selected one's uses (road, track, route) and their settings.
  * Every change is one undo step (`setPaths`). Lines show which way each
  * path runs (arrows); routes are dashed (they are never drawn in the game).
@@ -137,7 +140,7 @@ export class PathTool {
   private width = 3;
   /** The first click of a new path. */
   private pending: [number, number, number] | null = null;
-  private drag: { id: string; index: number; moved: boolean; from: PathPoint; at: PathPoint; join: boolean } | null = null;
+  private drag: { id: string; index: number; moved: boolean; from: PathPoint; at: PathPoint; join: boolean; followers: PathFollower[] | null; along: MapPath[] } | null = null;
   /** Where the end in hand, or the ones a click here would put, join other paths. */
   private joins: PathEndJoin[] = [];
   /** The pointer on the ground, as last told. */
@@ -318,11 +321,11 @@ export class PathTool {
    * (pathEndJoin), and those places. With Alt held the ends stay where they are; the places are told all the same: the map
    * is drawn so wherever within reach they lie.
    */
-  private joined(path: MapPath, ends: readonly number[]): { path: MapPath; joins: PathEndJoin[] } {
+  private joined(path: MapPath, ends: readonly number[], paths: readonly MapPath[] = this.paths): { path: MapPath; joins: PathEndJoin[] } {
     const ground = this.host.ground() ?? this.host.doc().terrain;
     const joins: PathEndJoin[] = [];
     for (const i of ends) {
-      const to = pathEndJoin(this.paths, path, i, ground);
+      const to = pathEndJoin(paths, path, i, ground);
       if (!to) continue;
       joins.push(to);
       if (!this.host.free?.()) path = to.path;
@@ -330,11 +333,14 @@ export class PathTool {
     return { path, joins };
   }
 
-  /** Where the end in hand (or one a click here puts) joins another path, in words; null: it joins none. */
+  /** Where the end in hand (or one a click here puts) joins another path, or else how many come along with the point in hand, in words; null: neither. */
   get joinNote(): string | null {
     const to = this.joins[this.joins.length - 1];
     const what = to && this.describe(to.on.id)?.title;
-    if (!what) return null;
+    if (!what) {
+      const n = this.drag?.along.length ?? 0;
+      return n ? `${n} joined path${n === 1 ? ' comes' : 's come'} along · Alt: this one alone` : null;
+    }
     const free = !!this.host.free?.();
     if (this.drag) return free ? `Stays here (Alt) · drawn joined to ${what} all the same: go further off for a gap` : `Joins ${to.end ? 'the end of ' : ''}${what} · Alt: stays under the pointer`;
     return `Click: the end joins ${to.end ? 'the end of ' : ''}${what}${free ? '' : ' · Alt: stays under the pointer'}`;
@@ -413,7 +419,7 @@ export class PathTool {
       const mine = this.path;
       const join = !!mine && hit.id === mine.id && this.canJoin(mine, hit.index);
       this.pick(hit.id, hit.index);
-      this.drag = { ...hit, moved: false, from: this.path!.points[hit.index]!, at: this.path!.points[hit.index]!, join };
+      this.drag = { ...hit, moved: false, from: this.path!.points[hit.index]!, at: this.path!.points[hit.index]!, join, followers: null, along: [] };
       this.hovered = hit;
       this.drawMarkers();
       return;
@@ -456,9 +462,15 @@ export class PathTool {
     const at = this.spot(p);
     if (Math.hypot(at[0] - d.from[0], at[2] - d.from[2]) > 0.1) d.moved = true;
     const path = this.paths.find((q) => q.id === d.id);
-    const put = d.moved && path ? this.joined(withPathPoint(path, d.index, at), [d.index]) : null;
+    // PATH-FOLLOW: the paths that end on it come along (Alt: it goes alone). Which, is seen once, before it goes anywhere.
+    if (d.moved && path) d.followers ??= pathFollowers(this.paths, d.id);
+    const follow = d.followers && !this.host.free?.() ? d.followers : [];
+    // (Its own end joins none of those: they go where it goes.)
+    const others = follow.length ? this.paths.filter((q) => !follow.some((f) => f.id === q.id)) : this.paths;
+    const put = d.moved && path ? this.joined(withPathPoint(path, d.index, at), [d.index], others) : null;
     this.joins = put?.joins ?? [];
     d.at = put?.path.points[d.index] ?? at;
+    d.along = put && follow.length ? withFollowers(this.paths, withPathPoint(path!, d.index, d.at), follow, this.host.ground() ?? this.host.doc().terrain).filter((q) => q.id !== d.id && !this.paths.includes(q)) : [];
     this.drawMarkers();
   }
 
@@ -472,7 +484,7 @@ export class PathTool {
       if (d.join && this.setClosed(path, true)) this.host.toast('Ends joined: the path is a loop');
       return this.drawMarkers();
     }
-    this.commit('Move path point', this.replace(withPathPoint(path, d.index, d.at)));
+    this.commit('Move path point', this.replace(withPathPoint(path, d.index, d.at)).map((q) => d.along.find((a) => a.id === q.id) ?? q));
   }
 
   /**
@@ -590,13 +602,14 @@ export class PathTool {
         if (!this.active && path.id !== this.previewId) continue;
         const mine = this.active && path.id === this.current;
         const dragged = this.drag && this.drag.id === path.id && this.drag.moved ? this.drag : null;
+        const comes = this.drag?.along.find((q) => q.id === path.id);
         const hoverPath = !this.active || (this.hovered?.id === path.id && this.hovered.index < 0);
         const hotIndex = this.hovered?.id === path.id ? this.hovered.index : -1;
-        const as = `${mine ? `mine:${this.selected}` : ''}|${hoverPath ? 'lit' : ''}|${hotIndex}|${dragged ? `${dragged.index}:${dragged.at.join(',')}` : ''}`;
+        const as = `${mine ? `mine:${this.selected}` : ''}|${hoverPath ? 'lit' : ''}|${hotIndex}|${dragged ? `${dragged.index}:${dragged.at.join(',')}` : ''}${comes ? `|${comes.points[0]!.join(',')}:${comes.points.at(-1)!.join(',')}` : ''}`;
         // (Two paths with one id, should a map ever hold them: each its own set.)
         show(next.has(`path:${path.id}`) ? `path:${path.id}#${order.length}` : `path:${path.id}`, as, path, (meshes) => {
           // The path as it will be once the drag ends.
-          const shown = dragged ? { ...path, points: path.points.map((q, i) => (i === dragged.index ? dragged.at : q)) } : path;
+          const shown = comes ?? (dragged ? { ...path, points: path.points.map((q, i) => (i === dragged.index ? dragged.at : q)) } : path);
           const line = pathLine(shown, ground, 0.05);
           const hex = mine ? '#5fd0ff' : hoverPath ? '#d6f4ff' : '#8aa2b2';
           const color = Color3.FromHexString(hex);

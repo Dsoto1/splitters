@@ -14,11 +14,14 @@ export const GAME_MODES: readonly GameMode[] = ['core.deathmatch', 'core.roulett
  * Modes put away until they're reworked (owner, 2026-11-30: Horde "is hardly built out at all, practically unplayable";
  * docs/QUEUE.md, "Parked"). Their sim code and tests stay, but no picker offers them: maps don't list them
  * (playableModes), Quick Play, Match setup, hosting, the map browser and rotations leave them out, and a saved setup,
- * playlist or old link that asks for one gets a normal mode instead.
+ * playlist or old link that asks for one gets another instead (offeredMode).
  */
 export const HIDDEN_MODES: readonly GameMode[] = ['core.horde'];
 
 export const isHiddenMode = (mode: string): boolean => (HIDDEN_MODES as readonly string[]).includes(mode);
+
+/** The mode an old setup, playlist or link plays now: Horde is Holdout (sim/holdout.ts), so it plays Zombies until soldiers are offered. */
+export const offeredMode = (mode: GameMode): GameMode => (isHiddenMode(mode) ? 'core.zombies' : mode);
 
 /** A mode a player can pick (a game mode, not put away). */
 export const isMenuMode = (mode: string): mode is GameMode => isGameMode(mode) && !isHiddenMode(mode);
@@ -47,10 +50,23 @@ export const MODE_LABELS: Record<GameMode, string> = {
 /** Modes played in teams (factions from mapTeams). */
 export const isTeamMode = (mode: string): boolean => mode === 'core.tdm' || mode === 'core.ctf' || mode === 'core.koth' || mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage' || mode === 'core.breakthrough' || mode === 'core.forts';
 
+/** Holdout where the fallen turn (MatchRules.fall; sim/modes/turned.ts): the living against those they lose, not waves. */
+export const turnedOn = (rules: Pick<MatchRules, 'mode' | 'fall'>): boolean => rules.mode === 'core.zombies' && rules.fall === 'turn';
+
+/** What is played, by name: the mode's, or Turned (Holdout where the fallen turn goes by a mode's id that isn't its name). */
+export const matchName = (rules: Pick<MatchRules, 'mode' | 'fall'>): string => (turnedOn(rules) ? 'Turned' : (MODE_LABELS[rules.mode] ?? 'Deathmatch'));
+
+/** Does a match with these rules have sides (Match.teams)? Its mode's teams, or the living and the turned. */
+export const hasSides = (rules: Pick<MatchRules, 'mode' | 'fall'>): boolean => isTeamMode(rules.mode) || turnedOn(rules);
+
 /** Modes that are always exactly two teams (attack/defend, or one flag each). */
 export const isTwoTeamMode = (mode: string): boolean => mode === 'core.ctf' || mode === 'core.forts' || mode === 'core.bomb' || mode === 'core.hostage' || mode === 'core.breakthrough';
 
 export const isGameMode = (mode: string): mode is GameMode => (GAME_MODES as readonly string[]).includes(mode);
+
+/** Turned's clock (`fall: 'turn'`, MatchRules.timeLimitSeconds): whoever stands when it runs out has held out. Here, not in
+ * sim/modes/turned.ts: Match Setup reads it in the menu, and the mode's file brings the weapon table with it. */
+export const TURNED_SECONDS = 240;
 
 /** Reusable, mode-agnostic match rules (v1 spec §4.3). */
 /** Combat rules (sim/combatRules.ts, GUNPLAY G5): headshots, ammo, reloads, bullets through walls, damage and health scales; absent: the map's, else the standard. */
@@ -194,6 +210,15 @@ export interface MatchRules extends CombatRules {
    * weapon, ammo or grenade pickups.
    */
   weapons?: 'normal' | 'spears' | 'discs';
+  /** The waves of `core.zombies` (sim/holdout.ts): who comes. Absent (or from an older host): zombies. */
+  enemies?: 'soldiers' | 'mixed';
+  /** `core.zombies`, when you fall: 'turn', you rise against those still living (sim/modes/turned.ts), and there are no waves. Absent: you wait for the next wave. */
+  fall?: 'turn';
+  /**
+   * The host's choice of the two above, kept while the match is on a map that doesn't offer it (sim/holdout.ts offersEnemies):
+   * plain zombies there, and the next map that does has it again, with the time set for Turned (sim/hostRules.ts rulesForTravel).
+   */
+  enemiesHeld?: { enemies?: 'soldiers' | 'mixed'; fall?: 'turn'; timeLimitSeconds?: number };
   /** Classes (sim/classes.ts): everyone picks a class with its own loadout, health, speed and ability. */
   classes?: boolean;
   /** Classes: most players per team (all players in free-for-all) in any one class; 0 or absent = no limit. */

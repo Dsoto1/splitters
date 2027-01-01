@@ -560,7 +560,7 @@ describe('what else the parapets stand beside', () => {
   // Every shipped map with such fronts and a ladder.
   it('the shipped maps: every ladder still brings whoever climbs it up and off at its top', () => {
     const dir = new URL('../../../maps/', import.meta.url);
-    let climbed = 0;
+    const climbed: Record<string, number> = {};
     for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
       const text = readFileSync(new URL(file, dir), 'utf8');
       if (!text.includes('"kind": "ladder"') || !FRONTS.some((f) => text.includes(`"facade": "${f}"`))) continue;
@@ -579,10 +579,11 @@ describe('what else the parapets stand beside', () => {
         for (let i = 0; i < 700 && inward() < 0.9; i++) me = stepMovement(physics, body, me, { ...emptyInput(i), forward: 1, yaw: l.yaw + Math.PI }, 1, 1 / 60, 1, { ladders });
         expect(inward(), `${file}: ladder at ${JSON.stringify(l.pos)} ends ${JSON.stringify(me.pos)}`).toBeGreaterThan(0.85);
         expect(me.pos.y).toBeGreaterThan(l.pos.y + l.height - 0.5);
-        climbed++;
+        climbed[file] = (climbed[file] ?? 0) + 1;
       }
       physics.free();
     }
-    expect(climbed).toBeGreaterThan(5);
+    // Every one of them, by name: a ladder that no longer counts as one at a roof shows here.
+    expect(climbed).toEqual({ 'riot_junction.json': 5 });
   });
 });

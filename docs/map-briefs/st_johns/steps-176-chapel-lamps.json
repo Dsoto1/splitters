@@ -1,0 +1,72 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1176. Two wall lamps at the red chapel: one beside the west front, one beside the north east door, lit in the street lamps' hours. No door of the chapel had a light, and by night the way in could hardly be seen. A step of its own, so it can be left out"
+  },
+  {
+   "op": "place",
+   "what": "the bracket that holds the front's lamp clear of the gable's trim, so it is an outdoor lamp and rests by day",
+   "pick": "scenario:block:solid",
+   "x": 99.87,
+   "z": -57.75,
+   "pos": [
+    99.87,
+    4.55,
+    -57.75
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.26,
+    "Thickness": 0.5,
+    "Depth": 0.22
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "paint",
+   "id": "block_jyus4vftu5",
+   "material": "core.paint_matte",
+   "tint": "#f1ede3",
+   "what": "in the trim's white"
+  },
+  {
+   "op": "place",
+   "what": "a wall lamp: the west front, north of the door",
+   "pick": "scenario:light:wall",
+   "x": 99.72,
+   "z": -57.75,
+   "pos": [
+    99.72,
+    4.75,
+    -57.75
+   ],
+   "facing": 270,
+   "fields": {
+    "Brightness": 0.6,
+    "Reach": 8,
+    "Colour": "#ffe0b0"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a wall lamp: the north east door, to its east",
+   "pick": "scenario:light:wall",
+   "x": 130.1,
+   "z": -51.98,
+   "pos": [
+    130.1,
+    4.75,
+    -51.98
+   ],
+   "facing": 0,
+   "fields": {
+    "Brightness": 0.6,
+    "Reach": 8,
+    "Colour": "#ffe0b0"
+   }
+  }
+ ]
+}

@@ -6,9 +6,10 @@
       "id": "kit.wall.stone",
       "displayName": "Low Stone Wall",
       "category": "Gothic",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a drystone wall with capstones, the size of the Kenney low stone wall (1.931 × 1.4 × 0.386 m)."
+        "1": "First version: a drystone wall with capstones, the size of the Kenney low stone wall (1.931 × 1.4 × 0.386 m).",
+        "2": "Drawn again (look only): split stones in rough courses with dark joints, each face and shade its own, rough capstones. Size, solid, looks and breaking as before."
       },
       "size": [
         1.931,
@@ -86,9 +87,10 @@
       "id": "kit.wall.stone_broken",
       "displayName": "Crumbling Wall",
       "category": "Gothic",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: the drystone wall fallen away at one end, stones at its foot, the size of the Kenney crumbling wall (1.793 × 1.3 × 0.359 m). It collides as four steps down to its low end."
+        "1": "First version: the drystone wall fallen away at one end, stones at its foot, the size of the Kenney crumbling wall (1.793 × 1.3 × 0.359 m). It collides as four steps down to its low end.",
+        "2": "Drawn again (look only): split stones in rough courses with dark joints; where it has fallen away one sees the stones' tops and ends, loose stones on them. Size, solid, looks and breaking as before."
       },
       "size": [
         1.793,
@@ -379,9 +381,10 @@
       "id": "kit.wall.pier_lamp",
       "displayName": "Fieldstone Gate Pier with Lamp",
       "category": "Fences & Walls",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. Jasper's step 4): the Fieldstone Gate Pier with a round globe in an iron cage on its cap, 2.6 m to the finial. Nothing in it glows: stand a light by the globe. Collides as the pier and a box round the lamp."
+        "1": "First version (St. Jasper's step 4): the Fieldstone Gate Pier with a round globe in an iron cage on its cap, 2.6 m to the finial. Nothing in it glows: stand a light by the globe. Collides as the pier and a box round the lamp.",
+        "2": "The globe shines from dusk to dawn (`panes`; CAMPUS-LAMPS; the owner's yes, 30 December 2026), as the street lamps' glass does. Look only."
       },
       "size": [
         1,
@@ -391,6 +394,7 @@
       "bounds": "within",
       "surface": "stone",
       "detail": "stone",
+      "panes": "#ffbf78",
       "generator": {
         "kind": "pier",
         "pier": 1.6,

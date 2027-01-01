@@ -9,7 +9,7 @@ import '@fontsource/chakra-petch/700-italic.css';
 import '@fontsource/barlow/400.css';
 import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
-import { HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, agedCheckpoint, gameIsGone, keepJoining, mayTakeOver, rejoinDroppedHost, type DropRejoin, type JoinTry, isUnlistedMap, isGameMode, isHiddenMode, isMenuMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, nextGoals, playableModes, playlistNext, rulesForMap, rulesForMode, newId, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
+import { HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, mapNow, agedCheckpoint, gameIsGone, keepJoining, mayTakeOver, rejoinDroppedHost, type DropRejoin, type JoinTry, isUnlistedMap, isGameMode, isMenuMode, offeredMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, nextGoals, playableModes, playlistNext, rulesForMap, rulesForMode, newId, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick, TURNED_SECONDS } from '@tiletrigger/shared';
 import { AudioSystem } from './audio/audio.ts';
 import type { MusicPlayer, MusicScene } from './audio/music.ts';
 import { createEngine, type RendererKind } from './engine.ts';
@@ -22,6 +22,7 @@ import { FramePacer } from './game/framePacer.ts';
 import { EXPERIMENTAL_GROUP, FrontEnd, PICK_GROUP, ownEntry, type ArcadeMap, type Scenery } from './frontend/frontEnd.ts';
 import type { MenuScene } from './frontend/menuScene.ts';
 import { ownMapEntry } from './frontend/ownMaps.ts';
+import { moveKeptMaps } from './frontend/keptMaps.ts';
 import { suggestedBots } from './frontend/quickPlay.ts';
 import { ModelThumbnails } from './frontend/modelThumbs.ts';
 import { setWeaponIconSource } from './frontend/weaponIcons.ts';
@@ -32,7 +33,7 @@ import { MAP_INDEX, builtInMapJson, loadBuiltInMap, type MapIndexEntry } from '.
 import { loadMapContent } from './mapContentLoader.ts';
 import { loadWeaponTable } from './weaponTableLoader.ts';
 import { publishedMaps, type PublishedEntry } from './publishedMaps.ts';
-import { communityPicks, pickMapText } from './communityMaps.ts';
+import { communityPicks, pickMapText, rememberMapFile } from './communityMaps.ts';
 import { PLAYLISTS, addToSuite, inSuite } from './playlists.ts';
 import { installFullscreenKeys } from './fullscreen.ts';
 import { crashContext, installCrashReports, reportBreak, watchGlContext } from './crashReport.ts';
@@ -41,6 +42,7 @@ import { isTouchDevice, markTouchDevice } from './touchDevice.ts';
 import { forgetLiveMatch, liveMatchOnLoad, rememberLiveMatch, type LiveMatch } from './liveMatch.ts';
 import { CALLBACK_PATH, handleAuthCallback } from './account.ts';
 import { addFind, startMatch, myCareer, myEmblem, myFavClass, myFinds, myRankPoints, myTitle, myUnlockProgress, recordMatch, unlocksActive } from './careerStats.ts';
+import { keepRecentUnlocks } from './recentUnlocks.ts';
 import { recordStoryWin } from './campaign/storyProgress.ts';
 import { loadSignaling, type HostLink, type Transport } from './game/transport.ts';
 import type { Handoff } from './game/peerLink.ts';
@@ -271,6 +273,7 @@ function ownMaps(): ArcadeMap[] {
       const [text, { loadMap }] = await Promise.all([openLocalMaps().then((m) => m.readLocalMap(e.id)), loadMapContent()]);
       const r = text ? loadMap(text) : null;
       if (!r?.ok) throw new Error(`your map "${e.name}" failed to load`);
+      rememberMapFile(r.map, text!);
       return r.map;
     }),
   );
@@ -285,6 +288,7 @@ function pickEntry(p: CommunityPick): ArcadeMap {
       const [text, { loadMap }] = await Promise.all([pickMapText(p.contentHash), loadMapContent()]);
       const r = loadMap(text);
       if (!r.ok) throw new Error(`the Community Pick "${p.name}" failed to load`);
+      rememberMapFile(r.map, text);
       entry.map = r.map;
       return r.map;
     },
@@ -424,6 +428,8 @@ class App {
       const scenery = live ? Promise.resolve(live) : files.then(make);
       if (!live) void scenery.then(({ scene }) => this.mode === 'menu' && revealWhenReady(capped(scene.ready(), 2500)), () => undefined);
       setWeaponIconSource(new ModelThumbnails(this.engine));
+      // What this browser kept about maps whose place another took names the new ones, before the menu reads it.
+      moveKeptMaps();
       this.front = new FrontEnd($('menu'), maps, {
         openEditor: () => void this.openEditor(),
         playLocal: (map, rules, bots, skill, host, botSet, spectate, story) => {
@@ -666,6 +672,7 @@ class App {
       startTest: (req) => this.startTest(req),
       goHome: () => this.showMenu(),
       playWithFriends: (id) => void this.playWithFriends(id),
+      hear: { audio, hush: (on) => music?.setScene(on ? null : musicScene) },
     });
     $('menu').hidden = true;
     this.mode = 'editor';
@@ -695,7 +702,7 @@ class App {
   private startTestWith(m: MatchCode, req: TestRequest, t0: number): void {
     noteMemory('test start');
     this.editor!.hide(true);
-    this.startSession(m, new m.LocalTransport(req.map, { name: this.front!.name || 'Tester', look: this.front!.look, botFill: req.botFill, difficulty: req.difficulty, ...(req.startAt ? { startAt: req.startAt } : {}), ...(req.nav ? { nav: req.nav } : {}), ...(TEST ? { test: TEST } : {}) }), {
+    this.startSession(m, new m.LocalTransport(req.map, { name: this.front!.name || 'Tester', look: this.front!.look, botFill: req.botFill, difficulty: req.difficulty, ...(req.rules ? { rules: req.rules } : {}), ...(req.startAt ? { startAt: req.startAt } : {}), ...(req.nav ? { nav: req.nav } : {}), ...(TEST ? { test: TEST } : {}) }), {
       exitLabel: 'Back to MapMaker',
       exitOnF5: true,
       ...(req.startAt ? { startLook: { yaw: req.startAt.yaw, pitch: req.startAt.pitch } } : {}),
@@ -744,9 +751,9 @@ class App {
     const arena = loadMap(json);
     if (!arena.ok) return void this.showMenu('Built-in map failed to load');
     // Co-op: two bot teammates; team deathmatch: 5 v 5; deathmatch maps: a lobby of opponents.
-    // A mode put away until it's reworked (HIDDEN_MODES: Horde) is Team Deathmatch from an old link; tests (?test=1) still reach it.
-    const wanted = mode && isHiddenMode(mode) && !TEST ? 'core.tdm' : mode;
-    const asked = wanted && isGameMode(wanted) && mapCanRun(arena.map, wanted) ? wanted : null;
+    // A mode put away until it's reworked (HIDDEN_MODES: Horde) plays as the one in its place from an old link; tests (?test=1) still reach it.
+    const wanted = mode && isGameMode(mode) ? (TEST ? mode : offeredMode(mode)) : null;
+    const asked = wanted && mapCanRun(arena.map, wanted) ? wanted : null;
     // Zombies: you and three bots (the horde is the crowd).
     const botFill = asked === 'core.zombies' || asked === 'core.horde' ? 4 : (({ outpost: 3, vault: 6, sandgate: 10, arena: 4, citadel: 10, canyon: 10 } as Record<string, number>)[which] ?? Math.max(4, Math.min(12, arena.map.metadata.recommendedPlayers.max)));
     const rules = { ...(asked ? rulesForMode(arena.map, asked) : rulesForMap(arena.map)), ...extra };
@@ -939,7 +946,8 @@ class App {
   private async travelLocal(travel: Travel, rules: MatchRules | null, botFill: number, difficulty: 'easy' | 'normal' | 'hard'): Promise<void> {
     const chain = this.chain;
     const at = chain ? (chain.index < 0 ? 0 : playlistNext(chain.playlist, chain.index)) : null;
-    const id = travel.id ?? (chain && at !== null ? chain.playlist.maps[at]!.map : null);
+    // (A "Next map" that names a map whose place another took goes to that one.)
+    const id = travel.id ? mapNow(travel.id) : chain && at !== null ? chain.playlist.maps[at]!.map : null;
     if (!id) {
       this.chain = null;
       travel.hosting?.peer.close();
@@ -1294,7 +1302,9 @@ class App {
                     // (And the nearest goals: the next level's rewards and the XP to it, the challenges nearest done: the screen's "Next".)
                     if (!unlocksActive()) return matchProgress(before.career, m, waves, []);
                     const now = myUnlockProgress();
-                    return { ...matchProgress(before.career, m, waves, newUnlocks(before, now)), next: nextGoals(now) };
+                    const got = newUnlocks(before, now);
+                    keepRecentUnlocks(got, owner);
+                    return { ...matchProgress(before.career, m, waves, got), next: nextGoals(now) };
                   },
               finds: myFinds,
               find: (key: string) => addFind(key, owner),
@@ -1461,7 +1471,10 @@ else if (params.has('offline')) {
   const weapons = params.get('weapons');
   // &daycycle=24 a day cycle (minutes a day; 0 off) over the map's own (map/dayCycle.ts).
   const daycycle = params.get('daycycle');
-  void app.playOffline(which || 'arena', params.get('gamemode'), { ...(classes ? { classes: true, ...(Number(classes) > 1 ? { classLimit: Number(classes) } : {}) } : {}), ...(weapons ? { weaponSet: weapons } : {}), ...(daycycle !== null && Number.isFinite(Number(daycycle)) ? { dayCycle: Number(daycycle) } : {}) }, Math.max(0, Math.min(96, Number(params.get('bots')) || 0)));
+  // &enemies=soldiers or mixed: who comes in the waves (sim/holdout.ts); &fall=turn (&time= seconds): no waves, the
+  // fallen turn (sim/modes/turned.ts). Only for tests until they are offered.
+  const enemies = TEST ? params.get('enemies') : null;
+  void app.playOffline(which || 'arena', params.get('gamemode'), { ...(classes ? { classes: true, ...(Number(classes) > 1 ? { classLimit: Number(classes) } : {}) } : {}), ...(weapons ? { weaponSet: weapons } : {}), ...(daycycle !== null && Number.isFinite(Number(daycycle)) ? { dayCycle: Number(daycycle) } : {}), ...(enemies === 'soldiers' || enemies === 'mixed' ? { enemies } : {}), ...(TEST && params.get('fall') === 'turn' ? { fall: 'turn' as const, timeLimitSeconds: Number(params.get('time')) || TURNED_SECONDS } : {}) }, Math.max(0, Math.min(96, Number(params.get('bots')) || 0)));
 } else if (params.has('join')) {
   // An invite link: the friend's game, on their side (the link's party).
   joinParty(params.get('party'));

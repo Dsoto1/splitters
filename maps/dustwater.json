@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 50,
+  "formatVersion": 83,
   "metadata": {
     "id": "dustwater",
     "name": "Dustwater",
@@ -21,22 +21,13 @@
     ],
     "release": {
       "mapId": "m_esvroo7gpgf4ar7j",
-      "versionId": "v_3qqynje2o4zvruln",
-      "revision": 2,
-      "contentHash": "sha256:c30e3fe56b27c4236202f224211b1764f38147d02f81d20f04b8372d00ab7b9d",
-      "schemaVersion": 50,
-      "releasedAt": "2026-11-23T16:16:58.664Z"
+      "versionId": "v_aa36xkkdw3cbuuk7",
+      "revision": 5,
+      "contentHash": "sha256:3e561da92057b4b2e53ef2d90e71226577f06aad714755eb2d6e7a2b8aeacc40",
+      "schemaVersion": 83,
+      "releasedAt": "2027-01-01T11:43:59.579Z"
     },
-    "categories": [
-      {
-        "category": "temporal",
-        "tag": "industrial"
-      },
-      {
-        "category": "environmental",
-        "tag": "desert"
-      }
-    ]
+    "category": "historic"
   },
   "classicStructure": {
     "cellSize": 8,
@@ -782,7 +773,7 @@
       "style": "saloon",
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false
     },
     {
       "id": "vault_door",
@@ -877,8 +868,8 @@
         40
       ],
       "kind": "prop",
-      "model": "prop.locomotive_red",
-      "yaw": -1.5707963267948966,
+      "model": "kit.train.locomotive",
+      "yaw": -1.571,
       "scale": 1,
       "solid": false,
       "tint": null
@@ -914,19 +905,19 @@
     {
       "id": "train_boiler",
       "position": [
-        -46.5,
-        0.75,
+        -47.94,
+        0.45,
         40
       ],
       "kind": "block",
       "size": [
-        2,
-        2,
-        3.6
+        1.2,
+        2.35,
+        5.32
       ],
       "yaw": 1.5707963267948966,
       "material": "core.pbr_steel",
-      "tint": "#2e2c2a",
+      "tint": "#8a8d94",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -936,19 +927,19 @@
     {
       "id": "train_cab",
       "position": [
-        -49.8,
+        -49.81,
         0.75,
         40
       ],
       "kind": "block",
       "size": [
-        2.9,
+        2.82,
         3.1,
-        2.8
+        2.62
       ],
       "yaw": 1.5707963267948966,
       "material": "core.pbr_steel",
-      "tint": "#2e2c2a",
+      "tint": "#ff5349",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -964,13 +955,13 @@
       ],
       "kind": "block",
       "size": [
-        2.2,
-        2.2,
-        6.4
+        2.3,
+        2.75,
+        5.7
       ],
       "yaw": 1.5707963267948966,
       "material": "core.pbr_steel",
-      "tint": "#3a2a22",
+      "tint": "#cc625a",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,

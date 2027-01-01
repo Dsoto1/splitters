@@ -3,7 +3,7 @@ import { keyFor } from '../../game/keyBindings.ts';
 import { lockBadge } from '../lockBadge.ts';
 import { el } from '../setupControls.ts';
 import type { Lock } from './characterCard.ts';
-import { lightStar, note, openWindow, sign, signButton } from './parts.ts';
+import { lightStar, note, openWindow, sign, signButton, type Sign } from './parts.ts';
 
 /**
  * A list to pick from, the left column of the Collection's two tabs (characterList.ts, armoryPage.ts): one list of tiles that scrolls through every
@@ -20,8 +20,17 @@ export interface PickSection {
   id: string;
   label: string;
   items: readonly PickItem[];
+  /** A sign before its name. */
+  emblem?: Sign;
   /** What else stands there, not to be picked (places kept for somebody): away while the list is narrowed. */
   more?: readonly HTMLElement[];
+}
+/** The search and the filters, as they were left; `openOnly` and `recent` where the list has them. */
+export interface PickKept {
+  query: string;
+  favsOnly: boolean;
+  openOnly?: boolean;
+  recent?: boolean;
 }
 /** A tile's picture: its place, and the image in it. */
 export interface PickFace {
@@ -60,8 +69,12 @@ export interface PickListOptions {
   late?(id: string, face: PickFace): boolean;
   /** Settled once what stands beside the list is there: the pictures out of view wait for it. */
   first?(): Promise<unknown>;
-  /** The search and Favourites only, as they were left. */
-  kept: { query: string; favsOnly: boolean };
+  /** How many of each section are open is said, and one may see only those; a favourite to be shown by chance. */
+  progress?: boolean;
+  /** Who was unlocked lately, newest first: listed by themselves when asked for. */
+  recent?: readonly string[];
+  /** The search and the filters, as they were left. */
+  kept: PickKept;
   /** A tile pressed. `again`: by key or controller on the one shown already, or twice by a finger or the mouse. */
   press(id: string, again: boolean): void;
   /** The pointer or the focus rests on a tile: its files soon, then the ones either side of it. */
@@ -79,6 +92,8 @@ export interface PickList {
   foot: HTMLElement;
   /** Light the one shown. */
   show(id: string): void;
+  /** The list to the one shown. */
+  bring(): void;
   /** Move the focus by one tile, or from anywhere else onto the one shown (out of view: onto the first in view). False: there is none further that way. */
   move(dx: number, dy: number): boolean;
   /** The tile in focus is the last one in its row. */
@@ -112,10 +127,18 @@ const SHUT_MS = 200;
 const AGAIN_MS = [...RETRY_DELAYS_MS, ...LATE_MS];
 /** The pictures out of view wait this long (ms) at most for what stands beside the list. */
 const FIRST_MS = 3000;
+/** The pictures so many of the list's heights over and under what is in view are fetched and made ready: a list scrolled at reading pace shows none empty. */
+const AHEAD = 2;
 /** A jump to a section takes this long (ms). */
 const GLIDE_MS = 260;
 /** The list's own margin round the tiles (px, collection.css): room for the focus ring. */
 const EDGE = 4;
+
+/**
+ * Where the ring begins in the list: on the one shown (`on`) if they are listed and in view, else on the first that is. The one shown may be
+ * out of the list (Recently unlocked without them): their tile, away with its section, measures 0 and would pass for one in view.
+ */
+export const standsAt = <T>(on: T | undefined, listed: readonly T[], inView: (t: T) => boolean): T | undefined => (on && listed.includes(on) && inView(on) ? on : listed.find(inView));
 
 /** The favourites, kept in this browser. */
 function favourites(key: string): string[] {
@@ -144,6 +167,8 @@ interface Tile {
   star: HTMLElement;
   /** What the search looks at: the whole name and the short one. */
   says: string;
+  /** Not locked. */
+  open: boolean;
 }
 interface Section {
   id: string;
@@ -208,23 +233,51 @@ export function pickList(o: PickListOptions): PickList {
       flip(id);
     });
     for (const ev of ['pointerdown', 'dblclick'] as const) star.addEventListener(ev, (e) => e.stopPropagation());
-    const t = { id, name, box: tile, face, star, says: `${name} ${short}`.toLowerCase() };
+    const t = { id, name, box: tile, face, star, says: `${name} ${short}`.toLowerCase(), open: !lock };
     tiles.set(id, t);
     return t;
   };
 
+  /** "18/24" (open of all), or only how many. */
+  const tally = (of: readonly Tile[]): string => (o.progress ? `${of.filter((t) => t.open).length}/${of.length}` : String(of.length));
+  const tallyWords = (of: readonly Tile[]): string => (o.progress ? `${of.filter((t) => t.open).length} of ${of.length} unlocked` : `${of.length} ${of.length === 1 ? words.one : words.many}`);
+
   const sections: Section[] = o.sections.map((s) => {
     const own = s.items.map(makeTile);
     const more = s.more ?? [];
-    const head = el('h4', { class: 'char-sec-head' }, el('span', { textContent: s.label }), el('b', { textContent: String(s.items.length) }));
+    const head = el('h4', { class: 'char-sec-head' }, ...(s.emblem ? [sign(s.emblem)] : []), el('span', { textContent: s.label }), el('b', { textContent: tally(own), title: o.progress ? tallyWords(own) : '' }));
     const rows = el('div', { class: 'char-sec-tiles' }, ...own.map((t) => t.box), ...more);
     const sec = el('section', { class: 'char-sec', ariaLabel: s.label }, head, rows);
     sec.dataset.section = s.id;
     return { id: s.id, label: s.label, box: sec, head, rows, tiles: own, more };
   });
   const empty = el('p', { class: 'char-empty', hidden: true });
+  /** The ones unlocked lately, newest first: their tiles stand here while they are asked for, and back in their sections after. */
+  const lately: Section = {
+    id: 'recent',
+    label: 'Recently unlocked',
+    box: el('section', { class: 'char-sec', ariaLabel: 'Recently unlocked' }),
+    head: el('h4', { class: 'char-sec-head' }),
+    rows: el('div', { class: 'char-sec-tiles' }),
+    tiles: (o.recent ?? []).flatMap((id) => tiles.get(tileOf(id)) ?? []).filter((t, i, all) => t.open && all.indexOf(t) === i),
+    more: [],
+  };
+  lately.box.dataset.section = lately.id;
+  lately.box.append(lately.head, lately.rows);
   box.append(...sections.map((s) => s.box), empty);
-  const listed = (): Tile[] => sections.flatMap((s) => (s.box.hidden ? [] : s.tiles.filter((t) => !t.box.hidden)));
+  /** The sections that stand in the list now. */
+  const standing = (): Section[] => (o.kept.recent ? [lately] : sections);
+  const setRecent = (on: boolean) => {
+    if (!!o.kept.recent !== on) {
+      o.kept.recent = on;
+      if (!on) for (const s of sections) s.rows.replaceChildren(...s.tiles.map((t) => t.box), ...s.more);
+    }
+    if (!on) return lately.box.remove();
+    lately.rows.replaceChildren(...lately.tiles.map((t) => t.box));
+    box.prepend(lately.box);
+  };
+  if (o.kept.recent) setRecent(true);
+  const listed = (): Tile[] => standing().flatMap((s) => (s.box.hidden ? [] : s.tiles.filter((t) => !t.box.hidden)));
 
   // ---------------------------------------------------------------- the star
 
@@ -277,20 +330,44 @@ export function pickList(o: PickListOptions): PickList {
     o.kept.favsOnly = !o.kept.favsOnly;
     fromTop();
   }, `${o.id}-favs-only`);
+  const openOnly = signButton('unlocked', 'Unlocked only', () => {
+    o.kept.openOnly = !o.kept.openOnly;
+    fromTop();
+  }, `${o.id}-open-only`);
+  /** A favourite who can be taken, by chance: shown, not taken; another one than now where there is one. */
+  const chance = signButton('dice', 'Random favourite', () => {
+    const all = [...tiles.values()].filter((t) => favs.has(t.id) && t.open);
+    const others = all.filter((t) => t.id !== tileOf(shown));
+    const from = others.length ? others : all;
+    const t = from[Math.floor(Math.random() * from.length)];
+    if (!t) {
+      const why = [...tiles.values()].some((x) => favs.has(x.id)) ? 'Your favourites are all still locked.' : `No favourites yet: the star on a ${words.tile} keeps one here.`;
+      openWindow({ id: `${o.id}-no-favourite`, cls: 'd-filters-window', label: 'Random favourite', host: o.host() }, el('h3', { class: 'd-name', textContent: 'Random favourite' }), el('div', { class: 'd-scroll' }, note(why)));
+      return;
+    }
+    o.press(t.id, false);
+    bring();
+  }, `${o.id}-random-fav`);
   const count = el('span', { class: 'c-count', id: `${o.id}-count`, role: 'status' });
   search.addEventListener('input', () => {
     o.kept.query = search.value;
     fromTop();
   });
+  /** What the list is narrowed to, as the end of a sentence. */
+  const among = (): string => {
+    const only = [o.kept.recent && 'the recently unlocked', o.kept.favsOnly && 'your favourites', o.kept.openOnly && 'the unlocked ones'].filter(Boolean);
+    return only.length ? ` among ${only.join(' and ')}` : '';
+  };
   /** What doesn't match hides, and so does a section left empty. */
   const filter = () => {
     const q = o.kept.query.trim().toLowerCase();
-    const some = !!q || o.kept.favsOnly;
+    const some = !!q || o.kept.favsOnly || !!o.kept.openOnly;
     let n = 0;
-    for (const s of sections) {
+    if (o.kept.recent) for (const s of sections) s.box.hidden = true;
+    for (const s of standing()) {
       let here = 0;
       for (const t of s.tiles) {
-        t.box.hidden = (!!q && !t.says.includes(q)) || (o.kept.favsOnly && !favs.has(t.id));
+        t.box.hidden = (!!q && !t.says.includes(q)) || (o.kept.favsOnly && !favs.has(t.id)) || (!!o.kept.openOnly && !t.open);
         if (!t.box.hidden) here++;
       }
       for (const m of s.more) m.hidden = some;
@@ -299,17 +376,21 @@ export function pickList(o: PickListOptions): PickList {
     }
     find.classList.toggle('on', !!q);
     lightStar(favsOnly, o.kept.favsOnly);
+    lightStar(openOnly, !!o.kept.openOnly);
     count.textContent = `${n} shown`;
     empty.hidden = n > 0;
-    empty.textContent = o.kept.favsOnly && !favs.size ? `No favourites yet: the star on a ${words.tile} keeps one here.` : `No ${words.many} match${q ? ` "${o.kept.query.trim()}"` : ''}${o.kept.favsOnly ? ' among your favourites' : ''}.`;
+    empty.textContent = o.kept.recent && !lately.tiles.length ? `Nobody yet: ${words.many} a match unlocks in this browser are listed here.` : o.kept.favsOnly && !favs.size ? `No favourites yet: the star on a ${words.tile} keeps one here.` : `No ${words.many} match${q ? ` "${o.kept.query.trim()}"` : ''}${among()}.`;
     reach();
     say();
-    requestAnimationFrame(keep);
+    requestAnimationFrame(() => {
+      keep();
+      come();
+    });
   };
   const fromTop = () => {
     stop();
     box.scrollTop = put = 0;
-    at = undefined;
+    at = o.kept.recent ? lately : undefined;
     filter();
   };
 
@@ -330,7 +411,7 @@ export function pickList(o: PickListOptions): PickList {
   eras.addEventListener('click', () => openSections());
   /** The section at the top of what is in view (the last one, once the list is at its end). */
   const inView = (): Section | undefined => {
-    const all = sections.filter((s) => !s.box.hidden);
+    const all = standing().filter((s) => !s.box.hidden);
     if (box.scrollTop > 0 && box.scrollTop + box.clientHeight >= box.scrollHeight - 2) return all.at(-1);
     return all.filter((s) => s.box.offsetTop <= box.scrollTop + 24).at(-1) ?? all[0];
   };
@@ -350,6 +431,7 @@ export function pickList(o: PickListOptions): PickList {
     const d = top - from;
     gliding = Math.abs(d) >= 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!gliding) return void (box.scrollTop = top);
+    come();
     const t0 = performance.now();
     const step = (now: number) => {
       const k = Math.min(1, (now - t0) / GLIDE_MS);
@@ -367,6 +449,10 @@ export function pickList(o: PickListOptions): PickList {
     (s ? s.tiles.find((t) => !t.box.hidden) : listed()[0])?.box.focus({ preventScroll: true });
   };
   const step = (dir: 1 | -1) => {
+    if (o.kept.recent) {
+      setRecent(false);
+      fromTop();
+    }
     const all = sections.filter((s) => !s.box.hidden);
     if (all.length) jump(all[(Math.max(0, all.indexOf(at ?? inView()!)) + dir + all.length) % all.length]);
   };
@@ -376,18 +462,35 @@ export function pickList(o: PickListOptions): PickList {
     // (By whether it is open now, as the map's sheet goes: mapSheet.ts.)
     if (sheet?.open) return;
     sheet?.remove();
-    const chip = (label: string, n: number, s: Section | undefined) => {
-      const b = el('button', { type: 'button', class: `d-chip${s === at ? ' on' : ''}`, id: `${o.id}-section-${s?.id ?? 'all'}`, title: `${label}: ${n} ${n === 1 ? words.one : words.many}` }, label, el('small', { textContent: String(n) }));
+    const some = !!o.kept.query.trim() || o.kept.favsOnly || !!o.kept.openOnly;
+    const chip = (label: string, of: readonly Tile[], s: Section | undefined) => {
+      const n = of.length;
+      // (While the list is narrowed: how many of them are in it.)
+      const said = some || s === lately ? `${n} ${n === 1 ? words.one : words.many}` : tallyWords(of);
+      const b = el('button', { type: 'button', class: `d-chip${s === at ? ' on' : ''}`, id: `${o.id}-section-${s?.id ?? 'all'}`, title: `${label}: ${said}` }, label, el('small', { textContent: some || s === lately ? String(n) : tally(of) }));
       if (s) b.dataset.section = s.id;
       if (s === at) b.setAttribute('aria-current', 'true');
-      b.disabled = !!s?.box.hidden;
+      b.disabled = !!s && s !== lately && !n;
       b.addEventListener('click', () => {
         own.close();
+        if (s === lately || o.kept.recent) {
+          setRecent(s === lately);
+          fromTop();
+        }
         jump(s);
       });
       return b;
     };
-    const chips = el('div', { class: 'd-chips many', role: 'group', ariaLabel: 'Sections' }, chip(words.all, listed().length, undefined), ...sections.map((s) => chip(s.label, s.tiles.filter((t) => !t.box.hidden).length, s)));
+    /** Who would be listed of these, `recent` aside. */
+    const q = o.kept.query.trim().toLowerCase();
+    const fit = (of: readonly Tile[]) => of.filter((t) => (!q || t.says.includes(q)) && (!o.kept.favsOnly || favs.has(t.id)) && (!o.kept.openOnly || t.open));
+    const chips = el(
+      'div',
+      { class: 'd-chips many', role: 'group', ariaLabel: 'Sections' },
+      chip(words.all, fit(sections.flatMap((s) => s.tiles)), undefined),
+      ...(o.recent ? [chip(lately.label, fit(lately.tiles), lately)] : []),
+      ...sections.map((s) => chip(s.label, fit(s.tiles), s)),
+    );
     const keys = note(`${keyFor('menuPrev')} and ${keyFor('menuNext')}, on a controller LB and RB, go from one to the next.`);
     keys.classList.add('c-keys');
     const own: HTMLDialogElement = openWindow({ id: `${o.id}-sections`, cls: 'd-filters-window', label: words.all, host: o.host(), closed: () => sheet === own && (sheet = null) }, el('h3', { class: 'd-name', textContent: words.all }), el('div', { class: 'd-scroll' }, chips, keys));
@@ -411,7 +514,7 @@ export function pickList(o: PickListOptions): PickList {
   const reveal = (t: Tile, go = (top: number): unknown => (box.scrollTop = top)) => {
     const top = t.box.offsetTop;
     const bottom = top + t.box.offsetHeight;
-    const s = sections.find((x) => x.tiles.includes(t))!;
+    const s = standing().find((x) => x.tiles.includes(t))!;
     if (top - EDGE + 1 < box.scrollTop) go(top - EDGE - (top <= s.rows.offsetTop + 1 ? s.head.offsetHeight : 0));
     else if (bottom + EDGE - 1 > box.scrollTop + room()) go(Math.min(top - EDGE, bottom + EDGE - room()));
   };
@@ -419,12 +522,19 @@ export function pickList(o: PickListOptions): PickList {
     t.box.focus({ preventScroll: true });
     reveal(t);
   };
+  /** The list to the one shown, where they are listed now. */
+  const bring = () => {
+    const t = tiles.get(tileOf(shown));
+    if (!t || !listed().includes(t)) return;
+    stop();
+    reveal(t);
+    put = box.scrollTop;
+    at = standing().find((s) => s.tiles.includes(t));
+    say();
+  };
   const inside = (t: Tile) => t.box.offsetTop >= box.scrollTop - 2 && t.box.offsetTop + t.box.offsetHeight <= box.scrollTop + box.clientHeight + 2;
   /** The one shown, if it is in view, else the first that is. */
-  const inSight = (): Tile | undefined => {
-    const on = tiles.get(tileOf(shown));
-    return on && !on.box.hidden && inside(on) ? on : listed().find(inside);
-  };
+  const inSight = (): Tile | undefined => standsAt(tiles.get(tileOf(shown)), listed(), inside);
   /**
    * Left and right: the one before or after, on across the end of a row or a section. Up and down: the nearest one in the row over or
    * under it, in this section or the next.
@@ -464,13 +574,15 @@ export function pickList(o: PickListOptions): PickList {
   const sizes = new ResizeObserver(() => {
     if (box.clientWidth === width) return;
     width = box.clientWidth;
-    if (stay) {
+    // (That one may be out of the list since: narrowed to nobody, or to the recently unlocked.)
+    if (stay && listed().includes(stay.t)) {
       stop();
       box.scrollTop = stay.t.box.offsetTop - stay.down;
       reveal(stay.t);
       put = box.scrollTop;
     }
     keep();
+    come();
   });
   sizes.observe(box);
 
@@ -482,23 +594,44 @@ export function pickList(o: PickListOptions): PickList {
 
   // ---------------------------------------------------------------- the pictures
 
+  /** Asks for the pictures near what is in view, and where a jump goes or the next would. Nothing until those in view as it opened are there. */
+  let come = (): void => undefined;
+
   /**
    * First those in view, together (not one by one); then, after what stands beside the list (which would come behind all of them, 180 pictures to
-   * fetch and make ready), everyone else's; at last the ones there is no file of, drawn here one after the other: drawing one holds the page up (it
-   * reads the picture back from the graphics card).
+   * fetch and make ready), those a little further on, and as one scrolls or jumps those near where one comes to: all of the list's were 50 MB once made
+   * ready, for a dozen or two in view. At last the ones there is no file of, drawn here one after the other: drawing one holds the page up (it reads the
+   * picture back from the graphics card).
    */
   const pictures = async () => {
     // (Done once it was tried: nothing waits for one that has to be asked for again.)
     const picture = (t: Tile) => new Promise<void>((tried) => void retrying(() => o.fill(t.id, t.face).finally(tried), () => !gone, AGAIN_MS).catch(() => undefined));
     const all = listed().concat([...tiles.values()].filter((t) => t.box.hidden || t.box.closest('[hidden]')));
     const drawn = all.filter((t) => o.late?.(t.id, t.face));
-    const near = (t: Tile) => t.box.offsetTop + t.box.offsetHeight > box.scrollTop && t.box.offsetTop < box.scrollTop + box.clientHeight;
+    const near = (t: Tile, top = box.scrollTop, ahead = 0) => t.box.offsetTop + t.box.offsetHeight > top - ahead && t.box.offsetTop < top + box.clientHeight + ahead;
     const files = all.filter((t) => !drawn.includes(t));
     const first = files.filter((t) => !t.box.hidden && near(t));
     await Promise.all(first.map(picture));
     box.removeAttribute('aria-busy');
     if (o.first) await Promise.race([o.first(), new Promise((r) => setTimeout(r, FIRST_MS))]);
-    await Promise.all(files.filter((t) => !first.includes(t)).map(picture));
+    if (gone) return;
+    const waiting = new Set(files.filter((t) => !first.includes(t)));
+    const stands = (t: Tile) => !t.box.hidden && !t.box.closest('[hidden]');
+    come = () => {
+      if (gone || !box.clientHeight) return;
+      const ahead = AHEAD * box.clientHeight;
+      // Where the next press of Q or E goes: the start of the section before and after this one.
+      const rows = standing().filter((s) => !s.box.hidden);
+      const i = rows.indexOf(at ?? inView()!);
+      const tops = i < 0 ? [] : [rows[(i + 1) % rows.length]!, rows[(i - 1 + rows.length) % rows.length]!].map((s) => Math.min(s.box.offsetTop, box.scrollHeight - box.clientHeight));
+      if (gliding) tops.push(put);
+      // (All found before any is asked for: putting one in between two looks would have the page laid out again for each.)
+      const here = [...waiting].filter((t) => stands(t) && (near(t, box.scrollTop, ahead) || tops.some((top) => near(t, top))));
+      for (const t of here) waiting.delete(t);
+      void Promise.all(here.map(picture));
+    };
+    box.addEventListener('scroll', () => come(), { passive: true });
+    come();
     for (const t of drawn) if (!gone) await picture(t);
   };
   box.setAttribute('aria-busy', 'true');
@@ -509,7 +642,7 @@ export function pickList(o: PickListOptions): PickList {
     // On the section of the one shown, unless it stands in the first view: its tiles from the top of the list on; in
     // a section longer than the list, so far down that it is in it.
     const t = tiles.get(tileOf(shown));
-    const s = t && !t.box.hidden ? sections.find((x) => x.tiles.includes(t)) : undefined;
+    const s = t && !t.box.hidden ? standing().find((x) => x.tiles.includes(t)) : undefined;
     if (t && s && t.box.offsetTop + t.box.offsetHeight > room()) {
       box.scrollTop = s.rows.offsetTop - EDGE;
       reveal(t);
@@ -520,8 +653,8 @@ export function pickList(o: PickListOptions): PickList {
 
   return {
     box,
-    find: [search, el('span', { class: 'd-find' }, find, favsOnly), count],
-    foot: el('div', { class: 'c-foot' }, eras, starShown),
+    find: [search, el('span', { class: 'd-find' }, find, favsOnly, ...(o.progress ? [openOnly] : [])), count],
+    foot: el('div', { class: 'c-foot' }, eras, ...(o.progress ? [chance] : []), starShown),
     show(id) {
       shown = id;
       const on = tileOf(id);
@@ -536,6 +669,7 @@ export function pickList(o: PickListOptions): PickList {
       if (!box.contains(document.activeElement)) reach(t.box);
       requestAnimationFrame(keep);
     },
+    bring,
     move,
     atRowEnd() {
       const all = listed();

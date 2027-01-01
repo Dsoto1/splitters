@@ -63,13 +63,19 @@ export interface RideDrawn {
 export function rideFrame(ride: SeatRide, seat: number, drawn: RideDrawn, ducked: boolean): RideFrame {
   const seatDef = ride.def.seats[seat];
   const eye = cockpitEye(ride.def, seat);
-  const level = mountToWorld(ride.shown.pos, ride.shown.yaw, eye);
-  const feet = mountToWorld(ride.shown.pos, ride.shown.yaw, seatDef?.offset ?? [0, 0, 0]);
+  // On springs the body has a height of its own (it doesn't jump with the vehicle's feet at a kerb), and nose and lean
+  // carry its seats: from the model as drawn, where the match has them too (Match.seatFeet).
+  const sprung = !!ride.def.vehicle?.suspension;
+  const at = seatDef?.offset ?? [0, 0, 0];
+  const pos = { x: ride.shown.pos.x, y: (sprung ? drawn.mountPoint(ride.index, [0, 0, 0])?.y : undefined) ?? ride.shown.pos.y, z: ride.shown.pos.z };
+  const level = mountToWorld(pos, ride.shown.yaw, eye);
+  const flat = mountToWorld(pos, ride.shown.yaw, at);
+  const feet = (sprung ? drawn.mountPoint(ride.index, at) : null) ?? flat;
   return {
     def: ride.def,
     index: ride.index,
     seat,
-    pos: ride.shown.pos,
+    pos,
     yaw: ride.shown.yaw,
     vel: ride.vel,
     tilt: drawn.mountTilt(ride.index),
@@ -77,7 +83,7 @@ export function rideFrame(ride: SeatRide, seat: number, drawn: RideDrawn, ducked
     levelEye: level,
     // A real seat: a seated head height over the cushion (the sim's crouching eye); otherwise standing, or ducked
     // down where they stand.
-    seatEye: seatDef?.seated ? level : { x: feet.x, y: feet.y + (ducked && seatDef?.role !== 'driver' && !ride.def.airplane ? STANCES[1].eye : PLAYER.eyeHeight), z: feet.z },
+    seatEye: seatDef?.seated ? { x: level.x + feet.x - flat.x, y: level.y + feet.y - flat.y, z: level.z + feet.z - flat.z } : { x: feet.x, y: feet.y + (ducked && seatDef?.role !== 'driver' && !ride.def.airplane ? STANCES[1].eye : PLAYER.eyeHeight), z: feet.z },
   };
 }
 

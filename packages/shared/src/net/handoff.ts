@@ -2,7 +2,7 @@ import { sha256Hex } from '../map/identity.ts';
 import { HOST_BOT_SKILLS, type MatchPhase } from '../protocol.ts';
 import { MAX_PLAYER_SLOTS } from '../sim/constants.ts';
 import { FORT_COMBAT, FORT_MAX_PIECES, FORT_PIECES, FORT_PIECE_KINDS } from '../sim/forts.ts';
-import { MODE_LABELS, isGameMode, type GameMode, type MatchRules } from '../sim/rules.ts';
+import { isGameMode, matchName, turnedOn, type GameMode, type MatchRules } from '../sim/rules.ts';
 import type { VoteOption, VoteWin } from '../sim/mapVote.ts';
 import { sanitizeName } from './clientMessages.ts';
 import { isPartyTag } from './party.ts';
@@ -27,18 +27,27 @@ import type { TallyRow } from '../sim/squadScores.ts';
  * carries besides their weapons' magazines and reserves (`kit`), and a round of Breakthrough that has begun, or waits
  * with nobody on one side (`b`, `e` in `bt`, `g` in `lf`); 7, how long a place is still kept for someone whose link was
  * gone already (`hold`); 8, Last Man Standing at all, and its round (`ls`): a build that reads less is told to reload
- * before it takes a place there (modeRefusal).
+ * before it takes a place there (modeRefusal); 9, checkpoints in a compressed stream of their own (net/peerZip.ts):
+ * nothing more in them; 10, who comes in the waves (`rules.enemies`, sim/holdout.ts): an older successor goes on with zombies;
+ * 11, the fallen turning (`rules.fall`, sim/modes/turned.ts) at all: a build that reads less is told to reload (modeRefusal).
  * An older successor carries the match on all the same, from what it reads (docs/MULTIPLAYER_PROTOCOL.md, "Host leaves").
  */
-export const CHECKPOINT_READS = 8;
+export const CHECKPOINT_READS = 11;
+
+/** From this `hv` on a build reads the link's second compressed stream, which its checkpoints then come in (net/peerZip.ts). */
+export const CHECKPOINT_STREAM_READS = 9;
 
 /** Modes a build only knows since it reads this much of a checkpoint (its hello's `hv`; none: an older build). */
 const MODE_READS: Partial<Record<GameMode, number>> = { 'core.lastman': 8 };
 
-/** Whether a guest's build knows the mode being played, by its hello's `hv`. Null: let it in. Else why not, in the words it shows. */
-export function modeRefusal(mode: GameMode, hv: number | undefined): string | null {
-  if ((hv ?? 0) >= (MODE_READS[mode] ?? 0)) return null;
-  return `This game plays ${MODE_LABELS[mode]}, which your page doesn't know yet. Reload the page to update, or pick another game.`;
+/** ...and Holdout where the fallen turn. */
+const TURNED_READS = 11;
+
+/** Whether a guest's build knows what is played here, by its hello's `hv`. Null: let it in. Else why not, in the words it shows. */
+export function modeRefusal(rules: Pick<MatchRules, 'mode' | 'fall'>, hv: number | undefined): string | null {
+  const turned = turnedOn(rules);
+  if ((hv ?? 0) >= (turned ? TURNED_READS : (MODE_READS[rules.mode] ?? 0))) return null;
+  return `This game plays ${matchName(rules)}, which your page doesn't know yet. Reload the page to update, or pick another game.`;
 }
 
 /** How often the host sends its successor a checkpoint (seconds). */
@@ -87,6 +96,7 @@ export interface CheckpointPlayer {
   acct?: 1;
   /** A person's party (net/party.ts), so it stays together with the successor (team modes: one side; free-for-all: friendly names, spawns near each other). */
   py?: string;
+  /** The character they play (while the match deals the characters: a person's own pick). */
   look: string;
   team: string | null;
   /** Kills, deaths, self-kills, objective plays and assists. */

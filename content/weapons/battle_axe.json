@@ -10,62 +10,25 @@
   "fireIntervalTicks": 48,
   "range": 2.7,
   "magazine": 0,
-  "reserveMax": 12,
-  "pickupAmmo": 4,
+  "reserveMax": 0,
+  "pickupAmmo": 0,
   "reloadTicks": 0,
   "raiseTicks": 18,
   "botDesirability": 0.45,
   "botRange": [0, 2.5],
   "knockback": 6,
-  "ammo": "shells",
-  "alt": {
-    "label": "Blunderbuss",
-    "first": "Axe",
-    "ammo": "own",
-    "cost": 1,
-    "max": 2,
-    "pickup": 2,
-    "fireIntervalTicks": 36,
-    "kind": "hitscan",
-    "damage": 11,
-    "pellets": 9,
-    "spread": 0.12,
-    "range": 24,
-    "headshot": 1.25,
-    "falloff": { "start": 4, "end": 16, "min": 0.2, "curve": "steep" },
-    "reload": { "start": 16, "each": 66, "end": 14 },
-    "kick": {
-      "pitch": [0.1],
-      "yaw": [0.016, -0.012],
-      "variance": 0.006,
-      "delay": 10,
-      "settle": 4,
-      "rate": 0.12,
-      "visual": 1.4
-    }
-  },
   "view": {
     "model": "guns/viking_battleaxe.glb",
     "held": { "medium": "guns/viking_battleaxe.medium.glb", "high": "guns/viking_battleaxe.high.glb" },
     "viewOffset": [0.24, -0.26, 0.42],
     "tracer": "#ffd9a0",
     "sound": "fire.knife",
-    "hold": { "style": "melee", "grip": [0, 0.08, -0.28] },
-    "reloadSound": "reload.end.b",
-    "impactSound": "impact.flesh.13",
-    "muzzleAt": [0, 0.09, 0.39],
-    "altShot": {
-      "sound": "fire.shotgun.b",
-      "rate": 0.78,
-      "flash": { "effect": "wide_flash_02", "scale": 0.32 },
-      "smoke": 1.2
-    }
+    "hold": { "style": "melee", "grip": [0, 0.08, -0.28], "support": [0, 0.08, 0.02], "haft": true },
+    "impactSound": "impact.flesh.13"
   },
   "notes": {
-    "description": "A blunderbuss first: nine pellets that tear up close, two loads; the axe head swings on the second trigger for a heavy, wide blow that shoves.",
-    "design": "Made for the Steampunk Battle Axe model (Meshy Community; content/guns.json, pack meshy-community-arsenal), now the owner's Viking Battleaxe. A shotgun first, an axe second (owner, 2026-11-30): the black-powder blunderbuss on the trigger (two loads in the barrel, reloaded one at a time from a reserve of shotgun shells; `alt.first`: the player's controls trade places, the sim is unchanged), and a slow, wide swing that hits hard and shoves on the second trigger and the quick-melee key.",
-    "ammo": "Powder and shot: shotgun shells (shell boxes and the general ammo box top it up), loaded into the barrel by hand.",
-    "alt": "The blunderbuss (docs/ARSENAL.md), on the trigger (`first`; the HUD names the second trigger \"RMB Axe\"): a wide, short cone of nine pellets that falls off fast (it never outreaches the Shotgun), two loads, each rammed home in a slow 1.1 s, and a big kick. Held level along the aim in first person, as a gun, by the end of its haft.",
-    "model": "The owner's Viking Battleaxe (Meshy, owned; content/guns.json, 2026-11-28): 0.8 m, held copies a 40,000-triangle cut, its blade hanging below the haft (the edge leads the downward cut); held by the haft, 0.08 m over the model's middle. Its alt shot's flash comes from the head's front (the steampunk axe it replaced had a barrel there). The kit knife is the fallback."
+    "description": "A heavy, wide blow that shoves: slow to swing, two to put someone down, and it throws people off ledges.",
+    "design": "Melee only (owner, 2026-12-30; before, a blunderbuss in its haft came first): the trigger swings it, 85 damage every 0.8 s, 2.7 m of reach and a hard shove. The slowest and heaviest of the blades. Made for the Steampunk Battle Axe model (Meshy Community; content/guns.json, pack meshy-community-arsenal), now the owner's Viking Battleaxe.",
+    "model": "The owner's Viking Battleaxe (Meshy, owned; content/guns.json, 2026-11-28): 0.8 m, held copies a 40,000-triangle cut, its blade hanging below the haft (the edge leads the downward cut); held by the haft, 0.08 m over the model's middle. The kit knife is the fallback."
   }
 }

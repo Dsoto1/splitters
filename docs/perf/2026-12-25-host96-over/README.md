@@ -77,3 +77,12 @@ measure those seconds or a longer stretch (21 s: 21 to 24 with A) is the lead's 
 
 Not tried: a real network, more than one friend, other modes than Team Deathmatch (in a free-for-all a checkpoint goes when the
 leader scores, so seldom), the host's own time for writing and packing them.
+
+## Built (lane B's lead, 30 Dec 2026): cure A
+
+The host packs the checkpoints of whoever is successor in a second stream (`Zipper`'s `second`, `net/peerZip.ts`; `matchHost.ts`
+`sinkTo`), for a friend whose build says it reads one (`hv` 9, `CHECKPOINT_STREAM_READS`); any other gets them as before. The
+same copies go at the same moments. `packages/client/test/checkpointStream.test.ts` is the missing guard: in Node, 96 bots in a
+crowd, five checkpoints a second, a checkpoint of 26 KB costs 1,507 bytes in its own stream and 3,866 among the snapshots (which
+themselves go from 29.7 to 26.9 KB/s, no longer pushed out by it). It fails with the second stream switched off. Not measured
+again in real pages or on a real network. `pnpm perf:host96` and its limit are unchanged.

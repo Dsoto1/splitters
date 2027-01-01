@@ -7,6 +7,7 @@ import { envModelFile, envTilts, getEnvSpecies, groundNormal, terrainHeightAt, t
 import { EnvMaterials, ENV_TIERS, type EnvTier } from './envMaterials.ts';
 import { loadEnvModel, partMesh, type EnvModel } from './envModels.ts';
 import { lookSets, speciesOfFile } from './envLooks.ts';
+import { dressFarCard, farTreesOn, useFarViews } from './farTrees.ts';
 import { ENV_LOOK_KIND } from './envMaterials.ts';
 import { perfOn } from '../game/perfSwitches.ts';
 import { isLight, lightLimit, squaresOf } from '../lightSquares.ts';
@@ -367,7 +368,9 @@ export class EnvironmentVisuals {
     let p = this.models.get(file);
     if (!p) {
       p = loadEnvModel(this.scene, file).then(
-        (m) => {
+        (read) => {
+          const far = farTreesOn(this.scene, this.tier === ENV_TIERS.low);
+          const m = far ? useFarViews(this.scene, file, read, far) : read;
           // Not the build counter: setPlacements moves it too, and a newer build waits on this same load.
           if (this.disposed) {
             m.dispose();
@@ -377,7 +380,7 @@ export class EnvironmentVisuals {
           // One hidden template per level and part, cloned per batch.
           this.templates.set(
             file,
-            m.levels.map((l, li) => l.parts.map((part, pi) => partMesh(this.scene, `env_tpl_${file}_${li}_${pi}`, part, this.materials))),
+            m.levels.map((l, li) => l.parts.map((part, pi) => dressFarCard(partMesh(this.scene, `env_tpl_${file}_${li}_${pi}`, part, this.materials)))),
           );
           return m;
         },

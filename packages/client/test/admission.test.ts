@@ -337,14 +337,26 @@ const readsAt = (map: MapDocument, max: number): string | null => {
 describe('a guest whose build does not know the mode is refused before a seat (browser host)', () => {
   it('Last Man Standing: an older build is told to reload, one that knows it plays', async () => {
     const h = await host(undefined, DEFAULT_RULES['core.lastman']);
-    for (const hv of [undefined, CHECKPOINT_READS - 1]) {
+    // (Builds know the mode since 8: net/handoff.ts MODE_READS.)
+    for (const hv of [undefined, 7]) {
       const old = h.join('Old', 'p_oldkey12345', { hv });
       expect(h.welcome(old)).toBeUndefined();
       expect(h.reject(old)).toBe('This game plays Last Man Standing, which your page doesn\'t know yet. Reload the page to update, or pick another game.');
       expect(h.closedLinks.has(old)).toBe(true);
     }
     expect(h.seated.size).toBe(0);
+    expect(h.welcome(h.join('Knows', 'p_knowskey123', { hv: 8 }))).toBeDefined();
     expect(h.welcome(h.join('New', 'p_newkey12345', { hv: CHECKPOINT_READS }))).toBeDefined();
+  });
+
+  it('Turned (Holdout where the fallen turn): an older build is told to reload, and plays Zombies as ever', async () => {
+    const h = await host(undefined, { ...DEFAULT_RULES['core.zombies'], fall: 'turn', timeLimitSeconds: 240 });
+    const old = h.join('Old', 'p_oldkey12345', { hv: 10 });
+    expect(h.welcome(old)).toBeUndefined();
+    expect(h.reject(old)).toBe('This game plays Turned, which your page doesn\'t know yet. Reload the page to update, or pick another game.');
+    expect(h.welcome(h.join('New', 'p_newkey12345', { hv: 11 }))).toBeDefined();
+    const waves = await host(undefined, DEFAULT_RULES['core.zombies']);
+    expect(waves.welcome(waves.join('Old', 'p_oldkey12345', { hv: 10 }))).toBeDefined();
   });
 
   it('any other mode lets the older build in as ever', async () => {

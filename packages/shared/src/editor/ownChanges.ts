@@ -9,7 +9,7 @@
  * comes back with the wall.
  */
 import type { BuildingData, BuildingEdge, BuildingStorey, OwnEdge, SetPieceDefinition, SetPiecePlacement, SurfaceStyle } from '../map/schema.ts';
-import { canonicalEdgeKey, definitionWith, edgeChoice, edgeDoorOf, edgeStyleOf, isOutline, nextAlong, openingRefusal, parseEdgeKey, prevAlong, shiftAddress, sortRecord, type GridEdge } from './building.ts';
+import { canonicalEdgeKey, definitionWith, edgeChoice, edgeDoorOf, edgeStyleOf, isOutline, isPlainDoor, nextAlong, openingRefusal, parseEdgeKey, prevAlong, shiftAddress, sortRecord, type GridEdge } from './building.ts';
 
 type Overrides = NonNullable<SetPiecePlacement['overrides']>;
 /** A copy's own walls and openings: storey (the building's) → bay side → what stands there. */
@@ -134,7 +134,7 @@ export function edgesApart(shared: BuildingData, own: BuildingData): { edges: Ow
       const [now, there] = [said(st, bays, key), said(was, bays, key)];
       const [a, c] = [edgeStyleOf(now), edgeStyleOf(there)];
       const [leaf, theirs] = [edgeDoorOf(now), edgeDoorOf(there)];
-      if (a.style === c.style && a.corner === c.corner && (!leaf || JSON.stringify(leaf) === JSON.stringify(theirs))) continue;
+      if (a.style === c.style && a.corner === c.corner && (!leaf || isPlainDoor(leaf) || JSON.stringify(leaf) === JSON.stringify(theirs))) continue;
       if (a.style === 'door' || a.style === 'door_arched' || a.style === 'door_gothic' || a.style === 'door_round' || leaf) door = true;
       const inner = !isOutline(bays, parseEdgeKey(key));
       out[key] = inner || a.corner ? { style: a.style, ...(a.corner ? { anchor: 'corner' as const } : {}), ...(inner ? { inner: true as const } : {}) } : a.style;

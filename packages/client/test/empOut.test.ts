@@ -261,7 +261,7 @@ describe('every player on the screen has their own', () => {
       const hud = { emp: d.emp, setTeams() {}, setModeLabel() {}, setMapName() {}, show() {} };
       const quiet = { clear() {}, reset() {}, hide() {} };
       const seat = Object.create(SeatPlayer.prototype) as Record<string, unknown>;
-      const own = { seat: { slot: 2, hud, local: null }, host: { makeLocal: () => null }, states: new Map(), bodies: new Map() };
+      const own = { seat: { slot: 2, hud, local: null }, host: { makeLocal: () => null, nameNpcs() {} }, states: new Map(), bodies: new Map() };
       for (const [k, value] of Object.entries(own)) Object.defineProperty(seat, k, { value });
       for (const k of ['weaponAsk', 'damageNumbers', 'pings', 'vehicleCam', 'wheel', 'orderWheel', 'chatWheel', 'pingWheel']) Object.defineProperty(seat, k, { value: quiet });
       (seat as unknown as SeatPlayer).seated(slot, [] as never, '', '');

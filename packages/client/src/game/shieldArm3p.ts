@@ -1,7 +1,7 @@
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { SHIELD_HOLD_3P, gripHand, gunAxes, knuckleLine, palmOnGrip, palmWorld, solveArm, turnHand, type Arm, type ShieldArm3p, type SkeletonSpace } from './characterAnimator.ts';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
-import { meleeFist } from './meleeFist.ts';
+import { haftFist, meleeFist } from './meleeFist.ts';
 // (Character Select takes the weapons' draw-time scale from here, with the holds: docs/LOADING.md.)
 export { scaleWeaponModel } from './weaponScale.ts';
 import { armReach } from './torsoSurface.ts';
@@ -68,6 +68,29 @@ export const BLADE_GUARD_3P: MeleeGuard = { ahead: 0.46, down: 0.58, out: 0.16, 
  * the handle (2026-12-04). (Not stood up as beside a shield: an axe's head then sat by the face.)
  */
 export const BLADE_READY_3P: MeleeGuard = { ahead: 0.4, down: 0.62, out: 0.12, tip: 1.0, inward: 0.35 };
+/**
+ * An axe swung in both hands (WeaponHold.haft; owner, 2026-12-30, melee only: until then it hung in the right hand, the
+ * left palm open beside it): carried across the body at the ready, the right hand by the right hip, the left ahead of it
+ * on the haft, the head up before the left shoulder, below the face.
+ */
+export const HAFT_GUARD_3P: MeleeGuard = { ahead: 0.42, down: 0.66, out: -0.12, tip: 0.85, inward: 0.8 };
+/** Its swing in both hands (`at`: how far through, 0..1): the head drawn back over the right shoulder, chopped down ahead, and back. */
+const HAFT_SWING_3P: readonly (MeleeGuard & { at: number })[] = [
+  { ...HAFT_GUARD_3P, at: 0 },
+  { at: 0.28, ahead: 0.34, down: 0.12, out: 0.05, tip: 2.0, inward: 0.3 },
+  { at: 0.52, ahead: 0.7, down: 0.64, out: -0.14, tip: -0.12, inward: 0.22 },
+  { ...HAFT_GUARD_3P, at: 1 },
+];
+/** The guard of an axe `u` (0..1) through its swing; null: at rest. */
+export function haftGuard(u: number | null | undefined): MeleeGuard {
+  const i = u == null ? 0 : HAFT_SWING_3P.findIndex((k) => u <= k.at);
+  if (i <= 0) return HAFT_GUARD_3P;
+  const [a, b] = [HAFT_SWING_3P[i - 1]!, HAFT_SWING_3P[i]!];
+  const t = (u! - a.at) / (b.at - a.at);
+  const s = t * t * (3 - 2 * t);
+  const mix = (k: 'ahead' | 'down' | 'out' | 'tip' | 'inward') => a[k] + (b[k] - a[k]) * s;
+  return { ahead: mix('ahead'), down: mix('down'), out: mix('out'), tip: mix('tip'), inward: mix('inward') };
+}
 /**
  * A spear held two-handed and low (owner, 2026-11-30: a spear guard, not shouldered like a rifle): the rear (right) hand
  * by the hip, the shaft forward across the body and up, the point ahead. The front (left) hand takes the shaft as it
@@ -183,6 +206,7 @@ function edgeForward(rot: Quaternion, ahead: Vector3, right: Vector3, edgeY: boo
  */
 export function fist3p(weapon: Matrix, kind: string, edgeY: boolean): { fingers: Vector3; palm: Vector3; thumb: Vector3 } {
   const a = gunAxes(weapon);
+  if (kind === 'haft') return haftFist(a, 'r');
   if ((kind === 'blade' || kind === 'bladeShield') && !edgeY) return meleeFist(a, {});
   return meleeFist({ up: a.up.scale(-1), ahead: a.ahead, right: a.right.scale(-1) }, { edge: 'y' });
 }
@@ -196,12 +220,13 @@ export const SHIELD_ARM_3P: ShieldArm3p = {
     const hi = SHIELD_RAISED_3P;
     return { ahead: lo.ahead + (hi.ahead - lo.ahead) * r, down: lo.down + (hi.down - lo.down) * r, out: lo.out + (hi.out - lo.out) * r, turn: lo.turn + (hi.turn - lo.turn) * r };
   },
-  melee(space, r, l, rAt, lAt, grip, facing, scale, ik, shield, weapon, look) {
+  melee(space, r, l, rAt, lAt, grip, facing, scale, ik, shield, weapon, look, swing) {
     // A one-handed blade or axe in the right hand at the side, blade up; a spear (a hold with a `support`) two-handed
     // and low, the left hand forward on the shaft. Beside a shield the shield arm is the left: the blade lower, the
     // spear one-handed.
-    const spear = !!grip.support;
-    const kind = spear ? (shield ? 'spearShield' : !look || SPEAR_KEPT.has(look) ? 'spearKept' : 'spear') : shield ? 'bladeShield' : 'blade';
+    const haft = !!grip.haft && !shield;
+    const spear = !!grip.support && !grip.haft;
+    const kind = spear ? (shield ? 'spearShield' : !look || SPEAR_KEPT.has(look) ? 'spearKept' : 'spear') : shield ? 'bladeShield' : haft ? 'haft' : 'blade';
     let edgeY = false;
     if (weapon) {
       edgeY = edgeYOf.get(weapon) ?? this.edgeY(weapon);
@@ -212,7 +237,7 @@ export const SHIELD_ARM_3P: ShieldArm3p = {
     // (guardPlace), its edge along the model's y or x as measured when taken (edgeY).
     const fistOn = (w: Matrix) => (wristOn ? fist3p(w, kind, edgeY) : this.fist(w, edgeY));
     if (ik > 0) {
-      const at = this.guard(space, r, rAt, grip.grip, facing, scale, 0, kind, edgeY);
+      const at = this.guard(space, r, rAt, grip.grip, facing, scale, 0, kind, edgeY, swing);
       const m = Matrix.FromQuaternionToRef(at.rot, new Matrix());
       gripHand(space, r, m, 'grip', ik);
       // A one-handed blade or axe in a fist round its handle, as in first person (meleeFist; owner, 2026-12-04: the
@@ -224,11 +249,11 @@ export const SHIELD_ARM_3P: ShieldArm3p = {
         turnHand(space, r, f.fingers, f.palm, ik);
       }
     }
-    const gripped = this.guard(space, r, rAt, grip.grip, facing, scale, ik, kind, edgeY);
+    const gripped = this.guard(space, r, rAt, grip.grip, facing, scale, ik, kind, edgeY, swing);
     // The handle in the middle of the hand as solved (as a pistol's grip: the arm may stop short of the guard's place).
     if (ik > 0) gripped.pos = palmWorld(r).add(knuckleLine(r)).subtract(new Vector3(grip.grip[0], grip.grip[1], grip.grip[2]).scale(scale).applyRotationQuaternion(gripped.rot));
-    if (!spear && !shield) this.rest(space, l, lAt, facing, scale, ik);
-    return { gripped, support: spear && !shield, slides: kind === 'spear', ...(spear && (!shield || !wristOn) ? {} : { thumb: fistOn(Matrix.FromQuaternionToRef(gripped.rot, new Matrix())).thumb }) };
+    if (!spear && !shield && !haft) this.rest(space, l, lAt, facing, scale, ik);
+    return { gripped, support: (spear || haft) && !shield, slides: kind === 'spear' || haft, ...(spear && (!shield || !wristOn) ? {} : { thumb: fistOn(Matrix.FromQuaternionToRef(gripped.rot, new Matrix())).thumb }) };
   },
   slideBack,
   edgeY(weapon) {
@@ -251,14 +276,14 @@ export const SHIELD_ARM_3P: ShieldArm3p = {
     // (Here, loaded with the holds, not in the menu's first JS: docs/LOADING.md.)
     return meleeFist(gunAxes(weapon), edgeY ? { edge: 'y' } : {});
   },
-  guard(space, arm, shoulder, grip, facing, scale, ik, kind, edgeY = false) {
+  guard(space, arm, shoulder, grip, facing, scale, ik, kind, edgeY = false, swing) {
     // The right arm bent at the side, the weapon held from there. Swings let go of the hold (the ik) and play their clip.
     const reach = armReach(arm.upper, arm.lower, arm.hand, arm.palm);
     // (A sword: its edge along the model's x, the blade's width. A model whose edge runs along its y is an axe's head
     // or a blade stood on its edge (the Scimitar): turned edge-forward, an axe's head stood in front of the face, so
     // those keep their turn.)
     const blade = (kind === 'blade' || kind === 'bladeShield') && !edgeY;
-    const g = kind === 'spear' ? SPEAR_GUARD_3P : kind === 'spearKept' ? SPEAR_GUARD_KEPT_3P : kind === 'spearShield' ? (wristOn ? SPEAR_SHIELD_FIST_3P : SPEAR_SHIELD_3P) : kind === 'bladeShield' ? BLADE_GUARD_3P : BLADE_READY_3P;
+    const g = kind === 'haft' ? haftGuard(swing) : kind === 'spear' ? SPEAR_GUARD_3P : kind === 'spearKept' ? SPEAR_GUARD_KEPT_3P : kind === 'spearShield' ? (wristOn ? SPEAR_SHIELD_FIST_3P : SPEAR_SHIELD_3P) : kind === 'bladeShield' ? BLADE_GUARD_3P : BLADE_READY_3P;
     const { hand, rot } = guardPlace(g, shoulder, facing, reach, blade ? { y: edgeY } : undefined);
     if (ik > 0) {
       const ahead = new Vector3(0, 0, 1).applyRotationQuaternion(facing);

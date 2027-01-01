@@ -99,7 +99,23 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
    (`stairLayout`'s `hang`: slab flights, a deck landing, board treads), so the flight under it keeps its headroom, and
    the stairwell's rail leaves its first step open. Outside a building, in metal with open treads and handrails, that
    is a fire escape. Other kinds are still refused there, saying which kinds carry on.
-   Still to come: a stair to a roof (bots on a flat roof are untested).
+   **Roof access** (31 Dec 2026; `roofAccessCommand`): click a bay on the top floor of a building with a flat roof. A stair
+   goes up through the roof, its opening housed: walls and a roof of its own round it, and a door straight onto the roof
+   where the stair arrives. A straight stair, else a U, else an L, the first that fits; R turns it. All of it is the
+   building's own (the stair on its floor, the house a storey over the opening), so each part is then changed, painted or
+   erased on its own, and no format number is needed. (A plain Stair on the top floor went up to a flat roof before this
+   and still does, its opening left bare, with a landing floor and no rail toward the roof.) Refused with the reason:
+   outside a building, under another floor, where the roof slopes or is None. Bots go up, over the whole roof and down
+   again. A way out of a storey onto the building's own roof is no port of it (`onOwnRoof`).
+
+   **Porch steps** (31 Dec 2026; `porchStepsCommand`): click a door, an arch or an open side whose floor stands above the
+   ground: on a slope, or a copy placed higher. A flight as Steps draws it (risers of 0.25 m, a bay wide) from the ground up to
+   that floor, 0.5 to 2 m high in steps of 0.5 m, the lowest that reaches the ground all along its foot; what lies deeper is in the
+   ground. It is a small structure of its own beside the building, in its style, since its floor's height is the
+   ground's and not one of the building's: it stays where it is when the building is moved, and Shift+click with Porch
+   steps takes it out. Refused with the reason: ground level with the door, more than 2 m down, no way through that wall, a
+   building on a plinth (it has its steps), another building before the door. A whole house raised is the Plinth's work,
+   below. Tests of both: packages/shared/test/stairAccess.test.ts.
 
    **Plinth and porch steps (map format v68).** The building card's **Plinth** (None, or 0.25 to 1.5 m in 0.25 m
    steps) raises the whole building: a solid base under the ground floor, and steps (0.25 m risers, 0.5 m treads)
@@ -495,7 +511,8 @@ MapMaker) took minutes.
 Step ops (the lists in `docs/map-briefs/<map>/steps-*.json`): `piece` / `place` (a set piece: `turns` R presses, the
 cell, then X / Y / Level, facing, options; `pick: "prop:…"` a prop dropped at a point, never one of the two old asset
 packs: docs/CONTENT_PIPELINE.md, "Who made it"), `option` / `options`,
-`hide` / `show` (parts), `breakwalls` (every wall of a tile or set piece breakable, or only its `sides`, in its own frame: `["0,0,0:S"]`; `health`, `shots` optional; `off: true`
+`replace` (the prop inspector's Replace all: `from`, `to` a prop's id, `<id>#<variant>` for a look; `size` as its Size row, `turn` in quarter turns, `count` how many it must find; every piece
+keeps its id, place and name; `apply-steps.ts` only), `hide` / `show` (parts), `breakwalls` (every wall of a tile or set piece breakable, or only its `sides`, in its own frame: `["0,0,0:S"]`; `health`, `shots` optional; `off: true`
 solid again; not in the browser replay), `role`, `delpiece` / `spdelete`, `spmove`, `delete`, `move`, `prop`, `flatten`, the Terrain
 tab's other brushes (`raise`, `lower`, `smooth`, `roughen`, `groundpaint` with `ground`: a ground material's id or
 `"base"`, `plants` with `level`: 0 to 4 or its name; each pressed, held and let go at every one of `points`, with

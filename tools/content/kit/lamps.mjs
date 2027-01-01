@@ -1,12 +1,12 @@
 // Street lamps (kit-prop type `lamp`, docs/CONTENT_PIPELINE.md, "Kit props"; CAMPUS-LAMPS, 2026-12-27): a cast-iron post with a
-// lantern hung from a swan neck, the same with one on either side, and a slim post with its lantern on top. Drawn here from
+// lantern hung from a swan neck on either side (the post with one lantern and the slim one are in kit/lampworks.mjs). Drawn here from
 // numbers: no picture, no maker's mark, no text. Posts and pedestals are as stout as the pieces' they stand in for: a lamp post
 // is cover, and a shot strikes what is drawn (tools/content/compare-pieces.mts).
 //
 // Parts run on into each other by 2 cm and more: the sun's shadow map pulls every face in along its normal, and two that only
 // met would let a thin line of light through (docs/coordination/2026-12-27-camp-kit/leaks.mjs).
 //
-// Their glass shines from dusk to dawn. It is no second material (a piece of ours is one mesh in one material, so that its
+// Their glass shines from dusk to dawn (as does that of the banner lamp and of the globe on the gate pier, kit/grounds.mjs). It is no second material (a piece of ours is one mesh in one material, so that its
 // lighter levels and its batches work): the family says `panes` (the light's colour), the glass's corners carry how much of it
 // they show in the first texture coordinate (0: iron, 1: the brightest glass), and the game turns that one colour up at dusk and
 // down at dawn (packages/client/src/content/lampPanes.ts). By day the glass is only its own pale colour. A light on the ground
@@ -18,7 +18,7 @@ import { Mesh, clamp01, groundShade, hex, lathe, mix3, quadN, scale3 } from './g
 import { fill, tube } from './vessel.mjs';
 
 /** Cast iron under its paint: a little paler where hands and weather have been, darker at the foot. */
-function paintedIron(seed, look) {
+export function paintedIron(seed, look) {
   const n = noise3(seed + 3);
   const [iron, worn] = [hex(look.iron), hex(look.worn)];
   return (p, k = 1) => scale3(mix3(iron, worn, clamp01(0.12 + 0.55 * n(p[0] * 6, p[1] * 4.3, p[2] * 6))), k * groundShade(p[1], 0.35, 0.84));
@@ -46,7 +46,7 @@ function sided(m, z, profile, seg, colour) {
 }
 
 /** A four-sided part round (0, z): `rows` [[half its width, height], …] from its foot up, each strip facing outward (a ledge up or down). */
-function squared(m, z, rows, colour) {
+export function squared(m, z, rows, colour) {
   const ring = ([h, y]) => [[-h, y, z - h], [h, y, z - h], [h, y, z + h], [-h, y, z + h]];
   const sides = [[0, -1], [1, 0], [0, 1], [-1, 0]];
   for (let r = 0; r + 1 < rows.length; r++) {
@@ -56,8 +56,15 @@ function squared(m, z, rows, colour) {
   }
 }
 
+/** What `draw` puts on `m` is glass in one even tone: `share` of the night's light at every corner. */
+export function shining(m, share, draw) {
+  const from = m.vertexCount;
+  draw();
+  for (let v = from; v < m.vertexCount; v++) [m.UV[v * 2], m.UV[v * 2 + 1]] = [share, 0.5];
+}
+
 /** One pane, its corners in order round it: brightest in its middle where the light stands behind it (`near`), else one even tone. */
-function pane(m, q, out, glass, near) {
+export function pane(m, q, out, glass, near) {
   const turn = cross(sub(q[1], q[0]), sub(q[3], q[0]));
   const c = turn[0] * out[0] + turn[1] * out[1] + turn[2] * out[2] < 0 ? [...q].reverse() : q;
   const n = norm(cross(sub(c[1], c[0]), sub(c[3], c[0])));
@@ -155,15 +162,5 @@ export function lampPostMesh(seed, size, g, look, level) {
     } else tube(m, on(level === 1 ? [neck[0], neck[2], neck[4]] : [[0, tall - 0.12], neck[4]]), level === 1 ? 0.034 : 0.036, 3, (p) => iron(p));
     lantern(m, z, g.lamp, g.wide, iron, glass, level);
   }
-  return Object.assign(fill(m, size), { boxes: g.boxes });
-}
-
-/** The street lantern: a slim post, a ladder's bar under the head, the lantern on top. Settings as the lamp post's, `bar` [the ladder's bar's height, half its length]. */
-export function lanternPostMesh(seed, size, g, look, level) {
-  const m = new Mesh();
-  const iron = paintedIron(seed, look);
-  post(m, 0, g, iron, level, g.lamp[1] + 0.01);
-  if (level < 2) tube(m, [[-g.bar[1], g.bar[0], 0], [g.bar[1], g.bar[0], 0]], 0.013, level === 0 ? 4 : 3, (p) => iron(p), { caps: level === 0 });
-  lantern(m, 0, g.lamp, g.wide, iron, hex(look.glass), level);
   return Object.assign(fill(m, size), { boxes: g.boxes });
 }

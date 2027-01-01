@@ -275,6 +275,10 @@ nothing at 65 %, downwards from nothing at 12 % to all of it at the lower edge. 
 line of 3; its corner 41.6 × 34 with the tick 15.9 × 8.6; sign and name 1.5 further in; the picture at 0.88 with half the shade from the left.
 The card is `#1f2839`, its picture 419 high, whole down to 60 % of that and gone at its end; over it the group's word is 17.8, the maps 16.
 
+### Deathmatch and Elimination (owner, 30 Dec 2026)
+
+Two games, each played as a Free-for-All or in Teams: Deathmatch (`core.deathmatch`, `core.tdm`) and Elimination (`core.lastman`, `core.elim`). Only the lists say so (`design/modeFamilies.ts`): every mode keeps its id, rules, picture, stats and words in a match. The row of modes has each game once (`#setup-family-…`); how it is played stands at the end of the mode's own line (`#setup-form`, a line of its own on a phone held upright). A side the map can't play is off with the reason, a locked one says how it opens. A press on a game's name picks teams from a team mode, else the Free-for-All. A layout of the other kind stays in the game that is set up; other modes go to Deathmatch as before. Change Mode has all four tiles, the two of a game side by side.
+
 ### What Change Mode does
 
 A page of Match Setup, not a screen of its own (`design/modeBrowser.ts`, a file loaded as the pointer or the focus comes to ALL MODES, which said CHANGE MODE until 27 December):
@@ -331,6 +335,40 @@ chosen card's line 4 (its corner 22.6 × 16).
 
 The picture shows three size chips, "16 max" and Per team at its limit: that is what that device may play, so ours says what the player's own
 device holds.
+
+## Match Setup since 1 January 2027: on the map's own picture
+
+The owner's choice (1 Jan 2027): the page as their picture of St. Jasper's draws it (`docs/audits/gpt/menu-reference/St-Jaspers-Match-Setup.jpg`, 1440 × 900, and
+`St-Jaspers-Match-Phone.jpg`, 390 × 844, on `wip/gpt-engine-audit`). It replaces the two columns of the sections above and below for this screen; the four tabs, the
+list of maps, the windows and what each setting does are as those say. Code: `design/matchSetup.ts`, `matchSetup.css`, `backdrop.ts`.
+
+| Part | What it is |
+|---|---|
+| The picture | The map picked, over the whole page (on a phone held upright its top 262 px), fading to navy at the left and the foot. A map with a painting (`content/map-backdrops.json`: St. Jasper's) shows that, one cut for the page and one for a phone; every other map its own picture (640 × 360), or its plan where it has none. |
+| At the left | MATCH SETUP; Start match with who plays and how good the bots are; the mode, what wins, the mode before and after (`#setup-mode-prev`, `-next`; the name opens Change Mode); five rows (`#setup-row-size`, `-match`, `-bots`, `-rules`, `-presets`) that say what they are set to; Offline, Host online, Spectate. |
+| At the lower right | What sort of map, its name (a long one set smaller, never cut in a window the game is made for), its star; what it is best with and the most this device plays, whose map it is; the fit's warning, About this map, Find map (`#setup-find`), only the picture (`#setup-expand`); the maps beside it in the list as it is filtered and sorted (`#setup-near`), four in view, three on a phone. |
+| Over the page, one at a time | The setup's tabs (`#match-setup`), opened by a row; Team size goes to the teams. Find map (`#map-browse`): the lists, the search, the filter, every map. Start match stays in view beside them; on a phone held upright each is a page under the header. |
+
+**Keys:** ← → the map before or after (past locked ones), Q E the mode, F Find map and, with that open, the filter, Esc shuts what is open, then leaves. **A controller:** the
+ring starts on Start match and walks the page; A on a row opens it; X is F; LB RB step the mode (in Find map the lists); LT RT open the setup and step its tabs; B is Esc; Menu starts.
+
+**The picture is asked for last.** The page is up first, on the map's small card picture, which the list has; the large one is decoded before it is shown, one that comes late
+is dropped, at most three are kept, none after the page is left. The maps beside it ask for their small pictures as they come near the line. No fade and no flash on a change.
+
+**Measured, 1 January 2027**, the page of before (`fa0699e840`) and this one (`e1fd070a34`) in turn on a quiet machine: both built, served as the hub serves them, Chromium drawing in software,
+St. Jasper's picked, opened from Home; four runs of each on each size, the middle one.
+
+| | Desktop, before | Desktop, now | Phone, before | Phone, now |
+|---|---|---|---|---|
+| First open: the setup can be used | 28 ms | 26 ms | 27 ms | 28 ms |
+| First open: fetched | 506 KB, 62 files | 403 KB, 9 files | 546 KB, 69 files | 197 KB, 7 files |
+| First open: the large picture is in | about 325 ms | about 290 ms | about 130 ms | about 105 ms |
+| Opened again: the large picture is in (the small one stands there) | about 25 ms | about 175 ms | about 24 ms | about 65 ms |
+| 16 maps gone through in 3 s: a picture of the page, the middle | 16.7 ms | 16.7 ms | 16.6 ms | 16.6 ms |
+| The same: fetched | 770 KB | 841 KB | 770 KB | 825 KB |
+| Most memory, all the browser's processes | 933–960 MB | 913–944 MB | 810–849 MB | 824–831 MB |
+
+A 4 v 4 on Sandgate after the visits took 440–455 ms a picture with either: drawn in software it says only that neither is worse. No real computer or phone was measured.
 
 ## Match Setup since 27 December: four things one press away
 
@@ -499,7 +537,7 @@ yours over that line, and whoever is tapped comes whole over it. The two taps of
 | A window taller than 16 : 9 | The list gets the height; the stage stays at the top and its dusk goes on down to the footer. |
 | Another size while the page is up (F11, a turned phone) | Other rows, the same place in the list: the one shown stays where they were in it if they were in view, else the first portrait that was. |
 | Under 1024 px wide, with a mouse | Letters 11 px or more, but in the header and the footer. From 1024 on they are as drawn. |
-| A touch screen | Everything to press at least 44 px high (the two turn signs 40 across), lettering 12 px or more. Beside the list a drag turns the figure and the page doesn't scroll with it; on the phone's page a finger across turns, up or down scrolls. |
+| A touch screen | Everything to press at least 44 px high (the two turn signs are drawn 40 across and take 44), lettering 12 px or more. Beside the list a drag turns the figure and the page doesn't scroll with it; on the phone's page a finger across turns, up or down scrolls. |
 
 **A painting for another look:** its hand-off as a pack, its file's sha256 and crops in `content/character-art.json`, then `node tools/content/character-art.mjs <folder with the paintings>`
 (its head says where they are; a look whose painting isn't in the folder keeps its pictures) and the content build. The figure, the words and the ten-across list follow by
@@ -835,6 +873,12 @@ On Characters, by choice:
 - **Names, sections and words are the game's own:** SPEAR for the picture's OBSIDIAN SPEAR, ANIMALIA for ANIMALS, and the header's way back says where one came from, HOME or MATCH SETUP.
 - **Every character is listed** (195 SHOWN for the picture's 12), in the game's own order, each section's name over its portraits from the second one on; the picture shows twelve chosen ones.
   Two signs more stand before the count, search and Favourites only, and the count is lighter than drawn, to be read over every painting.
+- **Finding one's way in Characters (owner, 30 Dec 2026).**
+  - *Historical in two:* Icons of History (`icons`: the 20 real people, by birth, a gold laurel round an hourglass before the name) and Warriors of Time (`warriors`: the other 24 in the order they had), both before Legends. `design/historicalSplit.ts` splits the page's list only; the group `historical` is one for unlocks, bots, Roulette, maps and the Character Manager.
+  - *Progress:* a section's line and the list of sections say open/all ("18/24"), bases only; a place kept for somebody unknown isn't counted.
+  - *Unlocked only* (an open padlock) stands beside search and Favourites only, *Random favourite* (a die) beside Set favourite: it shows one who is starred and unlocked, another than now where there is one, and equips nobody; with none it says why.
+  - *Recently unlocked* is in the list of sections: newest first, from what matches unlocked in this browser (`recentUnlocks.ts`, `tiletrigger.recentUnlocks`, 24 for each account and for the guest). An unlock from before, or from another device, has no known time and isn't listed.
+  - *Whom they belong with* (`design/relatedCharacters.ts`): FunFun Dolls (Billy, Suzy) and The stolen ship (Ezra, Gideon, Scarlet), only what their own words say. The Armory's list has none of this.
 - **The painting is drawn smaller than in the picture and goes on behind the list** (the owner, 27 Dec 2026; above, "How the live figure stands on a still painting").
 - **An "i" after the name** opens what the old page showed beside it: stats, loadout, how they play as a bot. **Variants** stand under the text, over EQUIP.
 - **A star on a touch screen shows only once it is set**, as in the picture; with a mouse the portrait under the pointer has an empty one.
@@ -985,3 +1029,24 @@ phone or tablet, Safari, Firefox, a screen reader, a match hosted through the re
 | The first look at the page, the painting's file 150 ms on its way; a later one | 1600 × 900, 390 × 844, every picture the browser showed | The page stands at once with its words and names; then painting and figure together, or the figure first where the file takes over 0.6 s; the faces fade in. Never a white or an empty picture. |
 | The scene behind Match Setup and Change Mode, and on a phone while one searches | 1600 × 900, 390 × 844 | At rest: not one picture drawn. Home and the stage are drawn again from their first picture on. |
 | The Armory beside main's | 1600 × 900, 390 × 844; also after a visit to Characters | All 546 elements in the same place, the same size. |
+
+### Controller and phone, walked once more (31 Dec)
+
+31 Dec 2026, in Chromium with a synthetic controller (1280 × 720) and a synthetic finger (390 × 844, 844 × 390). Not tried: a real phone, a real controller.
+Home, Characters, Match Setup with Change Mode, Story, the Armory (battle axe, assault rifle, Gunsmith): every way from every control, every window opened and left.
+
+| What | Before | Now |
+|---|---|---|
+| Characters, Recently unlocked, the one shown not among them | the first step stopped the controller until the page was loaded again | the ring begins on the first one listed; a press that fails on a page no longer ends the reading of controllers |
+| An empty list there | no way up from the line under it | the list is passed over |
+| Home | Privacy out of a controller's reach; Back from Options and the Profile on the list's entry lit last | reached; on the button that opened them |
+| Match Setup, back from Characters or the Armory | nothing in focus | on the character card |
+| Armory, out of the Gunsmith | on a weapon of the list, not always the one shown | on its button, or on the gun shown where its key opened it |
+| The Gunsmith's way back, for a finger | 26 px high upright, 34 on its side | 44 |
+| A short section name under the Armory's list | 30 px wide | 44 |
+| Match Setup at 844 × 390 | the maps slip 4 px sideways, the settings 6 | they stay |
+
+The turn signs of Characters and the Armory are drawn as before (40 to 42) and take 44 of a finger.
+Back from Profile: to the page that opened it (Match Setup, Story, Characters, the Armory, Options, Home), on its player button or Options' link; opened from the Collection and the other way round, Back leads out and not round. Options opens from Home alone.
+
+Between 40 and 44 px, as decided before: the modes' row and the steppers under it (40 on its side, 42 upright), None under the bot types (42).
