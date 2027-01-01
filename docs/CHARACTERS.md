@@ -784,12 +784,14 @@ loaded for third person, `hiddenSelf`) from its eyes, `FirstPersonBodyRig` in `g
   coming forward only as far as the arm needs. Copies of the forearm, hand and finger triangles (same skeleton
   and material) are drawn in rendering group 1 with the gun, so the hands never clip into a wall the gun is
   drawn over; the rest of the body is in the world (group 0). A free hand (knife, axe) hangs at your side.
-- **Head cut:** besides the shrunk neck, `cutHead` hides the meshes wholly on the head and draws a copy of
-  each mesh partly on it without the triangles on the head or (bind pose) above the base of the neck: a Meshy
-  character is one mesh, its hat and collar included. A character whose model still fills the view (Grizzelda's
-  hat brim) opts out in its manifest, `firstPerson.body: false`, and keeps the arms.
+- **Head cut:** `headless` hides the meshes wholly on the head and draws a copy of each mesh partly on it
+  without what is on the head or (bind pose) above the base of the neck: a Meshy character is one mesh, its hat
+  and collar included. The skin that ran up to the head runs in to the base of the neck instead, so the collar is
+  closed and you never look through the body to the ground. A character whose model still fills the view
+  (Grizzelda's hat brim) opts out in its manifest, `firstPerson.body: false`, and keeps the arms.
   Shoulder pads (skin on the clavicle or upper arm well out from the upper arm's bone, near the shoulder: the
-  Knight's pauldrons) are cut the same way; the arm stays.
+  Knight's pauldrons, but thick sleeves too) are drawn in to `PAD_OUT` from the bone, not cut: a cut left the
+  sleeve open. Measured on every look with every gun: docs/verify/2027-01-01-full-body-whole.
 - **Shoulders:** a shoulder that must come forward to reach the gun first rolls its collarbone (up to
   `FP_CLAVICLE_MAX`), then the joint moves the rest (which stretches skin, and that's in view looking down).
 - **When:** only while the camera is your own eyes. In a vehicle seat, the kill cam, spectating, third person

@@ -211,9 +211,10 @@ function wearing(m: Mesh, shape: Geometry, suffix: string, overWorld: boolean): 
 }
 
 /** A skinned mesh's shape with only the triangles `kept`. */
-function shapeOf(m: Mesh, kept: number[]): Geometry {
+function shapeOf(m: Mesh, kept: number[], change?: (vd: VertexData) => void): Geometry {
   const vd = VertexData.ExtractFromMesh(m, false, true);
   vd.indices = kept;
+  change?.(vd);
   const shape = new Geometry(`${m.name}_cut`, m.getScene());
   vd.applyToGeometry(shape);
   // The scene's from the start, worn or not: it goes with it.
@@ -281,13 +282,13 @@ const PAD_OUT = 0.33;
 const PAD_ALONG = 0.45;
 
 /**
- * Per vertex, 1 on a shoulder pad (a pauldron, a big puffed shoulder): skin
- * on the clavicle or upper arm well out from the upper arm's bone, near the
- * shoulder. Seen from the eyes it is a wall beside the face (the knight's
- * left pauldron filled the lower left of the view as that arm reached the
- * handguard); the arm itself stays.
+ * Where the skin of a shoulder pad goes (a pauldron, a big puffed shoulder), by vertex: skin on the clavicle or upper
+ * arm well out from the upper arm's bone, near the shoulder, drawn in to PAD_OUT from the bone. Out there it is a wall
+ * beside the face (the knight's left pauldron filled the lower left of the view as that arm reached the handguard).
+ * Drawn in, not cut off: a sleeve is often that thick, and the cut left a jagged hole you saw the ground through
+ * (the owner's report, 2027-01-01).
  */
-function shoulderPads(m: Mesh): Uint8Array | null {
+function shoulderPads(m: Mesh): Map<number, [number, number, number]> | null {
   const bones = m.skeleton?.bones ?? [];
   const pos = m.getVerticesData(VertexBuffer.PositionKind);
   if (!pos) return null;
@@ -302,8 +303,8 @@ function shoulderPads(m: Mesh): Uint8Array | null {
     return a && e && share ? { a, axis: e.subtract(a), share } : null;
   });
   if (!sides.some((x) => x)) return null;
-  const out = new Uint8Array(pos.length / 3);
-  for (let v = 0; v < out.length; v++) {
+  const out = new Map<number, [number, number, number]>();
+  for (let v = 0; v < pos.length / 3; v++) {
     for (const sd of sides) {
       if (!sd || sd.share[v]! < 0.5) continue;
       const len2 = sd.axis.lengthSquared();
@@ -315,7 +316,10 @@ function shoulderPads(m: Mesh): Uint8Array | null {
       const px = dx - sd.axis.x * t;
       const py = dy - sd.axis.y * t;
       const pz = dz - sd.axis.z * t;
-      if (px * px + py * py + pz * pz > PAD_OUT * PAD_OUT * len2) out[v] = 1;
+      const off = Math.sqrt((px * px + py * py + pz * pz) / len2);
+      if (off <= PAD_OUT) continue;
+      const k = 1 - PAD_OUT / off;
+      out.set(v, [pos[v * 3]! - px * k, pos[v * 3 + 1]! - py * k, pos[v * 3 + 2]! - pz * k]);
     }
   }
   return out;
@@ -326,26 +330,72 @@ function headJoints(neck: TransformNode): Set<TransformNode> {
   return new Set<TransformNode>([neck, ...neck.getDescendants(false).filter((n): n is TransformNode => n instanceof TransformNode && !(n instanceof AbstractMesh))]);
 }
 
-/** A mesh without the triangles that touch the head: 'whole' if none does, null if all do or nothing is left. */
+/** What a shape holds for each of its vertices, with how many numbers. */
+const PER_VERTEX = [
+  ['positions', 3],
+  ['normals', 3],
+  ['tangents', 4],
+  ['uvs', 2],
+  ['uvs2', 2],
+  ['colors', 4],
+  ['matricesIndices', 4],
+  ['matricesWeights', 4],
+  ['matricesIndicesExtra', 4],
+  ['matricesWeightsExtra', 4],
+] as const;
+
+/**
+ * A mesh without its head: 'whole' if none of it is there, null if all of it is or nothing is left. The skin that ran
+ * from the body up to the head runs in to the base of the neck instead, so the collar is closed: looking straight down
+ * you see cloth there, not through the empty body to the ground.
+ */
 function headlessShape(m: Mesh, onHead: ReadonlySet<TransformNode>): Geometry | 'whole' | null {
   const share = boneShares(m, (j) => !!j && onHead.has(j))!;
   const high = aboveNeck(m);
   const pads = shoulderPads(m);
-  const off = (v: number) => share[v]! >= HEAD_SHARE || (!!high && high[v] === 1) || (!!pads && pads[v] === 1);
+  const off = (v: number) => share[v]! >= HEAD_SHARE || (!!high && high[v] === 1);
+  const bone = m.skeleton!.bones.findIndex((b) => /^(neck_01|Head)$/.test(b.getTransformNode()?.name ?? b.name));
   const indices = m.getIndices()!;
+  const n = m.getTotalVertices();
   const kept: number[] = [];
+  /** Corners at the base of the neck, one for each edge that leads there: the vertex it takes its colour from (so the collar's own colour runs in, not a stretched face). */
+  const inward: number[] = [];
   for (let t = 0; t < indices.length; t += 3) {
-    const [a, b, c] = [indices[t]!, indices[t + 1]!, indices[t + 2]!];
-    if (!off(a) && !off(b) && !off(c)) kept.push(a, b, c);
+    const tri = [indices[t]!, indices[t + 1]!, indices[t + 2]!];
+    const stays = tri.find((v) => !off(v));
+    if (stays === undefined || (bone < 0 && tri.some(off))) continue;
+    kept.push(...tri.map((v) => (off(v) ? n + inward.push(stays) - 1 : v)));
   }
-  return kept.length === indices.length ? 'whole' : kept.length ? shapeOf(m, kept) : null;
+  if (!kept.length) return null;
+  if (kept.length === indices.length && !inward.length && !pads?.size) return 'whole';
+  return shapeOf(m, kept, (vd) => {
+    for (const [v, at] of pads ?? []) at.forEach((x, k) => (vd.positions![v * 3 + k] = x));
+    if (!inward.length) return;
+    const base = m.skeleton!.bones[bone]!.getAbsoluteInverseBindMatrix().clone().invert().getTranslation();
+    const there: Partial<Record<keyof VertexData, readonly number[]>> = {
+      positions: [base.x, base.y, base.z],
+      matricesIndices: [bone, 0, 0, 0],
+      matricesWeights: [1, 0, 0, 0],
+      matricesWeightsExtra: [0, 0, 0, 0],
+    };
+    for (const [key, size] of PER_VERTEX) {
+      const was = vd[key];
+      if (!was) continue;
+      const now = new Float32Array((n + inward.length) * size);
+      now.set(was);
+      inward.forEach((from, i) => {
+        for (let k = 0; k < size; k++) now[(n + i) * size + k] = there[key]?.[k] ?? was[from * size + k]!;
+      });
+      vd[key] = now;
+    }
+  });
 }
 
 /**
  * Take the head off a character seen from inside it: meshes wholly on the
  * neck and head (or hung from them) are hidden; a mesh partly on them is
- * hidden and drawn instead as a copy without the triangles that touch the
- * head (Meshy characters are one mesh). `shrink`: a mesh that couldn't be
+ * hidden and drawn instead as a copy without them (Meshy characters are one
+ * mesh). `shrink`: a mesh that couldn't be
  * cut (morph targets, no skin weights) touches the head, so the neck is
  * shrunk away as well.
  */

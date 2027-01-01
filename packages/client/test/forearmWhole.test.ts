@@ -199,3 +199,63 @@ it('keeps the support arm whole at rest, walking and sprinting with a rifle', as
   }
   expect(slits).toEqual({});
 }, 120_000);
+
+/** Pixels where you look into the body and out of it again: its skin's inner side is there, and nothing drawn before or behind. */
+function throughTheBody(body: AbstractMesh[], seen: Matrix): number {
+  const all = draw([], body, seen, 0).tag;
+  const open = [1, -1].map((hidden) => draw([], body, seen, hidden).tag.reduce((n, t, k) => n + (all[k] && !t ? 1 : 0), 0));
+  return Math.min(...open); // (Seen from outside, the winding that leaves fewer is the one drawn.)
+}
+
+/**
+ * The body without its head has no holes (the owner, 2027-01-01: the ground showed through the left arm and beside the
+ * chest). Thick shoulders and the head were cut off and left the sleeve and the collar open; the shoulder is drawn in
+ * and the collar closed. All 246 looks with every gun were measured once: docs/verify/2027-01-01-full-body-whole.
+ */
+it('shows no ground through your arm, shoulder or collar, from level to straight down', async () => {
+  await loadLimbPass();
+  const bodies = new CharacterLibrary(scene, { atlas: true });
+  const eye = createViewCamera('eye2', scene);
+  eye.fov = DEFAULT_FOV;
+  eye.minZ = 0.02;
+  scene.activeCamera = eye;
+  const def = getWeapon('core.rifle');
+  const lens = gunLens(def, 0);
+  const optic = new TransformNode('optic', scene);
+  optic.parent = eye;
+  optic.scaling.set(lens, lens, 1);
+  const gun = await new ModelLibrary(scene).instantiate(def.view.model, 'gun');
+  gun.parent = optic;
+  const [x, y, z] = def.view.viewOffset;
+  gun.position.set(x / lens, y / lens, z);
+  const open: Record<string, number> = {};
+  for (const look of ['core.greyfang', 'core.knight', 'core.dale', 'core.spacemarine']) {
+    const holder = new TransformNode('body', scene);
+    const ch = await bodies.create({ look }, 'fp');
+    fitFirstPersonBody(ch, holder);
+    const anim = new CharacterAnimator(scene, ch);
+    anim.gripExternal(gun, def.view.hold);
+    const rig = new FirstPersonBodyRig(scene, ch, anim, holder);
+    const drawn = [...rig.drawnMeshes, ...(rig as unknown as { forearms: AbstractMesh[] }).forearms];
+    expect(rig.drawnMeshes.length, look).toBeGreaterThan(0);
+    for (const pitch of [0, -1.1, -1.5]) {
+      for (let i = 0; i < 20; i++) {
+        now += FRAME * 1000;
+        eye.position.set(0, PLAYER.eyeHeight, 0);
+        poseCamera(eye, 0, pitch);
+        eye.computeWorldMatrix();
+        rig.eye.copyFrom(eye.position);
+        rig.pitch = pitch;
+        anim.stepAt(now);
+        anim.update(FRAME, { ...STILL, pitch });
+        scene.render();
+      }
+      const n = throughTheBody(drawn, eye.getViewMatrix(true).multiply(eye.getProjectionMatrix(true)));
+      if (n > W * H * 0.0005) open[`${look} ${pitch}`] = n;
+    }
+    rig.dispose();
+    anim.dispose();
+    holder.dispose();
+  }
+  expect(open).toEqual({});
+}, 120_000);
