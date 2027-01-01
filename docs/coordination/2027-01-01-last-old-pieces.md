@@ -8,7 +8,7 @@ Each new piece takes the old one's size, its collision boxes (to the millimetre)
 
 | Old → ours | Shots lost, before → now | Worst side | What changed |
 |---|---|---|---|
-| Plank Stack → `kit.supply.loose_planks` | 21.1 → 5.3 % | 40.8 → 16.3 % | sixteen boards in five layers where eight lay with gaps; three boxes |
+| Plank Stack → `kit.supply.loose_planks` | 21.1 → 5.4 % | 40.8 → 16.3 % | sixteen boards in five layers where eight lay with gaps; three boxes |
 | Fire Basket → `kit.hall.fire_bowl` | 24.3 → 7.8 % | 34.6 → 10.9 % | the bowl 7 cm higher over a low round stone, broader lugs with a rib behind, the logs in a crib a metre wide |
 | Red Banner → `kit.hall.banner_hung` | 4.7 → 0.5 % | 45 → 7.2 % | a wooden block under an iron cap holds the middle of the bar; the cloth hangs flatter |
 | Green Banner → `kit.hall.banner_hung#green` | 5.0 → 0.6 % | 45 → 7.8 % | the same |
