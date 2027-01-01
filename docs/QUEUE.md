@@ -1171,6 +1171,7 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2027-01-01** `check/match-setup-2-20270101` (green 1dba2677, run 53120917757 on check/match-setup-2-20270101), landed alone by CI (autoland) for splitters lead.
 - **2027-01-01** `check/lane-b-next-9-20270101` (green f596ee64, run 53115820417 on check/lane-b-next-9-20270101), landed alone by CI (autoland) for splitters22 (lane B).
 - **2027-01-01** `check/stj-next-8-20270101` (green b3d80426, run 53099451742 on check/stj-next-8-20270101), landed alone by CI (autoland) for splitters lead. St. Jasper's steps 189 to 197 and the last old kinds' pieces, placed nowhere.
 - **2027-01-01** `check/lane-b-next-8-20270101` (green 5a4c965e, run 53092426231 on check/lane-b-next-8-20270101), landed alone by CI (autoland) for splitters22 (lane B). In it: TURNED-FREEZE (a match of Turned stood still for up to 0.84 s), GAP-FALLS (bots falling between platforms) and GROUND-GRASS (St. Jasper's lawns).
