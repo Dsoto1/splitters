@@ -12,7 +12,7 @@ const page = () => {
   const gone = new AbortController();
   const waits = new Map<string, { yes(): void; no(): void }>();
   (El.prototype as unknown as { decode(): Promise<void> }).decode = function (this: El) {
-    return new Promise((yes, no) => waits.set(String((this as unknown as { src: string }).src).split('/').pop()!, { yes, no }));
+    return new Promise((yes, no) => waits.set(String((this as unknown as { src: string }).src).split('/').pop()!, { yes: () => (Object.assign(this, { complete: true, naturalWidth: 640 }), yes()), no }));
   };
   // (As in a browser: without the attribute it has no address.)
   El.prototype.removeAttribute = function (this: El, name: string) {
