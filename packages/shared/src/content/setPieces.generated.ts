@@ -5021,6 +5021,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'prop', model: 'kit.seat.pew_rows', position: [0.4, 4, 6.15], yaw: 1.5708, scale: 1, variant: 0, when: { inside: 'gallery' } },
       { kind: 'prop', model: 'kit.seat.pew_rows', position: [0.4, 4, 25.85], yaw: 1.5708, scale: 1, variant: 0, when: { inside: 'gallery' } },
       { kind: 'light', position: [0, 8.2, 16], fixture: 'chandelier', color: '#ffe9c4', intensity: 0.9, range: 17, when: { inside: ['pews', 'clear'] } },
+      { kind: 'block', name: 'Chandelier rod', position: [0, 8.2, 16], size: [0.05, 3.25, 0.05], material: 'core.pbr_steel', tint: '#1b1c1e', when: { inside: ['pews', 'clear'] } },
       { kind: 'light', position: [0, 2.2, 16], fixture: 'none', color: '#ffe9c4', intensity: 0.8, range: 11, when: { inside: 'gallery' } },
       { kind: 'light', position: [0, 8.6, 16], fixture: 'none', color: '#ffe9c4', intensity: 0.7, range: 14, when: { inside: 'gallery' } },
       { kind: 'prop', model: 'kit.lamp.lantern_hanging', position: [0, 2.05, 10.6], yaw: 0, scale: 1, variant: 0, when: { inside: 'gallery' } },

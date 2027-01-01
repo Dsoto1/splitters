@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- The chapel's chandeliers (St. Jasper's) hang from a beam along the trusses.
 - The mess hall's bowl lamps (St. Jasper's) hang from the timber beams on chains that fit, and from a rod seen far off; their mounts no longer sit inside the wood.
 - The round cupola on Marchbank's gym tower (St. Jasper's) has stone sills, heads and sides in its eight vents: no more sky round the slats.
 - The open walnut stair (St. Jasper's Pryce): its edge board lies flush, runs in one line round the landing with a mitred corner, ends at the first riser, and the railing stands on it.
