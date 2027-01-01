@@ -25,6 +25,7 @@ const OPEN = {
   'kit.fence.tennis_court': 75, // wire mesh and net
   'kit.fence.iron_broken': 11, // bent bars
   'kit.lamp.post_banner': 37, // the banner: cloth
+  'kit.manor.willow': 98, // hanging leaves: one walks, sees and shoots through them; its trunk alone collides
   'kit.monument.flagpole': 33, // the flag: cloth
   'kit.oddments.flag': 66, // the flag: cloth; only the pole and its foot collide, as the old piece's did
   'kit.monument.island_bed': 42, // flowers, and the round of a bed 0.4 m high: boxes to its rim sent bots another way round the drive
