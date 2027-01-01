@@ -8,7 +8,7 @@ import { verifyTicket } from '@tiletrigger/server/tickets';
 import { LobbyAdvertiser, type Fetch } from './advertiser.ts';
 import type { BanList } from './bans.ts';
 import type { MatchCommandTarget } from './commands.ts';
-import type { HostConfig } from './config.ts';
+import { movedRuleLines, type HostConfig } from './config.ts';
 import { HubLink } from './hubLink.ts';
 import { peerConn } from './peerConn.ts';
 
@@ -204,6 +204,7 @@ export async function startHost(config: HostConfig, deps: HostDeps = {}): Promis
   if (!existsSync(mapPath)) throw new Error(isMapId(config.map) ? `MAP ${config.map} is not one of our maps (maps/${config.map}.json)` : `MAP file ${mapPath} not found`);
   const playlist = config.playlist ? parsePlaylist(JSON.parse(readFileSync(config.playlist, 'utf8')), suite) : undefined;
   if (playlist === null) throw new Error(`PLAYLIST ${config.playlist} is not a valid playlist of our maps`);
+  for (const line of movedRuleLines(config.rules)) log(line);
   const startedAt = Date.now();
   const tickets = new TicketKeys(config.hub, deps.fetcher);
   let linkRef: HubLink | null = null;

@@ -1,10 +1,13 @@
-import { isRetiredMap, parseBotSetPreset, parsePlaylist, parseRotationPreset, type BotSetPreset, type Playlist, type RotationPreset } from '@tiletrigger/shared';
+import { isRetiredMap, mapNow, parseBotSetPreset, parsePlaylist, parseRotationPreset, type BotSetPreset, type Playlist, type RotationPreset } from '@tiletrigger/shared';
 
-/** Our suite's map IDs (file names in maps/, less retired ones): the only maps a chain may go on to or the game browser lists. */
+/**
+ * Our suite's map IDs (file names in maps/, less retired ones): the only maps a chain may go on to or the game browser
+ * lists. One whose place another took (MOVED_MAPS) is still ours: an older host's match may be on it.
+ */
 const SUITE = new Set(
   Object.keys(import.meta.glob('../../../maps/*.json'))
     .map((k) => k.replace(/^.*\/|\.json$/g, ''))
-    .filter((id) => !isRetiredMap(id)),
+    .filter((id) => !isRetiredMap(id) || mapNow(id) !== id),
 );
 
 /** Scenario chains shipped in maps/playlists/ (each map must be in our suite, so a chain over a retired map drops out). */
