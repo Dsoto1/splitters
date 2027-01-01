@@ -62,7 +62,7 @@ Left as it is: a 20 cm view past the end of the blue panel to the control window
 
 ## 5. Sent back from the top of the blue panels
 
-A player can climb onto the blue panels in the control room (23 m) from the desks. After six seconds the game took them for somebody outside the map and put them back on the floor. This was so in every earlier revision.
+A player can climb onto the blue panels in the control room (23 m) from the desks. After six seconds the game took them for somebody outside the map and put them back on the floor. Revisions 4 and 5 both do it.
 
 The reason was out of sight: the closed space above the room's ceiling was high enough to stand in, so bots' ground was laid there, cut off from everything, and the watch took a player on the panels for standing on it. The ceiling slab is now 80 cm thicker upwards and leaves no standing height. Nothing in the room looks different (three views on High and Low compared). In a match, a person put on the panels is taken down on revision 5 and stays on revision 6; the new test checks it.
 
