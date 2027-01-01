@@ -27,16 +27,16 @@
       "yaw": 3.0191,
       "pitch": -0.0401
     },
+    "tier": "core",
+    "category": "modern",
     "release": {
       "mapId": "m_5gsbxvlfl5i2txmj",
-      "versionId": "v_p3sgtjiqczrof3lm",
-      "revision": 4,
-      "contentHash": "sha256:d65df6a19bb7f81b295b2aea5b969c7f2b13dfa5eabbba8874d11194229d76be",
+      "versionId": "v_q2cyujnhjmnirjnz",
+      "revision": 5,
+      "contentHash": "sha256:088387a94a654b82aec9d4eb418ceb0c94c0539321a017613a6c97f321a1a2bc",
       "schemaVersion": 83,
-      "releasedAt": "2027-01-01T04:41:50.623Z"
-    },
-    "tier": "core",
-    "category": "modern"
+      "releasedAt": "2027-01-01T15:14:54.143Z"
+    }
   },
   "classicStructure": {
     "cellSize": 8,
@@ -38851,6 +38851,50 @@
       ],
       "kind": "hill",
       "radius": 5
+    },
+    {
+      "id": "block_b0001",
+      "kind": "block",
+      "position": [
+        -16.2,
+        9.4,
+        -14.2
+      ],
+      "size": [
+        0.4,
+        6.2,
+        3.6
+      ],
+      "yaw": 0,
+      "material": "core.pbr_bunker_panels",
+      "tint": "#fff0e4",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_b0002",
+      "kind": "block",
+      "position": [
+        16.2,
+        9.4,
+        -14.2
+      ],
+      "size": [
+        0.4,
+        6.2,
+        3.6
+      ],
+      "yaw": 0,
+      "material": "core.pbr_bunker_panels",
+      "tint": "#fff0e4",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
     }
   ],
   "factions": [],
@@ -39388,7 +39432,8 @@
         "block_a00dd",
         "block_a00de",
         "block_a00df",
-        "light_a00dg"
+        "light_a00dg",
+        "block_b0001"
       ]
     },
     {
@@ -39917,7 +39962,8 @@
         "block_a00rq",
         "block_a00rr",
         "block_a00rs",
-        "light_a00rt"
+        "light_a00rt",
+        "block_b0002"
       ]
     },
     {
