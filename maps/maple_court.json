@@ -5,7 +5,7 @@
     "id": "maple_court",
     "name": "The Cul-de-sac",
     "author": "Tile Trigger",
-    "description": "Maple Court built anew: one circle of asphalt, six homes and no road in or out. Cross the circle behind the truck, cut through a kitchen, or go round by the garden gates, past the pool and the tree house.",
+    "description": "Maple Court built anew: one circle of asphalt, six homes, four of them open, and no road in or out. Cross behind the truck, cut through a kitchen by its two doors, shoot out the windows, or go round by the garden gates, past the pool and the tree house.",
     "createdAt": "2026-10-23T00:00:00.000Z",
     "updatedAt": "2026-10-23T00:00:00.000Z",
     "parentId": null,
@@ -64,11 +64,11 @@
     },
     "release": {
       "mapId": "m_tqonszbqjn5i6g6u",
-      "versionId": "v_oo6xhut66rr6glfa",
-      "revision": 13,
-      "contentHash": "sha256:64b46b7447c05a94ebef18942f800e1c9095b03a7d90ad7b37426806f29da31b",
+      "versionId": "v_iprwckt5quvl36wn",
+      "revision": 14,
+      "contentHash": "sha256:63eb5746bf09862ace4cecc41cadf27f8f74bcf4da55a585418b21a037c75542",
       "schemaVersion": 83,
-      "releasedAt": "2027-01-01T08:03:44.624Z"
+      "releasedAt": "2027-01-01T08:33:31.651Z"
     },
     "category": "modern"
   },
@@ -1217,13 +1217,13 @@
       "id": "block_052",
       "position": [
         -9.995,
-        2.65,
+        0.15,
         -17.312
       ],
       "kind": "block",
       "size": [
         2.4,
-        0.7,
+        3.2,
         0.18
       ],
       "yaw": 0.524,
@@ -1233,7 +1233,13 @@
       "trigger": "step",
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
-      "health": 120
+      "health": 120,
+      "doorways": [
+        {
+          "style": "door_room",
+          "at": 0
+        }
+      ]
     },
     {
       "id": "block_053",
@@ -1289,13 +1295,13 @@
       "id": "block_055",
       "position": [
         -11.634,
-        2.65,
+        0.15,
         -26.55
       ],
       "kind": "block",
       "size": [
         2.4,
-        0.7,
+        3.2,
         0.18
       ],
       "yaw": 0.524,
@@ -1305,7 +1311,13 @@
       "trigger": "step",
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
-      "health": 120
+      "health": 120,
+      "doorways": [
+        {
+          "style": "door_room",
+          "at": 0
+        }
+      ]
     },
     {
       "id": "block_056",
@@ -1543,13 +1555,13 @@
       "id": "block_066",
       "position": [
         -10.053,
-        2.65,
+        2.91,
         -17.411
       ],
       "kind": "block",
       "size": [
         2.4,
-        0.6,
+        0.34,
         0.05
       ],
       "yaw": 0.524,
@@ -1807,13 +1819,13 @@
       "id": "block_078",
       "position": [
         -11.576,
-        2.65,
+        2.91,
         -26.451
       ],
       "kind": "block",
       "size": [
         2.4,
-        0.6,
+        0.34,
         0.05
       ],
       "yaw": 0.524,
@@ -4820,13 +4832,13 @@
       "id": "block_209",
       "position": [
         -9.995,
-        2.65,
+        0.15,
         17.312
       ],
       "kind": "block",
       "size": [
         2.4,
-        0.7,
+        3.2,
         0.18
       ],
       "yaw": 2.619,
@@ -4836,7 +4848,13 @@
       "trigger": "step",
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
-      "health": 120
+      "health": 120,
+      "doorways": [
+        {
+          "style": "door_room",
+          "at": 0
+        }
+      ]
     },
     {
       "id": "block_210",
@@ -5146,13 +5164,13 @@
       "id": "block_223",
       "position": [
         -10.053,
-        2.65,
+        2.91,
         17.411
       ],
       "kind": "block",
       "size": [
         2.4,
-        0.6,
+        0.34,
         0.05
       ],
       "yaw": 2.619,
@@ -7851,23 +7869,29 @@
       "id": "block_340",
       "position": [
         -19.99,
-        2.65,
+        0.15,
         0
       ],
       "kind": "block",
       "size": [
         2.4,
-        0.7,
+        3.2,
         0.18
       ],
-      "yaw": 1.572,
+      "yaw": 1.5707963267948966,
       "material": "core.pbr_clapboard",
       "tint": "#fff0a8",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
-      "health": 120
+      "health": 120,
+      "doorways": [
+        {
+          "style": "door_room",
+          "at": 0
+        }
+      ]
     },
     {
       "id": "block_341",
@@ -7917,23 +7941,29 @@
       "id": "block_343",
       "position": [
         -28.81,
-        2.65,
+        0.15,
         -3.2
       ],
       "kind": "block",
       "size": [
         2.4,
-        0.7,
+        3.2,
         0.18
       ],
-      "yaw": 1.572,
+      "yaw": 1.5707963267948966,
       "material": "core.pbr_clapboard",
       "tint": "#fff0a8",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
-      "health": 120
+      "health": 120,
+      "doorways": [
+        {
+          "style": "door_room",
+          "at": 0
+        }
+      ]
     },
     {
       "id": "block_344",
@@ -8171,16 +8201,16 @@
       "id": "block_354",
       "position": [
         -20.105,
-        2.65,
+        2.91,
         0
       ],
       "kind": "block",
       "size": [
         2.4,
-        0.6,
+        0.34,
         0.05
       ],
-      "yaw": 1.572,
+      "yaw": 1.5707963267948966,
       "material": "core.paint_matte",
       "tint": "#f3ead6",
       "behaviour": "solid",
@@ -8391,16 +8421,16 @@
       "id": "block_364",
       "position": [
         -28.695,
-        2.65,
+        2.91,
         -3.2
       ],
       "kind": "block",
       "size": [
         2.4,
-        0.6,
+        0.34,
         0.05
       ],
-      "yaw": 1.572,
+      "yaw": 1.5707963267948966,
       "material": "core.paint_matte",
       "tint": "#dfe8d8",
       "behaviour": "solid",
@@ -9493,23 +9523,29 @@
       "id": "block_410",
       "position": [
         19.99,
-        2.65,
+        0.15,
         0
       ],
       "kind": "block",
       "size": [
         2.4,
-        0.7,
+        3.2,
         0.18
       ],
-      "yaw": -1.57,
+      "yaw": -1.5707963267948966,
       "material": "core.pbr_plaster_white",
       "tint": "#ffffff",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
-      "health": 120
+      "health": 120,
+      "doorways": [
+        {
+          "style": "door_room",
+          "at": 0
+        }
+      ]
     },
     {
       "id": "block_411",
@@ -9559,23 +9595,29 @@
       "id": "block_413",
       "position": [
         28.81,
-        2.65,
+        0.15,
         3.2
       ],
       "kind": "block",
       "size": [
         2.4,
-        0.7,
+        3.2,
         0.18
       ],
-      "yaw": -1.57,
+      "yaw": -1.5707963267948966,
       "material": "core.pbr_plaster_white",
       "tint": "#ffffff",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
-      "health": 120
+      "health": 120,
+      "doorways": [
+        {
+          "style": "door_room",
+          "at": 0
+        }
+      ]
     },
     {
       "id": "block_414",
@@ -9813,16 +9855,16 @@
       "id": "block_424",
       "position": [
         20.105,
-        2.65,
+        2.91,
         0
       ],
       "kind": "block",
       "size": [
         2.4,
-        0.6,
+        0.34,
         0.05
       ],
-      "yaw": -1.57,
+      "yaw": -1.5707963267948966,
       "material": "core.paint_matte",
       "tint": "#f3ead6",
       "behaviour": "solid",
@@ -10033,16 +10075,16 @@
       "id": "block_434",
       "position": [
         28.695,
-        2.65,
+        2.91,
         3.2
       ],
       "kind": "block",
       "size": [
         2.4,
-        0.6,
+        0.34,
         0.05
       ],
-      "yaw": -1.57,
+      "yaw": -1.5707963267948966,
       "material": "core.paint_matte",
       "tint": "#e6e2f0",
       "behaviour": "solid",
@@ -20306,6 +20348,1081 @@
       ],
       "kind": "hill",
       "radius": 6.5
+    },
+    {
+      "id": "glass_01",
+      "name": "Window pane",
+      "position": [
+        -12.679,
+        1.05,
+        -15.762
+      ],
+      "kind": "block",
+      "size": [
+        2.6,
+        1.6,
+        0.05
+      ],
+      "yaw": 0.524,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_02",
+      "name": "Window pane",
+      "position": [
+        -7.311,
+        1.05,
+        -18.862
+      ],
+      "kind": "block",
+      "size": [
+        2.6,
+        1.6,
+        0.05
+      ],
+      "yaw": 0.524,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_03",
+      "name": "Window pane",
+      "position": [
+        -17.349,
+        1.05,
+        -23.249
+      ],
+      "kind": "block",
+      "size": [
+        1.2,
+        2.1,
+        0.05
+      ],
+      "yaw": 0.524,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_04",
+      "name": "Window pane",
+      "position": [
+        -15.925,
+        1.05,
+        -17.364
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        2.1,
+        1.2
+      ],
+      "yaw": 0.524,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_05",
+      "name": "Window pane",
+      "position": [
+        -7.075,
+        1.05,
+        -22.474
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        2.1,
+        1.2
+      ],
+      "yaw": 0.524,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_06",
+      "name": "Window pane",
+      "position": [
+        -12.679,
+        4.45,
+        -15.761
+      ],
+      "kind": "block",
+      "size": [
+        1.2,
+        2,
+        0.05
+      ],
+      "yaw": 0.524,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_07",
+      "name": "Window pane",
+      "position": [
+        -7.311,
+        4.45,
+        -18.863
+      ],
+      "kind": "block",
+      "size": [
+        1.2,
+        2,
+        0.05
+      ],
+      "yaw": 0.524,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_08",
+      "name": "Window pane",
+      "position": [
+        -16.484,
+        4.45,
+        -23.75
+      ],
+      "kind": "block",
+      "size": [
+        1.2,
+        2,
+        0.05
+      ],
+      "yaw": 0.524,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_09",
+      "name": "Window pane",
+      "position": [
+        -12.679,
+        1.05,
+        15.762
+      ],
+      "kind": "block",
+      "size": [
+        2.6,
+        1.6,
+        0.05
+      ],
+      "yaw": 2.619,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_10",
+      "name": "Window pane",
+      "position": [
+        -7.311,
+        1.05,
+        18.862
+      ],
+      "kind": "block",
+      "size": [
+        2.6,
+        1.6,
+        0.05
+      ],
+      "yaw": 2.619,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_11",
+      "name": "Window pane",
+      "position": [
+        -17.351,
+        1.05,
+        23.252
+      ],
+      "kind": "block",
+      "size": [
+        1.2,
+        2.1,
+        0.05
+      ],
+      "yaw": 2.619,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_12",
+      "name": "Window pane",
+      "position": [
+        -15.926,
+        1.05,
+        17.363
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        2.1,
+        1.2
+      ],
+      "yaw": 2.619,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_13",
+      "name": "Window pane",
+      "position": [
+        -7.076,
+        1.05,
+        22.473
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        2.1,
+        1.2
+      ],
+      "yaw": 2.619,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_14",
+      "name": "Window pane",
+      "position": [
+        -7.309,
+        4.45,
+        18.859
+      ],
+      "kind": "block",
+      "size": [
+        1.2,
+        2,
+        0.05
+      ],
+      "yaw": 2.619,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_15",
+      "name": "Window pane",
+      "position": [
+        -12.681,
+        4.45,
+        15.765
+      ],
+      "kind": "block",
+      "size": [
+        1.2,
+        2,
+        0.05
+      ],
+      "yaw": 2.619,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_16",
+      "name": "Window pane",
+      "position": [
+        -16.484,
+        4.45,
+        23.751
+      ],
+      "kind": "block",
+      "size": [
+        1.2,
+        2,
+        0.05
+      ],
+      "yaw": 2.619,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_17",
+      "name": "Window pane",
+      "position": [
+        -19.99,
+        1.05,
+        3.1
+      ],
+      "kind": "block",
+      "size": [
+        2.6,
+        1.6,
+        0.05
+      ],
+      "yaw": 1.572,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_18",
+      "name": "Window pane",
+      "position": [
+        -19.99,
+        1.05,
+        -3.1
+      ],
+      "kind": "block",
+      "size": [
+        2.6,
+        1.6,
+        0.05
+      ],
+      "yaw": 1.572,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_19",
+      "name": "Window pane",
+      "position": [
+        -23,
+        1.05,
+        5.108
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        2.1,
+        1.2
+      ],
+      "yaw": 1.572,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_20",
+      "name": "Window pane",
+      "position": [
+        -23,
+        1.05,
+        -5.112
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        2.1,
+        1.2
+      ],
+      "yaw": 1.572,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_21",
+      "name": "Window pane",
+      "position": [
+        -19.986,
+        4.45,
+        3.1
+      ],
+      "kind": "block",
+      "size": [
+        1.2,
+        2,
+        0.05
+      ],
+      "yaw": 1.572,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_22",
+      "name": "Window pane",
+      "position": [
+        -19.994,
+        4.45,
+        -3.1
+      ],
+      "kind": "block",
+      "size": [
+        1.2,
+        2,
+        0.05
+      ],
+      "yaw": 1.572,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_23",
+      "name": "Window pane",
+      "position": [
+        -28.806,
+        4.45,
+        3
+      ],
+      "kind": "block",
+      "size": [
+        1.2,
+        2,
+        0.05
+      ],
+      "yaw": 1.572,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_24",
+      "name": "Window pane",
+      "position": [
+        -28.814,
+        4.45,
+        -3
+      ],
+      "kind": "block",
+      "size": [
+        1.2,
+        2,
+        0.05
+      ],
+      "yaw": 1.572,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_25",
+      "name": "Window pane",
+      "position": [
+        19.99,
+        1.05,
+        -3.1
+      ],
+      "kind": "block",
+      "size": [
+        2.6,
+        1.6,
+        0.05
+      ],
+      "yaw": -1.57,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_26",
+      "name": "Window pane",
+      "position": [
+        19.99,
+        1.05,
+        3.1
+      ],
+      "kind": "block",
+      "size": [
+        2.6,
+        1.6,
+        0.05
+      ],
+      "yaw": -1.57,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_27",
+      "name": "Window pane",
+      "position": [
+        23,
+        1.05,
+        -5.109
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        2.1,
+        1.2
+      ],
+      "yaw": -1.57,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_28",
+      "name": "Window pane",
+      "position": [
+        23,
+        1.05,
+        5.111
+      ],
+      "kind": "block",
+      "size": [
+        0.05,
+        2.1,
+        1.2
+      ],
+      "yaw": -1.57,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_29",
+      "name": "Window pane",
+      "position": [
+        19.988,
+        4.45,
+        -3.1
+      ],
+      "kind": "block",
+      "size": [
+        1.2,
+        2,
+        0.05
+      ],
+      "yaw": -1.57,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_30",
+      "name": "Window pane",
+      "position": [
+        19.992,
+        4.45,
+        3.1
+      ],
+      "kind": "block",
+      "size": [
+        1.2,
+        2,
+        0.05
+      ],
+      "yaw": -1.57,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_31",
+      "name": "Window pane",
+      "position": [
+        28.808,
+        4.45,
+        -3
+      ],
+      "kind": "block",
+      "size": [
+        1.2,
+        2,
+        0.05
+      ],
+      "yaw": -1.57,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_32",
+      "name": "Window pane",
+      "position": [
+        28.812,
+        4.45,
+        3
+      ],
+      "kind": "block",
+      "size": [
+        1.2,
+        2,
+        0.05
+      ],
+      "yaw": -1.57,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_33",
+      "name": "Window pane",
+      "position": [
+        7.309,
+        1.05,
+        -18.86
+      ],
+      "kind": "block",
+      "size": [
+        2.6,
+        1.6,
+        0.05
+      ],
+      "yaw": -0.523,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_34",
+      "name": "Window pane",
+      "position": [
+        12.681,
+        1.05,
+        -15.764
+      ],
+      "kind": "block",
+      "size": [
+        2.6,
+        1.6,
+        0.05
+      ],
+      "yaw": -0.523,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_35",
+      "name": "Window pane",
+      "position": [
+        12.678,
+        1.05,
+        15.759
+      ],
+      "kind": "block",
+      "size": [
+        2.6,
+        1.6,
+        0.05
+      ],
+      "yaw": -2.617,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "glass_36",
+      "name": "Window pane",
+      "position": [
+        7.312,
+        1.05,
+        18.865
+      ],
+      "kind": "block",
+      "size": [
+        2.6,
+        1.6,
+        0.05
+      ],
+      "yaw": -2.617,
+      "material": null,
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "logic",
+      "delaySeconds": 0.8,
+      "respawnSeconds": null,
+      "health": 120,
+      "glass": "breakable"
+    },
+    {
+      "id": "door_01",
+      "name": "Teal: front door",
+      "position": [
+        -9.995,
+        0.15,
+        -17.312
+      ],
+      "kind": "door",
+      "yaw": 0.524,
+      "size": "room",
+      "startOpen": false,
+      "locked": false,
+      "auto": false,
+      "style": "painted"
+    },
+    {
+      "id": "door_02",
+      "name": "Teal: back door",
+      "position": [
+        -11.634,
+        0.15,
+        -26.55
+      ],
+      "kind": "door",
+      "yaw": 0.524,
+      "size": "room",
+      "startOpen": false,
+      "locked": false,
+      "auto": false,
+      "style": "painted"
+    },
+    {
+      "id": "door_03",
+      "name": "Coral: front door",
+      "position": [
+        -9.995,
+        0.15,
+        17.312
+      ],
+      "kind": "door",
+      "yaw": 2.619,
+      "size": "room",
+      "startOpen": false,
+      "locked": false,
+      "auto": false,
+      "style": "painted"
+    },
+    {
+      "id": "door_04",
+      "name": "Yellow: front door",
+      "position": [
+        -19.99,
+        0.15,
+        0
+      ],
+      "kind": "door",
+      "yaw": 1.5707963267948966,
+      "size": "room",
+      "startOpen": false,
+      "locked": false,
+      "auto": false,
+      "style": "painted"
+    },
+    {
+      "id": "door_05",
+      "name": "Yellow: back door",
+      "position": [
+        -28.81,
+        0.15,
+        -3.2
+      ],
+      "kind": "door",
+      "yaw": 1.5707963267948966,
+      "size": "room",
+      "startOpen": false,
+      "locked": false,
+      "auto": false,
+      "style": "painted"
+    },
+    {
+      "id": "door_06",
+      "name": "White: front door",
+      "position": [
+        19.99,
+        0.15,
+        0
+      ],
+      "kind": "door",
+      "yaw": -1.5707963267948966,
+      "size": "room",
+      "startOpen": false,
+      "locked": false,
+      "auto": false,
+      "style": "painted"
+    },
+    {
+      "id": "door_07",
+      "name": "White: back door",
+      "position": [
+        28.81,
+        0.15,
+        3.2
+      ],
+      "kind": "door",
+      "yaw": -1.5707963267948966,
+      "size": "room",
+      "startOpen": false,
+      "locked": false,
+      "auto": false,
+      "style": "painted"
+    },
+    {
+      "id": "pickup_008",
+      "position": [
+        6,
+        0,
+        0
+      ],
+      "kind": "pickup",
+      "item": "core.weapon_rockets",
+      "respawnSeconds": 60
+    },
+    {
+      "id": "pickup_009",
+      "position": [
+        24.4,
+        0.15,
+        0
+      ],
+      "kind": "pickup",
+      "item": "core.weapon_lmg",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_010",
+      "position": [
+        -23,
+        0.15,
+        0
+      ],
+      "kind": "pickup",
+      "item": "core.weapon_smg",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_011",
+      "position": [
+        13,
+        0,
+        -31
+      ],
+      "kind": "pickup",
+      "item": "core.armor_small",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_012",
+      "position": [
+        13,
+        0,
+        31
+      ],
+      "kind": "pickup",
+      "item": "core.armor_small",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_013",
+      "position": [
+        -13,
+        0,
+        -9
+      ],
+      "kind": "pickup",
+      "item": "core.grenades",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_014",
+      "position": [
+        -13,
+        0,
+        9
+      ],
+      "kind": "pickup",
+      "item": "core.grenades",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_015",
+      "position": [
+        33,
+        0,
+        -12
+      ],
+      "kind": "pickup",
+      "item": "core.health_small",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_016",
+      "position": [
+        33,
+        0,
+        12
+      ],
+      "kind": "pickup",
+      "item": "core.health_small",
+      "respawnSeconds": null
     }
   ],
   "factions": [],
