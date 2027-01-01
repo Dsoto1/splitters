@@ -26,7 +26,16 @@ describe('the materials on trial', () => {
       const def = coreMaterials.get(id);
       expect(def, id).toBeTruthy();
       for (const g of l.gloss) expect(g).toBeLessThanOrEqual(GLOSS_TOP);
-      expect(!!def!.texture, id).toBe(!(l.carve || l.borrow));
+      expect(!!def!.texture, id).toBe(!l.carve);
+    }
+  });
+  it('are one look for materials with one picture: they share its layer', () => {
+    const byPicture = new Map<string, unknown>();
+    for (const [id, l] of Object.entries(SURFACE_LOOKS)) {
+      const t = coreMaterials.get(id)!.texture;
+      if (!t) continue;
+      if (byPicture.has(t)) expect(byPicture.get(t), id).toBe(l);
+      byPicture.set(t, l);
     }
   });
   it('carve a seam in: its sides face each other, and a plain picture stays flat', () => {

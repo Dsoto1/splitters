@@ -1235,9 +1235,9 @@ export class MapStyler {
         const rich = this.richSurfaces && { gloss: true, normal: async () => lookLayer(look ?? PLAIN_LOOK, ...(await Promise.all([color(), normal()]))) };
         sources.push({ mesh, key: `img:${def.texture}`, size: 512, color, normal, tint, specular, power, lift, shades: this.shades.get(mesh), ...rich });
       } else if (look) {
-        const size = look.borrow ? 512 : patternSize(def);
+        const size = patternSize(def);
         const color = async () => materialPixels(def, size);
-        const normal = look.borrow ? picture(look.borrow, 'normal') : async () => carved(await color(), size, look.carve ?? 0);
+        const normal = async () => carved(await color(), size, look.carve ?? 0);
         sources.push({ mesh, key: `pat:${def.id}`, size, color, normal: async () => lookLayer(look, ...(await Promise.all([color(), normal()]))), gloss: true, tint, specular, power, lift, shades: this.shades.get(mesh) });
       } else {
         const size = patternSize(def);

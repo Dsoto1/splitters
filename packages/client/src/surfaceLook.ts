@@ -11,8 +11,6 @@ export interface SurfaceLook {
   relief?: number;
   /** For a drawn pattern, which has no normal map: relief from the pattern's own light and dark, this many texels deep. */
   carve?: number;
-  /** For a plain colour, which has neither: another picture's normal map (one the game has). */
-  borrow?: string;
   /** Gloss where the picture is dark and where it is light, against the surface's own (1: as it is; at most `GLOSS_TOP`). */
   gloss: readonly [number, number];
   /** How much of the gloss a slope takes away, 0 to 1: joints and edges stay dull, faces catch the light. */
@@ -20,29 +18,35 @@ export interface SurfaceLook {
 }
 
 /** The gloss an alpha of 255 stands for. */
-export const GLOSS_TOP = 4;
+export const GLOSS_TOP = 10;
 
-/** What the campus is built of (counted on its save). */
+/** Dressed limestone: its joints are there but nearly flat; the slabs are a little polished, the pits are not. */
+const LIMESTONE: SurfaceLook = { relief: 6, gloss: [1, 7], dull: 0.8 };
+
+/**
+ * What the campus is built of (counted on its save). The gloss is large because a stone's own shine is next to nothing (0.05 to
+ * 0.08): twice that can't be told from none. Plain paint is left alone: another picture's relief on it looked like rough plaster.
+ * Materials with one picture between them share its layer, so they have one look.
+ */
 export const SURFACE_LOOKS: Readonly<Record<string, SurfaceLook>> = {
-  // Limestone: its joints are there but nearly flat; the slabs are a little polished, the pits are not.
-  'core.pbr_limestone': { relief: 3, gloss: [0.6, 2.2], dull: 0.8 },
-  // Rubble: relief enough. Mortar and broken edges dull, the stones' faces a touch brighter.
-  'core.pbr_collegiate_rubble': { relief: 1, gloss: [0.5, 1.8], dull: 0.9 },
-  'core.pbr_brick_red': { relief: 1.2, gloss: [1.6, 0.4], dull: 0.8 },
-  'core.collegiate_trim': { carve: 0.8, gloss: [0.7, 1.4], dull: 0.5 },
-  'core.stone_trim': { carve: 0.8, gloss: [0.7, 1.4], dull: 0.5 },
+  'core.pbr_limestone': LIMESTONE,
+  'core.pbr_limestone_buff': LIMESTONE,
+  // Rubble: mortar and broken edges dull, the stones' faces brighter.
+  'core.pbr_collegiate_rubble': { relief: 1.6, gloss: [0.5, 5], dull: 0.9 },
+  // Brick is darker than its mortar.
+  'core.pbr_brick_red': { relief: 2, gloss: [5, 0.5], dull: 0.8 },
+  'core.collegiate_trim': { carve: 2, gloss: [0.7, 5], dull: 0.5 },
+  'core.stone_trim': { carve: 2, gloss: [0.7, 5], dull: 0.5 },
   // Timber: the seams go in, the boards' faces have a worn sheen.
-  'core.oak_planks': { carve: 1.6, gloss: [0.5, 3], dull: 0.8 },
-  'core.oak_beam': { carve: 1.6, gloss: [0.5, 2.5], dull: 0.8 },
-  'core.dark_wood': { carve: 1.6, gloss: [0.8, 3.5], dull: 0.8 },
-  'core.cedar': { carve: 1.6, gloss: [0.5, 2.5], dull: 0.8 },
-  'core.pbr_floorboards': { relief: 3, gloss: [0.8, 3], dull: 0.8 },
-  'core.pbr_walnut': { relief: 1.5, gloss: [1.2, 3], dull: 0.8 },
-  'core.pbr_weathered_planks': { relief: 1.5, gloss: [0.4, 1.2], dull: 0.9 },
-  // Worn paint: the painted plaster's fine relief on plain paint.
-  'core.paint_matte': { borrow: 'PaintedPlaster017', gloss: [1.5, 1.5], dull: 0.9 },
-  'core.pbr_plaster_white': { relief: 1, gloss: [0.8, 1.4], dull: 0.9 },
-  'core.pbr_clapboard': { relief: 1.2, gloss: [0.5, 1.6], dull: 0.9 },
+  'core.oak_planks': { carve: 4, gloss: [1, 9], dull: 0.8 },
+  'core.oak_beam': { carve: 4, gloss: [1, 7], dull: 0.8 },
+  'core.dark_wood': { carve: 4, gloss: [1.5, 10], dull: 0.8 },
+  'core.cedar': { carve: 4, gloss: [1, 7], dull: 0.8 },
+  'core.pbr_floorboards': { relief: 6, gloss: [1.5, 8], dull: 0.8 },
+  'core.pbr_walnut': { relief: 3, gloss: [2, 8], dull: 0.8 },
+  'core.pbr_weathered_planks': { relief: 2.5, gloss: [0.4, 3], dull: 0.9 },
+  'core.pbr_plaster_white': { relief: 1, gloss: [0.8, 2], dull: 0.9 },
+  'core.pbr_clapboard': { relief: 2, gloss: [0.5, 4], dull: 0.9 },
 };
 
 export const surfaceLook = (def: Pick<MaterialDefinition, 'id'>): SurfaceLook | null => SURFACE_LOOKS[def.id] ?? null;
